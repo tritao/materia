@@ -142,7 +142,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Void"
+       "signature": "(x:Float, y:Float, z:Float)"
       },
       {
        "name": "distanceTo",
@@ -162,12 +162,12 @@
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/ClearanceStock.hx",
      "fields": [
       {
-       "name": "minimum",
+       "name": "maximum",
        "kind": "var",
        "signature": ":Array<Float>"
       },
       {
-       "name": "maximum",
+       "name": "minimum",
        "kind": "var",
        "signature": ":Array<Float>"
       }
@@ -199,12 +199,12 @@
        "signature": ":Int"
       },
       {
-       "name": "quantum",
+       "name": "loopHz",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "loopHz",
+       "name": "quantum",
        "kind": "var",
        "signature": ":Float"
       }
@@ -227,6 +227,12 @@
        "name": "spindleJointId",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "spindleDrive",
+       "kind": "var",
+       "signature": ":Null<SpindleDriveBinding>",
+       "doc": "Installed process spindle conversion; unbound CNC channels use their standard RPM convention."
       },
       {
        "name": "gearFollowers",
@@ -300,35 +306,35 @@
       {
        "name": "travel",
        "kind": "var",
-       "signature": ":Null<TravelEnvelope>"
+       "signature": "(default, null):Null<TravelEnvelope>"
       },
       {
        "name": "cornerAcceleration",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "The acceleration the machine gives in the XY plane, metres per second squared: what bounds the speed of a rounded\ncorner (`CornerBlender.minimumRadius`). Zero until the motion binding sets it from the axes' limits."
       },
       {
        "name": "rapidsAtFeed",
        "kind": "var",
-       "signature": ":Bool",
+       "signature": "(default, null):Bool",
        "doc": "Whether `Rapid`, `Link` and `Retract` moves run at their own feed (bounded by `rapidSpeed`) and round\ntheir corners within their tolerance, as a printer's travels do, instead of at `rapidSpeed` with\nexact stops, as a mill's rapids do."
       },
       {
        "name": "printer",
        "kind": "var",
-       "signature": ":Null<PrinterBinding>",
+       "signature": "(default, null):Null<PrinterBinding>",
        "doc": "The extruder and heaters, when the machine prints."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameId:String, xAxisId:String, yAxisId:String, zAxisId:String, rapidSpeed:Float, channels:ToolpathChannels, ?positionTolerance:Float, ?orientationTolerance:Float, ?maxBlendTurnAngleRadians:Float):Void"
+       "signature": "(frameId:String, xAxisId:String, yAxisId:String, zAxisId:String, rapidSpeed:Float, channels:ToolpathChannels, positionTolerance:Float = 0.0005, orientationTolerance:Float = 0.02, maxBlendTurnAngleRadians:Float = Math.PI * 5.0 / 6.0)"
       },
       {
        "name": "setTravel",
        "kind": "method",
-       "signature": "(?value:TravelEnvelope):Void"
+       "signature": "(value:Null<TravelEnvelope>):Void"
       },
       {
        "name": "setCornerAcceleration",
@@ -343,7 +349,7 @@
       {
        "name": "setPrinter",
        "kind": "method",
-       "signature": "(?value:PrinterBinding):Void"
+       "signature": "(value:Null<PrinterBinding>):Void"
       }
      ]
     },
@@ -380,12 +386,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(program:MotionProgram, opIndex:Int, startDistance:Float, resumeOp:Int):Void"
+       "signature": "(program:MotionProgram, opIndex:Int, startDistance:Float, resumeOp:Int)"
       },
       {
        "name": "originalAt",
        "kind": "method",
-       "signature": "(op:Int, distance:Float):{op:Int, distance:Float}",
+       "signature": "(op:Int, distance:Float):{distance:Float, op:Int}",
        "doc": "The original op and distance along it for `op` and `distance` of this program; op -1 while approaching."
       }
      ]
@@ -418,7 +424,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(approachFeed:Float, ?restartBackoff:Float, ?clearanceZ:Float):Void"
+       "signature": "(approachFeed:Float, restartBackoff:Float = 0.0, ?clearanceZ:Float)"
       }
      ]
     },
@@ -455,12 +461,12 @@
       {
        "name": "spindleFaulted",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(recipe:MachiningRecipe, program:MotionProgram, motion:ManipulatorMotion, channels:ToolpathChannels):Void"
+       "signature": "(recipe:MachiningRecipe, program:MotionProgram, motion:ManipulatorMotion, channels:ToolpathChannels)"
       },
       {
        "name": "start",
@@ -566,13 +572,13 @@
       {
        "name": "extruderIndex",
        "kind": "var",
-       "signature": ":Int",
+       "signature": "(default, null):Int",
        "doc": "The extruder joint's index in the machine, set by the `ToolpathMotionBinding` that finds it."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(extruderJoint:String, filamentDiameter:Float, gearRadius:Float, maxFlow:Float, ?rampLength:Float, ?pressureAdvance:Float, ?pressureAdvanceWindow:Float):Void"
+       "signature": "(extruderJoint:String, filamentDiameter:Float, gearRadius:Float, maxFlow:Float, rampLength:Float = 0.0005, pressureAdvance:Float = 0.0, pressureAdvanceWindow:Float = 0.04)"
       },
       {
        "name": "filamentArea",
@@ -637,13 +643,13 @@
       {
        "name": "gcodeController",
        "kind": "method",
-       "signature": "():cnckit.CncController",
+       "signature": "():CncController",
        "doc": "Fresh parser/writer state using the same filament as physical motion lowering."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(job:SceneArtifactPrinting, context:PrintingMotionContext, ?pressureAdvanceOverride:Float, ?applyShaping:Bool):Void"
+       "signature": "(job:SceneArtifactPrinting, context:PrintingMotionContext, ?pressureAdvanceOverride:Float, applyShaping:Bool = true)"
       }
      ]
     },
@@ -653,9 +659,19 @@
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/PrintingMotionContext.hx",
      "fields": [
       {
+       "name": "channels",
+       "kind": "var",
+       "signature": ":ToolpathChannels"
+      },
+      {
        "name": "definition",
        "kind": "var",
        "signature": ":AssemblyDefinition"
+      },
+      {
+       "name": "fixedTimestepSeconds",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "initialPositions",
@@ -678,16 +694,6 @@
        "signature": ":RobotRuntimeBlueprint"
       },
       {
-       "name": "fixedTimestepSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "channels",
-       "kind": "var",
-       "signature": ":ToolpathChannels"
-      },
-      {
        "name": "steady",
        "kind": "var",
        "signature": ":SteadyLoads"
@@ -704,8 +710,53 @@
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(program:ToolpathProgram, stocks:Array<ClearanceStock>, displacement:Array<Float>, ?initialTool:Int):ToolpathProgram",
+       "signature": "(program:ToolpathProgram, stocks:Array<ClearanceStock>, displacement:Array<Float>, initialTool:Int = -1):ToolpathProgram",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "SpindleDriveBinding",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/SpindleDriveBinding.hx",
+     "doc": "A process drive's channels expressed in the physical spindle's coordinates.",
+     "fields": [
+      {
+       "name": "drive",
+       "kind": "var",
+       "signature": ":RobotRuntimeVelocityDriveBlueprint",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "radiansPerSpeedUnit",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Signed spindle radians/second per positive speed-channel unit and positive direction."
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(blueprint:RobotRuntimeBlueprint, joint:Int):SpindleDriveBinding",
+       "static": true,
+       "doc": "Resolve through compiled mechanical couplings, with no assumptions about motor/load joint ordering."
+      },
+      {
+       "name": "speed",
+       "kind": "method",
+       "signature": "(rpm:Float):Float",
+       "doc": "Magnitude sent to the declared analog speed channel for physical spindle RPM."
+      },
+      {
+       "name": "direction",
+       "kind": "method",
+       "signature": "(sign:Float):Float"
       }
      ]
     },
@@ -772,7 +823,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(scope:String, ?spindleName:String):Void"
+       "signature": "(scope:String, spindleName:String = \"spindle\")"
       },
       {
        "name": "toolChange",
@@ -826,7 +877,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(code:String, provenance:Provenance, message:String):Void"
+       "signature": "(code:String, provenance:Provenance, message:String)"
       }
      ]
     },
@@ -845,7 +896,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(machine:MachineBinding):Void"
+       "signature": "(machine:MachineBinding)"
       },
       {
        "name": "lower",
@@ -887,7 +938,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?program:MotionProgram, sourceMap:ToolpathSourceMap, diagnostics:Array<ToolpathDiagnostic>, ?stops:Map<String, Int>):Void"
+       "signature": "(program:Null<MotionProgram>, sourceMap:ToolpathSourceMap, diagnostics:Array<ToolpathDiagnostic>, ?stops:Map<String, Int>)"
       }
      ]
     },
@@ -938,13 +989,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(machine:MachineBinding, blueprint:MotionSystemBlueprint, ?modelRevision:Int64, ?calibrationRevision:Int64, ?heldJoints:Array<String>):Void",
+       "signature": "(machine:MachineBinding, blueprint:MotionSystemBlueprint, ?modelRevision:haxe.Int64, ?calibrationRevision:haxe.Int64, ?heldJoints:Array<String>)",
        "doc": "`heldJoints` are joints the XYZ axes do not move and this binding does not plan (a printer's extruder\nand the motor that turns it): they hold their position."
       },
       {
        "name": "compile",
        "kind": "method",
-       "signature": "(program:ToolpathProgram, initialJoints:Array<Float>, firstPlanId:Int64):CompiledProgram"
+       "signature": "(program:ToolpathProgram, initialJoints:Array<Float>, firstPlanId:haxe.Int64):CompiledProgram"
       }
      ]
     },
@@ -954,7 +1005,7 @@
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/ToolpathPosePrimitive.hx",
      "implements": [
       "PosePrimitive",
-      "motionkit.path.PosePositionBound"
+      "PosePositionBound"
      ],
      "doc": "Keeps exact line, arc, helix, or fillet geometry for ProgramCompiler.",
      "fields": [
@@ -990,7 +1041,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(geometry:PathPrimitive, feed:Float, positionTolerance:Float, orientationTolerance:Float):Void"
+       "signature": "(geometry:PathPrimitive, feed:Float, positionTolerance:Float, orientationTolerance:Float)"
       },
       {
        "name": "length",
@@ -1020,7 +1071,8 @@
       {
        "name": "derivativesAt",
        "kind": "method",
-       "signature": "(distance:Float):PoseDerivatives"
+       "signature": "(distance:Float):PoseDerivatives",
+       "doc": "Derivatives of the pose with respect to distance along this primitive."
       },
       {
        "name": "waypointAt",
@@ -1044,7 +1096,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "add",
@@ -1095,7 +1147,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(opIndex:Int, startDistance:Float, endDistance:Float, provenance:Provenance):Void"
+       "signature": "(opIndex:Int, startDistance:Float, endDistance:Float, provenance:Provenance)"
       }
      ]
     }
@@ -1180,7 +1232,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(master:String, ratio:Float):Void"
+       "signature": "(master:String, ratio:Float)"
       }
      ]
     },
@@ -1195,12 +1247,12 @@
        "signature": ":Int"
       },
       {
-       "name": "z",
+       "name": "volume",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "volume",
+       "name": "z",
        "kind": "var",
        "signature": ":Float"
       }
@@ -1349,7 +1401,7 @@
       {
        "name": "coldExtrusion",
        "kind": "method",
-       "signature": "(ops:Array<ToolpathOp>, minimumCelsius:Float, ?heater:String):Array<{provenance:Provenance, message:String}>",
+       "signature": "(ops:Array<ToolpathOp>, minimumCelsius:Float, heater:String = \"hotend\"):Array<{message:String, provenance:Provenance}>",
        "static": true,
        "doc": "Where a program lays a bead or pushes filament before `heater` has been waited up to `minimumCelsius`, the\nmaterial's minimum extrusion temperature: a `Heat` that waits for at least that, with no later `Heat` below it,\nis what makes extruding safe. The device faults a cold extrusion too; this finds it before the print starts.\nEach finding is the source of the offending operation and says what it did."
       }
@@ -1406,7 +1458,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(line:Int, column:Int, length:Int, ?kind:ProvenanceKind, ?operationIndex:Null<Int>, ?operationId:Null<String>, ?featureRef:Null<String>):Void"
+       "signature": "(line:Int, column:Int, length:Int, kind:ProvenanceKind = GCode, operationIndex:Null<Int> = null, operationId:Null<String> = null, featureRef:Null<String> = null)"
       },
       {
        "name": "cam",
@@ -1464,24 +1516,24 @@
       {
        "name": "setup",
        "kind": "var",
-       "signature": ":Setup"
+       "signature": "(default, null):Setup"
       },
       {
        "name": "toolNumber",
        "kind": "var",
-       "signature": ":Int",
+       "signature": "(default, null):Int",
        "doc": "The tool number in the spindle; -1 before the first tool change."
       },
       {
        "name": "toolLength",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "The active G43 length; zero after G49 or before any G43."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(tools:ToolLibrary, setups:Array<Setup>):Void"
+       "signature": "(tools:ToolLibrary, setups:Array<Setup>)"
       },
       {
        "name": "of",
@@ -1692,7 +1744,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ops:Array<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>):Void"
+       "signature": "(ops:Array<ToolpathOp>, tools:ToolLibrary, setups:Array<Setup>)"
       },
       {
        "name": "depositedVolume",
@@ -1770,7 +1822,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(number:Int, diameter:Float, cuttingLength:Float, stickOut:Float, gaugeLength:Float, flutes:Int, helix:String, collet:String, holder:String, holderDiameter:Float, holderLength:Float):Void"
+       "signature": "(number:Int, diameter:Float, cuttingLength:Float, stickOut:Float, gaugeLength:Float, flutes:Int, helix:String, collet:String, holder:String, holderDiameter:Float, holderLength:Float)"
       }
      ]
     },
@@ -1794,17 +1846,17 @@
      "file": "toolpathkit/haxe/toolpathkit/router/RouterCutResult.hx",
      "fields": [
       {
-       "name": "operation",
+       "name": "aboveChipRange",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Bool"
       },
       {
-       "name": "rpm",
+       "name": "assumed",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Bool"
       },
       {
-       "name": "requestedFeedMPerMinute",
+       "name": "chipMm",
        "kind": "var",
        "signature": ":Float"
       },
@@ -1814,27 +1866,7 @@
        "signature": ":Float"
       },
       {
-       "name": "chipMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "meltingRisk",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "aboveChipRange",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "powerW",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "torqueNm",
+       "name": "forceEnvelopeN",
        "kind": "var",
        "signature": ":Float"
       },
@@ -1844,14 +1876,34 @@
        "signature": ":Float"
       },
       {
-       "name": "forceEnvelopeN",
+       "name": "meltingRisk",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "operation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "powerW",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "assumed",
+       "name": "requestedFeedMPerMinute",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Float"
+      },
+      {
+       "name": "rpm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "torqueNm",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     }
@@ -1911,7 +1963,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, minX:Float, maxX:Float, minY:Float, maxY:Float, minZ:Float, maxZ:Float):Void"
+       "signature": "(name:String, minX:Float, maxX:Float, minY:Float, maxY:Float, minZ:Float, maxZ:Float)"
       }
      ]
     },
@@ -1943,7 +1995,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, workOrigin:Point3, ?stock:SetupStock):Void"
+       "signature": "(id:String, workOrigin:Point3, ?stock:SetupStock)"
       },
       {
        "name": "validate",
@@ -2023,7 +2075,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(minX:Float, maxX:Float, minY:Float, maxY:Float, top:Float, bottom:Float, safeZ:Float, ?fixtures:Array<Fixture>, ?spoilboardPlane:Float, ?breakthroughAllowance:Float):Void"
+       "signature": "(minX:Float, maxX:Float, minY:Float, maxY:Float, top:Float, bottom:Float, safeZ:Float, ?fixtures:Array<Fixture>, ?spoilboardPlane:Float, breakthroughAllowance:Float = 0.0)"
       }
      ]
     },
@@ -2048,7 +2100,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(lower:Point3, upper:Point3):Void"
+       "signature": "(lower:Point3, upper:Point3)"
       },
       {
        "name": "check",
@@ -2096,7 +2148,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(axis:Int, value:Float, lower:Float, upper:Float, provenance:Provenance):Void"
+       "signature": "(axis:Int, value:Float, lower:Float, upper:Float, provenance:Provenance)"
       },
       {
        "name": "message",
@@ -2125,7 +2177,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(segments:Array<CutterSegment>):Void"
+       "signature": "(segments:Array<CutterSegment>)"
       },
       {
        "name": "flat",
@@ -2306,7 +2358,7 @@
       {
        "name": "DEFAULT_FLUTE_LENGTH",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Float",
        "static": true,
        "final": true,
        "doc": "Flute length assumed for a tool with neither a shape nor a length."
@@ -2358,7 +2410,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(number:Int, length:Float, diameter:Float, ?cutter:CutterProfile, ?fluteLength:Float, ?stickOut:Float, ?nominalDiameter:Float):Void"
+       "signature": "(number:Int, length:Float, diameter:Float, ?cutter:CutterProfile, ?fluteLength:Float, ?stickOut:Float, ?nominalDiameter:Float)"
       },
       {
        "name": "shaped",
@@ -2390,7 +2442,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "set",

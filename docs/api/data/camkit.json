@@ -13,7 +13,7 @@
       {
        "name": "fromProfile",
        "kind": "method",
-       "signature": "(profile:Array<CastingSegment>, tolerance:Float, ?mirrorX:Bool, ?minX:Float, ?minY:Float, ?widthMm:Float, ?margin:Float, ?z:Float, ?context:String):CamContour",
+       "signature": "(profile:Array<CastingSegment>, tolerance:Float, mirrorX:Bool = false, minX:Float = 0, minY:Float = 0, widthMm:Float = 0, margin:Float = 0, z:Float = 0, context:String = \"Casting CAM\"):CamContour",
        "static": true
       }
      ]
@@ -27,7 +27,7 @@
       {
        "name": "exactBoundary",
        "kind": "var",
-       "signature": ":Null<Array<cadkit.sheetmetal.Segment>>",
+       "signature": ":Null<Array<Segment>>",
        "doc": "Optional exact CAD boundary in metres. Vertices remain the declared chordal representation."
       },
       {
@@ -56,7 +56,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(vertices:Array<Point3>, ?validated:Bool):Void",
+       "signature": "(vertices:Array<Point3>, validated:Bool = false)",
        "doc": "`validated` skips the self-intersection check, which costs the square of the vertex count: for\ncontours that come from a valid B-rep face, where a boundary cannot cross itself."
       },
       {
@@ -69,20 +69,20 @@
       {
        "name": "fromEdges",
        "kind": "method",
-       "signature": "(edges:Array<Edge>, ?unit:String, ?chordToleranceMetres:Float):CamContour",
+       "signature": "(edges:Array<Edge>, unit:String = \"mm\", chordToleranceMetres:Float = 0.00005):CamContour",
        "static": true,
        "doc": "CAD edge positions are sampled adaptively to the requested chord tolerance."
       },
       {
        "name": "fromFace",
        "kind": "method",
-       "signature": "(face:Face, ?unit:String, ?chordToleranceMetres:Float):CamContour",
+       "signature": "(face:Face, unit:String = \"mm\", chordToleranceMetres:Float = 0.00005):CamContour",
        "static": true
       },
       {
        "name": "fromFaceBoundaries",
        "kind": "method",
-       "signature": "(face:Face, ?unit:String, ?chordToleranceMetres:Float):Array<CamContour>",
+       "signature": "(face:Face, unit:String = \"mm\", chordToleranceMetres:Float = 0.00005):Array<CamContour>",
        "static": true,
        "doc": "Returns the outer face contour first, followed by its inner boundaries."
       },
@@ -104,14 +104,16 @@
       {
        "name": "Climb",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":CamCutDirection",
+       "static": true,
+       "final": true
       },
       {
        "name": "Conventional",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":CamCutDirection",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -171,7 +173,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(safeZ:Float, spindleRpm:Float, ?initial:Point3, ?blendTolerance:Float, ?arcTolerance:Float, ?spindleSpinUpSeconds:Float, ?initialRetract:Bool, ?cutDirection:CamCutDirection, ?approachClearance:Float):Void",
+       "signature": "(safeZ:Float, spindleRpm:Float, ?initial:Point3, blendTolerance:Float = 0.0, arcTolerance:Float = 0.0, spindleSpinUpSeconds:Float = 0.0, initialRetract:Bool = false, ?cutDirection:CamCutDirection, approachClearance:Float = 0.001)",
        "doc": "`safeZ` is the lowest height for rapid traverses over the work. `initial`\nis where the spindle starts, before any tool length applies; it must be\nclear of the work, since the first tool is loaded there."
       },
       {
@@ -183,49 +185,49 @@
       {
        "name": "sheetProfile",
        "kind": "method",
-       "signature": "(contour:CamContour, tool:Tool, bottom:Float, feed:Float, settings:camkit.CamSheetProfile.CamSheetProfileSettings):CamJob",
+       "signature": "(contour:CamContour, tool:Tool, bottom:Float, feed:Float, settings:CamSheetProfileSettings):CamJob",
        "doc": "Sheet profile with explicit tabs, optional onion/skin pass, tangent leads and profile ramps."
       },
       {
        "name": "surface",
        "kind": "method",
-       "signature": "(low:Point3, high:Point3, tool:Tool, depth:Float, feed:Float, stepOver:Float, ?stepDown:Float, ?plungeFeed:Float, ?featureRef:String):CamJob",
+       "signature": "(low:Point3, high:Point3, tool:Tool, depth:Float, feed:Float, stepOver:Float, stepDown:Float = 0.002, ?plungeFeed:Float, ?featureRef:String):CamJob",
        "doc": "Bidirectional raster surfacing of the declared rectangle; cutter centres reach every edge."
       },
       {
        "name": "profile",
        "kind": "method",
-       "signature": "(contour:CamContour, tool:Tool, depth:Float, feed:Float, ?side:String, ?stepDown:Float, ?plungeFeed:Null<Float>, ?featureRef:String, ?startDepth:Float, ?contactHeight:Float):CamJob",
+       "signature": "(contour:CamContour, tool:Tool, depth:Float, feed:Float, side:String = \"outside\", stepDown:Float = 0.002, ?plungeFeed:Null<Float>, ?featureRef:String, ?startDepth:Float, ?contactHeight:Float):CamJob",
        "doc": "Offset closed profile; `outside` and `inside` use the cutter radius."
       },
       {
        "name": "profileFace",
        "kind": "method",
-       "signature": "(face:Face, tool:Tool, depth:Float, feed:Float, ?stepDown:Float, ?unit:String, ?chordToleranceMetres:Float, ?plungeFeed:Null<Float>):CamJob",
+       "signature": "(face:Face, tool:Tool, depth:Float, feed:Float, stepDown:Float = 0.002, unit:String = \"mm\", chordToleranceMetres:Float = 0.00005, ?plungeFeed:Null<Float>):CamJob",
        "doc": "Profile a planar CAD face, completing each hole before releasing its outer edge."
       },
       {
        "name": "pocket",
        "kind": "method",
-       "signature": "(contour:CamContour, tool:Tool, depth:Float, feed:Float, stepOver:Float, ?stepDown:Float, ?plungeFeed:Null<Float>, ?featureRef:String):CamJob",
+       "signature": "(contour:CamContour, tool:Tool, depth:Float, feed:Float, stepOver:Float, stepDown:Float = 0.002, ?plungeFeed:Null<Float>, ?featureRef:String):CamJob",
        "doc": "Clear a pocket with a separate plunge feed and ramps where spans allow."
       },
       {
        "name": "pocketFace",
        "kind": "method",
-       "signature": "(face:Face, tool:Tool, depth:Float, feed:Float, stepOver:Float, ?stepDown:Float, ?unit:String, ?chordToleranceMetres:Float, ?plungeFeed:Null<Float>):CamJob",
+       "signature": "(face:Face, tool:Tool, depth:Float, feed:Float, stepOver:Float, stepDown:Float = 0.002, unit:String = \"mm\", chordToleranceMetres:Float = 0.00005, ?plungeFeed:Null<Float>):CamJob",
        "doc": "Clear a face around its internal islands, then finish every boundary."
       },
       {
        "name": "pocketContours",
        "kind": "method",
-       "signature": "(outer:CamContour, islands:Array<CamContour>, tool:Tool, depth:Float, feed:Float, stepOver:Float, ?stepDown:Float, ?plungeFeed:Null<Float>, ?featureRef:String):CamJob",
+       "signature": "(outer:CamContour, islands:Array<CamContour>, tool:Tool, depth:Float, feed:Float, stepOver:Float, stepDown:Float = 0.002, ?plungeFeed:Null<Float>, ?featureRef:String):CamJob",
        "doc": "Clear explicit contour space while keeping its islands. All coordinates\nare metres in one XY work plane; setup/stock validation remains with Setup."
       },
       {
        "name": "drill",
        "kind": "method",
-       "signature": "(holes:Array<Point3>, tool:Tool, depth:Float, retractZ:Float, feed:Float, ?featureRef:String, ?peckDepth:Float):CamJob",
+       "signature": "(holes:Array<Point3>, tool:Tool, depth:Float, retractZ:Float, feed:Float, ?featureRef:String, peckDepth:Float = 0):CamJob",
        "doc": "Expand hole centres into safe rapid, feed, and retract moves."
       },
       {
@@ -241,7 +243,13 @@
      "file": "camkit/haxe/camkit/CamSheetNester.hx",
      "fields": [
       {
-       "name": "toolDiameter",
+       "name": "batchId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "edgeMargin",
        "kind": "var",
        "signature": ":Float"
       },
@@ -251,14 +259,9 @@
        "signature": ":Float"
       },
       {
-       "name": "edgeMargin",
+       "name": "minimumRemnantSide",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "seed",
-       "kind": "var",
-       "signature": ":Int",
+       "signature": ":Float",
        "optional": true
       },
       {
@@ -268,16 +271,15 @@
        "optional": true
       },
       {
-       "name": "minimumRemnantSide",
+       "name": "seed",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Int",
        "optional": true
       },
       {
-       "name": "batchId",
+       "name": "toolDiameter",
        "kind": "var",
-       "signature": ":String",
-       "optional": true
+       "signature": ":Float"
       }
      ]
     },
@@ -292,9 +294,24 @@
        "signature": ":String"
       },
       {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Array<Array<SheetPoint>>"
+      },
+      {
        "name": "requirementId",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":SheetShape"
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":CamNestVariant"
       },
       {
        "name": "x",
@@ -305,21 +322,6 @@
        "name": "y",
        "kind": "var",
        "signature": ":Float"
-      },
-      {
-       "name": "variant",
-       "kind": "var",
-       "signature": ":CamNestVariant"
-      },
-      {
-       "name": "shape",
-       "kind": "var",
-       "signature": ":SheetShape"
-      },
-      {
-       "name": "pieces",
-       "kind": "var",
-       "signature": ":Array<Array<SheetPoint>>"
       }
      ]
     },
@@ -328,21 +330,6 @@
      "kind": "typedef",
      "file": "camkit/haxe/camkit/CamSheetNester.hx",
      "fields": [
-      {
-       "name": "plans",
-       "kind": "var",
-       "signature": ":Array<SheetCutPlan>"
-      },
-      {
-       "name": "requirements",
-       "kind": "var",
-       "signature": ":Array<SheetPartRequirement>"
-      },
-      {
-       "name": "utilisation",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "elapsedSeconds",
        "kind": "var",
@@ -359,14 +346,29 @@
        "signature": ":Null<Int>"
       },
       {
-       "name": "stats",
+       "name": "plans",
        "kind": "var",
-       "signature": ":CamNfpStats"
+       "signature": ":Array<SheetCutPlan>"
+      },
+      {
+       "name": "requirements",
+       "kind": "var",
+       "signature": ":Array<SheetPartRequirement>"
       },
       {
        "name": "seed",
        "kind": "var",
        "signature": ":Int"
+      },
+      {
+       "name": "stats",
+       "kind": "var",
+       "signature": ":CamNfpStats"
+      },
+      {
+       "name": "utilisation",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -376,14 +378,14 @@
      "file": "camkit/haxe/camkit/CamSheetNester.hx",
      "fields": [
       {
-       "name": "stock",
-       "kind": "var",
-       "signature": ":SheetStockSpec"
-      },
-      {
        "name": "quantity",
        "kind": "var",
        "signature": ":Int"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":SheetStockSpec"
       }
      ]
     },
@@ -398,14 +400,14 @@
        "signature": ":Float"
       },
       {
-       "name": "shape",
-       "kind": "var",
-       "signature": ":SheetShape"
-      },
-      {
        "name": "pieces",
        "kind": "var",
        "signature": ":Array<Array<SheetPoint>>"
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":SheetShape"
       }
      ]
     },
@@ -415,17 +417,17 @@
      "file": "camkit/haxe/camkit/CamSheetNfp.hx",
      "fields": [
       {
-       "name": "pairs",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
        "name": "candidates",
        "kind": "var",
        "signature": ":Int"
       },
       {
        "name": "decompositions",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "pairs",
        "kind": "var",
        "signature": ":Int"
       }
@@ -437,17 +439,17 @@
      "file": "camkit/haxe/camkit/CamPocketPlanner.hx",
      "fields": [
       {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "left",
        "kind": "var",
        "signature": ":Float"
       },
       {
        "name": "right",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
        "kind": "var",
        "signature": ":Float"
       }
@@ -492,17 +494,17 @@
        "signature": ":Float"
       },
       {
-       "name": "start",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "end",
        "kind": "var",
        "signature": ":Float"
       },
       {
        "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "start",
        "kind": "var",
        "signature": ":Float"
       },
@@ -583,7 +585,17 @@
      "file": "camkit/haxe/camkit/CamSheetOrder.hx",
      "fields": [
       {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
        "kind": "var",
        "signature": ":String"
       },
@@ -593,24 +605,14 @@
        "signature": ":String"
       },
       {
-       "name": "area",
+       "name": "releases",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
+       "signature": ":Bool"
       },
       {
        "name": "requires",
        "kind": "var",
        "signature": ":Array<String>"
-      },
-      {
-       "name": "releases",
-       "kind": "var",
-       "signature": ":Bool"
       }
      ],
      "doc": "Operation precedence is explicit; final releases additionally depend on every operation on that part."
@@ -635,14 +637,14 @@
      "file": "camkit/haxe/camkit/CamSheetOrder.hx",
      "fields": [
       {
-       "name": "operations",
-       "kind": "var",
-       "signature": ":Array<CamSheetOperation>"
-      },
-      {
        "name": "deferred",
        "kind": "var",
        "signature": ":Array<String>"
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<CamSheetOperation>"
       }
      ]
     },
@@ -673,7 +675,7 @@
       {
        "name": "plan",
        "kind": "method",
-       "signature": "(contour:CamContour, tool:toolpathkit.tool.Tool, settings:CamSheetProfileSettings):CamSheetProfilePlan",
+       "signature": "(contour:CamContour, tool:Tool, settings:CamSheetProfileSettings):CamSheetProfilePlan",
        "static": true
       },
       {
@@ -697,9 +699,9 @@
      "file": "camkit/haxe/camkit/CamSheetProfile.hx",
      "fields": [
       {
-       "name": "path",
+       "name": "leadRadius",
        "kind": "var",
-       "signature": ":Array<PathGeometry>"
+       "signature": ":Float"
       },
       {
        "name": "length",
@@ -707,19 +709,19 @@
        "signature": ":Float"
       },
       {
-       "name": "tabs",
+       "name": "path",
        "kind": "var",
-       "signature": ":Array<CamProfileTab>"
-      },
-      {
-       "name": "leadRadius",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Array<PathGeometry>"
       },
       {
        "name": "rampLength",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "tabs",
+       "kind": "var",
+       "signature": ":Array<CamProfileTab>"
       }
      ]
     },
@@ -729,9 +731,15 @@
      "file": "camkit/haxe/camkit/CamSheetProfile.hx",
      "fields": [
       {
-       "name": "side",
+       "name": "autoTabs",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "cornerClearance",
+       "kind": "var",
+       "signature": ":Float",
        "optional": true
       },
       {
@@ -741,19 +749,13 @@
        "optional": true
       },
       {
-       "name": "stepDown",
+       "name": "featureRef",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":String",
        "optional": true
       },
       {
-       "name": "plungeFeed",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "spindleRpm",
+       "name": "leadRadius",
        "kind": "var",
        "signature": ":Float",
        "optional": true
@@ -765,21 +767,45 @@
        "optional": true
       },
       {
+       "name": "plungeFeed",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "rampLength",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
        "name": "skinPass",
        "kind": "var",
        "signature": ":Bool",
        "optional": true
       },
       {
-       "name": "tabCentres",
+       "name": "spindleRpm",
        "kind": "var",
-       "signature": ":Array<Float>",
+       "signature": ":Float",
        "optional": true
       },
       {
-       "name": "autoTabs",
+       "name": "stepDown",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "tabCentres",
+       "kind": "var",
+       "signature": ":Array<Float>",
        "optional": true
       },
       {
@@ -793,30 +819,6 @@
        "kind": "var",
        "signature": ":Float",
        "optional": true
-      },
-      {
-       "name": "cornerClearance",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "leadRadius",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "rampLength",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "featureRef",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
       }
      ]
     },
@@ -829,27 +831,27 @@
       {
        "name": "fromDxf",
        "kind": "method",
-       "signature": "(part:cadkit.drawing.DxfContours.DxfPart, ?surfaceZMetres:Float, ?chordToleranceMetres:Float):{outer:CamContour, holes:Array<CamContour>}",
+       "signature": "(part:DxfPart, surfaceZMetres:Float = 0.0, chordToleranceMetres:Float = 0.00005):{holes:Array<CamContour>, outer:CamContour}",
        "static": true,
        "doc": "SR10 exact part boundaries are mm; CAM placement and cutting coordinates are metres."
       },
       {
        "name": "freePart",
        "kind": "method",
-       "signature": "(plan:SheetCutPlan, placementId:String, ?surfaceZMetres:Float):{outer:CamContour, holes:Array<CamContour>}",
+       "signature": "(plan:SheetCutPlan, placementId:String, surfaceZMetres:Float = 0.0):{holes:Array<CamContour>, outer:CamContour}",
        "static": true,
        "doc": "Free-form layout polygons are already placed in global plan mm; retain holes for inside-first CAM."
       },
       {
        "name": "fromPlan",
        "kind": "method",
-       "signature": "(plan:SheetCutPlan, placementId:String, ?surfaceZMetres:Float):CamContour",
+       "signature": "(plan:SheetCutPlan, placementId:String, surfaceZMetres:Float = 0.0):CamContour",
        "static": true
       },
       {
        "name": "placement",
        "kind": "method",
-       "signature": "(value:SheetPartPlacement, unit:String, ?surfaceZMetres:Float):CamContour",
+       "signature": "(value:SheetPartPlacement, unit:String, surfaceZMetres:Float = 0.0):CamContour",
        "static": true
       }
      ]
@@ -863,7 +865,7 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(plan:FormerMachiningPlan, settings:CamToolingPanels.PanelCamSettings, ?measuredTools:Map<String, Tool>):Array<FormerCamProgram>",
+       "signature": "(plan:FormerMachiningPlan, settings:PanelCamSettings, ?measuredTools:Map<String, Tool>):Array<FormerCamProgram>",
        "static": true
       }
      ]
@@ -877,7 +879,7 @@
       {
        "name": "contour",
        "kind": "method",
-       "signature": "(op:PanelOperation, tolerance:Float, ?mirrorX:Bool, ?minX:Float, ?minY:Float, ?widthMm:Float, ?margin:Float):CamContour",
+       "signature": "(op:PanelOperation, tolerance:Float, mirrorX:Bool = false, minX:Float = 0, minY:Float = 0, widthMm:Float = 0, margin:Float = 0):CamContour",
        "static": true
       },
       {
@@ -933,7 +935,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(blankRadius:Float, hobRadius:Float, centreDistance:Float, tilt:Float):Void"
+       "signature": "(blankRadius:Float, hobRadius:Float, centreDistance:Float, tilt:Float)"
       }
      ]
     },
@@ -1013,7 +1015,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(spec:GearSpec, hob:HobDesign, usableHobLength:Float, ?settings:HobbingSettings, ?limits:HobbingLimits):Void"
+       "signature": "(spec:GearSpec, hob:HobDesign, usableHobLength:Float, ?settings:HobbingSettings, ?limits:HobbingLimits)"
       },
       {
        "name": "crownAt",
@@ -1068,7 +1070,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(lower:Point3, upper:Point3, minTilt:Float, maxTilt:Float, maxHobRpm:Float, maxTableRpm:Float):Void"
+       "signature": "(lower:Point3, upper:Point3, minTilt:Float, maxTilt:Float, maxHobRpm:Float, maxTableRpm:Float)"
       },
       {
        "name": "check",
@@ -1140,7 +1142,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(depth:Float, shift:Float, centreDistance:Float, engagement:HobbingEngagement, zStart:Float, zEnd:Float, revolutions:Float, seconds:Float, tablePhase:Float):Void"
+       "signature": "(depth:Float, shift:Float, centreDistance:Float, engagement:HobbingEngagement, zStart:Float, zEnd:Float, revolutions:Float, seconds:Float, tablePhase:Float)"
       }
      ]
     },
@@ -1252,7 +1254,7 @@
        "name": "readySignal",
        "kind": "var",
        "signature": ":String",
-       "doc": "Startup witness: hob encoder datum B=0, released EGB, and machine ready to accept this job."
+       "doc": "Startup witness: stopped hob with valid absolute encoder phase, released EGB, and machine ready for this job."
       },
       {
        "name": "stoppedSignal",
@@ -1262,7 +1264,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "copy",
@@ -1277,7 +1279,7 @@
      "file": "camkit/haxe/camkit/CamToolingPanels.hx",
      "fields": [
       {
-       "name": "chordTolerance",
+       "name": "approachClearance",
        "kind": "var",
        "signature": ":Float"
       },
@@ -1287,7 +1289,22 @@
        "signature": ":Float"
       },
       {
+       "name": "blankMargin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "blendTolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "breakthroughAllowance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "chordTolerance",
        "kind": "var",
        "signature": ":Float"
       },
@@ -1297,57 +1314,7 @@
        "signature": ":CamCutDirection"
       },
       {
-       "name": "spindleSpinUpSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "nominalDiameters",
-       "kind": "var",
-       "signature": ":Array<{number:Int, diameter:Float}>"
-      },
-      {
        "name": "diameterMatchTolerance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "toolMeasurementReference",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "singleToolPrograms",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "spoilboardPlane",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "breakthroughAllowance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "onionSkinDepth",
-       "kind": "var",
-       "signature": ":Null<Float>"
-      },
-      {
-       "name": "vacuumHold",
-       "kind": "var",
-       "signature": ":Null<{reference:String, areaMm2:Float, holdingForceN:Float, cuttingForceN:Float, safetyFactor:Float}>"
-      },
-      {
-       "name": "approachClearance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "drillPeckRatio",
        "kind": "var",
        "signature": ":Float"
       },
@@ -1357,22 +1324,7 @@
        "signature": ":Float"
       },
       {
-       "name": "travelSpace",
-       "kind": "var",
-       "signature": ":PanelTravelSpace"
-      },
-      {
-       "name": "workOriginReference",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "safeZ",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "spindleRpm",
+       "name": "drillPeckRatio",
        "kind": "var",
        "signature": ":Float"
       },
@@ -1382,9 +1334,49 @@
        "signature": ":Float"
       },
       {
+       "name": "fixtures",
+       "kind": "var",
+       "signature": ":Array<Fixture>"
+      },
+      {
+       "name": "nominalDiameters",
+       "kind": "var",
+       "signature": ":Array<{diameter:Float, number:Int}>"
+      },
+      {
+       "name": "onionSkinDepth",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
        "name": "plungeFeed",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "safeZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "singleToolPrograms",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "spindleRpm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spindleSpinUpSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spoilboardPlane",
+       "kind": "var",
+       "signature": ":Null<Float>"
       },
       {
        "name": "stepDown",
@@ -1397,9 +1389,9 @@
        "signature": ":Float"
       },
       {
-       "name": "blankMargin",
+       "name": "toolMeasurementReference",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Null<String>"
       },
       {
        "name": "tools",
@@ -1407,19 +1399,29 @@
        "signature": ":Array<Tool>"
       },
       {
-       "name": "fixtures",
-       "kind": "var",
-       "signature": ":Array<Fixture>"
-      },
-      {
        "name": "travel",
        "kind": "var",
        "signature": ":TravelEnvelope"
       },
       {
+       "name": "travelSpace",
+       "kind": "var",
+       "signature": ":PanelTravelSpace"
+      },
+      {
+       "name": "vacuumHold",
+       "kind": "var",
+       "signature": ":Null<{areaMm2:Float, cuttingForceN:Float, holdingForceN:Float, reference:String, safetyFactor:Float}>"
+      },
+      {
        "name": "workOrigin",
        "kind": "var",
        "signature": ":Point3"
+      },
+      {
+       "name": "workOriginReference",
+       "kind": "var",
+       "signature": ":Null<String>"
       },
       {
        "name": "workholdingReference",
@@ -1435,17 +1437,12 @@
      "file": "camkit/haxe/camkit/CamToolingPanels.hx",
      "fields": [
       {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "side",
-       "kind": "var",
-       "signature": ":MachiningSide"
-      },
-      {
-       "name": "sourceSetupId",
        "kind": "var",
        "signature": ":String"
       },
@@ -1465,14 +1462,19 @@
        "signature": ":Array<String>"
       },
       {
+       "name": "reflectedX",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
        "name": "setup",
        "kind": "var",
        "signature": ":Setup"
       },
       {
-       "name": "reflectedX",
+       "name": "side",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":MachiningSide"
       },
       {
        "name": "sourceMinX",
@@ -1485,12 +1487,12 @@
        "signature": ":Float"
       },
       {
-       "name": "widthMm",
+       "name": "sourceSetupId",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":String"
       },
       {
-       "name": "heightMm",
+       "name": "widthMm",
        "kind": "var",
        "signature": ":Float"
       }
@@ -1519,14 +1521,16 @@
       {
        "name": "MachineCoordinates",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":PanelTravelSpace",
+       "static": true,
+       "final": true
       },
       {
        "name": "WorkCoordinates",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":PanelTravelSpace",
+       "static": true,
+       "final": true
       }
      ]
     }
@@ -1535,28 +1539,6 @@
   {
    "name": "camkit.additive",
    "types": [
-    {
-     "name": "Group",
-     "kind": "enum",
-     "file": "camkit/haxe/camkit/additive/Slicer.hx",
-     "fields": [
-      {
-       "name": "PerimeterLoops",
-       "kind": "case",
-       "signature": "(k:Int)"
-      },
-      {
-       "name": "SolidFill",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "SparseFill",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
     {
      "name": "PrinterProfile",
      "kind": "class",
@@ -1630,7 +1612,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(bedCenterX:Float, bedCenterY:Float, purgeStart:Point3, purgeEnd:Point3, ?purgeHeight:Float, ?purgeWidth:Float, ?purgeSpeed:Float, ?home:Point3, ?parkLift:Float, ?purgePrimeLength:Float):Void"
+       "signature": "(bedCenterX:Float, bedCenterY:Float, purgeStart:Point3, purgeEnd:Point3, purgeHeight:Float = 0.0003, purgeWidth:Float = 0.00045, purgeSpeed:Float = 0.02, ?home:Point3, parkLift:Float = 0.02, purgePrimeLength:Float = 0.0015)"
       },
       {
        "name": "bed220",
@@ -1686,7 +1668,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       }
      ]
     },
@@ -1710,7 +1692,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(program:ToolpathProgram, report:SliceReport):Void"
+       "signature": "(program:ToolpathProgram, report:SliceReport)"
       }
      ]
     },
@@ -1723,7 +1705,7 @@
       {
        "name": "slice",
        "kind": "method",
-       "signature": "(part:Part, settings:SlicerSettings, ?profile:PrinterProfile, ?objectName:String):SliceResult",
+       "signature": "(part:Part, settings:SlicerSettings, ?profile:PrinterProfile, objectName:String = \"part\"):SliceResult",
        "static": true
       }
      ]
@@ -1884,7 +1866,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "beadSpacing",
@@ -1914,7 +1896,7 @@
       {
        "name": "calibrationCube",
        "kind": "method",
-       "signature": "(?height:Float):Part",
+       "signature": "(height:Float = 20.0):Part",
        "static": true,
        "doc": "A 20 mm square block `height` millimetres tall (a cube at the default 20) with a 6 mm hole through it along z, off\ncentre by (2, -1): for dimensional checks."
       },

@@ -1,0 +1,3629 @@
+{
+ "kit": "haxeon-canvas",
+ "packages": [
+  {
+   "name": "haxeon.canvas",
+   "types": [
+    {
+     "name": "BlurEffect",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "extends": [
+      "VisualEffect"
+     ],
+     "doc": "Gaussian blur described by its standard deviation in logical pixels.",
+     "fields": [
+      {
+       "name": "sigma",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The blur's standard deviation, in logical pixels."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sigma:Float)",
+       "doc": "A blur of `sigma`. Throws when it is negative or not finite."
+      },
+      {
+       "name": "isEqual",
+       "kind": "method",
+       "signature": "(other:VisualEffect):Bool",
+       "doc": "Whether `other` is the same effect with the same parameters."
+      },
+      {
+       "name": "interpolate",
+       "kind": "method",
+       "signature": "(other:VisualEffect, amount:Float):VisualEffect",
+       "doc": "Interpolates compatible effects and uses a discrete midpoint otherwise."
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "():VisualEffect",
+       "doc": "An independent effect with the same kind and parameters."
+      },
+      {
+       "name": "inkOverflow",
+       "kind": "method",
+       "signature": "():InkOverflow",
+       "doc": "How far the effect paints outside the bounds of the node it applies to."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The effect as a short readable text, such as `blur`, which the inspector and style dumps show."
+      }
+     ]
+    },
+    {
+     "name": "CacheStats",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "doc": "Hit, miss, entry count, and retained byte counters for a bounded renderer cache or pool.",
+     "fields": [
+      {
+       "name": "hits",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Lookups served from retained entries."
+      },
+      {
+       "name": "misses",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Lookups that required preparation or allocation."
+      },
+      {
+       "name": "entries",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Entries currently retained in the cache or pool."
+      },
+      {
+       "name": "bytes",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Estimated bytes currently retained by cached or pooled entries."
+      }
+     ]
+    },
+    {
+     "name": "Canvas",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Canvas.hx",
+     "doc": "Stateful, typed immediate-mode graphics encoder.",
+     "fields": [
+      {
+       "name": "retainRectangles",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "When set, solid rectangles keep their path and paint between updates, so repainting identical content records\nidentical commands and the retained list does not look changed. Each reset disposes the rectangles the previous\nupdate did not draw, so a paint of any size keeps its own and no more. Release with `releaseRetained`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(capacity:Int = 4096)",
+       "doc": "An empty canvas whose command buffer starts at `capacity` bytes."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clears the recorded commands and the state, for the next paint."
+      },
+      {
+       "name": "save",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Saves transform, alpha, paint, composite, and clip state."
+      },
+      {
+       "name": "restore",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Restores the most recently saved state."
+      },
+      {
+       "name": "withState",
+       "kind": "method",
+       "signature": "(action:(Canvas) -> Void):Void",
+       "doc": "Runs `action`, then restores the transform, clip, alpha and composite mode it began with."
+      },
+      {
+       "name": "setTransform",
+       "kind": "method",
+       "signature": "(transform:Transform2D):Void",
+       "doc": "Replaces the transform."
+      },
+      {
+       "name": "resetTransform",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Sets the identity transform."
+      },
+      {
+       "name": "translate",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Void",
+       "doc": "Moves later drawing by (`x`, `y`), in the current transform's space."
+      },
+      {
+       "name": "scale",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Void",
+       "doc": "Scales later drawing by `x` and `y`."
+      },
+      {
+       "name": "rotate",
+       "kind": "method",
+       "signature": "(radians:Float):Void",
+       "doc": "Rotates later drawing by `radians`, clockwise."
+      },
+      {
+       "name": "skew",
+       "kind": "method",
+       "signature": "(xRadians:Float, yRadians:Float):Void",
+       "doc": "Skews later drawing by `xRadians` and `yRadians`."
+      },
+      {
+       "name": "setAlpha",
+       "kind": "method",
+       "signature": "(alpha:Float):Void",
+       "doc": "Multiplies later drawing's opacity by `alpha`. Throws outside 0..1."
+      },
+      {
+       "name": "setComposite",
+       "kind": "method",
+       "signature": "(mode:CompositeMode):Void",
+       "doc": "How later drawing combines with what is under it."
+      },
+      {
+       "name": "clip",
+       "kind": "method",
+       "signature": "(rect:Rect):Void",
+       "doc": "Clips later drawing to `rect`, until the state is restored."
+      },
+      {
+       "name": "withClip",
+       "kind": "method",
+       "signature": "(rect:Rect, action:(Canvas) -> Void):Void",
+       "doc": "Runs `action` clipped to `rect`, then restores the state."
+      },
+      {
+       "name": "fill",
+       "kind": "method",
+       "signature": "(path:Path, paint:Paint):Void",
+       "doc": "Fills `path` with `paint`."
+      },
+      {
+       "name": "fillTransient",
+       "kind": "method",
+       "signature": "(path:Path, color:Color):Void",
+       "doc": "Fills a transient path and transfers its lifetime to this canvas update."
+      },
+      {
+       "name": "stroke",
+       "kind": "method",
+       "signature": "(path:Path, paint:Paint, width:Float, cap:LineCap = LineCap.Butt, join:LineJoin = LineJoin.Miter, miterLimit:Float = 4.0):Void",
+       "doc": "Strokes `path` with `paint`, `width` wide."
+      },
+      {
+       "name": "strokeTransient",
+       "kind": "method",
+       "signature": "(path:Path, color:Color, width:Float, cap:LineCap = LineCap.Round, join:LineJoin = LineJoin.Round, miterLimit:Float = 4.0):Void",
+       "doc": "Strokes a transient path and transfers its lifetime to this canvas update."
+      },
+      {
+       "name": "fillRect",
+       "kind": "method",
+       "signature": "(rect:Rect, color:Color):Void",
+       "doc": "Adds one filled rectangle using a transient path and solid paint resource."
+      },
+      {
+       "name": "releaseRetained",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Disposes the paths and paints kept by `retainRectangles` (including cached wavy underlines)."
+      },
+      {
+       "name": "fillRectIfPositive",
+       "kind": "method",
+       "signature": "(rect:Rect, color:Color):Bool",
+       "doc": "Adds a filled rectangle when its bounds and color are valid."
+      },
+      {
+       "name": "drawRectBorder",
+       "kind": "method",
+       "signature": "(rect:Rect, width:Float, color:Color):Void",
+       "doc": "Inset rectangular border; device alignment is resolved after all transforms.\nWidth zero requests a one-device-pixel hairline, independent of zoom.\nAxis-aligned borders use equal whole-pixel thickness on opposite sides.\nRotated/skewed borders retain vector antialiasing."
+      },
+      {
+       "name": "fillRoundedRect",
+       "kind": "method",
+       "signature": "(rect:Rect, radius:Float, color:Color):Void",
+       "doc": "Adds a rounded solid rectangle and retains its temporary path and paint."
+      },
+      {
+       "name": "fillLinearGradientRect",
+       "kind": "method",
+       "signature": "(rect:Rect, startX:Float, startY:Float, endX:Float, endY:Float, stops:Array<GradientStop>):Void",
+       "doc": "Adds one gradient-filled rectangle and retains its temporary resources through update.\nGradient endpoints use the same user coordinate space as `rect`."
+      },
+      {
+       "name": "drawImage",
+       "kind": "method",
+       "signature": "(image:Image, rect:Rect):Void",
+       "doc": "Draws `image` stretched to `rect`."
+      },
+      {
+       "name": "drawSurface",
+       "kind": "method",
+       "signature": "(surface:GraphicsSurface, rect:Rect):Void",
+       "doc": "Composites an offscreen graphics surface into this canvas."
+      },
+      {
+       "name": "drawBoxShadow",
+       "kind": "method",
+       "signature": "(rect:Rect, offsetX:Float, offsetY:Float, blurRadius:Float, spread:Float, radii:Array<Float>, color:Color):Void",
+       "doc": "Paints a rounded-rectangle shadow directly with the native geometry renderer.\n`blurRadius` follows CSS box-shadow semantics and is encoded as Gaussian\nsigma = blurRadius / 2 so the falloff matches across backends."
+      },
+      {
+       "name": "drawText",
+       "kind": "method",
+       "signature": "(layout:TextLayout, x:Float, y:Float):Void",
+       "doc": "Draws a laid-out text at (`x`, `y`), its top left corner."
+      },
+      {
+       "name": "withLayer",
+       "kind": "method",
+       "signature": "(opacity:Float, action:(Canvas) -> Void, mode:CompositeMode = CompositeMode.SourceOver, ?bounds:Rect, ?effects:EffectChain, ?mask:Mask, ?backdropEffects:EffectChain):Void",
+       "doc": "Runs `action` into a layer that is composited at `opacity`, with `mode`, `effects`, `mask` and\n`backdropEffects`, when it ends."
+      },
+      {
+       "name": "beginLayer",
+       "kind": "method",
+       "signature": "(opacity:Float, mode:CompositeMode = CompositeMode.SourceOver, ?bounds:Rect, ?effects:EffectChain, ?mask:Mask, ?backdropEffects:EffectChain):Void",
+       "doc": "Opens a layer, as `withLayer` does; `endLayer` composites it. Throws when `opacity` is outside 0..1 or `bounds`\nis not finite."
+      },
+      {
+       "name": "endLayer",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Composites the innermost open layer. Throws when none is open."
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(displayList:DisplayList):Void",
+       "doc": "Commits this canvas to a retained display list."
+      }
+     ]
+    },
+    {
+     "name": "CanvasException",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/CanvasResult.hx",
+     "extends": [
+      "PlatformError"
+     ],
+     "doc": "A `CanvasFailure` thrown by an operation of the UI library.",
+     "fields": [
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": ":CanvasFailure",
+       "final": true,
+       "doc": "What failed."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(failure:CanvasFailure, operation:String, code:Int)",
+       "doc": "`failure`, raised by `operation`; `code` is the UI library's status code."
+      }
+     ]
+    },
+    {
+     "name": "CanvasFailure",
+     "kind": "enum",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/CanvasResult.hx",
+     "doc": "Why the UI library could not do what was asked, when that is not the program's mistake.",
+     "fields": [
+      {
+       "name": "OutOfMemory",
+       "kind": "case",
+       "signature": "",
+       "doc": "It ran out of memory."
+      },
+      {
+       "name": "RenderingFailed",
+       "kind": "case",
+       "signature": "",
+       "doc": "The graphics backend could not initialize or execute the render."
+      },
+      {
+       "name": "ResourceLimit",
+       "kind": "case",
+       "signature": "",
+       "doc": "A frame exceeded its stream budget or could not get another page; a later frame may succeed."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What went wrong, in a few words."
+      }
+     ]
+    },
+    {
+     "name": "CanvasResource",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/CanvasResource.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Common lifetime implementation for typed UI resources.",
+     "fields": [
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases this resource. Repeated disposal is safe."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it was disposed, after which it may not be used."
+      }
+     ]
+    },
+    {
+     "name": "CanvasResult",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/CanvasResult.hx",
+     "doc": "The UI library's status codes, told apart: a code that is the program's mistake throws a `BindingError` (a bad\nargument, a display list that fails validation, a stale handle, a buffer too small), and any other is a `CanvasFailure`,\nthrown as a `CanvasException`. The switch names every code, so a new one fails to build until it is classified.",
+     "fields": [
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(status:CanvasStatus, operation:String):Void",
+       "static": true,
+       "doc": "Does nothing for `Ok`; otherwise throws the failure `status` is."
+      },
+      {
+       "name": "failure",
+       "kind": "method",
+       "signature": "(status:CanvasStatus, operation:String):PlatformError",
+       "static": true,
+       "doc": "What to throw for the failure `status`."
+      }
+     ]
+    },
+    {
+     "name": "Color",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Color.hx",
+     "implements": [
+      "Hashable",
+      "Diffable"
+     ],
+     "doc": "Immutable normalized RGBA color value.",
+     "fields": [
+      {
+       "name": "red",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The red component, from 0 to 1."
+      },
+      {
+       "name": "green",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The green component, from 0 to 1."
+      },
+      {
+       "name": "blue",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The blue component, from 0 to 1."
+      },
+      {
+       "name": "alpha",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The opacity, from 0 (transparent) to 1 (opaque)."
+      },
+      {
+       "name": "compositeOver",
+       "kind": "method",
+       "signature": "(background:Color):Color",
+       "doc": "Source-over composition, including both colors' transparency."
+      },
+      {
+       "name": "rgba",
+       "kind": "method",
+       "signature": "(red:Float, green:Float, blue:Float, alpha:Float = 1.0):Color",
+       "static": true,
+       "doc": "A color of components from 0 to 1. Throws when one is outside that range."
+      },
+      {
+       "name": "fromBytes",
+       "kind": "method",
+       "signature": "(red:Int, green:Int, blue:Int, alpha:Int = 255):Color",
+       "static": true,
+       "doc": "A color of components from 0 to 255."
+      },
+      {
+       "name": "toRgbaInt",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Packs this color into a 32-bit RGBA integer `(r << 24) | (g << 16) | (b << 8) | a`."
+      }
+     ]
+    },
+    {
+     "name": "ColorFactorEffect",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "extends": [
+      "VisualEffect"
+     ],
+     "doc": "Multiplicative color adjustment by one factor: brightness, contrast or saturation.",
+     "fields": [
+      {
+       "name": "factor",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The multiplier: 1 leaves the content as it is, 0 makes it black, grey or flat."
+      },
+      {
+       "name": "brightness",
+       "kind": "method",
+       "signature": "(factor:Float):ColorFactorEffect",
+       "static": true,
+       "doc": "Scales brightness by `factor`. Throws when it is negative or not finite."
+      },
+      {
+       "name": "contrast",
+       "kind": "method",
+       "signature": "(factor:Float):ColorFactorEffect",
+       "static": true,
+       "doc": "Scales contrast by `factor`. Throws when it is negative or not finite."
+      },
+      {
+       "name": "saturate",
+       "kind": "method",
+       "signature": "(factor:Float):ColorFactorEffect",
+       "static": true,
+       "doc": "Scales saturation by `factor`: 0 is grey. Throws when it is negative or not finite."
+      },
+      {
+       "name": "isEqual",
+       "kind": "method",
+       "signature": "(other:VisualEffect):Bool",
+       "doc": "Whether `other` is the same effect with the same parameters."
+      },
+      {
+       "name": "interpolate",
+       "kind": "method",
+       "signature": "(other:VisualEffect, amount:Float):VisualEffect",
+       "doc": "Interpolates compatible effects and uses a discrete midpoint otherwise."
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "():VisualEffect",
+       "doc": "An independent effect with the same kind and parameters."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The effect as a short readable text, such as `blur`, which the inspector and style dumps show."
+      }
+     ]
+    },
+    {
+     "name": "ColorMatrixEffect",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "extends": [
+      "VisualEffect"
+     ],
+     "doc": "Four-channel color matrix in row-major 4x5 form.",
+     "fields": [
+      {
+       "name": "ComponentCount",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "doc": "How many numbers a matrix has: four rows of five, the fifth an offset."
+      },
+      {
+       "name": "matrix",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "The 4×5 matrix, row by row, mapping RGBA to RGBA."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(matrix:Array<Float>)",
+       "doc": "Transforms colors by `matrix`. Throws unless it has `ComponentCount` finite numbers."
+      },
+      {
+       "name": "identity",
+       "kind": "method",
+       "signature": "():ColorMatrixEffect",
+       "static": true,
+       "doc": "The matrix that leaves colors as they are."
+      },
+      {
+       "name": "isEqual",
+       "kind": "method",
+       "signature": "(other:VisualEffect):Bool",
+       "doc": "Whether `other` is the same effect with the same parameters."
+      },
+      {
+       "name": "interpolate",
+       "kind": "method",
+       "signature": "(other:VisualEffect, amount:Float):VisualEffect",
+       "doc": "Interpolates compatible effects and uses a discrete midpoint otherwise."
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "():VisualEffect",
+       "doc": "An independent effect with the same kind and parameters."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The effect as a short readable text, such as `blur`, which the inspector and style dumps show."
+      }
+     ]
+    },
+    {
+     "name": "CompositeMode",
+     "kind": "typedef",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Canvas.hx",
+     "alias": "CanvasCompositeMode",
+     "doc": "Alpha compositing modes supported by the UI renderer."
+    },
+    {
+     "name": "CompositorStats",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "doc": "Display-list, compositor pass, and target/effect cache counters.",
+     "fields": [
+      {
+       "name": "renderPlanCommands",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Render-plan commands submitted through this renderer."
+      },
+      {
+       "name": "displayListCount",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Display-list render calls submitted through this renderer."
+      },
+      {
+       "name": "displayListBytes",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Cumulative display-list bytes processed by this renderer."
+      },
+      {
+       "name": "effectPasses",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Effect passes compiled by the compositor."
+      },
+      {
+       "name": "maskPasses",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Mask passes compiled by the compositor."
+      },
+      {
+       "name": "backdropPasses",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Backdrop effect passes compiled by the compositor."
+      },
+      {
+       "name": "isolatedLayers",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Isolated layers compiled by the compositor."
+      },
+      {
+       "name": "boundedLayers",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Bounded layers compiled by the compositor."
+      },
+      {
+       "name": "transientTargetPool",
+       "kind": "var",
+       "signature": ":CacheStats",
+       "final": true,
+       "doc": "Transient render-target pool occupancy and hit/miss counters."
+      },
+      {
+       "name": "effectCache",
+       "kind": "var",
+       "signature": ":CacheStats",
+       "final": true,
+       "doc": "Persistent effect-result cache occupancy and hit/miss counters."
+      },
+      {
+       "name": "rasterCache",
+       "kind": "var",
+       "signature": ":CacheStats",
+       "final": true,
+       "doc": "Persistent rasterized-plane cache occupancy and hit/miss counters."
+      }
+     ]
+    },
+    {
+     "name": "CustomEffect",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/CustomEffect.hx",
+     "extends": [
+      "VisualEffect"
+     ],
+     "doc": "Typed value for a native renderer-owned custom shader effect.",
+     "fields": [
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":CustomEffectDefinition",
+       "final": true,
+       "doc": "The effect the renderer implements."
+      },
+      {
+       "name": "parameters",
+       "kind": "var",
+       "signature": ":Array<EffectParameter>",
+       "final": true,
+       "doc": "The values given for the definition's parameters, in order."
+      },
+      {
+       "name": "components",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Flattened values written into the backend-neutral layer descriptor."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(definition:CustomEffectDefinition, parameters:Array<EffectParameter>)",
+       "doc": "An instance of `definition` with `parameters`. Throws when they do not match the definition's types."
+      },
+      {
+       "name": "isEqual",
+       "kind": "method",
+       "signature": "(other:VisualEffect):Bool",
+       "doc": "Whether `other` is the same effect with the same parameters."
+      },
+      {
+       "name": "interpolate",
+       "kind": "method",
+       "signature": "(other:VisualEffect, amount:Float):VisualEffect",
+       "doc": "Interpolates compatible effects and uses a discrete midpoint otherwise."
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "():VisualEffect",
+       "doc": "An independent effect with the same kind and parameters."
+      },
+      {
+       "name": "inkOverflow",
+       "kind": "method",
+       "signature": "():InkOverflow",
+       "doc": "How far the effect paints outside the bounds of the node it applies to."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The effect as a short readable text, such as `blur`, which the inspector and style dumps show."
+      }
+     ]
+    },
+    {
+     "name": "CustomEffectDefinition",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/CustomEffect.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Renderer-owned contract for one custom effect implementation.\n\nThe ID is stable within the native renderer registration that implements\nit. Haxe carries only this typed contract; shader source, pipelines, and\nbackend-specific mapping remain native concerns.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The ID the native renderer registered the effect under: positive."
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The effect's name, for inspection."
+      },
+      {
+       "name": "overflow",
+       "kind": "var",
+       "signature": ":InkOverflow",
+       "final": true,
+       "doc": "How far the effect may draw outside the box, so the renderer leaves room."
+      },
+      {
+       "name": "componentCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many numbers all its parameters take together."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Int, name:String, parameterTypes:Array<EffectParameterType>, overflow:Null<InkOverflow> = null)",
+       "doc": "The contract of the native effect `id`, taking parameters of `parameterTypes`. Throws when `id` is not positive."
+      },
+      {
+       "name": "parameterCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "How many parameters it takes."
+      },
+      {
+       "name": "parameterTypeAt",
+       "kind": "method",
+       "signature": "(index:Int):EffectParameterType",
+       "doc": "The type of the parameter at `index`."
+      },
+      {
+       "name": "equals",
+       "kind": "method",
+       "signature": "(other:CustomEffectDefinition):Bool",
+       "doc": "Whether `other` describes the same effect."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "A description for inspection."
+      }
+     ]
+    },
+    {
+     "name": "CustomEffectRegistration",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/CustomEffectRegistration.hx",
+     "doc": "Native shader implementation for a typed custom effect definition.\n\nThe sources are final backend shader fragments supplied by the application;\nthe Haxe style object only carries the definition and values.",
+     "fields": [
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":CustomEffectDefinition",
+       "final": true,
+       "doc": "The effect's contract: its ID, parameters and overflow."
+      },
+      {
+       "name": "glsl410Fragment",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Its fragment shader for desktop OpenGL (GLSL 4.10)."
+      },
+      {
+       "name": "glsl300esFragment",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Its fragment shader for WebGL and OpenGL ES (GLSL 3.00 ES)."
+      },
+      {
+       "name": "hlsl5Fragment",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Its fragment shader for Direct3D (HLSL 5)."
+      },
+      {
+       "name": "metalMacosFragment",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Its fragment shader for Metal on macOS."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(definition:CustomEffectDefinition, glsl410Fragment:Null<String> = null, glsl300esFragment:Null<String> = null, hlsl5Fragment:Null<String> = null, metalMacosFragment:Null<String> = null)",
+       "doc": "A registration of `definition` with its shader for each backend; a backend without one cannot draw the effect."
+      }
+     ]
+    },
+    {
+     "name": "DisplayList",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/DisplayList.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Typed retained display list. Resources referenced by the list stay alive natively until it is cleared or replaced.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "():DisplayList",
+       "static": true,
+       "doc": "An empty display list."
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(canvas:Canvas):Void",
+       "doc": "Replaces this list with the command stream encoded by canvas."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Removes all commands and releases the list's retained resource references."
+      },
+      {
+       "name": "info",
+       "kind": "method",
+       "signature": "():DisplayListInfo",
+       "doc": "Its size and command count."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases this list. Repeated disposal is safe."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it was disposed."
+      }
+     ]
+    },
+    {
+     "name": "DisplayListInfo",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/DisplayList.hx",
+     "doc": "Stable summary of a retained display list.",
+     "fields": [
+      {
+       "name": "commandBytes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many bytes its commands take."
+      },
+      {
+       "name": "commandCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many commands it holds."
+      },
+      {
+       "name": "apiVersion",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The command encoding's version, as the native renderer reads it."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(commandBytes:Int, commandCount:Int, apiVersion:Int)",
+       "doc": "A display list's size and command count."
+      }
+     ]
+    },
+    {
+     "name": "DropShadowEffect",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "extends": [
+      "VisualEffect"
+     ],
+     "doc": "Subtree alpha shadow; distinct from the lightweight ShadowDecoration.",
+     "fields": [
+      {
+       "name": "offsetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far the shadow is moved right."
+      },
+      {
+       "name": "offsetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far it is moved down."
+      },
+      {
+       "name": "sigma",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its blur's standard deviation."
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Color",
+       "final": true,
+       "doc": "Its color."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(offsetX:Float, offsetY:Float, sigma:Float, color:Color)",
+       "doc": "A shadow of the content's own shape, unlike the box-shaped `ShadowDecoration`."
+      },
+      {
+       "name": "isEqual",
+       "kind": "method",
+       "signature": "(other:VisualEffect):Bool",
+       "doc": "Whether `other` is the same effect with the same parameters."
+      },
+      {
+       "name": "interpolate",
+       "kind": "method",
+       "signature": "(other:VisualEffect, amount:Float):VisualEffect",
+       "doc": "Interpolates compatible effects and uses a discrete midpoint otherwise."
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "():VisualEffect",
+       "doc": "An independent effect with the same kind and parameters."
+      },
+      {
+       "name": "inkOverflow",
+       "kind": "method",
+       "signature": "():InkOverflow",
+       "doc": "How far the effect paints outside the bounds of the node it applies to."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The effect as a short readable text, such as `blur`, which the inspector and style dumps show."
+      }
+     ]
+    },
+    {
+     "name": "EffectChain",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/EffectChain.hx",
+     "doc": "Ordered, value-semantic collection of post-layout visual effects.",
+     "fields": [
+      {
+       "name": "effects",
+       "kind": "var",
+       "signature": ":Array<VisualEffect>",
+       "final": true,
+       "doc": "The effects, applied in order."
+      },
+      {
+       "name": "empty",
+       "kind": "method",
+       "signature": "():EffectChain",
+       "static": true,
+       "doc": "A chain of no effects."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(effects:Array<VisualEffect>):EffectChain",
+       "static": true,
+       "doc": "A chain of `effects`. Throws when one is null."
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "():EffectChain",
+       "doc": "A chain of the same effects."
+      },
+      {
+       "name": "isEqual",
+       "kind": "method",
+       "signature": "(other:EffectChain):Bool",
+       "doc": "Whether `other` has equal effects in the same order."
+      },
+      {
+       "name": "interpolate",
+       "kind": "method",
+       "signature": "(left:EffectChain, right:EffectChain, amount:Float):EffectChain",
+       "static": true,
+       "doc": "Interpolates chains with the same effect shape. Chains that change shape\nswitch at the midpoint, since a value-only chain cannot cross-fade a\nvariable number of compositor passes."
+      },
+      {
+       "name": "inkOverflow",
+       "kind": "method",
+       "signature": "():InkOverflow",
+       "doc": "Returns the total extent needed when the chain is applied in order."
+      },
+      {
+       "name": "normalized",
+       "kind": "method",
+       "signature": "():EffectChain",
+       "doc": "Produces the native semantic program for this chain. Adjacent color\nadjustments are folded into one matrix while every geometry-changing or\nrenderer-owned operation remains in its original position."
+      },
+      {
+       "name": "colorMatrix",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Collapses a matrix-only chain into one row-major 4x5 matrix. Use\nnormalized() when the chain also contains ordered non-matrix operations."
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable cache/inspection key for a resolved chain."
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "A description for inspection."
+      }
+     ]
+    },
+    {
+     "name": "EffectKind",
+     "kind": "enum",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Typed effect families understood by the native compositor.",
+     "fields": [
+      {
+       "name": "Blur",
+       "kind": "case",
+       "signature": "",
+       "doc": "`BlurEffect`."
+      },
+      {
+       "name": "Brightness",
+       "kind": "case",
+       "signature": "",
+       "doc": "`BrightnessEffect`."
+      },
+      {
+       "name": "Contrast",
+       "kind": "case",
+       "signature": "",
+       "doc": "`ContrastEffect`."
+      },
+      {
+       "name": "Saturate",
+       "kind": "case",
+       "signature": "",
+       "doc": "`SaturateEffect`."
+      },
+      {
+       "name": "HueRotate",
+       "kind": "case",
+       "signature": "",
+       "doc": "`HueRotateEffect`."
+      },
+      {
+       "name": "ColorMatrix",
+       "kind": "case",
+       "signature": "",
+       "doc": "`ColorMatrixEffect`."
+      },
+      {
+       "name": "DropShadow",
+       "kind": "case",
+       "signature": "",
+       "doc": "`DropShadowEffect`."
+      },
+      {
+       "name": "Custom",
+       "kind": "case",
+       "signature": "",
+       "doc": "A renderer-owned shader/effect registration."
+      }
+     ]
+    },
+    {
+     "name": "EffectParameter",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/CustomEffect.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "One typed value supplied to a custom effect registration.",
+     "fields": [
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":EffectParameterType",
+       "final": true,
+       "doc": "The parameter's type."
+      },
+      {
+       "name": "componentCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many of `x`, `y`, `z` and `w` it uses."
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The first component."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The second component."
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The third component."
+      },
+      {
+       "name": "w",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The fourth component."
+      },
+      {
+       "name": "scalar",
+       "kind": "method",
+       "signature": "(value:Float):EffectParameter",
+       "static": true,
+       "doc": "A single number."
+      },
+      {
+       "name": "vec2",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):EffectParameter",
+       "static": true,
+       "doc": "Two numbers."
+      },
+      {
+       "name": "vec4",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, w:Float):EffectParameter",
+       "static": true,
+       "doc": "Four numbers."
+      },
+      {
+       "name": "color",
+       "kind": "method",
+       "signature": "(value:Color):EffectParameter",
+       "static": true,
+       "doc": "A color, as red, green, blue and alpha."
+      },
+      {
+       "name": "valueAt",
+       "kind": "method",
+       "signature": "(index:Int):Float",
+       "doc": "The component at `index`, from 0 to 3."
+      },
+      {
+       "name": "equals",
+       "kind": "method",
+       "signature": "(other:EffectParameter):Bool",
+       "doc": "Whether `other` has the same type and components."
+      },
+      {
+       "name": "interpolate",
+       "kind": "method",
+       "signature": "(other:Null<EffectParameter>, amount:Float):EffectParameter",
+       "doc": "The value `amount` of the way to `other`, for transitions; jumps halfway when the types differ."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "A description for inspection."
+      }
+     ]
+    },
+    {
+     "name": "EffectParameterType",
+     "kind": "enum",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/CustomEffect.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Component shape used by a renderer-owned custom effect parameter.",
+     "fields": [
+      {
+       "name": "Float",
+       "kind": "case",
+       "signature": "",
+       "doc": "One number."
+      },
+      {
+       "name": "Vec2",
+       "kind": "case",
+       "signature": "",
+       "doc": "Two numbers."
+      },
+      {
+       "name": "Vec4",
+       "kind": "case",
+       "signature": "",
+       "doc": "Four numbers."
+      },
+      {
+       "name": "Color",
+       "kind": "case",
+       "signature": "",
+       "doc": "A color."
+      },
+      {
+       "name": "componentCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many numbers a parameter of this type takes."
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The type's name, as shaders spell it."
+      }
+     ]
+    },
+    {
+     "name": "FontCollection",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/FontCollection.hx",
+     "extends": [
+      "CanvasResource"
+     ],
+     "doc": "The fonts text is shaped with, loaded from files and grouped by family.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "():FontCollection",
+       "static": true,
+       "doc": "An empty collection."
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(path:String, family:FontFamily = FontFamily.Default):Void",
+       "doc": "Loads the font file at `path` into the family `family`."
+      },
+      {
+       "name": "addData",
+       "kind": "method",
+       "signature": "(name:String, data:Bytes, family:FontFamily = FontFamily.Default):Void",
+       "doc": "Adds font bytes, which is useful when a browser asset has been fetched into memory."
+      },
+      {
+       "name": "addDefaultFonts",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Adds the bundled browser font or enables platform system-font fallback discovery."
+      }
+     ]
+    },
+    {
+     "name": "FontFamily",
+     "kind": "typedef",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/FontCollection.hx",
+     "alias": "CanvasFontFamily",
+     "doc": "Font roles used by a FontCollection."
+    },
+    {
+     "name": "FrameInfo",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/FrameInfo.hx",
+     "doc": "Per-frame logical and physical surface dimensions.",
+     "fields": [
+      {
+       "name": "logicalWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "The surface's width, in logical pixels."
+      },
+      {
+       "name": "logicalHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "The surface's height, in logical pixels."
+      },
+      {
+       "name": "framebufferWidth",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its width, in device pixels."
+      },
+      {
+       "name": "framebufferHeight",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its height, in device pixels."
+      },
+      {
+       "name": "pixelScale",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Device pixels per logical pixel."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(logicalWidth:Float, logicalHeight:Float, framebufferWidth:Int, framebufferHeight:Int, pixelScale:Float)",
+       "doc": "A frame of the given sizes."
+      },
+      {
+       "name": "set",
+       "kind": "method",
+       "signature": "(logicalWidth:Float, logicalHeight:Float, framebufferWidth:Int, framebufferHeight:Int, pixelScale:Float):FrameInfo",
+       "doc": "Updates this reusable frame description without allocating a new ABI struct."
+      }
+     ]
+    },
+    {
+     "name": "GpuStats",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "doc": "GPU frame, draw-call, live resource, and memory counters.",
+     "fields": [
+      {
+       "name": "frames",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Completed GPU window and offscreen frames."
+      },
+      {
+       "name": "passes",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "GPU passes submitted by this renderer."
+      },
+      {
+       "name": "drawCalls",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "GPU draw calls submitted by this renderer."
+      },
+      {
+       "name": "buffersLive",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Live GPU buffer count."
+      },
+      {
+       "name": "imagesLive",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Live GPU image count, excluding render-target images."
+      },
+      {
+       "name": "samplersLive",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Live GPU sampler count."
+      },
+      {
+       "name": "shadersLive",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Live GPU shader count."
+      },
+      {
+       "name": "pipelinesLive",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Live GPU pipeline count."
+      },
+      {
+       "name": "renderTargetsLive",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Live offscreen render-target count."
+      },
+      {
+       "name": "bufferBytes",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Estimated live GPU buffer bytes."
+      },
+      {
+       "name": "imageBytes",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Estimated live GPU image bytes, excluding render targets."
+      },
+      {
+       "name": "renderTargetBytes",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Estimated render-target color and depth storage bytes."
+      },
+      {
+       "name": "uploadBytes",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Bytes uploaded into GPU resources."
+      },
+      {
+       "name": "resourceCreations",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Successfully created GPU resources."
+      },
+      {
+       "name": "resourceDestructions",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "GPU resource destruction requests completed."
+      },
+      {
+       "name": "surfaceRecreations",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Surface/device identity changes observed by the GPU adapter."
+      },
+      {
+       "name": "deviceLosses",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Fatal device-loss transitions."
+      },
+      {
+       "name": "failedAllocations",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Failed GPU resource allocations."
+      },
+      {
+       "name": "surfaceTargetsLive",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Targets kept for surface producers, each released with its surface resource."
+      },
+      {
+       "name": "cacheResources",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Live GPU resources held by the renderer's bounded caches."
+      }
+     ]
+    },
+    {
+     "name": "GradientStop",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Paint.hx",
+     "doc": "Immutable position and color pair used by a gradient paint.",
+     "fields": [
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Where along the gradient it is, from 0 to 1."
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Color",
+       "final": true,
+       "doc": "The color there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(offset:Float, color:Color)",
+       "doc": "A stop of `color` at `offset`."
+      }
+     ]
+    },
+    {
+     "name": "GraphicsSurface",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/GraphicsSurface.hx",
+     "extends": [
+      "CanvasResource"
+     ],
+     "doc": "Typed compositable surface produced by NativeKit's renderer.",
+     "fields": [
+      {
+       "name": "fromGraphicsImage",
+       "kind": "method",
+       "signature": "(image:GraphicsImage):GraphicsSurface",
+       "static": true,
+       "doc": "Imports a sampled image/target produced by Graphics."
+      },
+      {
+       "name": "fromImage",
+       "kind": "method",
+       "signature": "(image:GraphicsImageRef):GraphicsSurface",
+       "static": true,
+       "doc": "Imports a retained backend-neutral image produced by Graphics."
+      }
+     ]
+    },
+    {
+     "name": "HueRotateEffect",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "extends": [
+      "VisualEffect"
+     ],
+     "doc": "Hue rotation in degrees.",
+     "fields": [
+      {
+       "name": "degrees",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far hues are turned around the color wheel."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(degrees:Float)",
+       "doc": "Turns hues by `degrees`. Throws when it is not finite."
+      },
+      {
+       "name": "isEqual",
+       "kind": "method",
+       "signature": "(other:VisualEffect):Bool",
+       "doc": "Whether `other` is the same effect with the same parameters."
+      },
+      {
+       "name": "interpolate",
+       "kind": "method",
+       "signature": "(other:VisualEffect, amount:Float):VisualEffect",
+       "doc": "Interpolates compatible effects and uses a discrete midpoint otherwise."
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "():VisualEffect",
+       "doc": "An independent effect with the same kind and parameters."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The effect as a short readable text, such as `blur`, which the inspector and style dumps show."
+      }
+     ]
+    },
+    {
+     "name": "Image",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Image.hx",
+     "extends": [
+      "CanvasResource"
+     ],
+     "doc": "An immutable image resource uploaded to the UI renderer.",
+     "fields": [
+      {
+       "name": "identity",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Stable process-local identity used by value caches and diagnostics."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Its width, in pixels."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Its height, in pixels."
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":ImageFormat",
+       "final": true,
+       "doc": "How its pixels are stored."
+      },
+      {
+       "name": "filter",
+       "kind": "var",
+       "signature": ":ImageFilter",
+       "final": true,
+       "doc": "How it is sampled when drawn larger or smaller."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(width:Int, height:Int, format:ImageFormat, pixels:Bytes, filter:ImageFilter = ImageFilter.Linear):Image",
+       "static": true,
+       "doc": "An image of `pixels`, uploaded to the renderer. Throws when the pixels do not match the size and format."
+      },
+      {
+       "name": "loadFile",
+       "kind": "method",
+       "signature": "(path:String, filter:ImageFilter = ImageFilter.Linear):Image",
+       "static": true,
+       "doc": "Synchronously decodes an image file. Use an application worker for blocking I/O."
+      }
+     ]
+    },
+    {
+     "name": "ImageFilter",
+     "kind": "typedef",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Image.hx",
+     "alias": "CanvasImageFilter",
+     "doc": "Texture sampling used when an image is drawn larger or smaller than its source."
+    },
+    {
+     "name": "ImageFormat",
+     "kind": "typedef",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Image.hx",
+     "alias": "CanvasImageFormat",
+     "doc": "Pixel formats accepted by Image.create."
+    },
+    {
+     "name": "InkOverflow",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/InkOverflow.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Extra paint extent requested by a visual effect, in logical pixels.\n\nThis is deliberately a value type. It describes the geometry contract\nbetween style and rendering without exposing render targets or GPU state to\nthe Haxe style system.",
+     "fields": [
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far drawing may reach past the left edge."
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far past the top edge."
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far past the right edge."
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far past the bottom edge."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(left:Float = 0.0, top:Float = 0.0, right:Float = 0.0, bottom:Float = 0.0)",
+       "doc": "Overflow of the given distances. Throws when one is negative or not finite."
+      },
+      {
+       "name": "zero",
+       "kind": "method",
+       "signature": "():InkOverflow",
+       "static": true,
+       "doc": "No overflow."
+      },
+      {
+       "name": "added",
+       "kind": "method",
+       "signature": "(other:Null<InkOverflow>):InkOverflow",
+       "doc": "Adds sequential effect extents."
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "A description for inspection."
+      }
+     ]
+    },
+    {
+     "name": "IntNodeMap",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/IntNodeMap.hx",
+     "doc": "Open-addressed map from `Int` keys to non-null reference values without per-entry bucket allocations.\nUses linear probing with backward-shift deletion so long-lived tables never accumulate tombstones.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(capacity:Int = 256)",
+       "doc": "Creates a table with room for at least `capacity` entries before growing."
+      },
+      {
+       "name": "size",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Returns the number of entries currently stored."
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(key:Int):Null<T>",
+       "doc": "Returns the value stored for `key`, or `null` when absent."
+      },
+      {
+       "name": "exists",
+       "kind": "method",
+       "signature": "(key:Int):Bool",
+       "doc": "Returns whether `key` is present in the table."
+      },
+      {
+       "name": "set",
+       "kind": "method",
+       "signature": "(key:Int, value:T):Void",
+       "doc": "Associates `key` with `value`, replacing any previous entry."
+      },
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(key:Int):Bool",
+       "doc": "Removes `key` if present and returns whether an entry was removed."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Removes all entries from the table while keeping its allocated storage."
+      },
+      {
+       "name": "keys",
+       "kind": "method",
+       "signature": "():Array<Int>",
+       "doc": "Returns a newly allocated array containing all keys currently stored."
+      },
+      {
+       "name": "forEachValue",
+       "kind": "method",
+       "signature": "(visit:(T) -> Void):Void",
+       "doc": "Calls `visit` for every stored value without allocating an iterator."
+      },
+      {
+       "name": "forEach",
+       "kind": "method",
+       "signature": "(visit:(Int, T) -> Void):Void",
+       "doc": "Calls `visit` for every stored key-value pair without allocating an iterator."
+      }
+     ]
+    },
+    {
+     "name": "LineCap",
+     "kind": "typedef",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Canvas.hx",
+     "alias": "CanvasLineCap",
+     "doc": "End-cap styles used by Canvas.stroke."
+    },
+    {
+     "name": "LineJoin",
+     "kind": "typedef",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Canvas.hx",
+     "alias": "CanvasLineJoin",
+     "doc": "Join styles used by Canvas.stroke."
+    },
+    {
+     "name": "LinearGradientPaint",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Paint.hx",
+     "extends": [
+      "Paint"
+     ],
+     "doc": "Immutable linear gradient paint with up to eight color stops.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(startX:Float, startY:Float, endX:Float, endY:Float, stops:Array<GradientStop>):LinearGradientPaint",
+       "static": true,
+       "doc": "A gradient from (`startX`, `startY`) to (`endX`, `endY`) through `stops`. Throws without two to eight stops."
+      }
+     ]
+    },
+    {
+     "name": "Mask",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Mask.hx",
+     "doc": "Rendering-independent source-alpha mask description. Masks are discrete\ncomposition inputs; their shape and resource identity do not interpolate.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":MaskKind",
+       "final": true,
+       "doc": "The mask's shape."
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The corner radius of a rounded rectangle, or a circle's radius."
+      },
+      {
+       "name": "x0",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "A gradient's start, horizontally, as a fraction of the width."
+      },
+      {
+       "name": "y0",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "A gradient's start, vertically."
+      },
+      {
+       "name": "x1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "A gradient's end, horizontally."
+      },
+      {
+       "name": "y1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "A gradient's end, vertically."
+      },
+      {
+       "name": "alpha0",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The opacity at a gradient's start."
+      },
+      {
+       "name": "alpha1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The opacity at its end."
+      },
+      {
+       "name": "image",
+       "kind": "var",
+       "signature": ":Null<Image>",
+       "final": true,
+       "doc": "An image mask's image, whose alpha is used."
+      },
+      {
+       "name": "rectangle",
+       "kind": "method",
+       "signature": "():Mask",
+       "static": true,
+       "doc": "Masks to the box."
+      },
+      {
+       "name": "roundedRect",
+       "kind": "method",
+       "signature": "(radius:Float):Mask",
+       "static": true,
+       "doc": "Masks to the box with corners of `radius`. Throws when it is negative."
+      },
+      {
+       "name": "circle",
+       "kind": "method",
+       "signature": "(radius:Float):Mask",
+       "static": true,
+       "doc": "Masks to a circle of `radius`. Throws when it is negative."
+      },
+      {
+       "name": "linearGradient",
+       "kind": "method",
+       "signature": "(x0:Float, y0:Float, x1:Float, y1:Float, alpha0:Float = 0.0, alpha1:Float = 1.0):Mask",
+       "static": true,
+       "doc": "Coordinates are normalized to the isolated target (0..1 is typical)."
+      },
+      {
+       "name": "fromImage",
+       "kind": "method",
+       "signature": "(image:Image):Mask",
+       "static": true,
+       "doc": "Masks by `image`'s alpha. Throws when the image is disposed."
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "():Mask",
+       "doc": "An equal mask."
+      },
+      {
+       "name": "isEqual",
+       "kind": "method",
+       "signature": "(other:Mask):Bool",
+       "doc": "By hand: the image is compared by identity, which the generated equality does not do for a plain class."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "A description for inspection."
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "A description for inspection."
+      }
+     ]
+    },
+    {
+     "name": "MaskKind",
+     "kind": "typedef",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Mask.hx",
+     "alias": "CanvasMaskKind",
+     "doc": "Typed source-alpha mask families understood by the native compositor."
+    },
+    {
+     "name": "MeshSurface",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/MeshSurface.hx",
+     "extends": [
+      "GraphicsSurface"
+     ],
+     "doc": "A surface that draws a coloured triangle mesh in 3D, with a depth test, through a perspective camera: a small model\nshown in a canvas without a GPU renderer of the application's own. Draw it with `Canvas.drawSurface`.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(positions:Array<Float>, colors:Array<Int>, indices:Array<Int>):MeshSurface",
+       "static": true,
+       "doc": "A mesh of `positions` (x, y and z for each vertex), `colors` (one 0xRRGGBBAA straight color for each vertex) and\n`indices` (three vertices for each triangle). The arrays are copied. The camera starts at the origin looking down -z."
+      },
+      {
+       "name": "setView",
+       "kind": "method",
+       "signature": "(modelView:Array<Float>, verticalFieldOfView:Float, nearPlane:Float, farPlane:Float):Void",
+       "doc": "Places the camera: `modelView` is a column-major 4x4 matrix (16 values), and the projection a perspective one with\n`verticalFieldOfView` radians between `nearPlane` and `farPlane`, fitted to the size the surface is drawn at. The\nsurface draws again only when the view changes."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(value:nkcanvas_resource)",
+       "doc": "A surface that draws a coloured triangle mesh in 3D, with a depth test, through a perspective camera: a small model\nshown in a canvas without a GPU renderer of the application's own. Draw it with `Canvas.drawSurface`."
+      }
+     ]
+    },
+    {
+     "name": "Paint",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Paint.hx",
+     "extends": [
+      "CanvasResource"
+     ],
+     "doc": "Base class for immutable paint resources."
+    },
+    {
+     "name": "ParagraphStyle",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Semantic paragraph inputs shared by all NativeKit text APIs.",
+     "fields": [
+      {
+       "name": "wrap",
+       "kind": "var",
+       "signature": ":TextWrap",
+       "final": true,
+       "doc": "How lines break."
+      },
+      {
+       "name": "alignment",
+       "kind": "var",
+       "signature": ":TextAlignment",
+       "final": true,
+       "doc": "How lines align."
+      },
+      {
+       "name": "lineHeight",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "The distance between baselines, in logical pixels; the font's when null."
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":TextDirection",
+       "final": true,
+       "doc": "The base text direction."
+      },
+      {
+       "name": "tabWidth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Tab stops in space advances; zero preserves the shaper default."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wrap:TextWrap = TextWrap.WordCharacter, alignment:TextAlignment = TextAlignment.Start, lineHeight:Null<Float> = null, direction:TextDirection = TextDirection.Auto, tabWidth:Int = 0)",
+       "doc": "A paragraph style."
+      },
+      {
+       "name": "withWrap",
+       "kind": "method",
+       "signature": "(value:TextWrap):ParagraphStyle",
+       "doc": "A copy with `wrap` set to `value`."
+      },
+      {
+       "name": "withAlignment",
+       "kind": "method",
+       "signature": "(value:TextAlignment):ParagraphStyle",
+       "doc": "A copy with `alignment` set to `value`."
+      },
+      {
+       "name": "withLineHeight",
+       "kind": "method",
+       "signature": "(value:Null<Float>):ParagraphStyle",
+       "doc": "A copy with `lineHeight` set to `value`."
+      },
+      {
+       "name": "withDirection",
+       "kind": "method",
+       "signature": "(value:TextDirection):ParagraphStyle",
+       "doc": "A copy with `direction` set to `value`."
+      },
+      {
+       "name": "withTabWidth",
+       "kind": "method",
+       "signature": "(value:Int):ParagraphStyle",
+       "doc": "A copy with the tab width set to `value` spaces."
+      }
+     ]
+    },
+    {
+     "name": "Path",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Path.hx",
+     "extends": [
+      "CanvasResource"
+     ],
+     "doc": "Immutable reusable path geometry resource."
+    },
+    {
+     "name": "PathBuilder",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Path.hx",
+     "doc": "Mutable encoder for immutable Path geometry.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()",
+       "doc": "An empty builder."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():PathBuilder",
+       "doc": "Removes everything built, and returns the builder."
+      },
+      {
+       "name": "moveTo",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):PathBuilder",
+       "doc": "Starts a subpath at (`x`, `y`)."
+      },
+      {
+       "name": "lineTo",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):PathBuilder",
+       "doc": "Adds a line to (`x`, `y`)."
+      },
+      {
+       "name": "roundRect",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, width:Float, height:Float, radius:Float):PathBuilder",
+       "doc": "Adds a clockwise rounded rectangle with a radius clamped to its bounds."
+      },
+      {
+       "name": "quadraticTo",
+       "kind": "method",
+       "signature": "(controlX:Float, controlY:Float, x:Float, y:Float):PathBuilder",
+       "doc": "Adds a quadratic curve to (`x`, `y`) through its control point."
+      },
+      {
+       "name": "cubicTo",
+       "kind": "method",
+       "signature": "(control1X:Float, control1Y:Float, control2X:Float, control2Y:Float, x:Float, y:Float):PathBuilder",
+       "doc": "Adds a cubic curve to (`x`, `y`) through its two control points."
+      },
+      {
+       "name": "arcTo",
+       "kind": "method",
+       "signature": "(tangent1X:Float, tangent1Y:Float, tangent2X:Float, tangent2Y:Float, radius:Float):PathBuilder",
+       "doc": "Adds an arc of `radius` tangent to the two lines through the tangent points."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():PathBuilder",
+       "doc": "Closes the subpath with a line to its start."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "():Path",
+       "doc": "The path built so far, as a native resource."
+      }
+     ]
+    },
+    {
+     "name": "PathStats",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "doc": "Vector path tessellation and geometry-cache counters.",
+     "fields": [
+      {
+       "name": "cache",
+       "kind": "var",
+       "signature": ":CacheStats",
+       "final": true,
+       "doc": "Retained path geometry cache occupancy and hit/miss counters."
+      },
+      {
+       "name": "preparations",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Fill/stroke tessellations performed after cache misses."
+      },
+      {
+       "name": "verticesGenerated",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Vertices produced by path tessellation."
+      },
+      {
+       "name": "geometryBytesAllocated",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Vector capacity bytes allocated for newly prepared path geometry."
+      },
+      {
+       "name": "tessellationNanoseconds",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Cumulative nanoseconds spent tessellating paths."
+      }
+     ]
+    },
+    {
+     "name": "Point",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Point.hx",
+     "doc": "Immutable two-dimensional point.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its horizontal coordinate."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its vertical coordinate."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float)",
+       "doc": "The point (`x`, `y`)."
+      }
+     ]
+    },
+    {
+     "name": "Rect",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Rect.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Immutable axis-aligned rectangle.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its left edge."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its top edge."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its width."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its height."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, width:Float, height:Float)",
+       "doc": "A rectangle at (`x`, `y`) of `width` by `height`."
+      }
+     ]
+    },
+    {
+     "name": "Renderer",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Typed renderer facade for retained UI display lists.",
+     "fields": [
+      {
+       "name": "gpuFrameNanoseconds",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "GPU time of the newest measured frame in nanoseconds, as of the last pollGpuFrameTime."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "():Renderer",
+       "static": true,
+       "doc": "A new renderer, with its own GPU resources."
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(surface:Surface):Int",
+       "doc": "Prepares the native backend and returns its borrowed GPU renderer."
+      },
+      {
+       "name": "render",
+       "kind": "method",
+       "signature": "(list:DisplayList, surface:Surface):Void",
+       "doc": "Draws `list` into `surface`, at the surface's own size."
+      },
+      {
+       "name": "renderFrame",
+       "kind": "method",
+       "signature": "(list:DisplayList, surface:Surface, frame:FrameInfo):Void",
+       "doc": "Draws `list` into `surface` with the sizes `frame` gives."
+      },
+      {
+       "name": "frameStep",
+       "kind": "method",
+       "signature": "(list:DisplayList, frame:SurfaceFrame, info:FrameInfo, loadExisting:Bool = true):SurfaceFrameStep",
+       "doc": "Seals the display list for ordered rendering into the acquired frame."
+      },
+      {
+       "name": "registerCustomEffect",
+       "kind": "method",
+       "signature": "(registration:CustomEffectRegistration):Void",
+       "doc": "Registers a native-owned shader implementation for a custom effect."
+      },
+      {
+       "name": "stats",
+       "kind": "method",
+       "signature": "():RendererStats",
+       "doc": "Counts of its caches' and cumulative frame work, for profiling."
+      },
+      {
+       "name": "setGpuFrameTiming",
+       "kind": "method",
+       "signature": "(enabled:Bool):Void",
+       "doc": "Measures the GPU time of the renderer's frames while enabled. Off by default; cheap to call each frame."
+      },
+      {
+       "name": "pollGpuFrameTime",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Reads the newest GPU frame time while timing is enabled; true when a result arrived since the last poll. A result\nbelongs to a frame a few frames back."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases the renderer and its backend resources. Repeated disposal is safe."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it was disposed."
+      }
+     ]
+    },
+    {
+     "name": "RendererStats",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "doc": "Immutable grouped renderer counters and live gauges (deltas between two reads give per-frame costs).",
+     "fields": [
+      {
+       "name": "paths",
+       "kind": "var",
+       "signature": ":PathStats",
+       "final": true,
+       "doc": "Vector path tessellation and geometry-cache counters."
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":TextStats",
+       "final": true,
+       "doc": "Text layout and glyph-atlas counters."
+      },
+      {
+       "name": "compositor",
+       "kind": "var",
+       "signature": ":CompositorStats",
+       "final": true,
+       "doc": "Display-list, compositor pass, and target/effect cache counters."
+      },
+      {
+       "name": "scheduler",
+       "kind": "var",
+       "signature": ":SchedulerStats",
+       "final": true,
+       "doc": "Render-thread submission and latency counters."
+      },
+      {
+       "name": "gpu",
+       "kind": "var",
+       "signature": ":GpuStats",
+       "final": true,
+       "doc": "GPU frame, draw-call, live resource, and memory counters."
+      },
+      {
+       "name": "pathPreparations",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `paths.preparations`."
+      },
+      {
+       "name": "pathCacheHits",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `paths.cache.hits`."
+      },
+      {
+       "name": "pathCacheMisses",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `paths.cache.misses`."
+      },
+      {
+       "name": "pathVerticesGenerated",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `paths.verticesGenerated`."
+      },
+      {
+       "name": "pathGeometryBytesAllocated",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `paths.geometryBytesAllocated`."
+      },
+      {
+       "name": "pathTessellationNanoseconds",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `paths.tessellationNanoseconds`."
+      },
+      {
+       "name": "pathGeometryBytesRetained",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `paths.cache.bytes`."
+      },
+      {
+       "name": "rasterCacheHits",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `compositor.rasterCache.hits`."
+      },
+      {
+       "name": "rasterCacheMisses",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `compositor.rasterCache.misses`."
+      },
+      {
+       "name": "rasterCacheEntries",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `compositor.rasterCache.entries`."
+      },
+      {
+       "name": "rasterCacheBytes",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `compositor.rasterCache.bytes`."
+      },
+      {
+       "name": "resourceCreations",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `gpu.resourceCreations`."
+      },
+      {
+       "name": "resourceDestructions",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `gpu.resourceDestructions`."
+      },
+      {
+       "name": "cacheResources",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `gpu.cacheResources`."
+      },
+      {
+       "name": "surfaceTargetsLive",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `gpu.surfaceTargetsLive`."
+      },
+      {
+       "name": "imageBytes",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `gpu.imageBytes`."
+      },
+      {
+       "name": "renderTargetBytes",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `gpu.renderTargetBytes`."
+      },
+      {
+       "name": "gpuFrames",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `gpu.frames`."
+      },
+      {
+       "name": "drawCalls",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `gpu.drawCalls`."
+      },
+      {
+       "name": "uploadBytes",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `gpu.uploadBytes`."
+      },
+      {
+       "name": "glyphsRasterized",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `text.glyphsRasterized`."
+      },
+      {
+       "name": "glyphUploads",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `text.glyphUploads`."
+      },
+      {
+       "name": "atlasRebuilds",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `text.atlasRebuilds`."
+      },
+      {
+       "name": "displayListBytes",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `compositor.displayListBytes`."
+      },
+      {
+       "name": "textLayoutMisses",
+       "kind": "var",
+       "signature": "(get, never):haxe.Int64",
+       "doc": "Shorthand for `text.layoutCacheMisses`."
+      }
+     ]
+    },
+    {
+     "name": "SchedulerStats",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "doc": "Serialized render-thread submission and latency counters.",
+     "fields": [
+      {
+       "name": "submissions",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Sealed render plans accepted by the render scheduler."
+      },
+      {
+       "name": "executions",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Sealed render plans executed on the render thread."
+      },
+      {
+       "name": "cancellations",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Render plans whose frame tickets were cancelled before presentation."
+      },
+      {
+       "name": "failures",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Render plans that failed execution or could not be dispatched."
+      },
+      {
+       "name": "buildNanoseconds",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Cumulative nanoseconds spent preparing sealed render plans."
+      },
+      {
+       "name": "queueLatencyNanoseconds",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Cumulative nanoseconds sealed plans waited in the scheduler queue."
+      },
+      {
+       "name": "executionNanoseconds",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Cumulative nanoseconds spent executing sealed plans on the render thread."
+      },
+      {
+       "name": "acquireToPresentNanoseconds",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Cumulative nanoseconds from frame acquisition until platform frame close."
+      }
+     ]
+    },
+    {
+     "name": "Size",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Size.hx",
+     "doc": "Immutable two-dimensional size.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The width."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The height."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Float, height:Float)",
+       "doc": "A size of `width` by `height`."
+      }
+     ]
+    },
+    {
+     "name": "SolidPaint",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Paint.hx",
+     "extends": [
+      "Paint"
+     ],
+     "doc": "A uniform RGBA paint.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(color:Color):SolidPaint",
+       "static": true,
+       "doc": "A paint of one color."
+      }
+     ]
+    },
+    {
+     "name": "TextAlignment",
+     "kind": "typedef",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "alias": "CanvasTextAlignment",
+     "doc": "Horizontal alignment of paragraph lines."
+    },
+    {
+     "name": "TextCaret",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Visual geometry for a text caret.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The caret's horizontal position."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its baseline's vertical position."
+      },
+      {
+       "name": "ascender",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far it reaches above the baseline."
+      },
+      {
+       "name": "descender",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "How far it reaches below."
+      },
+      {
+       "name": "slope",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its slant, for italic text."
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":CanvasTextDirection",
+       "final": true,
+       "doc": "The direction of the text at it."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, ascender:Float, descender:Float, slope:Float, direction:CanvasTextDirection)",
+       "doc": "A caret's geometry."
+      }
+     ]
+    },
+    {
+     "name": "TextColorRange",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "doc": "Immutable half-open codepoint range overriding a retained layout's foreground.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The first character colored."
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The character after the last."
+      },
+      {
+       "name": "color",
+       "kind": "var",
+       "signature": ":Color",
+       "final": true,
+       "doc": "Their color."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(start:Int, end:Int, color:Color)",
+       "doc": "Colors the characters from `start` to `end`."
+      }
+     ]
+    },
+    {
+     "name": "TextDirection",
+     "kind": "typedef",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "alias": "CanvasTextDirection",
+     "doc": "Base direction requested for a paragraph."
+    },
+    {
+     "name": "TextLayout",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "extends": [
+      "CanvasResource"
+     ],
+     "doc": "A shaped text layout resource with a stable handle and mutable UTF-8 content.",
+     "fields": [
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": "(default, null):String",
+       "doc": "The text laid out."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "The width it wraps at."
+      },
+      {
+       "name": "textStyle",
+       "kind": "var",
+       "signature": ":TextStyle",
+       "doc": "Its font, size and letter spacing."
+      },
+      {
+       "name": "paragraphStyle",
+       "kind": "var",
+       "signature": ":ParagraphStyle",
+       "doc": "Its wrapping, alignment and line spacing."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases this resource. Repeated disposal is safe."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(fonts:FontCollection, text:String, width:Float, ?textStyle:TextStyle, ?paragraphStyle:ParagraphStyle):TextLayout",
+       "static": true,
+       "doc": "`text` shaped and wrapped at `width`. Throws when `width` is not positive."
+      },
+      {
+       "name": "setText",
+       "kind": "method",
+       "signature": "(value:String):Void",
+       "doc": "Re-shapes this layout without replacing its native resource handle."
+      },
+      {
+       "name": "setColor",
+       "kind": "method",
+       "signature": "(value:Color):Void",
+       "doc": "Sets the color used when this retained layout is drawn."
+      },
+      {
+       "name": "setColorRanges",
+       "kind": "method",
+       "signature": "(ranges:Array<TextColorRange>):Void",
+       "doc": "Replaces sorted, disjoint foreground ranges without changing measured geometry.\nOffsets are codepoints; shaped clusters use their first codepoint's color.\nAn empty array clears overrides. Updating text/layout also clears them."
+      },
+      {
+       "name": "setColorRangesPacked",
+       "kind": "method",
+       "signature": "(packed:Array<Int>):Void",
+       "doc": "Replaces sorted, disjoint foreground ranges from a flat buffer of `(start, end, rgba32)` triplets.\nEach color is packed as `(r << 24) | (g << 16) | (b << 8) | a` (see `Color.toRgbaInt`).\nAn empty array clears overrides. Updating text/layout also clears them."
+      },
+      {
+       "name": "setGridPositions",
+       "kind": "method",
+       "signature": "(positions:Array<Float>):Void",
+       "doc": "Physical x positions per codepoint boundary for a single-row terminal grid.\nEmpty positions restore natural spacing; text updates clear the projection."
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(value:String, newWidth:Float, style:TextStyle, paragraph:ParagraphStyle):Void",
+       "doc": "Re-shapes this retained layout with new content, width, or semantic styles."
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(start:Int, end:Int, replacement:String, nextText:String):Void",
+       "doc": "Applies a codepoint replacement to the retained layout."
+      },
+      {
+       "name": "measure",
+       "kind": "method",
+       "signature": "():TextMetrics",
+       "doc": "The area the laid-out text covers."
+      },
+      {
+       "name": "hitTest",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):TextPosition",
+       "doc": "The position nearest (`x`, `y`), for placing a caret."
+      },
+      {
+       "name": "offsetFromPosition",
+       "kind": "method",
+       "signature": "(position:TextPosition):Int",
+       "doc": "Converts a shaped caret position into the editor's code-point insertion offset."
+      },
+      {
+       "name": "wordRange",
+       "kind": "method",
+       "signature": "(position:TextPosition):Array<Int>",
+       "doc": "Returns the code-point range for the word surrounding a hit-tested position."
+      },
+      {
+       "name": "setCodeWordBoundaries",
+       "kind": "method",
+       "signature": "(enabled:Bool):Void",
+       "doc": "Select identifier and punctuation runs; ordinary text defaults to prose words."
+      },
+      {
+       "name": "caret",
+       "kind": "method",
+       "signature": "(position:TextPosition):TextCaret",
+       "doc": "Where the caret at `position` is drawn."
+      },
+      {
+       "name": "selectionRects",
+       "kind": "method",
+       "signature": "(start:TextPosition, end:TextPosition):Array<Rect>",
+       "doc": "Returns grapheme-aware visual rectangles for a code-point selection."
+      },
+      {
+       "name": "lineRects",
+       "kind": "method",
+       "signature": "(start:Int, end:Int, minY:Float, maxY:Float):Array<Rect>",
+       "doc": "Logical rectangles for visual rows intersecting a text and vertical range."
+      },
+      {
+       "name": "selectionRangeRects",
+       "kind": "method",
+       "signature": "(start:TextPosition, end:TextPosition):Array<TextRangeRect>",
+       "doc": "Returns range-aware rectangles for each grapheme covered by a selection."
+      },
+      {
+       "name": "nextGrapheme",
+       "kind": "method",
+       "signature": "(offset:Int):Int",
+       "doc": "Returns the next grapheme boundary at or after a code-point offset."
+      },
+      {
+       "name": "previousGrapheme",
+       "kind": "method",
+       "signature": "(offset:Int):Int",
+       "doc": "Returns the previous grapheme boundary at or before a code-point offset."
+      },
+      {
+       "name": "alignGrapheme",
+       "kind": "method",
+       "signature": "(offset:Int):Int",
+       "doc": "Aligns a code-point offset to its nearest grapheme boundary."
+      },
+      {
+       "name": "wordRangeAt",
+       "kind": "method",
+       "signature": "(offset:Int):TextRange",
+       "doc": "Returns Skribidi's word range containing a code-point offset."
+      },
+      {
+       "name": "lineRangeAt",
+       "kind": "method",
+       "signature": "(offset:Int):TextRange",
+       "doc": "Returns the visual line range containing a code-point offset."
+      },
+      {
+       "name": "moveWord",
+       "kind": "method",
+       "signature": "(offset:Int, direction:Int, macStyle:Bool = false):Int",
+       "doc": "Moves to a word boundary using Control-arrow or macOS Option-arrow conventions."
+      },
+      {
+       "name": "moveParagraph",
+       "kind": "method",
+       "signature": "(offset:Int, direction:Int, macStyle:Bool = false):Int",
+       "doc": "Moves to a paragraph boundary using Control-arrow or macOS Option-arrow conventions."
+      }
+     ]
+    },
+    {
+     "name": "TextMetrics",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Bounds returned by TextLayout.measure.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The covered area's left edge."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its top edge."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its width."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its height."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, width:Float, height:Float)",
+       "doc": "A measured area."
+      }
+     ]
+    },
+    {
+     "name": "TextPosition",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "doc": "A Unicode code-point caret position.",
+     "fields": [
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The character offset."
+      },
+      {
+       "name": "affinity",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Which side of a line break the caret sits on at `offset`; pass it back as given."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(offset:Int, affinity:Int)",
+       "doc": "A position."
+      }
+     ]
+    },
+    {
+     "name": "TextRange",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "doc": "An ordered code-point range returned by a text layout query.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Its first character."
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The character after its last."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(start:Int, end:Int)",
+       "doc": "The characters from `start` to `end`."
+      }
+     ]
+    },
+    {
+     "name": "TextRangeRect",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "doc": "Visual rectangle associated with an absolute code-point range.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The first character the rectangle covers."
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The character after the last."
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its left edge."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its top edge."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its width."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Its height."
+      },
+      {
+       "name": "visualLeftIsStart",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the visual left edge corresponds to the range start."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(start:Int, end:Int, x:Float, y:Float, width:Float, height:Float, visualLeftIsStart:Bool = true)",
+       "doc": "A rectangle covering part of a range on one line."
+      }
+     ]
+    },
+    {
+     "name": "TextStats",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "doc": "Text layout and glyph-atlas counters.",
+     "fields": [
+      {
+       "name": "atlasPages",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Live glyph atlas pages."
+      },
+      {
+       "name": "atlasBytes",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Live glyph atlas bytes mirrored by the renderer."
+      },
+      {
+       "name": "glyphUploads",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Atlas page uploads issued by the renderer."
+      },
+      {
+       "name": "atlasScaleGeneration",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Monotonic text raster-scale generation observed by the renderer."
+      },
+      {
+       "name": "layoutCacheHits",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Retained text-layout cache hits."
+      },
+      {
+       "name": "layoutCacheMisses",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Retained text-layout cache misses."
+      },
+      {
+       "name": "glyphsRasterized",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Glyphs rasterized into the retained text atlas."
+      },
+      {
+       "name": "atlasRebuilds",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Atlas page generations created or rebuilt on the GPU."
+      },
+      {
+       "name": "atlasPartialUpdates",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Atlas dirty-subregion uploads issued instead of full page uploads."
+      },
+      {
+       "name": "atlasDirtyUploadBytes",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Bytes dirtied by glyph rasterization and submitted for atlas upload."
+      }
+     ]
+    },
+    {
+     "name": "TextStyle",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Semantic font and inline-spacing inputs shared by all NativeKit text APIs.",
+     "fields": [
+      {
+       "name": "font",
+       "kind": "var",
+       "signature": ":CanvasFontFamily",
+       "final": true,
+       "doc": "The font family."
+      },
+      {
+       "name": "fontSize",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The size, in logical pixels."
+      },
+      {
+       "name": "letterSpacing",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Extra space between letters, in logical pixels."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(fontSize:Float = 16.0, font:CanvasFontFamily = FontFamily.Default, letterSpacing:Float = 0.0)",
+       "doc": "A text style."
+      },
+      {
+       "name": "withFontSize",
+       "kind": "method",
+       "signature": "(value:Float):TextStyle",
+       "doc": "A copy with `fontSize` set to `value`."
+      },
+      {
+       "name": "withLetterSpacing",
+       "kind": "method",
+       "signature": "(value:Float):TextStyle",
+       "doc": "A copy with `letterSpacing` set to `value`."
+      }
+     ]
+    },
+    {
+     "name": "TextWrap",
+     "kind": "typedef",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "alias": "CanvasTextWrap",
+     "doc": "Paragraph line-breaking policy."
+    },
+    {
+     "name": "Transform2D",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/Transform2D.hx",
+     "implements": [
+      "Hashable",
+      "Diffable"
+     ],
+     "doc": "Six-value affine transform using x'=a*x+c*y+tx and y'=b*x+d*y+ty.",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The horizontal scale component."
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The vertical skew component."
+      },
+      {
+       "name": "c",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The horizontal skew component."
+      },
+      {
+       "name": "d",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The vertical scale component."
+      },
+      {
+       "name": "tx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The horizontal translation."
+      },
+      {
+       "name": "ty",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The vertical translation."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float)",
+       "doc": "The matrix [a c tx; b d ty]."
+      },
+      {
+       "name": "identity",
+       "kind": "method",
+       "signature": "():Transform2D",
+       "static": true,
+       "doc": "The transform that changes nothing."
+      },
+      {
+       "name": "translation",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Transform2D",
+       "static": true,
+       "doc": "A move by (`x`, `y`)."
+      },
+      {
+       "name": "scale",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Transform2D",
+       "static": true,
+       "doc": "A scale by `x` and `y`."
+      },
+      {
+       "name": "rotation",
+       "kind": "method",
+       "signature": "(radians:Float):Transform2D",
+       "static": true,
+       "doc": "A rotation by `radians`."
+      },
+      {
+       "name": "multiply",
+       "kind": "method",
+       "signature": "(other:Transform2D):Transform2D",
+       "doc": "Returns this transform followed by `other` in column-vector notation."
+      },
+      {
+       "name": "concat",
+       "kind": "method",
+       "signature": "(other:Transform2D):Transform2D",
+       "doc": "Alias for multiply, useful when composing a local transform chain."
+      },
+      {
+       "name": "determinant",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The matrix's determinant: 0 for a transform that cannot be undone."
+      },
+      {
+       "name": "isInvertible",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the transform can be undone."
+      },
+      {
+       "name": "tryInverse",
+       "kind": "method",
+       "signature": "():Null<Transform2D>",
+       "doc": "The inverse transform, or null when there is none."
+      },
+      {
+       "name": "inverse",
+       "kind": "method",
+       "signature": "():Transform2D",
+       "doc": "The inverse transform. Throws when there is none."
+      },
+      {
+       "name": "transformPoint",
+       "kind": "method",
+       "signature": "(point:Point):Point",
+       "doc": "`point` transformed, translation included."
+      },
+      {
+       "name": "transformedX",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Float",
+       "doc": "The x of `(x, y)` after this transform; allocation-free counterpart of transformPoint."
+      },
+      {
+       "name": "transformedY",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Float",
+       "doc": "The y of `(x, y)` after this transform; allocation-free counterpart of transformPoint."
+      },
+      {
+       "name": "inverseTransformedX",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Float",
+       "doc": "The x of `(x, y)` after the inverse transform, with the same arithmetic as tryInverse().transformPoint. Requires isInvertible()."
+      },
+      {
+       "name": "inverseTransformedY",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Float",
+       "doc": "The y of `(x, y)` after the inverse transform, with the same arithmetic as tryInverse().transformPoint. Requires isInvertible()."
+      },
+      {
+       "name": "transformVector",
+       "kind": "method",
+       "signature": "(vector:Point):Point",
+       "doc": "`vector` transformed, without translation."
+      },
+      {
+       "name": "translated",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Transform2D",
+       "doc": "This transform followed by a move."
+      },
+      {
+       "name": "scaled",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Transform2D",
+       "doc": "This transform followed by a scale."
+      },
+      {
+       "name": "rotated",
+       "kind": "method",
+       "signature": "(radians:Float):Transform2D",
+       "doc": "This transform followed by a rotation."
+      },
+      {
+       "name": "skewed",
+       "kind": "method",
+       "signature": "(xRadians:Float, yRadians:Float):Transform2D",
+       "doc": "This transform followed by a skew."
+      }
+     ]
+    },
+    {
+     "name": "VisualEffect",
+     "kind": "class",
+     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "doc": "Rendering-independent description of one post-layout visual effect.\n\nConcrete effects own typed parameters and value behavior. They do not know\nhow those parameters become render passes, shaders, or intermediate targets.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":EffectKind",
+       "final": true,
+       "doc": "Which effect this is, which decides the parameters a concrete effect has."
+      },
+      {
+       "name": "isEqual",
+       "kind": "method",
+       "signature": "(other:VisualEffect):Bool",
+       "doc": "Whether `other` is the same effect with the same parameters."
+      },
+      {
+       "name": "interpolate",
+       "kind": "method",
+       "signature": "(other:VisualEffect, amount:Float):VisualEffect",
+       "doc": "Interpolates compatible effects and uses a discrete midpoint otherwise."
+      },
+      {
+       "name": "discrete",
+       "kind": "method",
+       "signature": "(left:VisualEffect, right:VisualEffect, amount:Float):VisualEffect",
+       "static": true,
+       "doc": "`left` before the midpoint of `amount` and `right` from it on (`left` when there is no `right`), each as a copy."
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "():VisualEffect",
+       "doc": "An independent effect with the same kind and parameters."
+      },
+      {
+       "name": "inkOverflow",
+       "kind": "method",
+       "signature": "():InkOverflow",
+       "doc": "How far the effect paints outside the bounds of the node it applies to."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The effect as a short readable text, such as `blur`, which the inspector and style dumps show."
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The same text as `describe`."
+      },
+      {
+       "name": "requireFinite",
+       "kind": "method",
+       "signature": "(value:Float, message:String):Float",
+       "static": true,
+       "doc": "`value` when it is finite; otherwise throws `message`. Concrete effects check their parameters with it."
+      },
+      {
+       "name": "requireNonNegative",
+       "kind": "method",
+       "signature": "(value:Float, message:String):Float",
+       "static": true,
+       "doc": "`value` when it is finite and not negative; otherwise throws `message`."
+      },
+      {
+       "name": "interpolateFloat",
+       "kind": "method",
+       "signature": "(left:Float, right:Float, amount:Float):Float",
+       "static": true,
+       "doc": "The value `amount` of the way from `left` to `right`."
+      },
+      {
+       "name": "copyColor",
+       "kind": "method",
+       "signature": "(value:Color):Color",
+       "static": true,
+       "doc": "A copy of `value`, for an effect's color parameter."
+      },
+      {
+       "name": "equalColor",
+       "kind": "method",
+       "signature": "(left:Null<Color>, right:Null<Color>):Bool",
+       "static": true,
+       "doc": "Whether two optional colors are equal, both absent included."
+      },
+      {
+       "name": "interpolateColor",
+       "kind": "method",
+       "signature": "(left:Color, right:Color, amount:Float):Color",
+       "static": true,
+       "doc": "The color `amount` of the way from `left` to `right`, each channel interpolated linearly."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

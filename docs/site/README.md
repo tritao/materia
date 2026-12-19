@@ -69,12 +69,12 @@ DOCS_FIGURES_WRITE=1 ./haxeon/scripts/haxeon workspace test --workspace materia.
 ## API reference
 
 `/reference/` is generated from the kits' source. `docs/api/generate.py` walks the editor's package
-graph, parses each kit with Haxeon's own parser (`docs/api/src/ApiXml.hx`, run on the pinned Haxe;
-declarations and doc comments only, no compile) and writes one JSON file per kit to `docs/api/data/`.
+graph, describes each package with `haxeon doc` (typed, as `haxeon check` types it; Haxeon's API model,
+`haxeon/docs/design/API_MODEL.md`) and writes each kit's public API as one JSON file to `docs/api/data/`.
 `scripts/reference.mjs` renders those files into a page per package, and links `Type` and
 `Type.member` code spans on concept and tutorial pages to their entries when the name is unique.
 
-The data is committed, so the site builds without Haxe. Regenerate it after changing a kit's public
+The data is committed, so the site builds without Haxeon. Regenerate it after changing a kit's public
 API; CI runs `docs/api/generate.py --check` and fails when it is stale:
 
 ```sh
@@ -82,11 +82,14 @@ docs/api/generate.py
 ```
 
 In a checkout with other uncommitted work, generate from a clean checkout of `HEAD` so the data
-matches what CI sees:
+matches what CI sees. It borrows this checkout's Haxeon and the vendored native sources that
+package resolution checks:
 
 ```sh
-w=$(mktemp -d)/src && git worktree add --detach "$w" HEAD && rmdir "$w/haxeon" && ln -s "$PWD/haxeon" "$w/haxeon"
-MATERIA_API_SOURCE="$w" docs/api/generate.py; rm "$w/haxeon"; git worktree remove --force "$w"
+w=$(mktemp -d)/src && git worktree add --detach "$w" HEAD
+borrowed="haxeon collisionkit/native/vendor/coal collisionkit/native/vendor/v-hacd kinematicskit/native/vendor/proxsuite motionkit/native/vendor/eaik"
+for s in $borrowed; do rmdir "$w/$s" && ln -s "$PWD/$s" "$w/$s"; done
+MATERIA_API_SOURCE="$w" docs/api/generate.py; for s in $borrowed; do rm "$w/$s"; done; git worktree remove --force "$w"
 ```
 
 ## Live widgets

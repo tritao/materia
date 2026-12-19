@@ -86,17 +86,17 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "setPerspective",
        "kind": "method",
-       "signature": "(fovY:Float, nearPlane:Float, farPlane:Float, ?aspectRatio:Float):CameraData"
+       "signature": "(fovY:Float, nearPlane:Float, farPlane:Float, aspectRatio:Float = 0.0):CameraData"
       },
       {
        "name": "setOrthographic",
        "kind": "method",
-       "signature": "(height:Float, nearPlane:Float, farPlane:Float, ?aspectRatio:Float):CameraData"
+       "signature": "(height:Float, nearPlane:Float, farPlane:Float, aspectRatio:Float = 0.0):CameraData"
       }
      ]
     },
@@ -125,6 +125,51 @@
        "name": "isDisposed",
        "kind": "method",
        "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "DepthPrecision",
+     "kind": "class",
+     "file": "scenekit/scene/bindings/haxe/nativekit/scene/DepthPrecision.hx",
+     "doc": "What sizes a perspective near plane: the depth buffer's resolution, the\nviewport's pixel height, and how deep the surface being looked at lies.",
+     "fields": [
+      {
+       "name": "FOCUS_STEP_PIXELS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Largest depth step at the focus, in pixel footprints there."
+      },
+      {
+       "name": "depthBits",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "viewportHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "focusDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "View depth of the looked-at surface; zero or less falls back to the orbit distance."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(depthBits:Int, viewportHeight:Float, focusDepth:Float = 0.0)"
+      },
+      {
+       "name": "depthStep",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "One step of the depth buffer, as a fraction of its 0..1 window range."
       }
      ]
     },
@@ -166,7 +211,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "box",
@@ -194,12 +239,12 @@
       {
        "name": "setPrimitiveType",
        "kind": "method",
-       "signature": "(primitiveType:Int):GeometryData"
+       "signature": "(primitiveType:NkscenePrimitiveType):GeometryData"
       },
       {
        "name": "addStream",
        "kind": "method",
-       "signature": "(semantic:Int, format:Int, data:Bytes, count:Int, ?stride:Int):GeometryData",
+       "signature": "(semantic:NksceneVertexSemantic, format:NksceneVertexFormat, data:Bytes, count:Int, stride:Int = 0):GeometryData",
        "doc": "Adds one tightly packed or explicitly strided vertex attribute stream."
       },
       {
@@ -215,7 +260,7 @@
       {
        "name": "addStrokeSegment",
        "kind": "method",
-       "signature": "(startX:Float, startY:Float, startZ:Float, endX:Float, endY:Float, endZ:Float, ?edgeIndex:Int):GeometryData",
+       "signature": "(startX:Float, startY:Float, startZ:Float, endX:Float, endY:Float, endZ:Float, edgeIndex:Int = -1, step:Float = 0.0, faceA:Int = -1, faceB:Int = -1):GeometryData",
        "doc": "Adds one object-space centerline segment for the analytic GPU stroke pass."
       },
       {
@@ -237,7 +282,7 @@
       {
        "name": "stream",
        "kind": "method",
-       "signature": "(semantic:Int):Null<GeometryStream>",
+       "signature": "(semantic:NksceneVertexSemantic):Null<GeometryStream>",
        "doc": "Read a stream without copying it, for overlays on the same tessellation."
       },
       {
@@ -270,14 +315,14 @@
        "signature": ":Bytes"
       },
       {
-       "name": "format",
+       "name": "count",
        "kind": "var",
        "signature": ":Int"
       },
       {
-       "name": "count",
+       "name": "format",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":NksceneVertexFormat"
       },
       {
        "name": "stride",
@@ -319,7 +364,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Int, height:Int, ?format:Int):Void"
+       "signature": "(width:Int, height:Int, format:NksceneImageFormat = NksceneImageFormat.Rgba8)"
       },
       {
        "name": "setMipCount",
@@ -365,12 +410,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "setType",
        "kind": "method",
-       "signature": "(type:Int):LightData"
+       "signature": "(type:NksceneLightType):LightData"
       },
       {
        "name": "setColor",
@@ -426,18 +471,18 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "opaque",
        "kind": "method",
-       "signature": "(red:Float, green:Float, blue:Float, ?alpha:Float):MaterialData",
+       "signature": "(red:Float, green:Float, blue:Float, alpha:Float = 1.0):MaterialData",
        "static": true
       },
       {
        "name": "setBaseColor",
        "kind": "method",
-       "signature": "(red:Float, green:Float, blue:Float, ?alpha:Float):MaterialData"
+       "signature": "(red:Float, green:Float, blue:Float, alpha:Float = 1.0):MaterialData"
       },
       {
        "name": "setOpacity",
@@ -472,27 +517,27 @@
       {
        "name": "setBaseColorTexture",
        "kind": "method",
-       "signature": "(?texture:Texture, ?sampler:Null<Sampler>):MaterialData"
+       "signature": "(texture:Null<Texture>, sampler:Null<Sampler> = null):MaterialData"
       },
       {
        "name": "setMetallicRoughnessTexture",
        "kind": "method",
-       "signature": "(?texture:Texture):MaterialData"
+       "signature": "(texture:Null<Texture>):MaterialData"
       },
       {
        "name": "setNormalTexture",
        "kind": "method",
-       "signature": "(?texture:Texture):MaterialData"
+       "signature": "(texture:Null<Texture>):MaterialData"
       },
       {
        "name": "setEmissiveTexture",
        "kind": "method",
-       "signature": "(?texture:Texture):MaterialData"
+       "signature": "(texture:Null<Texture>):MaterialData"
       },
       {
        "name": "setOcclusionTexture",
        "kind": "method",
-       "signature": "(?texture:Texture):MaterialData"
+       "signature": "(texture:Null<Texture>):MaterialData"
       },
       {
        "name": "setOpaque",
@@ -540,52 +585,52 @@
       {
        "name": "targetX",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "targetY",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "targetZ",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "yaw",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "pitch",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "distance",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "clipNear",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "clipFar",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "revision",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "reset",
@@ -595,8 +640,20 @@
       {
        "name": "fitClipRange",
        "kind": "method",
-       "signature": "(bounds:Array<Array<Float>>, ?aspect:Float, ?fovYOverride:Float):Void",
-       "doc": "Fits depth to world bounds; a positive aspect excludes boxes outside the view."
+       "signature": "(bounds:Array<Array<Float>>, precision:DepthPrecision, aspect:Float = 0.0, fovYOverride:Float = 0.0):Void",
+       "doc": "Fits depth to world bounds; a positive aspect excludes boxes outside the view.\n`precision` floors the near plane so the focus keeps sub-pixel depth steps."
+      },
+      {
+       "name": "pixelSizeAt",
+       "kind": "method",
+       "signature": "(depth:Float, viewportHeight:Float, fovYOverride:Float = 0.0):Float",
+       "doc": "World size of one pixel at view depth `depth`."
+      },
+      {
+       "name": "depthStepAt",
+       "kind": "method",
+       "signature": "(depth:Float, depthBits:Int):Float",
+       "doc": "World-space depth step at view depth `depth` for the current clip range."
       },
       {
        "name": "orbit",
@@ -668,7 +725,7 @@
       {
        "name": "viewProjection",
        "kind": "method",
-       "signature": "(aspect:Float, ?nearOverride:Float, ?farOverride:Float, ?fovYOverride:Float):Transform"
+       "signature": "(aspect:Float, nearOverride:Float = -1.0, farOverride:Float = -1.0, fovYOverride:Float = 0.0):Transform"
       },
       {
        "name": "studioDirection",
@@ -748,7 +805,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Void"
+       "signature": "(x:Float, y:Float, z:Float)"
       }
      ]
     },
@@ -796,7 +853,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(originX:Float, originY:Float, originZ:Float, directionX:Float, directionY:Float, directionZ:Float):Void"
+       "signature": "(originX:Float, originY:Float, originZ:Float, directionX:Float, directionY:Float, directionZ:Float)"
       }
      ]
     },
@@ -826,7 +883,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, depth:Float):Void"
+       "signature": "(x:Float, y:Float, depth:Float)"
       }
      ]
     },
@@ -854,7 +911,7 @@
       {
        "name": "Failed",
        "kind": "case",
-       "signature": "(error:NativeKitGpu.GpuStatus)"
+       "signature": "(error:GpuStatus)"
       }
      ]
     },
@@ -965,17 +1022,17 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "setFilters",
        "kind": "method",
-       "signature": "(minFilter:Int, magFilter:Int):SamplerData"
+       "signature": "(minFilter:NksceneSamplerFilter, magFilter:NksceneSamplerFilter):SamplerData"
       },
       {
        "name": "setWrap",
        "kind": "method",
-       "signature": "(wrapU:Int, wrapV:Int, ?wrapW:Int):SamplerData"
+       "signature": "(wrapU:NksceneSamplerWrap, wrapV:NksceneSamplerWrap, wrapW:NksceneSamplerWrap = NksceneSamplerWrap.Repeat):SamplerData"
       },
       {
        "name": "setMaxAnisotropy",
@@ -1036,7 +1093,7 @@
       {
        "name": "createImage",
        "kind": "method",
-       "signature": "():SceneImage"
+       "signature": "():Image"
       },
       {
        "name": "createTexture",
@@ -1071,7 +1128,7 @@
       {
        "name": "setImageData",
        "kind": "method",
-       "signature": "(image:SceneImage, data:ImageData):Void"
+       "signature": "(image:Image, data:ImageData):Void"
       },
       {
        "name": "setTextureData",
@@ -1219,11 +1276,24 @@
      "doc": "Keeps render-plan and NativeKit GPU synchronization behind one explicit\nrender boundary. Scene snapshots and change sets are owned by the caller.",
      "fields": [
       {
+       "name": "lastPlanPrepareSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "CPU wall time of the latest plan compile/update/refresh, excluding GPU execution."
+      },
+      {
        "name": "create",
        "kind": "method",
        "signature": "(renderer:nkgpu_renderer):SceneRenderer",
        "static": true,
        "doc": "Creates an executor for a live renderer handle. Keep its owner alive."
+      },
+      {
+       "name": "depthBits",
+       "kind": "method",
+       "signature": "():Int",
+       "static": true,
+       "doc": "Depth-buffer bits of every scene pass; cameras size their near plane from it."
       },
       {
        "name": "createHeadless",
@@ -1248,8 +1318,20 @@
       {
        "name": "captureRgba8",
        "kind": "method",
-       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, ?clearRed:Float, ?clearGreen:Float, ?clearBlue:Float, ?clearAlpha:Float):Bytes",
+       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, clearRed:Float = 0.025, clearGreen:Float = 0.035, clearBlue:Float = 0.055, clearAlpha:Float = 1.0):Bytes",
        "doc": "Renders through the GPU into tightly packed RGBA8 pixels."
+      },
+      {
+       "name": "captureDepth",
+       "kind": "method",
+       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int):Bytes",
+       "doc": "Window depth (0 near .. 1 far; 1 is also background) of the depth-tested pick\npass, one float32 per pixel, rows from the top down."
+      },
+      {
+       "name": "captureSurfaceIds",
+       "kind": "method",
+       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, objects:Bytes, faces:Bytes):Void",
+       "doc": "Which drawn object and face won each pixel of the depth-tested pick pass, as\nuint32 per pixel, rows from the top down: `objects` (0 is background) and\n`faces` (section caps carry NKS_RENDER_CAP_SUBELEMENT_TAG | plane). Both must\nhold width * height * 4 bytes."
       },
       {
        "name": "setSampleCount",
@@ -1266,7 +1348,7 @@
       {
        "name": "renderImage",
        "kind": "method",
-       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, ?clearRed:Float, ?clearGreen:Float, ?clearBlue:Float, ?clearAlpha:Float, ?changes:Null<ChangeSet>):GraphicsImageRef",
+       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, clearRed:Float = 0.025, clearGreen:Float = 0.035, clearBlue:Float = 0.055, clearAlpha:Float = 1.0, ?changes:Null<ChangeSet>):GraphicsImageRef",
        "doc": "Renders directly into a retained, backend-neutral GPU image."
       },
       {
@@ -1475,12 +1557,18 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "setRoot",
        "kind": "method",
        "signature": "(root:NodeId):SceneView"
+      },
+      {
+       "name": "setFullDetail",
+       "kind": "method",
+       "signature": "(enabled:Bool):SceneView",
+       "doc": "Keep original triangles for inspection/face overlays; picking is always full detail."
       },
       {
        "name": "clearRoot",
@@ -1507,7 +1595,7 @@
       {
        "name": "setCameraViewPose",
        "kind": "method",
-       "signature": "(position:Array<Float>, viewDirection:Array<Float>, ?orthographic:Bool):SceneView",
+       "signature": "(position:Array<Float>, viewDirection:Array<Float>, orthographic:Bool = false):SceneView",
        "doc": "Supplies the exact eye and view direction for an explicit projection."
       },
       {
@@ -1537,7 +1625,7 @@
       {
        "name": "setStudioDetail",
        "kind": "method",
-       "signature": "(radius:Float, ?strength:Float, ?bias:Float, ?roughnessFloor:Float):SceneView",
+       "signature": "(radius:Float, strength:Float = 0.6, bias:Float = 0.08, roughnessFloor:Float = 0.4):SceneView",
        "doc": "Display-only depth AO and highlight broadening. Radius uses scene world units; zero strength disables AO."
       },
       {
@@ -1554,7 +1642,7 @@
       {
        "name": "addClipPlane",
        "kind": "method",
-       "signature": "(normalX:Float, normalY:Float, normalZ:Float, distance:Float, ?enabled:Bool):SceneView",
+       "signature": "(normalX:Float, normalY:Float, normalZ:Float, distance:Float, enabled:Bool = true):SceneView",
        "doc": "Adds a conservative node-level section plane. Kept side is normal * p + distance >= 0."
       },
       {
@@ -1685,7 +1773,7 @@
       {
        "name": "applyHover",
        "kind": "method",
-       "signature": "(?node:NodeId, highlight:Material):SceneView",
+       "signature": "(node:Null<NodeId>, highlight:Material):SceneView",
        "doc": "Tints a hovered subtree; preserves source alpha and takes precedence over selection."
       },
       {
@@ -1763,6 +1851,12 @@
        "name": "clipPlaneCount",
        "kind": "method",
        "signature": "():Int"
+      },
+      {
+       "name": "studioEnvironmentEnabled",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the view carries a studio environment (setStudioEnvironment)."
       }
      ]
     },
@@ -1775,7 +1869,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "setSourceVisibility",
@@ -1857,7 +1951,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "setVisibility",
@@ -1972,7 +2066,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "add",
@@ -2013,7 +2107,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       }
      ]
     },
@@ -2119,7 +2213,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(image:SceneImage):Void"
+       "signature": "(image:Image)"
       }
      ]
     },
@@ -2142,7 +2236,7 @@
       {
        "name": "setParent",
        "kind": "method",
-       "signature": "(node:NodeId, ?parent:NodeId):Void"
+       "signature": "(node:NodeId, parent:Null<NodeId>):Void"
       },
       {
        "name": "setTransform",
@@ -2177,12 +2271,12 @@
       {
        "name": "setCamera",
        "kind": "method",
-       "signature": "(node:NodeId, ?camera:Camera):Void"
+       "signature": "(node:NodeId, camera:Null<Camera>):Void"
       },
       {
        "name": "setLight",
        "kind": "method",
-       "signature": "(node:NodeId, ?light:Light):Void"
+       "signature": "(node:NodeId, light:Null<Light>):Void"
       },
       {
        "name": "setVisibility",
@@ -2237,7 +2331,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "identity",
@@ -2282,7 +2376,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(node:NodeId, transform:Transform):Void"
+       "signature": "(node:NodeId, transform:Transform)"
       }
      ]
     },
@@ -2295,7 +2389,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "set",
@@ -2356,7 +2450,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:GizmoVec3, y:GizmoVec3, z:GizmoVec3):Void"
+       "signature": "(x:GizmoVec3, y:GizmoVec3, z:GizmoVec3)"
       },
       {
        "name": "world",
@@ -2440,7 +2534,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(eye:GizmoVec3, target:GizmoVec3, worldUp:GizmoVec3, width:Float, height:Float, ?fovDegrees:Float, ?near:Float, ?far:Float):Void"
+       "signature": "(eye:GizmoVec3, target:GizmoVec3, worldUp:GizmoVec3, width:Float, height:Float, fovDegrees:Float = 50, near:Float = 0.000001, far:Float = 1e300)"
       },
       {
        "name": "depth",
@@ -2496,7 +2590,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, depth:Float):Void"
+       "signature": "(x:Float, y:Float, depth:Float)"
       }
      ]
     },
@@ -2541,7 +2635,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Void"
+       "signature": "(x:Float, y:Float, z:Float)"
       },
       {
        "name": "add",
@@ -2596,12 +2690,12 @@
       {
        "name": "lastDegrees",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "closed",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "update",
@@ -2647,7 +2741,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(camera:GizmoCamera, pivot:GizmoVec3, ?pixels:Float, ?basis:Null<GizmoBasis>):Void"
+       "signature": "(camera:GizmoCamera, pivot:GizmoVec3, pixels:Float = 75, basis:Null<GizmoBasis> = null)"
       },
       {
        "name": "shapes",
@@ -2662,7 +2756,7 @@
       {
        "name": "begin",
        "kind": "method",
-       "signature": "(handle:TranslationHandle, x:Float, y:Float, ?snapDegrees:Float):RotationDrag"
+       "signature": "(handle:TranslationHandle, x:Float, y:Float, snapDegrees:Float = 0):RotationDrag"
       }
      ]
     },
@@ -2687,7 +2781,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(handle:TranslationHandle, points:Array<GizmoPoint>):Void"
+       "signature": "(handle:TranslationHandle, points:Array<GizmoPoint>)"
       },
       {
        "name": "points",
@@ -2716,12 +2810,12 @@
       {
        "name": "lastFactor",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "closed",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "update",
@@ -2778,7 +2872,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(camera:GizmoCamera, pivot:GizmoVec3, basis:GizmoBasis, ?pixels:Float):Void"
+       "signature": "(camera:GizmoCamera, pivot:GizmoVec3, basis:GizmoBasis, pixels:Float = 90)"
       },
       {
        "name": "shapes",
@@ -2793,7 +2887,7 @@
       {
        "name": "begin",
        "kind": "method",
-       "signature": "(handle:ScaleHandle, x:Float, y:Float, ?snapFactor:Float):ScaleDrag"
+       "signature": "(handle:ScaleHandle, x:Float, y:Float, snapFactor:Float = 0):ScaleDrag"
       },
       {
        "name": "label",
@@ -2852,7 +2946,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(handle:ScaleHandle, points:Array<GizmoPoint>):Void"
+       "signature": "(handle:ScaleHandle, points:Array<GizmoPoint>)"
       },
       {
        "name": "points",
@@ -2881,12 +2975,12 @@
       {
        "name": "lastDelta",
        "kind": "var",
-       "signature": ":GizmoVec3"
+       "signature": "(default, null):GizmoVec3"
       },
       {
        "name": "closed",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "update",
@@ -2944,7 +3038,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(camera:GizmoCamera, pivot:GizmoVec3, ?pixels:Float, ?hitRadius:Float, ?basis:Null<GizmoBasis>):Void"
+       "signature": "(camera:GizmoCamera, pivot:GizmoVec3, pixels:Float = 90, hitRadius:Float = 8, basis:Null<GizmoBasis> = null)"
       },
       {
        "name": "shapes",
@@ -2965,7 +3059,7 @@
       {
        "name": "begin",
        "kind": "method",
-       "signature": "(handle:TranslationHandle, x:Float, y:Float, ?snap:Float):TranslationDrag"
+       "signature": "(handle:TranslationHandle, x:Float, y:Float, snap:Float = 0):TranslationDrag"
       },
       {
        "name": "axis",
@@ -3045,7 +3139,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(handle:TranslationHandle, label:String, vertices:Array<GizmoPoint>):Void"
+       "signature": "(handle:TranslationHandle, label:String, vertices:Array<GizmoPoint>)"
       },
       {
        "name": "points",

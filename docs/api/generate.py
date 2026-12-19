@@ -3,29 +3,29 @@
 
 Walks the editor's package graph (app/haxeon.json) like the browser build does, groups the
 packages by kit (their top directory, or the package name for Haxeon's own packages), and runs
-ApiXml over each kit's source roots with the pinned Haxe. ApiXml uses Haxeon's parser and its
-dox-compatible XML writer; this script turns that XML into compact JSON for the site
-(docs/site/scripts/sync.mjs renders it).
+`haxeon doc` on each package: Haxeon types it and describes its public API in its own JSON model
+(haxeon/docs/design/API_MODEL.md). This script keeps each kit's described API (not what it
+declares `internal`) and turns it into compact JSON for the site (docs/site/scripts/sync.mjs
+renders it), writing types as Haxeon's own reference does: by their short names.
 
     docs/api/generate.py          rewrite docs/api/data/
     docs/api/generate.py --check  fail if docs/api/data/ is stale
 
-Set MATERIA_API_SOURCE to a clean checkout (git worktree add --detach DIR HEAD) to generate from
+Set HAXEON to another haxeon command than this checkout's haxeon/scripts/haxeon, and
+MATERIA_API_SOURCE to a clean checkout (git worktree add --detach DIR HEAD) to generate from
 committed sources only.
 """
 
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 DATA = os.path.join(HERE, "data")
-HAXE = os.environ.get("HAXE", os.path.join(REPO, "haxeon/.tools/haxe/haxe"))
+HAXEON = os.environ.get("HAXEON", os.path.join(REPO, "haxeon/scripts/haxeon"))
 # The kit sources to read; defaults to this checkout. Point it at a clean checkout of a commit to generate
 # exactly what CI sees when the working tree holds uncommitted changes.
 SOURCE = os.path.abspath(os.environ.get("MATERIA_API_SOURCE", REPO))
@@ -62,157 +62,196 @@ def kit_of(directory, manifest):
     return relative[0]
 
 
+def has_sources(directory, manifest):
+    """Whether a package has Haxe sources (haxeon-nativekit is native code alone)."""
+    for root in manifest.get("sourceRoots", ["src"]):
+        for _, _, files in os.walk(os.path.join(directory, root)):
+            if any(name.endswith(".hx") for name in files):
+                return True
+    return False
+
+
 def kits():
+    """Each kit's package directories, those with Haxe sources."""
     grouped = {}
     for directory, manifest in packages().items():
         kit = kit_of(directory, manifest)
-        if kit in EXCLUDED:
-            continue
-        roots = [os.path.join(directory, root) for root in manifest.get("sourceRoots", ["src"])]
-        grouped.setdefault(kit, []).extend(root for root in roots if os.path.isdir(root))
-    return {kit: sorted(roots) for kit, roots in grouped.items() if roots}
+        if kit not in EXCLUDED and has_sources(directory, manifest):
+            grouped.setdefault(kit, []).append(directory)
+    return {kit: sorted(directories) for kit, directories in grouped.items()}
 
 
-def render(node):
-    """A type, written the way Haxe source writes it."""
-    if node is None:
-        return "Dynamic"
-    tag = node.tag
-    if tag in ("c", "t", "x", "e"):
-        name = node.get("path")
-        arguments = [render(child) for child in node]
+def short_name(path):
+    return path.rpartition(".")[2]
+
+
+def render(node, enclosing=()):
+    """A type of the model, written as Haxe source writes it, each declaration by its short name."""
+    kind = node["kind"]
+    if kind in ("named", "builtin"):
+        name = short_name(node["path"]) if kind == "named" else node["path"]
+        arguments = [render(argument, enclosing) for argument in node["arguments"]]
         return f"{name}<{', '.join(arguments)}>" if arguments else name
-    if tag == "f":
-        children = list(node)
-        names = [name for name in node.get("a", "").split(":")] if node.get("a") else []
-        arguments = [render(child) for child in children[:-1]]
-        result = render(children[-1]) if children else "Void"
-        if not arguments:
-            return f"() -> {result}"
-        return f"({', '.join(arguments)}) -> {result}"
-    if tag == "a":
-        fields = []
-        for field in node:
-            prefix = "?" if field.get("optional") == "1" else ""
-            fields.append(f"{prefix}{field.tag}:{render(field[0]) if len(field) else 'Dynamic'}")
-        return "{" + ", ".join(fields) + "}"
-    if tag == "d":
-        return "Dynamic"
-    return tag
+    if kind == "parameter":
+        return node["name"]
+    if kind == "function":
+        arguments = [("?" if optional else "") + render(argument, enclosing)
+                     for argument, optional in zip(node["arguments"], node["optional"])]
+        return f"({', '.join(arguments)}) -> {render(node['result'], enclosing)}"
+    if kind == "anonymous":
+        inner = enclosing + (node["id"],)
+        return "{" + ", ".join(("?" if field["optional"] else "") + f"{field['name']}:{render(field['type'], inner)}"
+                               for field in node["fields"]) + "}"
+    if kind == "anonymousRef":
+        return "{...}"
+    if kind in ("nativeAbstract", "nativeScalar"):
+        return node["name"]
+    raise ValueError(f"unknown type kind {kind}")
 
 
-def signature(node, function):
-    """`(name:Type, ...):Result` for a method or enum constructor."""
-    names = function.get("a", "").split(":") if function.get("a") else []
-    children = list(function)
-    arguments = []
-    for name, child in zip(names, children[:-1]):
-        optional = child.tag == "c" and child.get("path") == "Null" and len(child) == 1
-        arguments.append(f"{'?' if optional else ''}{name}:{render(child[0] if optional else child)}")
-    result = render(children[-1]) if children else "Void"
-    return f"({', '.join(arguments)}):{result}"
+def type_parameters(parameters):
+    return f"<{', '.join(parameter['name'] for parameter in parameters)}>" if parameters else ""
 
 
-def documentation(node):
-    doc = node.find("haxe_doc")
-    return doc.text.strip() if doc is not None and doc.text else ""
+def arguments_text(arguments):
+    written = []
+    for argument in arguments:
+        if argument["name"] is None:
+            written.append(render(argument["type"]))
+            continue
+        text = f"{'?' if argument['optional'] and argument['defaultValue'] is None else ''}{argument['name']}:{render(argument['type'])}"
+        if argument["defaultValue"] is not None:
+            text += f" = {argument['defaultValue']}"
+        written.append(text)
+    return f"({', '.join(written)})"
 
 
-def member(node, owner_kind):
-    function = node.find("f")
-    entry = {"name": node.tag}
-    if owner_kind == "enum":
+def documentation(source):
+    """A declaration's doc comment: its prose, then its tags as the comment writes them."""
+    doc = source["documentation"]
+    if doc is None:
+        return ""
+    lines = [doc["markdown"].strip()]
+    for tag in doc["tags"]:
+        lines.append(" ".join(part for part in ("@" + tag["name"], tag["parameter"], tag["text"].strip()) if part))
+    return "\n".join(line for line in lines if line).strip()
+
+
+def is_api(declaration):
+    """Whether a declaration is part of its package's API: not `internal`, nor hidden from the reference."""
+    source = declaration["source"]
+    if source["visibility"] == "internal":
+        return False
+    for metadata in source["metadata"]:
+        if metadata["name"] == "noCompletion" or metadata["name"] == "dox" and "hide" in metadata["arguments"]:
+            return False
+    return True
+
+
+def member(node):
+    kind = node["kind"]
+    entry = {"name": node["name"]}
+    if kind == "enumConstructor":
         entry["kind"] = "case"
-        entry["signature"] = signature(node, function) if function is not None else ""
-        entry["signature"] = entry["signature"].rsplit("):", 1)[0] + ")" if function is not None else ""
-    elif node.get("set") == "method" and function is not None:
+        entry["signature"] = arguments_text(node["arguments"]) if node["arguments"] else ""
+    elif kind in ("constructor", "method", "function", "conversion", "operator"):
         entry["kind"] = "method"
-        entry["signature"] = signature(node, function)
-    else:
+        signature = type_parameters(node["typeParameters"]) + arguments_text(node["arguments"])
+        entry["signature"] = signature if kind == "constructor" else f"{signature}:{render(node['result'])}"
+    elif kind == "property":
         entry["kind"] = "var"
-        typed = [child for child in node if child.tag != "haxe_doc"]
-        entry["signature"] = ":" + render(typed[0]) if typed else ""
-    if node.get("static") == "1":
+        entry["signature"] = f"({node['get']}, {node['set']}):{render(node['type'])}"
+    elif kind in ("field", "enumValue"):
+        entry["kind"] = "var"
+        entry["signature"] = ":" + render(node["type"])
+    else:
+        raise ValueError(f"unknown member kind {kind}")
+    if node["isStatic"] and kind != "enumConstructor":
         entry["static"] = True
-    if node.get("final") == "1":
+    if kind == "enumValue" or node.get("isFinal"):
         entry["final"] = True
-    doc = documentation(node)
+    source = node["source"]
+    if source["documentation"] is None and node.get("inherited"):
+        source = node["inherited"]
+    doc = documentation(source)
     if doc:
         entry["doc"] = doc
     return entry
 
 
-def convert(xml_text, kit):
-    root = ET.fromstring(xml_text)
+def declaration(node, file):
+    kind = {"extern": "class"}.get(node["kind"], node["kind"])
+    entry = {"name": short_name(node["path"]), "kind": kind}
+    if node["typeParameters"]:
+        entry["params"] = [parameter["name"] for parameter in node["typeParameters"]]
+    entry["file"] = file
+    for relation, field in (("extends", "supertypes"), ("implements", "interfaces")):
+        if node[field]:
+            entry[relation] = [render(related) for related in node[field]]
+    underlying = node["underlying"]
+    if kind == "abstract" and underlying is not None:
+        entry["underlying"] = render(underlying)
+    if kind == "typedef" and underlying is not None:
+        if underlying["kind"] == "anonymous":
+            entry["fields"] = [{"name": field["name"], "kind": "var", "signature": ":" + render(field["type"], (underlying["id"],)),
+                                **({"optional": True} if field["optional"] else {})} for field in underlying["fields"]]
+        else:
+            entry["alias"] = render(underlying)
+    doc = documentation(node["source"])
+    if doc:
+        entry["doc"] = doc
+    if kind != "typedef":
+        members = [member(child) for child in node["members"] if is_api(child)]
+        if members:
+            entry["fields"] = members
+    return entry
+
+
+def describe(directory, scratch):
+    """The API model `haxeon doc` writes for the package in `directory`, its build state kept in `scratch`."""
+    name = os.path.relpath(directory, SOURCE).replace(os.sep, "_")
+    output = os.path.join(scratch, name + ".json")
+    result = subprocess.run([HAXEON, "doc", "--project", directory, "--build-dir", os.path.join(scratch, name),
+                             "--output", output, "-v", "quiet", "--color=never"],
+                            cwd=SOURCE, capture_output=True, text=True)
+    if result.returncode != 0:
+        sys.stderr.write(result.stdout + result.stderr)
+        raise SystemExit(f"haxeon doc failed for {os.path.relpath(directory, SOURCE)}")
+    with open(output, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def convert(kit, models):
+    """A kit's compact reference from the API models of its packages, given as (directory, model) pairs."""
     by_package = {}
-    imports_by_file = {}
-    for node in root:
-        if node.get("private") == "1":
-            continue
-        path = node.get("path")
-        # Decoder and disposal machinery are implementation details, not public platform API.
-        if path and path.startswith("haxeon.platform.internal."):
-            continue
-        # Public signatures should name the actual type, not a file-local import alias.
-        source_file = node.get("file", "")
-        if source_file not in imports_by_file:
-            source_path = source_file if os.path.isabs(source_file) else os.path.join(SOURCE, source_file)
-            aliases = {}
-            if os.path.isfile(source_path):
-                with open(source_path, encoding="utf-8") as handle:
-                    aliases = {alias: target for target, alias in re.findall(
-                        r"^import\s+([\w.]+)\s+as\s+(\w+)\s*;", handle.read(), re.MULTILINE)}
-            imports_by_file[source_file] = aliases
-        aliases = imports_by_file[source_file]
-        for typed in node.iter():
-            if typed.tag in ("c", "t", "x", "e") and typed.get("path"):
-                head, separator, tail = typed.get("path").partition(".")
-                if head in aliases:
-                    typed.set("path", aliases[head] + (separator + tail if separator else ""))
-        kind = node.tag
-        if kind == "class" and node.get("interface") == "1":
-            kind = "interface"
-        if kind == "class" and node.get("module"):
-            kind = "module"
-        package, _, name = path.rpartition(".")
-        if INTERNAL_SEGMENT in package.split("."):
-            continue
-        entry = {"name": name, "kind": kind}
-        if node.get("params"):
-            entry["params"] = node.get("params").split(":")
-        entry["file"] = os.path.relpath(node.get("file"), SOURCE) if os.path.isabs(node.get("file", "")) else node.get("file")
-        for relation in ("extends", "implements"):
-            related = [render(child[0]) for child in node.findall(relation) if len(child)]
-            if related:
-                entry[relation] = related
-        if kind == "abstract":
-            this = node.find("this")
-            if this is not None and len(this):
-                entry["underlying"] = render(this[0])
-        if kind == "typedef":
-            body = [child for child in node if child.tag != "haxe_doc"]
-            if body:
-                if body[0].tag == "a":
-                    entry["fields"] = [
-                        {"name": field.tag, "kind": "var", "signature": ":" + render(field[0]) if len(field) else "",
-                         **({"optional": True} if field.get("optional") == "1" else {})}
-                        for field in body[0]
-                    ]
-                else:
-                    entry["alias"] = render(body[0])
-        doc = documentation(node)
-        if doc:
-            entry["doc"] = doc
-        if kind != "typedef":
-            members = [member(child, kind) for child in node
-                       if child.tag not in ("haxe_doc", "extends", "implements", "this", "meta")]
-            if members:
-                entry["fields"] = members
+    seen = set()
+
+    def add(path, entry):
+        package = path.rpartition(".")[0]
+        if INTERNAL_SEGMENT in package.split(".") or path in seen:
+            return
+        seen.add(path)
         by_package.setdefault(package or "(top level)", []).append(entry)
+
+    for directory, model in models:
+        described = set(model["described"])
+
+        def source_file(source):
+            return os.path.relpath(os.path.join(directory, source["position"]["file"]), SOURCE).replace(os.sep, "/")
+
+        for node in model["types"]:
+            if node["module"] in described and is_api(node):
+                add(node["path"], declaration(node, source_file(node["source"])))
+        for module in model["modules"]:
+            members = [member(child) for child in module["members"] if is_api(child)] if module["path"] in described else []
+            if members:
+                add(module["path"] + "#module", {"name": short_name(module["path"]), "kind": "module",
+                                                  "file": os.path.relpath(os.path.join(directory, module["file"]), SOURCE).replace(os.sep, "/"),
+                                                  "fields": members})
     return {
         "kit": kit,
         "packages": [
-            {"name": name, "types": sorted(types, key=lambda t: t["name"])}
+            {"name": name, "types": sorted(types, key=lambda t: (t["name"], t["kind"]))}
             for name, types in sorted(by_package.items())
         ],
     }
@@ -221,13 +260,10 @@ def convert(xml_text, kit):
 def generate():
     outputs = {}
     with tempfile.TemporaryDirectory() as scratch:
-        for kit, roots in sorted(kits().items()):
-            xml_path = os.path.join(scratch, kit + ".xml")
-            subprocess.run([HAXE, "-cp", os.path.join(HERE, "src"), "-cp", os.path.join(REPO, "haxeon/src"),
-                            "--run", "ApiXml", xml_path, *roots], check=True, cwd=SOURCE, stdout=subprocess.DEVNULL)
-            with open(xml_path, encoding="utf-8") as handle:
-                data = convert(handle.read(), kit)
-            outputs[kit + ".json"] = json.dumps(data, indent=1, ensure_ascii=False, sort_keys=False) + "\n"
+        for kit, directories in sorted(kits().items()):
+            data = convert(kit, [(directory, describe(directory, scratch)) for directory in directories])
+            if data["packages"]:
+                outputs[kit + ".json"] = json.dumps(data, indent=1, ensure_ascii=False, sort_keys=False) + "\n"
     return outputs
 
 

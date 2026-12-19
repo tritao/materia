@@ -45,7 +45,7 @@
       {
        "name": "rapid",
        "kind": "var",
-       "signature": ":Bool",
+       "signature": "(get, never):Bool",
        "doc": "Rapid moves should not touch stock; cutting them is a diagnostic."
       },
       {
@@ -82,7 +82,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(tool:Tool, motion:CutMotion, kind:MoveKind, opIndex:Int, provenance:Provenance):Void"
+       "signature": "(tool:Tool, motion:CutMotion, kind:MoveKind, opIndex:Int, provenance:Provenance)"
       }
      ]
     },
@@ -116,7 +116,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(moves:Array<MoveOutcome>):Void"
+       "signature": "(moves:Array<MoveOutcome>)"
       },
       {
        "name": "removed",
@@ -132,13 +132,13 @@
       {
        "name": "rapidContacts",
        "kind": "method",
-       "signature": "(?tolerance:Float):Array<MoveOutcome>",
+       "signature": "(tolerance:Float = 0.0):Array<MoveOutcome>",
        "doc": "Rapid moves that removed more than `tolerance` of material (cubic metres)."
       },
       {
        "name": "collisions",
        "kind": "method",
-       "signature": "(?tolerance:Float):Array<MoveOutcome>",
+       "signature": "(tolerance:Float = 0.0):Array<MoveOutcome>",
        "doc": "Moves whose shank or holder overlapped more than `tolerance` of stock (cubic metres)."
       },
       {
@@ -189,7 +189,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:Int, move:CutMove, removed:Float, shankContact:Float, holderContact:Float):Void"
+       "signature": "(source:Int, move:CutMove, removed:Float, shankContact:Float, holderContact:Float)"
       }
      ]
     },
@@ -220,27 +220,27 @@
       {
        "name": "moves",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Int"
       },
       {
        "name": "removed",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Float"
       },
       {
        "name": "shankContact",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Float"
       },
       {
        "name": "holderContact",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Float"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(move:CutMove):Void"
+       "signature": "(move:CutMove)"
       },
       {
        "name": "add",
@@ -258,7 +258,7 @@
       {
        "name": "ORIGINAL",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true,
        "final": true,
        "doc": "Source of surfaces no move has touched."
@@ -306,7 +306,7 @@
       {
        "name": "fromMesh",
        "kind": "method",
-       "signature": "(lattice:StockLattice, mesh:cadkit.Mesh):Stock",
+       "signature": "(lattice:StockLattice, mesh:Mesh):Stock",
        "static": true,
        "doc": "Stock from a CadKit tessellation (vertex and index buffers in native layout)."
       },
@@ -343,7 +343,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(?withHistory:Bool):StockSnapshot",
+       "signature": "(withHistory:Bool = true):StockSnapshot",
        "doc": "Captures the stock and, unless `withHistory` is false, its history; see\n`StockSnapshot`. The history costs a copy as long as it, so leave it out\nwhere the moves are not needed, as for colouring by deviation."
       },
       {
@@ -372,7 +372,7 @@
       {
        "name": "mesh",
        "kind": "method",
-       "signature": "(tileX:Int, tileY:Int, tilesWide:Int, tilesHigh:Int, merge:Bool, bottoms:Bool, ?palette:Array<Int>, ?original:Int, ?rayColors:Array<Int>):StockMesh",
+       "signature": "(tileX:Int, tileY:Int, tilesWide:Int, tilesHigh:Int, merge:Bool, bottoms:Bool, ?palette:Array<Int>, original:Int = -1, ?rayColors:Array<Int>):StockMesh",
        "doc": "A column mesh of `tilesWide` by `tilesHigh` Z tiles from tile (tileX,\ntileY): each Z ray drawn as a square column spacing wide with exact\ndepths. With `merge`, equal faces along rows are joined (not with\n`rayColors`); `bottoms` closes the columns. Colours come from `rayColors`\n(one 0xRRGGBBAA per ray of the Z grid) if given, else from `palette`\nindexed by source with `original` for untouched stock."
       },
       {
@@ -521,7 +521,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(grid:StockGrid, leftover:Array<Float>, gouge:Array<Float>, largestLeftover:Array<Float>, largestGouge:Array<Float>, gougeSource:Array<Int>):Void"
+       "signature": "(grid:StockGrid, leftover:Array<Float>, gouge:Array<Float>, largestLeftover:Array<Float>, largestGouge:Array<Float>, gougeSource:Array<Int>)"
       },
       {
        "name": "leftoverVolume",
@@ -610,7 +610,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(seedRay:Int, seedZ:Float, supportArea:Float, volume:Float, min:Array<Float>, max:Array<Float>, samples:Int, regions:Array<Float>):Void"
+       "signature": "(seedRay:Int, seedZ:Float, supportArea:Float, volume:Float, min:Array<Float>, max:Array<Float>, samples:Int, regions:Array<Float>)"
       }
      ]
     },
@@ -623,14 +623,14 @@
       {
        "name": "measure",
        "kind": "method",
-       "signature": "(stock:Stock, ?supportPlaneZ:Float, ?tolerance:Float, ?regionCount:Int, ?regionAt:Null<(Float, Float) -> Int>):Array<StockComponent>",
+       "signature": "(stock:Stock, supportPlaneZ:Float = 0, tolerance:Float = 1e-12, regionCount:Int = 1, regionAt:Null<(Float, Float) -> Int> = null):Array<StockComponent>",
        "static": true,
        "doc": "Call at a completed cut checkpoint; the stock must not change mid-scan."
       },
       {
        "name": "fromRows",
        "kind": "method",
-       "signature": "(grid:StockGrid, readRow:(Int) -> Array<Array<StockInterval>>, ?supportPlaneZ:Float, ?tolerance:Float, ?regionCount:Int, ?regionAt:Null<(Float, Float) -> Int>):Array<StockComponent>",
+       "signature": "(grid:StockGrid, readRow:(Int) -> Array<Array<StockInterval>>, supportPlaneZ:Float = 0, tolerance:Float = 1e-12, regionCount:Int = 1, regionAt:Null<(Float, Float) -> Int> = null):Array<StockComponent>",
        "static": true
       }
      ]
@@ -680,7 +680,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(axis:StockAxis, originU:Float, originV:Float, spacing:Float, countU:Int, countV:Int):Void"
+       "signature": "(axis:StockAxis, originU:Float, originV:Float, spacing:Float, countU:Int, countV:Int)"
       },
       {
        "name": "u",
@@ -744,7 +744,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(lo:Float, hi:Float, loSource:Int, hiSource:Int, loNormal:Array<Float>, hiNormal:Array<Float>):Void"
+       "signature": "(lo:Float, hi:Float, loSource:Int, hiSource:Int, loNormal:Array<Float>, hiNormal:Array<Float>)"
       }
      ]
     },
@@ -805,12 +805,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(originX:Float, originY:Float, originZ:Float, spacing:Float, countX:Int, countY:Int, countZ:Int, ?triDexel:Bool):Void"
+       "signature": "(originX:Float, originY:Float, originZ:Float, spacing:Float, countX:Int, countY:Int, countZ:Int, triDexel:Bool = true)"
       },
       {
        "name": "covering",
        "kind": "method",
-       "signature": "(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float, spacing:Float, ?triDexel:Bool):StockLattice",
+       "signature": "(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float, spacing:Float, triDexel:Bool = true):StockLattice",
        "static": true,
        "doc": "Nodes at the centres of `spacing` cells covering the box with one cell\nto spare on every side, so no ray lies in a face of the box and the\nstock's outside is always sampled."
       },
@@ -893,7 +893,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(vertexCount:Int, triangleCount:Int, positions:Bytes, normals:Bytes, indices:Bytes, colors:Bytes, triangleSources:Bytes):Void"
+       "signature": "(vertexCount:Int, triangleCount:Int, positions:Bytes, normals:Bytes, indices:Bytes, colors:Bytes, triangleSources:Bytes)"
       },
       {
        "name": "sourceAt",
@@ -937,7 +937,7 @@
       {
        "name": "coloring",
        "kind": "var",
-       "signature": ":StockColoring"
+       "signature": "(default, null):StockColoring"
       },
       {
        "name": "meshes",
@@ -949,7 +949,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(stock:Stock, coloring:StockColoring, ?chunkTiles:Int):Void"
+       "signature": "(stock:Stock, coloring:StockColoring, chunkTiles:Int = 4)"
       },
       {
        "name": "setColoring",
@@ -1003,7 +1003,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(chunks:Array<Int>, meshes:Array<StockMesh>, chunksX:Int, chunksY:Int):Void"
+       "signature": "(chunks:Array<Int>, meshes:Array<StockMesh>, chunksX:Int, chunksY:Int)"
       }
      ]
     },
@@ -1022,7 +1022,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:Stock, coloring:StockColoring, ?chunkTiles:Int):Void"
+       "signature": "(source:Stock, coloring:StockColoring, chunkTiles:Int = 4)"
       },
       {
        "name": "refresh",
@@ -1071,7 +1071,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(lattice:StockLattice, history:Array<CutMove>, owner:Ownedsk_snapshot_handle):Void",
+       "signature": "(lattice:StockLattice, history:Array<CutMove>, owner:Ownedsk_snapshot_handle)",
        "doc": "Made by `Stock.snapshot`."
       },
       {
@@ -1113,7 +1113,7 @@
       {
        "name": "position",
        "kind": "var",
-       "signature": ":Int",
+       "signature": "(default, null):Int",
        "doc": "Moves cut into the stock so far."
       },
       {
@@ -1126,7 +1126,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(stock:Stock, moves:Array<CutMove>, ?interval:Int):Void",
+       "signature": "(stock:Stock, moves:Array<CutMove>, interval:Int = 2000)",
        "doc": "`stock` must be fresh (no history); it ends at the program's end."
       },
       {
@@ -1186,7 +1186,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(gash:Int, pass:Int, start:Float, center:Float, end:Float):Void"
+       "signature": "(gash:Int, pass:Int, start:Float, center:Float, end:Float)"
       },
       {
        "name": "constantSpeed",
@@ -1255,7 +1255,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, a:Float, b:Float, c:Float, ?offset:HobbingPoseOffset):Void"
+       "signature": "(x:Float, y:Float, z:Float, a:Float, b:Float, c:Float, ?offset:HobbingPoseOffset)"
       },
       {
        "name": "poseValues",
@@ -1298,7 +1298,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(time:Float, axes:HobbingAxes):Void"
+       "signature": "(time:Float, axes:HobbingAxes)"
       }
      ]
     },
@@ -1311,7 +1311,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frames:Array<HobbingKeyframe>):Void"
+       "signature": "(frames:Array<HobbingKeyframe>)"
       },
       {
        "name": "samples",
@@ -1390,7 +1390,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "copy",
@@ -1432,7 +1432,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(passes:Int, poses:Int, refinement:Int, maxArcChange:Float):Void"
+       "signature": "(passes:Int, poses:Int, refinement:Int, maxArcChange:Float)"
       }
      ]
     },
@@ -1463,22 +1463,22 @@
       {
        "name": "passes",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "poses",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "peakFrames",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "lastTime",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "onPass",
@@ -1488,7 +1488,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(stock:RingStock, sweep:HobbingSweep, halfAngle:Float):Void"
+       "signature": "(stock:RingStock, sweep:HobbingSweep, halfAngle:Float)"
       },
       {
        "name": "push",
@@ -1523,30 +1523,30 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(hob:HobDesign, firstTooth:Int, lastTooth:Int, ?tolerance:Float, ?warp:(Point3) -> Point3):Void"
+       "signature": "(hob:HobDesign, firstTooth:Int, lastTooth:Int, tolerance:Float = 0.00005, ?warp:(Point3) -> Point3)"
       },
       {
        "name": "cut",
        "kind": "method",
-       "signature": "(stock:RingStock, axesAt:(Float) -> HobbingAxes, passes:Array<GashPass>, ?maxRefinements:Int, ?maxTimeStep:Float, ?motionKnots:Array<Float>):HobbingReport",
+       "signature": "(stock:RingStock, axesAt:(Float) -> HobbingAxes, passes:Array<GashPass>, maxRefinements:Int = 3, maxTimeStep:Float = 0.001, ?motionKnots:Array<Float>):HobbingReport",
        "doc": "Transactional job. Refine the whole swept path until per-circle angular\nsymmetric differences, expressed as arc lengths, meet tolerance. On failure\nthe incoming stock is restored. Sources identify the exact scheduled pass."
       },
       {
        "name": "cutMany",
        "kind": "method",
-       "signature": "(stocks:Array<RingStock>, axesAt:(Float) -> HobbingAxes, passes:Array<GashPass>, ?maxRefinements:Int, ?maxTimeStep:Float, ?progress:(Dynamic) -> Void):HobbingReport",
+       "signature": "(stocks:Array<RingStock>, axesAt:(Float) -> HobbingAxes, passes:Array<GashPass>, maxRefinements:Int = 3, maxTimeStep:Float = 0.001, ?progress:(Dynamic) -> Void):HobbingReport",
        "doc": "Converged inspection domains: retain every sampled circle, share poses,\nand require the same arc-change bound on every domain at each refinement."
       },
       {
        "name": "cutPass",
        "kind": "method",
-       "signature": "(stock:RingStock, axesAt:(Float) -> HobbingAxes, pass:GashPass, pathTolerance:Float, ?maxTimeStep:Float, ?motionKnots:Array<Float>):Int",
+       "signature": "(stock:RingStock, axesAt:(Float) -> HobbingAxes, pass:GashPass, pathTolerance:Float, maxTimeStep:Float = 0.001, ?motionKnots:Array<Float>):Int",
        "doc": "One resolution, useful for convergence studies. Sampling still evaluates\ntrue motion, including the exact pass-centre time between control ticks."
       },
       {
        "name": "cutPassMany",
        "kind": "method",
-       "signature": "(stocks:Array<RingStock>, axesAt:(Float) -> HobbingAxes, pass:GashPass, pathTolerance:Float, ?maxTimeStep:Float, ?motionKnots:Array<Float>):Int",
+       "signature": "(stocks:Array<RingStock>, axesAt:(Float) -> HobbingAxes, pass:GashPass, pathTolerance:Float, maxTimeStep:Float = 0.001, ?motionKnots:Array<Float>):Int",
        "doc": "Identical poses for independent sampled stock domains."
       },
       {
@@ -1625,7 +1625,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(spec:GearSpec, hob:HobDesign, ?rpm:Float, ?workTurns:Float, ?feed:Float, ?zStart:Float, ?shift:Float):Void"
+       "signature": "(spec:GearSpec, hob:HobDesign, rpm:Float = 3000, workTurns:Float = 2, feed:Float = 0, zStart:Float = 0, shift:Float = 0)"
       },
       {
        "name": "axesAt",
@@ -1662,7 +1662,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(base:GearRings, baseStocks:Array<RingStock>, grid:RingGrid, faceWidth:Float):Void"
+       "signature": "(base:GearRings, baseStocks:Array<RingStock>, grid:RingGrid, faceWidth:Float)"
       },
       {
        "name": "radii",
@@ -1702,7 +1702,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(spec:GearSpec, hob:HobDesign, at:(Float) -> HobbingAxes, passes:Array<GashPass>, sources:Array<HobbingErrorSource>, wall:Float, radialStep:Float, axialStep:Float, firstTooth:Int, lastTooth:Int, tolerance:Float, ?inspection:GearInspection, ?motionKnots:Array<Float>, ?threads:Int, ?inspectionCross:Bool, ?faceEndpoints:Bool, ?stockGrid:RingGrid):Void"
+       "signature": "(spec:GearSpec, hob:HobDesign, at:(Float) -> HobbingAxes, passes:Array<GashPass>, sources:Array<HobbingErrorSource>, wall:Float, radialStep:Float, axialStep:Float, firstTooth:Int, lastTooth:Int, tolerance:Float, ?inspection:GearInspection, ?motionKnots:Array<Float>, threads:Int = 4, inspectionCross:Bool = false, faceEndpoints:Bool = false, ?stockGrid:RingGrid)"
       },
       {
        "name": "run",
@@ -1712,7 +1712,7 @@
       {
        "name": "budget",
        "kind": "method",
-       "signature": "(?relativeTolerance:Float, ?absoluteTolerance:Float):ErrorBudget"
+       "signature": "(relativeTolerance:Float = 0.25, absoluteTolerance:Float = 0.1):ErrorBudget"
       }
      ]
     },
@@ -1755,12 +1755,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, part:String, basis:String, apply:(Float, HobbingAxes) -> HobbingAxes, ?warp:(Point3) -> Point3):Void"
+       "signature": "(id:String, part:String, basis:String, apply:(Float, HobbingAxes) -> HobbingAxes, ?warp:(Point3) -> Point3)"
       },
       {
        "name": "workEccentricity",
        "kind": "method",
-       "signature": "(id:String, part:String, e:Float, ?phase:Float):HobbingErrorSource",
+       "signature": "(id:String, part:String, e:Float, phase:Float = 0):HobbingErrorSource",
        "static": true
       },
       {
@@ -1903,17 +1903,17 @@
        "signature": ":Int"
       },
       {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "last",
        "kind": "var",
        "signature": ":Int"
       },
       {
        "name": "low",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "high",
        "kind": "var",
        "signature": ":Float"
       }
@@ -1923,7 +1923,72 @@
      "name": "RingCompliance",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/hobbing/errors/RingCompliance.hx",
-     "doc": "Quasistatic in-plane n=2 thin-ring model. mm, N, Young's modulus N/mm².\nw=d*cos(2 theta), U=9*pi*E*I*d²/(2R³), I=width*wall³/12.\nMandrel support is a separately stated generalized stiffness in parallel.\nHigher modes, local tooth bending, contact lift-off and dynamics are omitted."
+     "doc": "Quasistatic in-plane n=2 thin-ring model. mm, N, Young's modulus N/mm².\nw=d*cos(2 theta), U=9*pi*E*I*d²/(2R³), I=width*wall³/12.\nMandrel support is a separately stated generalized stiffness in parallel.\nHigher modes, local tooth bending, contact lift-off and dynamics are omitted.",
+     "fields": [
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "youngs",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "supportStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ringStiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stiffness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(radius:Float, wall:Float, width:Float, youngs:Float, supportStiffness:Float, basis:String)"
+      },
+      {
+       "name": "deflection",
+       "kind": "method",
+       "signature": "(force:Float):Float"
+      },
+      {
+       "name": "source",
+       "kind": "method",
+       "signature": "(part:String, force:(Float) -> Float):HobbingErrorSource"
+      }
+     ]
     }
    ]
   },
@@ -1945,7 +2010,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "add",
@@ -1974,7 +2039,80 @@
      "name": "HobbingForceSample",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/hobbing/forces/HobbingForceSample.hx",
-     "doc": "One gash's window-AVERAGE loads, not an instantaneous tooth peak.\nmm³/mm²/mm inputs; N, Nm, W, J outputs. Table torque is a magnitude bound\n(resultant force at work radius), not a signed force-vector prediction."
+     "doc": "One gash's window-AVERAGE loads, not an instantaneous tooth peak.\nmm³/mm²/mm inputs; N, Nm, W, J outputs. Table torque is a magnitude bound\n(resultant force at work radius), not a signed force-vector prediction.",
+     "fields": [
+      {
+       "name": "pass",
+       "kind": "var",
+       "signature": ":GashPass",
+       "final": true
+      },
+      {
+       "name": "removedVolume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "chipArea",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "chipThickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tangentialForce",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "radialForce",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hobTorque",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tableTorqueBound",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "power",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "energy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pass:GashPass, volume:Float, travel:Float, radius:Float, workRadius:Float, edgeWidth:Float, pressureAngle:Float, material:KienzleMaterial)"
+      },
+      {
+       "name": "fits",
+       "kind": "method",
+       "signature": "(powerRating:Float, hobTorqueRating:Float, tableTorqueRating:Float, reserve:Float = 0.2):Bool",
+       "doc": "Scalar rating check, with declared reserve. Does not include acceleration,\nfriction or unresolved tooth peaks; these still belong to PlanCheck."
+      }
+     ]
     },
     {
      "name": "HobbingForces",
@@ -2009,62 +2147,62 @@
       {
        "name": "passes",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "volume",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "energy",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "maxTangential",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "maxRadial",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "maxHobTorque",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "maxTableTorqueBound",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "maxPower",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "last",
        "kind": "var",
-       "signature": ":Null<HobbingForceSample>"
+       "signature": "(default, null):Null<HobbingForceSample>"
       },
       {
        "name": "maxGashTangential",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "peakActiveWindows",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(stock:RingStock, workRadius:Float, pressureAngle:Float, edgeWidth:Float, ?material:KienzleMaterial):Void",
+       "signature": "(stock:RingStock, workRadius:Float, pressureAngle:Float, edgeWidth:Float, ?material:KienzleMaterial)",
        "doc": "edgeWidth is an explicitly assumed effective engaged cutting-edge width, mm;\ninterval volume alone cannot identify chip width and thickness separately."
       },
       {
@@ -2088,7 +2226,50 @@
      "name": "KienzleMaterial",
      "kind": "class",
      "file": "stockkit/haxe/stockkit/hobbing/forces/KienzleMaterial.hx",
-     "doc": "Empirical coefficients, NOT a hardness/material database. kc11 is N/mm² at\nh=1 mm, mc dimensionless. No rake, speed, wear or ploughing correction."
+     "doc": "Empirical coefficients, NOT a hardness/material database. kc11 is N/mm² at\nh=1 mm, mc dimensionless. No rake, speed, wear or ploughing correction.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kc11",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "mc",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, kc11:Float, mc:Float, basis:String)"
+      },
+      {
+       "name": "referenceSteel",
+       "kind": "method",
+       "signature": "():KienzleMaterial",
+       "static": true
+      },
+      {
+       "name": "force",
+       "kind": "method",
+       "signature": "(area:Float, edgeWidth:Float):Float",
+       "doc": "F=kc11*b*h^(1-mc), h=A/b. Continuous zero limit avoids 0^(-mc)."
+      }
+     ]
     }
    ]
   },
@@ -2122,7 +2303,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(grid:RingGrid, leftover:Array<Float>, gouge:Array<Float>):Void"
+       "signature": "(grid:RingGrid, leftover:Array<Float>, gouge:Array<Float>)"
       },
       {
        "name": "leftoverVolume",
@@ -2197,7 +2378,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(radialIndex:Int, axialFirst:Int, axialCount:Int, start:Float, sweep:Float, gash:Int, pass:Int):Void"
+       "signature": "(radialIndex:Int, axialFirst:Int, axialCount:Int, start:Float, sweep:Float, gash:Int, pass:Int)"
       }
      ]
     },
@@ -2272,7 +2453,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(radiusMin:Float, radiusMax:Float, zMin:Float, zMax:Float, radialSpacing:Float, axialSpacing:Float):Void"
+       "signature": "(radiusMin:Float, radiusMax:Float, zMin:Float, zMax:Float, radialSpacing:Float, axialSpacing:Float)"
       },
       {
        "name": "radius",
@@ -2337,7 +2518,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(lo:Float, hi:Float, loGash:Int, loPass:Int, hiGash:Int, hiPass:Int):Void"
+       "signature": "(lo:Float, hi:Float, loGash:Int, loPass:Int, hiGash:Int, hiPass:Int)"
       }
      ]
     },
@@ -2350,7 +2531,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:RingStock):Void"
+       "signature": "(source:RingStock)"
       },
       {
        "name": "refresh",
@@ -2383,7 +2564,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(owner:Ownedsk_ring_snapshot_handle):Void"
+       "signature": "(owner:Ownedsk_ring_snapshot_handle)"
       },
       {
        "name": "borrow",
@@ -2402,7 +2583,7 @@
      "kind": "class",
      "file": "stockkit/haxe/stockkit/ring/RingStock.hx",
      "implements": [
-      "gearkit.GearRings"
+      "GearRings"
      ],
      "doc": "Circumferential stock for gear cutting. Millimetres, radians; unlike Cartesian Stock's metres.\nExact angular interval endpoints at cell-centred (r,z) samples. No angle raster.",
      "fields": [
@@ -2421,7 +2602,7 @@
       {
        "name": "fromGearBlank",
        "kind": "method",
-       "signature": "(spec:GearSpec, wallThickness:Float, ?radialSpacing:Float, ?axialSpacing:Float):RingStock",
+       "signature": "(spec:GearSpec, wallThickness:Float, radialSpacing:Float = 0.005, axialSpacing:Float = 0.1):RingStock",
        "static": true,
        "doc": "Cylindrical tooth band plus a continuous wall. wallThickness is measured BELOW\nthe external tooth roots (outside internal roots), not from the blank's tip circle."
       },
@@ -2496,7 +2677,7 @@
       {
        "name": "contour",
        "kind": "method",
-       "signature": "(?maxAngle:Float):StockMesh",
+       "signature": "(maxAngle:Float = 0.05):StockMesh",
        "doc": "Boundary of the piecewise-cell solid. Angular chords only affect display.\nStreams use mm; convert to metres when passing to the existing app scene."
       },
       {

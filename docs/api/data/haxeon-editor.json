@@ -30,82 +30,68 @@
       {
        "name": "revision",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int",
+       "doc": "Counts the changes; a build that reads the document rebuilds when it moves."
       },
       {
        "name": "codepointCount",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "utf8ByteLength",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "utf16Length",
-       "kind": "var",
-       "signature": ":Int"
+       "signature": "(get, never):Int",
+       "doc": "Its length, in code points."
       },
       {
        "name": "text",
        "kind": "var",
-       "signature": ":String"
+       "signature": "(get, never):String",
+       "doc": "The whole text."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(value:String):Void"
+       "signature": "(value:String)",
+       "doc": "A document holding `value`."
+      },
+      {
+       "name": "storage",
+       "kind": "method",
+       "signature": "():TextDocumentBuffer",
+       "doc": "The buffer that holds the text, shared rather than copied, for a view that keeps its own offsets over the document, such\nas a text editor. Edit through `replace`: a change made on the buffer does not move `revision`."
       },
       {
        "name": "replace",
        "kind": "method",
-       "signature": "(start:Int, end:Int, replacement:String):Bool"
+       "signature": "(start:Int, end:Int, replacement:String):Bool",
+       "doc": "Replaces code points `start` to `end` with `replacement`. Returns false when that changes nothing."
       },
       {
        "name": "editSince",
        "kind": "method",
-       "signature": "(previous:Int):Null<TextDocumentEdit>"
+       "signature": "(previous:Int):Null<TextDocumentEdit>",
+       "doc": "The one replacement since revision `previous`, or null when there was more than one, so a reader can update\nincrementally or else start over."
       },
       {
        "name": "sliceCodepoints",
        "kind": "method",
-       "signature": "(start:Int, end:Int):String"
-      },
-      {
-       "name": "utf8OffsetForCodepoint",
-       "kind": "method",
-       "signature": "(position:Int):Int"
-      },
-      {
-       "name": "utf16OffsetForCodepoint",
-       "kind": "method",
-       "signature": "(position:Int):Int"
-      },
-      {
-       "name": "codepointOffsetForUtf8",
-       "kind": "method",
-       "signature": "(position:Int):Int"
-      },
-      {
-       "name": "codepointOffsetForUtf16",
-       "kind": "method",
-       "signature": "(position:Int):Int"
+       "signature": "(start:Int, end:Int):String",
+       "doc": "The text from code point `start` to `end`. Throws when the range is outside the text."
       },
       {
        "name": "paragraphCount",
        "kind": "method",
-       "signature": "():Int"
+       "signature": "():Int",
+       "doc": "How many paragraphs it has: one more than its line breaks."
       },
       {
        "name": "paragraphIndexAtOffset",
        "kind": "method",
-       "signature": "(position:Int):Int"
+       "signature": "(position:Int):Int",
+       "doc": "The paragraph that code point `position` is in."
       },
       {
        "name": "paragraphRangeAtIndex",
        "kind": "method",
-       "signature": "(number:Int):TextRange"
+       "signature": "(number:Int):TextRange",
+       "doc": "The code points of paragraph `number`, without its line break. Throws when there is no such paragraph."
       }
      ]
     },
@@ -118,43 +104,38 @@
       {
        "name": "revision",
        "kind": "var",
-       "signature": ":Int",
+       "signature": "(default, null):Int",
        "doc": "Incremented after each non-no-op replacement."
       },
       {
        "name": "codepointCount",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "utf8ByteLength",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "utf16Length",
-       "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int",
+       "doc": "Its length, in code points."
       },
       {
        "name": "text",
        "kind": "var",
-       "signature": ":String"
+       "signature": "(get, never):String",
+       "doc": "The whole text."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(value:String):Void"
+       "signature": "(value:String)",
+       "doc": "A buffer holding `value`."
       },
       {
        "name": "get_text",
        "kind": "method",
-       "signature": "():String"
+       "signature": "():String",
+       "doc": "The whole text, joined from its segments."
       },
       {
        "name": "replace",
        "kind": "method",
-       "signature": "(start:Int, end:Int, replacement:String):Bool"
+       "signature": "(start:Int, end:Int, replacement:String):Bool",
+       "doc": "Replaces code points `start` to `end` with `replacement`. Returns false when that changes nothing."
       },
       {
        "name": "editSince",
@@ -165,42 +146,26 @@
       {
        "name": "sliceCodepoints",
        "kind": "method",
-       "signature": "(start:Int, end:Int):String"
-      },
-      {
-       "name": "utf8OffsetForCodepoint",
-       "kind": "method",
-       "signature": "(position:Int):Int"
-      },
-      {
-       "name": "utf16OffsetForCodepoint",
-       "kind": "method",
-       "signature": "(position:Int):Int"
-      },
-      {
-       "name": "codepointOffsetForUtf8",
-       "kind": "method",
-       "signature": "(position:Int):Int"
-      },
-      {
-       "name": "codepointOffsetForUtf16",
-       "kind": "method",
-       "signature": "(position:Int):Int"
+       "signature": "(start:Int, end:Int):String",
+       "doc": "The text from code point `start` to `end`. Throws when the range is outside the text."
       },
       {
        "name": "paragraphCount",
        "kind": "method",
-       "signature": "():Int"
+       "signature": "():Int",
+       "doc": "How many paragraphs it has: one more than its line breaks."
       },
       {
        "name": "paragraphIndexAtOffset",
        "kind": "method",
-       "signature": "(position:Int):Int"
+       "signature": "(position:Int):Int",
+       "doc": "The paragraph that code point `position` is in."
       },
       {
        "name": "paragraphRangeAtIndex",
        "kind": "method",
-       "signature": "(number:Int):TextRange"
+       "signature": "(number:Int):TextRange",
+       "doc": "The code points of paragraph `number`, without its line break. Throws when there is no such paragraph."
       }
      ]
     },
@@ -221,19 +186,22 @@
        "name": "start",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Where the replaced range starts, in code points."
       },
       {
        "name": "oldEnd",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Where it ended before the replacement."
       },
       {
        "name": "newEnd",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Where the inserted text ends now."
       },
       {
        "name": "previousCodepointCount",
@@ -245,7 +213,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(revision:Int, start:Int, oldEnd:Int, newEnd:Int, previousCodepointCount:Int):Void"
+       "signature": "(revision:Int, start:Int, oldEnd:Int, newEnd:Int, previousCodepointCount:Int)",
+       "doc": "A replacement at `revision`."
       }
      ]
     },
@@ -253,59 +222,25 @@
      "name": "TextOffsetMap",
      "kind": "class",
      "file": "haxeon/packages/editor/src/haxeon/editor/TextOffsetMap.hx",
-     "doc": "Cached coordinate conversions for one bounded UTF-8 segment. All conversion\nmethods use the coordinate name in their API so a\nbyte offset cannot be accidentally passed as a UTF-16 or code-point offset.\n\nThe generated grapheme boundaries cover the common Unicode rules needed by\neditor movement (combining marks, emoji modifiers, ZWJ sequences, regional\nindicator flags, Hangul, and Indic viramas). A shaping backend may replace\nthem with its authoritative boundaries using setGraphemeBoundaries().",
+     "doc": "The code points of one bounded segment of a document, with its paragraphs and grapheme boundaries: an editor\naddresses text by code point.\n\nThe generated grapheme boundaries cover the common Unicode rules needed by\neditor movement (combining marks, emoji modifiers, ZWJ sequences, regional\nindicator flags, Hangul, and Indic viramas). A shaping backend may replace\nthem with its authoritative boundaries using setGraphemeBoundaries().",
      "fields": [
       {
        "name": "text",
        "kind": "var",
-       "signature": ":String"
+       "signature": "(default, null):String",
+       "doc": "The text it maps."
       },
       {
        "name": "codepointCount",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "utf8ByteLength",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "utf16Length",
-       "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int",
+       "doc": "Its length, in code points."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(value:String, ?boundaries:Array<Int>):Void"
-      },
-      {
-       "name": "countCodepoints",
-       "kind": "method",
-       "signature": "(value:String):Int",
-       "static": true,
-       "doc": "Counts Unicode scalar values without retaining a second mapping cache."
-      },
-      {
-       "name": "utf8OffsetForCodepoint",
-       "kind": "method",
-       "signature": "(position:CodepointOffset):Utf8Offset"
-      },
-      {
-       "name": "codepointOffsetForUtf8",
-       "kind": "method",
-       "signature": "(offset:Utf8Offset):CodepointOffset"
-      },
-      {
-       "name": "utf16OffsetForCodepoint",
-       "kind": "method",
-       "signature": "(position:CodepointOffset):Utf16Offset"
-      },
-      {
-       "name": "codepointOffsetForUtf16",
-       "kind": "method",
-       "signature": "(offset:Utf16Offset):CodepointOffset"
+       "signature": "(value:String, ?boundaries:Array<Int>)",
+       "doc": "A map over `value`, with `boundaries` as its grapheme boundaries when given, or the built-in rules otherwise."
       },
       {
        "name": "graphemePositionAt",
@@ -316,12 +251,14 @@
       {
        "name": "codepointOffsetForGrapheme",
        "kind": "method",
-       "signature": "(position:GraphemePosition):CodepointOffset"
+       "signature": "(position:GraphemePosition):CodepointOffset",
+       "doc": "The code point a grapheme boundary is at. Throws when `position` is not a boundary."
       },
       {
        "name": "isGraphemeBoundary",
        "kind": "method",
-       "signature": "(position:CodepointOffset):Bool"
+       "signature": "(position:CodepointOffset):Bool",
+       "doc": "Whether a caret may stand at `position`: no grapheme cluster spans it."
       },
       {
        "name": "previousGraphemeBoundary",
@@ -344,17 +281,19 @@
       {
        "name": "sliceCodepoints",
        "kind": "method",
-       "signature": "(start:CodepointOffset, end:CodepointOffset):String"
+       "signature": "(start:CodepointOffset, end:CodepointOffset):String",
+       "doc": "The text from `start` to `end`."
       },
       {
        "name": "replaceCodepoints",
        "kind": "method",
-       "signature": "(start:CodepointOffset, end:CodepointOffset, ?replacement:String):String"
+       "signature": "(start:CodepointOffset, end:CodepointOffset, replacement:Null<String>):String",
+       "doc": "Replaces `start` to `end` with `replacement`, recomputing every boundary, and returns the new text."
       },
       {
        "name": "replaceCodepointsIncremental",
        "kind": "method",
-       "signature": "(start:CodepointOffset, end:CodepointOffset, ?replacement:String, ?nextValue:String):String",
+       "signature": "(start:CodepointOffset, end:CodepointOffset, replacement:Null<String>, ?nextValue:String):String",
        "doc": "Applies a code-point replacement while retaining unaffected conversion\ntables. Only the edited paragraph/grapheme neighborhood is rescanned;\nsuffix offsets are shifted in place."
       },
       {
@@ -396,17 +335,20 @@
       {
        "name": "graphemeBoundaryCount",
        "kind": "method",
-       "signature": "():Int"
+       "signature": "():Int",
+       "doc": "How many grapheme boundaries the text has, the start and end included."
       },
       {
        "name": "graphemeCount",
        "kind": "method",
-       "signature": "():Int"
+       "signature": "():Int",
+       "doc": "How many grapheme clusters, as a user counts characters."
       },
       {
        "name": "graphemeBoundaryAt",
        "kind": "method",
-       "signature": "(boundaryNumber:Int):GraphemePosition"
+       "signature": "(boundaryNumber:Int):GraphemePosition",
+       "doc": "Grapheme boundary number `boundaryNumber`. Throws when there is no such boundary."
       }
      ]
     },
@@ -420,34 +362,23 @@
        "name": "start",
        "kind": "var",
        "signature": ":CodepointOffset",
-       "final": true
+       "final": true,
+       "doc": "Its first code point."
       },
       {
        "name": "end",
        "kind": "var",
        "signature": ":CodepointOffset",
-       "final": true
+       "final": true,
+       "doc": "The code point after its last."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(start:CodepointOffset, end:CodepointOffset):Void"
+       "signature": "(start:CodepointOffset, end:CodepointOffset)",
+       "doc": "The code points from `start` to `end`."
       }
      ]
-    },
-    {
-     "name": "Utf16Offset",
-     "kind": "abstract",
-     "file": "haxeon/packages/editor/src/haxeon/editor/Utf16Offset.hx",
-     "underlying": "Int",
-     "doc": "An offset measured in UTF-16 code units, at a valid scalar boundary."
-    },
-    {
-     "name": "Utf8Offset",
-     "kind": "abstract",
-     "file": "haxeon/packages/editor/src/haxeon/editor/Utf8Offset.hx",
-     "underlying": "Int",
-     "doc": "An offset measured in UTF-8 bytes, always at a validated code-point boundary."
     },
     {
      "name": "ViewportLight",
@@ -486,7 +417,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(direction:Array<Float>, intensity:Float, color:Array<Float>, radius:Float):Void"
+       "signature": "(direction:Array<Float>, intensity:Float, color:Array<Float>, radius:Float)",
+       "doc": "A light from `direction`, normalized. Throws when it is zero, a colour is not RGB, or `intensity` or `radius` is\nnegative."
       }
      ]
     },
@@ -500,19 +432,22 @@
        "name": "Studio",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "doc": "The default preset: a bright key light and a light room."
       },
       {
        "name": "Soft",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "doc": "Even, low-contrast light."
       },
       {
        "name": "Contrast",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "doc": "A strong key and rim over a dark ground."
       },
       {
        "name": "PresetNames",
@@ -561,7 +496,8 @@
        "name": "ground",
        "kind": "var",
        "signature": ":Array<Float>",
-       "final": true
+       "final": true,
+       "doc": "The room light from below."
       },
       {
        "name": "reflection",
@@ -588,7 +524,8 @@
        "name": "occlusionBias",
        "kind": "var",
        "signature": ":Float",
-       "final": true
+       "final": true,
+       "doc": "How far contact obscurance is offset from surfaces, against self-shadowing."
       },
       {
        "name": "roughnessFloor",
@@ -608,13 +545,15 @@
        "name": "backgroundTop",
        "kind": "method",
        "signature": "():Array<Float>",
-       "static": true
+       "static": true,
+       "doc": "The background gradient's top colour, linear RGB."
       },
       {
        "name": "backgroundBottom",
        "kind": "method",
        "signature": "():Array<Float>",
-       "static": true
+       "static": true,
+       "doc": "The background gradient's bottom colour, linear RGB."
       },
       {
        "name": "edgeOnLight",
@@ -641,7 +580,8 @@
        "name": "preset",
        "kind": "method",
        "signature": "(preset:Int):ViewportLook",
-       "static": true
+       "static": true,
+       "doc": "The look of preset `preset`. Throws for an unknown preset."
       }
      ]
     }

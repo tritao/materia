@@ -2,9 +2,9 @@ name: docs
 
 on:
   push:
-    paths: ["docs/**", "**/*.hx", "haxeon", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "**/*.hx", "**/haxeon.json", "haxeon", ".github/workflows/docs.yml", ".github/actions/setup-haxeon/**"]
   pull_request:
-    paths: ["docs/**", "**/*.hx", "haxeon", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "**/*.hx", "**/haxeon.json", "haxeon", ".github/workflows/docs.yml", ".github/actions/setup-haxeon/**"]
 
 jobs:
   build:
@@ -14,15 +14,18 @@ jobs:
         working-directory: docs/site
     steps:
       - uses: actions/checkout@v4
-      # The API reference is parsed with Haxeon's own parser (docs/api/src/ApiXml.hx).
-      - run: git submodule update --init --depth 1 haxeon
+      # The API reference is what `haxeon doc` describes of each kit's packages.
+      - uses: ./.github/actions/setup-haxeon
+      # Resolving a package checks its native sources even for `haxeon doc`: the vendored libraries the editor's native
+      # packages build from.
+      - run: |
+          git submodule update --init --depth 1 collisionkit/native/vendor/coal collisionkit/native/vendor/v-hacd \
+            kinematicskit/native/vendor/proxsuite motionkit/native/vendor/eaik
+          git -C motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
         working-directory: .
-      - uses: krdlab/setup-haxe@v1
-        with:
-          haxe-version: 4.3.7
       # Fails when docs/api/data no longer matches the kits' public API. Regenerate it in the same change with
       # `python3 docs/api/generate.py` (set MATERIA_API_SOURCE to a clean checkout to ignore uncommitted work).
-      - run: HAXE=haxe python3 docs/api/generate.py --check
+      - run: python3 docs/api/generate.py --check
         working-directory: .
       - uses: actions/setup-node@v4
         with:

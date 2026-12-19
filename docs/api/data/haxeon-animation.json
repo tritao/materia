@@ -14,7 +14,8 @@
        "name": "jointNames",
        "kind": "var",
        "signature": ":Array<String>",
-       "final": true
+       "final": true,
+       "doc": "The skeleton's joints, by name, in index order."
       },
       {
        "name": "jointParents",
@@ -27,31 +28,36 @@
        "name": "clipNames",
        "kind": "var",
        "signature": ":Array<String>",
-       "final": true
+       "final": true,
+       "doc": "The animation clips, by name, in index order."
       },
       {
        "name": "clipDurations",
        "kind": "var",
        "signature": ":Array<Float>",
-       "final": true
+       "final": true,
+       "doc": "Each clip's length, in seconds."
       },
       {
        "name": "primitives",
        "kind": "var",
        "signature": ":Array<AssetPrimitive>",
-       "final": true
+       "final": true,
+       "doc": "The meshes to draw."
       },
       {
        "name": "materials",
        "kind": "var",
        "signature": ":Array<AssetMaterial>",
-       "final": true
+       "final": true,
+       "doc": "The materials the primitives use."
       },
       {
        "name": "imageCount",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "How many images the materials' textures decode to."
       },
       {
        "name": "warnings",
@@ -137,12 +143,14 @@
       {
        "name": "imageWidth",
        "kind": "method",
-       "signature": "(image:Int):Int"
+       "signature": "(image:Int):Int",
+       "doc": "The width of image `image`, in pixels."
       },
       {
        "name": "imageHeight",
        "kind": "method",
-       "signature": "(image:Int):Int"
+       "signature": "(image:Int):Int",
+       "doc": "The height of image `image`, in pixels."
       },
       {
        "name": "readImage",
@@ -168,48 +176,51 @@
        "name": "MAX_LAYERS",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "doc": "How many clip layers an instance blends at once."
       },
       {
        "name": "MAX_IK_CHAINS",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "static": true,
+       "doc": "How many two-bone IK chains an instance solves."
       },
       {
        "name": "asset",
        "kind": "var",
        "signature": ":AnimationAsset",
-       "final": true
+       "final": true,
+       "doc": "The asset it animates."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(asset:AnimationAsset):Void",
+       "signature": "(asset:AnimationAsset)",
        "doc": "Creates an instance at the rest pose, already evaluated."
       },
       {
        "name": "setLayer",
        "kind": "method",
-       "signature": "(layer:Int, clip:Int, time:Float, weight:Float, ?loop:Bool):Void",
+       "signature": "(layer:Int, clip:Int, time:Float, weight:Float, loop:Bool = true):Void",
        "doc": "Sets one blend layer. A layer contributes when clip is valid and weight is\npositive; weights are normalized across layers. Time is in seconds and\nwraps when loop is set, otherwise it clamps to the clip."
       },
       {
        "name": "setIk",
        "kind": "method",
-       "signature": "(chain:Int, start:Int, mid:Int, end:Int, target:Array<Float>, pole:Array<Float>, ?weight:Float, ?soften:Float, ?keepEnd:Float):Void",
+       "signature": "(chain:Int, start:Int, mid:Int, end:Int, target:Array<Float>, pole:Array<Float>, weight:Float = 1.0, soften:Float = 1.0, keepEnd:Float = 0.0):Void",
        "doc": "Sets one of MAX_IK_CHAINS two-bone chains solved after the layers blend:\nend reaches target and mid points along pole, both [x, y, z] in scene\nspace (pole is a direction; a zero pole bends the limb the way the animation\ndoes, which never flips as the target moves). Weight 0 disables the chain."
       },
       {
        "name": "setJointRotation",
        "kind": "method",
-       "signature": "(joint:Int, rotation:Array<Float>, ?weight:Float, ?source:Int):Void",
+       "signature": "(joint:Int, rotation:Array<Float>, weight:Float = 1.0, source:Int = 0):Void",
        "doc": "Turns a joint by rotation ([x, y, z, w], about its own local axes) on top of its animated pose and\nbefore inverse kinematics, so its children turn with it: fingers curl, a spine leans. Weight blends\nfrom no turn (0, which removes it) to all of it (1). `source` names who asks: turns of different\nsources on one joint compose, lowest source first, and never overwrite each other. The turn stays\nuntil it is removed."
       },
       {
        "name": "clearJointRotation",
        "kind": "method",
-       "signature": "(joint:Int, ?source:Int):Void",
+       "signature": "(joint:Int, source:Int = 0):Void",
        "doc": "Removes one source's turn from a joint."
       },
       {
@@ -281,7 +292,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases the native instance; it may not be used afterwards."
       }
      ]
     },
@@ -291,12 +303,32 @@
      "file": "haxeon/packages/animation/src/haxeon/animation/AnimationAsset.hx",
      "fields": [
       {
-       "name": "name",
+       "name": "alphaCutoff",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Float"
+      },
+      {
+       "name": "alphaMode",
+       "kind": "var",
+       "signature": ":Int"
       },
       {
        "name": "baseColor",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "baseColorImage",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "doubleSided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "emissive",
        "kind": "var",
        "signature": ":Array<Float>"
       },
@@ -306,34 +338,14 @@
        "signature": ":Float"
       },
       {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "roughness",
        "kind": "var",
        "signature": ":Float"
-      },
-      {
-       "name": "emissive",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "alphaMode",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "alphaCutoff",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "doubleSided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "baseColorImage",
-       "kind": "var",
-       "signature": ":Int"
       }
      ],
      "doc": "glTF metallic-roughness material values AnimKit imports."
@@ -344,17 +356,17 @@
      "file": "haxeon/packages/animation/src/haxeon/animation/AnimationAsset.hx",
      "fields": [
       {
-       "name": "name",
+       "name": "hasTexcoords",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Bool"
       },
       {
-       "name": "vertexCount",
+       "name": "indexCount",
        "kind": "var",
        "signature": ":Int"
       },
       {
-       "name": "indexCount",
+       "name": "joint",
        "kind": "var",
        "signature": ":Int"
       },
@@ -364,17 +376,17 @@
        "signature": ":Int"
       },
       {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "skinned",
        "kind": "var",
        "signature": ":Bool"
       },
       {
-       "name": "hasTexcoords",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "joint",
+       "name": "vertexCount",
        "kind": "var",
        "signature": ":Int"
       }
@@ -391,7 +403,8 @@
        "name": "instance",
        "kind": "var",
        "signature": ":AnimationInstance",
-       "final": true
+       "final": true,
+       "doc": "The instance it plays clips on."
       },
       {
        "name": "speed",
@@ -402,12 +415,14 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(instance:AnimationInstance):Void"
+       "signature": "(instance:AnimationInstance)",
+       "doc": "A player driving `instance`'s base layers."
       },
       {
        "name": "currentClip",
        "kind": "method",
-       "signature": "():Int"
+       "signature": "():Int",
+       "doc": "The index of the clip playing, or -1 for none."
       },
       {
        "name": "fadeWeight",
@@ -424,24 +439,25 @@
       {
        "name": "currentTime",
        "kind": "method",
-       "signature": "():Float"
+       "signature": "():Float",
+       "doc": "How far into the current clip it is, in seconds."
       },
       {
        "name": "playNamed",
        "kind": "method",
-       "signature": "(name:String, ?fadeSeconds:Float, ?loop:Bool):Bool",
+       "signature": "(name:String, fadeSeconds:Float = 0.2, loop:Bool = true):Bool",
        "doc": "Starts a clip by name; returns false when the asset has no such clip."
       },
       {
        "name": "play",
        "kind": "method",
-       "signature": "(index:Int, ?fadeSeconds:Float, ?loop:Bool, ?startSeconds:Float):Void",
+       "signature": "(index:Int, fadeSeconds:Float = 0.2, loop:Bool = true, startSeconds:Float = 0.0):Void",
        "doc": "Starts a clip from its beginning, fading from the current one. Replaying the current clip is a no-op."
       },
       {
        "name": "restart",
        "kind": "method",
-       "signature": "(index:Int, ?loop:Bool):Void",
+       "signature": "(index:Int, loop:Bool = true):Void",
        "doc": "Starts a clip from its beginning with no fade, even when it is already the\ncurrent clip, dropping any crossfade in progress and returning the rate to\nnormal. This puts the player back as if the clip had just been started."
       },
       {
@@ -453,7 +469,8 @@
       {
        "name": "overlayAmount",
        "kind": "method",
-       "signature": "():Float"
+       "signature": "():Float",
+       "doc": "How strongly the overlay clip shows, from 0 to 1."
       },
       {
        "name": "advance",
@@ -464,7 +481,7 @@
       {
        "name": "pose",
        "kind": "method",
-       "signature": "(?seconds:Float):Void",
+       "signature": "(seconds:Float = 0.0):Void",
        "doc": "Like `advance`, but evaluates the pose only: joint matrices are current and the deformed geometry is not\ntouched. For measuring what a pose would be (planning a reach) without paying to skin it."
       }
      ]
@@ -476,199 +493,203 @@
    "types": [
     {
      "name": "HumanBone",
-     "kind": "abstract",
+     "kind": "enum",
      "file": "haxeon/packages/animation/src/haxeon/animation/rig/HumanBone.hx",
-     "underlying": "String",
      "doc": "the standard humanoid bones. The finger bones name the knuckle at the\nbase of each finger's first segment. Asset rigs map onto these names once at\nimport, so everything above AnimKit is independent of any asset's naming.\nThe names describe anatomy only; an asset's own hierarchy may differ.",
      "fields": [
       {
        "name": "Pelvis",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The hips, the root of the skeleton."
       },
       {
        "name": "Spine",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The lower spine."
       },
       {
        "name": "Spine2",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The middle spine."
       },
       {
        "name": "Chest",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The upper spine."
       },
       {
        "name": "Neck",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The neck."
       },
       {
        "name": "Head",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The head."
       },
       {
        "name": "ShoulderL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The left shoulder (clavicle)."
       },
       {
        "name": "UpperArmL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The left upper arm."
       },
       {
        "name": "ForearmL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The left forearm."
       },
       {
        "name": "HandL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The left hand."
       },
       {
        "name": "IndexL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The left index finger's first joint."
       },
       {
        "name": "MiddleL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The left middle finger's first joint."
       },
       {
        "name": "PinkyL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The left little finger's first joint."
       },
       {
        "name": "ShoulderR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The right shoulder (clavicle)."
       },
       {
        "name": "UpperArmR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The right upper arm."
       },
       {
        "name": "ForearmR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The right forearm."
       },
       {
        "name": "HandR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The right hand."
       },
       {
        "name": "IndexR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The right index finger's first joint."
       },
       {
        "name": "MiddleR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The right middle finger's first joint."
       },
       {
        "name": "PinkyR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The right little finger's first joint."
       },
       {
        "name": "ThighL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The left thigh."
       },
       {
        "name": "ShinL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The left shin."
       },
       {
        "name": "FootL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The left foot."
       },
       {
        "name": "ToeL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The left toes."
       },
       {
        "name": "ToeTipL",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
+       "kind": "case",
+       "signature": "",
        "doc": "Tip of the left foot, where the toes end."
       },
       {
        "name": "ThighR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The right thigh."
       },
       {
        "name": "ShinR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The right shin."
       },
       {
        "name": "FootR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The right foot."
       },
       {
        "name": "ToeR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The right toes."
       },
       {
        "name": "ToeTipR",
+       "kind": "case",
+       "signature": "",
+       "doc": "The tip of the right toes."
+      },
+      {
+       "name": "rawValue",
        "kind": "var",
-       "signature": ":String",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "HumanBones",
-     "kind": "class",
-     "file": "haxeon/packages/animation/src/haxeon/animation/rig/HumanBones.hx",
-     "fields": [
+       "signature": "(get, never):String",
+       "doc": "The case's code."
+      },
+      {
+       "name": "fromRaw",
+       "kind": "method",
+       "signature": "(raw:String):Null<HumanBone>",
+       "static": true,
+       "doc": "The case whose code is `raw`, or null when no case has it."
+      },
       {
        "name": "REQUIRED",
        "kind": "var",
@@ -689,7 +710,8 @@
        "name": "all",
        "kind": "method",
        "signature": "():Array<HumanBone>",
-       "static": true
+       "static": true,
+       "doc": "Every bone, the required ones first."
       }
      ]
     },
@@ -703,12 +725,13 @@
        "name": "rig",
        "kind": "var",
        "signature": ":HumanoidRig",
-       "final": true
+       "final": true,
+       "doc": "The rig whose bones it poses."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(rig:HumanoidRig, restMatrices:Bytes):Void",
+       "signature": "(rig:HumanoidRig, restMatrices:Bytes)",
        "doc": "restMatrices must be the instance's joint matrices at its rest pose."
       },
       {
@@ -741,12 +764,13 @@
        "name": "mapping",
        "kind": "var",
        "signature": ":RigMapping",
-       "final": true
+       "final": true,
+       "doc": "How the asset's joint names were matched to standard bones."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(asset:AnimationAsset, mapping:RigMapping):Void",
+       "signature": "(asset:AnimationAsset, mapping:RigMapping)",
        "doc": "Resolves mapping against asset; throws when a required bone is missing."
       },
       {
@@ -765,84 +789,8 @@
       {
        "name": "has",
        "kind": "method",
-       "signature": "(bone:HumanBone):Bool"
-      }
-     ]
-    },
-    {
-     "name": "Mat4",
-     "kind": "class",
-     "file": "haxeon/packages/animation/src/haxeon/animation/rig/Mat4.hx",
-     "doc": "Column-major 4x4 matrix helpers over Array<Float>, using column vectors.",
-     "fields": [
-      {
-       "name": "identity",
-       "kind": "method",
-       "signature": "():Array<Float>",
-       "static": true
-      },
-      {
-       "name": "translation",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Array<Float>",
-       "static": true
-      },
-      {
-       "name": "frame",
-       "kind": "method",
-       "signature": "(origin:Array<Float>, x:Array<Float>, y:Array<Float>):Array<Float>",
-       "static": true,
-       "doc": "A rigid frame from an origin and unit x and y axes; z completes a right-handed basis."
-      },
-      {
-       "name": "multiply",
-       "kind": "method",
-       "signature": "(a:Array<Float>, b:Array<Float>):Array<Float>",
-       "static": true
-      },
-      {
-       "name": "rigidInverse",
-       "kind": "method",
-       "signature": "(m:Array<Float>):Array<Float>",
-       "static": true,
-       "doc": "Inverse of a rigid transform (orthonormal rotation plus translation)."
-      },
-      {
-       "name": "orthonormalized",
-       "kind": "method",
-       "signature": "(m:Array<Float>):Array<Float>",
-       "static": true,
-       "doc": "Removes scale and shear, keeping the x axis direction and translation.\nExporters often bake unit scale (such as Mixamo's 0.01) into bones, which\nrigid attachments must not inherit."
-      },
-      {
-       "name": "position",
-       "kind": "method",
-       "signature": "(m:Array<Float>):Array<Float>",
-       "static": true
-      },
-      {
-       "name": "dot",
-       "kind": "method",
-       "signature": "(a:Array<Float>, b:Array<Float>):Float",
-       "static": true
-      },
-      {
-       "name": "cross",
-       "kind": "method",
-       "signature": "(a:Array<Float>, b:Array<Float>):Array<Float>",
-       "static": true
-      },
-      {
-       "name": "subtract",
-       "kind": "method",
-       "signature": "(a:Array<Float>, b:Array<Float>):Array<Float>",
-       "static": true
-      },
-      {
-       "name": "normalize",
-       "kind": "method",
-       "signature": "(v:Array<Float>):Array<Float>",
-       "static": true
+       "signature": "(bone:HumanBone):Bool",
+       "doc": "Whether the asset provides `bone`."
       }
      ]
     },
@@ -856,12 +804,14 @@
        "name": "name",
        "kind": "var",
        "signature": ":String",
-       "final": true
+       "final": true,
+       "doc": "The mapping's name, such as \"mixamo\"."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, joints:Map<String, String>):Void"
+       "signature": "(name:String, joints:Map<String, String>)",
+       "doc": "A mapping named `name` from standard bones, keyed by their codes (`HumanBone.rawValue`), to the asset's joint\nnames. Throws when a key names no bone."
       },
       {
        "name": "jointNames",
@@ -900,7 +850,8 @@
        "name": "presets",
        "kind": "method",
        "signature": "():Array<RigMapping>",
-       "static": true
+       "static": true,
+       "doc": "The built-in mappings, tried in order: Quaternius, Mixamo, then Quaternius Universal."
       },
       {
        "name": "localName",

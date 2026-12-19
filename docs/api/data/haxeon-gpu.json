@@ -13,47 +13,56 @@
       {
        "name": "loadAction",
        "kind": "var",
-       "signature": ":LoadAction"
+       "signature": ":NativeLoadAction",
+       "doc": "What the pass starts the attachment with: its contents, a clear, or nothing defined."
       },
       {
        "name": "storeAction",
        "kind": "var",
-       "signature": ":StoreAction"
+       "signature": ":NativeStoreAction",
+       "doc": "Whether the pass keeps what it drew."
       },
       {
        "name": "clearRed",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "The clear colour's red, from 0 to 1."
       },
       {
        "name": "clearGreen",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "Its green."
       },
       {
        "name": "clearBlue",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "Its blue."
       },
       {
        "name": "clearAlpha",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "Its alpha."
       },
       {
        "name": "clearDepth",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "The depth a clear writes."
       },
       {
        "name": "clearStencil",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "The stencil value a clear writes."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?loadAction:LoadAction, ?storeAction:StoreAction):Void"
+       "signature": "(loadAction:NativeLoadAction = LoadAction.Load, storeAction:NativeStoreAction = StoreAction.Store)",
+       "doc": "An action that loads and stores by default."
       }
      ]
     },
@@ -61,18 +70,15 @@
      "name": "Batch",
      "kind": "class",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Batch.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Reusable sealed submission batch owned by one renderer.",
      "fields": [
       {
-       "name": "begin",
-       "kind": "method",
-       "signature": "(renderer:Renderer):Batch",
-       "static": true
-      },
-      {
        "name": "windowPass",
        "kind": "method",
-       "signature": "(width:Int, height:Int, ?clear:Bool):Batch",
+       "signature": "(width:Int, height:Int, clear:Bool = true):Batch",
        "doc": "Appends a window-surface pass to this batch."
       },
       {
@@ -109,56 +115,42 @@
        "name": "submit",
        "kind": "method",
        "signature": "(?frame:SurfaceFrame):Void",
-       "doc": "Replays a sealed batch against the renderer's current surface frame."
+       "doc": "Replays a sealed batch on the render executor. The caller presents an acquired frame."
+      },
+      {
+       "name": "frameStep",
+       "kind": "method",
+       "signature": "():SurfaceFrameStep",
+       "doc": "Prepares this sealed batch for platform-frame submission."
       },
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
     {
      "name": "BatchPassKind",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Window",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Compute",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Copy",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Render",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeBatchPassKind",
+     "doc": "The kinds of pass a batch holds."
     },
     {
      "name": "Buffer",
      "kind": "class",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Buffer.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Renderer-owned GPU buffer; its handle cannot be used after disposal.",
      "fields": [
       {
@@ -172,34 +164,34 @@
        "name": "fromBytes",
        "kind": "method",
        "signature": "(renderer:Renderer, data:Bytes):Buffer",
-       "static": true
+       "static": true,
+       "doc": "An immutable vertex buffer holding `data`."
       },
       {
        "name": "vertexFloats",
        "kind": "method",
        "signature": "(renderer:Renderer, values:Array<Float>):Buffer",
-       "static": true
+       "static": true,
+       "doc": "An immutable vertex buffer holding `values` as 32-bit floats."
       },
       {
        "name": "indices16",
        "kind": "method",
        "signature": "(renderer:Renderer, values:Array<Int>):Buffer",
-       "static": true
-      },
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nkgpu_buffer"
+       "static": true,
+       "doc": "An immutable index buffer holding `values` as 16-bit indices."
       },
       {
        "name": "applyVertex",
        "kind": "method",
-       "signature": "(slot:Int, ?offset:Int):Void"
+       "signature": "(slot:Int, offset:Int = 0):Void",
+       "doc": "Binds it as vertex buffer `slot` for the next draws, reading from byte `offset`."
       },
       {
        "name": "applyIndex",
        "kind": "method",
-       "signature": "(?offset:Int):Void"
+       "signature": "(offset:Int = 0):Void",
+       "doc": "Binds it as the index buffer for the next draws, reading from byte `offset`."
       },
       {
        "name": "applyStorage",
@@ -216,12 +208,14 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -234,68 +228,41 @@
       {
        "name": "size",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its size, in bytes."
       },
       {
        "name": "usage",
        "kind": "var",
-       "signature": ":BufferUsage"
+       "signature": ":NativeBufferUsage",
+       "doc": "What it is used for: vertices, indices, storage, uniforms or transfers."
       },
       {
        "name": "dynamicUpdate",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "doc": "Whether it is updated now and then after creation."
       },
       {
        "name": "stream",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "doc": "Whether it is rewritten every frame."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(size:Int, usage:BufferUsage):Void"
+       "signature": "(size:Int, usage:NativeBufferUsage)",
+       "doc": "An immutable buffer of `size` bytes for `usage`."
       }
      ]
     },
     {
      "name": "BufferUsage",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "doc": "Stable Haxe names for the integer enums in the GPU adapter ABI.",
-     "fields": [
-      {
-       "name": "Vertex",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Index",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Storage",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Uniform",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Transfer",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeBufferUsage",
+     "doc": "Buffer roles, combined with `|`; the native NativeKit flags, so values never need converting."
     },
     {
      "name": "ColorAttachment",
@@ -307,22 +274,26 @@
        "name": "image",
        "kind": "var",
        "signature": ":Image",
-       "final": true
+       "final": true,
+       "doc": "The image drawn into."
       },
       {
        "name": "resolveImage",
        "kind": "var",
-       "signature": ":Null<Image>"
+       "signature": ":Null<Image>",
+       "doc": "Where a multisampled image is resolved to, or null."
       },
       {
        "name": "action",
        "kind": "var",
-       "signature": ":AttachmentAction"
+       "signature": ":AttachmentAction",
+       "doc": "How the pass loads and stores it."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(image:Image, action:AttachmentAction, ?resolveImage:Null<Image>):Void"
+       "signature": "(image:Image, action:AttachmentAction, resolveImage:Null<Image> = null)",
+       "doc": "An attachment drawing into `image`."
       }
      ]
     },
@@ -330,111 +301,115 @@
      "name": "CommandBuffer",
      "kind": "class",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/CommandBuffer.hx",
+     "doc": "Commands recorded ahead of time and replayed by `Renderer.submit` or a batch, so a frame's drawing can be built once\nand reused.",
      "fields": [
       {
        "name": "reset",
        "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "data",
-       "kind": "method",
-       "signature": "():Bytes"
-      },
-      {
-       "name": "size",
-       "kind": "method",
-       "signature": "():Int"
+       "signature": "():Void",
+       "doc": "Empties it for recording again."
       },
       {
        "name": "applyPipeline",
        "kind": "method",
-       "signature": "(pipeline:Pipeline):Void"
+       "signature": "(pipeline:Pipeline):Void",
+       "doc": "Records binding `pipeline`."
       },
       {
        "name": "applyVertexBuffer",
        "kind": "method",
-       "signature": "(slot:Int, buffer:Buffer, offset:Int):Void"
+       "signature": "(slot:Int, buffer:Buffer, offset:Int):Void",
+       "doc": "Records binding `buffer` as vertex buffer `slot`, from byte `offset`."
       },
       {
        "name": "applyIndexBuffer",
        "kind": "method",
-       "signature": "(buffer:Buffer, offset:Int):Void"
+       "signature": "(buffer:Buffer, offset:Int):Void",
+       "doc": "Records binding `buffer` as the index buffer, from byte `offset`."
       },
       {
        "name": "applyImage",
        "kind": "method",
-       "signature": "(slot:Int, image:Image):Void"
+       "signature": "(slot:Int, image:Image):Void",
+       "doc": "Records binding `image` to texture `slot`."
       },
       {
        "name": "applySampler",
        "kind": "method",
-       "signature": "(slot:Int, sampler:Sampler):Void"
+       "signature": "(slot:Int, sampler:Sampler):Void",
+       "doc": "Records binding `sampler` to sampler `slot`."
       },
       {
        "name": "applyStorageBuffer",
        "kind": "method",
-       "signature": "(slot:Int, buffer:Buffer):Void"
+       "signature": "(slot:Int, buffer:Buffer):Void",
+       "doc": "Records binding `buffer` to storage buffer `slot`."
       },
       {
        "name": "applyStorageImage",
        "kind": "method",
-       "signature": "(slot:Int, image:Image):Void"
+       "signature": "(slot:Int, image:Image):Void",
+       "doc": "Records binding `image` to storage image `slot`."
       },
       {
        "name": "applyUniforms",
        "kind": "method",
-       "signature": "(slot:Int, data:Bytes):Void"
+       "signature": "(slot:Int, data:Bytes):Void",
+       "doc": "Records setting uniform block `slot` to `data`."
       },
       {
        "name": "applyUniform2f",
        "kind": "method",
-       "signature": "(slot:Int, x:Float, y:Float):Void"
+       "signature": "(slot:Int, x:Float, y:Float):Void",
+       "doc": "Records setting uniform block `slot` to two floats."
       },
       {
        "name": "draw",
        "kind": "method",
-       "signature": "(baseElement:Int, elementCount:Int, instanceCount:Int):Void"
+       "signature": "(baseElement:Int, elementCount:Int, instanceCount:Int):Void",
+       "doc": "Records drawing `elementCount` elements from `baseElement`, `instanceCount` times."
       },
       {
        "name": "scissor",
        "kind": "method",
-       "signature": "(enabled:Bool, ?x:Int, ?y:Int, ?width:Int, ?height:Int):Void"
+       "signature": "(enabled:Bool, x:Int = 0, y:Int = 0, width:Int = 0, height:Int = 0):Void",
+       "doc": "Records setting or clearing the scissor rectangle, in framebuffer pixels."
       },
       {
        "name": "viewport",
        "kind": "method",
-       "signature": "(x:Int, y:Int, width:Int, height:Int):Void"
+       "signature": "(x:Int, y:Int, width:Int, height:Int):Void",
+       "doc": "Records setting the viewport, in framebuffer pixels."
       },
       {
        "name": "dispatch",
        "kind": "method",
-       "signature": "(x:Int, ?y:Int, ?z:Int):Void"
+       "signature": "(x:Int, y:Int = 1, z:Int = 1):Void",
+       "doc": "Records dispatching `x` by `y` by `z` compute workgroups."
       },
       {
        "name": "copyBuffer",
        "kind": "method",
-       "signature": "(source:Buffer, destination:Buffer, size:Int, ?sourceOffset:Int, ?destinationOffset:Int):Void"
+       "signature": "(source:Buffer, destination:Buffer, size:Int, sourceOffset:Int = 0, destinationOffset:Int = 0):Void",
+       "doc": "Records copying `size` bytes between buffers."
       },
       {
        "name": "copyImage",
        "kind": "method",
-       "signature": "(source:Image, destination:Image, width:Int, height:Int, ?sourceX:Int, ?sourceY:Int, ?destinationX:Int, ?destinationY:Int, ?sourceMip:Int, ?sourceLayer:Int, ?destinationMip:Int, ?destinationLayer:Int):Void"
+       "signature": "(source:Image, destination:Image, width:Int, height:Int, sourceX:Int = 0, sourceY:Int = 0, destinationX:Int = 0, destinationY:Int = 0, sourceMip:Int = 0, sourceLayer:Int = 0, destinationMip:Int = 0, destinationLayer:Int = 0):Void",
+       "doc": "Records copying a rectangle between images."
       },
       {
        "name": "copyBufferToImage",
        "kind": "method",
-       "signature": "(source:Buffer, destination:Image, width:Int, height:Int, ?rowPitch:Int, ?bufferOffset:Int, ?x:Int, ?y:Int, ?mipLevel:Int, ?layer:Int):Void"
+       "signature": "(source:Buffer, destination:Image, width:Int, height:Int, rowPitch:Int = 0, bufferOffset:Int = 0, x:Int = 0, y:Int = 0, mipLevel:Int = 0, layer:Int = 0):Void",
+       "doc": "Records uploading a buffer's rows into an image rectangle."
       },
       {
        "name": "copyImageToBuffer",
        "kind": "method",
-       "signature": "(source:Image, destination:Buffer, width:Int, height:Int, ?rowPitch:Int, ?bufferOffset:Int, ?x:Int, ?y:Int, ?mipLevel:Int, ?layer:Int):Void"
-      },
-      {
-       "name": "finish",
-       "kind": "method",
-       "signature": "():Bytes"
+       "signature": "(source:Image, destination:Buffer, width:Int, height:Int, rowPitch:Int = 0, bufferOffset:Int = 0, x:Int = 0, y:Int = 0, mipLevel:Int = 0, layer:Int = 0):Void",
+       "doc": "Records downloading an image rectangle into a buffer."
       }
      ]
     },
@@ -448,117 +423,147 @@
        "name": "mrtCount",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "How many colour attachments a pass may have."
       },
       {
        "name": "maxSamples",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The highest multisample count."
       },
       {
        "name": "storageBuffer",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether shaders can use storage buffers."
       },
       {
        "name": "storageImage",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether shaders can use storage images."
       },
       {
        "name": "compute",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether compute passes are available."
       },
       {
        "name": "instancing",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether instanced draws are available."
       },
       {
        "name": "bufferCopy",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether buffers can be copied on the GPU."
       },
       {
        "name": "imageCopy",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether images can be copied on the GPU."
       },
       {
        "name": "imageReadback",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether images can be read back to the CPU."
       },
       {
        "name": "bufferReadback",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether buffers can be read back to the CPU."
       },
       {
        "name": "timestamps",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether GPU timestamps can be measured."
       }
      ]
     },
     {
      "name": "Filter",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Nearest",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Linear",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeFilter",
+     "doc": "How sampling filters texels."
     },
     {
      "name": "GpuError",
-     "kind": "class",
+     "kind": "enum",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/GpuError.hx",
-     "extends": [
-      "haxeon.platform.PlatformError"
-     ],
-     "doc": "GPU adapter status codes belong to their own domain, separate from nk_result.",
+     "doc": "Why the GPU module could not do what the device or the system decides: what `Renderer.create`, `Shader.create`, a\nshader or pipeline builder's `build` return as their `Err`, and what a `GpuException` carries where an API throws\ninstead. A failure that is the program's mistake (a bad argument or handle, a call in the wrong state or thread)\nthrows a `BindingError`. `reason` is the GPU module's own explanation, empty when it gave none.",
      "fields": [
       {
-       "name": "new",
+       "name": "Unsupported",
+       "kind": "case",
+       "signature": "(reason:String)",
+       "doc": "This device, backend or build cannot do it, such as a shader without a source for the backend."
+      },
+      {
+       "name": "DeviceLost",
+       "kind": "case",
+       "signature": "",
+       "doc": "The device was lost, as when its driver reset; the renderer is gone with it."
+      },
+      {
+       "name": "OutOfMemory",
+       "kind": "case",
+       "signature": "",
+       "doc": "The device or the system ran out of memory."
+      },
+      {
+       "name": "Failed",
+       "kind": "case",
+       "signature": "(code:Int, reason:String)",
+       "doc": "Any other failure: the GPU module's status `code` and its explanation."
+      },
+      {
+       "name": "describe",
        "kind": "method",
-       "signature": "(status:Int, operation:String, ?diagnostic:String):Void"
+       "signature": "():String",
+       "doc": "The failure in a few words, with the GPU module's explanation where it gave one."
       }
      ]
     },
     {
-     "name": "GpuResult",
+     "name": "GpuException",
      "kind": "class",
-     "file": "haxeon/packages/gpu/src/haxeon/gpu/GpuResult.hx",
-     "doc": "Centralizes raw GPU-adapter result handling for the typed Haxe facade.",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/GpuException.hx",
+     "extends": [
+      "PlatformError"
+     ],
+     "doc": "A `GpuError` thrown by an API that has no `Result` for it, such as a draw whose device was lost.",
      "fields": [
       {
-       "name": "check",
+       "name": "error",
+       "kind": "var",
+       "signature": ":GpuError",
+       "final": true,
+       "doc": "What failed."
+      },
+      {
+       "name": "new",
        "kind": "method",
-       "signature": "(status:Int, operation:String):Void",
-       "static": true
+       "signature": "(error:GpuError, operation:String, code:Int)",
+       "doc": "`error`, raised by `operation`; `code` is the GPU module's status code."
       }
      ]
     },
@@ -566,19 +571,24 @@
      "name": "Image",
      "kind": "class",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Image.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Renderer-owned RGBA8 sampled image.",
      "fields": [
       {
        "name": "width",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Its width, in pixels."
       },
       {
        "name": "height",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Its height, in pixels."
       },
       {
        "name": "create",
@@ -595,14 +605,10 @@
        "doc": "Copies tightly packed row-major RGBA8 pixels into a new GPU image."
       },
       {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nkgpu_image"
-      },
-      {
        "name": "apply",
        "kind": "method",
-       "signature": "(slot:Int):Void"
+       "signature": "(slot:Int):Void",
+       "doc": "Binds it to texture `slot` for the next draws."
       },
       {
        "name": "applyStorage",
@@ -625,12 +631,14 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -643,145 +651,77 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its width, in pixels."
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its height, in pixels."
       },
       {
        "name": "format",
        "kind": "var",
-       "signature": ":ImageFormat"
+       "signature": ":GpuImageFormat",
+       "doc": "Its pixel format."
       },
       {
        "name": "usage",
        "kind": "var",
-       "signature": ":ImageUsage"
+       "signature": ":NativeImageUsage",
+       "doc": "What it is used for: sampling, rendering, storage or transfers."
       },
       {
        "name": "mipCount",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "How many mip levels it has."
       },
       {
        "name": "sampleCount",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its multisample count; one for none."
       },
       {
        "name": "layerCount",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "How many layers it has; six per cube for cube images."
       },
       {
        "name": "rowPitch",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "The bytes per row of its initial data, or zero for tightly packed rows."
       },
       {
        "name": "dynamicUpdate",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "doc": "Whether it is updated after creation."
       },
       {
        "name": "type",
        "kind": "var",
-       "signature": ":ImageType"
+       "signature": ":NativeImageType",
+       "doc": "Its shape; Auto picks 2D, or a 2D array with more than one layer."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Int, height:Int, ?format:ImageFormat, ?usage:ImageUsage):Void"
+       "signature": "(width:Int, height:Int, format:GpuImageFormat = ImageFormat.Rgba8, usage:NativeImageUsage = ImageUsage.Sampled)",
+       "doc": "A one-level, single-sample 2D image."
       }
      ]
     },
     {
      "name": "ImageFormat",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "R8",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Rgba8",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Rg8",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Bgra8",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "R16f",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Rg16f",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Rgba16f",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "R32f",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Rgba32f",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "R32Uint",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Depth16",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Depth24Stencil8",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Depth32f",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "GpuImageFormat",
+     "doc": "Pixel formats."
     },
     {
      "name": "ImageFormatSupport",
@@ -793,141 +733,73 @@
        "name": "sampled",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether shaders can sample it."
       },
       {
        "name": "filter",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether sampling can filter it linearly."
       },
       {
        "name": "renderTarget",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether passes can draw into it."
       },
       {
        "name": "blend",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether drawing into it can blend."
       },
       {
        "name": "multisample",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether it can be multisampled."
       },
       {
        "name": "depthStencil",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether it can be a depth-stencil attachment."
       },
       {
        "name": "storage",
        "kind": "var",
        "signature": ":Bool",
-       "final": true
+       "final": true,
+       "doc": "Whether shaders can write it as a storage image."
       }
      ]
     },
     {
      "name": "ImageType",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Auto",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "TwoD",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Array",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Cube",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "CubeArray",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeImageType",
+     "doc": "Image shape; Auto is 2D, or a 2D array for a layered image."
     },
     {
      "name": "ImageUsage",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Sampled",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "RenderTarget",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "DepthStencil",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Storage",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeImageUsage",
+     "doc": "Image roles, combined with `|`; the native NativeKit flags, so values never need converting."
     },
     {
      "name": "IndexType",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "None",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "UInt16",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "UInt32",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeIndexType",
+     "doc": "How indexed draws read indices."
     },
     {
      "name": "Limits",
@@ -939,89 +811,82 @@
        "name": "maxTextureSize",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The widest or tallest 2D image, in pixels."
       },
       {
        "name": "maxArrayLayers",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The most layers an array image may have."
       },
       {
        "name": "maxVertexAttributes",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The most vertex attributes a pipeline may read."
       },
       {
        "name": "maxColorAttachments",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The most colour attachments a pass may have."
       },
       {
        "name": "maxTextureBindings",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The most textures a stage may bind."
       },
       {
        "name": "maxStorageBufferBindings",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The most storage buffers a stage may bind."
       },
       {
        "name": "maxStorageImageBindings",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The most storage images a stage may bind."
       },
       {
        "name": "maxCubeSize",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The largest cube face, in pixels."
       }
      ]
     },
     {
      "name": "LoadAction",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Load",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Clear",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Discard",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeLoadAction",
+     "doc": "What a pass starts an attachment with."
     },
     {
      "name": "Pipeline",
      "kind": "class",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Pipeline.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Renderer-owned pipeline resource.",
      "fields": [
       {
        "name": "begin",
        "kind": "method",
-       "signature": "(renderer:Renderer, shader:Shader, stride:Int):PipelineBuilder",
-       "static": true
+       "signature": "(renderer:Renderer, shader:Shader, layout:VertexLayout):PipelineBuilder",
+       "static": true,
+       "doc": "Starts building a render pipeline for `shader` whose vertices follow `layout`."
       },
       {
        "name": "beginCompute",
@@ -1031,24 +896,22 @@
        "doc": "Begins a compute-only pipeline builder."
       },
       {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nkgpu_pipeline"
-      },
-      {
        "name": "apply",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Binds it for the next draws."
       },
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -1061,12 +924,14 @@
       {
        "name": "attribute",
        "kind": "method",
-       "signature": "(location:Int, bufferIndex:Int, offset:Int, format:VertexFormat):PipelineBuilder"
+       "signature": "(location:Int, bufferIndex:Int, offset:Int, format:NativeVertexFormat):PipelineBuilder",
+       "doc": "Reads vertex attribute `location` from buffer `bufferIndex` at byte `offset`, in `format`. Returns this builder."
       },
       {
        "name": "depthStencil",
        "kind": "method",
-       "signature": "(enabled:Bool):PipelineBuilder"
+       "signature": "(enabled:Bool):PipelineBuilder",
+       "doc": "Turns depth testing and writing on or off. Returns this builder."
       },
       {
        "name": "compute",
@@ -1077,12 +942,14 @@
       {
        "name": "indexType",
        "kind": "method",
-       "signature": "(type:IndexType):PipelineBuilder"
+       "signature": "(type:NativeIndexType):PipelineBuilder",
+       "doc": "Sets how indexed draws read indices. Returns this builder."
       },
       {
        "name": "build",
        "kind": "method",
-       "signature": "():Pipeline"
+       "signature": "():Result<Pipeline, GpuError>",
+       "doc": "Creates the pipeline, or answers why the device cannot. The builder is used up either way."
       }
      ]
     },
@@ -1090,12 +957,15 @@
      "name": "Readback",
      "kind": "class",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Readback.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one asynchronous image or buffer readback request.",
      "fields": [
       {
        "name": "begin",
        "kind": "method",
-       "signature": "(image:Image, x:Int, y:Int, width:Int, height:Int, ?mipLevel:Int, ?layer:Int):Readback",
+       "signature": "(image:Image, x:Int, y:Int, width:Int, height:Int, mipLevel:Int = 0, layer:Int = 0):Readback",
        "static": true,
        "doc": "Starts a tightly packed readback of an image rectangle."
       },
@@ -1109,22 +979,26 @@
       {
        "name": "query",
        "kind": "method",
-       "signature": "():ReadbackInfo"
+       "signature": "():ReadbackInfo",
+       "doc": "Whether the copy has finished, and the shape of its data."
       },
       {
        "name": "read",
        "kind": "method",
-       "signature": "(data:Bytes):Int"
+       "signature": "(data:Bytes):Int",
+       "doc": "Copies the finished data into `data` and returns how many bytes it wrote."
       },
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -1137,60 +1011,46 @@
       {
        "name": "state",
        "kind": "var",
-       "signature": ":ReadbackState",
-       "final": true
+       "signature": ":NativeReadbackState",
+       "final": true,
+       "doc": "Whether the data is pending, ready or failed."
       },
       {
        "name": "size",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "How many bytes it holds."
       },
       {
        "name": "rowPitch",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The bytes per row, for an image."
       },
       {
        "name": "width",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The image's width, in pixels."
       },
       {
        "name": "height",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The image's height, in pixels."
       }
      ]
     },
     {
      "name": "ReadbackState",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Pending",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Ready",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Failed",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeReadbackState",
+     "doc": "How far a readback has got."
     },
     {
      "name": "RenderPassDesc",
@@ -1201,32 +1061,38 @@
       {
        "name": "colors",
        "kind": "var",
-       "signature": ":Array<ColorAttachment>"
+       "signature": ":Array<ColorAttachment>",
+       "doc": "The colour attachments, in output order."
       },
       {
        "name": "depthStencil",
        "kind": "var",
-       "signature": ":Null<Image>"
+       "signature": ":Null<Image>",
+       "doc": "The depth-stencil image, or null."
       },
       {
        "name": "depthStencilAction",
        "kind": "var",
-       "signature": ":AttachmentAction"
+       "signature": ":AttachmentAction",
+       "doc": "How the pass loads and stores it."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()",
+       "doc": "A pass with no attachments yet."
       },
       {
        "name": "color",
        "kind": "method",
-       "signature": "(image:Image, action:AttachmentAction, ?resolveImage:Null<Image>):RenderPassDesc"
+       "signature": "(image:Image, action:AttachmentAction, resolveImage:Null<Image> = null):RenderPassDesc",
+       "doc": "Adds a colour attachment. Returns this description."
       },
       {
        "name": "depth",
        "kind": "method",
-       "signature": "(image:Image, ?action:AttachmentAction):RenderPassDesc"
+       "signature": "(image:Image, action:AttachmentAction = null):RenderPassDesc",
+       "doc": "Sets the depth-stencil attachment, loading and storing by default. Returns this description."
       }
      ]
     },
@@ -1234,18 +1100,23 @@
      "name": "Renderer",
      "kind": "class",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Renderer.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one renderer and all resources created through it.",
      "fields": [
       {
        "name": "create",
        "kind": "method",
-       "signature": "(surface:Surface):Renderer",
-       "static": true
+       "signature": "(surface:Surface):Result<Renderer, GpuError>",
+       "static": true,
+       "doc": "A renderer drawing to `surface`, disposed with it, or why the device cannot give one (`Unsupported` where the\nsystem has no backend the module was built with)."
       },
       {
        "name": "nativeHandle",
        "kind": "method",
-       "signature": "():nkgpu_renderer"
+       "signature": "():nkgpu_renderer",
+       "doc": "The native renderer, for a library whose own native code draws through it (a scene renderer attached to the app's\nGPU), as `Surface.nativeHandle` gives the surface. It stays the renderer's: the caller neither keeps it past the\nrenderer's disposal nor destroys it."
       },
       {
        "name": "features",
@@ -1262,18 +1133,32 @@
       {
        "name": "imageFormatSupport",
        "kind": "method",
-       "signature": "(format:ImageFormat):ImageFormatSupport",
+       "signature": "(format:GpuImageFormat):ImageFormatSupport",
        "doc": "Returns the portable operations supported by one image format."
       },
       {
        "name": "beginFrame",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Starts a frame drawing to the window. Throws when one is already active."
       },
       {
        "name": "endFrame",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Ends the frame and presents it."
+      },
+      {
+       "name": "withFrame",
+       "kind": "method",
+       "signature": "(draw:() -> Void):Void",
+       "doc": "Draws one surface frame and preserves the original error if cleanup also fails."
+      },
+      {
+       "name": "abortFrame",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Ends an interrupted frame so the renderer can be reused or disposed."
       },
       {
        "name": "beginPassFrame",
@@ -1308,31 +1193,31 @@
       {
        "name": "dispatch",
        "kind": "method",
-       "signature": "(x:Int, ?y:Int, ?z:Int):Void",
+       "signature": "(x:Int, y:Int = 1, z:Int = 1):Void",
        "doc": "Dispatches compute workgroups in the active compute pass."
       },
       {
        "name": "copyBuffer",
        "kind": "method",
-       "signature": "(source:Buffer, destination:Buffer, size:Int, ?sourceOffset:Int, ?destinationOffset:Int):Void",
+       "signature": "(source:Buffer, destination:Buffer, size:Int, sourceOffset:Int = 0, destinationOffset:Int = 0):Void",
        "doc": "Copies a byte range between buffers in the active copy pass."
       },
       {
        "name": "copyImage",
        "kind": "method",
-       "signature": "(source:Image, destination:Image, width:Int, height:Int, ?sourceX:Int, ?sourceY:Int, ?destinationX:Int, ?destinationY:Int):Void",
+       "signature": "(source:Image, destination:Image, width:Int, height:Int, sourceX:Int = 0, sourceY:Int = 0, destinationX:Int = 0, destinationY:Int = 0):Void",
        "doc": "Copies a 2D image region in the active copy pass."
       },
       {
        "name": "bufferToImage",
        "kind": "method",
-       "signature": "(source:Buffer, destination:Image, width:Int, height:Int, ?rowPitch:Int, ?bufferOffset:Int, ?x:Int, ?y:Int, ?mipLevel:Int, ?layer:Int):Void",
+       "signature": "(source:Buffer, destination:Image, width:Int, height:Int, rowPitch:Int = 0, bufferOffset:Int = 0, x:Int = 0, y:Int = 0, mipLevel:Int = 0, layer:Int = 0):Void",
        "doc": "Uploads a buffer rectangle into an image in the active copy pass."
       },
       {
        "name": "imageToBuffer",
        "kind": "method",
-       "signature": "(source:Image, destination:Buffer, width:Int, height:Int, ?rowPitch:Int, ?bufferOffset:Int, ?x:Int, ?y:Int, ?mipLevel:Int, ?layer:Int):Void",
+       "signature": "(source:Image, destination:Buffer, width:Int, height:Int, rowPitch:Int = 0, bufferOffset:Int = 0, x:Int = 0, y:Int = 0, mipLevel:Int = 0, layer:Int = 0):Void",
        "doc": "Downloads an image rectangle into a buffer in top-to-bottom row order."
       },
       {
@@ -1344,43 +1229,50 @@
       {
        "name": "scissor",
        "kind": "method",
-       "signature": "(enabled:Bool, ?x:Int, ?y:Int, ?width:Int, ?height:Int):Void",
+       "signature": "(enabled:Bool, x:Int = 0, y:Int = 0, width:Int = 0, height:Int = 0):Void",
        "doc": "Applies or disables a framebuffer-pixel scissor rectangle."
       },
       {
        "name": "submit",
        "kind": "method",
-       "signature": "(commands:CommandBuffer):Void"
+       "signature": "(commands:CommandBuffer):Void",
+       "doc": "Replays `commands` in the active pass."
       },
       {
        "name": "commandBuffer",
        "kind": "method",
-       "signature": "(capacity:Int):CommandBuffer"
+       "signature": "(capacity:Int):CommandBuffer",
+       "doc": "A command buffer with room for `capacity` bytes of commands; it grows when full."
       },
       {
        "name": "batch",
        "kind": "method",
-       "signature": "():Batch"
+       "signature": "():Batch",
+       "doc": "Starts a batch of passes to seal and submit together."
       },
       {
        "name": "uniforms",
        "kind": "method",
-       "signature": "(size:Int):Uniforms"
+       "signature": "(size:Int):Uniforms",
+       "doc": "Starts a uniform block of `size` bytes for the next draws."
       },
       {
        "name": "draw",
        "kind": "method",
-       "signature": "(baseElement:Int, elementCount:Int, ?instanceCount:Int):Void"
+       "signature": "(baseElement:Int, elementCount:Int, instanceCount:Int = 1):Void",
+       "doc": "Draws `elementCount` elements from `baseElement`, `instanceCount` times."
       },
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -1388,33 +1280,35 @@
      "name": "Sampler",
      "kind": "class",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Sampler.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Renderer-owned texture sampler with typed filter and wrap modes.",
      "fields": [
       {
        "name": "create",
        "kind": "method",
-       "signature": "(renderer:Renderer, ?minFilter:Filter, ?magFilter:Filter, ?wrapU:Wrap, ?wrapV:Wrap):Sampler",
-       "static": true
-      },
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nkgpu_sampler"
+       "signature": "(renderer:Renderer, minFilter:NativeFilter = Filter.Nearest, magFilter:NativeFilter = Filter.Nearest, wrapU:NativeWrap = Wrap.ClampToEdge, wrapV:NativeWrap = Wrap.ClampToEdge):Sampler",
+       "static": true,
+       "doc": "A sampler filtering and wrapping as given, nearest and clamped by default."
       },
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(slot:Int):Void"
+       "signature": "(slot:Int):Void",
+       "doc": "Binds it to sampler `slot` for the next draws."
       },
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -1422,43 +1316,101 @@
      "name": "Shader",
      "kind": "class",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Shader.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Renderer-owned shader resource.",
      "fields": [
       {
        "name": "create",
        "kind": "method",
-       "signature": "(renderer:Renderer, language:ShaderLanguage, vertexSource:String, fragmentSource:String):Shader",
-       "static": true
+       "signature": "(renderer:Renderer, program:ShaderProgram):Result<Shader, GpuError>",
+       "static": true,
+       "doc": "A shader from `program`, the sources and bindings the shader build generated for every backend, or why the device\ncannot make it (`Unsupported` where `program` has no source for the renderer's backend)."
       },
       {
        "name": "begin",
        "kind": "method",
-       "signature": "(renderer:Renderer, language:ShaderLanguage, vertexSource:String, fragmentSource:String):ShaderBuilder",
-       "static": true
+       "signature": "(renderer:Renderer, language:NativeShaderLanguage, vertexSource:String, fragmentSource:String):ShaderBuilder",
+       "static": true,
+       "doc": "Starts a shader from hand-written vertex and fragment sources in `language`, whose bindings the builder\ndeclares. Generated programs and `create` are the usual route."
       },
       {
        "name": "beginCompute",
        "kind": "method",
-       "signature": "(renderer:Renderer, language:ShaderLanguage, computeSource:String):ShaderBuilder",
+       "signature": "(renderer:Renderer, language:NativeShaderLanguage, computeSource:String):ShaderBuilder",
        "static": true,
        "doc": "Begins a compute-only shader builder."
       },
       {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():nkgpu_shader"
-      },
-      {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
+    },
+    {
+     "name": "ShaderAttribute",
+     "kind": "typedef",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/ShaderProgram.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "semantic",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "semanticIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "slot",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "A vertex input a program reads."
+    },
+    {
+     "name": "ShaderBlock",
+     "kind": "typedef",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/ShaderProgram.hx",
+     "fields": [
+      {
+       "name": "binding",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "slot",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":NativeShaderStage"
+      }
+     ],
+     "doc": "A uniform block a program declares."
     },
     {
      "name": "ShaderBuilder",
@@ -1469,193 +1421,368 @@
       {
        "name": "uniformBlock",
        "kind": "method",
-       "signature": "(slot:Int, stage:ShaderStage, size:Int):ShaderBuilder"
+       "signature": "(slot:Int, stage:NativeShaderStage, size:Int):ShaderBuilder",
+       "doc": "Declares uniform block `slot` of `size` bytes for `stage`. Returns this builder."
       },
       {
        "name": "attribute",
        "kind": "method",
-       "signature": "(location:Int, glslName:String, hlslSemantic:String, ?semanticIndex:Int):ShaderBuilder"
+       "signature": "(location:Int, glslName:String, hlslSemantic:String, semanticIndex:Int = 0):ShaderBuilder",
+       "doc": "Declares vertex attribute `location`, by its GLSL name and HLSL semantic. Returns this builder."
       },
       {
        "name": "uniform",
        "kind": "method",
-       "signature": "(slot:Int, memberIndex:Int, name:String, type:UniformType, ?arrayCount:Int):ShaderBuilder"
+       "signature": "(slot:Int, memberIndex:Int, name:String, type:NativeUniformType, arrayCount:Int = 1):ShaderBuilder",
+       "doc": "Declares member `memberIndex` of uniform block `slot`. Returns this builder."
       },
       {
        "name": "texture",
        "kind": "method",
-       "signature": "(viewSlot:Int, samplerSlot:Int, stage:ShaderStage, name:String):ShaderBuilder"
+       "signature": "(viewSlot:Int, samplerSlot:Int, stage:NativeShaderStage, name:String):ShaderBuilder",
+       "doc": "Declares a texture and its sampler for `stage`. Returns this builder."
       },
       {
        "name": "textureType",
        "kind": "method",
-       "signature": "(viewSlot:Int, samplerSlot:Int, stage:ShaderStage, imageType:ImageType, name:String):ShaderBuilder",
+       "signature": "(viewSlot:Int, samplerSlot:Int, stage:NativeShaderStage, imageType:NativeImageType, name:String):ShaderBuilder",
        "doc": "Describes a filtering texture binding with an explicit image shape."
       },
       {
        "name": "storageBuffer",
        "kind": "method",
-       "signature": "(viewSlot:Int, ?stage:ShaderStage, ?readonly:Bool):ShaderBuilder",
+       "signature": "(viewSlot:Int, stage:NativeShaderStage = ShaderStage.Compute, readonly:Bool = false):ShaderBuilder",
        "doc": "Describes a storage-buffer resource for a compute or graphics stage."
       },
       {
        "name": "storageImage",
        "kind": "method",
-       "signature": "(viewSlot:Int, format:ImageFormat, ?writeonly:Bool):ShaderBuilder",
+       "signature": "(viewSlot:Int, format:GpuImageFormat, writeonly:Bool = false):ShaderBuilder",
        "doc": "Describes a compute storage-image resource and its access format."
       },
       {
        "name": "build",
        "kind": "method",
-       "signature": "():Shader"
+       "signature": "():Result<Shader, GpuError>",
+       "doc": "Creates the shader, or answers why the device cannot. The builder is used up either way."
       }
      ]
     },
     {
      "name": "ShaderLanguage",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
+     "alias": "NativeShaderLanguage",
+     "doc": "The languages hand-written shader sources are in."
+    },
+    {
+     "name": "ShaderProgram",
+     "kind": "class",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/ShaderProgram.hx",
+     "doc": "Reflected shader sources and bindings, grouped by native target.",
      "fields": [
       {
-       "name": "Glsl",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Hlsl5",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Msl",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "name": "new",
+       "kind": "method",
+       "signature": "(attributes:Array<ShaderAttribute>, targets:Array<ShaderTargetProgram>)",
+       "doc": "A program with `attributes` and one entry per target."
       }
      ]
     },
     {
      "name": "ShaderStage",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
+     "alias": "NativeShaderStage",
+     "doc": "The shader stages."
+    },
+    {
+     "name": "ShaderStorageBuffer",
+     "kind": "typedef",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/ShaderProgram.hx",
      "fields": [
       {
-       "name": "Vertex",
+       "name": "name",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":String"
       },
       {
-       "name": "Fragment",
+       "name": "readonly",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":Bool"
       },
       {
-       "name": "Compute",
+       "name": "stage",
+       "kind": "var",
+       "signature": ":NativeShaderStage"
+      },
+      {
+       "name": "view",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "A storage buffer a program reads or writes."
+    },
+    {
+     "name": "ShaderTarget",
+     "kind": "enum",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/ShaderProgram.hx",
+     "doc": "A native shading language and version a program carries sources for.",
+     "fields": [
+      {
+       "name": "Glsl410",
+       "kind": "case",
+       "signature": "",
+       "doc": "Desktop OpenGL 4.1."
+      },
+      {
+       "name": "Glsl300Es",
+       "kind": "case",
+       "signature": "",
+       "doc": "OpenGL ES 3.0 and WebGL 2."
+      },
+      {
+       "name": "Hlsl5",
+       "kind": "case",
+       "signature": "",
+       "doc": "Direct3D 11."
+      },
+      {
+       "name": "MetalMacos",
+       "kind": "case",
+       "signature": "",
+       "doc": "Metal on macOS."
+      },
+      {
+       "name": "MetalIos",
+       "kind": "case",
+       "signature": "",
+       "doc": "Metal on iOS."
+      },
+      {
+       "name": "Glsl430",
+       "kind": "case",
+       "signature": "",
+       "doc": "Desktop OpenGL 4.3, for compute."
+      },
+      {
+       "name": "Glsl310Es",
+       "kind": "case",
+       "signature": "",
+       "doc": "OpenGL ES 3.1, for compute."
+      }
+     ]
+    },
+    {
+     "name": "ShaderTargetProgram",
+     "kind": "typedef",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/ShaderProgram.hx",
+     "fields": [
+      {
+       "name": "blocks",
+       "kind": "var",
+       "signature": ":Array<ShaderBlock>"
+      },
+      {
+       "name": "compute",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "fragment",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "storageBuffers",
+       "kind": "var",
+       "signature": ":Array<ShaderStorageBuffer>"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":ShaderTarget"
+      },
+      {
+       "name": "textures",
+       "kind": "var",
+       "signature": ":Array<ShaderTexture>"
+      },
+      {
+       "name": "threads",
+       "kind": "var",
+       "signature": ":Null<ShaderThreads>"
+      },
+      {
+       "name": "uniforms",
+       "kind": "var",
+       "signature": ":Array<ShaderUniform>"
+      },
+      {
+       "name": "vertex",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "One target's program: vertex and fragment sources, or a compute source."
+    },
+    {
+     "name": "ShaderTexture",
+     "kind": "typedef",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/ShaderProgram.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sampler",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "samplerBinding",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":NativeShaderStage"
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":NativeImageType"
+      },
+      {
+       "name": "view",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "viewBinding",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "A texture and sampler pair a program samples."
+    },
+    {
+     "name": "ShaderThreads",
+     "kind": "typedef",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/ShaderProgram.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "The compute threadgroup size Metal needs."
+    },
+    {
+     "name": "ShaderUniform",
+     "kind": "typedef",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/ShaderProgram.hx",
+     "fields": [
+      {
+       "name": "block",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":NativeUniformType"
+      }
+     ],
+     "doc": "One member of a uniform block."
+    },
+    {
+     "name": "ShaderUniformBlock",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/ShaderUniformBlock.hx",
+     "doc": "Slot and size of a uniform block with a generated native record layout.",
+     "fields": [
+      {
+       "name": "slot",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "final": true,
+       "doc": "The block's binding slot."
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":NativeShaderStage",
+       "final": true,
+       "doc": "The stage that reads it."
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Its size, in bytes."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(slot:Int, stage:NativeShaderStage, size:Int)",
+       "doc": "Block `slot` of `size` bytes for `stage`."
       }
      ]
     },
     {
      "name": "StoreAction",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Store",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Discard",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeStoreAction",
+     "doc": "What a pass does with an attachment at its end."
     },
     {
-     "name": "Surface",
+     "name": "SurfaceOptions",
      "kind": "class",
-     "file": "haxeon/packages/gpu/src/haxeon/gpu/Surface.hx",
-     "doc": "Owns a GPU-adapter surface associated with a NativeKit window.",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/SurfaceOptions.hx",
+     "doc": "Configures a platform surface for the GPU adapter's default backend.",
      "fields": [
       {
-       "name": "create",
+       "name": "forGpu",
        "kind": "method",
-       "signature": "(window:Window, width:Int, height:Int):Surface",
-       "static": true
-      },
-      {
-       "name": "createForApi",
-       "kind": "method",
-       "signature": "(window:Window, api:GraphicsApi, width:Int, height:Int):Surface",
-       "static": true
-      },
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():SurfaceHandle"
-      },
-      {
-       "name": "acquireFrame",
-       "kind": "method",
-       "signature": "():haxeon.gpu.SurfaceFrame",
-       "doc": "Acquires an immutable surface frame for explicit batch submission."
-      },
-      {
-       "name": "createRenderer",
-       "kind": "method",
-       "signature": "():Renderer"
-      },
-      {
-       "name": "resize",
-       "kind": "method",
-       "signature": "(width:Int, height:Int):Void"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool"
-      }
-     ]
-    },
-    {
-     "name": "SurfaceFrame",
-     "kind": "class",
-     "file": "haxeon/packages/gpu/src/haxeon/gpu/SurfaceFrame.hx",
-     "doc": "Immutable surface target acquired for a deferred render submission.\n\nAcquire on the platform executor, submit the batch on the render executor,\nthen present or cancel this frame on the platform executor.",
-     "fields": [
-      {
-       "name": "present",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Presents the submitted frame and releases its platform transaction."
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Cancels the frame and releases its platform transaction."
-      },
-      {
-       "name": "isFinished",
-       "kind": "method",
-       "signature": "():Bool"
+       "signature": "(width:Int, height:Int, ?flags:SurfaceFlags):SurfaceOptions",
+       "static": true,
+       "doc": "Options for a `width` by `height` surface with depth and stencil, filling its window, on the GPU's default\nbackend."
       }
      ]
     },
@@ -1663,6 +1790,9 @@
      "name": "Timestamp",
      "kind": "class",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Timestamp.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one asynchronous GPU timestamp interval.",
      "fields": [
       {
@@ -1682,12 +1812,14 @@
       {
        "name": "end",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Ends the measured scope in the active frame."
       },
       {
        "name": "query",
        "kind": "method",
-       "signature": "():TimestampInfo"
+       "signature": "():TimestampInfo",
+       "doc": "Whether the measurement is ready, and how long the scope took."
       },
       {
        "name": "label",
@@ -1698,12 +1830,14 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -1716,104 +1850,32 @@
       {
        "name": "state",
        "kind": "var",
-       "signature": ":TimestampState",
-       "final": true
+       "signature": ":NativeTimestampState",
+       "final": true,
+       "doc": "Whether the measurement is pending, ready or failed."
       },
       {
        "name": "nanoseconds",
        "kind": "var",
        "signature": ":haxe.Int64",
-       "final": true
+       "final": true,
+       "doc": "How long the scope took on the GPU."
       }
      ]
     },
     {
      "name": "TimestampState",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Pending",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Ready",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Failed",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeTimestampState",
+     "doc": "How far a timestamp has got."
     },
     {
      "name": "UniformType",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Float",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Float2",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Float3",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Float4",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Int",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Int2",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Int3",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Int4",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "Mat4",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeUniformType",
+     "doc": "The types of uniform block members."
     },
     {
      "name": "Uniforms",
@@ -1824,66 +1886,87 @@
       {
        "name": "writeFloat",
        "kind": "method",
-       "signature": "(offset:Int, number:Float):Uniforms"
+       "signature": "(offset:Int, number:Float):Uniforms",
+       "doc": "Writes `number` at byte `offset`. Returns this block."
       },
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(slot:Int):Void"
+       "signature": "(slot:Int):Void",
+       "doc": "Sets uniform block `slot` to it for the next draws."
       }
      ]
     },
     {
-     "name": "VertexFormat",
-     "kind": "abstract",
-     "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
+     "name": "VertexAttribute",
+     "kind": "typedef",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/VertexLayout.hx",
      "fields": [
       {
-       "name": "Float",
+       "name": "bufferIndex",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":Int"
       },
       {
-       "name": "Float2",
+       "name": "format",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":NativeVertexFormat"
       },
       {
-       "name": "Float3",
+       "name": "offset",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":Int"
       },
       {
-       "name": "Float4",
+       "name": "slot",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "One attribute of a vertex: where it sits and its format."
+    },
+    {
+     "name": "VertexFormat",
+     "kind": "typedef",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
+     "alias": "NativeVertexFormat",
+     "doc": "Vertex attribute formats."
+    },
+    {
+     "name": "VertexLayout",
+     "kind": "class",
+     "file": "haxeon/packages/gpu/src/haxeon/gpu/VertexLayout.hx",
+     "doc": "How a vertex buffer's records are laid out, as the shader build generates for a shader's inputs.",
+     "fields": [
+      {
+       "name": "none",
+       "kind": "var",
+       "signature": ":VertexLayout",
+       "static": true,
+       "final": true,
+       "doc": "No vertex buffers: the shader reads its inputs from storage buffers or builtins."
+      },
+      {
+       "name": "stride",
        "kind": "var",
        "signature": ":Int",
-       "static": true
+       "final": true,
+       "doc": "The bytes from one vertex to the next."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(stride:Int, attributes:Array<VertexAttribute>)",
+       "doc": "A layout of `stride`-byte vertices with `attributes`."
       }
      ]
     },
     {
      "name": "Wrap",
-     "kind": "abstract",
+     "kind": "typedef",
      "file": "haxeon/packages/gpu/src/haxeon/gpu/Enums.hx",
-     "underlying": "Int",
-     "fields": [
-      {
-       "name": "Repeat",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "ClampToEdge",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      }
-     ]
+     "alias": "NativeWrap",
+     "doc": "How sampling treats coordinates outside the image."
     }
    ]
   }

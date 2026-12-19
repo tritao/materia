@@ -10,6 +10,72 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Null<ReadOnlyArray<String>>",
+       "optional": true
+      },
+      {
+       "name": "assumptions",
+       "kind": "var",
+       "signature": ":Null<ReadOnlyArray<QuantityAssumption>>",
+       "optional": true
+      },
+      {
+       "name": "brake",
+       "kind": "var",
+       "signature": ":Null<AssemblyMotorBrake>",
+       "optional": true
+      },
+      {
+       "name": "drive",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      },
+      {
+       "name": "encoder",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      },
+      {
+       "name": "encoderCounts",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "fullStepsPerRevolution",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "gearEfficiency",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "gearRatio",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "holdingTorque",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "hydraulic",
+       "kind": "var",
+       "signature": ":Null<AssemblyHydraulicDrive>",
+       "optional": true
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String"
@@ -30,105 +96,9 @@
        "signature": ":Float"
       },
       {
-       "name": "rotorInertia",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "fullStepsPerRevolution",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "drive",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "optional": true
-      },
-      {
-       "name": "torqueSpeed",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "holdingTorque",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "ratedTorque",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "peakTorque",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "ratedSpeed",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
        "name": "maxSpeed",
        "kind": "var",
        "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "encoderCounts",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "servoStiffness",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "servoDamping",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "encoder",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "optional": true
-      },
-      {
-       "name": "gearRatio",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "gearEfficiency",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "assumed",
-       "kind": "var",
-       "signature": ":Null<ReadOnlyArray<String>>",
-       "optional": true
-      },
-      {
-       "name": "microsteps",
-       "kind": "var",
-       "signature": ":Null<Int>",
        "optional": true
       },
       {
@@ -138,13 +108,13 @@
        "optional": true
       },
       {
-       "name": "assumptions",
+       "name": "microsteps",
        "kind": "var",
-       "signature": ":Null<ReadOnlyArray<QuantityAssumption>>",
+       "signature": ":Null<Int>",
        "optional": true
       },
       {
-       "name": "positionLoopRate",
+       "name": "peakTorque",
        "kind": "var",
        "signature": ":Null<Float>",
        "optional": true
@@ -156,21 +126,51 @@
        "optional": true
       },
       {
+       "name": "positionLoopRate",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
        "name": "processVelocity",
        "kind": "var",
        "signature": ":Null<AssemblyProcessVelocityDrive>",
        "optional": true
       },
       {
-       "name": "brake",
+       "name": "ratedSpeed",
        "kind": "var",
-       "signature": ":Null<AssemblyMotorBrake>",
+       "signature": ":Null<Float>",
        "optional": true
       },
       {
-       "name": "hydraulic",
+       "name": "ratedTorque",
        "kind": "var",
-       "signature": ":Null<AssemblyHydraulicDrive>",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "rotorInertia",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "servoDamping",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "servoStiffness",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "torqueSpeed",
+       "kind": "var",
+       "signature": ":Array<Float>",
        "optional": true
       }
      ]
@@ -187,6 +187,20 @@
        "signature": "(definition:AssemblyDefinition):Array<AssemblyBody>",
        "static": true,
        "doc": "Bodies in the order their first occurrence appears; only tree joints connect occurrences."
+      },
+      {
+       "name": "displayName",
+       "kind": "method",
+       "signature": "(id:String):String",
+       "static": true,
+       "doc": "A readable name for an occurrence id: each path segment is split at capitals and digits and\ncapitalised, and segments are joined with \" › \" (`tool/suctionCup` reads `Tool › Suction cup`)."
+      },
+      {
+       "name": "occurrenceLabels",
+       "kind": "method",
+       "signature": "(ids:Array<String>):Map<String, String>",
+       "static": true,
+       "doc": "Role labels for one sibling set. Suffixes distinguish spelling variants without exposing paths."
       }
      ]
     },
@@ -201,16 +215,6 @@
        "signature": ":String"
       },
       {
-       "name": "occurrences",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "parent",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
        "name": "joint",
        "kind": "var",
        "signature": ":Null<String>"
@@ -219,6 +223,16 @@
        "name": "jointType",
        "kind": "var",
        "signature": ":Null<AssemblyJointType>"
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":Null<String>"
       }
      ],
      "doc": "A rigid body of an assembly: the occurrences that fixed joints hold together. Moving joints\n(revolute, continuous, prismatic) separate bodies, so a body is what actually moves as one piece."
@@ -274,9 +288,10 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "id",
+       "name": "collisionHulls",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Array<Array<Float>>",
+       "optional": true
       },
       {
        "name": "connectors",
@@ -284,15 +299,14 @@
        "signature": ":Array<AssemblyConnector>"
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "robotFlangeConnector",
        "kind": "var",
        "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "collisionHulls",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>",
        "optional": true
       }
      ],
@@ -304,25 +318,15 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "id",
+       "name": "assembly",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "optional": true
       },
       {
        "name": "definition",
        "kind": "var",
        "signature": ":String"
-      },
-      {
-       "name": "initialPose",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "assembly",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
       },
       {
        "name": "grounded",
@@ -331,9 +335,37 @@
        "optional": true
       },
       {
+       "name": "groupPath",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "includeFolder",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
        "name": "includePath",
        "kind": "var",
        "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "initialPose",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "selectionKinds",
+       "kind": "var",
+       "signature": ":Array<String>",
        "optional": true
       },
       {
@@ -351,14 +383,14 @@
      "file": "projectkit/src/materia/assembly/AssemblyRecord.hx",
      "fields": [
       {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "frame",
        "kind": "var",
        "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
       },
       {
        "name": "reference",
@@ -374,40 +406,9 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "schemaVersion",
+       "name": "actuators",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "lengthUnit",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "definitions",
-       "kind": "var",
-       "signature": ":Array<AssemblyComponentDefinition>"
-      },
-      {
-       "name": "occurrences",
-       "kind": "var",
-       "signature": ":Array<AssemblyComponentOccurrence>"
-      },
-      {
-       "name": "joints",
-       "kind": "var",
-       "signature": ":Array<KinematicJoint>"
-      },
-      {
-       "name": "couplings",
-       "kind": "var",
-       "signature": ":Array<AssemblyJointCoupling>",
+       "signature": ":Array<AssemblyActuator>",
        "optional": true
       },
       {
@@ -417,21 +418,20 @@
        "optional": true
       },
       {
-       "name": "exposedConnectors",
+       "name": "couplings",
        "kind": "var",
-       "signature": ":Array<AssemblyExposedConnector>",
+       "signature": ":Array<AssemblyJointCoupling>",
        "optional": true
       },
       {
-       "name": "mates",
+       "name": "definitions",
        "kind": "var",
-       "signature": ":Array<AssemblyMate>",
-       "optional": true
+       "signature": ":Array<AssemblyComponentDefinition>"
       },
       {
-       "name": "actuators",
+       "name": "elasticNetworks",
        "kind": "var",
-       "signature": ":Array<AssemblyActuator>",
+       "signature": ":Array<AssemblyElasticNetwork>",
        "optional": true
       },
       {
@@ -441,10 +441,42 @@
        "optional": true
       },
       {
-       "name": "elasticNetworks",
+       "name": "exposedConnectors",
        "kind": "var",
-       "signature": ":Array<AssemblyElasticNetwork>",
+       "signature": ":Array<AssemblyExposedConnector>",
        "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<KinematicJoint>"
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "mates",
+       "kind": "var",
+       "signature": ":Array<AssemblyMate>",
+       "optional": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Array<AssemblyComponentOccurrence>"
+      },
+      {
+       "name": "schemaVersion",
+       "kind": "var",
+       "signature": ":Int"
       },
       {
        "name": "sensors",
@@ -470,7 +502,7 @@
       {
        "name": "MAX_PARTS",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true,
        "final": true,
        "doc": "Real assemblies include individual fasteners. Keep a finite decode bound\nwithout limiting a complete machine to 1,000 occurrences."
@@ -478,10 +510,10 @@
       {
        "name": "MAX_CONNECTORS",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true,
        "final": true,
-       "doc": "Long machine hosts own individual fastener/mate connectors."
+       "doc": "Long machine hosts own individual fastener/mate connectors, and a definition shared by many occurrences (every washer\nof one size) carries the attach/to connectors of all of them, about 0.6 per occurrence on the sheet router. So the\nbound matches the occurrence bound (`MAX_PARTS`)."
       },
       {
        "name": "VERSION",
@@ -500,6 +532,13 @@
        "kind": "method",
        "signature": "(definition:AssemblyDefinition):String",
        "static": true
+      },
+      {
+       "name": "same",
+       "kind": "method",
+       "signature": "(a:AssemblyDefinition, b:AssemblyDefinition):Bool",
+       "static": true,
+       "doc": "Whether `a` and `b` are the same definition: both are valid and save to the same text."
       },
       {
        "name": "decode",
@@ -524,6 +563,45 @@
        "kind": "method",
        "signature": "(definition:AssemblyDefinition):Void",
        "static": true
+      },
+      {
+       "name": "validateState",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord):Void",
+       "static": true
+      },
+      {
+       "name": "validateStateForValidatedDefinition",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord):Void",
+       "static": true,
+       "doc": "State boundary for an immutable, already validated and flattened compiled definition."
+      },
+      {
+       "name": "rootOccurrences",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition):Map<String, Bool>",
+       "static": true
+      },
+      {
+       "name": "hasCoordinate",
+       "kind": "method",
+       "signature": "(type:AssemblyJointType):Bool",
+       "static": true
+      },
+      {
+       "name": "closureOnlyType",
+       "kind": "method",
+       "signature": "(type:AssemblyJointType):Bool",
+       "static": true,
+       "doc": "Joint types a closure can have but a tree joint cannot (they have more than one coordinate)."
+      },
+      {
+       "name": "validZoneBoxes",
+       "kind": "method",
+       "signature": "(boxes:Null<Array<Float>>):Bool",
+       "static": true,
+       "doc": "One or more boxes of six finite numbers: a centre, then three positive half extents."
       }
      ]
     },
@@ -577,21 +655,21 @@
       {
        "name": "copySwitch",
        "kind": "method",
-       "signature": "(contact:materia.assembly.AssemblyDefinition.AssemblySwitch, map:(String) -> String):materia.assembly.AssemblyDefinition.AssemblySwitch",
+       "signature": "(contact:AssemblySwitch, map:(String) -> String):AssemblySwitch",
        "static": true,
        "doc": "Copy physical switch references into a containing namespace."
       },
       {
        "name": "copyComplianceLaw",
        "kind": "method",
-       "signature": "(law:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>, map:(String) -> String):Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>",
+       "signature": "(law:Array<AssemblyComplianceSpring>, map:(String) -> String):Array<AssemblyComplianceSpring>",
        "static": true,
        "doc": "Copy every compliance coordinate into its containing joint namespace."
       },
       {
        "name": "copyElasticNetwork",
        "kind": "method",
-       "signature": "(network:materia.assembly.AssemblyDefinition.AssemblyElasticNetwork, map:(String) -> String):materia.assembly.AssemblyDefinition.AssemblyElasticNetwork",
+       "signature": "(network:AssemblyElasticNetwork, map:(String) -> String):AssemblyElasticNetwork",
        "static": true,
        "doc": "Keep every coordinate and motion-source reference in a network's namespace."
       }
@@ -603,14 +681,14 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "allowance",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "One physical elastic network replaces the scalar springs of its listed motion couplings."
@@ -620,21 +698,6 @@
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "couplings",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "spans",
-       "kind": "var",
-       "signature": ":Array<AssemblyElasticSpan>"
-      },
       {
        "name": "assumptions",
        "kind": "var",
@@ -646,6 +709,21 @@
        "kind": "var",
        "signature": ":Array<AssemblyElasticClearance>",
        "optional": true
+      },
+      {
+       "name": "couplings",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "spans",
+       "kind": "var",
+       "signature": ":Array<AssemblyElasticSpan>"
       }
      ]
     },
@@ -672,14 +750,14 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "coefficient",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "A derived elastic span; displacement coefficients use assembly length per joint unit."
@@ -690,9 +768,20 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
+       "name": "counts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "optional": true
       },
       {
        "name": "joint",
@@ -703,17 +792,6 @@
        "name": "kind",
        "kind": "var",
        "signature": ":String"
-      },
-      {
-       "name": "counts",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":Null<Bool>",
-       "optional": true
       }
      ],
      "doc": "An encoder on a joint: it reads the joint's travel in counts. Which joint it sits on says what it\nsees. On a motor's own joint it is motor-side and sees the rotor (lost steps, a servo's following\nerror, but not backlash or belt stretch); on a joint the load moves through a drive it is load-side\nand sees where the load is."
@@ -724,17 +802,17 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
+       "name": "connector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "name",
        "kind": "var",
        "signature": ":String"
       },
       {
        "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "connector",
        "kind": "var",
        "signature": ":String"
       }
@@ -747,12 +825,12 @@
      "file": "projectkit/src/materia/assembly/AssemblyFeatureReference.hx",
      "fields": [
       {
-       "name": "member",
+       "name": "feature",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "feature",
+       "name": "member",
        "kind": "var",
        "signature": ":String"
       }
@@ -765,17 +843,7 @@
      "file": "projectkit/src/materia/assembly/AssemblyRecord.hx",
      "fields": [
       {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "z",
+       "name": "qw",
        "kind": "var",
        "signature": ":Float"
       },
@@ -795,7 +863,17 @@
        "signature": ":Float"
       },
       {
-       "name": "qw",
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z",
        "kind": "var",
        "signature": ":Float"
       }
@@ -833,6 +911,98 @@
        "kind": "method",
        "signature": "(x:Float, y:Float, z:Float):AssemblyFrame",
        "static": true
+      },
+      {
+       "name": "fromRotationMatrix",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, matrix:Array<Float>):AssemblyFrame",
+       "static": true,
+       "doc": "Build a frame from a row-major 3x3 rotation matrix and an origin. The matrix must be a proper rotation\n(orthonormal columns, determinant +1, within `ROTATION_TOLERANCE`): a singular or scaled matrix has a\nquaternion, but not one that means anything, so it is refused rather than normalized into some turn."
+      },
+      {
+       "name": "toRotationMatrix",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame):Array<Float>",
+       "static": true,
+       "doc": "Row-major 3x3 matrix corresponding to the frame's rotation."
+      },
+      {
+       "name": "turnX",
+       "kind": "method",
+       "signature": "(radians:Float):AssemblyFrame",
+       "static": true
+      },
+      {
+       "name": "turnY",
+       "kind": "method",
+       "signature": "(radians:Float):AssemblyFrame",
+       "static": true
+      },
+      {
+       "name": "axisMotion",
+       "kind": "method",
+       "signature": "(type:AssemblyJointType, axis:AssemblyVector, coordinate:Float):AssemblyFrame",
+       "static": true,
+       "doc": "Motion transform for a joint axis expressed in its parent connector frame."
+      },
+      {
+       "name": "axial",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):AssemblyFrame",
+       "static": true,
+       "doc": "Frame at a point whose local Y axis (a joint's axis) points along +Z: the axis of a part drawn along Z."
+      },
+      {
+       "name": "rearward",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):AssemblyFrame",
+       "static": true,
+       "doc": "Frame at a point whose local Y axis points along -Z: back from a panel device's face, the way wires leave its rear terminals."
+      },
+      {
+       "name": "alongY",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, dx:Float, dy:Float, dz:Float):AssemblyFrame",
+       "static": true,
+       "doc": "Frame whose local Y axis points along the supplied vector."
+      },
+      {
+       "name": "compose",
+       "kind": "method",
+       "signature": "(parent:AssemblyFrame, child:AssemblyFrame):AssemblyFrame",
+       "static": true
+      },
+      {
+       "name": "inverse",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame):AssemblyFrame",
+       "static": true
+      },
+      {
+       "name": "inverseInto",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame, target:AssemblyFrame):Void",
+       "static": true,
+       "doc": "Writes the rigid inverse into caller-owned storage."
+      },
+      {
+       "name": "transformPoint",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame, x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float}",
+       "static": true
+      },
+      {
+       "name": "transformPointInto",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame, x:Float, y:Float, z:Float, target:{x:Float, y:Float, z:Float}):Void",
+       "static": true,
+       "doc": "Writes a transformed point into caller-owned storage."
+      },
+      {
+       "name": "transformVector",
+       "kind": "method",
+       "signature": "(frame:AssemblyFrame, x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float}",
+       "static": true
       }
      ]
     },
@@ -842,42 +1012,17 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "bore",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rod",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "approachSpeed",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "workingSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "returnSpeed",
+       "name": "bore",
        "kind": "var",
        "signature": ":Float"
       },
       {
        "name": "changePoint",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressurePa",
        "kind": "var",
        "signature": ":Float"
       },
@@ -893,6 +1038,31 @@
       },
       {
        "name": "extendSign",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressurePa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "returnSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rod",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "workingSpeed",
        "kind": "var",
        "signature": ":Float"
       }
@@ -922,55 +1092,6 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "ratio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "efficiency",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "stiffness",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "backlash",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "drag",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
        "name": "assumed",
        "kind": "var",
        "signature": ":Null<ReadOnlyArray<String>>",
@@ -983,7 +1104,57 @@
        "optional": true
       },
       {
+       "name": "backlash",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":Null<BeltCalibration>",
+       "optional": true
+      },
+      {
        "name": "dampingRatio",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "drag",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "efficiency",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stiffness",
        "kind": "var",
        "signature": ":Null<Float>",
        "optional": true
@@ -995,10 +1166,9 @@
        "optional": true
       },
       {
-       "name": "calibration",
+       "name": "target",
        "kind": "var",
-       "signature": ":Null<materia.assembly.BeltCalibration>",
-       "optional": true
+       "signature": ":String"
       }
      ],
      "doc": "Target coordinate = source coordinate × ratio + offset. A target with several couplings is the sum of\ntheir terms: target = Σ (ratioᵢ × sourceᵢ + offsetᵢ), as a CoreXY motor follows both axes. Each coupling\nis one term, with its own efficiency, stiffness, backlash and drag. Every (source, target) pair is\nunique and the terms never form a cycle."
@@ -1009,19 +1179,22 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "lower",
+       "name": "acceleration",
        "kind": "var",
-       "signature": ":Null<Float>"
+       "signature": ":Null<Float>",
+       "optional": true
       },
       {
-       "name": "upper",
+       "name": "assumptions",
        "kind": "var",
-       "signature": ":Null<Float>"
+       "signature": ":Null<ReadOnlyArray<QuantityAssumption>>",
+       "optional": true
       },
       {
-       "name": "velocity",
+       "name": "detents",
        "kind": "var",
-       "signature": ":Null<Float>"
+       "signature": ":Null<ReadOnlyArray<Float>>",
+       "optional": true
       },
       {
        "name": "effort",
@@ -1029,13 +1202,12 @@
        "signature": ":Null<Float>"
       },
       {
-       "name": "overtravel",
+       "name": "lower",
        "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
+       "signature": ":Null<Float>"
       },
       {
-       "name": "acceleration",
+       "name": "overtravel",
        "kind": "var",
        "signature": ":Null<Float>",
        "optional": true
@@ -1047,10 +1219,20 @@
        "optional": true
       },
       {
-       "name": "assumptions",
+       "name": "rest",
        "kind": "var",
-       "signature": ":Null<ReadOnlyArray<QuantityAssumption>>",
+       "signature": ":Null<Float>",
        "optional": true
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Null<Float>"
       }
      ],
      "doc": "Missing limits are unbounded. Velocity and effort are optional metadata."
@@ -1064,14 +1246,16 @@
       {
        "name": "Tree",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":AssemblyJointRole",
+       "static": true,
+       "final": true
       },
       {
        "name": "Closure",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":AssemblyJointRole",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -1081,12 +1265,12 @@
      "file": "projectkit/src/materia/assembly/AssemblyJointStop.hx",
      "fields": [
       {
-       "name": "timeConstantSec",
+       "name": "dampingRatio",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "dampingRatio",
+       "name": "timeConstantSec",
        "kind": "var",
        "signature": ":Float"
       }
@@ -1102,46 +1286,53 @@
       {
        "name": "Fixed",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":AssemblyJointType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Revolute",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":AssemblyJointType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Continuous",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":AssemblyJointType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Prismatic",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":AssemblyJointType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Spherical",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":AssemblyJointType",
        "static": true,
+       "final": true,
        "doc": "Closures only: a shared point."
       },
       {
        "name": "Cylindrical",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":AssemblyJointType",
        "static": true,
+       "final": true,
        "doc": "Closures only: a shared axis line, free to slide and turn along it."
       },
       {
        "name": "Planar",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":AssemblyJointType",
        "static": true,
+       "final": true,
        "doc": "Closures only: the child connector's origin on the parent's plane (normal = axis), normals parallel."
       }
      ]
@@ -1152,14 +1343,9 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "id",
+       "name": "axis",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":AssemblyMateKind"
+       "signature": ":AssemblyVector"
       },
       {
        "name": "first",
@@ -1172,6 +1358,16 @@
        "signature": ":String"
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":AssemblyMateKind"
+      },
+      {
        "name": "second",
        "kind": "var",
        "signature": ":String"
@@ -1180,11 +1376,6 @@
        "name": "secondConnector",
        "kind": "var",
        "signature": ":String"
-      },
-      {
-       "name": "axis",
-       "kind": "var",
-       "signature": ":AssemblyVector"
       },
       {
        "name": "value",
@@ -1205,57 +1396,65 @@
       {
        "name": "Coincident",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":AssemblyMateKind",
        "static": true,
+       "final": true,
        "doc": "B's origin on A's origin."
       },
       {
        "name": "Coaxial",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":AssemblyMateKind",
        "static": true,
+       "final": true,
        "doc": "B's origin on A's axis line, axes parallel."
       },
       {
        "name": "Planar",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":AssemblyMateKind",
        "static": true,
+       "final": true,
        "doc": "B's origin on A's plane (normal a), offset by `value` along a; normals parallel."
       },
       {
        "name": "Parallel",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":AssemblyMateKind",
        "static": true,
+       "final": true,
        "doc": "Axes parallel (either direction)."
       },
       {
        "name": "Perpendicular",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":AssemblyMateKind",
        "static": true,
+       "final": true,
        "doc": "Axes perpendicular."
       },
       {
        "name": "Distance",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":AssemblyMateKind",
        "static": true,
+       "final": true,
        "doc": "Origins `value` apart (length unit, positive; zero is `Coincident`)."
       },
       {
        "name": "Angle",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":AssemblyMateKind",
        "static": true,
+       "final": true,
        "doc": "`value` radians between the axes, in [0, π] (0 and π hold the axes aligned or opposed)."
       },
       {
        "name": "Lock",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":AssemblyMateKind",
        "static": true,
+       "final": true,
        "doc": "B's frame on A's frame."
       }
      ]
@@ -1265,6 +1464,21 @@
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
+      {
+       "name": "applicationDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "feedbackMaxAgeMs",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "holdingEffort",
+       "kind": "var",
+       "signature": ":Float"
+      },
       {
        "name": "id",
        "kind": "var",
@@ -1276,22 +1490,7 @@
        "signature": ":String"
       },
       {
-       "name": "releasedSensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "holdingEffort",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "releaseDelay",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "applicationDelay",
        "kind": "var",
        "signature": ":Float"
       },
@@ -1301,9 +1500,9 @@
        "signature": ":Int"
       },
       {
-       "name": "feedbackMaxAgeMs",
+       "name": "releasedSensor",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":String"
       }
      ],
      "doc": "A motor driving a joint directly: its usable torque (N m) or force (N), its usable speed in the\njoint's units per second, and the inertia of its rotor (kg m²), which turns with the joint."
@@ -1319,26 +1518,6 @@
        "signature": ":Float"
       },
       {
-       "name": "rod",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ratedSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressurePa",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "channelA",
        "kind": "var",
        "signature": ":String"
@@ -1350,12 +1529,32 @@
        "optional": true
       },
       {
+       "name": "extendSign",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "normallyToA",
        "kind": "var",
        "signature": ":Bool"
       },
       {
-       "name": "extendSign",
+       "name": "pressurePa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratedSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rod",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stroke",
        "kind": "var",
        "signature": ":Float"
       }
@@ -1368,11 +1567,6 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "speedChannel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "directionChannel",
        "kind": "var",
        "signature": ":String"
@@ -1381,6 +1575,11 @@
        "name": "radiansPerSpeedUnit",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "speedChannel",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "A CNC speed setpoint in RPM and a signed direction signal drive a continuous joint."
@@ -1408,12 +1607,19 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "id",
+       "name": "connector",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Null<String>",
+       "optional": true
       },
       {
-       "name": "kind",
+       "name": "hysteresis",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "id",
        "kind": "var",
        "signature": ":String"
       },
@@ -1424,15 +1630,20 @@
        "optional": true
       },
       {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "occurrence",
        "kind": "var",
        "signature": ":Null<String>",
        "optional": true
       },
       {
-       "name": "connector",
+       "name": "range",
        "kind": "var",
-       "signature": ":Null<String>",
+       "signature": ":Null<Float>",
        "optional": true
       },
       {
@@ -1443,18 +1654,6 @@
       },
       {
        "name": "windowUpper",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "hysteresis",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "range",
        "kind": "var",
        "signature": ":Null<Float>",
        "optional": true
@@ -1474,11 +1673,6 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "schemaVersion",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
        "name": "definition",
        "kind": "var",
        "signature": ":String"
@@ -1492,6 +1686,11 @@
        "name": "rootPoses",
        "kind": "var",
        "signature": ":Array<AssemblyRootPose>"
+      },
+      {
+       "name": "schemaVersion",
+       "kind": "var",
+       "signature": ":Int"
       }
      ],
      "doc": "A saved configuration, separate from the persistent assembly definition."
@@ -1502,24 +1701,10 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "id",
+       "name": "actuators",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "definitions",
-       "kind": "var",
-       "signature": ":Array<AssemblyComponentDefinition>"
-      },
-      {
-       "name": "occurrences",
-       "kind": "var",
-       "signature": ":Array<AssemblyComponentOccurrence>"
-      },
-      {
-       "name": "joints",
-       "kind": "var",
-       "signature": ":Array<KinematicJoint>"
+       "signature": ":Array<AssemblyActuator>",
+       "optional": true
       },
       {
        "name": "couplings",
@@ -1528,21 +1713,14 @@
        "optional": true
       },
       {
-       "name": "exposedConnectors",
+       "name": "definitions",
        "kind": "var",
-       "signature": ":Array<AssemblyExposedConnector>",
-       "optional": true
+       "signature": ":Array<AssemblyComponentDefinition>"
       },
       {
-       "name": "mates",
+       "name": "elasticNetworks",
        "kind": "var",
-       "signature": ":Array<AssemblyMate>",
-       "optional": true
-      },
-      {
-       "name": "actuators",
-       "kind": "var",
-       "signature": ":Array<AssemblyActuator>",
+       "signature": ":Array<AssemblyElasticNetwork>",
        "optional": true
       },
       {
@@ -1552,10 +1730,31 @@
        "optional": true
       },
       {
-       "name": "elasticNetworks",
+       "name": "exposedConnectors",
        "kind": "var",
-       "signature": ":Array<AssemblyElasticNetwork>",
+       "signature": ":Array<AssemblyExposedConnector>",
        "optional": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<KinematicJoint>"
+      },
+      {
+       "name": "mates",
+       "kind": "var",
+       "signature": ":Array<AssemblyMate>",
+       "optional": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Array<AssemblyComponentOccurrence>"
       },
       {
        "name": "sensors",
@@ -1578,6 +1777,28 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
+       "name": "connector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "driveJoint",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "homeAfter",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "hysteresis",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String"
@@ -1593,9 +1814,24 @@
        "signature": ":String"
       },
       {
-       "name": "connector",
+       "name": "repeatability",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "role",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":Int"
       },
       {
        "name": "trigger",
@@ -1608,46 +1844,9 @@
        "signature": ":String"
       },
       {
-       "name": "role",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "side",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
        "name": "trip",
        "kind": "var",
        "signature": ":Float"
-      },
-      {
-       "name": "hysteresis",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "repeatability",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "seed",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "driveJoint",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "homeAfter",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "optional": true
       }
      ],
      "doc": "Geometry-derived switch event on a prismatic joint, in assembly coordinate units."
@@ -1680,9 +1879,9 @@
      "file": "projectkit/src/materia/assembly/BeltCalibration.hx",
      "fields": [
       {
-       "name": "rigidityPerWidth",
+       "name": "axis",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":String"
       },
       {
        "name": "dampingRatio",
@@ -1690,14 +1889,24 @@
        "signature": ":Float"
       },
       {
-       "name": "axis",
+       "name": "decayEnd",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "decaySource",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "pose",
+       "name": "decayStart",
        "kind": "var",
-       "signature": ":Array<BeltCalibrationPosition>"
+       "signature": ":Float"
+      },
+      {
+       "name": "fitError",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "frequencyHz",
@@ -1710,34 +1919,24 @@
        "signature": ":Float"
       },
       {
-       "name": "spectrumSource",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "decaySource",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "fitError",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "method",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "decayStart",
+       "name": "pose",
+       "kind": "var",
+       "signature": ":Array<BeltCalibrationPosition>"
+      },
+      {
+       "name": "rigidityPerWidth",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "decayEnd",
+       "name": "spectrumSource",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":String"
       }
      ],
      "doc": "Effective cord rigidity inferred from a measured single mode, not a belt manufacturer's material test.\nPose values are physical RobotKit joint coordinates in SI, at acquisition. Sources include content hashes."
@@ -1746,7 +1945,7 @@
      "name": "BeltCalibrationPosition",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/BeltCalibration.hx",
-     "alias": "materia.assembly.AssemblyDefinition.AssemblyJointCoordinate"
+     "alias": "AssemblyJointCoordinate"
     },
     {
      "name": "BeltCalibrationSet",
@@ -1754,17 +1953,7 @@
      "file": "projectkit/src/materia/assembly/BeltCalibration.hx",
      "fields": [
       {
-       "name": "schemaVersion",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
        "name": "assemblyHash",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "modelHash",
        "kind": "var",
        "signature": ":String"
       },
@@ -1772,6 +1961,16 @@
        "name": "belts",
        "kind": "var",
        "signature": ":Array<CalibratedBelt>"
+      },
+      {
+       "name": "modelHash",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "schemaVersion",
+       "kind": "var",
+       "signature": ":Int"
       }
      ],
      "doc": "Portable measurement overlay for a source-generated assembly whose parts need not have rebuild recipes."
@@ -1784,7 +1983,7 @@
       {
        "name": "METHOD",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true
       },
       {
@@ -1824,14 +2023,14 @@
      "file": "projectkit/src/materia/assembly/PositionStiffness.hx",
      "fields": [
       {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "coefficient",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "A parallel sum of springs whose series compliances vary affinely with physical joint coordinates.\nA belt span is L(q)/EA; a supported screw is L(q)/EA + 1/K_nut + 1/K_bearing.\nCoordinates and compliance use the caller's units, in the coupling's stated coordinate. No samples or callbacks cross the ABI."
@@ -1854,34 +2053,57 @@
      ]
     },
     {
+     "name": "JointDetents",
+     "kind": "class",
+     "file": "projectkit/src/materia/assembly/JointDetents.hx",
+     "doc": "The fixed positions a joint rests at (`AssemblyJointLimits.detents`): a rotary switch's clicks, a selector's throws. A joint\nwith detents is a switch, not a free joint, so editors place it only at a detent unless the user asks for free motion.\nValues are in the joint's own units (radians or the assembly's length unit).",
+     "fields": [
+      {
+       "name": "valid",
+       "kind": "method",
+       "signature": "(detents:Null<ReadOnlyArray<Float>>, lower:Null<Float>, upper:Null<Float>):Bool",
+       "static": true,
+       "doc": "Detents are finite, strictly ascending and within the travel limits that are set; at least one."
+      },
+      {
+       "name": "has",
+       "kind": "method",
+       "signature": "(limits:Null<AssemblyJointLimits>):Bool",
+       "static": true,
+       "doc": "Whether the limits give the joint detents."
+      },
+      {
+       "name": "nearest",
+       "kind": "method",
+       "signature": "(detents:ReadOnlyArray<Float>, value:Float):Float",
+       "static": true,
+       "doc": "The detent closest to `value`."
+      },
+      {
+       "name": "snap",
+       "kind": "method",
+       "signature": "(limits:Null<AssemblyJointLimits>, value:Float):Float",
+       "static": true,
+       "doc": "`value` moved to the nearest detent when the joint has any, otherwise unchanged."
+      },
+      {
+       "name": "indexAt",
+       "kind": "method",
+       "signature": "(detents:ReadOnlyArray<Float>, value:Float, tolerance:Float = 1e-6):Int",
+       "static": true,
+       "doc": "The index of the detent at `value`, or -1 when it is between two."
+      }
+     ]
+    },
+    {
      "name": "KinematicJoint",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "id",
+       "name": "axis",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "type",
-       "kind": "var",
-       "signature": ":AssemblyJointType"
-      },
-      {
-       "name": "role",
-       "kind": "var",
-       "signature": ":AssemblyJointRole"
-      },
-      {
-       "name": "parent",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "parentConnector",
-       "kind": "var",
-       "signature": ":String"
+       "signature": ":AssemblyVector"
       },
       {
        "name": "child",
@@ -1894,25 +2116,15 @@
        "signature": ":String"
       },
       {
-       "name": "axis",
+       "name": "closureTolerance",
        "kind": "var",
-       "signature": ":AssemblyVector"
-      },
-      {
-       "name": "limits",
-       "kind": "var",
-       "signature": ":AssemblyJointLimits"
+       "signature": ":Float",
+       "optional": true
       },
       {
        "name": "defaultValue",
        "kind": "var",
        "signature": ":Float"
-      },
-      {
-       "name": "closureTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
       },
       {
        "name": "driven",
@@ -1921,10 +2133,30 @@
        "optional": true
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "includePath",
        "kind": "var",
        "signature": ":String",
        "optional": true
+      },
+      {
+       "name": "limits",
+       "kind": "var",
+       "signature": ":AssemblyJointLimits"
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "parentConnector",
+       "kind": "var",
+       "signature": ":String"
       },
       {
        "name": "passive",
@@ -1933,10 +2165,20 @@
        "optional": true
       },
       {
+       "name": "role",
+       "kind": "var",
+       "signature": ":AssemblyJointRole"
+      },
+      {
        "name": "stop",
        "kind": "var",
        "signature": ":AssemblyJointStop",
        "optional": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":AssemblyJointType"
       }
      ],
      "doc": "A persistent kinematic edge or closure. The axis is unit length in the parent connector frame."
@@ -1955,7 +2197,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(springs:Array<ComplianceSpring>):Void"
+       "signature": "(springs:Array<ComplianceSpring>)"
       },
       {
        "name": "at",
@@ -1965,7 +2207,7 @@
       {
        "name": "range",
        "kind": "method",
-       "signature": "(bounds:(String) -> {lower:Float, upper:Float}):{minimum:Float, maximum:Float}",
+       "signature": "(bounds:(String) -> {lower:Float, upper:Float}):{maximum:Float, minimum:Float}",
        "doc": "Tight certified bounds on a finite travel box. Reciprocal positive affine forms are convex.\nMaxima are at vertices. Coordinate minimisation supplies a point; its supporting hyperplane supplies a lower bound,\nso even early termination never turns a sampled minimum into a claimed worst-case stiffness."
       },
       {
@@ -1981,12 +2223,12 @@
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
      "fields": [
       {
-       "name": "quantity",
+       "name": "label",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "label",
+       "name": "quantity",
        "kind": "var",
        "signature": ":String"
       }
@@ -2004,24 +2246,14 @@
        "signature": ":String"
       },
       {
-       "name": "frequencyHz",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "dampingRatio",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "fitError",
+       "name": "decayEnd",
        "kind": "var",
        "signature": ":Float"
-      },
-      {
-       "name": "spectrumSource",
-       "kind": "var",
-       "signature": ":String"
       },
       {
        "name": "decaySource",
@@ -2034,9 +2266,19 @@
        "signature": ":Float"
       },
       {
-       "name": "decayEnd",
+       "name": "fitError",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "frequencyHz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spectrumSource",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "Results of a validated capture, before model-dependent mass/geometry inference."
@@ -2052,22 +2294,22 @@
      "file": "projectkit/src/materia/drawing/DrawingProjection.hx",
      "fields": [
       {
-       "name": "minX",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minY",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "maxX",
        "kind": "var",
        "signature": ":Float"
       },
       {
        "name": "maxY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minY",
        "kind": "var",
        "signature": ":Float"
       }
@@ -2079,14 +2321,9 @@
      "file": "projectkit/src/materia/drawing/DrawingProjection.hx",
      "fields": [
       {
-       "name": "x",
+       "name": "faceName",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":String"
       },
       {
        "name": "leaderX",
@@ -2104,9 +2341,14 @@
        "signature": ":String"
       },
       {
-       "name": "faceName",
+       "name": "x",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -2116,12 +2358,18 @@
      "file": "projectkit/src/materia/drawing/DrawingProjection.hx",
      "fields": [
       {
-       "name": "x1",
+       "name": "faceName",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":String",
+       "optional": true
       },
       {
-       "name": "y1",
+       "name": "style",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "x1",
        "kind": "var",
        "signature": ":Float"
       },
@@ -2131,20 +2379,14 @@
        "signature": ":Float"
       },
       {
-       "name": "y2",
+       "name": "y1",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "style",
+       "name": "y2",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "faceName",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
+       "signature": ":Float"
       }
      ],
      "doc": "Projected drawing primitives are in millimetres, with +Y upward."
@@ -2169,9 +2411,9 @@
      "file": "projectkit/src/materia/drawing/DrawingProjection.hx",
      "fields": [
       {
-       "name": "origin",
+       "name": "keepPositive",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Bool"
       },
       {
        "name": "normal",
@@ -2179,9 +2421,9 @@
        "signature": ":Array<Float>"
       },
       {
-       "name": "keepPositive",
+       "name": "origin",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Array<Float>"
       }
      ],
      "doc": "A section keeps the selected half-space of the source part."
@@ -2195,7 +2437,7 @@
       {
        "name": "svg",
        "kind": "method",
-       "signature": "(drawing:ProjectedDrawingView, ?widthMm:Float, ?heightMm:Float):String",
+       "signature": "(drawing:ProjectedDrawingView, widthMm:Float = 210, heightMm:Float = 148):String",
        "static": true
       }
      ]
@@ -2206,19 +2448,20 @@
      "file": "projectkit/src/materia/drawing/DrawingProjection.hx",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "direction",
        "kind": "var",
        "signature": ":Array<Float>"
       },
       {
-       "name": "up",
+       "name": "id",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":String"
+      },
+      {
+       "name": "section",
+       "kind": "var",
+       "signature": ":DrawingSectionSpec",
+       "optional": true
       },
       {
        "name": "showHiddenLines",
@@ -2227,10 +2470,9 @@
        "optional": true
       },
       {
-       "name": "section",
+       "name": "up",
        "kind": "var",
-       "signature": ":DrawingSectionSpec",
-       "optional": true
+       "signature": ":Array<Float>"
       }
      ],
      "doc": "Orthographic view inputs use the part's model units; direction points toward the viewer."
@@ -2241,14 +2483,14 @@
      "file": "projectkit/src/materia/drawing/DrawingProjection.hx",
      "fields": [
       {
-       "name": "partId",
+       "name": "bounds",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":DrawingBounds"
       },
       {
-       "name": "viewId",
+       "name": "callouts",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Array<DrawingCallout>"
       },
       {
        "name": "lengthUnit",
@@ -2261,14 +2503,33 @@
        "signature": ":Array<DrawingLine>"
       },
       {
-       "name": "callouts",
+       "name": "partId",
        "kind": "var",
-       "signature": ":Array<DrawingCallout>"
+       "signature": ":String"
       },
       {
-       "name": "bounds",
+       "name": "viewId",
        "kind": "var",
-       "signature": ":DrawingBounds"
+       "signature": ":String"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "materia.image",
+   "types": [
+    {
+     "name": "Png",
+     "kind": "class",
+     "file": "projectkit/src/materia/image/Png.hx",
+     "doc": "A minimal PNG writer for RGBA8 images: no filtering, stored (uncompressed) deflate blocks.",
+     "fields": [
+      {
+       "name": "rgba",
+       "kind": "method",
+       "signature": "(width:Int, height:Int, pixels:Bytes):Bytes",
+       "static": true
       }
      ]
     }
@@ -2283,24 +2544,14 @@
      "file": "projectkit/src/materia/presentation/AssemblyPresentation.hx",
      "fields": [
       {
-       "name": "schemaVersion",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "defaultView",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "views",
+       "name": "definition",
        "kind": "var",
-       "signature": ":Array<PresentationView>"
+       "signature": ":String"
       },
       {
        "name": "explode",
@@ -2311,6 +2562,16 @@
        "name": "procedures",
        "kind": "var",
        "signature": ":Array<Procedure>"
+      },
+      {
+       "name": "schemaVersion",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<PresentationView>"
       }
      ]
     },
@@ -2320,19 +2581,9 @@
      "file": "projectkit/src/materia/presentation/PresentationEdits.hx",
      "fields": [
       {
-       "name": "schemaVersion",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
        "name": "definition",
        "kind": "var",
        "signature": ":String"
-      },
-      {
-       "name": "views",
-       "kind": "var",
-       "signature": ":Array<PresentationView>"
       },
       {
        "name": "explode",
@@ -2343,6 +2594,16 @@
        "name": "procedures",
        "kind": "var",
        "signature": ":Array<Procedure>"
+      },
+      {
+       "name": "schemaVersion",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<PresentationView>"
       }
      ],
      "doc": "Only authored entries are persisted; generated entries are regenerated on every load."
@@ -2365,15 +2626,41 @@
      ]
     },
     {
+     "name": "CompiledPresentation",
+     "kind": "class",
+     "file": "projectkit/src/materia/presentation/CompiledPresentation.hx",
+     "doc": "Immutable validated presentation snapshot. Publish a new instance when authoring changes.",
+     "fields": [
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":AssemblyDefinition",
+       "final": true,
+       "doc": "Read-only after publication, including nested records."
+      },
+      {
+       "name": "record",
+       "kind": "var",
+       "signature": ":AssemblyPresentation",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, record:AssemblyPresentation)"
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(solved:Map<String, AssemblyFrame>, cursor:PresentationCursor, fingerprint:String, playing:Bool = false):PresentationFrame"
+      }
+     ]
+    },
+    {
      "name": "ExplodeOffset",
      "kind": "typedef",
      "file": "projectkit/src/materia/presentation/AssemblyPresentation.hx",
      "fields": [
-      {
-       "name": "select",
-       "kind": "var",
-       "signature": ":PartSelector"
-      },
       {
        "name": "direction",
        "kind": "var",
@@ -2385,15 +2672,20 @@
        "signature": ":Float"
       },
       {
-       "name": "stage",
+       "name": "select",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":PartSelector"
       },
       {
        "name": "source",
        "kind": "var",
        "signature": ":PresentationSource",
        "optional": true
+      },
+      {
+       "name": "stage",
+       "kind": "var",
+       "signature": ":Int"
       }
      ]
     },
@@ -2401,6 +2693,9 @@
      "name": "MotionEvidence",
      "kind": "enum",
      "file": "projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "implements": [
+      "Equatable"
+     ],
      "fields": [
       {
        "name": "Illustrative",
@@ -2420,14 +2715,14 @@
      "file": "projectkit/src/materia/presentation/AssemblyPresentation.hx",
      "fields": [
       {
-       "name": "select",
-       "kind": "var",
-       "signature": ":PartSelector"
-      },
-      {
        "name": "motion",
        "kind": "var",
        "signature": ":PresentationMotion"
+      },
+      {
+       "name": "select",
+       "kind": "var",
+       "signature": ":PartSelector"
       }
      ],
      "doc": "A rigid checked group may span unrelated occurrences with different parent frames."
@@ -2458,7 +2753,7 @@
       {
        "name": "VERSION",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true
       },
       {
@@ -2489,33 +2784,53 @@
     },
     {
      "name": "PresentationCursor",
-     "kind": "typedef",
+     "kind": "class",
      "file": "projectkit/src/materia/presentation/PresentationEvaluator.hx",
+     "implements": [
+      "Equatable"
+     ],
      "fields": [
       {
        "name": "view",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "explode",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "procedure",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Null<String>",
+       "final": true
       },
       {
        "name": "step",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true,
+       "doc": "Completed step count; the following step is active."
       },
       {
        "name": "progress",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(view:String, explode:Float, procedure:Null<String>, step:Int, progress:Float)"
+      },
+      {
+       "name": "withExplode",
+       "kind": "method",
+       "signature": "(amount:Float):PresentationCursor",
+       "doc": "The same view and procedure position with another explode amount."
       }
      ]
     },
@@ -2545,7 +2860,7 @@
       {
        "name": "merge",
        "kind": "method",
-       "signature": "(definition:AssemblyDefinition, ?generated:AssemblyPresentation, ?authored:AuthoredPresentation):AssemblyPresentation",
+       "signature": "(definition:AssemblyDefinition, generated:Null<AssemblyPresentation>, authored:Null<AuthoredPresentation>):AssemblyPresentation",
        "static": true
       }
      ]
@@ -2571,7 +2886,7 @@
       {
        "name": "evaluate",
        "kind": "method",
-       "signature": "(definition:AssemblyDefinition, solved:Map<String, AssemblyFrame>, value:AssemblyPresentation, cursor:PresentationCursor, fingerprint:String, ?playing:Bool):PresentationFrame",
+       "signature": "(definition:AssemblyDefinition, solved:Map<String, AssemblyFrame>, value:AssemblyPresentation, cursor:PresentationCursor, fingerprint:String, playing:Bool = false):PresentationFrame",
        "static": true
       }
      ]
@@ -2582,19 +2897,19 @@
      "file": "projectkit/src/materia/presentation/PresentationEvaluator.hx",
      "fields": [
       {
-       "name": "view",
+       "name": "activeStep",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Null<ProcedureStep>"
       },
       {
-       "name": "poses",
+       "name": "camera",
        "kind": "var",
-       "signature": ":Map<String, AssemblyFrame>"
+       "signature": ":ViewCamera"
       },
       {
-       "name": "visibility",
+       "name": "evidence",
        "kind": "var",
-       "signature": ":Map<String, VisibilityMode>"
+       "signature": ":Null<String>"
       },
       {
        "name": "highlight",
@@ -2607,24 +2922,24 @@
        "signature": ":Map<String, Float>"
       },
       {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Map<String, AssemblyFrame>"
+      },
+      {
        "name": "sections",
        "kind": "var",
        "signature": ":Array<SectionPlane>"
       },
       {
-       "name": "camera",
+       "name": "view",
        "kind": "var",
-       "signature": ":ViewCamera"
+       "signature": ":String"
       },
       {
-       "name": "activeStep",
+       "name": "visibility",
        "kind": "var",
-       "signature": ":Null<ProcedureStep>"
-      },
-      {
-       "name": "evidence",
-       "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Map<String, VisibilityMode>"
       }
      ]
     },
@@ -2648,14 +2963,14 @@
      "file": "projectkit/src/materia/presentation/AssemblyPresentation.hx",
      "fields": [
       {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Array<AssemblyVector>"
-      },
-      {
        "name": "evidence",
        "kind": "var",
        "signature": ":MotionEvidence"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Array<AssemblyVector>"
       }
      ]
     },
@@ -2663,6 +2978,9 @@
      "name": "PresentationSource",
      "kind": "enum",
      "file": "projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "implements": [
+      "Equatable"
+     ],
      "fields": [
       {
        "name": "Generated",
@@ -2678,8 +2996,11 @@
     },
     {
      "name": "PresentationView",
-     "kind": "typedef",
+     "kind": "class",
      "file": "projectkit/src/materia/presentation/AssemblyPresentation.hx",
+     "implements": [
+      "Observable"
+     ],
      "fields": [
       {
        "name": "id",
@@ -2714,14 +3035,18 @@
       {
        "name": "source",
        "kind": "var",
-       "signature": ":PresentationSource",
-       "optional": true
+       "signature": ":Null<PresentationSource>"
       },
       {
        "name": "displayTransform",
        "kind": "var",
-       "signature": ":materia.assembly.AssemblyRecord.AssemblyFrame",
-       "optional": true
+       "signature": ":Null<AssemblyFrame>",
+       "doc": "Rigid display-world from assembly-world transform; absent means identity.\nEngineering poses, mass, collision and motion evidence are unchanged."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, camera:ViewCamera, visibility:Array<VisibilityRule>, sections:Array<SectionPlane>, explode:Float, ?source:PresentationSource)"
       }
      ]
     },
@@ -2734,7 +3059,7 @@
       {
        "name": "assembled",
        "kind": "method",
-       "signature": "(definition:AssemblyDefinition, ?yaw:Float, ?pitch:Float, ?producer:String):AssemblyPresentation",
+       "signature": "(definition:AssemblyDefinition, yaw:Float = -1.1, pitch:Float = 0.35, producer:String = \"assembly\"):AssemblyPresentation",
        "static": true
       }
      ]
@@ -2750,14 +3075,20 @@
        "signature": ":String"
       },
       {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":ProcedureKind"
+      },
+      {
        "name": "label",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "kind",
+       "name": "source",
        "kind": "var",
-       "signature": ":ProcedureKind"
+       "signature": ":PresentationSource",
+       "optional": true
       },
       {
        "name": "start",
@@ -2768,12 +3099,6 @@
        "name": "steps",
        "kind": "var",
        "signature": ":Array<ProcedureStep>"
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":PresentationSource",
-       "optional": true
       }
      ]
     },
@@ -2822,12 +3147,17 @@
      "file": "projectkit/src/materia/presentation/AssemblyPresentation.hx",
      "fields": [
       {
-       "name": "id",
+       "name": "action",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":StepAction"
       },
       {
-       "name": "title",
+       "name": "highlight",
+       "kind": "var",
+       "signature": ":Array<PartSelector>"
+      },
+      {
+       "name": "id",
        "kind": "var",
        "signature": ":String"
       },
@@ -2837,20 +3167,15 @@
        "signature": ":String"
       },
       {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "view",
        "kind": "var",
        "signature": ":String",
        "optional": true
-      },
-      {
-       "name": "highlight",
-       "kind": "var",
-       "signature": ":Array<PartSelector>"
-      },
-      {
-       "name": "action",
-       "kind": "var",
-       "signature": ":StepAction"
       }
      ]
     },
@@ -2875,17 +3200,17 @@
      "file": "projectkit/src/materia/presentation/AssemblyPresentation.hx",
      "fields": [
       {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":AssemblyVector"
+      },
+      {
        "name": "occurrence",
        "kind": "var",
        "signature": ":Null<String>"
       },
       {
        "name": "point",
-       "kind": "var",
-       "signature": ":AssemblyVector"
-      },
-      {
-       "name": "normal",
        "kind": "var",
        "signature": ":AssemblyVector"
       }
@@ -2999,14 +3324,14 @@
      "file": "projectkit/src/materia/presentation/AssemblyPresentation.hx",
      "fields": [
       {
-       "name": "select",
-       "kind": "var",
-       "signature": ":PartSelector"
-      },
-      {
        "name": "mode",
        "kind": "var",
        "signature": ":VisibilityMode"
+      },
+      {
+       "name": "select",
+       "kind": "var",
+       "signature": ":PartSelector"
       }
      ]
     }
@@ -3046,7 +3371,7 @@
       {
        "name": "same",
        "kind": "method",
-       "signature": "(?a:Appearance, ?b:Appearance):Bool",
+       "signature": "(a:Null<Appearance>, b:Null<Appearance>):Bool",
        "static": true
       },
       {
@@ -3106,6 +3431,241 @@
      ]
     },
     {
+     "name": "AtomicWrite",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/AtomicWrite.hx",
+     "doc": "Whole-file writes a reader sees all or nothing of; a failure throws its reason.",
+     "fields": [
+      {
+       "name": "bytes",
+       "kind": "method",
+       "signature": "(path:String, content:Bytes):Void",
+       "static": true,
+       "doc": "Replaces the file `path` with `content` at once: a reader sees the old file or the new one."
+      },
+      {
+       "name": "text",
+       "kind": "method",
+       "signature": "(path:String, content:String):Void",
+       "static": true
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(path:String, content:String):Void",
+       "static": true,
+       "doc": "Creates the file `path` holding `content`; throws when anything is already there, which is left as it was."
+      }
+     ]
+    },
+    {
+     "name": "DisplayBindingData",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SurfaceDetailRenderData.hx",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "signal",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Which joint feeds one signal of a live display's driver."
+    },
+    {
+     "name": "LaunchPaths",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/LaunchPaths.hx",
+     "doc": "Paths given on a program's command line mean the directory the user started it from. `haxeon run` runs a program with its\nproject's directory as the working directory and tells it where the user was in `HAXEON_INVOKED_FROM`; a program started any\nother way has no such variable, and its working directory is where it was started.",
+     "fields": [
+      {
+       "name": "variable",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "invokedFrom",
+       "kind": "method",
+       "signature": "():String",
+       "static": true,
+       "doc": "The directory the user started the program from."
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(path:String):String",
+       "static": true,
+       "doc": "`path` as an absolute, normalised path, taking a relative one from the start directory. A path that does not exist still resolves."
+      },
+      {
+       "name": "existing",
+       "kind": "method",
+       "signature": "(path:String):String",
+       "static": true,
+       "doc": "The real path of `path` when it exists, else what `resolve` gives: never null, so a message about a missing file can name it."
+      }
+     ]
+    },
+    {
+     "name": "LiveDisplayConfig",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/LiveDisplay.hx",
+     "doc": "What a model says about a display: the driver that fills it, the profile it serves and which joint feeds each of its signals.",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bindings",
+       "kind": "var",
+       "signature": ":Map<String, String>",
+       "final": true,
+       "doc": "The joint (an assembly joint id) that feeds each signal the driver reads, by the driver's signal name."
+      },
+      {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Which output of the driver this display shows; empty for its main picture."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String, profile:String, bindings:Map<String, String>, channel:String = \"\")"
+      },
+      {
+       "name": "joint",
+       "kind": "method",
+       "signature": "(signal:String):String"
+      }
+     ]
+    },
+    {
+     "name": "LiveDisplaySource",
+     "kind": "interface",
+     "file": "projectkit/src/materia/project/LiveDisplay.hx",
+     "doc": "What fills a display in the scene while a simulation runs: a picture that changes.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "height",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "advance",
+       "kind": "method",
+       "signature": "(nowMs:Int, inputs:LiveInputs):Null<Bytes>",
+       "doc": "RGBA8, `width() * height() * 4` bytes, when the picture changed since the last call, else null. The editor calls this every\nloop iteration, so a source whose picture changes with time (a dimming display, labels that arrive over time) is found out\nwhen it changes. `nowMs` is the editor clock;\n`inputs` are the model's joints, which the source reads through the bindings of its `LiveDisplayConfig`."
+      },
+      {
+       "name": "takeJogs",
+       "kind": "method",
+       "signature": "():Array<LiveJog>",
+       "doc": "The moves the device behind this display asks of the model since they were last taken (a pendant's wheel jogging an axis); empty\nfor a display that only shows. The editor applies them to the joints."
+      },
+      {
+       "name": "release",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The display is gone from the scene; the source gives up what it shares with others. Called once."
+      }
+     ]
+    },
+    {
+     "name": "LiveDisplays",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/LiveDisplay.hx",
+     "doc": "The drivers the editor can attach to a display, by the source name a model gives it (`SurfaceDetail.Display`).",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(source:String, make:(LiveDisplayConfig) -> LiveDisplaySource):Void",
+       "static": true,
+       "doc": "Makes `source` available; a package that knows how to drive a kind of display calls this once."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(config:LiveDisplayConfig):Null<LiveDisplaySource>",
+       "static": true,
+       "doc": "The driver for a display, or null when none is registered for its source."
+      }
+     ]
+    },
+    {
+     "name": "LiveInputs",
+     "kind": "interface",
+     "file": "projectkit/src/materia/project/LiveDisplay.hx",
+     "doc": "The model's joint positions as a live display's driver reads its controls: in display units (degrees or millimetres).",
+     "fields": [
+      {
+       "name": "position",
+       "kind": "method",
+       "signature": "(joint:String):Float",
+       "doc": "The joint's position, or 0 when the model has no such joint."
+      },
+      {
+       "name": "detentIndex",
+       "kind": "method",
+       "signature": "(joint:String):Int",
+       "doc": "Which of a clicking joint's positions it is at (0 for the first); 0 for a joint without detents."
+      },
+      {
+       "name": "pressed",
+       "kind": "method",
+       "signature": "(joint:String):Bool",
+       "doc": "True when a momentary button's joint is in the lower half of its travel."
+      }
+     ]
+    },
+    {
+     "name": "LiveJog",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/LiveDisplay.hx",
+     "doc": "A move a live device asks of the model: `delta` added to the position of `joint`, in the joint's display units (degrees or millimetres).",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "delta",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(joint:String, delta:Float)"
+      }
+     ]
+    },
+    {
      "name": "MaterialDef",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/MaterialDef.hx",
@@ -3116,14 +3676,15 @@
        "signature": ":String"
       },
       {
+       "name": "mechanical",
+       "kind": "var",
+       "signature": ":Null<MaterialMechanical>",
+       "optional": true
+      },
+      {
        "name": "name",
        "kind": "var",
        "signature": ":String"
-      },
-      {
-       "name": "visual",
-       "kind": "var",
-       "signature": ":MaterialVisual"
       },
       {
        "name": "physical",
@@ -3131,9 +3692,9 @@
        "signature": ":MaterialPhysical"
       },
       {
-       "name": "mechanical",
+       "name": "routerCutting",
        "kind": "var",
-       "signature": ":Null<MaterialMechanical>",
+       "signature": ":Null<MaterialRouterCutting>",
        "optional": true
       },
       {
@@ -3143,10 +3704,9 @@
        "optional": true
       },
       {
-       "name": "routerCutting",
+       "name": "visual",
        "kind": "var",
-       "signature": ":Null<MaterialRouterCutting>",
-       "optional": true
+       "signature": ":MaterialVisual"
       }
      ],
      "doc": "Visual and bulk properties; density is kg/m3, mechanical properties are MPa."
@@ -3157,12 +3717,12 @@
      "file": "projectkit/src/materia/project/MaterialDef.hx",
      "fields": [
       {
-       "name": "ratio",
+       "name": "k",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "k",
+       "name": "ratio",
        "kind": "var",
        "signature": ":Float"
       }
@@ -3221,7 +3781,7 @@
       {
        "name": "fromSpec",
        "kind": "method",
-       "signature": "(?spec:String):String",
+       "signature": "(spec:Null<String>):String",
        "static": true
       },
       {
@@ -3261,9 +3821,21 @@
      "file": "projectkit/src/materia/project/MaterialDef.hx",
      "fields": [
       {
+       "name": "dampingLossFactor",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
        "name": "density",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "propertiesAssumed",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "optional": true
       },
       {
        "name": "spec",
@@ -3271,13 +3843,7 @@
        "signature": ":String"
       },
       {
-       "name": "youngsModulusPa",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "dampingLossFactor",
+       "name": "thermalConductivityWPerMK",
        "kind": "var",
        "signature": ":Null<Float>",
        "optional": true
@@ -3289,15 +3855,9 @@
        "optional": true
       },
       {
-       "name": "thermalConductivityWPerMK",
+       "name": "youngsModulusPa",
        "kind": "var",
        "signature": ":Null<Float>",
-       "optional": true
-      },
-      {
-       "name": "propertiesAssumed",
-       "kind": "var",
-       "signature": ":Null<Bool>",
        "optional": true
       }
      ]
@@ -3308,7 +3868,7 @@
      "file": "projectkit/src/materia/project/MaterialDef.hx",
      "fields": [
       {
-       "name": "minDiameterMm",
+       "name": "maxChipMm",
        "kind": "var",
        "signature": ":Float"
       },
@@ -3323,12 +3883,12 @@
        "signature": ":Float"
       },
       {
-       "name": "nominalChipMm",
+       "name": "minDiameterMm",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "maxChipMm",
+       "name": "nominalChipMm",
        "kind": "var",
        "signature": ":Float"
       }
@@ -3345,14 +3905,14 @@
        "signature": ":Bool"
       },
       {
-       "name": "specificEnergyJPerMm3",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "chipLoads",
        "kind": "var",
        "signature": ":Array<MaterialRouterChipLoad>"
+      },
+      {
+       "name": "specificEnergyJPerMm3",
+       "kind": "var",
+       "signature": ":Float"
       }
      ],
      "doc": "Assumed router ranges for stated diameter bands, not supplier recommendations."
@@ -3363,17 +3923,7 @@
      "file": "projectkit/src/materia/project/MaterialDef.hx",
      "fields": [
       {
-       "name": "kFactorTable",
-       "kind": "var",
-       "signature": ":Array<MaterialKFactorRow>"
-      },
-      {
        "name": "defaultRadiusRatio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minRadiusRatio",
        "kind": "var",
        "signature": ":Float"
       },
@@ -3381,6 +3931,16 @@
        "name": "grain",
        "kind": "var",
        "signature": ":Bool"
+      },
+      {
+       "name": "kFactorTable",
+       "kind": "var",
+       "signature": ":Array<MaterialKFactorRow>"
+      },
+      {
+       "name": "minRadiusRatio",
+       "kind": "var",
+       "signature": ":Float"
       }
      ],
      "doc": "Sheet development defaults; grain indicates that the authored rolling direction matters."
@@ -3391,9 +3951,21 @@
      "file": "projectkit/src/materia/project/MaterialDef.hx",
      "fields": [
       {
+       "name": "alpha",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
        "name": "baseColor",
        "kind": "var",
        "signature": ":Array<Float>"
+      },
+      {
+       "name": "emissive",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "optional": true
       },
       {
        "name": "metallic",
@@ -3404,18 +3976,6 @@
        "name": "roughness",
        "kind": "var",
        "signature": ":Float"
-      },
-      {
-       "name": "emissive",
-       "kind": "var",
-       "signature": ":Null<Array<Float>>",
-       "optional": true
-      },
-      {
-       "name": "alpha",
-       "kind": "var",
-       "signature": ":Null<Float>",
-       "optional": true
       }
      ]
     },
@@ -3445,11 +4005,6 @@
      "file": "projectkit/src/materia/project/MeshMassProperties.hx",
      "fields": [
       {
-       "name": "volume",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "centerOfMass",
        "kind": "var",
        "signature": ":Array<Float>"
@@ -3458,6 +4013,11 @@
        "name": "inertia",
        "kind": "var",
        "signature": ":Array<Float>"
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -3492,6 +4052,53 @@
        "kind": "var",
        "signature": ":Int",
        "static": true
+      },
+      {
+       "name": "MAX_ASSEMBLY_BYTES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "doc": "Assembly definition and state records grow with the assembly, about 1.8 kB per occurrence (a 2000-part sheet router\nis 3.6 MB): room for about 17 000 occurrences, well inside the whole artifact's limit."
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData):Bytes",
+       "static": true
+      },
+      {
+       "name": "decodeProject",
+       "kind": "method",
+       "signature": "(raw:Dynamic):SceneArtifactProject",
+       "static": true,
+       "doc": "Decode the portable project settings without retaining dynamic JSON object graphs."
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(source:Bytes):SceneArtifactData",
+       "static": true
+      },
+      {
+       "name": "decodeView",
+       "kind": "method",
+       "signature": "(source:Bytes):SceneArtifactData",
+       "static": true,
+       "doc": "Decode while borrowing mesh buffers from source. Keep source immutable while using the result.\nViews retain the source buffer; decode() still returns independent mesh buffers."
+      },
+      {
+       "name": "toolController",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData, tool:SceneArtifactRobotTool):Null<String>",
+       "static": true,
+       "doc": "The robot controller that carries `tool`: the one driving a joint on the path from the tool (or, for a\nchangeable tool, its changer master) to the assembly root. Null without modelled controllers or when none does."
+      },
+      {
+       "name": "assignToolControllers",
+       "kind": "method",
+       "signature": "(data:SceneArtifactData):Void",
+       "static": true,
+       "doc": "Records each tool's carrying controller (`toolController`) in a scene with modelled controllers."
       }
      ]
     },
@@ -3501,17 +4108,12 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "shoulder",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "elbow",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "wrist",
+       "name": "shoulder",
        "kind": "var",
        "signature": ":String"
       },
@@ -3520,6 +4122,11 @@
        "kind": "var",
        "signature": ":Array<Int>",
        "optional": true
+      },
+      {
+       "name": "wrist",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "Generic geometric labels, with optional physical arm turn counts."
@@ -3535,11 +4142,6 @@
        "signature": ":Array<String>"
       },
       {
-       "name": "waypoints",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>"
-      },
-      {
        "name": "loop",
        "kind": "var",
        "signature": ":Bool"
@@ -3549,6 +4151,11 @@
        "kind": "var",
        "signature": ":Float",
        "optional": true
+      },
+      {
+       "name": "waypoints",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>"
       }
      ],
      "doc": "Metre-valued independent-axis waypoints, run as exact-stop moves."
@@ -3558,6 +4165,21 @@
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
+      {
+       "name": "driverJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "driverSign",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "driverWrap",
+       "kind": "var",
+       "signature": ":Int"
+      },
       {
        "name": "occurrence",
        "kind": "var",
@@ -3569,27 +4191,12 @@
        "signature": ":Float"
       },
       {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "thickness",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "driverJoint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "driverWrap",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "driverSign",
+       "name": "width",
        "kind": "var",
        "signature": ":Float"
       },
@@ -3606,12 +4213,12 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "occurrence",
+       "name": "connector",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "connector",
+       "name": "occurrence",
        "kind": "var",
        "signature": ":String"
       },
@@ -3633,9 +4240,14 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "occurrence",
+       "name": "axisJoint",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "bendRadius",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "fixed",
@@ -3643,12 +4255,7 @@
        "signature": ":SceneArtifactChainEnd"
       },
       {
-       "name": "moving",
-       "kind": "var",
-       "signature": ":SceneArtifactChainEnd"
-      },
-      {
-       "name": "bendRadius",
+       "name": "innerHeight",
        "kind": "var",
        "signature": ":Float"
       },
@@ -3658,14 +4265,14 @@
        "signature": ":Float"
       },
       {
-       "name": "innerHeight",
+       "name": "moving",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":SceneArtifactChainEnd"
       },
       {
-       "name": "wall",
+       "name": "occurrence",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":String"
       },
       {
        "name": "travel",
@@ -3673,9 +4280,9 @@
        "signature": ":Float"
       },
       {
-       "name": "axisJoint",
+       "name": "wall",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Float"
       }
      ],
      "doc": "Chain dimensions are in assembly units; ends name actual member connectors."
@@ -3686,12 +4293,12 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "id",
+       "name": "channels",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Array<String>"
       },
       {
-       "name": "kind",
+       "name": "id",
        "kind": "var",
        "signature": ":String"
       },
@@ -3701,12 +4308,12 @@
        "signature": ":Array<String>"
       },
       {
-       "name": "sensors",
+       "name": "kind",
        "kind": "var",
-       "signature": ":Array<String>"
+       "signature": ":String"
       },
       {
-       "name": "channels",
+       "name": "sensors",
        "kind": "var",
        "signature": ":Array<String>"
       }
@@ -3718,14 +4325,14 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "from",
        "kind": "var",
        "signature": ":SceneArtifactSignalPort"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
       },
       {
        "name": "to",
@@ -3740,12 +4347,12 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "occurrence",
+       "name": "connector",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "connector",
+       "name": "occurrence",
        "kind": "var",
        "signature": ":String"
       }
@@ -3770,22 +4377,6 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "lengthUnit",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "metresPerUnit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "parts",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactPart>"
-      },
-      {
        "name": "assemblyDefinition",
        "kind": "var",
        "signature": ":AssemblyDefinition",
@@ -3798,51 +4389,15 @@
        "optional": true
       },
       {
-       "name": "presentation",
+       "name": "controllers",
        "kind": "var",
-       "signature": ":AssemblyPresentation",
+       "signature": ":Array<SceneArtifactCellController>",
        "optional": true
       },
       {
-       "name": "recipeDocument",
+       "name": "lengthUnit",
        "kind": "var",
        "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "recipeDiagnostics",
-       "kind": "var",
-       "signature": ":Array<String>",
-       "optional": true
-      },
-      {
-       "name": "machining",
-       "kind": "var",
-       "signature": ":SceneArtifactMachining",
-       "optional": true
-      },
-      {
-       "name": "mobileBase",
-       "kind": "var",
-       "signature": ":SceneArtifactMobileBase",
-       "optional": true
-      },
-      {
-       "name": "missions",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactMission>",
-       "optional": true
-      },
-      {
-       "name": "robotTools",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactRobotTool>",
-       "optional": true
-      },
-      {
-       "name": "robotSensors",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactRobotSensor>",
        "optional": true
       },
       {
@@ -3852,15 +4407,43 @@
        "optional": true
       },
       {
-       "name": "controllers",
+       "name": "machining",
        "kind": "var",
-       "signature": ":Array<SceneArtifactCellController>",
+       "signature": ":SceneArtifactMachining",
        "optional": true
       },
       {
-       "name": "signals",
+       "name": "metresPerUnit",
        "kind": "var",
-       "signature": ":Array<SceneArtifactCellSignal>",
+       "signature": ":Float"
+      },
+      {
+       "name": "missions",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMission>",
+       "optional": true
+      },
+      {
+       "name": "mobileBase",
+       "kind": "var",
+       "signature": ":SceneArtifactMobileBase",
+       "optional": true
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPart>"
+      },
+      {
+       "name": "presentation",
+       "kind": "var",
+       "signature": ":AssemblyPresentation",
+       "optional": true
+      },
+      {
+       "name": "printing",
+       "kind": "var",
+       "signature": ":SceneArtifactPrinting",
        "optional": true
       },
       {
@@ -3870,9 +4453,33 @@
        "optional": true
       },
       {
-       "name": "printing",
+       "name": "recipeDiagnostics",
        "kind": "var",
-       "signature": ":SceneArtifactPrinting",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "recipeDocument",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "robotSensors",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactRobotSensor>",
+       "optional": true
+      },
+      {
+       "name": "robotTools",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactRobotTool>",
+       "optional": true
+      },
+      {
+       "name": "signals",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactCellSignal>",
        "optional": true
       }
      ]
@@ -3883,14 +4490,14 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "timeSec",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "channel",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "timeSec",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "value",
@@ -3927,9 +4534,9 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "doorJoint",
+       "name": "axisJoints",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Array<String>"
       },
       {
        "name": "closedSensor",
@@ -3937,32 +4544,12 @@
        "signature": ":String"
       },
       {
-       "name": "openSensor",
+       "name": "doorJoint",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "spindleJoints",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "axisJoints",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "stroke",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "setupSpeedLimit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "timeoutSeconds",
+       "name": "linearStandstillTolerance",
        "kind": "var",
        "signature": ":Float"
       },
@@ -3972,9 +4559,9 @@
        "signature": ":Float"
       },
       {
-       "name": "linearStandstillTolerance",
+       "name": "openSensor",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":String"
       },
       {
        "name": "rotaryStandstillTolerance",
@@ -3982,7 +4569,27 @@
        "signature": ":Float"
       },
       {
+       "name": "setupSpeedLimit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spindleJoints",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
        "name": "standstillConfirmationSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "timeoutSeconds",
        "kind": "var",
        "signature": ":Float"
       }
@@ -4040,14 +4647,24 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "padMembers",
+       "name": "envelopeMembers",
        "kind": "var",
        "signature": ":Array<String>"
       },
       {
-       "name": "envelopeMembers",
+       "name": "fingerLengthMm",
        "kind": "var",
-       "signature": ":Array<String>"
+       "signature": ":Float"
+      },
+      {
+       "name": "fingerPadFrictionCoefficient",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumPartWidthMm",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "minimumPartWidthMm",
@@ -4060,19 +4677,9 @@
        "signature": ":Float"
       },
       {
-       "name": "maximumPartWidthMm",
+       "name": "padMembers",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fingerLengthMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fingerPadFrictionCoefficient",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Array<String>"
       }
      ],
      "doc": "Assumed physical limits used to choose and orient a grasp from the blank's planar faces."
@@ -4083,88 +4690,7 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "sensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "slot",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "mount",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "fan",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "feedsExtruder",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "r0Ohm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "t0Celsius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "beta",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pullupOhm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "vRef",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "kp",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "ki",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "kd",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxDuty",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxTemperature",
+       "name": "ambient",
        "kind": "var",
        "signature": ":Float"
       },
@@ -4174,7 +4700,28 @@
        "signature": ":Float"
       },
       {
-       "name": "pidRangeCelsius",
+       "name": "beta",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fan",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "fanLoss",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "feedsExtruder",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "gainMinCelsius",
        "kind": "var",
        "signature": ":Float"
       },
@@ -4184,7 +4731,7 @@
        "signature": ":Float"
       },
       {
-       "name": "gainMinCelsius",
+       "name": "heatCapacity",
        "kind": "var",
        "signature": ":Float"
       },
@@ -4199,12 +4746,17 @@
        "signature": ":Float"
       },
       {
-       "name": "heatCapacity",
+       "name": "kd",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "power",
+       "name": "ki",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "kp",
        "kind": "var",
        "signature": ":Float"
       },
@@ -4214,12 +4766,67 @@
        "signature": ":Float"
       },
       {
-       "name": "fanLoss",
+       "name": "maxDuty",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "ambient",
+       "name": "maxTemperature",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "mount",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "pidRangeCelsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "power",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pullupOhm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "r0Ohm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "sensor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "slot",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "t0Celsius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "vRef",
        "kind": "var",
        "signature": ":Float"
       }
@@ -4227,59 +4834,32 @@
      "doc": "One heater of a print job; see SceneArtifactPrinting."
     },
     {
+     "name": "SceneArtifactHistory",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "The recorded modeling history of one occurrence's part, so a viewer can roll the part back through its steps."
+    },
+    {
      "name": "SceneArtifactHobbing",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "module",
+       "name": "axes",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "teeth",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pressureAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "starts",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "gashes",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "outside",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "radialStep",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Array<String>"
       },
       {
        "name": "axialStep",
@@ -4287,7 +4867,24 @@
        "signature": ":Float"
       },
       {
-       "name": "tolerance",
+       "name": "controllerHz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cupEndThickness",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "cupLength",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "cuttingSpeed",
        "kind": "var",
        "signature": ":Float"
       },
@@ -4297,36 +4894,9 @@
        "signature": ":Float"
       },
       {
-       "name": "cuttingSpeed",
+       "name": "gashes",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "stock",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "controllerHz",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cupLength",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "cupEndThickness",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
+       "signature": ":Int"
       },
       {
        "name": "handling",
@@ -4335,10 +4905,65 @@
        "optional": true
       },
       {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "module",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "outside",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pressureAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialStep",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "scenario",
        "kind": "var",
        "signature": ":String",
        "optional": true
+      },
+      {
+       "name": "starts",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "teeth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
       }
      ],
      "doc": "Gear/hob lengths in mm, angles radians, process speed m/min."
@@ -4349,22 +4974,24 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "sleeve",
+       "name": "frontApproachMm",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "outside",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wall",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "optional": true
       },
       {
        "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "liftMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "outside",
        "kind": "var",
        "signature": ":Float"
       },
@@ -4379,16 +5006,14 @@
        "signature": ":Float"
       },
       {
-       "name": "frontApproachMm",
+       "name": "sleeve",
        "kind": "var",
-       "signature": ":Float",
-       "optional": true
+       "signature": ":String"
       },
       {
-       "name": "liftMm",
+       "name": "wall",
        "kind": "var",
-       "signature": ":Float",
-       "optional": true
+       "signature": ":Float"
       }
      ],
      "doc": "Authored handling illustration, millimetres; not a deformation/contact model."
@@ -4439,15 +5064,9 @@
        "signature": ":Array<SceneArtifactBeltVisual>"
       },
       {
-       "name": "program",
+       "name": "cableChains",
        "kind": "var",
-       "signature": ":SceneArtifactAxisProgram",
-       "optional": true
-      },
-      {
-       "name": "virtualDevice",
-       "kind": "var",
-       "signature": ":Bool",
+       "signature": ":Array<SceneArtifactCableChainVisual>",
        "optional": true
       },
       {
@@ -4463,9 +5082,9 @@
        "optional": true
       },
       {
-       "name": "pressBrake",
+       "name": "enclosureGuard",
        "kind": "var",
-       "signature": ":SceneArtifactPressBrake",
+       "signature": ":SceneArtifactEnclosureGuard",
        "optional": true
       },
       {
@@ -4475,15 +5094,21 @@
        "optional": true
       },
       {
-       "name": "enclosureGuard",
+       "name": "pressBrake",
        "kind": "var",
-       "signature": ":SceneArtifactEnclosureGuard",
+       "signature": ":SceneArtifactPressBrake",
        "optional": true
       },
       {
-       "name": "cableChains",
+       "name": "program",
        "kind": "var",
-       "signature": ":Array<SceneArtifactCableChainVisual>",
+       "signature": ":SceneArtifactAxisProgram",
+       "optional": true
+      },
+      {
+       "name": "virtualDevice",
+       "kind": "var",
+       "signature": ":Bool",
        "optional": true
       }
      ]
@@ -4494,13 +5119,41 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "setupJoints",
+       "name": "axes",
        "kind": "var",
-       "signature": ":Array<SceneArtifactMachiningSetupJoint>",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "channelScope",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":SceneArtifactController",
+       "optional": true
+      },
+      {
+       "name": "controllerId",
+       "kind": "var",
+       "signature": ":String",
        "optional": true
       },
       {
        "name": "kinematicPreview",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "loadedTool",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "loop",
        "kind": "var",
        "signature": ":Bool",
        "optional": true
@@ -4542,10 +5195,21 @@
        "optional": true
       },
       {
-       "name": "workOffsets",
+       "name": "sacrificial",
        "kind": "var",
-       "signature": ":Array<{number:Int, offset:Array<Float>}>",
+       "signature": ":Array<String>",
        "optional": true
+      },
+      {
+       "name": "setupJoints",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMachiningSetupJoint>",
+       "optional": true
+      },
+      {
+       "name": "spindle",
+       "kind": "var",
+       "signature": ":String"
       },
       {
        "name": "stockSpacing",
@@ -4554,45 +5218,20 @@
        "optional": true
       },
       {
-       "name": "targets",
-       "kind": "var",
-       "signature": ":Array<{id:String, part:String, stock:String, position:Array<Float>, angle:Float}>",
-       "optional": true
-      },
-      {
-       "name": "axes",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "spindle",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "channelScope",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "workOffset",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "tools",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactTool>"
-      },
-      {
        "name": "stocks",
        "kind": "var",
        "signature": ":Array<String>"
       },
       {
-       "name": "sacrificial",
+       "name": "target",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "targets",
+       "kind": "var",
+       "signature": ":Array<{angle:Float, id:String, part:String, position:Array<Float>, stock:String}>",
        "optional": true
       },
       {
@@ -4602,33 +5241,19 @@
        "optional": true
       },
       {
-       "name": "loadedTool",
+       "name": "tools",
        "kind": "var",
-       "signature": ":Int",
-       "optional": true
+       "signature": ":Array<SceneArtifactTool>"
       },
       {
-       "name": "target",
+       "name": "workOffset",
        "kind": "var",
-       "signature": ":String",
-       "optional": true
+       "signature": ":Array<Float>"
       },
       {
-       "name": "loop",
+       "name": "workOffsets",
        "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":SceneArtifactController",
-       "optional": true
-      },
-      {
-       "name": "controllerId",
-       "kind": "var",
-       "signature": ":String",
+       "signature": ":Array<{number:Int, offset:Array<Float>}>",
        "optional": true
       }
      ],
@@ -4681,39 +5306,16 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "screwFeeders",
-       "kind": "var",
-       "signature": ":Array<materia.project.SceneScrewFeeder>",
-       "optional": true
-      },
-      {
        "name": "blowFeeds",
        "kind": "var",
-       "signature": ":Array<materia.project.SceneBlowFeed>",
+       "signature": ":Array<SceneBlowFeed>",
        "optional": true
       },
       {
-       "name": "screwEngagement",
+       "name": "controllerId",
        "kind": "var",
-       "signature": ":SceneArtifactScrewEngagement",
+       "signature": ":String",
        "optional": true
-      },
-      {
-       "name": "toolChanger",
-       "kind": "var",
-       "signature": ":SceneArtifactToolChanger",
-       "optional": true
-      },
-      {
-       "name": "screwEntrySearch",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewEntrySearch",
-       "optional": true
-      },
-      {
-       "name": "steps",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactMissionStep>"
       },
       {
        "name": "loop",
@@ -4734,9 +5336,32 @@
        "optional": true
       },
       {
-       "name": "controllerId",
+       "name": "screwEngagement",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":SceneArtifactScrewEngagement",
+       "optional": true
+      },
+      {
+       "name": "screwEntrySearch",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewEntrySearch",
+       "optional": true
+      },
+      {
+       "name": "screwFeeders",
+       "kind": "var",
+       "signature": ":Array<SceneScrewFeeder>",
+       "optional": true
+      },
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMissionStep>"
+      },
+      {
+       "name": "toolChanger",
+       "kind": "var",
+       "signature": ":SceneArtifactToolChanger",
        "optional": true
       }
      ]
@@ -4765,20 +5390,9 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "kind",
+       "name": "approachDistance",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "configuration",
-       "kind": "var",
-       "signature": ":SceneArtifactArmConfiguration",
-       "optional": true
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":SceneArtifactFloorPose",
+       "signature": ":Float",
        "optional": true
       },
       {
@@ -4788,27 +5402,15 @@
        "optional": true
       },
       {
-       "name": "yaw",
+       "name": "configuration",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":SceneArtifactArmConfiguration",
        "optional": true
       },
       {
-       "name": "toolYaw",
+       "name": "contactWork",
        "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "weld",
-       "kind": "var",
-       "signature": ":SceneArtifactWeld",
-       "optional": true
-      },
-      {
-       "name": "screw",
-       "kind": "var",
-       "signature": ":SceneScrewInvocation.ScrewInvocation",
+       "signature": ":SceneContactWork",
        "optional": true
       },
       {
@@ -4818,21 +5420,14 @@
        "optional": true
       },
       {
-       "name": "contactWork",
+       "name": "kind",
        "kind": "var",
-       "signature": ":SceneContactRegistration.SceneContactWork",
-       "optional": true
+       "signature": ":String"
       },
       {
-       "name": "signal",
+       "name": "pose",
        "kind": "var",
-       "signature": ":SceneArtifactMissionSignal",
-       "optional": true
-      },
-      {
-       "name": "waitFor",
-       "kind": "var",
-       "signature": ":SceneArtifactMissionWait",
+       "signature": ":SceneArtifactFloorPose",
        "optional": true
       },
       {
@@ -4842,13 +5437,25 @@
        "optional": true
       },
       {
-       "name": "timeoutSeconds",
+       "name": "screw",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":ScrewInvocation",
        "optional": true
       },
       {
-       "name": "approachDistance",
+       "name": "signal",
+       "kind": "var",
+       "signature": ":SceneArtifactMissionSignal",
+       "optional": true
+      },
+      {
+       "name": "targetToolId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "timeoutSeconds",
        "kind": "var",
        "signature": ":Float",
        "optional": true
@@ -4860,9 +5467,27 @@
        "optional": true
       },
       {
-       "name": "targetToolId",
+       "name": "toolYaw",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "waitFor",
+       "kind": "var",
+       "signature": ":SceneArtifactMissionWait",
+       "optional": true
+      },
+      {
+       "name": "weld",
+       "kind": "var",
+       "signature": ":SceneArtifactWeld",
+       "optional": true
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
        "optional": true
       }
      ],
@@ -4879,9 +5504,10 @@
        "signature": ":String"
       },
       {
-       "name": "value",
+       "name": "retryStep",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Int",
+       "optional": true
       },
       {
        "name": "timeout",
@@ -4889,10 +5515,9 @@
        "signature": ":Float"
       },
       {
-       "name": "retryStep",
+       "name": "value",
        "kind": "var",
-       "signature": ":Int",
-       "optional": true
+       "signature": ":Bool"
       }
      ],
      "doc": "A controller input condition with a simulation-time deadline."
@@ -4923,44 +5548,10 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "leftWheel",
+       "name": "energy",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "rightWheel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "wheelRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "trackWidth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxLinearSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxAngularSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxLinearAcceleration",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxAngularAcceleration",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":SceneArtifactMobileEnergy",
+       "optional": true
       },
       {
        "name": "footprintLength",
@@ -4975,10 +5566,29 @@
        "optional": true
       },
       {
-       "name": "robot",
+       "name": "leftWheel",
        "kind": "var",
-       "signature": ":String",
-       "optional": true
+       "signature": ":String"
+      },
+      {
+       "name": "maxAngularAcceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxAngularSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxLinearAcceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxLinearSpeed",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "origin",
@@ -4987,10 +5597,25 @@
        "optional": true
       },
       {
-       "name": "energy",
+       "name": "rightWheel",
        "kind": "var",
-       "signature": ":SceneArtifactMobileEnergy",
+       "signature": ":String"
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":String",
        "optional": true
+      },
+      {
+       "name": "trackWidth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wheelRadius",
+       "kind": "var",
+       "signature": ":Float"
       }
      ],
      "doc": "The assembly is a differential-drive robot that rolls on the floor. Its root body\nis the chassis, driven over the floor plane in the assembly frame: +X forward, +Z up, the origin on\nthe floor between the wheels' contacts. `leftWheel` and `rightWheel` are its wheel joints (+Y side\nfirst), each turning about its own axle; the simulation reads each one's rolling direction from\nits axis. Lengths are metres, speeds m/s and rad/s, accelerations m/s² and rad/s², whatever the\nscene's unit. `footprintLength`/`footprintWidth` are the chassis outline, centred on the origin.\n\nA robot that works in a scene of its own names its occurrence subtree as `robot` (an include id:\nits occurrences are `robot/...`) and stands at `origin` (x, y and heading on the floor, in the\nassembly frame); everything outside the subtree is its world, held where it stands. Without\n`robot` the whole assembly is the robot, standing at the assembly origin."
@@ -5001,67 +5626,7 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "initialChargeFraction",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "batteryOccurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "nominalVolts",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "capacityWh",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fullVoltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "emptyVoltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "cutoffVoltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "internalResistanceOhms",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxDischargeCurrentA",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxChargePowerW",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "chargeEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "inverterContinuousWatts",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "inverterEfficiency",
+       "name": "armDriveEfficiency",
        "kind": "var",
        "signature": ":Float"
       },
@@ -5071,32 +5636,17 @@
        "signature": ":Float"
       },
       {
-       "name": "driveSupplyEfficiency",
+       "name": "batteryOccurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "capacityWh",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "computerSupplyEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "armDriveEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "driveMotorEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "driveGearEfficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "computerLoadWatts",
+       "name": "chargeEfficiency",
        "kind": "var",
        "signature": ":Float"
       },
@@ -5111,6 +5661,26 @@
        "signature": ":Float"
       },
       {
+       "name": "computerLoadWatts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "computerSupplyEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cutoffVoltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dockHeadingToleranceRadians",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "dockPose",
        "kind": "var",
        "signature": ":SceneArtifactFloorPose"
@@ -5121,7 +5691,62 @@
        "signature": ":Float"
       },
       {
-       "name": "dockHeadingToleranceRadians",
+       "name": "driveGearEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "driveMotorEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "driveSupplyEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "emptyVoltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fullVoltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "initialChargeFraction",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "internalResistanceOhms",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "inverterContinuousWatts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "inverterEfficiency",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxChargePowerW",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxDischargeCurrentA",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nominalVolts",
        "kind": "var",
        "signature": ":Float"
       }
@@ -5133,65 +5758,15 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "closed",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "red",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "green",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "blue",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "appearance",
        "kind": "var",
        "signature": ":Appearance",
        "optional": true
       },
       {
-       "name": "materialId",
+       "name": "blue",
        "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "materialDensity",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "materialSpec",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "volume",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
+       "signature": ":Float"
       },
       {
        "name": "centerOfMass",
@@ -5200,58 +5775,15 @@
        "optional": true
       },
       {
-       "name": "inertia",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "physicalMassKg",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "physicalMassDeclared",
+       "name": "closed",
        "kind": "var",
        "signature": ":Bool",
        "optional": true
       },
       {
-       "name": "physicalInertiaKgM2",
+       "name": "details",
        "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "vertexCount",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "indexCount",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "vertices",
-       "kind": "var",
-       "signature": ":Bytes"
-      },
-      {
-       "name": "normals",
-       "kind": "var",
-       "signature": ":Bytes"
-      },
-      {
-       "name": "indices",
-       "kind": "var",
-       "signature": ":Bytes"
-      },
-      {
-       "name": "edgeSegments",
-       "kind": "var",
-       "signature": ":Bytes",
+       "signature": ":Array<SurfaceDetailRenderData>",
        "optional": true
       },
       {
@@ -5261,9 +5793,10 @@
        "optional": true
       },
       {
-       "name": "faceRanges",
+       "name": "edgeSegments",
        "kind": "var",
-       "signature": ":Array<SceneArtifactFaceRange>"
+       "signature": ":Bytes",
+       "optional": true
       },
       {
        "name": "faceDescriptors",
@@ -5272,9 +5805,107 @@
        "optional": true
       },
       {
+       "name": "faceRanges",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactFaceRange>"
+      },
+      {
+       "name": "green",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "indexCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "inertia",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "materialDensity",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "materialSpec",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "normals",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "physicalInertiaKgM2",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "physicalMassDeclared",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "physicalMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "red",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "threads",
        "kind": "var",
        "signature": ":Array<ThreadRenderData>",
+       "optional": true
+      },
+      {
+       "name": "vertexCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "vertices",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
        "optional": true
       }
      ]
@@ -5285,12 +5916,12 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "occurrence",
+       "name": "connector",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "connector",
+       "name": "occurrence",
        "kind": "var",
        "signature": ":String"
       }
@@ -5345,28 +5976,7 @@
        "optional": true
       },
       {
-       "name": "ramJoint",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "depthAxis",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "gaugeX",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "gaugeR",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "topSwitch",
        "kind": "var",
        "signature": ":String"
       },
@@ -5376,9 +5986,15 @@
        "signature": ":Array<String>"
       },
       {
-       "name": "steps",
+       "name": "gaugeR",
        "kind": "var",
-       "signature": ":Array<SceneArtifactPressBrakeStep>"
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "gaugeX",
+       "kind": "var",
+       "signature": ":String"
       },
       {
        "name": "positionToleranceMm",
@@ -5386,7 +6002,12 @@
        "signature": ":Float"
       },
       {
-       "name": "requestTimeoutSeconds",
+       "name": "ramJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "releaseClosingForceN",
        "kind": "var",
        "signature": ":Float"
       },
@@ -5396,9 +6017,19 @@
        "signature": ":Float"
       },
       {
-       "name": "releaseClosingForceN",
+       "name": "requestTimeoutSeconds",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "steps",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPressBrakeStep>"
+      },
+      {
+       "name": "topSwitch",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "Runtime bindings are authored semantic ids; geometry supplies each program step."
@@ -5409,7 +6040,12 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "gaugeXmm",
+       "name": "clampTravelMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthTravelMm",
        "kind": "var",
        "signature": ":Float"
       },
@@ -5419,12 +6055,7 @@
        "signature": ":Float"
       },
       {
-       "name": "clampTravelMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "depthTravelMm",
+       "name": "gaugeXmm",
        "kind": "var",
        "signature": ":Float"
       },
@@ -5442,14 +6073,20 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "axes",
        "kind": "var",
        "signature": ":Array<String>"
+      },
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":SceneArtifactController"
+      },
+      {
+       "name": "deposit",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
       },
       {
        "name": "extruder",
@@ -5467,7 +6104,22 @@
        "signature": ":Float"
       },
       {
+       "name": "heaters",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactHeater>"
+      },
+      {
        "name": "maxFlow",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "meltLag",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minExtrusionTemperature",
        "kind": "var",
        "signature": ":Float"
       },
@@ -5482,41 +6134,20 @@
        "signature": ":Float"
       },
       {
-       "name": "meltLag",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "rampLength",
        "kind": "var",
        "signature": ":Float"
-      },
-      {
-       "name": "heaters",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactHeater>"
-      },
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":SceneArtifactController"
-      },
-      {
-       "name": "minExtrusionTemperature",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "deposit",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
       },
       {
        "name": "shaping",
        "kind": "var",
        "signature": ":Array<SceneArtifactShaper>",
        "optional": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "A print job the generator made for its own printer. Lengths are metres, whatever the scene's unit.\n\n`source` is the program as the printer's G-code (Klipper flavour: relative extrusion, `M104`/`M109`/`M140`/`M190`,\n`M106`/`M107`), in machine coordinates: the positions of the three `axes`, prismatic joints whose values are\nmachine X, Y and Z (the bed's Z grows as the bed goes down, so the nozzle rises relative to it). The machine starts\nwhere the assembly's initial pose puts it, referenced: a leading `G28` is not run, because the virtual device has\nno switch inputs for a CoreXY yet. The `extruder` is the joint of the filament drive gear: it turns\n`1 / gearRadius` radians per metre of filament, and the hotend melts at most `maxFlow` cubic metres a second.\n`pressureAdvance` seconds (0 is off) is how far the extruder runs ahead of the flow it feeds, averaged over\n`pressureAdvanceWindow` seconds; `rampLength` is how far along the path its rate ramps. `meltLag` seconds is how long\nthe melt takes to follow the filament: what flows out of the nozzle is the feed through a lag of that time, which\npressure advance (of the same time) cancels. `controller` is the\ncontroller the steppers are wired to, as in a machining job.\n\nEach heater (the hotend, the bed) is run by the controller: the host sets its target on the analog channel\n`target`, the board's PID and watchdog do the rest, and its report is the `tool_heater` sensor `sensor`, in the\nboard's slot `slot`, mounted on the occurrence `mount`. The numbers are the controller's tuning and the part's\nassumed thermal plant. A heater's `fan` is the analog channel (duty 0 to 1) of the part fan that blows on it;\n`feedsExtruder` says that pushing filament while it is below `minExtrusionTemperature` is a fault. `deposit`, when\ngiven, is the occurrence that shows what is printed: the simulation lays the material on it as geometry of its own,\nin the frame of the occurrence, whose origin is the machine's zero (the bed's front left corner at its surface),\nand it rides the bed. `shaping`, when given, names the axes whose motion is input-shaped and with what: the shaper\n(`zv`, `mzv` or `ei`) cancels the vibration of a mode at `frequency` hertz and `damping` ratio, and the other joints\nare delayed to stay in step (see `InputShaper`)."
@@ -5530,7 +6161,7 @@
       {
        "name": "MAX_BYTES",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true,
        "final": true
       },
@@ -5560,21 +6191,14 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "sources",
+       "name": "dynamicParts",
        "kind": "var",
-       "signature": ":materia.project.SceneSourceMap",
-       "optional": true
+       "signature": ":Array<String>"
       },
       {
-       "name": "navigation",
+       "name": "histories",
        "kind": "var",
-       "signature": ":Array<materia.project.SceneSourceMap.SceneNavigation>",
-       "optional": true
-      },
-      {
-       "name": "variant",
-       "kind": "var",
-       "signature": ":String",
+       "signature": ":Array<SceneArtifactHistory>",
        "optional": true
       },
       {
@@ -5584,14 +6208,27 @@
        "optional": true
       },
       {
-       "name": "dynamicParts",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
        "name": "motions",
        "kind": "var",
        "signature": ":Array<SceneArtifactProjectMotion>"
+      },
+      {
+       "name": "navigation",
+       "kind": "var",
+       "signature": ":Array<SceneNavigation>",
+       "optional": true
+      },
+      {
+       "name": "sources",
+       "kind": "var",
+       "signature": ":SceneSourceMap",
+       "optional": true
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
       }
      ]
     },
@@ -5606,14 +6243,14 @@
        "signature": ":String"
       },
       {
+       "name": "keys",
+       "kind": "var",
+       "signature": ":Array<{position:Float, time:Float}>"
+      },
+      {
        "name": "loop",
        "kind": "var",
        "signature": ":Bool"
-      },
-      {
-       "name": "keys",
-       "kind": "var",
-       "signature": ":Array<{time:Float, position:Float}>"
       }
      ]
     },
@@ -5623,14 +6260,20 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "kind",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "id",
+       "name": "maxRange",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Float",
+       "optional": true
       },
       {
        "name": "mount",
@@ -5641,12 +6284,6 @@
        "name": "rayCount",
        "kind": "var",
        "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "maxRange",
-       "kind": "var",
-       "signature": ":Float",
        "optional": true
       },
       {
@@ -5664,20 +6301,9 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "kind",
+       "name": "channel",
        "kind": "var",
        "signature": ":String"
-      },
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "members",
-       "kind": "var",
-       "signature": ":Array<String>"
       },
       {
        "name": "contact",
@@ -5685,12 +6311,7 @@
        "signature": ":SceneArtifactPlace"
       },
       {
-       "name": "channel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "sensor",
+       "name": "controller",
        "kind": "var",
        "signature": ":String",
        "optional": true
@@ -5702,15 +6323,31 @@
        "optional": true
       },
       {
-       "name": "torch",
+       "name": "kind",
        "kind": "var",
-       "signature": ":SceneArtifactTorch",
-       "optional": true
+       "signature": ":String"
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Array<String>"
       },
       {
        "name": "screwdriver",
        "kind": "var",
        "signature": ":SceneArtifactScrewdriver",
+       "optional": true
+      },
+      {
+       "name": "sensor",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "torch",
+       "kind": "var",
+       "signature": ":SceneArtifactTorch",
        "optional": true
       }
      ],
@@ -5722,15 +6359,15 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "mode",
-       "kind": "var",
-       "signature": ":SceneArtifactScrewEngagementMode"
-      },
-      {
        "name": "maximumAxialForceN",
        "kind": "var",
        "signature": ":Float",
        "optional": true
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":SceneArtifactScrewEngagementMode"
       },
       {
        "name": "threadStiffnessNPerM",
@@ -5751,14 +6388,16 @@
       {
        "name": "ProcessModel",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":SceneArtifactScrewEngagementMode",
+       "static": true,
+       "final": true
       },
       {
        "name": "PhysicalThread",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":SceneArtifactScrewEngagementMode",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -5768,14 +6407,14 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "sensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "maximumAgeSeconds",
+       "name": "approachSpeed",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "confirmationSamples",
+       "kind": "var",
+       "signature": ":Int"
       },
       {
        "name": "contactForceN",
@@ -5788,22 +6427,17 @@
        "signature": ":Float"
       },
       {
-       "name": "confirmationSamples",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "virtualMass",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
        "name": "damping",
        "kind": "var",
        "signature": ":Array<Float>"
       },
       {
-       "name": "maximumLinearSpeed",
+       "name": "entryAdvanceMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumAgeSeconds",
        "kind": "var",
        "signature": ":Float"
       },
@@ -5813,17 +6447,22 @@
        "signature": ":Float"
       },
       {
-       "name": "maximumStepSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "approachSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "maximumForceN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumLinearSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumRunSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumStepSeconds",
        "kind": "var",
        "signature": ":Float"
       },
@@ -5843,11 +6482,6 @@
        "signature": ":Float"
       },
       {
-       "name": "maximumRunSeconds",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "regionHalfUMeters",
        "kind": "var",
        "signature": ":Float"
@@ -5858,12 +6492,17 @@
        "signature": ":Float"
       },
       {
-       "name": "spiralRadiusMeters",
+       "name": "sensor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "spiralPitchMeters",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "spiralPitchMeters",
+       "name": "spiralRadiusMeters",
        "kind": "var",
        "signature": ":Float"
       },
@@ -5883,14 +6522,14 @@
        "signature": ":Float"
       },
       {
-       "name": "entryAdvanceMeters",
+       "name": "stallSeconds",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "stallSeconds",
+       "name": "virtualMass",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Array<Float>"
       }
      ],
      "doc": "Commissioning of a force-guided screw entry (`ScrewEntryController`). Axes are the fastening's: u and v span the\nhole plane and n advances into the hole; `virtualMass` and `damping` give u, v, n and the rotations about them.\nLengths are metres, speeds m/s, forces N."
@@ -5916,17 +6555,22 @@
        "signature": ":String"
       },
       {
-       "name": "programChannel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "vacuumChannel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "feedJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maxSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxTorque",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "programChannel",
        "kind": "var",
        "signature": ":String"
       },
@@ -5936,19 +6580,14 @@
        "signature": ":String"
       },
       {
+       "name": "springRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "strokeEncoder",
        "kind": "var",
        "signature": ":String"
-      },
-      {
-       "name": "maxTorque",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxSpeed",
-       "kind": "var",
-       "signature": ":Float"
       },
       {
        "name": "strokeMm",
@@ -5956,9 +6595,9 @@
        "signature": ":Float"
       },
       {
-       "name": "springRate",
+       "name": "vacuumChannel",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":String"
       }
      ],
      "doc": "Tool capacity in Nm and rad/s, travel in mm, spring rate in N/mm. Joint names identify real tool motion."
@@ -5992,9 +6631,9 @@
        "signature": ":String"
       },
       {
-       "name": "kind",
+       "name": "damping",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Float"
       },
       {
        "name": "frequency",
@@ -6002,9 +6641,9 @@
        "signature": ":Float"
       },
       {
-       "name": "damping",
+       "name": "kind",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":String"
       }
      ],
      "doc": "One axis's input shaper in a print job; see SceneArtifactPrinting."
@@ -6032,14 +6671,14 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "number",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
        "name": "length",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "number",
+       "kind": "var",
+       "signature": ":Int"
       },
       {
        "name": "profile",
@@ -6055,9 +6694,14 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "master",
+       "name": "identityInputs",
        "kind": "var",
-       "signature": ":SceneArtifactPlace"
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "initialToolId",
+       "kind": "var",
+       "signature": ":String"
       },
       {
        "name": "lockOutput",
@@ -6070,14 +6714,9 @@
        "signature": ":String"
       },
       {
-       "name": "identityInputs",
+       "name": "master",
        "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "initialToolId",
-       "kind": "var",
-       "signature": ":String"
+       "signature": ":SceneArtifactPlace"
       },
       {
        "name": "maximumObservationAgeSeconds",
@@ -6098,17 +6737,7 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "channel",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "occurrence",
        "kind": "var",
        "signature": ":String"
       },
@@ -6123,9 +6752,19 @@
        "signature": ":SceneArtifactPlace"
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "identityCode",
        "kind": "var",
        "signature": ":Int"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "One interchangeable physical end effector and its CAD docking interface."
@@ -6136,14 +6775,14 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "wireSpeedChannel",
+       "name": "depositionEfficiency",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Float"
       },
       {
-       "name": "voltageChannel",
+       "name": "efficiency",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Float"
       },
       {
        "name": "groundedWork",
@@ -6156,12 +6795,7 @@
        "signature": ":Float"
       },
       {
-       "name": "efficiency",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wireDiameterMm",
+       "name": "maxWireSpeedMPerMin",
        "kind": "var",
        "signature": ":Float"
       },
@@ -6171,14 +6805,19 @@
        "signature": ":Float"
       },
       {
-       "name": "maxWireSpeedMPerMin",
+       "name": "voltageChannel",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "wireDiameterMm",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "depositionEfficiency",
+       "name": "wireSpeedChannel",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":String"
       }
      ],
      "doc": "The welder a `torch` robot tool runs on. `wireSpeedChannel` (metres per minute) and `voltageChannel` (volts)\nare its analogue setpoints. The weld circuit closes through the occurrences in `groundedWork` (the work\nclamp's member and what is welded to it); the arc strikes only against them. `maxCurrentA` is the supply's\nrating, `efficiency` the fraction of the mains power it delivers to the arc, `wireDiameterMm` the wire's\ndiameter and `stickoutMm` the wire's extension past the contact tip. `maxWireSpeedMPerMin` is the feeder's top\nwire speed and `depositionEfficiency` the fraction of the melted wire that reaches the weld; the weld steps' recipes\nwere made for this wire, and the simulated weld deposits with the same figure."
@@ -6213,24 +6852,24 @@
        "optional": true
       },
       {
-       "name": "metal",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactWeldSegment>"
-      },
-      {
        "name": "legSize",
        "kind": "var",
        "signature": ":Float"
       },
       {
+       "name": "metal",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "passes",
        "kind": "var",
        "signature": ":Array<SceneArtifactWeldPass>"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactWeldSegment>"
       }
      ],
      "doc": "A weld to run and how. What is welded is a result of the CAD, never authored: `path` is the seams as the CAD\nfound them, run one after the other as one weld (a straight seam is a path of one segment, the four sides of a\ntube a path of four), and the rest is what the generator derived from them, so a player needs no CAD to weld\nthem. Lengths are metres, whatever the scene's unit.\n- `path` is the segments in order, each starting where the one before ends. The torch strikes the arc at the\nstart of the first, keeps it up along the whole path and ends it at the end of the last. Where one segment's\ntorch angles differ from the next one's, as at the corner of a tube, the torch turns from one to the other\nas it passes the joint. All passes share this CAD path and together deposit the requested leg.\n- `frame` is the occurrence the path is relative to, the workpiece's reference member: every pose and normal in the\npath is in that occurrence's own frame (metres, with its normals turned with it). A player finds the occurrence where it\nstands when the step starts and places the path by it, so the weld follows a workpiece that is not where it was\ndesigned. Without a `frame` the path is in the assembly as designed (the form welds took before it existed).\n- `metal` is the occurrence that carries the weld metal: the part the bead is shown on as the welder lays it.\n- `legSize` is the leg the weldment asks for.\n- `passes` give ordered processes, face offsets, weaving and cooling over that path. The generator derives\ntheir deposited areas from the target leg; the measured final leg is checked against that target."
@@ -6241,12 +6880,12 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "member",
+       "name": "face",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "face",
+       "name": "member",
        "kind": "var",
        "signature": ":String"
       }
@@ -6258,6 +6897,11 @@
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
+      {
+       "name": "interpassDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
       {
        "name": "name",
        "kind": "var",
@@ -6278,11 +6922,6 @@
        "kind": "var",
        "signature": ":SceneArtifactWeldWeave",
        "optional": true
-      },
-      {
-       "name": "interpassDwell",
-       "kind": "var",
-       "signature": ":Float"
       }
      ],
      "doc": "Ordered passes over the CAD path. Offsets are metres along its two outward face normals."
@@ -6293,27 +6932,12 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "wireSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "voltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "travelSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "approach",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "startDwell",
+       "name": "burnback",
        "kind": "var",
        "signature": ":Float"
       },
@@ -6323,7 +6947,22 @@
        "signature": ":Float"
       },
       {
-       "name": "burnback",
+       "name": "startDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "travelSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "voltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wireSpeed",
        "kind": "var",
        "signature": ":Float"
       }
@@ -6336,22 +6975,27 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "seam",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "faces",
        "kind": "var",
        "signature": ":Array<SceneArtifactWeldFace>"
       },
       {
        "name": "joint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "normals",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>"
+      },
+      {
+       "name": "seam",
        "kind": "var",
        "signature": ":String"
       },
@@ -6364,11 +7008,6 @@
        "name": "stop",
        "kind": "var",
        "signature": ":SceneArtifactTorchPose"
-      },
-      {
-       "name": "normals",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>"
       }
      ],
      "doc": "One primitive of a weld path, the piece of a seam the CAD found. `kind` says what shape it is: only a `line` so far,\nstraight from `start` to `stop` with the torch holding its orientation; an `arc` for a curved seam would add its\ncentre and sweep, and be another kind.\n- `seam` is its name as the CAD found it (`member:face|member:face`, the two faces the weld metal fills against,\neach in the geometry of the occurrence `member`).\n- `faces` carry the two CAD member/face identities; consumers never parse `seam`.\n- `joint` is how the members meet; only a `fillet` is deposited so far.\n- `start` and `stop` are the poses of the wire tip at the two ends: +Z along the wire out of the torch, +X along\nthe direction of travel as far as it is square to the wire. They carry the work and travel angles.\n- `normals` are the two faces' outward unit normals, which say where the weld metal sits (the fillet\nfills the corner they leave open)."
@@ -6378,11 +7017,6 @@
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
-      {
-       "name": "pattern",
-       "kind": "var",
-       "signature": ":String"
-      },
       {
        "name": "amplitude",
        "kind": "var",
@@ -6397,6 +7031,11 @@
        "name": "edgeDwell",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "pattern",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "Frequency is spatial, so timing changes never change the authored weave."
@@ -6407,39 +7046,19 @@
      "file": "projectkit/src/materia/project/SceneBlowFeed.hx",
      "fields": [
       {
-       "name": "id",
+       "name": "airPressureBar",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Float"
       },
       {
-       "name": "receiver",
+       "name": "airPulse",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "socketConnector",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "receiptSensor",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "inventory",
-       "kind": "var",
-       "signature": ":Array<String>"
+       "signature": ":Float"
       },
       {
        "name": "bufferCapacity",
        "kind": "var",
        "signature": ":Int"
-      },
-      {
-       "name": "trackDelay",
-       "kind": "var",
-       "signature": ":Float"
       },
       {
        "name": "deliveryDelay",
@@ -6452,29 +7071,34 @@
        "signature": ":Float"
       },
       {
-       "name": "airPulse",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "airPressureBar",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "tube",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "externalTubeLengthMm",
        "kind": "var",
        "signature": ":Float"
       },
       {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "inventory",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
        "name": "minimumBendRadiusMm",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "receiptSensor",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "receiver",
+       "kind": "var",
+       "signature": ":String"
       },
       {
        "name": "receivingAngularSpeed",
@@ -6485,6 +7109,21 @@
        "name": "receivingFeedSpeed",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "socketConnector",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "trackDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tube",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "One commissioned tube/receiver path; seconds, bar and millimetres are explicit."
@@ -6514,26 +7153,6 @@
      "file": "projectkit/src/materia/project/SceneContactRegistration.hx",
      "fields": [
       {
-       "name": "member",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "face",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "normal",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
        "name": "centre",
        "kind": "var",
        "signature": ":Array<Float>"
@@ -6542,6 +7161,26 @@
        "name": "chords",
        "kind": "var",
        "signature": ":Array<Array<Array<Float>>>"
+      },
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Bool"
       }
      ],
      "doc": "Nominal polygonal CAD patches, including fixtures; lengths are metres in the named work frame."
@@ -6595,6 +7234,21 @@
      "file": "projectkit/src/materia/project/SceneContactSurface.hx",
      "fields": [
       {
+       "name": "contactDampingRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contactTimeConstant",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "filter",
+       "kind": "var",
+       "signature": ":SceneContactFilter"
+      },
+      {
        "name": "friction",
        "kind": "var",
        "signature": ":Array<Float>"
@@ -6603,21 +7257,6 @@
        "name": "frictionDimensions",
        "kind": "var",
        "signature": ":Int"
-      },
-      {
-       "name": "contactTimeConstant",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "contactDampingRatio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "filter",
-       "kind": "var",
-       "signature": ":SceneContactFilter"
       }
      ],
      "doc": "Explicit simulation contact settings; zero numerical fields keep backend defaults."
@@ -6627,31 +7266,6 @@
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneContactRegistration.hx",
      "fields": [
-      {
-       "name": "frame",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "nominal",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "translation",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "rotation",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "measurementError",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "calibratedError",
        "kind": "var",
@@ -6666,6 +7280,31 @@
        "name": "faces",
        "kind": "var",
        "signature": ":Array<SceneContactFace>"
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "measurementError",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nominal",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "translation",
+       "kind": "var",
+       "signature": ":Array<Float>"
       }
      ],
      "doc": "Contact registration after parking. Nominal is assembly_T_work; uncertainty rotates about the chassis origin."
@@ -6676,17 +7315,12 @@
      "file": "projectkit/src/materia/project/SceneSourceMap.hx",
      "fields": [
       {
-       "name": "occurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "label",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "variant",
+       "name": "occurrence",
        "kind": "var",
        "signature": ":String"
       },
@@ -6694,6 +7328,26 @@
        "name": "target",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "SceneOccurrences",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SceneOccurrences.hx",
+     "doc": "Taking occurrences out of a scene as one operation. A scene's assembly, its state, its parts and its project data (part\nhistories, source steps, navigation) all name occurrences, so removing one from only some of them leaves the rest\npointing at nothing.",
+     "fields": [
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(scene:SceneArtifactData, ids:Array<String>):Void",
+       "static": true,
+       "doc": "`scene` without its top-level occurrences `ids`: the occurrences, the joints, mates and exposed connectors that name\nthem, their root poses and joint coordinates, their histories, source steps and navigation, and the definitions and\nparts no remaining occurrence uses. Anything else that still names one (an actuator, a sensor, a coupling) is left for\nthe scene's validation to report."
       }
      ]
     },
@@ -6703,12 +7357,27 @@
      "file": "projectkit/src/materia/project/SceneScrewDefinition.hx",
      "fields": [
       {
-       "name": "fastening",
+       "name": "approach",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "clamped",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "screw",
+       "name": "delivery",
+       "kind": "var",
+       "signature": ":ScrewDeliveryMode"
+      },
+      {
+       "name": "entry",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "fastening",
        "kind": "var",
        "signature": ":String"
       },
@@ -6718,42 +7387,9 @@
        "signature": ":String"
       },
       {
-       "name": "threadFace",
+       "name": "hand",
        "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "presenter",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "presentSensor",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "socket",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "pickup",
-       "kind": "var",
-       "signature": ":AssemblyFrame",
-       "optional": true
-      },
-      {
-       "name": "entry",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "seat",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
+       "signature": ":Int"
       },
       {
        "name": "hole",
@@ -6766,29 +7402,27 @@
        "signature": ":Float"
       },
       {
-       "name": "hand",
+       "name": "pickup",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":AssemblyFrame",
+       "optional": true
       },
       {
-       "name": "slot",
+       "name": "presentSensor",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "presenter",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
       },
       {
        "name": "program",
        "kind": "var",
        "signature": ":TighteningSettings"
-      },
-      {
-       "name": "simulation",
-       "kind": "var",
-       "signature": ":ScrewSimulationSettings"
-      },
-      {
-       "name": "approach",
-       "kind": "var",
-       "signature": ":Float"
       },
       {
        "name": "recovery",
@@ -6797,12 +7431,32 @@
        "optional": true
       },
       {
-       "name": "delivery",
+       "name": "screw",
        "kind": "var",
-       "signature": ":ScrewDeliveryMode"
+       "signature": ":String"
       },
       {
-       "name": "clamped",
+       "name": "seat",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":ScrewSimulationSettings"
+      },
+      {
+       "name": "slot",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "socket",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "threadFace",
        "kind": "var",
        "signature": ":String"
       }
@@ -6874,17 +7528,27 @@
      "file": "projectkit/src/materia/project/SceneScrewFeeder.hx",
      "fields": [
       {
+       "name": "bufferCapacity",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "deliveryDelay",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "deliveryTimeout",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "deposit",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
        "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "presenter",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "presentSensor",
        "kind": "var",
        "signature": ":String"
       },
@@ -6894,27 +7558,17 @@
        "signature": ":Array<String>"
       },
       {
-       "name": "deposit",
+       "name": "presentSensor",
        "kind": "var",
-       "signature": ":AssemblyFrame"
+       "signature": ":String"
       },
       {
-       "name": "bufferCapacity",
+       "name": "presenter",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":String"
       },
       {
        "name": "trackDelay",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "deliveryDelay",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "deliveryTimeout",
        "kind": "var",
        "signature": ":Float"
       }
@@ -6950,7 +7604,7 @@
       {
        "name": "job",
        "kind": "method",
-       "signature": "(?value:ScrewInvocation, steps:Array<SceneArtifactMissionStep>):Null<SceneScrew>",
+       "signature": "(value:Null<ScrewInvocation>, steps:Array<SceneArtifactMissionStep>):Null<SceneScrew>",
        "static": true
       },
       {
@@ -6974,6 +7628,11 @@
      "file": "projectkit/src/materia/project/SceneSourceMap.hx",
      "fields": [
       {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<Int>"
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String"
@@ -6987,11 +7646,6 @@
        "name": "occurrence",
        "kind": "var",
        "signature": ":String"
-      },
-      {
-       "name": "faces",
-       "kind": "var",
-       "signature": ":Array<Int>"
       },
       {
        "name": "whole",
@@ -7072,14 +7726,14 @@
        "signature": ":String"
       },
       {
-       "name": "sources",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
        "name": "shared",
        "kind": "var",
        "signature": ":Bool"
+      },
+      {
+       "name": "sources",
+       "kind": "var",
+       "signature": ":Array<String>"
       }
      ]
     },
@@ -7122,6 +7776,9 @@
      "name": "ScrewDeliveryMode",
      "kind": "enum",
      "file": "projectkit/src/materia/project/SceneScrewDefinition.hx",
+     "implements": [
+      "Equatable"
+     ],
      "doc": "Explicit acquisition arrangement; a tool receiver never supplies a remote pickup pose.",
      "fields": [
       {
@@ -7200,9 +7857,9 @@
      "file": "projectkit/src/materia/project/SceneScrewDefinition.hx",
      "fields": [
       {
-       "name": "replacement",
+       "name": "reject",
        "kind": "var",
-       "signature": ":ScrewSupply"
+       "signature": ":AssemblyFrame"
       },
       {
        "name": "rejectMember",
@@ -7210,9 +7867,9 @@
        "signature": ":String"
       },
       {
-       "name": "reject",
+       "name": "replacement",
        "kind": "var",
-       "signature": ":AssemblyFrame"
+       "signature": ":ScrewSupply"
       }
      ],
      "doc": "Reject pose follows its declared fixture, and a replacement is never another guessed nearby body."
@@ -7256,7 +7913,12 @@
      "file": "projectkit/src/materia/project/SceneScrewDefinition.hx",
      "fields": [
       {
-       "name": "screw",
+       "name": "pickup",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "presentSensor",
        "kind": "var",
        "signature": ":String"
       },
@@ -7266,17 +7928,160 @@
        "signature": ":String"
       },
       {
-       "name": "presentSensor",
+       "name": "screw",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A physically distinct supply for one replacement attempt; lengths use scene metres."
+    },
+    {
+     "name": "SurfaceDetailKinds",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SurfaceDetailRenderData.hx",
+     "doc": "The kinds of cosmetic surface detail a face can carry (see `cadkit.threads.SurfaceDetail`).",
+     "fields": [
+      {
+       "name": "KNURL",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "GRADUATION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "DISPLAY",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "doc": "A live picture on a planar face: the frame's z is the face normal, and `width` by `height` the picture."
+      }
+     ]
+    },
+    {
+     "name": "SurfaceDetailRenderData",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SurfaceDetailRenderData.hx",
+     "fields": [
+      {
+       "name": "bindings",
+       "kind": "var",
+       "signature": ":Array<DisplayBindingData>"
+      },
+      {
+       "name": "channel",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "pickup",
+       "name": "count",
        "kind": "var",
-       "signature": ":AssemblyFrame"
+       "signature": ":Int"
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "direction",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "faceIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "faceName",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "numberedEvery",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radiusEnd",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "round",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "xDirection",
+       "kind": "var",
+       "signature": ":Array<Float>"
       }
-     ],
-     "doc": "A physically distinct supply for one replacement attempt; lengths use scene metres."
+     ]
+    },
+    {
+     "name": "SurfaceDetailRenderDataValues",
+     "kind": "class",
+     "file": "projectkit/src/materia/project/SurfaceDetailRenderData.hx",
+     "doc": "Display packets are validated before an editor allocates resources.",
+     "fields": [
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(detail:SurfaceDetailRenderData):Void",
+       "static": true
+      }
+     ]
     },
     {
      "name": "ThreadHand",
@@ -7330,9 +8135,9 @@
      "file": "projectkit/src/materia/project/ThreadRenderData.hx",
      "fields": [
       {
-       "name": "faceName",
+       "name": "direction",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Array<Float>"
       },
       {
        "name": "faceIndex",
@@ -7340,24 +8145,9 @@
        "signature": ":Int"
       },
       {
-       "name": "spec",
+       "name": "faceName",
        "kind": "var",
-       "signature": ":ThreadSpecData"
-      },
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "xDirection",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "direction",
-       "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":String"
       },
       {
        "name": "length",
@@ -7365,14 +8155,29 @@
        "signature": ":Float"
       },
       {
-       "name": "ringAtStart",
+       "name": "origin",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Array<Float>"
       },
       {
        "name": "ringAtEnd",
        "kind": "var",
        "signature": ":Bool"
+      },
+      {
+       "name": "ringAtStart",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":ThreadSpecData"
+      },
+      {
+       "name": "xDirection",
+       "kind": "var",
+       "signature": ":Array<Float>"
       }
      ],
      "doc": "Derived face interval for renderers without a B-rep. Frame and length use the part's unit; spec uses millimetres."
@@ -7402,21 +8207,6 @@
        "signature": ":String"
       },
       {
-       "name": "majorDiameter",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pitch",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "starts",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
        "name": "hand",
        "kind": "var",
        "signature": ":ThreadHand"
@@ -7427,14 +8217,29 @@
        "signature": ":Bool"
       },
       {
-       "name": "toleranceClass",
+       "name": "majorDiameter",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Float"
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "profile",
        "kind": "var",
        "signature": ":ThreadProfile"
+      },
+      {
+       "name": "starts",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "toleranceClass",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "Current saved nominal dimensions; face intervals are rebuilt from their feature."
@@ -7459,32 +8264,7 @@
      "file": "projectkit/src/materia/project/SceneScrewDefinition.hx",
      "fields": [
       {
-       "name": "runDownSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "finalSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "targetTorque",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minimumAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maximumAngle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "runDownTorqueLimit",
        "kind": "var",
        "signature": ":Float"
       },
@@ -7494,7 +8274,22 @@
        "signature": ":Float"
       },
       {
+       "name": "maximumAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "maximumRunDownAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximumStroke",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minimumAngle",
        "kind": "var",
        "signature": ":Float"
       },
@@ -7504,7 +8299,17 @@
        "signature": ":Float"
       },
       {
-       "name": "maximumStroke",
+       "name": "runDownSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "runDownTorqueLimit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "targetTorque",
        "kind": "var",
        "signature": ":Float"
       }

@@ -61,7 +61,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(bodyA:Int, bodyB:Int, pointA:Vector3, pointB:Vector3, normal:Vector3, distance:Float, safety:Float, influence:Float):Void"
+       "signature": "(bodyA:Int, bodyB:Int, pointA:Vector3, pointB:Vector3, normal:Vector3, distance:Float, safety:Float, influence:Float)"
       }
      ]
     },
@@ -69,7 +69,47 @@
      "name": "AvoidanceRows",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/AvoidanceRows.hx",
-     "doc": "Velocity-damper rows for collision avoidance (COLLISION.md CL5, Lane D's\nD4). The distance of a pair changes at n·(J_b − J_a)·q̇, where n is the\nnormal from `a` toward `b` and J the point Jacobians at the closest\npoints. Over one step Δ of period `dt`, each pair within its influence\ndistance gives the row\n\nn·(J_b − J_a)·Δ ≥ −ξ·(d − ds)/(di − ds)·dt\n\nwith `ξ` a speed: far from the safety margin the pair may close at up to\nξ, at the margin not at all, and inside it the row demands separation. A\nside outside the solved model has a zero Jacobian. Columns are the\nproblem's layout DOFs; a moving root's columns get no row entries."
+     "doc": "Velocity-damper rows for collision avoidance (COLLISION.md CL5, Lane D's\nD4). The distance of a pair changes at n·(J_b − J_a)·q̇, where n is the\nnormal from `a` toward `b` and J the point Jacobians at the closest\npoints. Over one step Δ of period `dt`, each pair within its influence\ndistance gives the row\n\nn·(J_b − J_a)·Δ ≥ −ξ·(d − ds)/(di − ds)·dt\n\nwith `ξ` a speed: far from the safety margin the pair may close at up to\nξ, at the margin not at all, and inside it the row demands separation. A\nside outside the solved model has a zero Jacobian. Columns are the\nproblem's layout DOFs; a moving root's columns get no row entries.",
+     "fields": [
+      {
+       "name": "matrix",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Row-major, one row per pair, `layout.width` columns."
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "pairs",
+       "kind": "var",
+       "signature": ":Array<AvoidancePair>",
+       "final": true,
+       "doc": "The pairs the rows come from, in row order."
+      },
+      {
+       "name": "count",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(layout:JacobianLayout, snapshot:KinematicSnapshot, pairs:Array<AvoidancePair>, xi:Float, dt:Float):AvoidanceRows",
+       "static": true,
+       "doc": "Rows for the pairs within their influence distance, at the evaluated `snapshot`."
+      }
+     ]
     },
     {
      "name": "BodyPair",
@@ -98,7 +138,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(a:Int, b:Int, relation:BodyPairRelation):Void"
+       "signature": "(a:Int, b:Int, relation:BodyPairRelation)"
       }
      ]
     },
@@ -112,22 +152,25 @@
       {
        "name": "Rigid",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":BodyPairRelation",
        "static": true,
+       "final": true,
        "doc": "They never move relative to each other: joined only through fixed joints."
       },
       {
        "name": "Adjacent",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":BodyPairRelation",
        "static": true,
+       "final": true,
        "doc": "One movable joint apart, through fixed joints on either side."
       },
       {
        "name": "Closure",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":BodyPairRelation",
        "static": true,
+       "final": true,
        "doc": "Joined by a closure (KK-D4): the two sides meet by design."
       }
      ]
@@ -141,7 +184,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, dofs:Array<Int>, state:KinematicState, error:Array<Float>, flangeFrame:Int, tcpOffset:Transform, ?workFrame:Int):Void"
+       "signature": "(model:KinematicModel, dofs:Array<Int>, state:KinematicState, error:Array<Float>, flangeFrame:Int, tcpOffset:Transform, workFrame:Int = -1)"
       },
       {
        "name": "point",
@@ -166,7 +209,28 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, dofs:Array<Int>, state:KinematicState, lower:Array<Float>, upper:Array<Float>, bodies:Array<Int>, corners:Array<Array<Float>>, flangeFrame:Int, tcpOffset:Transform, ?workFrame:Int):Void"
+       "signature": "(model:KinematicModel, dofs:Array<Int>, state:KinematicState, lower:Array<Float>, upper:Array<Float>, bodies:Array<Int>, corners:Array<Array<Float>>, flangeFrame:Int, tcpOffset:Transform, workFrame:Int = -1)"
+      },
+      {
+       "name": "tcpLinearizationRemainder",
+       "kind": "method",
+       "signature": "(errors:Array<Float>):Float",
+       "doc": "Bounds the remainder after the TCP Jacobian's linear term. Each rigid\noffset contributes |v| A²/2, each affine prismatic travel contributes\n|t|max A²/2 + |delta t| A. For a moving reference, a work-side offset can\nrotate on both sides, hence two work-chain angular sums."
+      },
+      {
+       "name": "angularBound",
+       "kind": "method",
+       "signature": "(errors:Array<Float>):Float"
+      },
+      {
+       "name": "bounds",
+       "kind": "method",
+       "signature": "(errors:Array<Float>):Array<Float>"
+      },
+      {
+       "name": "tcp",
+       "kind": "method",
+       "signature": "(errors:Array<Float>):Float"
       }
      ]
     },
@@ -180,65 +244,75 @@
       {
        "name": "Fixed",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ClosureKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Revolute",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ClosureKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Prismatic",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ClosureKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Spherical",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ClosureKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Cylindrical",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ClosureKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Planar",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ClosureKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Parallel",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":ClosureKind",
        "static": true,
+       "final": true,
        "doc": "Axes parallel (either direction): the two axis rows."
       },
       {
        "name": "Perpendicular",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":ClosureKind",
        "static": true,
+       "final": true,
        "doc": "Axes perpendicular: a·b = 0."
       },
       {
        "name": "Distance",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":ClosureKind",
        "static": true,
+       "final": true,
        "doc": "Origins `value` apart: |pB − pA| = value."
       },
       {
        "name": "Angle",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":ClosureKind",
        "static": true,
+       "final": true,
        "doc": "`value` radians between the axes: a·b = cos(value)."
       }
      ]
@@ -257,6 +331,62 @@
        "kind": "var",
        "signature": ":Int",
        "final": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "angularTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:KinematicModel, closure:Int, positionTolerance:Float, angularTolerance:Float)"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "rowCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "isSoft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "positionError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted translational error at the last `evaluate`, in model length units."
+      },
+      {
+       "name": "orientationError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted angular error at the last `evaluate`, in radians."
+      },
+      {
+       "name": "satisfied",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the last `evaluate` met the task's tolerances (always true for a soft task)."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(state:KinematicState, snapshot:KinematicSnapshot, layout:JacobianLayout, residual:Array<Float>, jacobian:Array<Float>, row:Int):Void",
+       "doc": "Writes rows `row .. row + rowCount()` of `residual` and of the row-major\n`jacobian` (`layout.width` columns) for the evaluated `snapshot` of\n`state`, and records the errors reported below."
       }
      ]
     },
@@ -264,7 +394,22 @@
      "name": "DampedLeastSquares",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/DampedLeastSquares.hx",
-     "doc": "Fixed-damping least squares: each iteration takes the full step\n`(JᵀJ + λ²I) Δq = Jᵀe` over the active DOFs, then clamps them into their\nlimits. This is RobotKit's original IK iteration: it stops as soon as the\nhard tasks are met (reporting the iteration index). After `maxIterations`\nsteps it checks the final state too, reporting `Converged` if the last\nstep landed inside the tolerances (the original iteration reported\n`IterationLimit` there). With a reused `workspace` it allocates nothing\nper iteration.\n\n`maxStep` (unlimited by default, which is the original iteration) caps\neach step: if any DOF would move more than `maxStep` (radians, or\n`maxStep · translationScale` for a prismatic DOF), the whole step is\nscaled down, keeping its direction. Targets far outside the reachable set\notherwise produce linearised steps of several radians."
+     "doc": "Fixed-damping least squares: each iteration takes the full step\n`(JᵀJ + λ²I) Δq = Jᵀe` over the active DOFs, then clamps them into their\nlimits. This is RobotKit's original IK iteration: it stops as soon as the\nhard tasks are met (reporting the iteration index). After `maxIterations`\nsteps it checks the final state too, reporting `Converged` if the last\nstep landed inside the tolerances (the original iteration reported\n`IterationLimit` there). With a reused `workspace` it allocates nothing\nper iteration.\n\n`maxStep` (unlimited by default, which is the original iteration) caps\neach step: if any DOF would move more than `maxStep` (radians, or\n`maxStep · translationScale` for a prismatic DOF), the whole step is\nscaled down, keeping its direction. `translationScale` also scales the damping\nof linear columns, so expressing the same mechanism in millimetres or metres\ndoes not change its resistance to motion. Targets far outside the reachable set\notherwise produce linearised steps of several radians.",
+     "fields": [
+      {
+       "name": "solve",
+       "kind": "method",
+       "signature": "(problem:KinematicProblem, seed:KinematicState, maxIterations:Int = 100, damping:Float = 0.02, rankTolerance:Float = 1e-8, ?workspace:SolverWorkspace, maxStep:Float = Math.POSITIVE_INFINITY, translationScale:Float = 1.0):KinematicSolution",
+       "static": true
+      },
+      {
+       "name": "columnScale",
+       "kind": "method",
+       "signature": "(problem:KinematicProblem, column:Int, translationScale:Float):Float",
+       "static": true,
+       "doc": "1 for an angular column, `translationScale` for a translational one (prismatic DOF, root v)."
+      }
+     ]
     },
     {
      "name": "DofDampingTask",
@@ -273,13 +418,101 @@
      "implements": [
       "KinematicTask"
      ],
-     "doc": "A soft cost on moving DOFs: one row `weights[dof] · Δq` per weighted DOF,\nwith zero target. Unlike a `PostureTask` it pulls towards nothing, so a\nsolve still meets its hard tasks exactly; it only makes weighted DOFs\ntake a smaller share of each step. A robot's external axes (a rail, a\npositioner) use it to move only for what the arm cannot do alone.\nThe joint-space analogue of `RootDampingTask`."
+     "doc": "A soft cost on moving DOFs: one row `weights[dof] · Δq` per weighted DOF,\nwith zero target. Unlike a `PostureTask` it pulls towards nothing, so a\nsolve still meets its hard tasks exactly; it only makes weighted DOFs\ntake a smaller share of each step. A robot's external axes (a rail, a\npositioner) use it to move only for what the arm cannot do alone.\nThe joint-space analogue of `RootDampingTask`.",
+     "fields": [
+      {
+       "name": "weights",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Per-DOF weights (0 leaves a DOF undamped), indexed by model DOF."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:KinematicModel, weights:Array<Float>)"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "rowCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "isSoft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "positionError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted translational error at the last `evaluate`, in model length units."
+      },
+      {
+       "name": "orientationError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted angular error at the last `evaluate`, in radians."
+      },
+      {
+       "name": "satisfied",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the last `evaluate` met the task's tolerances (always true for a soft task)."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(state:KinematicState, snapshot:KinematicSnapshot, layout:JacobianLayout, residual:Array<Float>, jacobian:Array<Float>, row:Int):Void",
+       "doc": "Rows for DOFs outside the solve are zero."
+      }
+     ]
     },
     {
      "name": "FlatTransform",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/FlatTransform.hx",
-     "doc": "Rigid-transform arithmetic on flat arrays, seven floats per transform\n(x, y, z, qx, qy, qz, qw), so hot loops allocate nothing. Same formulas\nas `Transform`."
+     "doc": "Rigid-transform arithmetic on flat arrays, seven floats per transform\n(x, y, z, qx, qy, qz, qw), so hot loops allocate nothing. Same formulas\nas `Transform`.",
+     "fields": [
+      {
+       "name": "compose",
+       "kind": "method",
+       "signature": "(a:Array<Float>, ai:Int, b:Array<Float>, bi:Int, out:Array<Float>, oi:Int):Void",
+       "static": true,
+       "doc": "`out[oi..] = a[ai..] · b[bi..]`; `out` may alias either input."
+      },
+      {
+       "name": "rotate",
+       "kind": "method",
+       "signature": "(a:Array<Float>, ai:Int, vx:Float, vy:Float, vz:Float, out:Array<Float>, oi:Int):Void",
+       "static": true,
+       "doc": "`out[oi..oi+2]` = the rotation of `a[ai..]` applied to `(vx, vy, vz)`."
+      },
+      {
+       "name": "rotateInverse",
+       "kind": "method",
+       "signature": "(a:Array<Float>, ai:Int, vx:Float, vy:Float, vz:Float, out:Array<Float>, oi:Int):Void",
+       "static": true,
+       "doc": "`out[oi..oi+2]` = the inverse rotation of `a[ai..]` applied to `(vx, vy, vz)`."
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(value:Transform, out:Array<Float>, oi:Int):Void",
+       "static": true
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(values:Array<Float>, oi:Int):Transform",
+       "static": true
+      }
+     ]
     },
     {
      "name": "FrameOrientation",
@@ -314,7 +547,157 @@
      "implements": [
       "KinematicTask"
      ],
-     "doc": "Moves a point frame rigidly attached to a body (`body · offset`) to a\nworld target.\n\nPosition: with all three axes selected, three rows along world X/Y/Z; with\na subset (`AXIS_X | AXIS_Y | AXIS_Z`), one row per selected axis of the\n*target* frame, so e.g. `AXIS_Z` alone only fixes depth along the target's Z.\n\nOrientation (`FrameOrientation`): `Full` uses the rotation vector of\n`target · current⁻¹` in world coordinates with the angular Jacobian rows\n(first order, exact at convergence; the exact log-map derivative was\nmeasured and rejected, see KINEMATICS.md K-log \"orientation Jacobian\");\n`Axis(u)` aligns the frame's local axis `u` with the target's, leaving\nrotation about it free.\n\nWith `relativeTo(reference, offset)` the target is expressed in a frame\non another body (e.g. a workpiece on a positioner): the task holds the\nframe at that pose relative to the reference, both bodies free to move.\nIts rows are then J_body − J_reference, the reference's taken at the\ntarget point (exact for position), so the solver may move either side.\n\nPosition and orientation errors stay separate (straight-line position\nerror, per-part masks and tolerances). A different error formulation\n(e.g. mink's SE(3) logarithm) belongs in its own task type, not a mode."
+     "doc": "Moves a point frame rigidly attached to a body (`body · offset`) to a\nworld target.\n\nPosition: with all three axes selected, three rows along world X/Y/Z; with\na subset (`AXIS_X | AXIS_Y | AXIS_Z`), one row per selected axis of the\n*target* frame, so e.g. `AXIS_Z` alone only fixes depth along the target's Z.\n\nOrientation (`FrameOrientation`): `Full` uses the rotation vector of\n`target · current⁻¹` in world coordinates with the angular Jacobian rows\n(first order, exact at convergence; the exact log-map derivative was\nmeasured and rejected, see KINEMATICS.md K-log \"orientation Jacobian\");\n`Axis(u)` aligns the frame's local axis `u` with the target's, leaving\nrotation about it free.\n\nWith `relativeTo(reference, offset)` the target is expressed in a frame\non another body (e.g. a workpiece on a positioner): the task holds the\nframe at that pose relative to the reference, both bodies free to move.\nIts rows are then J_body − J_reference, the reference's taken at the\ntarget point (exact for position), so the solver may move either side.\n\nPosition and orientation errors stay separate (straight-line position\nerror, per-part masks and tolerances). A different error formulation\n(e.g. mink's SE(3) logarithm) belongs in its own task type, not a mode.",
+     "fields": [
+      {
+       "name": "AXIS_X",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "AXIS_Y",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "AXIS_Z",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "ALL_AXES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "positionAxes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "orientation",
+       "kind": "var",
+       "signature": ":FrameOrientation",
+       "final": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "positionWeight",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "orientationWeight",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:KinematicModel, body:Int, offset:Null<Transform>, target:Transform, positionTolerance:Float, orientationTolerance:Float, positionAxes:Int = 7, ?orientation:FrameOrientation, ?name:String)"
+      },
+      {
+       "name": "atFrame",
+       "kind": "method",
+       "signature": "(model:KinematicModel, frame:Int, target:Transform, positionTolerance:Float, orientationTolerance:Float, ?extraOffset:Transform, positionAxes:Int = 7, ?orientation:FrameOrientation):FrameTask",
+       "static": true,
+       "doc": "A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point)."
+      },
+      {
+       "name": "relativeTo",
+       "kind": "method",
+       "signature": "(model:KinematicModel, reference:Int, ?referenceOffset:Transform):FrameTask",
+       "doc": "Expresses the target relative to the frame `reference · referenceOffset`\ninstead of the world. Returns this task."
+      },
+      {
+       "name": "relativePose",
+       "kind": "method",
+       "signature": "(snapshot:KinematicSnapshot):Transform",
+       "doc": "The frame's pose relative to the reference (the world pose without one) in an evaluated snapshot."
+      },
+      {
+       "name": "setTarget",
+       "kind": "method",
+       "signature": "(target:Transform):Void",
+       "doc": "Moves the target, e.g. while an editor gizmo is dragged; takes effect at the next `evaluate`."
+      },
+      {
+       "name": "target",
+       "kind": "method",
+       "signature": "():Transform"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "rowCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "asPreference",
+       "kind": "method",
+       "signature": "():FrameTask",
+       "doc": "Makes this task a preference, optimized after the hard tasks."
+      },
+      {
+       "name": "isSoft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "positionError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted translational error at the last `evaluate`, in model length units."
+      },
+      {
+       "name": "orientationError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted angular error at the last `evaluate`, in radians."
+      },
+      {
+       "name": "satisfied",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the last `evaluate` met the task's tolerances (always true for a soft task)."
+      },
+      {
+       "name": "currentPose",
+       "kind": "method",
+       "signature": "(snapshot:KinematicSnapshot):Transform",
+       "doc": "The frame's current world pose in an evaluated snapshot."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(state:KinematicState, snapshot:KinematicSnapshot, layout:JacobianLayout, residual:Array<Float>, jacobian:Array<Float>, row:Int):Void",
+       "doc": "Writes rows `row .. row + rowCount()` of `residual` and of the row-major\n`jacobian` (`layout.width` columns) for the evaluated `snapshot` of\n`state`, and records the errors reported below."
+      }
+     ]
     },
     {
      "name": "FrameVelocityTask",
@@ -326,9 +709,78 @@
      "doc": "Moves a point frame rigidly attached to a body (`body · offset`) at a\ntwist for one step: the residual is `(v, ω)·dt` and the rows are the\nframe point's Jacobian, so a differential solve (`DifferentialIk`) returns\nthe joint velocities that produce that twist. With `relativeTo`, the twist\nis relative to another body's frame (a workpiece on a positioner) and\nexpressed in it; otherwise it is in the world frame.\n\nA step goal, not a pose goal: it is never \"satisfied\", so use it in\ndifferential solves, not iterative IK.",
      "fields": [
       {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "weight",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:KinematicModel, body:Int, ?offset:Transform, ?name:String)"
+      },
+      {
+       "name": "atFrame",
+       "kind": "method",
+       "signature": "(model:KinematicModel, frame:Int, ?extraOffset:Transform):FrameVelocityTask",
+       "static": true,
+       "doc": "A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point)."
+      },
+      {
+       "name": "relativeTo",
+       "kind": "method",
+       "signature": "(model:KinematicModel, reference:Int, ?referenceOffset:Transform):FrameVelocityTask",
+       "doc": "Expresses the twist relative to the frame `reference · referenceOffset`. Returns this."
+      },
+      {
+       "name": "setTwist",
+       "kind": "method",
+       "signature": "(twist:Array<Float>, dt:Float):Void",
+       "doc": "The twist for the next step: linear `(vx, vy, vz)`, angular `(wx, wy, wz)`, over `dt` seconds."
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "rowCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "isSoft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "positionError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted translational error at the last `evaluate`, in model length units."
+      },
+      {
+       "name": "orientationError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted angular error at the last `evaluate`, in radians."
+      },
+      {
+       "name": "satisfied",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the last `evaluate` met the task's tolerances (always true for a soft task)."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(state:KinematicState, snapshot:KinematicSnapshot, layout:JacobianLayout, residual:Array<Float>, jacobian:Array<Float>, row:Int):Void",
+       "doc": "Writes rows `row .. row + rowCount()` of `residual` and of the row-major\n`jacobian` (`layout.width` columns) for the evaluated `snapshot` of\n`state`, and records the errors reported below."
       }
      ]
     },
@@ -336,7 +788,72 @@
      "name": "JacobianLayout",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/JacobianLayout.hx",
-     "doc": "The columns of a solve: one per active DOF, then one block per moving root\n(`RootMotion`: 3 columns for `Planar` — vx, vy, ωz — or 6 for `Floating` —\nv then ω), all in world coordinates, the twist taken about the root's\norigin. Tasks write Jacobian rows `width` wide; DOFs outside the layout get\nno column, so an assembly with hundreds of joints solving a three-DOF\nlinkage works with three columns."
+     "doc": "The columns of a solve: one per active DOF, then one block per moving root\n(`RootMotion`: 3 columns for `Planar` — vx, vy, ωz — or 6 for `Floating` —\nv then ω), all in world coordinates, the twist taken about the root's\norigin. Tasks write Jacobian rows `width` wide; DOFs outside the layout get\nno column, so an assembly with hundreds of joints solving a three-DOF\nlinkage works with three columns.",
+     "fields": [
+      {
+       "name": "dofs",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "The DOF of each of the first `dofs.length` columns."
+      },
+      {
+       "name": "columnOfDof",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "The column of each model DOF, or -1 when it is not solved for."
+      },
+      {
+       "name": "rootBodies",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "Moving roots: body, mode and first column, one entry per block."
+      },
+      {
+       "name": "rootModes",
+       "kind": "var",
+       "signature": ":Array<RootMotion>",
+       "final": true
+      },
+      {
+       "name": "rootColumns",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "blockOfRoot",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "The block of each root body, or -1 when it does not move."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:KinematicModel, dofs:Array<Int>, ?rootBodies:Array<Int>, ?rootModes:Array<RootMotion>)"
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "(model:KinematicModel):JacobianLayout",
+       "static": true
+      },
+      {
+       "name": "columnsFor",
+       "kind": "method",
+       "signature": "(mode:RootMotion):Int",
+       "static": true
+      }
+     ]
     },
     {
      "name": "JointKind",
@@ -348,20 +865,23 @@
       {
        "name": "Fixed",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":JointKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Revolute",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":JointKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Prismatic",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":JointKind",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -396,7 +916,7 @@
       {
        "name": "COMBINED",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true,
        "doc": "`jointSource` of a joint that sums several DOF terms."
       },
@@ -732,7 +1252,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "addBody",
@@ -744,6 +1264,40 @@
        "kind": "method",
        "signature": "(body:Int, pose:Transform):Void",
        "doc": "The pose a root body takes when the state does not override it (identity by default)."
+      },
+      {
+       "name": "addJoint",
+       "kind": "method",
+       "signature": "(id:String, kind:JointKind, parent:Int, child:Int, parentTJoint:Transform, jointTChild:Transform, ?axis:Vector3, ?lower:Float, ?upper:Float, defaultValue:Float = 0.0, continuous:Bool = false):Int",
+       "doc": "A tree joint: `child = parent · parentTJoint · motion(axis, value) · jointTChild`.\n`axis` is expressed in the joint frame and normalized here. Limits default\nto unbounded; `continuous` marks a revolute joint whose value may wrap."
+      },
+      {
+       "name": "couple",
+       "kind": "method",
+       "signature": "(target:String, source:String, ratio:Float, offset:Float):Void",
+       "doc": "Drives `target`'s value as `ratio * value(source) + offset`; the target gets no DOF of its own.\nCoupling a target to several sources sums their terms: `Σ ratioᵢ * value(sourceᵢ) + Σ offsetᵢ`."
+      },
+      {
+       "name": "addFrame",
+       "kind": "method",
+       "signature": "(id:String, body:Int, bodyTFrame:Transform):Int"
+      },
+      {
+       "name": "frameIndex",
+       "kind": "method",
+       "signature": "(id:String):Int",
+       "doc": "Index of a frame added so far; -1 when absent."
+      },
+      {
+       "name": "addClosure",
+       "kind": "method",
+       "signature": "(id:String, kind:ClosureKind, frameA:Int, frameB:Int, ?axis:Vector3, ?tolerance:Float, value:Float = 0):Int",
+       "doc": "A loop closure between two frames. Closures are never tree edges: forward\nkinematics ignores them, and solvers treat them as equality tasks. `axis`\nis expressed in both frames (Revolute/Prismatic); `tolerance` is the\nauthored position tolerance, if any; `value` is the planar offset,\ndistance or angle the kind needs."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "():KinematicModel"
       }
      ]
     },
@@ -786,7 +1340,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel):Void"
+       "signature": "(model:KinematicModel)"
       },
       {
        "name": "add",
@@ -879,7 +1433,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel):Void"
+       "signature": "(model:KinematicModel)"
       },
       {
        "name": "of",
@@ -913,6 +1467,48 @@
        "kind": "method",
        "signature": "(body:Int, out:Array<Float>, offset:Int):Void",
        "doc": "Writes a body's world pose (seven floats) into `out` at `offset`."
+      },
+      {
+       "name": "attachedPoseInto",
+       "kind": "method",
+       "signature": "(body:Int, bodyTPoint:Array<Float>, pointOffset:Int, out:Array<Float>, offset:Int):Void",
+       "doc": "Writes the world pose of `body · bodyTPoint` (seven floats at `pointOffset`) into `out` at `offset`."
+      },
+      {
+       "name": "jointOrigin",
+       "kind": "method",
+       "signature": "(joint:Int):Vector3",
+       "doc": "World origin of a movable joint's frame (its position before its own motion)."
+      },
+      {
+       "name": "jointWorldAxis",
+       "kind": "method",
+       "signature": "(joint:Int):Vector3",
+       "doc": "World direction of a movable joint's axis."
+      },
+      {
+       "name": "frameJacobian",
+       "kind": "method",
+       "signature": "(frame:Int, ?out:Array<Float>):Array<Float>",
+       "doc": "Geometric Jacobian, 6 x dofCount, row-major (rows 0..2 linear velocity of\nthe frame origin, rows 3..5 angular velocity), in world coordinates.\nWrites into `out` when given (resized as needed) and returns it."
+      },
+      {
+       "name": "bodyJacobian",
+       "kind": "method",
+       "signature": "(body:Int, ?out:Array<Float>):Array<Float>",
+       "doc": "As `frameJacobian`, at a body's own origin."
+      },
+      {
+       "name": "pointJacobian",
+       "kind": "method",
+       "signature": "(body:Int, px:Float, py:Float, pz:Float, ?out:Array<Float>):Array<Float>",
+       "doc": "As `frameJacobian`, for a world point `(px, py, pz)` moving rigidly with `body`."
+      },
+      {
+       "name": "pointJacobianColumns",
+       "kind": "method",
+       "signature": "(body:Int, px:Float, py:Float, pz:Float, layout:JacobianLayout, out:Array<Float>):Void",
+       "doc": "As `pointJacobian`, but only for the DOFs in `layout`: writes 6 rows of\n`layout.width` columns into `out` (which must hold 6 x width values).\nAllocates nothing."
       }
      ]
     },
@@ -959,6 +1555,36 @@
        "signature": ":Int",
        "final": true,
        "doc": "Rank of the hard-task Jacobian over the active DOFs at `state`."
+      },
+      {
+       "name": "freeDofs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Active DOFs left unconstrained by the hard tasks: active count − rank."
+      },
+      {
+       "name": "limitHits",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "Active DOFs sitting on a limit at `state`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(status:KinematicStatus, state:KinematicState, iterations:Int, residualNorm:Float, tasks:Array<TaskResult>, rank:Int, freeDofs:Int, limitHits:Array<Int>)"
+      },
+      {
+       "name": "converged",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "unsatisfied",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Labels of the hard tasks that missed their tolerances."
       }
      ]
     },
@@ -983,7 +1609,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, ?q:Array<Float>):Void",
+       "signature": "(model:KinematicModel, ?q:Array<Float>)",
        "doc": "Starts every DOF at its driving joint's default value and every root at its model pose."
       },
       {
@@ -1014,36 +1640,41 @@
       {
        "name": "Converged",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":KinematicStatus",
        "static": true,
+       "final": true,
        "doc": "Every hard task met its tolerances."
       },
       {
        "name": "LimitBlocked",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":KinematicStatus",
        "static": true,
+       "final": true,
        "doc": "Joint limits stopped further progress before the tolerances were met."
       },
       {
        "name": "Conflicting",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":KinematicStatus",
        "static": true,
+       "final": true,
        "doc": "The residual stopped decreasing at a locally stationary configuration (tasks conflict or are unreachable there)."
       },
       {
        "name": "IterationLimit",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":KinematicStatus",
        "static": true,
+       "final": true,
        "doc": "The iteration budget ran out while progress was still possible."
       },
       {
        "name": "NumericalFailure",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":KinematicStatus",
        "static": true,
+       "final": true,
        "doc": "A linear system could not be solved."
       }
      ]
@@ -1107,6 +1738,12 @@
        "signature": ":Float",
        "static": true,
        "doc": "A stop is stationary when ‖Jᵀe‖ <= this × ‖J‖‖e‖ (plus a tiny absolute floor). A large-residual problem,\nsuch as an unclosable loop, approaches its least-squares point only linearly, so an absolute test let it run\nout of iterations there: an unclosable four-bar ends at ≈ 1e-6 while unfinished solves sit at 0.1–1."
+      },
+      {
+       "name": "solve",
+       "kind": "method",
+       "signature": "(problem:KinematicProblem, seed:KinematicState, maxIterations:Int = 100, initialDamping:Float = 1e-3, rankTolerance:Float = 1e-8, translationScale:Float = 1.0, ?workspace:SolverWorkspace, levenberg:Bool = false):KinematicSolution",
+       "static": true
       }
      ]
     },
@@ -1114,7 +1751,65 @@
      "name": "LinearAlgebra",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/LinearAlgebra.hx",
-     "doc": "Dense helpers on row-major flat matrices, sized for kinematics (tens of\nrows and columns). Summation order is fixed and documented because\nmigrated solvers must reproduce their previous answers."
+     "doc": "Dense helpers on row-major flat matrices, sized for kinematics (tens of\nrows and columns). Summation order is fixed and documented because\nmigrated solvers must reproduce their previous answers.",
+     "fields": [
+      {
+       "name": "normalEquations",
+       "kind": "method",
+       "signature": "(jacobian:Array<Float>, rows:Int, stride:Int, columns:Array<Int>, residual:Array<Float>, normal:Array<Float>, rhs:Array<Float>):Void",
+       "static": true,
+       "doc": "`A = Jᵀ J` over the selected `columns` of the `rows` x `stride` matrix\n`jacobian`, and `b = Jᵀ e`. Each entry sums over rows in order, starting\nfrom zero. `A` is written row-major, `columns.length` square."
+      },
+      {
+       "name": "normalEquationsDense",
+       "kind": "method",
+       "signature": "(jacobian:Array<Float>, rows:Int, width:Int, residual:Array<Float>, normal:Array<Float>, rhs:Array<Float>):Void",
+       "static": true,
+       "doc": "`A = Jᵀ J` and `b = Jᵀ e` for a dense `rows` x `width` matrix; same summation order as `normalEquations`."
+      },
+      {
+       "name": "solveInPlace",
+       "kind": "method",
+       "signature": "(a:Array<Float>, b:Array<Float>, n:Int, x:Array<Float>, pivotTolerance:Float):Bool",
+       "static": true,
+       "doc": "As `solve`, but destroys `a` and `b` and writes the answer into `x`\ninstead of allocating. Returns false where `solve` returns null."
+      },
+      {
+       "name": "solve",
+       "kind": "method",
+       "signature": "(a:Array<Float>, b:Array<Float>, n:Int, pivotTolerance:Float = 1e-15):Null<Array<Float>>",
+       "static": true,
+       "doc": "Solves `A x = b` (`n` square, row-major) by Gaussian elimination with\npartial pivoting. `A` and `b` are left unchanged. Returns null when a\npivot is below `pivotTolerance` or not finite, or the result is not finite."
+      },
+      {
+       "name": "dampedStep",
+       "kind": "method",
+       "signature": "(jacobian:Array<Float>, rows:Int, stride:Int, columns:Array<Int>, residual:Array<Float>, damping:Float):Null<Array<Float>>",
+       "static": true,
+       "doc": "One damped least-squares step: `(JᵀJ + λ²I) Δ = Jᵀ e` over the selected\ncolumns. Returns null when the system cannot be solved."
+      },
+      {
+       "name": "dampedRowStep",
+       "kind": "method",
+       "signature": "(jacobian:Array<Float>, rows:Int, stride:Int, columns:Array<Int>, residual:Array<Float>, damping:Float):Null<Array<Float>>",
+       "static": true,
+       "doc": "The same damped step solved in row space: `Δ = Jᵀ (J Jᵀ + λ²I)⁻¹ e`. Equal to `dampedStep` for\nany λ > 0, but for a redundant chain (fewer rows than columns) the rows x rows system stays\nwell-posed as λ → 0, where `JᵀJ` is rank-deficient; it then gives the minimum-norm step."
+      },
+      {
+       "name": "rank",
+       "kind": "method",
+       "signature": "(matrix:Array<Float>, rows:Int, cols:Int, tolerance:Float):Int",
+       "static": true,
+       "doc": "Numerical rank by Gauss-Jordan elimination, with pivots at or below `tolerance` x max |entry| treated as zero."
+      },
+      {
+       "name": "norm",
+       "kind": "method",
+       "signature": "(values:Array<Float>, count:Int):Float",
+       "static": true,
+       "doc": "Euclidean norm of the first `count` values (required, not optional: an optional Int is boxed per call)."
+      }
+     ]
     },
     {
      "name": "LookAtTask",
@@ -1123,13 +1818,119 @@
      "implements": [
       "KinematicTask"
      ],
-     "doc": "Points a local axis of a frame (`body · offset`) at a world point, e.g. a\ncamera's optical axis at a part. Two rows: the axis components across the\nline of sight. Rotation about the line of sight and the frame's position\nare free. The error is the angle between the axis and the line of sight."
+     "doc": "Points a local axis of a frame (`body · offset`) at a world point, e.g. a\ncamera's optical axis at a part. Two rows: the axis components across the\nline of sight. Rotation about the line of sight and the frame's position\nare free. The error is the angle between the axis and the line of sight.",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "weight",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:KinematicModel, body:Int, offset:Null<Transform>, axis:Vector3, target:Vector3, tolerance:Float, ?name:String)"
+      },
+      {
+       "name": "atFrame",
+       "kind": "method",
+       "signature": "(model:KinematicModel, frame:Int, axis:Vector3, target:Vector3, tolerance:Float):LookAtTask",
+       "static": true
+      },
+      {
+       "name": "setTarget",
+       "kind": "method",
+       "signature": "(target:Vector3):Void"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "rowCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "isSoft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "positionError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted translational error at the last `evaluate`, in model length units."
+      },
+      {
+       "name": "orientationError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted angular error at the last `evaluate`, in radians."
+      },
+      {
+       "name": "satisfied",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the last `evaluate` met the task's tolerances (always true for a soft task)."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(state:KinematicState, snapshot:KinematicSnapshot, layout:JacobianLayout, residual:Array<Float>, jacobian:Array<Float>, row:Int):Void",
+       "doc": "Writes rows `row .. row + rowCount()` of `residual` and of the row-major\n`jacobian` (`layout.width` columns) for the evaluated `snapshot` of\n`state`, and records the errors reported below."
+      }
+     ]
     },
     {
      "name": "MotionReach",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/MotionReach.hx",
-     "doc": "A configuration-independent motion bound for a model's bodies\n(COLLISION.md CL-D5, CL7): over any motion in which DOF k travels at most\n`travel[k]`, no point of body b within `radius` of its frame moves further\nthan Σ_k (distance[b][k] + angular[b][k]·radius)·travel[k].\n\nFor a revolute joint j between the root and b, the point's distance from\nj's axis is at most the sum of the offsets from j to b (every joint on the\nway, fixed or movable, with a prismatic joint's largest travel) plus the\npoint's radius about b's frame, whatever the configuration; a prismatic\njoint moves it at most its own travel. Coupled joints weigh each DOF by\nthe absolute scale of its term."
+     "doc": "A configuration-independent motion bound for a model's bodies\n(COLLISION.md CL-D5, CL7): over any motion in which DOF k travels at most\n`travel[k]`, no point of body b within `radius` of its frame moves further\nthan Σ_k (distance[b][k] + angular[b][k]·radius)·travel[k].\n\nFor a revolute joint j between the root and b, the point's distance from\nj's axis is at most the sum of the offsets from j to b (every joint on the\nway, fixed or movable, with a prismatic joint's largest travel) plus the\npoint's radius about b's frame, whatever the configuration; a prismatic\njoint moves it at most its own travel. Coupled joints weigh each DOF by\nthe absolute scale of its term.",
+     "fields": [
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":KinematicModel",
+       "final": true
+      },
+      {
+       "name": "distance",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Per body, per DOF: the offsets' share (row-major, bodies x DOFs)."
+      },
+      {
+       "name": "angular",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Per body, per DOF: the radius's share (revolute joints' absolute scales)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:KinematicModel)"
+      },
+      {
+       "name": "bound",
+       "kind": "method",
+       "signature": "(body:Int, radius:Float, travel:Array<Float>):Float",
+       "doc": "The bound for a body's points within `radius` of its frame, over per-DOF `travel`."
+      }
+     ]
     },
     {
      "name": "PostureTask",
@@ -1141,9 +1942,66 @@
      "doc": "A soft preference for DOF values near `targets` (one row per DOF,\n`weight · (target − q)`). It never blocks convergence; use it to resolve\nredundancy (preferred posture) or to stay near a seed.",
      "fields": [
       {
+       "name": "targets",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
        "name": "weight",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "dofWeights",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Per-DOF multipliers of `weight` (all 1 by default; 0 leaves a DOF free)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:KinematicModel, targets:Array<Float>, weight:Float, ?dofWeights:Array<Float>)"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "rowCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "isSoft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "positionError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted translational error at the last `evaluate`, in model length units."
+      },
+      {
+       "name": "orientationError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Euclidean distance of the solved DOFs from their targets (mixed units when DOFs mix kinds)."
+      },
+      {
+       "name": "satisfied",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the last `evaluate` met the task's tolerances (always true for a soft task)."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(state:KinematicState, snapshot:KinematicSnapshot, layout:JacobianLayout, residual:Array<Float>, jacobian:Array<Float>, row:Int):Void",
+       "doc": "Rows for DOFs outside the solve are zero: they cannot move, so they do not count."
       }
      ]
     },
@@ -1151,7 +2009,15 @@
      "name": "PrioritizedSolver",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/PrioritizedSolver.hx",
-     "doc": "Hard tasks exactly, soft tasks as well as they allow (KINEMATICS.md\nKK-D16). Each iteration takes the step Δ that\n\nminimizes  ½‖J_soft·Δ − e_soft‖² + ½λ²‖Δ‖²\nsubject to J_hard·Δ = e_hard   and   lower − q ≤ Δ ≤ upper − q\n\nover the active columns: an equality-constrained least-squares step,\nsolved through its KKT system (regularized by ε on the constraint block,\nso rank-deficient hard rows, e.g. at a singularity, still solve). Limits\nform an active set: DOFs whose step would leave their range are pinned at\nit and the rest re-solved. Unlike `DampedLeastSquares`, soft tasks do not\npull the hard ones off: a posture preference shapes the configuration\nwhile the tool target is met exactly. Pure Haxe, so it runs wherever the\nkit does.\n\nStops `Converged` once the hard tasks are met and the step has settled\n(below `stepTolerance`), or met at the iteration limit; otherwise\n`IterationLimit`. `maxStep` caps each step as in `DampedLeastSquares`."
+     "doc": "Hard tasks exactly, soft tasks as well as they allow (KINEMATICS.md\nKK-D16). Each iteration takes the step Δ that\n\nminimizes  ½‖J_soft·Δ − e_soft‖² + ½λ²‖Δ‖²\nsubject to J_hard·Δ = e_hard   and   lower − q ≤ Δ ≤ upper − q\n\nover the active columns: an equality-constrained least-squares step,\nsolved through its KKT system (regularized by ε on the constraint block,\nso rank-deficient hard rows, e.g. at a singularity, still solve). Limits\nform an active set: DOFs whose step would leave their range are pinned at\nit and the rest re-solved. Unlike `DampedLeastSquares`, soft tasks do not\npull the hard ones off: a posture preference shapes the configuration\nwhile the tool target is met exactly. Pure Haxe, so it runs wherever the\nkit does.\n\nStops `Converged` once the hard tasks are met and the step has settled\n(below `stepTolerance`), or met at the iteration limit; otherwise\n`IterationLimit`. `maxStep` caps each step as in `DampedLeastSquares`.",
+     "fields": [
+      {
+       "name": "solve",
+       "kind": "method",
+       "signature": "(problem:KinematicProblem, seed:KinematicState, maxIterations:Int = 100, damping:Float = 0.02, rankTolerance:Float = 1e-8, ?workspace:SolverWorkspace, maxStep:Float = Math.POSITIVE_INFINITY, translationScale:Float = 1.0, stepTolerance:Float = 1e-10):KinematicSolution",
+       "static": true
+      }
+     ]
     },
     {
      "name": "RootDampingTask",
@@ -1163,6 +2029,12 @@
      "doc": "A soft cost on moving a root (see `KinematicProblem.setRootMotion`): rows\n`weight · v` and `angularWeight · ω` with zero target. It makes a solve\nprefer joint motion and move the base only for what the joints cannot\nreach, e.g. a mobile manipulator driving only when its arm runs out.\nContributes nothing when the root does not move in the solve.",
      "fields": [
       {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "linearWeight",
        "kind": "var",
        "signature": ":Float"
@@ -1171,6 +2043,51 @@
        "name": "angularWeight",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:KinematicModel, body:Int, linearWeight:Float, ?angularWeight:Float)"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "rowCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Six rows whatever the mode; unused rows are zero."
+      },
+      {
+       "name": "isSoft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "positionError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted translational error at the last `evaluate`, in model length units."
+      },
+      {
+       "name": "orientationError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted angular error at the last `evaluate`, in radians."
+      },
+      {
+       "name": "satisfied",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the last `evaluate` met the task's tolerances (always true for a soft task)."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(state:KinematicState, snapshot:KinematicSnapshot, layout:JacobianLayout, residual:Array<Float>, jacobian:Array<Float>, row:Int):Void",
+       "doc": "Writes rows `row .. row + rowCount()` of `residual` and of the row-major\n`jacobian` (`layout.width` columns) for the evaluated `snapshot` of\n`state`, and records the errors reported below."
       }
      ]
     },
@@ -1184,22 +2101,25 @@
       {
        "name": "Fixed",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":RootMotion",
        "static": true,
+       "final": true,
        "doc": "The root stays where the state puts it."
       },
       {
        "name": "Planar",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":RootMotion",
        "static": true,
+       "final": true,
        "doc": "x, y and yaw about world Z: a wheeled mobile base. Three columns (vx, vy, ωz)."
       },
       {
        "name": "Floating",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":RootMotion",
        "static": true,
+       "final": true,
        "doc": "A free rigid pose: a floating or legged base. Six columns (v, ω), world frame."
       }
      ]
@@ -1208,13 +2128,72 @@
      "name": "Rotations",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/Rotations.hx",
-     "doc": "Rotation helpers on raw quaternion components (x, y, z, w), writing into caller arrays."
+     "doc": "Rotation helpers on raw quaternion components (x, y, z, w), writing into caller arrays.",
+     "fields": [
+      {
+       "name": "logOfProduct",
+       "kind": "method",
+       "signature": "(ax:Float, ay:Float, az:Float, aw:Float, bx:Float, by:Float, bz:Float, bw:Float, out:Array<Float>, oi:Int):Void",
+       "static": true,
+       "doc": "Rotation vector (axis × angle, angle in [0, π]) of the normalized product\n`a · b`, into `out[oi..oi+2]`. Below a half-angle sine of 1e-9 it is zero.\nThis is the orientation error RobotKit's DLS IK has always used, with `a`\nthe target and `b` the conjugate of the current orientation."
+      },
+      {
+       "name": "relativeRotationVector",
+       "kind": "method",
+       "signature": "(first:Array<Float>, fi:Int, second:Array<Float>, si:Int, out:Array<Float>, oi:Int):Void",
+       "static": true,
+       "doc": "Rotation vector of `first⁻¹ · second` in `first`'s frame (flat poses at\n`fi`/`si`), into `out[oi..oi+2]`: the shortest rotation taking `first`\nto `second`. Matches CadKit's closure residual."
+      },
+      {
+       "name": "perpendicularBasis",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, out:Array<Float>, oi:Int):Void",
+       "static": true,
+       "doc": "Two unit vectors perpendicular to the unit `axis` and to each other,\ninto `out[oi..oi+5]` (u then v): `u = axis × r / |axis × r|`,\n`v = axis × u / |axis × u|`, with `r` the X axis unless `axis` is close\nto it (then Y)."
+      },
+      {
+       "name": "inverseLeftJacobian",
+       "kind": "method",
+       "signature": "(px:Float, py:Float, pz:Float, vx:Float, vy:Float, vz:Float, out:Array<Float>, oi:Int):Void",
+       "static": true,
+       "doc": "Applies the inverse left Jacobian of SO(3) at rotation vector `phi` to\n`v`, into `out[oi..oi+2]`: how the rotation vector of `R` changes when\n`R` is perturbed on the left by a small rotation `v`."
+      }
+     ]
     },
     {
      "name": "SolverSupport",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/SolverSupport.hx",
-     "doc": "Shared bookkeeping for the solver policies."
+     "doc": "Shared bookkeeping for the solver policies.",
+     "fields": [
+      {
+       "name": "applyStep",
+       "kind": "method",
+       "signature": "(problem:KinematicProblem, state:KinematicState, delta:Array<Float>, factor:Float):Void",
+       "static": true,
+       "doc": "Applies `factor` x `delta` (one entry per layout column) to `state`: DOFs\nadd directly; a moving root composes the rotation Exp(ω) on the left\n(about its origin) and adds v to its position. Allocates one pose per\nmoving root."
+      },
+      {
+       "name": "saveRoots",
+       "kind": "method",
+       "signature": "(problem:KinematicProblem, state:KinematicState, into:Array<Transform>):Void",
+       "static": true,
+       "doc": "The poses of the problem's moving roots, for rolling a step back with `restoreRoots`."
+      },
+      {
+       "name": "restoreRoots",
+       "kind": "method",
+       "signature": "(problem:KinematicProblem, state:KinematicState, from:Array<Transform>):Void",
+       "static": true
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(problem:KinematicProblem, state:KinematicState, workspace:SolverWorkspace, status:KinematicStatus, iterations:Int, rankTolerance:Float, useScales:Bool):KinematicSolution",
+       "static": true,
+       "doc": "Re-evaluates the problem at `state` and packages the diagnostics\n(allocates; once per solve). `scales` multiplies each Jacobian column\nfor the rank test, as the solver saw it."
+      }
+     ]
     },
     {
      "name": "SolverWorkspace",
@@ -1225,7 +2204,7 @@
       {
        "name": "snapshot",
        "kind": "var",
-       "signature": ":Null<KinematicSnapshot>"
+       "signature": "(default, null):Null<KinematicSnapshot>"
       },
       {
        "name": "residual",
@@ -1291,7 +2270,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "prepare",
@@ -1304,7 +2283,66 @@
      "name": "StepLimits",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/StepLimits.hx",
-     "doc": "Bounds on one differential step Δ over a period `dt` (one per layout\ncolumn: the active DOFs, then any moving roots), for servoing and other\nper-tick solves (KINEMATICS.md KK-D17).\n\n- Configuration: a DOF covers at most `limitGain` (in (0, 1]) of its\nremaining distance to a stop per step; one already outside its range may\nonly move back.\n- Velocity: |Δ| ≤ v·dt with `velocity` per column (unlimited without).\n- Acceleration, with `previousVelocity`: the velocity changes by at most\na·dt per step (`acceleration` per DOF; absent, 0 or positive infinity = unlimited), and a DOF never\napproaches a stop faster than it can brake: one step of travel plus a\nfull brake fits in the distance left, |v|·dt + v²/(2a) ≤ distance. Where\nthe two conflict (a DOF already too fast near a stop), the position and\nbraking bounds win.\n- `ramped`: the velocity ramps linearly from the previous one to the new\none over the step (a streamed plan chunk) instead of switching at once,\nso a DOF travels (before + v)·dt/2, and a ramp that turns back within\nthe step keeps its turning point inside the range.\n\nShould velocity and position bounds exclude each other, the position side\nwins."
+     "doc": "Bounds on one differential step Δ over a period `dt` (one per layout\ncolumn: the active DOFs, then any moving roots), for servoing and other\nper-tick solves (KINEMATICS.md KK-D17).\n\n- Configuration: a DOF covers at most `limitGain` (in (0, 1]) of its\nremaining distance to a stop per step; one already outside its range may\nonly move back.\n- Velocity: |Δ| ≤ v·dt with `velocity` per column (unlimited without).\n- Acceleration, with `previousVelocity`: the velocity changes by at most\na·dt per step (`acceleration` per DOF; absent, 0 or positive infinity = unlimited), and a DOF never\napproaches a stop faster than it can brake: one step of travel plus a\nfull brake fits in the distance left, |v|·dt + v²/(2a) ≤ distance. Where\nthe two conflict (a DOF already too fast near a stop), the position and\nbraking bounds win.\n- `ramped`: the velocity ramps linearly from the previous one to the new\none over the step (a streamed plan chunk) instead of switching at once,\nso a DOF travels (before + v)·dt/2, and a ramp that turns back within\nthe step keeps its turning point inside the range.\n\nShould velocity and position bounds exclude each other, the position side\nwins.",
+     "fields": [
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>"
+      },
+      {
+       "name": "acceleration",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>"
+      },
+      {
+       "name": "previousVelocity",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>"
+      },
+      {
+       "name": "limitGain",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ramped",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "ofVelocity",
+       "kind": "method",
+       "signature": "(?velocity:Array<Float>, limitGain:Float = 1.0):StepLimits",
+       "static": true,
+       "doc": "Velocity limits per column (and a configuration-limit gain): mink's differential-IK limits."
+      },
+      {
+       "name": "bounds",
+       "kind": "method",
+       "signature": "(problem:KinematicProblem, state:KinematicState, dt:Float, lower:Array<Float>, upper:Array<Float>):Void",
+       "doc": "Writes the step bounds for `state` into `lower` and `upper` (one per layout column)."
+      },
+      {
+       "name": "rampedBrakingSpeed",
+       "kind": "method",
+       "signature": "(accel:Float, dt:Float, before:Float, distance:Float):Float",
+       "static": true,
+       "doc": "The fastest speed v such that ramping from `before` to v over dt, then\nbraking at a, stays within `distance`: (before + v)·dt/2 + v²/(2a) ≤ distance."
+      },
+      {
+       "name": "brakingSpeed",
+       "kind": "method",
+       "signature": "(accel:Float, dt:Float, distance:Float):Float",
+       "static": true,
+       "doc": "The fastest speed from which v·dt + v²/(2a) ≤ distance: a·(√(dt² + 2·distance/a) − dt)."
+      }
+     ]
     },
     {
      "name": "SwivelTask",
@@ -1313,7 +2351,74 @@
      "implements": [
       "KinematicTask"
      ],
-     "doc": "The swivel (elbow) angle of an arm with a shoulder, an elbow and a wrist\npoint: how far the elbow is turned about the shoulder-wrist line, measured\nfrom the plane that contains that line and a world `reference` direction\n(world Z by default), positive by the right-hand rule about\nshoulder -> wrist. On a 7-axis arm with a 6D tool target this is the one\nredundant motion, so one row picks the arm's configuration exactly.\n\nThe residual is exact (the wrapped angle difference). The Jacobian row is\nψ's gradient with respect to the three points (central differences of the\nclosed-form angle, accurate to about 1e-8) times their point Jacobians, so\nno extra forward kinematics runs. Degenerate when the elbow lies on the\nshoulder-wrist line or that line is parallel to `reference`."
+     "doc": "The swivel (elbow) angle of an arm with a shoulder, an elbow and a wrist\npoint: how far the elbow is turned about the shoulder-wrist line, measured\nfrom the plane that contains that line and a world `reference` direction\n(world Z by default), positive by the right-hand rule about\nshoulder -> wrist. On a 7-axis arm with a 6D tool target this is the one\nredundant motion, so one row picks the arm's configuration exactly.\n\nThe residual is exact (the wrapped angle difference). The Jacobian row is\nψ's gradient with respect to the three points (central differences of the\nclosed-form angle, accurate to about 1e-8) times their point Jacobians, so\nno extra forward kinematics runs. Degenerate when the elbow lies on the\nshoulder-wrist line or that line is parallel to `reference`.",
+     "fields": [
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "tolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "weight",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(model:KinematicModel, shoulderBody:Int, shoulder:Vector3, elbowBody:Int, elbow:Vector3, wristBody:Int, wrist:Vector3, target:Float, tolerance:Float, ?reference:Vector3, soft:Bool = false, ?name:String)"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "rowCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "isSoft",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "positionError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted translational error at the last `evaluate`, in model length units."
+      },
+      {
+       "name": "orientationError",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Unweighted angular error at the last `evaluate`, in radians."
+      },
+      {
+       "name": "satisfied",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the last `evaluate` met the task's tolerances (always true for a soft task)."
+      },
+      {
+       "name": "angle",
+       "kind": "method",
+       "signature": "(snapshot:KinematicSnapshot):Float",
+       "doc": "The current swivel angle in an evaluated snapshot."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(state:KinematicState, snapshot:KinematicSnapshot, layout:JacobianLayout, residual:Array<Float>, jacobian:Array<Float>, row:Int):Void",
+       "doc": "Writes rows `row .. row + rowCount()` of `residual` and of the row-major\n`jacobian` (`layout.width` columns) for the evaluated `snapshot` of\n`state`, and records the errors reported below."
+      }
+     ]
     },
     {
      "name": "TaskResult",
@@ -1354,7 +2459,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(task:KinematicTask):Void"
+       "signature": "(task:KinematicTask)"
       }
      ]
     },
@@ -1362,7 +2467,104 @@
      "name": "Transform",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/Transform.hx",
-     "doc": "A rigid transform: translation plus a unit quaternion (x, y, z, w), in the\nmodel's length unit. `a.compose(b)` is `a · b`, i.e. `b` expressed in\n`a`'s frame. The formulas match `robotkit.spatial.Transform3` and\n`materia.assembly.AssemblyFrames`, so compiled models reproduce both."
+     "doc": "A rigid transform: translation plus a unit quaternion (x, y, z, w), in the\nmodel's length unit. `a.compose(b)` is `a · b`, i.e. `b` expressed in\n`a`'s frame. The formulas match `robotkit.spatial.Transform3` and\n`materia.assembly.AssemblyFrames`, so compiled models reproduce both.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, qx:Float, qy:Float, qz:Float, qw:Float)"
+      },
+      {
+       "name": "identity",
+       "kind": "method",
+       "signature": "():Transform",
+       "static": true
+      },
+      {
+       "name": "translation",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Transform",
+       "static": true
+      },
+      {
+       "name": "axisAngle",
+       "kind": "method",
+       "signature": "(ax:Float, ay:Float, az:Float, angle:Float):Transform",
+       "static": true,
+       "doc": "Rotation of `angle` radians about a unit `axis`."
+      },
+      {
+       "name": "checked",
+       "kind": "method",
+       "signature": "(value:Transform, what:String):Transform",
+       "static": true,
+       "doc": "Rejects non-finite values and a quaternion whose squared norm is more\nthan 1e-4 from one (the tolerance `AssemblyCodec.validateFrame` allows);\nreturns the transform with its quaternion normalized."
+      },
+      {
+       "name": "compose",
+       "kind": "method",
+       "signature": "(child:Transform):Transform"
+      },
+      {
+       "name": "inverse",
+       "kind": "method",
+       "signature": "():Transform"
+      },
+      {
+       "name": "transformPoint",
+       "kind": "method",
+       "signature": "(px:Float, py:Float, pz:Float):Vector3",
+       "doc": "Maps a point in this frame into the parent frame."
+      },
+      {
+       "name": "transformVector",
+       "kind": "method",
+       "signature": "(vx:Float, vy:Float, vz:Float):Vector3",
+       "doc": "Rotates a free vector (no translation) into the parent frame."
+      }
+     ]
     },
     {
      "name": "UnicycleEnvelope",
@@ -1385,7 +2587,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(groundSpeed:Float, trackWidth:Float):Void"
+       "signature": "(groundSpeed:Float, trackWidth:Float)"
       },
       {
        "name": "pathSpeed",
@@ -1395,7 +2597,7 @@
       {
        "name": "constrain",
        "kind": "method",
-       "signature": "(linear:Float, angular:Float):{linear:Float, angular:Float}"
+       "signature": "(linear:Float, angular:Float):{angular:Float, linear:Float}"
       }
      ]
     },
@@ -1426,7 +2628,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Void"
+       "signature": "(x:Float, y:Float, z:Float)"
       }
      ]
     }
@@ -1439,13 +2641,75 @@
      "name": "DifferentialIk",
      "kind": "class",
      "file": "kinematicskit/native/haxe/kinematicskit/native/DifferentialIk.hx",
-     "doc": "Differential IK in the shape of mink: each step evaluates the problem's\ntasks at `state` (residuals `e`, Jacobians `J`, already weighted), then\nsolves for the joint displacement Δ over one period `dt`:\n\nminimize ½‖J·Δ − gain·e‖² + ½λ²‖Δ‖²   subject to `limits` (`StepLimits`)\n\nand returns Δ / dt. `gain` in (0, 1] closes that fraction of the task error\nper step (1 = all of it; a `FrameVelocityTask` asks for a twist, so 1).\nWithout `limits`, only the configuration limits bound the step. The limits\nhold exactly, so integrating the returned velocities never leaves the\nrange. Should the QP fail, the damped least-squares step clamped into the\nsame bounds is returned, flagged `fallback`.\n\nWith `avoidance` pairs (COLLISION.md CL5), each pair within its influence\ndistance adds the velocity-damper row of `AvoidanceRows` at speed `xi`.\nWhen rows and limits admit no step, the rows are relaxed (heavily\npenalized slack) and the step lists the pairs relaxed; should the QP fail\nwith rows, the step is zero rather than an unchecked damped step."
+     "doc": "Differential IK in the shape of mink: each step evaluates the problem's\ntasks at `state` (residuals `e`, Jacobians `J`, already weighted), then\nsolves for the joint displacement Δ over one period `dt`:\n\nminimize ½‖J·Δ − gain·e‖² + ½λ²‖Δ‖²   subject to `limits` (`StepLimits`)\n\nand returns Δ / dt. `gain` in (0, 1] closes that fraction of the task error\nper step (1 = all of it; a `FrameVelocityTask` asks for a twist, so 1).\nWithout `limits`, only the configuration limits bound the step. The limits\nhold exactly, so integrating the returned velocities never leaves the\nrange. Should the QP fail, the damped least-squares step clamped into the\nsame bounds is returned, flagged `fallback`.\n\nWith `avoidance` pairs (COLLISION.md CL5), each pair within its influence\ndistance adds the velocity-damper row of `AvoidanceRows` at speed `xi`.\nWhen rows and limits admit no step, the rows are relaxed (heavily\npenalized slack) and the step lists the pairs relaxed; should the QP fail\nwith rows, the step is zero rather than an unchecked damped step.",
+     "fields": [
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(problem:KinematicProblem, state:KinematicState, dt:Float, qp:NativeQpStep, ?limits:StepLimits, gain:Float = 1.0, damping:Float = 1e-3, ?workspace:SolverWorkspace, maxIterations:Int = 1000, ?avoidance:Array<AvoidancePair>, xi:Float = 0.1):DifferentialStep",
+       "static": true
+      }
+     ]
     },
     {
      "name": "DifferentialStep",
      "kind": "class",
      "file": "kinematicskit/native/haxe/kinematicskit/native/DifferentialIk.hx",
-     "doc": "One differential step: a velocity per layout column (the active DOFs, then\nany moving root's twist, world frame), and why the QP stopped. Integrate\nroots with `SolverSupport.applyStep(problem, state, velocity, dt)`."
+     "doc": "One differential step: a velocity per layout column (the active DOFs, then\nany moving root's twist, world frame), and why the QP stopped. Integrate\nroots with `SolverSupport.applyStep(problem, state, velocity, dt)`.",
+     "fields": [
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Velocity per layout column (active DOFs, then moving roots' v and ω), per second."
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Why the QP stopped (`KinematicsKitNativeConstants.KK_QP_*`), or -1 when it threw."
+      },
+      {
+       "name": "iterations",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fallback",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when the QP did not solve and the clamped damped step was used instead."
+      },
+      {
+       "name": "limited",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "Columns whose step sits on a bound."
+      },
+      {
+       "name": "avoided",
+       "kind": "var",
+       "signature": ":Array<AvoidancePair>",
+       "final": true,
+       "doc": "The avoidance pairs that gave rows (COLLISION.md CL5), and those whose rows had to be relaxed."
+      },
+      {
+       "name": "relaxed",
+       "kind": "var",
+       "signature": ":Array<AvoidancePair>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(velocity:Array<Float>, status:Int, iterations:Int, fallback:Bool = false, ?limited:Array<Int>, ?avoided:Array<AvoidancePair>, ?relaxed:Array<AvoidancePair>)"
+      }
+     ]
     },
     {
      "name": "NativeKinematics",
@@ -1462,7 +2726,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel):Void"
+       "signature": "(model:KinematicModel)"
       },
       {
        "name": "forward",
@@ -1501,7 +2765,37 @@
      "name": "NativeQpStep",
      "kind": "class",
      "file": "kinematicskit/native/haxe/kinematicskit/native/NativeQpStep.hx",
-     "doc": "The native bounded damped least-squares step (ProxQP, dense):\nminimize ½‖J·Δ − e‖² + ½λ²‖Δ‖² subject to lower ≤ Δ ≤ upper. Keep one per\nproblem width and reuse it; every solve warm-starts from the previous one."
+     "doc": "The native bounded damped least-squares step (ProxQP, dense):\nminimize ½‖J·Δ − e‖² + ½λ²‖Δ‖² subject to lower ≤ Δ ≤ upper. Keep one per\nproblem width and reuse it; every solve warm-starts from the previous one.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Int)"
+      },
+      {
+       "name": "solve",
+       "kind": "method",
+       "signature": "(jacobian:Array<Float>, residual:Array<Float>, lower:Array<Float>, upper:Array<Float>, damping:Float, tolerance:Float = 1e-9, maxIterations:Int = 1000):QpStepResult",
+       "doc": "`jacobian` is `residual.length` x `width`, row-major; infinite bounds mean unbounded."
+      },
+      {
+       "name": "solveRows",
+       "kind": "method",
+       "signature": "(jacobian:Array<Float>, residual:Array<Float>, lower:Array<Float>, upper:Array<Float>, constraint:Array<Float>, rowLower:Array<Float>, rowUpper:Array<Float>, damping:Float, tolerance:Float = 1e-9, maxIterations:Int = 1000):QpStepResult",
+       "doc": "As `solve`, with general rows `rowLower <= C·Δ <= rowUpper` (`constraint` row-major, `width` columns).\nWhen they and the bounds admit no step, every row is relaxed by a heavily penalized slack, and\n`relaxed` lists the rows that needed it."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
     },
     {
      "name": "QpStepResult",
@@ -1539,7 +2833,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(step:Array<Float>, status:Int, iterations:Int, ?relaxed:Array<Int>):Void"
+       "signature": "(step:Array<Float>, status:Int, iterations:Int, ?relaxed:Array<Int>)"
       },
       {
        "name": "solved",

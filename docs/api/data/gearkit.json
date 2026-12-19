@@ -10,9 +10,9 @@
      "file": "gearkit/haxe/gearkit/ErrorBudget.hx",
      "fields": [
       {
-       "name": "source",
+       "name": "delta",
        "kind": "var",
-       "signature": ":BudgetSource"
+       "signature": ":Map<String, Float>"
       },
       {
        "name": "measurement",
@@ -20,9 +20,9 @@
        "signature": ":GearMeasurement"
       },
       {
-       "name": "delta",
+       "name": "source",
        "kind": "var",
-       "signature": ":Map<String, Float>"
+       "signature": ":BudgetSource"
       }
      ]
     },
@@ -32,6 +32,11 @@
      "file": "gearkit/haxe/gearkit/ErrorBudget.hx",
      "fields": [
       {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String"
@@ -40,11 +45,154 @@
        "name": "part",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "Cam",
+     "kind": "interface",
+     "file": "gearkit/haxe/gearkit/Cam.hx",
+     "doc": "A wave-generator cam seen as the radial displacement `w(phi)` of the flexspline neutral line,\nwith `phi` the angle from the major axis. Two-lobe: even about both axes, period pi, zero mean\n(so the tangential displacement closes), `w(0) = +w0` at the major axis.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
       },
       {
-       "name": "basis",
+       "name": "w0",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Major-axis radial displacement amplitude, mm."
+      },
+      {
+       "name": "w",
+       "kind": "method",
+       "signature": "(phi:Float):Float"
+      },
+      {
+       "name": "dw",
+       "kind": "method",
+       "signature": "(phi:Float):Float",
+       "doc": "dw/dphi, mm per radian."
+      },
+      {
+       "name": "breakpoints",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Angles in (0, pi/2) where w is only piecewise smooth (arc joins)."
+      }
+     ]
+    },
+    {
+     "name": "Cams",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/Cams.hx",
+     "doc": "Cam lookup by name: cosine, ellipse, four-roller, resal.",
+     "fields": [
+      {
+       "name": "make",
+       "kind": "method",
+       "signature": "(name:String, neutralRadius:Float, w0:Float):Cam",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CircularSpline",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/CircularSpline.hx",
+     "doc": "A concrete circular-spline tooth: one internal tooth, as a `ToothProfile`, plus the signed clearance of any point\nfrom the ring of teeth it makes. This is the part the fixed-circular-spline mesh solver meshes against\n(TOOTH_DESIGN_PLAN.md TD11), and what a later EDM / shaper output and metrology read through `profile`.\nTwo ways to make one:\n- `derived`: from a design state (form, cam, kappa) by the swept-envelope circular spline of that state, as a\n`SampledInternalProfile` with the sweep's deviation bound;\n- `involute`: a nominal involute internal gear (analytic, bound 0), for comparison and for the rigid limit.\nThe clearance works from the profile's outline (`wallSamples` points per segment), so it is the same for any form.\nSign: positive in the open space (distance to the nearest tooth surface), negative inside circular-spline material,\nincluding the rim beyond the root circle.",
+     "fields": [
+      {
+       "name": "label",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":ToothProfile",
+       "final": true
+      },
+      {
+       "name": "deviationBound",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Largest known difference (mm) between the profile and the surface it stands for; 0 for an analytic involute."
+      },
+      {
+       "name": "teeth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "tipRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rootRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, profile:ToothProfile, deviationBound:Float, wallSamples:Int = 800)"
+      },
+      {
+       "name": "derived",
+       "kind": "method",
+       "signature": "(label:String, pair:StrainWavePair, minThicknessFraction:Float = 0.05):CircularSpline",
+       "static": true,
+       "doc": "The circular spline of a design state: the envelope of its flexspline tooth swept through the wave, cut off where it is\n`minThicknessFraction` x module thick, with the nominal root circle (pitch + dedendum of the flexspline's form)."
+      },
+      {
+       "name": "involute",
+       "kind": "method",
+       "signature": "(label:String, module:Float, teeth:Int, pressureAngle:Float, profileShift:Float = 0, ?cutterTipRadius:Float, ?tipFilletRadius:Float, addendumFactor:Float = 1.0, ?tipRelief:TipRelief):CircularSpline",
+       "static": true,
+       "doc": "A nominal involute internal gear: module, teeth, pressure angle, profile shift (positive thins the teeth), then the\nshaper-cutter corner and tip rounding radii, the addendum in modules (shortened teeth) and tip relief."
+      },
+      {
+       "name": "clearance",
+       "kind": "method",
+       "signature": "(p:Point2):Float",
+       "doc": "Signed clearance (mm) of a point in the circular-spline frame. The ring is placed with a tooth *space* centred on +Y,\nwhere the wave generator's major axis starts (theta = 0) and flexspline tooth 0 sits, as in `SweptSpace`."
+      },
+      {
+       "name": "sideClearance",
+       "kind": "method",
+       "signature": "(p:Point2, side:Int):Float",
+       "doc": "Signed clearance to the one tooth on a given side of the space the point is in: `side` +1 the tooth towards +X\n(the one a flexspline turning in the drive direction runs into), -1 the tooth towards -X. Unlike `clearance` it\ndoes not take the nearer tooth, so it is monotone in a rotation of the point about the axis."
+      }
+     ]
+    },
+    {
+     "name": "CircularSplineEnvelope",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/CircularSplineEnvelope.hx",
+     "doc": "Derives the circular-spline tooth space as the swept union of one rigid flexspline tooth\n(TOOTH_DESIGN_PLAN.md TD-D3). `motion(t)` places the tooth in the circular-spline frame at\nparameter t; the space axis is +Y. For each radius the space half-angle is the largest angular\nextent, over all placements, of the tooth boundary crossing that radius (exact chord-circle\ncrossings, so no radial binning error). Placements further than half a circular pitch from the\nspace axis belong to a neighbouring space and are ignored; a space wider than that saturates\nthere, which reads as zero tooth thickness.",
+     "fields": [
+      {
+       "name": "sweep",
+       "kind": "method",
+       "signature": "(boundary:Array<Point2>, motion:(Float) -> ToothPose, from:Float, to:Float, steps:Int, circularTeeth:Int, rLo:Float, rHi:Float, bins:Int):SweptSpace",
+       "static": true,
+       "doc": "`boundary` is the open tooth outline in the tooth frame (tooth centred on +Y)."
+      },
+      {
+       "name": "derive",
+       "kind": "method",
+       "signature": "(boundary:Array<Point2>, refined:Array<Point2>, motion:(Float) -> ToothPose, from:Float, to:Float, steps:Int, circularTeeth:Int, rLo:Float, rHi:Float, bins:Int):SweptSpace",
+       "static": true,
+       "doc": "Sweep, then again at twice the time, boundary and radial resolution; the second result is\nreturned with `deviationBound` set to four times its largest difference from the first. The\nfactor is a conservative allowance, because the swept union converges more slowly than\nquadratically near the tip rounding (measured: re-sweep penetration up to 3.6 times the raw difference)."
       }
      ]
     },
@@ -76,8 +224,463 @@
       {
        "name": "of",
        "kind": "method",
-       "signature": "(profile:ToothProfile, ?samples:Int):ConjugateRack",
+       "signature": "(profile:ToothProfile, samples:Int = 128):ConjugateRack",
        "static": true
+      },
+      {
+       "name": "flankSamples",
+       "kind": "method",
+       "signature": "():Array<Point2>",
+       "doc": "Copies: callers cannot alter the recovered envelope."
+      },
+      {
+       "name": "cornerSamples",
+       "kind": "method",
+       "signature": "():Array<Point2>"
+      },
+      {
+       "name": "rootSamples",
+       "kind": "method",
+       "signature": "():Array<Point2>"
+      },
+      {
+       "name": "flankAt",
+       "kind": "method",
+       "signature": "(height:Float):Point2",
+       "doc": "Piecewise-linear flank value inside its measured range; extrapolation is rejected."
+      },
+      {
+       "name": "envelopeAt",
+       "kind": "method",
+       "signature": "(spec:GearSpec, height:Float):Point2",
+       "doc": "Re-envelope the recovered rack at a normal-plane height onto a new gear.\nThis uses the sample slope, not the target gear's involute formula."
+      },
+      {
+       "name": "cutterRegion",
+       "kind": "method",
+       "signature": "(rootHeight:Float):Array<Point2>",
+       "doc": "Closed cutter-tooth region in the normal rake plane. Includes the recovered\ncutter-root blend conjugate to the target gear's tip rounding."
+      }
+     ]
+    },
+    {
+     "name": "CosineCam",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/CosineCam.hx",
+     "implements": [
+      "Cam"
+     ],
+     "doc": "`w = w0 cos 2 phi`: the closed-form reference cam.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(w0:Float)"
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "w0",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Major-axis radial displacement amplitude, mm."
+      },
+      {
+       "name": "w",
+       "kind": "method",
+       "signature": "(phi:Float):Float"
+      },
+      {
+       "name": "dw",
+       "kind": "method",
+       "signature": "(phi:Float):Float",
+       "doc": "dw/dphi, mm per radian."
+      },
+      {
+       "name": "breakpoints",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Angles in (0, pi/2) where w is only piecewise smooth (arc joins)."
+      }
+     ]
+    },
+    {
+     "name": "DoubleArcProfile",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/DoubleArcProfile.hx",
+     "implements": [
+      "ToothProfile"
+     ],
+     "doc": "One double-circular-arc tooth centred on +Y, right flank at positive X (external gear).\nThe flat construction of `DoubleCircularArc` is wrapped onto the pitch circle: flat point (x, y) with y\nfrom the pitch line goes to radius `Rp + y`, polar angle `x / Rp`, so arc length on the pitch circle is\nexact and the angular pitch is 2 pi / Z. Wrapping is a diffeomorphism, so tangencies survive.\nBlends (assumed, the paper gives none): the tip blend is a circular arc of radius `tipFilletRadius`,\ninternally tangent to the convex arc and the addendum line; the root blend is a circular arc of radius\n`cutterTipRadius` (the \"root fillet radius\" for this form), internally tangent to the concave arc and the\ndedendum line. It is not a generated trochoid; the rack that would cut it is recovered by `ConjugateRack`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:GearSpec, form:DoubleCircularArc)"
+      },
+      {
+       "name": "gearSpec",
+       "kind": "method",
+       "signature": "():GearSpec"
+      },
+      {
+       "name": "rootJoinRadius",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Radii where the flank meets the root and tip blends (root first, whatever the gear kind)."
+      },
+      {
+       "name": "tipJoinRadius",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "flankAtRadius",
+       "kind": "method",
+       "signature": "(radius:Float):Point2",
+       "doc": "Exact flank point at a radius between the two joins; outside is rejected."
+      },
+      {
+       "name": "flank",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "flankDerivative",
+       "kind": "method",
+       "signature": "(t:Float):Point2",
+       "doc": "Derivative w.r.t. radius, towards increasing radius."
+      },
+      {
+       "name": "rootFillet",
+       "kind": "method",
+       "signature": "(t:Float):Point2",
+       "doc": "t=0: join on the concave arc; t=1: dedendum circle, both tangent."
+      },
+      {
+       "name": "rootDerivative",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "tipFillet",
+       "kind": "method",
+       "signature": "(t:Float):Point2",
+       "doc": "t=0: join on the convex arc; t=1: addendum circle, both tangent."
+      },
+      {
+       "name": "tipDerivative",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "regionAt",
+       "kind": "method",
+       "signature": "(radius:Float):ToothRegion",
+       "doc": "Region of a point at `radius` on this tooth: `Root` up to the root join, `Flank` strictly between\nthe joins, `Tip` from the tip join on (the tip blend and land); join points belong to the blends."
+      },
+      {
+       "name": "evaluationRange",
+       "kind": "method",
+       "signature": "():GearEvaluationRange"
+      },
+      {
+       "name": "outline",
+       "kind": "method",
+       "signature": "(samples:Int):Array<Point2>",
+       "doc": "Closed polygon of one pitch, including root and tip lands. Mirror for the left flank."
+      },
+      {
+       "name": "halfAngleAt",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Half the tooth's angular thickness at `radius` on the flank (radians)."
+      },
+      {
+       "name": "profileCoordinate",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Length along the flank (flat frame, mm) from the root join."
+      },
+      {
+       "name": "radiusAtCoordinate",
+       "kind": "method",
+       "signature": "(u:Float):Float"
+      },
+      {
+       "name": "normalLever",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Radius times the cosine between the flank normal and the tangential direction."
+      }
+     ]
+    },
+    {
+     "name": "DoubleCircularArc",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/DoubleCircularArc.hx",
+     "implements": [
+      "ToothForm"
+     ],
+     "doc": "Double-circular-arc common-tangent flexspline tooth (Liu et al. 2025, Machines 13, 535, section 2.1),\nTOOTH_DESIGN_PLAN.md TD2. Convex arc AB (r1, centre O1), common tangent BC, concave arc CD (r2, centre O2).\n\nThe construction is made in a flat frame rebuilt from the definitions, not from the printed equations\n(see the plan's TD2 notes for every deviation). Frame: x from the tooth's symmetry axis, y measured from\nthe pitch line, so the paper's `ds` (neutral layer to dedendum) cancels and never enters the tooth shape.\nO1 = (-c1, -e1), O2 = (pi m / 2 + c2, e2), addendum line y = ha, dedendum line y = -hf. The right flank\nruns from D on the dedendum line up through C, B to A on the addendum line.\n\nParameters are lengths in mm for module `referenceModule`; `liu` scales the paper's set to a module.\nConstruction throws naming the offending parameter. The form is external-gear only, no profile shift.",
+     "fields": [
+      {
+       "name": "LIU_MODULE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Liu 2025 Table 2 optimum (m 0.5), with c2 and e2 un-swapped (Table 2 lists them the wrong way round)."
+      },
+      {
+       "name": "LIU",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "referenceModule",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "r1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "c1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "e1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "r2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "c2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "e2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ha",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hf",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "o1x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Centres O1, O2."
+      },
+      {
+       "name": "o1y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "o2x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "o2y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "delta",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Common tangential inclination angle: BC against the symmetry axis."
+      },
+      {
+       "name": "alpha",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Angles (from the horizontal at the arc centres) of A on arc 1 and D on arc 2."
+      },
+      {
+       "name": "beta",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "by",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ax",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "h1",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Longitudinal (y) length of the tangent BC."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(referenceModule:Float, r1:Float, c1:Float, e1:Float, r2:Float, c2:Float, e2:Float, ha:Float, hf:Float)"
+      },
+      {
+       "name": "liu",
+       "kind": "method",
+       "signature": "(module:Float):DoubleCircularArc",
+       "static": true,
+       "doc": "The Liu 2025 optimum scaled by `module / 0.5`; every length scales, the shape does not change."
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addendum",
+       "kind": "method",
+       "signature": "(module:Float):Float",
+       "doc": "Height above the pitch circle (below it for an internal gear) before profile shift."
+      },
+      {
+       "name": "dedendum",
+       "kind": "method",
+       "signature": "(module:Float):Float",
+       "doc": "Depth below the pitch circle (above it for an internal gear) before profile shift."
+      },
+      {
+       "name": "pressureAngle",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Nominal pressure angle at the pitch point (radians). Gear and rack must agree on it."
+      },
+      {
+       "name": "pitchToothThickness",
+       "kind": "method",
+       "signature": "(spec:GearSpec):Float",
+       "doc": "Circular tooth thickness on the pitch circle, including profile shift."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(spec:GearSpec):Void",
+       "doc": "Throws, naming the parameter, when the form cannot make a valid tooth for this spec."
+      },
+      {
+       "name": "profile",
+       "kind": "method",
+       "signature": "(spec:GearSpec):ToothProfile"
+      },
+      {
+       "name": "xAt",
+       "kind": "method",
+       "signature": "(y:Float):Float",
+       "doc": "Right-flank x at height y (from the pitch line), dedendum to addendum."
+      },
+      {
+       "name": "dxdyAt",
+       "kind": "method",
+       "signature": "(y:Float):Float",
+       "doc": "dx/dy of the flank (negative: the tooth widens downward)."
+      },
+      {
+       "name": "normalAngleAt",
+       "kind": "method",
+       "signature": "(y:Float):Float",
+       "doc": "Angle of the flank normal from the horizontal (radians): the local pressure angle."
+      },
+      {
+       "name": "lengthAt",
+       "kind": "method",
+       "signature": "(y:Float):Float",
+       "doc": "Length along the flank from D (y = -hf) up to height y."
+      },
+      {
+       "name": "heightAtLength",
+       "kind": "method",
+       "signature": "(s:Float):Float",
+       "doc": "Inverse of `lengthAt`."
+      }
+     ]
+    },
+    {
+     "name": "EllipseCam",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/EllipseCam.hx",
+     "extends": [
+      "ShapedCam"
+     ],
+     "doc": "Elliptical cam with semi-axes `neutralRadius +/- w0` before the mean radius is removed.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(neutralRadius:Float, w0:Float)"
       }
      ]
     },
@@ -126,7 +729,7 @@
       {
        "name": "additive",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "relativeTolerance",
@@ -143,12 +746,293 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sources:Array<BudgetSource>, run:(Array<String>) -> GearMeasurement, ?relativeTolerance:Float, ?absoluteTolerance:Float):Void"
+       "signature": "(sources:Array<BudgetSource>, run:(Array<String>) -> GearMeasurement, relativeTolerance:Float = 0.25, absoluteTolerance:Float = 0.1)"
       },
       {
        "name": "report",
        "kind": "method",
        "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "FixedMesh",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/FixedMesh.hx",
+     "doc": "A flexspline meshing with a fixed circular spline (TOOTH_DESIGN_PLAN.md TD11): unloaded, rigid teeth, planar.\nFor each wave-generator angle theta the flexspline teeth sit where `StrainWaveKinematics` puts them (plus the\n`MeshErrors`), then the whole tooth ring is turned rigidly about the axis by psi, positive in the drive direction\n(the direction the flexspline turns, opposite to the wave generator). The free range of psi is the interval where no\npoint of any tooth is inside circular-spline material; its two ends are the first drive-flank contact (`drive`) and the\nfirst reverse-flank contact (`reverse`), and its length is the backlash.\n*Root finding.** Each end is the root of a minimum signed clearance against psi. Points whose clearance falls as psi grows\nform the drive set (rotation closes their gap), the others the reverse set; each set's minimum clearance is monotone in psi\nover the search window, so the root is bracketed by doubling steps from psi = 0 and then bisected: no optimiser. Points\nthat a rotation cannot move towards or away from the surface (contact normal nearly radial, e.g. tip land on tip land)\nare in neither set; their overlap is reported as `radialOverlap`. Points past the root circle are `rootBottoming`.\nThe search window (a clearance band, mm) starts at 5 um, follows the previous angle's result, triples on a miss and is\ncapped at 0.2 mm, after which an end is `unresolved`.\n*Periodicity.** For errors that are the same for every tooth the ring state repeats, up to relabelling the teeth and a\nturn by one circular-spline pitch, every `2 pi / circularTeeth` of wave-generator angle, so that span is one full period\nand is the default. Errors tied to a tooth (`OffsetFrame.Flexspline` runout) need the span given explicitly.",
+     "fields": [
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(spline:CircularSpline, pair:StrainWavePair, errors:MeshErrors, thetaSamples:Int = 24, thetaFrom:Float = 0.0, thetaSpan:Float = -1.0, pointSamples:Int = 64, contactTolerance:Float = 0.001, contactOffset:Float = 0.0, sectionLimit:Float = 2.0):FixedMeshReport",
+       "static": true,
+       "doc": "`contactOffset` mm is added to every clearance: contact is declared at clearance `-contactOffset`. Pass the circular\nspline's `deviationBound` to mesh a spline against the flexspline it was derived from. A tooth counts as in contact\nwhen its closest point is within `contactTolerance` mm of contact. `sectionLimit` keeps only teeth within that section\nangle of the major axis (default: all). It exists for the rigid planetary limit, where a 200/202 involute pair\ninterferes away from the mesh zone, as every full-depth involute pair with a tooth difference of two does."
+      }
+     ]
+    },
+    {
+     "name": "FixedMeshReport",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/FixedMeshReport.hx",
+     "doc": "Result of meshing a flexspline against a fixed circular spline (`FixedMesh`), unloaded and rigid. Angles are the\nflexspline's rigid rotation about the axis, radians, positive in the drive direction. Lengths in mm.",
+     "fields": [
+      {
+       "name": "ARCSEC",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "spline",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thetas",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "drive",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Per wave-generator angle: the rotation at which the first drive-flank contact occurs. NaN when not bracketed."
+      },
+      {
+       "name": "reverse",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "The rotation at which the first reverse-flank contact occurs (the other end of the free range)."
+      },
+      {
+       "name": "backlash",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Per angle: drive minus reverse; negative = the teeth cannot be placed without overlapping (interference)."
+      },
+      {
+       "name": "driveContacts",
+       "kind": "var",
+       "signature": ":Array<Array<ToothContact>>",
+       "final": true
+      },
+      {
+       "name": "reverseContacts",
+       "kind": "var",
+       "signature": ":Array<Array<ToothContact>>",
+       "final": true
+      },
+      {
+       "name": "meanDrive",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "transmissionError",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Transmission error: drive rotation about its mean over the scan, per angle (radians)."
+      },
+      {
+       "name": "tePeakToPeak",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "teRms",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "backlashMean",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "backlashMin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "backlashMax",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "unresolved",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Angles where a contact angle could not be bracketed within the search window."
+      },
+      {
+       "name": "contactTolerance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contactOffset",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "meanFlankContacts",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Flank engagement and tip edge contact at the drive-flank position: teeth within the tolerance, by region of the closest point."
+      },
+      {
+       "name": "maxFlankContacts",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "meanTipContacts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxTipContacts",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "firstContactFlank",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Fraction of angles whose closest tooth at the drive-flank position touches with its flank / its tip edge."
+      },
+      {
+       "name": "firstContactTip",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rootBottoming",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Deepest flexspline reach past the circular-spline root circle over the scan (mm, 0 = none)."
+      },
+      {
+       "name": "radialOverlap",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Deepest overlap of a point whose contact normal is nearly radial, which a rotation cannot remove (mm, 0 = none)."
+      },
+      {
+       "name": "interference",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "tePeakToPeakArcsec",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "backlashMeanArcsec",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "FlexOffset",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/FlexOffset.hx",
+     "doc": "A translation of the whole flexspline tooth ring, `magnitude` mm along the direction at angle `phase` (radians,\ncounter-clockwise from +Y) in `frame`. In the `Carrier` and `Flexspline` frames the direction turns with the wave\ngenerator and with the flexspline's mean rotation respectively; `phase` is its value at wave-generator angle 0.",
+     "fields": [
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":OffsetFrame",
+       "final": true
+      },
+      {
+       "name": "magnitude",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(frame:OffsetFrame, magnitude:Float, phase:Float = 0)"
+      }
+     ]
+    },
+    {
+     "name": "FourRollerCam",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/FourRollerCam.hx",
+     "extends": [
+      "ShapedCam"
+     ],
+     "doc": "Four-arc oval standing in for a four-roller wave generator: contact is on a circular arc\nof radius `lobeRadius` centred on the major axis (|phi| < joinAngle) and on a larger arc\ncentred on the minor axis, tangent at the join. Semi-axes are `neutralRadius +/- w0` before\nthe mean radius is removed. The lobe radius (default half the minor semi-axis) is an\nassumption, not a published roller geometry.",
+     "fields": [
+      {
+       "name": "lobeRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sideRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lobeCentre",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Centres on the major / minor axis (signed distance from the origin)."
+      },
+      {
+       "name": "sideCentre",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "joinAngle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(neutralRadius:Float, w0:Float, ?lobeRadius:Float)"
+      },
+      {
+       "name": "profilePoint",
+       "kind": "method",
+       "signature": "(phi:Float):Point2",
+       "doc": "Physical (mean-unremoved) profile point at phi, for checking arc contact."
       }
      ]
     },
@@ -185,7 +1069,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(radiusMin:Float, radiusMax:Float, axialMin:Float, axialMax:Float):Void"
+       "signature": "(radiusMin:Float, radiusMax:Float, axialMin:Float, axialMax:Float)"
       }
      ]
     },
@@ -276,13 +1160,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(s:GearSpec, controlRadius:Float, ?measurementRadius:Float, ?pitchZ:Float, ?profileZ:Float, ?tipFormRadius:Float, ?profileCutoff:Float, ?helixCutoff:Float):Void"
-      },
-      {
-       "name": "roll",
-       "kind": "method",
-       "signature": "(r:Float, rb:Float):Float",
-       "static": true
+       "signature": "(s:GearSpec, controlRadius:Float, ?measurementRadius:Float, ?pitchZ:Float, ?profileZ:Float, ?tipFormRadius:Float, ?profileCutoff:Float, ?helixCutoff:Float)"
       }
      ]
     },
@@ -356,7 +1234,7 @@
       {
        "name": "ballDiameter",
        "kind": "var",
-       "signature": ":Null<Float>"
+       "signature": "(default, null):Null<Float>"
       },
       {
        "name": "warnings",
@@ -379,23 +1257,23 @@
       {
        "name": "overallGrade",
        "kind": "var",
-       "signature": ":Null<Int>"
+       "signature": "(default, null):Null<Int>"
       },
       {
        "name": "isoClass",
        "kind": "var",
-       "signature": ":Null<Int>",
+       "signature": "(default, null):Null<Int>",
        "doc": "Only set for complete, sufficiently sampled, in-scope filtered numerical inspections."
       },
       {
        "name": "profileSourcePoints",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "helixSourcePoints",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "fromRings",
@@ -437,7 +1315,7 @@
      "name": "GearSpec",
      "kind": "class",
      "file": "gearkit/haxe/gearkit/GearSpec.hx",
-     "doc": "Full-depth normal-system spur gear. Lengths in mm, angles in radians.\nPositive shift thickens external teeth and thins internal teeth.\nFillet defaults are design assumptions, not catalogue/standard claims.",
+     "doc": "Normal-system spur gear of a given tooth form. Lengths in mm, angles in radians.\nPositive shift thickens external teeth and thins internal teeth.\nFillet defaults are design assumptions, not catalogue/standard claims.",
      "fields": [
       {
        "name": "module",
@@ -458,9 +1336,9 @@
        "final": true
       },
       {
-       "name": "pressureAngle",
+       "name": "form",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":ToothForm",
        "final": true
       },
       {
@@ -496,7 +1374,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(module:Float, teeth:Int, faceWidth:Float, pressureAngle:Float, ?internal:Bool, ?profileShift:Float, ?cutterTipRadius:Float, ?tipFilletRadius:Float, ?evaluation:GearEvaluationRange):Void"
+       "signature": "(module:Float, teeth:Int, faceWidth:Float, form:ToothForm, internal:Bool = false, profileShift:Float = 0, ?cutterTipRadius:Float, ?tipFilletRadius:Float, ?evaluation:GearEvaluationRange)"
       },
       {
        "name": "sign",
@@ -514,11 +1392,6 @@
        "signature": "():Float"
       },
       {
-       "name": "baseRadius",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
        "name": "tipRadius",
        "kind": "method",
        "signature": "():Float"
@@ -532,6 +1405,11 @@
        "name": "pitchToothThickness",
        "kind": "method",
        "signature": "():Float"
+      },
+      {
+       "name": "profile",
+       "kind": "method",
+       "signature": "():ToothProfile"
       },
       {
        "name": "evaluationRange",
@@ -616,12 +1494,26 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(tooth:Int, flank:Int, x:Array<Float>, y:Array<Float>, cutoff:Float, start:Float, end:Float, slopeLength:Float):Void"
+       "signature": "(tooth:Int, flank:Int, x:Array<Float>, y:Array<Float>, cutoff:Float, start:Float, end:Float, slopeLength:Float)"
       },
       {
        "name": "gaussian",
        "kind": "method",
        "signature": "(x:Array<Float>, y:Array<Float>, cutoff:Float):Array<Float>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HobCheck",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/HobCheck.hx",
+     "doc": "Whether a flexspline tooth can be cut by a hob (TOOTH_DESIGN_PLAN.md TD-D5): the tooth builds\nwithout undercut, a generating rack is recovered whose root does not fold, and a hob can be\ndesigned from it. Returns null when hobbable, else the reason (the first check to fail).",
+     "fields": [
+      {
+       "name": "problem",
+       "kind": "method",
+       "signature": "(spec:GearSpec, hobOutsideDiameter:Float = 32, gashes:Int = 12):Null<String>",
        "static": true
       }
      ]
@@ -695,12 +1587,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(rack:ConjugateRack, starts:Int, outsideDiameter:Float, gashes:Int, ?rake:Float, ?rootHeight:Float):Void"
+       "signature": "(rack:ConjugateRack, starts:Int, outsideDiameter:Float, gashes:Int, rake:Float = 0, ?rootHeight:Float)"
       },
       {
        "name": "rakeFaceRegion",
        "kind": "method",
-       "signature": "(gash:Int, ?thread:Int, ?turn:Int):Array<Point3>",
+       "signature": "(gash:Int, thread:Int = 0, turn:Int = 0):Array<Point3>",
        "doc": "One closed rake-face tooth region. thread=0..starts-1, turn is any axial turn\nof that thread. Consecutive thread starts are one axial pitch apart."
       },
       {
@@ -708,6 +1600,207 @@
        "kind": "method",
        "signature": "(gash:Int, thread:Int, turn:Int, behind:Float, tipRelief:Float):Array<Point3>",
        "doc": "Section behind the cutting face. Zero retreat/relief is exactly the rake cutter.\nRadial relief tapers linearly to zero at the root; the rake-plane offset is\nretained at each rotated section, including nonzero rake. This is an explicit\nbacking-surface design assumption, not a supplier grinding specification."
+      }
+     ]
+    },
+    {
+     "name": "Involute",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/Involute.hx",
+     "implements": [
+      "ToothForm"
+     ],
+     "doc": "Involute tooth form of a rack-generated spur gear. Defaults: full depth, addendum 1.0 m, dedendum 1.25 m.\n`addendumFactor` shortens (or lengthens) the tooth by turning the blank to a different outside diameter: the\ndedendum, the hob and the rack are unchanged. `tipRelief` removes material from the flank near the tip (`TipRelief`).\nProfile shift is the `GearSpec`'s.",
+     "fields": [
+      {
+       "name": "DEDENDUM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Dedendum in modules, before profile shift."
+      },
+      {
+       "name": "addendumFactor",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Addendum in modules, before profile shift."
+      },
+      {
+       "name": "tipRelief",
+       "kind": "var",
+       "signature": ":Null<TipRelief>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pressureAngle:Float, addendumFactor:Float = 1.0, ?tipRelief:TipRelief)"
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "pressureAngle",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Nominal pressure angle at the pitch point (radians). Gear and rack must agree on it."
+      },
+      {
+       "name": "addendum",
+       "kind": "method",
+       "signature": "(module:Float):Float",
+       "doc": "Height above the pitch circle (below it for an internal gear) before profile shift."
+      },
+      {
+       "name": "dedendum",
+       "kind": "method",
+       "signature": "(module:Float):Float",
+       "doc": "Depth below the pitch circle (above it for an internal gear) before profile shift."
+      },
+      {
+       "name": "pitchToothThickness",
+       "kind": "method",
+       "signature": "(spec:GearSpec):Float",
+       "doc": "Circular tooth thickness on the pitch circle, including profile shift."
+      },
+      {
+       "name": "baseRadius",
+       "kind": "method",
+       "signature": "(spec:GearSpec):Float",
+       "static": true,
+       "doc": "Base circle radius of an involute gear. Other forms have no base circle and are rejected."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(spec:GearSpec):Void",
+       "doc": "Throws, naming the parameter, when the form cannot make a valid tooth for this spec."
+      },
+      {
+       "name": "profile",
+       "kind": "method",
+       "signature": "(spec:GearSpec):ToothProfile"
+      }
+     ]
+    },
+    {
+     "name": "InvoluteProfile",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/InvoluteProfile.hx",
+     "implements": [
+      "ToothProfile"
+     ],
+     "doc": "One tooth centred on +Y, right flank at positive X. External/internal involutes\nand the signed rolling envelope of a rounded rack cutter at the root.\nInternal roots are a formal rack-limit construction, not a pinion-shaper model.\nUndercut, pointed and overlapping teeth are rejected rather than silently trimmed.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:GearSpec, ?relief:TipRelief)"
+      },
+      {
+       "name": "involute",
+       "kind": "method",
+       "signature": "(angle:Float):Float",
+       "static": true
+      },
+      {
+       "name": "gearSpec",
+       "kind": "method",
+       "signature": "():GearSpec"
+      },
+      {
+       "name": "rootJoinRadius",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Radii where the flank meets the root and tip blends (root first, whatever the gear kind)."
+      },
+      {
+       "name": "tipJoinRadius",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "halfAngleAt",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Half the tooth's angular thickness at `radius` on the active involute (radians)."
+      },
+      {
+       "name": "profileCoordinate",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Roll length from the base circle; the involute's natural profile abscissa."
+      },
+      {
+       "name": "radiusAtCoordinate",
+       "kind": "method",
+       "signature": "(u:Float):Float"
+      },
+      {
+       "name": "normalLever",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Angular error times this gives the flank-normal error: the base radius."
+      },
+      {
+       "name": "flankAtRadius",
+       "kind": "method",
+       "signature": "(radius:Float):Point2",
+       "doc": "Exact active involute. Radius outside the unrounded flank is rejected."
+      },
+      {
+       "name": "flank",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "flankDerivative",
+       "kind": "method",
+       "signature": "(t:Float):Point2",
+       "doc": "Derivative w.r.t. radius, oriented towards increasing radius for either gear kind."
+      },
+      {
+       "name": "rootFillet",
+       "kind": "method",
+       "signature": "(t:Float):Point2",
+       "doc": "t=0: involute join; t=1: root circle, both tangent. This is not a circular blend."
+      },
+      {
+       "name": "rootDerivative",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "tipFillet",
+       "kind": "method",
+       "signature": "(t:Float):Point2",
+       "doc": "Circular tip rounding from flank join to the tip-circle land."
+      },
+      {
+       "name": "tipDerivative",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "regionAt",
+       "kind": "method",
+       "signature": "(radius:Float):ToothRegion",
+       "doc": "Region of a point at `radius` on this tooth: `Root` up to the root join, `Flank` strictly between\nthe joins, `Tip` from the tip join on (the tip blend and land); join points belong to the blends."
+      },
+      {
+       "name": "evaluationRange",
+       "kind": "method",
+       "signature": "():GearEvaluationRange"
+      },
+      {
+       "name": "outline",
+       "kind": "method",
+       "signature": "(samples:Int):Array<Point2>",
+       "doc": "Closed polygon of one pitch, including root and tip lands. Mirror for the left flank."
       }
      ]
     },
@@ -720,7 +1813,7 @@
       {
        "name": "parameters",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Array<String>",
        "static": true,
        "final": true
       },
@@ -733,7 +1826,7 @@
       {
        "name": "tolerance",
        "kind": "method",
-       "signature": "(s:GearSpec, parameter:String, grade:Int, ?rounded:Bool):Float",
+       "signature": "(s:GearSpec, parameter:String, grade:Int, rounded:Bool = true):Float",
        "static": true
       },
       {
@@ -742,6 +1835,234 @@
        "signature": "(s:GearSpec, parameter:String, micrometres:Float):Null<Int>",
        "static": true,
        "doc": "null means worse than class 11; never clamp a failing measurement."
+      }
+     ]
+    },
+    {
+     "name": "MeshErrors",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/MeshErrors.hx",
+     "doc": "Deliberate departures of the flexspline and wave generator from the design state, for the fixed-circular-spline mesh.\n- `camAmplitude`: mm added to the cam's major-axis amplitude w0 (the cam shape is rebuilt at the new amplitude);\n- `toothRotation`: a uniform rigid rotation of every flexspline tooth about the axis, radians, positive in the\ndrive direction (the direction the flexspline turns under the drive torque);\n- `offsets`: translations of the whole tooth ring (see `FlexOffset`).",
+     "fields": [
+      {
+       "name": "camAmplitude",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "toothRotation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offsets",
+       "kind": "var",
+       "signature": ":Array<FlexOffset>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(camAmplitude:Float = 0, toothRotation:Float = 0, ?offsets:Array<FlexOffset>)"
+      },
+      {
+       "name": "none",
+       "kind": "method",
+       "signature": "():MeshErrors",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MeshingAnalysis",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/MeshingAnalysis.hx",
+     "doc": "Meshing of a flexspline in its derived circular spline (TOOTH_DESIGN_PLAN.md TD-D4), unloaded.\nThe state of the whole ring repeats, up to relabelling teeth, every circular pitch of\nwave-generator angle, so one pitch is scanned with every flexspline tooth.",
+     "fields": [
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(pair:StrainWavePair, contactThreshold:Float, thetaSamples:Int = 48, minThicknessFraction:Float = 0.05):MeshingReport",
+       "static": true,
+       "doc": "`contactThreshold` mm: a tooth is in contact when some point is within it of the circular spline. It is\nflank-engaged when its closest point lies on the working flank, and tip edge contact when its closest point\nlies on the tip (tip blend and land), which is not engagement. A closest point on the root blend counts as\nneither. Per-region minimum clearances are reported over all points of each region.\n`minThicknessFraction` x module is the thinnest acceptable circular-spline tooth (assumed 0.05)."
+      }
+     ]
+    },
+    {
+     "name": "MeshingReport",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/MeshingReport.hx",
+     "doc": "Unloaded kinematic meshing of a flexspline in its derived circular spline over one wave-generator\nperiod (TOOTH_DESIGN_PLAN.md TD-D4). Lengths in mm, angles in radians.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rootClearance",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Circular-spline root radius (nominal, assumed full depth) minus the deepest flexspline reach; negative = bottoming."
+      },
+      {
+       "name": "minorTipClearance",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Circular-spline tip radius minus the flexspline tip radius at the minor axis; negative = tips overlap radially (tooth meets tooth)."
+      },
+      {
+       "name": "minToothThickness",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Thinnest circular-spline tooth between its nominal tip and the flexspline reach; zero = saturated (swept space fills the pitch)."
+      },
+      {
+       "name": "minToothThicknessRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "derivedTipRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Smallest radius at which the derived circular-spline tooth is at least `minThickness` thick: the tip the circular spline can have.\nThe scan treats everything below it as open. Compare with the nominal tip to see the addendum given up."
+      },
+      {
+       "name": "minThickness",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "penetration",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Largest penetration of any flexspline point into the circular spline over the scan (0 if none)."
+      },
+      {
+       "name": "penetrationTooth",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "penetrationAngle",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "penetrationSection",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minClearance",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Smallest clearance seen over the scan, any region (negative = penetration)."
+      },
+      {
+       "name": "minFlankClearance",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Smallest clearance seen over the scan by region of the tooth: the working flank, the tip (blend and land) and the\nroot blend. Infinite when no point of the region was in range."
+      },
+      {
+       "name": "minTipClearance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minRootBlendClearance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contactThreshold",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "flankEngagedFraction",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Flank engagement: mean over the scan of (teeth within the threshold whose closest point is on the flank) / flexspline teeth."
+      },
+      {
+       "name": "meanFlankEngaged",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxFlankEngaged",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "tipContactFraction",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Tip edge contact: the same count for teeth whose closest point is on the tip blend or land. This is the tooth tip touching the circular\nspline, not flank engagement, and carries no load path of its own."
+      },
+      {
+       "name": "meanTipContact",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxTipContact",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "contactZone",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Largest section angle from the major axis at which a tooth is flank-engaged."
+      },
+      {
+       "name": "fitBound",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "interference",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Each entry names the parameter that causes the interference. Empty = none."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    },
+    {
+     "name": "OffsetFrame",
+     "kind": "enum",
+     "file": "gearkit/haxe/gearkit/OffsetFrame.hx",
+     "doc": "The frame in which a flexspline centre offset (`FlexOffset`) is fixed.",
+     "fields": [
+      {
+       "name": "Fixed",
+       "kind": "case",
+       "signature": "",
+       "doc": "Fixed in the circular-spline frame: the flexspline axis is displaced from the circular-spline axis."
+      },
+      {
+       "name": "Carrier",
+       "kind": "case",
+       "signature": "",
+       "doc": "Rotates with the wave generator (the major axis): a change of the cam amplitude along one axis, or, with the\ncentre distance as magnitude, the orbit of a rigid planet."
+      },
+      {
+       "name": "Flexspline",
+       "kind": "case",
+       "signature": "",
+       "doc": "Rotates with the flexspline's mean rotation: tooth-ring runout, eccentricity of the flexspline about its own axis."
       }
      ]
     },
@@ -766,7 +2087,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float):Void"
+       "signature": "(x:Float, y:Float)"
       },
       {
        "name": "radius",
@@ -817,30 +2138,105 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Void"
+       "signature": "(x:Float, y:Float, z:Float)"
       }
      ]
     },
     {
-     "name": "ToothProfile",
+     "name": "Quadrature",
      "kind": "class",
-     "file": "gearkit/haxe/gearkit/ToothProfile.hx",
-     "doc": "One tooth centred on +Y, right flank at positive X. External/internal involutes\nand the signed rolling envelope of a rounded rack cutter at the root.\nInternal roots are a formal rack-limit construction, not a pinion-shaper model.\nUndercut, pointed and overlapping teeth are rejected rather than silently trimmed.",
+     "file": "gearkit/haxe/gearkit/Quadrature.hx",
+     "doc": "Fixed-order Gauss-Legendre quadrature; nodes are found by Newton iteration on P_n.",
      "fields": [
       {
-       "name": "spec",
+       "name": "panel",
+       "kind": "method",
+       "signature": "(f:(Float) -> Float, a:Float, b:Float):Float",
+       "static": true,
+       "doc": "Integral of f over [a, b] on one panel (exact for polynomials up to degree 31)."
+      },
+      {
+       "name": "integrate",
+       "kind": "method",
+       "signature": "(f:(Float) -> Float, a:Float, b:Float, breaks:Array<Float>, maxPanel:Float):Float",
+       "static": true,
+       "doc": "Integral over [a, b], split at the given interior breakpoints and at panels no longer than `maxPanel`."
+      }
+     ]
+    },
+    {
+     "name": "ResalCam",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/ResalCam.hx",
+     "implements": [
+      "Cam"
+     ],
+     "doc": "Resal's thin ring under two opposed point loads (two rollers): Gravagno, Mucino, Pennestri 2016,\neq 18. With theta measured from the minor axis (the rollers sit at theta = +-pi/2),\n`u(theta) = delta (1/pi - theta sin(theta)/4 - cos(theta)/4) / (1/pi - pi/8)` for |theta| <= pi/2, period pi.\nIn the cam convention (phi from the major axis, `w(0) = w0`): delta = w0, theta = (phi mod pi) - pi/2.\nThe mean of u is exactly zero (inextensible), `u(0) = -0.918 w0`, and u' vanishes at both axes.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(w0:Float)"
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "w0",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Major-axis radial displacement amplitude, mm."
+      },
+      {
+       "name": "w",
+       "kind": "method",
+       "signature": "(phi:Float):Float"
+      },
+      {
+       "name": "dw",
+       "kind": "method",
+       "signature": "(phi:Float):Float",
+       "doc": "dw/dphi, mm per radian."
+      },
+      {
+       "name": "breakpoints",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Angles in (0, pi/2) where w is only piecewise smooth (arc joins)."
+      }
+     ]
+    },
+    {
+     "name": "SampledInternalForm",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/SampledInternalForm.hx",
+     "implements": [
+      "ToothForm"
+     ],
+     "doc": "The tooth form of a circular spline given as a sampled space (`SweptSpace`), for example the envelope of a swept\nflexspline tooth (TOOTH_DESIGN_PLAN.md TD-D3). It is an internal-gear form: `GearSpec(module, teeth, width, form, true)`.\n`tipRadius` is where the circular-spline tooth is cut off (its smallest radius); `rootRadius` is the nominal root\ncircle. The space is sampled only up to its largest radius, so the root blend between there and `rootRadius` is an\nassumed radial wall, not a generated trochoid (see `SampledInternalProfile`).",
+     "fields": [
+      {
+       "name": "space",
        "kind": "var",
-       "signature": ":GearSpec",
+       "signature": ":SweptSpace",
        "final": true
       },
       {
-       "name": "rootJoinRadius",
+       "name": "module",
        "kind": "var",
        "signature": ":Float",
        "final": true
       },
       {
-       "name": "tipJoinRadius",
+       "name": "tipRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rootRadius",
        "kind": "var",
        "signature": ":Float",
        "final": true
@@ -848,19 +2244,96 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(spec:GearSpec):Void"
+       "signature": "(space:SweptSpace, module:Float, tipRadius:Float, rootRadius:Float)"
       },
       {
-       "name": "involute",
+       "name": "name",
        "kind": "method",
-       "signature": "(angle:Float):Float",
-       "static": true
+       "signature": "():String"
+      },
+      {
+       "name": "pressureAngle",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Local pressure angle at the pitch radius, from the sampled flank."
+      },
+      {
+       "name": "addendum",
+       "kind": "method",
+       "signature": "(m:Float):Float",
+       "doc": "Height above the pitch circle (below it for an internal gear) before profile shift."
+      },
+      {
+       "name": "dedendum",
+       "kind": "method",
+       "signature": "(m:Float):Float",
+       "doc": "Depth below the pitch circle (above it for an internal gear) before profile shift."
+      },
+      {
+       "name": "pitchToothThickness",
+       "kind": "method",
+       "signature": "(spec:GearSpec):Float",
+       "doc": "Circular tooth thickness on the pitch circle, including profile shift."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(spec:GearSpec):Void",
+       "doc": "Throws, naming the parameter, when the form cannot make a valid tooth for this spec."
+      },
+      {
+       "name": "profile",
+       "kind": "method",
+       "signature": "(spec:GearSpec):ToothProfile"
+      }
+     ]
+    },
+    {
+     "name": "SampledInternalProfile",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/SampledInternalProfile.hx",
+     "implements": [
+      "ToothProfile"
+     ],
+     "doc": "One tooth of an internal gear whose flank is a sampled space (`SampledInternalForm`), centred on +Y, right flank at\npositive X, as a `ToothProfile`. The tooth half-angle at radius r is `pi/teeth - space half-angle`.\n- Flank: radii `tipRadius .. space.maxRadius()`; `flank(0)` is the root join (largest radius), `flank(1)` the tip join.\n- Tip: the tip circle is at the flank's inner end, so the tip blend has zero length (a sharp corner, the land is the\ntip arc). The tooth is not rounded: a real circular spline would be.\n- Root: from the largest sampled radius to `rootRadius` the half-angle is held constant (a radial wall), then the\nroot circle. **Assumed**, not generated: the generated root trochoid is a later step.\n`deviationBound()` is the sampling bound of the swept space (a length, mm) and applies to the flank only; the radial\nwall beyond `sampledReach()` carries no bound.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:GearSpec, form:SampledInternalForm)"
+      },
+      {
+       "name": "deviationBound",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "sampledReach",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Largest radius the sampled flank reaches; beyond it the tooth wall is assumed radial."
+      },
+      {
+       "name": "gearSpec",
+       "kind": "method",
+       "signature": "():GearSpec"
+      },
+      {
+       "name": "rootJoinRadius",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Radii where the flank meets the root and tip blends (root first, whatever the gear kind)."
+      },
+      {
+       "name": "tipJoinRadius",
+       "kind": "method",
+       "signature": "():Float"
       },
       {
        "name": "flankAtRadius",
        "kind": "method",
        "signature": "(radius:Float):Point2",
-       "doc": "Exact active involute. Radius outside the unrounded flank is rejected."
+       "doc": "Exact flank point at a radius between the two joins; outside is rejected."
       },
       {
        "name": "flank",
@@ -870,14 +2343,12 @@
       {
        "name": "flankDerivative",
        "kind": "method",
-       "signature": "(t:Float):Point2",
-       "doc": "Derivative w.r.t. radius, oriented towards increasing radius for either gear kind."
+       "signature": "(t:Float):Point2"
       },
       {
        "name": "rootFillet",
        "kind": "method",
-       "signature": "(t:Float):Point2",
-       "doc": "t=0: involute join; t=1: root circle, both tangent. This is not a circular blend."
+       "signature": "(t:Float):Point2"
       },
       {
        "name": "rootDerivative",
@@ -887,13 +2358,18 @@
       {
        "name": "tipFillet",
        "kind": "method",
-       "signature": "(t:Float):Point2",
-       "doc": "Circular tip rounding from flank join to the tip-circle land."
+       "signature": "(t:Float):Point2"
       },
       {
        "name": "tipDerivative",
        "kind": "method",
        "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "regionAt",
+       "kind": "method",
+       "signature": "(radius:Float):ToothRegion",
+       "doc": "Region of a point at `radius` on this tooth: `Root` up to the root join, `Flank` strictly between\nthe joins, `Tip` from the tip join on (the tip blend and land); join points belong to the blends."
       },
       {
        "name": "evaluationRange",
@@ -903,8 +2379,783 @@
       {
        "name": "outline",
        "kind": "method",
-       "signature": "(?samples:Int):Array<Point2>",
+       "signature": "(samples:Int):Array<Point2>",
        "doc": "Closed polygon of one pitch, including root and tip lands. Mirror for the left flank."
+      },
+      {
+       "name": "halfAngleAt",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Half the tooth's angular thickness at `radius` on the flank (radians)."
+      },
+      {
+       "name": "profileCoordinate",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Arc length along the flank from the tip join, increasing with radius."
+      },
+      {
+       "name": "radiusAtCoordinate",
+       "kind": "method",
+       "signature": "(coordinate:Float):Float"
+      },
+      {
+       "name": "normalLever",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Distance from the centre to the flank normal at `radius`."
+      }
+     ]
+    },
+    {
+     "name": "ShapedCam",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/ShapedCam.hx",
+     "implements": [
+      "Cam"
+     ],
+     "doc": "A cam given by a physical polar profile `rho(phi)` (ellipse, four-arc oval). The neutral line\nfollows the profile minus its mean radius (the ring keeps its length), scaled so that\n`w(0) = w0` exactly. Subclasses supply `rho` and `drho` on [0, pi/2].",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "w0",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Major-axis radial displacement amplitude, mm."
+      },
+      {
+       "name": "w",
+       "kind": "method",
+       "signature": "(phi:Float):Float"
+      },
+      {
+       "name": "dw",
+       "kind": "method",
+       "signature": "(phi:Float):Float",
+       "doc": "dw/dphi, mm per radian."
+      },
+      {
+       "name": "breakpoints",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Angles in (0, pi/2) where w is only piecewise smooth (arc joins)."
+      },
+      {
+       "name": "meanRadius",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Mean radius removed from the physical profile, mm."
+      }
+     ]
+    },
+    {
+     "name": "StrainWaveInput",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/StrainWaveInput.hx",
+     "doc": "Inputs of one strain-wave tooth design (TOOTH_DESIGN_PLAN.md, TD-D1): tooth counts, module,\ndeflection coefficient, cam, and the flexspline tooth form by name. The cam name is resolved by `Cams.make` when\na `StrainWavePair` is built. Lengths in mm, angles in\nradians. The deformation is `w0 = kappa * module * (circularTeeth - flexTeeth) / 2`. Validation\nhere covers only the inputs; whether the resulting pair meshes is the meshing analysis's job.",
+     "fields": [
+      {
+       "name": "FORMS",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "form",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "module",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flexTeeth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "circularTeeth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "kappa",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cam",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pressureAngle",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Involute pressure angle; null for forms that define their own flank."
+      },
+      {
+       "name": "addendumFactor",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Involute flexspline tooth variants (defaults: full-depth, unshifted, no relief): addendum in modules, profile shift in\nmodules, tip relief. Only the involute form takes them."
+      },
+      {
+       "name": "profileShift",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tipRelief",
+       "kind": "var",
+       "signature": ":Null<TipRelief>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, form:String, module:Float, flexTeeth:Int, circularTeeth:Int, kappa:Float, cam:String, ?pressureAngle:Float, addendumFactor:Float = 1.0, profileShift:Float = 0, ?tipRelief:TipRelief)"
+      },
+      {
+       "name": "w0",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Radial deflection amplitude of the flexspline neutral line, mm."
+      },
+      {
+       "name": "flexPitchRadius",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "circularPitchRadius",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "StrainWaveKinematics",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/StrainWaveKinematics.hx",
+     "doc": "Where each flexspline tooth is, in the circular-spline frame, as the wave generator turns\n(TOOTH_DESIGN_PLAN.md TD-D1). Angles are counter-clockwise from +Y, the direction a tooth\npoints at rest. The circular spline is fixed. Each tooth is rigid and anchored to its\nneutral-line section: the point (0, rn) of the tooth frame sits on the deformed neutral line.",
+     "fields": [
+      {
+       "name": "flexTeeth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "circularTeeth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "deformation",
+       "kind": "var",
+       "signature": ":WaveDeformation",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(flexTeeth:Int, circularTeeth:Int, deformation:WaveDeformation)"
+      },
+      {
+       "name": "meanRotation",
+       "kind": "method",
+       "signature": "(theta:Float):Float",
+       "doc": "Mean rotation of the flexspline when the wave generator is at `theta`: eta = -2 theta / Zf."
+      },
+      {
+       "name": "sectionAngle",
+       "kind": "method",
+       "signature": "(j:Int, theta:Float):Float",
+       "doc": "Section angle from the major axis of tooth `j` with the wave generator at `theta`."
+      },
+      {
+       "name": "poseAt",
+       "kind": "method",
+       "signature": "(theta:Float, delta:Float):ToothPose",
+       "doc": "Pose of a tooth whose section lies at `delta` from the major axis, with the major axis at `theta`."
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "(j:Int, theta:Float):ToothPose"
+      }
+     ]
+    },
+    {
+     "name": "StrainWavePair",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/StrainWavePair.hx",
+     "doc": "A flexspline and its wave-generator kinematics built from a `StrainWaveInput`, with the\ncircular-spline tooth space derived from them (TOOTH_DESIGN_PLAN.md TD-D1, TD-D3).\nThe double-circular-arc form is Liu 2025's optimum scaled to the input module (`DoubleCircularArc.liu`).\n*Assumed:** wall under the root `0.01 m Z_f` (so the neutral line is half a wall below the\nroot circle), face width 8 mm (the analysis is planar).",
+     "fields": [
+      {
+       "name": "input",
+       "kind": "var",
+       "signature": ":StrainWaveInput",
+       "final": true
+      },
+      {
+       "name": "flex",
+       "kind": "var",
+       "signature": ":GearSpec",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":ToothProfile",
+       "final": true
+      },
+      {
+       "name": "kinematics",
+       "kind": "var",
+       "signature": ":StrainWaveKinematics",
+       "final": true
+      },
+      {
+       "name": "cam",
+       "kind": "var",
+       "signature": ":Cam",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(input:StrainWaveInput, ?cutterTipRadius:Float, ?tipFilletRadius:Float)"
+      },
+      {
+       "name": "circularPitchRadius",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "circularTipRadius",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Nominal circular-spline tip (inner) and root (outer) radii (assumed): pitch -/+ the addendum and dedendum of the\nnominal full-depth mate (1 and 1.25 modules for an involute, whatever the flexspline's own addendum or shift), or\nthe flexspline form's own for a form that defines them."
+      },
+      {
+       "name": "circularRootRadius",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "boundary",
+       "kind": "method",
+       "signature": "(samples:Int):Array<Point2>",
+       "doc": "Open tooth boundary in the tooth frame: one pitch of outline without the closing chord."
+      },
+      {
+       "name": "reach",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Largest radius any point of the tooth reaches, at the major axis."
+      },
+      {
+       "name": "space",
+       "kind": "method",
+       "signature": "(coarseSteps:Int = 2400, coarseBins:Int = 400):SweptSpace",
+       "doc": "The derived circular-spline tooth space. Sweeps tooth 0 through section angles |delta| <= pi/2."
+      }
+     ]
+    },
+    {
+     "name": "SweptSpace",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/SweptSpace.hx",
+     "doc": "The circular-spline tooth space derived as the envelope of a swept flexspline tooth\n(TOOTH_DESIGN_PLAN.md TD-D3), sampled: for each radius, the half-angle of the space about its\naxis (+Y), valid for `radii[0] .. radii[last]`. The space repeats `teeth` times around the ring.\n`deviationBound` is the largest change of the half-angle (as a length at its radius) when the\nsweep is refined, i.e. the numerical accuracy of this sampling, not a design tolerance.",
+     "fields": [
+      {
+       "name": "teeth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "radii",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "halfAngles",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "deviationBound",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "asymmetry",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Largest left/right difference of the swept extent, as a length."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(teeth:Int, radii:Array<Float>, halfAngles:Array<Float>, deviationBound:Float, asymmetry:Float)"
+      },
+      {
+       "name": "pitchAngle",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "minRadius",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "maxRadius",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "halfAngleAt",
+       "kind": "method",
+       "signature": "(r:Float):Float",
+       "doc": "Half-angle of the space at radius r (linear between samples); outside the sampled range is rejected."
+      },
+      {
+       "name": "toothThickness",
+       "kind": "method",
+       "signature": "(r:Float):Float",
+       "doc": "Circular-spline tooth thickness (arc length at radius r) between this space and its neighbour."
+      },
+      {
+       "name": "clearance",
+       "kind": "method",
+       "signature": "(p:Point2):Float",
+       "doc": "Distance (mm) from a point of the flexspline, in the circular-spline frame, to the circular\nspline: positive in the open space (clearance), negative inside circular-spline material\n(penetration). Valid for radii inside the sampled range; above it the caller owns the root."
+      }
+     ]
+    },
+    {
+     "name": "TipRelief",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/TipRelief.hx",
+     "doc": "Tip relief of an involute flank: material removed along the flank normal, zero at `length` (radial mm) below the\ntip circle and `amount` (mm) at the tip circle, growing as the `exponent` power of the distance from the start\n(1 linear, 2 near-circular, tangent at the start). Applies to external and internal teeth alike (the tooth is\nthinned either way). A general form parameter, not specific to any study.",
+     "fields": [
+      {
+       "name": "amount",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "exponent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(amount:Float, length:Float, exponent:Float = 1.0)"
+      },
+      {
+       "name": "removal",
+       "kind": "method",
+       "signature": "(s:Float):Float",
+       "doc": "Material removed (mm along the flank normal) at distance `s` (radial mm, from the relief start towards the tip)."
+      },
+      {
+       "name": "slope",
+       "kind": "method",
+       "signature": "(s:Float):Float",
+       "doc": "Derivative of `removal` with respect to `s`."
+      }
+     ]
+    },
+    {
+     "name": "ToothContact",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/ToothContact.hx",
+     "doc": "One flexspline tooth touching the circular spline at a flank-contact position of the fixed mesh. `region` is the\nregion of the tooth's closest point (`ToothRegion.Flank`: working flank; `Tip`: tip edge contact).",
+     "fields": [
+      {
+       "name": "tooth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "region",
+       "kind": "var",
+       "signature": ":ToothRegion",
+       "final": true
+      },
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Clearance of that closest point (mm), with the report's contact offset included."
+      },
+      {
+       "name": "section",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Section angle of the tooth from the major axis, folded to (-pi/2, pi/2]."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tooth:Int, region:ToothRegion, clearance:Float, section:Float)"
+      }
+     ]
+    },
+    {
+     "name": "ToothForm",
+     "kind": "interface",
+     "file": "gearkit/haxe/gearkit/ToothForm.hx",
+     "doc": "A tooth form: the flank family a gear is cut in. `GearSpec` holds one; everything else\n(rack recovery, hob design, metrology) works from the `ToothProfile` it builds, so no\ncode outside the form assumes a flank shape. Implementations: `Involute`.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "pressureAngle",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Nominal pressure angle at the pitch point (radians). Gear and rack must agree on it."
+      },
+      {
+       "name": "addendum",
+       "kind": "method",
+       "signature": "(module:Float):Float",
+       "doc": "Height above the pitch circle (below it for an internal gear) before profile shift."
+      },
+      {
+       "name": "dedendum",
+       "kind": "method",
+       "signature": "(module:Float):Float",
+       "doc": "Depth below the pitch circle (above it for an internal gear) before profile shift."
+      },
+      {
+       "name": "pitchToothThickness",
+       "kind": "method",
+       "signature": "(spec:GearSpec):Float",
+       "doc": "Circular tooth thickness on the pitch circle, including profile shift."
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(spec:GearSpec):Void",
+       "doc": "Throws, naming the parameter, when the form cannot make a valid tooth for this spec."
+      },
+      {
+       "name": "profile",
+       "kind": "method",
+       "signature": "(spec:GearSpec):ToothProfile"
+      }
+     ]
+    },
+    {
+     "name": "ToothOutline",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/ToothOutline.hx",
+     "doc": "The closed one-pitch polygon shared by the tooth profiles. `side` is the right-hand boundary in\norder: root circle point, root blend to the flank join, flank, tip blend to the tip circle.",
+     "fields": [
+      {
+       "name": "checkParameter",
+       "kind": "method",
+       "signature": "(t:Float):Void",
+       "static": true,
+       "doc": "Throws unless a curve parameter is finite and in [0, 1]."
+      },
+      {
+       "name": "evaluationRange",
+       "kind": "method",
+       "signature": "(spec:GearSpec, lo:Float, hi:Float):GearEvaluationRange",
+       "static": true,
+       "doc": "The default evaluation window, the whole unrounded flank and face between radii `lo` and `hi`, or the\nspec's own window when it lies within them."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(profile:ToothProfile, samples:Int):Array<Point2>",
+       "static": true,
+       "doc": "Closed polygon of one pitch built from a profile's root blend, flank and tip blend."
+      },
+      {
+       "name": "regionAt",
+       "kind": "method",
+       "signature": "(profile:ToothProfile, radius:Float):ToothRegion",
+       "static": true,
+       "doc": "Region of a point at `radius` on the tooth: flank strictly between the two join radii, root blend up to\nthe root join, tip (blend and land) from the tip join on, whatever the gear kind. The join points\nthemselves belong to the blends (to 1e-9 mm, so outline points built at a join classify consistently)."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "(spec:GearSpec, side:Array<Point2>, samples:Int):Array<Point2>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ToothPose",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/ToothPose.hx",
+     "doc": "Rigid planar placement of a flexspline tooth: rotate by `angle` (counter-clockwise) about the\norigin, then translate by (tx, ty). Maps tooth coordinates (tooth centred on +Y) into the\ncircular-spline frame.",
+     "fields": [
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ty",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(angle:Float, tx:Float, ty:Float)"
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(p:Point2):Point2"
+      }
+     ]
+    },
+    {
+     "name": "ToothProfile",
+     "kind": "interface",
+     "file": "gearkit/haxe/gearkit/ToothProfile.hx",
+     "doc": "One tooth of one gear, centred on +Y with the right flank at positive X, in the gear's own\nframe: flank, root blend, tip blend and outline, whatever the tooth form. The rack, hob and\nmetrology code work only through this interface. Curve parameters run 0..1. The root and tip blend\nderivatives are with respect to that parameter. The flank derivative is **not**: `flankDerivative(t)` is the\nderivative with respect to radius at the flank point of parameter `t`, oriented towards increasing radius for\neither gear kind.\nThe root blend joins the flank at t=0 and the root circle at t=1; the tip blend joins the\nflank's outer end at t=0 and the tip circle at t=1.",
+     "fields": [
+      {
+       "name": "gearSpec",
+       "kind": "method",
+       "signature": "():GearSpec"
+      },
+      {
+       "name": "rootJoinRadius",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Radii where the flank meets the root and tip blends (root first, whatever the gear kind)."
+      },
+      {
+       "name": "tipJoinRadius",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "flank",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "flankDerivative",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "flankAtRadius",
+       "kind": "method",
+       "signature": "(radius:Float):Point2",
+       "doc": "Exact flank point at a radius between the two joins; outside is rejected."
+      },
+      {
+       "name": "rootFillet",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "rootDerivative",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "tipFillet",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "tipDerivative",
+       "kind": "method",
+       "signature": "(t:Float):Point2"
+      },
+      {
+       "name": "regionAt",
+       "kind": "method",
+       "signature": "(radius:Float):ToothRegion",
+       "doc": "Region of a point at `radius` on this tooth: `Root` up to the root join, `Flank` strictly between\nthe joins, `Tip` from the tip join on (the tip blend and land); join points belong to the blends."
+      },
+      {
+       "name": "evaluationRange",
+       "kind": "method",
+       "signature": "():GearEvaluationRange"
+      },
+      {
+       "name": "outline",
+       "kind": "method",
+       "signature": "(samples:Int):Array<Point2>",
+       "doc": "Closed polygon of one pitch, including root and tip lands. Mirror for the left flank."
+      },
+      {
+       "name": "halfAngleAt",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Half the tooth's angular thickness at `radius` on the flank (radians)."
+      },
+      {
+       "name": "profileCoordinate",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Monotone abscissa along the flank (mm) used for profile traces; roll length for an involute."
+      },
+      {
+       "name": "radiusAtCoordinate",
+       "kind": "method",
+       "signature": "(coordinate:Float):Float"
+      },
+      {
+       "name": "normalLever",
+       "kind": "method",
+       "signature": "(radius:Float):Float",
+       "doc": "Lever (mm) turning an angular flank error into a flank-normal error; the base radius for an involute."
+      }
+     ]
+    },
+    {
+     "name": "ToothRegion",
+     "kind": "enum",
+     "file": "gearkit/haxe/gearkit/ToothRegion.hx",
+     "doc": "Where a point lies on one tooth, by its radius: the root blend (below the flank, inside the root\njoin), the working flank (the involute or arc between the root join and the tip-blend start), or\nthe tip (the tip blend and the land). See `ToothProfile.regionAt`.",
+     "fields": [
+      {
+       "name": "Root",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Flank",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Tip",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "WaveDeformation",
+     "kind": "class",
+     "file": "gearkit/haxe/gearkit/WaveDeformation.hx",
+     "doc": "Inextensible-ring deformation of the flexspline neutral line (TOOTH_DESIGN_PLAN.md TD-D1),\nfor a two-lobe cam. With `delta` the section angle from the major axis:\nradial `w`, tangential `v` with `w + dv/d(delta) = 0`, section tilt `mu = (v - dw/d(delta)) / rn`.\n`v` is the integral of `w` from the major axis, done numerically (Gauss-Legendre on a table),\nso every cam takes the same path; the cosine cam reproduces `v = -(w0/2) sin 2 delta`.",
+     "fields": [
+      {
+       "name": "cam",
+       "kind": "var",
+       "signature": ":Cam",
+       "final": true
+      },
+      {
+       "name": "neutralRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Neutral-line radius, mm."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(cam:Cam, neutralRadius:Float)"
+      },
+      {
+       "name": "closure",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Residual of the closure condition: integral of w over a quarter turn. v closes iff this is 0."
+      },
+      {
+       "name": "w",
+       "kind": "method",
+       "signature": "(delta:Float):Float"
+      },
+      {
+       "name": "dw",
+       "kind": "method",
+       "signature": "(delta:Float):Float"
+      },
+      {
+       "name": "v",
+       "kind": "method",
+       "signature": "(delta:Float):Float"
+      },
+      {
+       "name": "mu",
+       "kind": "method",
+       "signature": "(delta:Float):Float"
+      },
+      {
+       "name": "lengthStrain",
+       "kind": "method",
+       "signature": "(samples:Int = 4096):Float",
+       "doc": "Relative length error of the deformed neutral line, exact arc length against 2 pi rn.\nZero to first order by construction; the remainder is second order in w0 / rn."
       }
      ]
     }

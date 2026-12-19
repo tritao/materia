@@ -40,6 +40,9 @@
      "name": "BimDocument",
      "kind": "class",
      "file": "bimkit/haxe/src/bimkit/BimDocument.hx",
+     "implements": [
+      "Observable"
+     ],
      "doc": "BIM roles and hosting relationships layered over an ordinary CadKit document.",
      "fields": [
       {
@@ -51,7 +54,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?cad:Document):Void"
+       "signature": "(?cad:Document)"
       },
       {
        "name": "createWindowDefinition",
@@ -176,7 +179,7 @@
       {
        "name": "createLevelWall",
        "kind": "method",
-       "signature": "(name:String, length:Float, thickness:Float, base:ElementReference, top:ElementReference, ?baseOffset:Float, ?topOffset:Float):Element"
+       "signature": "(name:String, length:Float, thickness:Float, base:ElementReference, top:ElementReference, baseOffset:Float = 0, topOffset:Float = 0):Element"
       },
       {
        "name": "installWall",
@@ -296,7 +299,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(message:String):Void"
+       "signature": "(message:String)"
       },
       {
        "name": "toString",
@@ -504,7 +507,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(openingId:ElementId, wallId:ElementId, along:Float, sill:Float, ?outputName:String, ?unhostPlacement:Placement, ?unhostParent:ElementReference, ?unhostDepth:Float):Void"
+       "signature": "(openingId:ElementId, wallId:ElementId, along:Float, sill:Float, outputName:String = \"opening\", ?unhostPlacement:Placement, ?unhostParent:ElementReference, ?unhostDepth:Float)"
       }
      ]
     },
@@ -549,7 +552,7 @@
       {
        "name": "body",
        "kind": "var",
-       "signature": ":Null<BoxFeature>",
+       "signature": ":Null<BlockFeature>",
        "final": true
       },
       {
@@ -561,22 +564,22 @@
       {
        "name": "length",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(get, never):Float"
       },
       {
        "name": "thickness",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(get, never):Float"
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(get, never):Float"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(elementId:ElementId, uncutOutput:Feature):Void"
+       "signature": "(elementId:ElementId, uncutOutput:Feature)"
       },
       {
        "name": "baseElevation",

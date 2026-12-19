@@ -28,7 +28,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, name:String, zoneId:String, frameId:String, pose:Pose2, connector:String, maximumPowerKilowatts:Float):Void"
+       "signature": "(id:String, name:String, zoneId:String, frameId:String, pose:Pose2, connector:String, maximumPowerKilowatts:Float)"
       }
      ]
     },
@@ -53,7 +53,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, name:String):Void"
+       "signature": "(id:String, name:String)"
       },
       {
        "name": "addZone",
@@ -176,7 +176,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(facilityId:String, fromStationId:String, toStationId:String, legs:Array<FacilityRouteLeg>, path:Path, speedLimits:Array<PathSpeedLimit>, maximumSpeedMetersPerSecond:Float):Void"
+       "signature": "(facilityId:String, fromStationId:String, toStationId:String, legs:Array<FacilityRouteLeg>, path:Path, speedLimits:Array<PathSpeedLimit>, maximumSpeedMetersPerSecond:Float)"
       },
       {
        "name": "legs",
@@ -223,7 +223,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(lane:Lane, fromStationId:String, toStationId:String, reversed:Bool):Void"
+       "signature": "(lane:Lane, fromStationId:String, toStationId:String, reversed:Bool)"
       }
      ]
     },
@@ -248,7 +248,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(facility:Facility, ?endpointToleranceMeters:Float):Void"
+       "signature": "(facility:Facility, endpointToleranceMeters:Float = 0.1)"
       },
       {
        "name": "route",
@@ -291,7 +291,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, name:String, zoneId:String, frameId:String, laneIds:Array<String>):Void"
+       "signature": "(id:String, name:String, zoneId:String, frameId:String, laneIds:Array<String>)"
       },
       {
        "name": "lanes",
@@ -351,7 +351,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, fromStationId:String, toStationId:String, centerline:Path, widthMeters:Float, maximumSpeedMetersPerSecond:Float, ?bidirectional:Bool):Void"
+       "signature": "(id:String, fromStationId:String, toStationId:String, centerline:Path, widthMeters:Float, maximumSpeedMetersPerSecond:Float, bidirectional:Bool = true)"
       }
      ]
     },
@@ -367,7 +367,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, name:String, zoneId:String, frameId:String, pose:Pose2, slots:Array<RackSlot>, ?surface:Surface):Void",
+       "signature": "(id:String, name:String, zoneId:String, frameId:String, pose:Pose2, slots:Array<RackSlot>, ?surface:Surface)",
        "doc": "The rack's pose is the rack itself; its optional surface is the top its slots sit on, usually centred on it."
       },
       {
@@ -422,7 +422,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, pose:RackSlotPose, ?itemHalfExtents:Array<Float>):Void"
+       "signature": "(id:String, pose:RackSlotPose, ?itemHalfExtents:Array<Float>)"
       }
      ]
     },
@@ -459,7 +459,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, ?yaw:Float):Void"
+       "signature": "(x:Float, y:Float, z:Float, yaw:Float = 0.0)"
       }
      ]
     },
@@ -509,7 +509,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, name:String, zoneId:String, frameId:String, pose:Pose2, ?surface:Surface):Void"
+       "signature": "(id:String, name:String, zoneId:String, frameId:String, pose:Pose2, ?surface:Surface)"
       }
      ]
     },
@@ -561,7 +561,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(halfWidth:Float, halfDepth:Float, top:Float, ?offsetX:Float, ?offsetY:Float, ?yaw:Float):Void"
+       "signature": "(halfWidth:Float, halfDepth:Float, top:Float, offsetX:Float = 0.0, offsetY:Float = 0.0, yaw:Float = 0.0)"
       },
       {
        "name": "centerIn",
@@ -604,7 +604,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, name:String, frameId:String, boundary:Footprint):Void"
+       "signature": "(id:String, name:String, frameId:String, boundary:Footprint)"
       }
      ]
     }
@@ -628,7 +628,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(fleet:Fleet):Void"
+       "signature": "(fleet:Fleet)"
       },
       {
        "name": "dispatch",
@@ -664,7 +664,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, world:RobotWorld):Void"
+       "signature": "(id:String, world:RobotWorld)"
       },
       {
        "name": "addRobot",
@@ -734,7 +734,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:String, mission:Mission):Void"
+       "signature": "(robotId:String, mission:Mission)"
       }
      ]
     },
@@ -759,24 +759,24 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(facility:Facility, fleet:Fleet):Void"
+       "signature": "(facility:Facility, fleet:Fleet)"
       },
       {
        "name": "reserve",
        "kind": "method",
-       "signature": "(laneId:String, robotId:String, ?priority:Int):Bool",
+       "signature": "(laneId:String, robotId:String, priority:Int = 0):Bool",
        "doc": "Returns false when the lane is blocked, owned, or ahead of this request in the priority queue."
       },
       {
        "name": "reserveIntersection",
        "kind": "method",
-       "signature": "(stationId:String, robotId:String, ?priority:Int):Bool",
+       "signature": "(stationId:String, robotId:String, priority:Int = 0):Bool",
        "doc": "Reserves a station's intersection resource using the same priority queue as lanes."
       },
       {
        "name": "reserveRoute",
        "kind": "method",
-       "signature": "(route:FacilityRoute, robotId:String, ?priority:Int):Bool",
+       "signature": "(route:FacilityRoute, robotId:String, priority:Int = 0):Bool",
        "doc": "Atomically reserves every lane and intermediate intersection in a route.\nNo resource is held while waiting, so route-level requests cannot deadlock."
       },
       {
@@ -906,7 +906,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, laneIds:Array<String>, maximumSpeedMetersPerSecond:Float):Void"
+       "signature": "(id:String, laneIds:Array<String>, maximumSpeedMetersPerSecond:Float)"
       },
       {
        "name": "lanes",
@@ -941,12 +941,12 @@
       {
        "name": "status",
        "kind": "var",
-       "signature": ":MissionStatus"
+       "signature": "(default, null):MissionStatus"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, name:String, tasks:Array<Task>):Void"
+       "signature": "(id:String, name:String, tasks:Array<Task>)"
       },
       {
        "name": "tasks",
@@ -1068,17 +1068,17 @@
       {
        "name": "status",
        "kind": "var",
-       "signature": ":MissionExecutionStatus"
+       "signature": "(default, null):MissionExecutionStatus"
       },
       {
        "name": "currentSkill",
        "kind": "var",
-       "signature": ":Null<Skill>"
+       "signature": "(default, null):Null<Skill>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(fleet:Fleet, assignment:FleetAssignment, facility:Facility, skillFactory:TaskSkillFactory, ?trafficManager:TrafficManager, ?trafficPriority:Int):Void"
+       "signature": "(fleet:Fleet, assignment:FleetAssignment, facility:Facility, skillFactory:TaskSkillFactory, ?trafficManager:TrafficManager, trafficPriority:Int = 0)"
       },
       {
        "name": "start",
@@ -1172,7 +1172,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, chargerId:String, targetChargeFraction:Float):Void"
+       "signature": "(id:String, chargerId:String, targetChargeFraction:Float)"
       }
      ]
     },
@@ -1206,7 +1206,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, rackId:String, slotId:String, payload:Payload):Void"
+       "signature": "(id:String, rackId:String, slotId:String, payload:Payload)"
       }
      ]
     },
@@ -1240,7 +1240,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, rackId:String, slotId:String, payload:Payload):Void"
+       "signature": "(id:String, rackId:String, slotId:String, payload:Payload)"
       }
      ]
     },
@@ -1265,7 +1265,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, kind:TaskKind):Void"
+       "signature": "(id:String, kind:TaskKind)"
       }
      ]
     },
@@ -1278,26 +1278,30 @@
       {
        "name": "Transport",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":TaskKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Pick",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":TaskKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Place",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":TaskKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Charge",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":TaskKind",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -1331,7 +1335,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, pickupStationId:String, destinationStationId:String, payload:Payload):Void"
+       "signature": "(id:String, pickupStationId:String, destinationStationId:String, payload:Payload)"
       }
      ]
     }

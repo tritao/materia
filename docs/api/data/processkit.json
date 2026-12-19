@@ -28,7 +28,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(adapter:ChannelToolAdapter, channel:String, clock:() -> Int64):Void"
+       "signature": "(adapter:ChannelToolAdapter, channel:String, clock:() -> haxe.Int64)"
       },
       {
        "name": "prepare",
@@ -48,7 +48,7 @@
       {
        "name": "setFault",
        "kind": "method",
-       "signature": "(?message:String):Void"
+       "signature": "(message:Null<String>):Void"
       },
       {
        "name": "safe",
@@ -80,7 +80,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(channels:WelderChannels):Void"
+       "signature": "(channels:WelderChannels)"
       },
       {
        "name": "setArc",
@@ -90,12 +90,14 @@
       {
        "name": "setWireSpeed",
        "kind": "method",
-       "signature": "(metresPerMinute:Float):Void"
+       "signature": "(metresPerMinute:Float):Void",
+       "doc": "Wire feed speed, in metres per minute."
       },
       {
        "name": "setVoltage",
        "kind": "method",
-       "signature": "(volts:Float):Void"
+       "signature": "(volts:Float):Void",
+       "doc": "Voltage setpoint, in volts."
       },
       {
        "name": "drain",
@@ -126,7 +128,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(program:MotionProgram, endJoints:Array<Float>):Void"
+       "signature": "(program:MotionProgram, endJoints:Array<Float>)"
       }
      ]
     },
@@ -181,7 +183,7 @@
       {
        "name": "calibratedError",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "Calibrated sensor-threshold error bound in metres."
       },
       {
@@ -206,7 +208,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(approach:Transform3, direction:Vec3, distance:Float, ?coarseSpeed:Float, ?fineSpeed:Float, ?backoff:Float, ?contactOffset:Float, ?approachJoints:Array<Float>, ?contactToolPrefix:String, ?contactTarget:String):Void"
+       "signature": "(approach:Transform3, direction:Vec3, distance:Float, coarseSpeed:Float = 0.01, fineSpeed:Float = 0.0005, backoff:Float = 0.002, contactOffset:Float = 0.0, ?approachJoints:Array<Float>, ?contactToolPrefix:String, ?contactTarget:String)"
       },
       {
        "name": "precontactDistance",
@@ -279,22 +281,22 @@
       {
        "name": "contact",
        "kind": "var",
-       "signature": ":Null<Vec3>"
+       "signature": "(default, null):Null<Vec3>"
       },
       {
        "name": "contactMeasurement",
        "kind": "var",
-       "signature": ":Null<processkit.perception.ContactMeasurement>"
+       "signature": "(default, null):Null<ContactMeasurement>"
       },
       {
        "name": "failure",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ManipulatorMotion, planner:ProbeMotionPlanner, ?channels:WelderChannels, sensor:String, makeServo:() -> ServoSession, ?mappings:robotkit.time.ClockMappings, ?sensorKind:String, ?coordinateFrame:String, ?safeOutputs:Array<MotionOp>):Void"
+       "signature": "(motion:ManipulatorMotion, planner:ProbeMotionPlanner, channels:Null<WelderChannels>, sensor:String, makeServo:() -> ServoSession, ?mappings:ClockMappings, sensorKind:String = processkit.tool.WeldSensor.KIND, coordinateFrame:String = \"root\", ?safeOutputs:Array<MotionOp>)"
       },
       {
        "name": "running",
@@ -344,17 +346,17 @@
       {
        "name": "workFrame",
        "kind": "var",
-       "signature": ":Null<Transform3>"
+       "signature": "(default, null):Null<Transform3>"
       },
       {
        "name": "failure",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(probe:ContactProbeRunner, sequence:ContactRegistrationSequence):Void"
+       "signature": "(probe:ContactProbeRunner, sequence:ContactRegistrationSequence)"
       },
       {
        "name": "running",
@@ -410,12 +412,12 @@
       {
        "name": "stopped",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(servo:ServoSession, sensor:String, direction:Vec3, distance:Float, speed:Float, ?maxAgeSeconds:Float, ?lateralTolerance:Float, ?contactOffset:Float, ?mappings:robotkit.time.ClockMappings, ?sensorKind:String, ?coordinateFrame:String, ?calibratedError:Float, ?maximumOvershoot:Float):Void",
+       "signature": "(servo:ServoSession, sensor:String, direction:Vec3, distance:Float, speed:Float, maxAgeSeconds:Float = 0.02, lateralTolerance:Float = 0.002, contactOffset:Float = 0.0, ?mappings:ClockMappings, sensorKind:String = processkit.tool.WeldSensor.KIND, coordinateFrame:String = \"root\", calibratedError:Float = 0.0, maximumOvershoot:Float = 0.0)",
        "doc": "A fresh servo session takes over after the caller approaches the CAD region with arc and wire off."
       },
       {
@@ -548,7 +550,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(plan:WeldPlan, rolls:Array<Float>, styles:Array<Int>, entry:WeldEntry, retreat:Pose3, exitName:String, checked:Int, endJoints:Array<Float>, ?selected:Bool):Void"
+       "signature": "(plan:WeldPlan, rolls:Array<Float>, styles:Array<Int>, entry:WeldEntry, retreat:Pose3, exitName:String, checked:Int, endJoints:Array<Float>, selected:Bool = false)"
       }
      ]
     },
@@ -639,23 +641,23 @@
       {
        "name": "inverse",
        "kind": "var",
-       "signature": ":motionkit.kinematics.KinematicsSolver",
+       "signature": ":KinematicsSolver",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(arm:Manipulator, compiler:ProgramCompiler, ?clearance:ClearanceWorld, ?wire:ProbeWire):Void"
+       "signature": "(arm:Manipulator, compiler:ProgramCompiler, ?clearance:ClearanceWorld, ?wire:ProbeWire)"
       },
       {
        "name": "violation",
        "kind": "method",
-       "signature": "(q:Array<Float>, ?contact:Bool):Null<ClearanceViolation>"
+       "signature": "(q:Array<Float>, contact:Bool = false):Null<ClearanceViolation>"
       },
       {
        "name": "approach",
        "kind": "method",
-       "signature": "(target:Transform3, start:Array<Float>, ?proposals:Int):CheckedProbeMove",
+       "signature": "(target:Transform3, start:Array<Float>, proposals:Int = 1024):CheckedProbeMove",
        "doc": "Bounded joint-space detours reach the requested prepared search pose on a proved IK branch."
       },
       {
@@ -673,7 +675,7 @@
       {
        "name": "approachJoints",
        "kind": "method",
-       "signature": "(goal:Array<Float>, start:Array<Float>, ?proposals:Int):CheckedProbeMove",
+       "signature": "(goal:Array<Float>, start:Array<Float>, proposals:Int = 1024):CheckedProbeMove",
        "doc": "Preserve the configuration whose bounded sensing corridor was checked during preparation."
       },
       {
@@ -691,7 +693,7 @@
       {
        "name": "sensingSpeed",
        "kind": "method",
-       "signature": "(start:Array<Float>, direction:Vec3, distance:Float, requested:Float, contactOffset:Float, ?reactionSeconds:Float):Float",
+       "signature": "(start:Array<Float>, direction:Vec3, distance:Float, requested:Float, contactOffset:Float, reactionSeconds:Float = 0.04):Float",
        "doc": "Bound wire travel during sensor age, a missed command deadline and joint braking using CAD lever lengths."
       },
       {
@@ -715,75 +717,8 @@
       {
        "name": "line",
        "kind": "method",
-       "signature": "(target:Transform3, start:Array<Float>, speed:Float, ?contact:Bool):CheckedProbeMove",
+       "signature": "(target:Transform3, start:Array<Float>, speed:Float, contact:Bool = false):CheckedProbeMove",
        "doc": "Straight air motion leaves/refines an already measured contact, with the tool contact margin when requested."
-      }
-     ]
-    },
-    {
-     "name": "ProbePhase",
-     "kind": "enum",
-     "file": "processkit/haxe/processkit/ContactProbeRunner.hx",
-     "fields": [
-      {
-       "name": "Idle",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Approaching",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "HandoffCoarse",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Coarse",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Backoff",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "HandoffFine",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Fine",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "HandoffBackoff",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "HandoffRetreat",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Retreat",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Done",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Failed",
-       "kind": "case",
-       "signature": ""
       }
      ]
     },
@@ -802,7 +737,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ProbeMotionPlanner):Void"
+       "signature": "(motion:ProbeMotionPlanner)"
       },
       {
        "name": "hasClearApproachConfiguration",
@@ -819,25 +754,25 @@
       {
        "name": "checkedApproachLift",
        "kind": "method",
-       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, ?maxLift:Float, ?airMargin:Float):Null<Float>",
+       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, maxLift:Float = 0.04, airMargin:Float = 0.003):Null<Float>",
        "doc": "Additional standoff lift that lets a geometric candidate pass the inexpensive reach/clearance screen."
       },
       {
        "name": "observedApproachLift",
        "kind": "method",
-       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, ?maxLift:Float, ?airMargin:Float):Null<Float>",
+       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, maxLift:Float = 0.04, airMargin:Float = 0.003):Null<Float>",
        "doc": "The corresponding lift on the observed IK branch, without global discovery."
       },
       {
        "name": "prepare",
        "kind": "method",
-       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, contactOffset:Float, ?airMargin:Float, ?rolls:Int, ?initialLift:Float):ContactProbeRequest",
+       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, contactOffset:Float, airMargin:Float = 0.003, rolls:Int = 16, initialLift:Float = 0.0):ContactProbeRequest",
        "doc": "Wire +Z points inward; roll is chosen by reach and clearance, nearest the observed torch orientation first."
       },
       {
        "name": "prepareObserved",
        "kind": "method",
-       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, contactOffset:Float, ?airMargin:Float, ?rolls:Int, ?initialLift:Float):ContactProbeRequest",
+       "signature": "(point:Vec3, outward:Vec3, normalTravel:Float, start:Array<Float>, contactOffset:Float, airMargin:Float = 0.003, rolls:Int = 16, initialLift:Float = 0.0):ContactProbeRequest",
        "doc": "Local refinement must not trigger global discovery when a checked continuation fails."
       }
      ]
@@ -869,7 +804,7 @@
       {
        "name": "describe",
        "kind": "method",
-       "signature": "(scene:CollisionSceneBuilder, arm:Manipulator, link:LinkId, tip:Transform3, diameter:Float, stickout:Float, toolObjects:Array<Int>, workObjects:Array<Int>, ?airMargin:Float):ProbeWire",
+       "signature": "(scene:CollisionSceneBuilder, arm:Manipulator, link:LinkId, tip:Transform3, diameter:Float, stickout:Float, toolObjects:Array<Int>, workObjects:Array<Int>, airMargin:Float = WeldPathPlanner.AIR_MARGIN):ProbeWire",
        "static": true,
        "doc": "The welder cuts a flat end; cylinder length and diameter equal the declared CAD wire."
       },
@@ -942,7 +877,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(entry:Array<MotionOp>, exit:Array<MotionOp>, ?recoveryEntry:Array<MotionOp>):Void"
+       "signature": "(entry:Array<MotionOp>, exit:Array<MotionOp>, ?recoveryEntry:Array<MotionOp>)"
       }
      ]
     },
@@ -969,21 +904,21 @@
       {
        "name": "timedSection",
        "kind": "method",
-       "signature": "(channel:String, quantity:Float, distances:Array<Float>, times:Array<Float>, authored:Array<PathEvent>, last:Bool, endRate:Float, ?coveredPrefix:Float, ?maintenanceRate:Float):Array<PathEvent>",
+       "signature": "(channel:String, quantity:Float, distances:Array<Float>, times:Array<Float>, authored:Array<PathEvent>, last:Bool, endRate:Float, coveredPrefix:Float = 0.0, maintenanceRate:Float = 0.0):Array<PathEvent>",
        "static": true,
        "doc": "Schedule one final compiler section without compiling its motion again."
       },
       {
        "name": "section",
        "kind": "method",
-       "signature": "(channel:String, quantity:Float, distances:Array<Float>, times:Array<Float>, ?budget:Int):Array<PathEvent>",
+       "signature": "(channel:String, quantity:Float, distances:Array<Float>, times:Array<Float>, budget:Int = 240):Array<PathEvent>",
        "static": true,
        "doc": "Each held rate deposits exactly the requested quantity over its timed interval.\nDistances belong to the whole FollowPath operation; times belong to one native section.\nCoalescing intervals bounds the event count while preserving their total quantity."
       },
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(program:MotionProgram, compiled:CompiledProgram, op:Int, channel:String, quantity:Float, endRate:Float, ?coveredPrefix:Float, ?maintenanceRate:Float):MotionProgram",
+       "signature": "(program:MotionProgram, compiled:CompiledProgram, op:Int, channel:String, quantity:Float, endRate:Float, coveredPrefix:Float = 0.0, maintenanceRate:Float = 0.0):MotionProgram",
        "static": true,
        "doc": "Schedule a continuously active process; other channels and the engagement stay intact."
       },
@@ -1086,7 +1021,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(minSpeed:Float, maxSpeed:Float, nominalSpeed:Float, standoff:Float, orientationPolicy:OrientationPolicy, passSpacing:Float, quantityPerDistance:Float, triggerLeadSeconds:Float, recoveryBackoff:Float, feedChangePolicy:FeedChangePolicy, ?engagement:ProcessEngagement, ?approachSpeed:Float, ?prepareTimeout:Float):Void"
+       "signature": "(minSpeed:Float, maxSpeed:Float, nominalSpeed:Float, standoff:Float, orientationPolicy:OrientationPolicy, passSpacing:Float, quantityPerDistance:Float, triggerLeadSeconds:Float, recoveryBackoff:Float, feedChangePolicy:FeedChangePolicy, ?engagement:ProcessEngagement, ?approachSpeed:Float, ?prepareTimeout:Float)"
       },
       {
        "name": "rateForSpeed",
@@ -1140,39 +1075,39 @@
       {
        "name": "state",
        "kind": "var",
-       "signature": ":ProcessRunState"
+       "signature": "(default, null):ProcessRunState"
       },
       {
        "name": "currentFeed",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "lastProgramStart",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "interruptedAt",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "followOp",
        "kind": "var",
-       "signature": ":Int",
+       "signature": "(default, null):Int",
        "doc": "Index, in the program `takeProgram` last returned, of the operation that follows the path."
       },
       {
        "name": "failure",
        "kind": "var",
-       "signature": ":Null<String>",
+       "signature": "(default, null):Null<String>",
        "doc": "Why the run failed to begin, when it is `Failed`."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(recipe:ProcessRecipe, path:PosePath, device:ProcessDevice, channel:String, motionSession:MotionSession):Void"
+       "signature": "(recipe:ProcessRecipe, path:PosePath, device:ProcessDevice, channel:String, motionSession:MotionSession)"
       },
       {
        "name": "start",
@@ -1299,7 +1234,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(state:ProcessRunState, distance:Float, reason:String):Void"
+       "signature": "(state:ProcessRunState, distance:Float, reason:String)"
       }
      ]
     },
@@ -1312,7 +1247,7 @@
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(scene:CollisionSceneBuilder, work:Array<Int>, sceneMargin:Float, workAirMargin:Float, contactMargin:Float, ?rule:CollisionPairRule, ?reason:CollisionPairStatus):Void",
+       "signature": "(scene:CollisionSceneBuilder, work:Array<Int>, sceneMargin:Float, workAirMargin:Float, contactMargin:Float, rule:CollisionPairRule = CollisionPairRule.Default, reason:CollisionPairStatus = CollisionPairStatus.Checked):Void",
        "static": true
       }
      ]
@@ -1335,7 +1270,104 @@
      "name": "WeldCorner",
      "kind": "class",
      "file": "processkit/haxe/processkit/WeldCorner.hx",
-     "doc": "How the torch turns where one weld segment meets the next at an angle (a corner of a tube, the sides of a post). The\nturn is part of the travel: the torch turns half of the way on the last stretch of one segment and half on the first\nstretch of the next, at the travel speed, so the wire feed that keeps the deposit per length constant stays right and no\nmetal piles up where the torch would otherwise stand still to turn.\n\nThe length of the turn comes from the arm and the angle, not from a constant. The torch must reorient by the angle `a`\nbetween the two segments' orientations while the tip keeps its travel speed `v`, and the wrist can turn the torch at no\nmore than `HEADROOM` of its angular speed `w` and acceleration `α` (the rest is for the wrist's share of moving the tip).\nA rest-to-rest turn of `a` under those limits takes\n\nT = a / w' + w' / α'   if a ≥ w'² / α'   (the speed limit is reached),\nT = 2 · sqrt(a / α')   otherwise          (it is not),\n\nwith w' = HEADROOM · w and α' = HEADROOM · α, and the tip travels `v · T` while it does, half of it on each side of the\ncorner. A sharper corner is a longer turn; a straight join (no change of orientation) has none. The length is kept within\n`MIN_TURN` and `MAX_TURN` so that a sensible turn is never smeared along a whole seam or shorter than the path can\nfollow, and what a segment gives to a corner is at most `SHARE` of its own length."
+     "doc": "How the torch turns where one weld segment meets the next at an angle (a corner of a tube, the sides of a post). The\nturn is part of the travel: the torch turns half of the way on the last stretch of one segment and half on the first\nstretch of the next, at the travel speed, so the wire feed that keeps the deposit per length constant stays right and no\nmetal piles up where the torch would otherwise stand still to turn.\n\nThe length of the turn comes from the arm and the angle, not from a constant. The torch must reorient by the angle `a`\nbetween the two segments' orientations while the tip keeps its travel speed `v`, and the wrist can turn the torch at no\nmore than `HEADROOM` of its angular speed `w` and acceleration `α` (the rest is for the wrist's share of moving the tip).\nA rest-to-rest turn of `a` under those limits takes\n\nT = a / w' + w' / α'   if a ≥ w'² / α'   (the speed limit is reached),\nT = 2 · sqrt(a / α')   otherwise          (it is not),\n\nwith w' = HEADROOM · w and α' = HEADROOM · α, and the tip travels `v · T` while it does, half of it on each side of the\ncorner. A sharper corner is a longer turn; a straight join (no change of orientation) has none. The length is kept within\n`MIN_TURN` and `MAX_TURN` so that a sensible turn is never smeared along a whole seam or shorter than the path can\nfollow, and what a segment gives to a corner is at most `SHARE` of its own length.",
+     "fields": [
+      {
+       "name": "HEADROOM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "The part of the wrist's speed and acceleration a turn may use."
+      },
+      {
+       "name": "MIN_TURN",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "The shortest turn on each side of a corner, in metres."
+      },
+      {
+       "name": "MAX_TURN",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "The longest turn on each side of a corner, in metres."
+      },
+      {
+       "name": "SHARE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "The most of a segment a corner may take, as a fraction of its length."
+      },
+      {
+       "name": "STRAIGHT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Orientations closer than this, in radians, are the same."
+      },
+      {
+       "name": "AROUND",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "doc": "The ways to turn, in the order a planner tries them: around the corner's edge, along the shortest arc of the wire, and by the rotations' own interpolation."
+      },
+      {
+       "name": "ARC",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "ROTATION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "STYLES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "turnTime",
+       "kind": "method",
+       "signature": "(angle:Float, limits:WristLimits):Float",
+       "static": true,
+       "doc": "The time a rest-to-rest turn by `angle` radians takes under the wrist's limits, in seconds."
+      },
+      {
+       "name": "turnLength",
+       "kind": "method",
+       "signature": "(angle:Float, travelSpeed:Float, limits:WristLimits):Float",
+       "static": true,
+       "doc": "How far along each side of a corner the torch turns, for an orientation change of `angle` radians at `travelSpeed`\nmetres per second: zero for a straight join, otherwise `v · T / 2` within `MIN_TURN` and `MAX_TURN`."
+      },
+      {
+       "name": "given",
+       "kind": "method",
+       "signature": "(turn:Float, segmentLength:Float):Float",
+       "static": true,
+       "doc": "What a segment of `segmentLength` metres gives to a corner whose turn is `turn` long on each side."
+      },
+      {
+       "name": "continuationRoll",
+       "kind": "method",
+       "signature": "(from:Quat, to:Quat):Float",
+       "static": true,
+       "doc": "Roll about `to`'s wire that carries `from` to the new wire by its shortest swing, without extra wrist twist."
+      },
+      {
+       "name": "orientationAt",
+       "kind": "method",
+       "signature": "(from:Quat, to:Quat, t:Float, ?travelA:Vec3, ?travelB:Vec3, style:Int = 0):Quat",
+       "static": true,
+       "doc": "The torch's orientation a fraction `t` of the way through a turn from `from` to `to`, at a corner whose two segments run\nalong `travelA` and `travelB`. The wire swings *around the corner*: about the axis square to both directions of travel (the\ncorner's edge, vertical for the posts of a frame), keeping its angle to that axis as it goes (changing evenly if the two\ndiffer). That is how a torch goes round an outside corner with its nozzle the same distance from the edge all the way; the\nshortest arc between the two wire directions instead bulges toward the axis, and puts the nozzle into the corner. What is\nleft of the turn after the wire is where it should be is a roll about the wire, evenly. This is not the interpolation of\nthe two rotations (`Quat.slerp`), which turns about one axis and takes the wire off the path when the segments are rolled\ndifferently. Segments in a line (no corner axis) swing the wire along the shortest arc. Those are the first two `style`s\n(`AROUND`, `ARC`); `ROTATION` is that plain interpolation. Which clears the work at a corner depends on the torch and the\ncorner, so a planner tries them in turn."
+      }
+     ]
     },
     {
      "name": "WeldEntry",
@@ -1364,7 +1396,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, joints:Array<Float>, moves:Array<Pose3>):Void"
+       "signature": "(name:String, joints:Array<Float>, moves:Array<Pose3>)"
       }
      ]
     },
@@ -1516,7 +1548,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(solver:KinematicsSolver, tolerance:IkTolerance, velocity:Array<Float>, wrist:WristLimits, ?clearance:ClearanceWorld, ?maxJointJump:Array<Float>, ?compileMotion:(PlannedWeld, Array<Float>) -> CompiledProgram):Void",
+       "signature": "(solver:KinematicsSolver, tolerance:IkTolerance, velocity:Array<Float>, wrist:WristLimits, ?clearance:ClearanceWorld, ?maxJointJump:Array<Float>, ?compileMotion:(PlannedWeld, Array<Float>) -> CompiledProgram)",
        "doc": "`velocity` weighs the joints when the joint move to the entry picks among the arm's configurations (the nearest to\nwhere it stands); `wrist` limits the corner turns (`WeldCorner`); `clearance` is null for a cell without hulls.\n`maxJointJump` is the compiler's continuity bound; `compileMotion` returns validated plans without robot submission."
       },
       {
@@ -1621,7 +1653,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(plan:WeldPlan, wrist:WristLimits, styles:Array<Int>, frame:String, ?approachSpeed:Float, ?startDistance:Float, ?airClearance:Float):Void"
+       "signature": "(plan:WeldPlan, wrist:WristLimits, styles:Array<Int>, frame:String, approachSpeed:Float = 0.05, startDistance:Float = 0.0, airClearance:Float = 0.0)"
       },
       {
        "name": "cornerStyles",
@@ -1655,13 +1687,13 @@
       {
        "name": "select",
        "kind": "method",
-       "signature": "(group:KinematicGroup, request:PathRequest, ?sampling:CandidateSamplingOptions, ?clearance:ClearanceWorld, ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>, ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>, ?retreatJoints:Array<Float>, ?weights:Array<Float>, ?rollWeight:Float, ?preferences:ManipulatorKinematics):Array<JointPathSamples>",
+       "signature": "(group:KinematicGroup, request:PathRequest, ?sampling:CandidateSamplingOptions, ?clearance:ClearanceWorld, ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>, ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>, ?retreatJoints:Array<Float>, ?weights:Array<Float>, rollWeight:Float = 0, ?preferences:ManipulatorKinematics):Array<JointPathSamples>",
        "doc": "Select this complete geometry from the measured robot state. The default\nleaves the approach start free; external lattice/rules and motion weights\nremain explicit inputs from the cell/process. No candidate is timed."
       },
       {
        "name": "selectWithCost",
        "kind": "method",
-       "signature": "(group:KinematicGroup, request:PathRequest, ?sampling:CandidateSamplingOptions, ?clearance:ClearanceWorld, ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>, ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>, ?retreatJoints:Array<Float>, ?weights:Array<Float>, ?rollWeight:Float, ?preferences:ManipulatorKinematics):WeldPathSelection"
+       "signature": "(group:KinematicGroup, request:PathRequest, ?sampling:CandidateSamplingOptions, ?clearance:ClearanceWorld, ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>, ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>, ?retreatJoints:Array<Float>, ?weights:Array<Float>, rollWeight:Float = 0, ?preferences:ManipulatorKinematics):WeldPathSelection"
       },
       {
        "name": "contact",
@@ -1678,7 +1710,7 @@
       {
        "name": "request",
        "kind": "method",
-       "signature": "(start:Array<Float>, tolerance:IkTolerance, jump:Array<Float>, velocity:Array<Float>, ?resolution:Float, ?acceleration:Array<Float>, ?fixedProcessFeed:Bool):PathRequest",
+       "signature": "(start:Array<Float>, tolerance:IkTolerance, jump:Array<Float>, velocity:Array<Float>, resolution:Float = WeldPathPlanner.STEP, ?acceleration:Array<Float>, fixedProcessFeed:Bool = true):PathRequest",
        "doc": "One global sample grid, retaining every primitive boundary and timing stop."
       }
      ]
@@ -1710,18 +1742,18 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(problem:WeldPathProblem, curves:Array<JointPathSamples>, channels:WelderChannels, ?interruptedAt:Float):Void"
+       "signature": "(problem:WeldPathProblem, curves:Array<JointPathSamples>, channels:WelderChannels, ?interruptedAt:Float)"
       },
       {
        "name": "progress",
        "kind": "method",
-       "signature": "(compiled:CompiledProgram, current:motionkit.robot.ManipulatorProgress, ?completed:Bool):WeldPathProgress",
+       "signature": "(compiled:CompiledProgram, current:ManipulatorProgress, completed:Bool = false):WeldPathProgress",
        "doc": "Pure progress mapping; barriers use the adopted compilation's block\nmetadata. Air/lift travel never counts toward deposited seam distance."
       },
       {
        "name": "compile",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, group:KinematicGroup, start:Array<Float>, planId:Int64, ?clearance:ClearanceWorld, ?configuration:motionkit.kinematics.SixAxisConfiguration):CompiledProgram",
+       "signature": "(compiler:ProgramCompiler, group:KinematicGroup, start:Array<Float>, planId:haxe.Int64, ?clearance:ClearanceWorld, ?configuration:SixAxisConfiguration):CompiledProgram",
        "doc": "One compiler pass, including generated entry, drive/task/clearance checks\nand rates derived from the final timed deposition sections."
       }
      ]
@@ -1747,7 +1779,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(phase:WeldExecutionPhase, seamDistance:Float):Void"
+       "signature": "(phase:WeldExecutionPhase, seamDistance:Float)"
       }
      ]
     },
@@ -1778,7 +1810,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(problem:WeldPathProblem, curves:Array<JointPathSamples>, cost:Float):Void"
+       "signature": "(problem:WeldPathProblem, curves:Array<JointPathSamples>, cost:Float)"
       }
      ]
     },
@@ -1809,12 +1841,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, wrist:WristLimits, planner:WeldPathPlanner, ?clearance:ClearanceWorld):Void"
+       "signature": "(compiler:ProgramCompiler, wrist:WristLimits, planner:WeldPathPlanner, ?clearance:ClearanceWorld)"
       },
       {
        "name": "checked",
        "kind": "method",
-       "signature": "(requested:WeldPlan, start:Array<Float>):processkit.WeldPathProblem.WeldPathSelection",
+       "signature": "(requested:WeldPlan, start:Array<Float>):WeldPathSelection",
        "doc": "Offline station verification uses execution's geometric choice and the\nsame retained, timed program checks, without submitting a device command."
       }
      ]
@@ -1854,7 +1886,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, pose:Pose2):Void"
+       "signature": "(id:String, pose:Pose2)"
       }
      ]
     },
@@ -1867,14 +1899,14 @@
       {
        "name": "aroundWithHeadings",
        "kind": "method",
-       "signature": "(points:Array<Vec3>, map_T_work:Pose2, chassis_T_arm:Vec3, minimumStandoff:Float, maximumStandoff:Float, ?radialSteps:Int, ?positionSectors:Int, ?headingSamples:Int):Array<WeldStationCandidate>",
+       "signature": "(points:Array<Vec3>, map_T_work:Pose2, chassis_T_arm:Vec3, minimumStandoff:Float, maximumStandoff:Float, radialSteps:Int = 3, positionSectors:Int = 12, headingSamples:Int = 4):Array<WeldStationCandidate>",
        "static": true,
        "doc": "Propose a polar grid of arm-mount positions with an independent base-heading grid.\nThe original `around` form remains useful when the base should face the work centre."
       },
       {
        "name": "around",
        "kind": "method",
-       "signature": "(points:Array<Vec3>, map_T_work:Pose2, chassis_T_arm:Vec3, minimumStandoff:Float, maximumStandoff:Float, ?radialSteps:Int, ?headings:Int):Array<WeldStationCandidate>",
+       "signature": "(points:Array<Vec3>, map_T_work:Pose2, chassis_T_arm:Vec3, minimumStandoff:Float, maximumStandoff:Float, radialSteps:Int = 3, headings:Int = 12):Array<WeldStationCandidate>",
        "static": true
       }
      ]
@@ -1906,7 +1938,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(stations:Array<WeldStationCandidate>, seams:Array<Array<String>>, travelCost:Float):Void"
+       "signature": "(stations:Array<WeldStationCandidate>, seams:Array<Array<String>>, travelCost:Float)"
       }
      ]
     },
@@ -1937,7 +1969,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(stationId:String, seams:Array<String>, reason:String):Void"
+       "signature": "(stationId:String, seams:Array<String>, reason:String)"
       }
      ]
     },
@@ -1992,7 +2024,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(channels:WelderChannels, outputs:WelderOutputs, feedback:WelderFeedback, pollDevice:(Float) -> Void):Void"
+       "signature": "(channels:WelderChannels, outputs:WelderOutputs, feedback:WelderFeedback, pollDevice:(Float) -> Void)"
       },
       {
        "name": "update",
@@ -2018,12 +2050,12 @@
        "signature": ":String"
       },
       {
-       "name": "wireSpeed",
+       "name": "voltage",
        "kind": "var",
        "signature": ":String"
       },
       {
-       "name": "voltage",
+       "name": "wireSpeed",
        "kind": "var",
        "signature": ":String"
       }
@@ -2043,7 +2075,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(device:PolledWelderDevice, clock:() -> Float, ?period:Float):Void"
+       "signature": "(device:PolledWelderDevice, clock:() -> Float, period:Float = 0.005)"
       },
       {
        "name": "ready",
@@ -2074,12 +2106,14 @@
       {
        "name": "setWireSpeed",
        "kind": "method",
-       "signature": "(value:Float):Void"
+       "signature": "(value:Float):Void",
+       "doc": "Wire feed speed, in metres per minute."
       },
       {
        "name": "setVoltage",
        "kind": "method",
-       "signature": "(value:Float):Void"
+       "signature": "(value:Float):Void",
+       "doc": "Voltage setpoint, in volts."
       },
       {
        "name": "safe",
@@ -2156,7 +2190,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(outputs:WelderOutputs, feedback:WelderFeedback, channels:WelderChannels, setpoints:WelderSetpoints):Void"
+       "signature": "(outputs:WelderOutputs, feedback:WelderFeedback, channels:WelderChannels, setpoints:WelderSetpoints)"
       },
       {
        "name": "prepare",
@@ -2218,12 +2252,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(runtime:RobotRuntime, binding:WelderChannelBinding, sensorId:String, sourceClockId:String):Void"
+       "signature": "(runtime:RobotRuntime, binding:WelderChannelBinding, sensorId:String, sourceClockId:String)"
       },
       {
        "name": "update",
        "kind": "method",
-       "signature": "(now:Float, sourceTimestampNs:Int64):SensorFrame",
+       "signature": "(now:Float, sourceTimestampNs:haxe.Int64):SensorFrame",
        "doc": "Poll time belongs to the transport owner; source time identifies the published observation."
       },
       {
@@ -2248,51 +2282,11 @@
      "doc": "The setpoint `prepare` writes: the voltage, in volts. The wire speed comes with the process records."
     },
     {
-     "name": "WeldingPhase",
-     "kind": "enum",
-     "file": "processkit/haxe/processkit/WeldingPlanRunner.hx",
-     "fields": [
-      {
-       "name": "Idle",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Preparing",
-       "kind": "case",
-       "signature": "",
-       "doc": "The run has started and the device is being prepared."
-      },
-      {
-       "name": "Welding",
-       "kind": "case",
-       "signature": "",
-       "doc": "The program is running."
-      },
-      {
-       "name": "Stopping",
-       "kind": "case",
-       "signature": "",
-       "doc": "The arc was lost: the arm is stopping and the device clearing, before the restart."
-      },
-      {
-       "name": "Done",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Failed",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
      "name": "WeldingPlanRunner",
      "kind": "class",
      "file": "processkit/haxe/processkit/WeldingPlanRunner.hx",
      "implements": [
-      "processkit.skill.WeldRunner"
+      "WeldRunner"
      ],
      "doc": "Welds one seam with an arm: a MotionKit program, run by `ManipulatorMotion`, whose process is driven by a\n`ProcessRun` over a `WelderProcessDevice`. It works through the robot alone: the torch's channels and the arm's\nmotion, and the welder's `tool_weld` reading, which the caller hands in each tick (`WeldSeam` takes it from the\nrobot's sensor), so the same runner welds on a fixed arm or a mobile base, simulated or real.\n\nThe program is: a joint move to the approach pose (`approach` out along the wire from the start), a straight move\nto the start, then the process run's - the arc strikes there (voltage and wire speed set, arc on) and the program\nwaits on the welder's established arc, or gives the seam up after `IGNITION_TIMEOUT`; it dwells `startDwell`; the\ntorch follows the seam at the travel speed with the wire speed that keeps the deposit per length constant; it dwells\n`craterDwell` at the end with the arc up; the wire stops and the torch lifts `LIFT` over the burnback time while the\narc, with nothing feeding it, burns back, and the arc command ends; the torch retracts to the approach pose. The\nprocess run's engagement (`ProcessEngagement`) carries the arc and the crater.\n\nIf the welder faults mid-seam - the arc is lost, or never strikes - the process run interrupts, the arm stops, and\nonce the fault has cleared the run restarts `BACKOFF` metres before where it stopped, so the new bead overlaps the\nold; at most `maxRestarts` times, after which the weld fails.",
      "fields": [
@@ -2374,7 +2368,7 @@
       {
        "name": "configuration",
        "kind": "var",
-       "signature": ":Null<motionkit.kinematics.SixAxisConfiguration>"
+       "signature": ":Null<SixAxisConfiguration>"
       },
       {
        "name": "channels",
@@ -2391,19 +2385,19 @@
       {
        "name": "current",
        "kind": "var",
-       "signature": ":Null<ProcessRun>",
+       "signature": "(default, null):Null<ProcessRun>",
        "doc": "The process run of the weld in progress."
       },
       {
        "name": "planningSeconds",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "How long the last weld took to plan, in seconds, and what the plan is (for reports)."
       },
       {
        "name": "planningIkSolves",
        "kind": "var",
-       "signature": ":Int",
+       "signature": "(default, null):Int",
        "doc": "Numeric pose queries used by the complete geometric and compiled-motion check."
       },
       {
@@ -2421,21 +2415,22 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channels:WelderChannels, limits:PlanningLimits, ?maxRestarts:Int, ?clearance:ClearanceWorld):WeldingPlanRunner",
+       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channels:WelderChannels, limits:PlanningLimits, maxRestarts:Int = 3, ?clearance:ClearanceWorld):WeldingPlanRunner",
        "static": true,
        "doc": "An arm's welding runner. `channels` are the torch's; `limits` supplies the drive-derived caps in joint order.\n`clearance`, when given, is what the welds are planned to be clear of the work with (`WeldPathPlanner`)."
       },
       {
        "name": "wristJointIndices",
        "kind": "method",
-       "signature": "(manipulator:robotkit.manipulation.KinematicGroup):Array<Int>",
+       "signature": "(manipulator:KinematicGroup):Array<Int>",
        "static": true,
        "doc": "Up to three rotary drivers nearest the tool; work-positioner joints are excluded."
       },
       {
        "name": "restarts",
        "kind": "method",
-       "signature": "():Int"
+       "signature": "():Int",
+       "doc": "How many times the arc was lost and the weld restarted."
       },
       {
        "name": "running",
@@ -2445,7 +2440,8 @@
       {
        "name": "completed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "The seam is welded and the torch is clear of it."
       },
       {
        "name": "failure",
@@ -2455,25 +2451,27 @@
       {
        "name": "run",
        "kind": "method",
-       "signature": "(requested:WeldPlan):Void"
+       "signature": "(requested:WeldPlan):Void",
+       "doc": "Starts welding `plan`, in the arm's base frame."
       },
       {
        "name": "selectWeld",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, wrist:WristLimits, ?clearance:ClearanceWorld, requested:WeldPlan, start:Array<Float>, ?configuration:motionkit.kinematics.SixAxisConfiguration):processkit.WeldPathProblem.WeldPathSelection",
+       "signature": "(compiler:ProgramCompiler, wrist:WristLimits, clearance:Null<ClearanceWorld>, requested:WeldPlan, start:Array<Float>, ?configuration:SixAxisConfiguration):WeldPathSelection",
        "static": true,
        "doc": "Shared geometry and air policy for runtime and offline cell verification."
       },
       {
        "name": "runSelected",
        "kind": "method",
-       "signature": "(problem:WeldPathProblem, curves:Array<motionkit.planner.JointPathSamples>):Void",
+       "signature": "(problem:WeldPathProblem, curves:Array<JointPathSamples>):Void",
        "doc": "Execute a global selection without running the legacy roll/entry search.\nThe selected geometry is compiled once before preparing the device."
       },
       {
        "name": "update",
        "kind": "method",
-       "signature": "(dtSeconds:Float, reading:WeldReading):Void"
+       "signature": "(dtSeconds:Float, reading:WeldReading):Void",
+       "doc": "Advances `dtSeconds` with the welder's latest `reading`."
       },
       {
        "name": "abort",
@@ -2495,12 +2493,12 @@
      "file": "processkit/haxe/processkit/WeldCorner.hx",
      "fields": [
       {
-       "name": "angularSpeed",
+       "name": "angularAcceleration",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "angularAcceleration",
+       "name": "angularSpeed",
        "kind": "var",
        "signature": ":Float"
       }
@@ -2516,7 +2514,15 @@
      "name": "FaceBridge",
      "kind": "class",
      "file": "processkit/haxe/processkit/cadbridge/FaceBridge.hx",
-     "doc": "Converts a CadKit planar Face into a design WorkSurface: its outer wire\nbecomes the boundary, its inner wires become exclusions, all expressed\nin a local plane frame built from the face's own center and normal\n(`frame_T_surface`'s rotation columns are `basisU, basisV, normal`, so\nthe surface's local +Z is the face's outward normal, per WorkSurface's\ncontract). `scale` converts the shape's own linear units into meters\n(CadKit itself is unit-agnostic; BimKit's convention is millimeters, so\n`WallBridge` passes `scale = 0.001`).\n\n`cadkit.Face` (haxe/src/cadkit/Face.hx) does not expose wire/vertex\nenumeration, but `Face.cloneShape()` already returns a full `Shape` over\njust that face, and `Shape.subshapeCount`/`subshape` already walk any\n`CadKit.ShapeKind`, including `Wire` and `Vertex` — no CadKit change was\nneeded to read a face's boundary loops."
+     "doc": "Converts a CadKit planar Face into a design WorkSurface: its outer wire\nbecomes the boundary, its inner wires become exclusions, all expressed\nin a local plane frame built from the face's own center and normal\n(`frame_T_surface`'s rotation columns are `basisU, basisV, normal`, so\nthe surface's local +Z is the face's outward normal, per WorkSurface's\ncontract). `scale` converts the shape's own linear units into meters\n(CadKit itself is unit-agnostic; BimKit's convention is millimeters, so\n`WallBridge` passes `scale = 0.001`).\n\n`cadkit.Face` (haxe/src/cadkit/Face.hx) does not expose wire/vertex\nenumeration, but `Face.cloneShape()` already returns a full `Shape` over\njust that face, and `Shape.subshapeCount`/`subshape` already walk any\n`CadKit.ShapeKind`, including `Wire` and `Vertex` — no CadKit change was\nneeded to read a face's boundary loops.",
+     "fields": [
+      {
+       "name": "toWorkSurface",
+       "kind": "method",
+       "signature": "(face:Face, id:WorkSurfaceId, frameId:String, ?provenance:Provenance, ?surfaceFrameId:String, scale:Float = 1.0):WorkSurface",
+       "static": true
+      }
+     ]
     },
     {
      "name": "WallBridge",
@@ -2614,12 +2620,12 @@
       {
        "name": "airOn",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(inventory:Array<String>, capacity:Int, trackDelay:Float, deliveryDelay:Float, timeout:Float, airPulse:Float, clockId:String, receiverReady:() -> Bool, received:() -> Bool, deposit:(String) -> Void):Void"
+       "signature": "(inventory:Array<String>, capacity:Int, trackDelay:Float, deliveryDelay:Float, timeout:Float, airPulse:Float, clockId:String, receiverReady:() -> Bool, received:() -> Bool, deposit:(String) -> Void)"
       },
       {
        "name": "faultDetail",
@@ -2696,7 +2702,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:ScrewFeederIo, profile:ScrewFeederIoProfile, airPin:Int, airPulse:Float, ?blockedPin:Int, ?noseJamPin:Int, receiverReady:() -> Bool):Void"
+       "signature": "(source:ScrewFeederIo, profile:ScrewFeederIoProfile, airPin:Int, airPulse:Float, blockedPin:Null<Int>, noseJamPin:Null<Int>, receiverReady:() -> Bool)"
       },
       {
        "name": "faultDetail",
@@ -2742,7 +2748,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(io:ScrewFeederIo, profile:ScrewFeederIoProfile):Void"
+       "signature": "(io:ScrewFeederIo, profile:ScrewFeederIoProfile)"
       },
       {
        "name": "faultDetail",
@@ -2895,7 +2901,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(enablePin:Int, requestPin:Int, readyPin:Int, presentPin:Int, ?emptyPin:Int, ?jamPin:Int, clockId:String, maximumAge:Float, deliveryTimeout:Float):Void"
+       "signature": "(enablePin:Int, requestPin:Int, readyPin:Int, presentPin:Int, emptyPin:Null<Int>, jamPin:Null<Int>, clockId:String, maximumAge:Float, deliveryTimeout:Float)"
       },
       {
        "name": "copy",
@@ -2910,11 +2916,6 @@
      "file": "processkit/haxe/processkit/feeding/ScrewFeederIo.hx",
      "fields": [
       {
-       "name": "sequence",
-       "kind": "var",
-       "signature": ":Int64"
-      },
-      {
        "name": "acquiredAt",
        "kind": "var",
        "signature": ":Float"
@@ -2928,6 +2929,11 @@
        "name": "inputs",
        "kind": "var",
        "signature": ":Array<Bool>"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":haxe.Int64"
       }
      ]
     },
@@ -2943,17 +2949,17 @@
       {
        "name": "delivered",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "deliveries",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(inventory:Array<String>, capacity:Int, trackDelay:Float, deliveryDelay:Float, deliveryTimeout:Float, clockId:String, occupied:() -> Bool, deposit:(String) -> Void):Void"
+       "signature": "(inventory:Array<String>, capacity:Int, trackDelay:Float, deliveryDelay:Float, deliveryTimeout:Float, clockId:String, occupied:() -> Bool, deposit:(String) -> Void)"
       },
       {
        "name": "reset",
@@ -3035,11 +3041,6 @@
      "file": "processkit/haxe/processkit/feeding/ScrewFeederDevice.hx",
      "fields": [
       {
-       "name": "sequence",
-       "kind": "var",
-       "signature": ":Int64"
-      },
-      {
        "name": "acquiredAt",
        "kind": "var",
        "signature": ":Float"
@@ -3050,16 +3051,6 @@
        "signature": ":String"
       },
       {
-       "name": "ready",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "present",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
        "name": "empty",
        "kind": "var",
        "signature": ":Null<Bool>"
@@ -3068,6 +3059,21 @@
        "name": "jammed",
        "kind": "var",
        "signature": ":Null<Bool>"
+      },
+      {
+       "name": "present",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "ready",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":haxe.Int64"
       }
      ],
      "doc": "Atomic source observations; absent empty/jam sensors remain unknown."
@@ -3172,17 +3178,17 @@
       {
        "name": "phase",
        "kind": "var",
-       "signature": ":DoorPhase"
+       "signature": "(default, null):DoorPhase"
       },
       {
        "name": "fault",
        "kind": "var",
-       "signature": ":GuardFault"
+       "signature": "(default, null):GuardFault"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(setupSpeedLimit:Float, timeoutSeconds:Float):Void"
+       "signature": "(setupSpeedLimit:Float, timeoutSeconds:Float)"
       },
       {
        "name": "update",
@@ -3247,82 +3253,82 @@
       {
        "name": "openRequest",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "closeRequest",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "cutRequest",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "cutActive",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "reset",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "closed",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "open",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "locked",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "spindleStandstill",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "axesStandstill",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "axisSpeed",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Float"
       },
       {
        "name": "safetyReady",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "boundaryClear",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "setupMode",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "holdToRun",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Bool"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       }
      ]
     },
@@ -3383,7 +3389,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(phase:Dynamic, fault:Dynamic, door:Dynamic, lock:Dynamic, allowCut:Dynamic, allowSetupMotion:Dynamic, setupSpeedLimit:Dynamic):Void"
+       "signature": "(phase:DoorPhase, fault:GuardFault, door:DoorCommand, lock:Bool, allowCut:Bool, allowSetupMotion:Bool, setupSpeedLimit:Float)"
       }
      ]
     }
@@ -3401,14 +3407,14 @@
       {
        "name": "solveApproach",
        "kind": "method",
-       "signature": "(manipulator:KinematicGroup, target:Transform3, seed:Array<Float>, ?positionTolerance:Float, ?orientationTolerance:Float, ?maxIterations:Int, ?damping:Float):IKResult",
+       "signature": "(manipulator:KinematicGroup, target:Transform3, seed:Array<Float>, positionTolerance:Float = 1e-4, orientationTolerance:Float = 1e-3, maxIterations:Int = 100, damping:Float = 0.02):IKResult",
        "static": true,
        "doc": "Solves the pose a tool starts a path from, with the arm at `seed`. That pose is far from the seed (the arm unfolds from its\nrest posture to the work), which is what the reaching method is for: tracking steps from a nearby seed, and from here it\ncan stall at a joint limit or wind a joint a full turn to the same pose, depending on millimetres of base error. Planning\n(`check`) and running a plan (`SurfacePlanRunner`) both solve it here, so the one that calls a pose reachable is the one\nthat reaches it."
       },
       {
        "name": "check",
        "kind": "method",
-       "signature": "(manipulator:Manipulator, toolpath:Toolpath, base_T_work:Transform3, seed:Array<Float>, ?positionTolerance:Float, ?orientationTolerance:Float, ?maxIterations:Int, ?damping:Float, ?toolClearance:CollisionClearance, ?toolJointStep:Null<Float>, ?maxToolStep:Float, ?checkApproach:Bool):ReachabilityResult",
+       "signature": "(manipulator:Manipulator, toolpath:Toolpath, base_T_work:Transform3, seed:Array<Float>, positionTolerance:Float = 1e-4, orientationTolerance:Float = 1e-3, maxIterations:Int = 100, damping:Float = 0.02, ?toolClearance:CollisionClearance, ?toolJointStep:Null<Float>, maxToolStep:Float = 0.005, checkApproach:Bool = false):ReachabilityResult",
        "static": true
       }
      ]
@@ -3440,7 +3446,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(reachableFraction:Float, firstFailureIndex:Int, finalQ:Array<Float>):Void"
+       "signature": "(reachableFraction:Float, firstFailureIndex:Int, finalQ:Array<Float>)"
       },
       {
        "name": "fullyReachable",
@@ -3482,7 +3488,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(surface:WorkSurface, toolpath:Toolpath, basePose:Pose2, reachableFraction:Float):Void"
+       "signature": "(surface:WorkSurface, toolpath:Toolpath, basePose:Pose2, reachableFraction:Float)"
       }
      ]
     },
@@ -3507,7 +3513,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(patches:Array<WorkPatch>, fullyPlanned:Bool):Void"
+       "signature": "(patches:Array<WorkPatch>, fullyPlanned:Bool)"
       }
      ]
     },
@@ -3515,7 +3521,15 @@
      "name": "WorkPatchPlanner",
      "kind": "class",
      "file": "processkit/haxe/processkit/manipulation/WorkPatchPlanner.hx",
-     "doc": "Splits a `WorkSurface` into axis-aligned column patches (no wider than\n`maxPatchWidth`, mirroring `RasterToolpathGenerator`'s axis-aligned\nscope), builds a raster `Toolpath` per patch, and searches a grid of\ncandidate base placements — in front of the wall, in a fixed standoff\nband, facing the wall, at least `clearance` from the authored obstacles — to\nfind one from which the whole patch toolpath is reachable\n(`ReachabilityChecker`). Base motion between the returned patches is the\nexisting planar `Navigator`/`GoTo`, driven by each patch's `basePose`;\nthis planner does no joint base+arm optimization."
+     "doc": "Splits a `WorkSurface` into axis-aligned column patches (no wider than\n`maxPatchWidth`, mirroring `RasterToolpathGenerator`'s axis-aligned\nscope), builds a raster `Toolpath` per patch, and searches a grid of\ncandidate base placements — in front of the wall, in a fixed standoff\nband, facing the wall, at least `clearance` from the authored obstacles — to\nfind one from which the whole patch toolpath is reachable\n(`ReachabilityChecker`). Base motion between the returned patches is the\nexisting planar `Navigator`/`GoTo`, driven by each patch's `basePose`;\nthis planner does no joint base+arm optimization.",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(design:WorkSurface, map_T_surface:Transform3, manipulator:Manipulator, maxPatchWidth:Float, toolWidth:Float, overlap:Float, standoff:Float, feedRate:Float, leadInOut:Float, standoffDistanceMin:Float, standoffDistanceMax:Float, seed:Array<Float>, standoffSteps:Int = 3, lateralSteps:Int = 5, clearance:Float = 0.4, ?obstacles:CollisionDescription, positionTolerance:Float = 1e-4, orientationTolerance:Float = 1e-3, ?toolCollision:Array<CollisionShape>, ?toolObstacles:CollisionDescription, toolClearance:Float = 0.0, ?toolJointStep:Null<Float>, maxToolStep:Float = 0.005, ?makeWorld:() -> CollisionWorld, checkApproach:Bool = false):WorkPatchPlanResult",
+       "static": true
+      }
+     ]
     }
    ]
   },
@@ -3549,7 +3563,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(transaction:Int, unit:Int, pdu:Bytes):Void"
+       "signature": "(transaction:Int, unit:Int, pdu:Bytes)"
       },
       {
        "name": "encode",
@@ -3603,7 +3617,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "feed",
@@ -3644,7 +3658,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(address:Int, ?scale:Float, ?offset:Float):Void"
+       "signature": "(address:Int, scale:Float = 1.0, offset:Float = 0.0)"
       },
       {
        "name": "encode",
@@ -3679,17 +3693,17 @@
       {
        "name": "fault",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "sentBytes",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Int"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(host:String, port:Int, unit:Int, ?timeout:Float):Void"
+       "signature": "(host:String, port:Int, unit:Int, timeout:Float = 0.5)"
       },
       {
        "name": "idle",
@@ -3736,7 +3750,7 @@
      "implements": [
       "WelderOutputs",
       "WelderFeedback",
-      "processkit.PolledWelderDevice"
+      "PolledWelderDevice"
      ],
      "doc": "Async supply adapter. The process owner polls it even while awaiting engagement or stopping.",
      "fields": [
@@ -3755,17 +3769,17 @@
       {
        "name": "faultMessage",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "initialized",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(client:ModbusTcpClient, map:ModbusWelderMap):Void"
+       "signature": "(client:ModbusTcpClient, map:ModbusWelderMap)"
       },
       {
        "name": "reading",
@@ -3811,12 +3825,14 @@
       {
        "name": "setWireSpeed",
        "kind": "method",
-       "signature": "(value:Float):Void"
+       "signature": "(value:Float):Void",
+       "doc": "Wire feed speed, in metres per minute."
       },
       {
        "name": "setVoltage",
        "kind": "method",
-       "signature": "(value:Float):Void"
+       "signature": "(value:Float):Void",
+       "doc": "Voltage setpoint, in volts."
       },
       {
        "name": "setJob",
@@ -3940,7 +3956,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(unit:Int, arcAddress:Int, arcMask:Int, wire:ModbusRegister, voltage:ModbusRegister, statusAddress:Int, establishedMask:Int, touchMask:Int, faultMask:Int, current:ModbusRegister, measuredVoltage:ModbusRegister, power:ModbusRegister, leaseAddress:Int, leaseMs:Int, ?job:Null<ModbusRegister>):Void"
+       "signature": "(unit:Int, arcAddress:Int, arcMask:Int, wire:ModbusRegister, voltage:ModbusRegister, statusAddress:Int, establishedMask:Int, touchMask:Int, faultMask:Int, current:ModbusRegister, measuredVoltage:ModbusRegister, power:ModbusRegister, leaseAddress:Int, leaseMs:Int, job:Null<ModbusRegister> = null)"
       }
      ]
     }
@@ -3958,12 +3974,12 @@
       {
        "name": "done",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "mismatches",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": "(default, null):Array<String>",
        "doc": "What differs between the file and the running configuration, or why Klippy did not come back; empty when they agree."
       },
       {
@@ -3982,7 +3998,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(client:MoonrakerClient, filename:String, text:String, expected:Map<String, Map<String, String>>, ?interval:Float, ?readyTimeout:Float):Void",
+       "signature": "(client:MoonrakerClient, filename:String, text:String, expected:Map<String, Map<String, String>>, interval:Float = 0.25, readyTimeout:Float = 30.0)",
        "doc": "`expected` is the file as sections and keys (the caller's own parser reads it)."
       },
       {
@@ -4054,7 +4070,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(status:Int, reason:String, headers:Map<String, String>, body:Bytes):Void"
+       "signature": "(status:Int, reason:String, headers:Map<String, String>, body:Bytes)"
       },
       {
        "name": "header",
@@ -4095,18 +4111,18 @@
       {
        "name": "fault",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "sentBytes",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": "(default, null):Int",
        "doc": "Application body bytes submitted (wire headers are owned by the HTTP backend)."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(host:String, port:Int, events:EventPump, ?timeout:Float, ?secure:Bool):Void"
+       "signature": "(host:String, port:Int, events:EventPump, timeout:Float = 2.0, secure:Bool = false)"
       },
       {
        "name": "idle",
@@ -4123,7 +4139,7 @@
       {
        "name": "sendBody",
        "kind": "method",
-       "signature": "(method:String, target:String, ?contentType:String, ?body:Bytes, complete:(HttpResponse) -> Void, ?accept:String):Void",
+       "signature": "(method:String, target:String, contentType:Null<String>, body:Null<Bytes>, complete:(HttpResponse) -> Void, accept:String = \"application/json\"):Void",
        "doc": "Sends a request with a body of `contentType` (none when null) when the ones before it have been answered."
       },
       {
@@ -4214,12 +4230,12 @@
      "file": "processkit/haxe/processkit/moonraker/MoonrakerStatus.hx",
      "fields": [
       {
-       "name": "temperature",
+       "name": "target",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "target",
+       "name": "temperature",
        "kind": "var",
        "signature": ":Float"
       }
@@ -4253,7 +4269,7 @@
       {
        "name": "fault",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "onUpdate",
@@ -4264,24 +4280,24 @@
       {
        "name": "status",
        "kind": "var",
-       "signature": ":Null<MoonrakerStatus>",
+       "signature": "(default, null):Null<MoonrakerStatus>",
        "doc": "The latest state, once the subscription has answered."
       },
       {
        "name": "updates",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": "(default, null):Int",
        "doc": "How many updates have arrived (the answer to the subscription counts), and the clock of the latest."
       },
       {
        "name": "updatedAt",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Float"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(host:String, port:Int, events:EventPump, ?timeout:Float, ?secure:Bool):Void"
+       "signature": "(host:String, port:Int, events:EventPump, timeout:Float = 2.0, secure:Bool = false)"
       },
       {
        "name": "isOpen",
@@ -4394,7 +4410,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(state:String, filename:String, progress:Float, position:Array<Float>, velocity:Float, extruderVelocity:Float, queuedPosition:Array<Float>, extruder:MoonrakerHeater, bed:MoonrakerHeater, message:String):Void"
+       "signature": "(state:String, filename:String, progress:Float, position:Array<Float>, velocity:Float, extruderVelocity:Float, queuedPosition:Array<Float>, extruder:MoonrakerHeater, bed:MoonrakerHeater, message:String)"
       },
       {
        "name": "subscription",
@@ -4443,7 +4459,7 @@
      "kind": "class",
      "file": "processkit/haxe/processkit/motion/SurfacePlanRunner.hx",
      "implements": [
-      "processkit.skill.SurfacePlanRunner"
+      "SurfacePlanRunner"
      ],
      "doc": "Lowers one raster patch into approach, process and retract plans.",
      "fields": [
@@ -4474,13 +4490,13 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, feed:Float, planning:PlanningLimits, maxJointJump:Float, ?modelRevision:Int64, ?calibrationRevision:Int64, ?cartesianResolution:Float):SurfacePlanRunner",
+       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, feed:Float, planning:PlanningLimits, maxJointJump:Float, ?modelRevision:haxe.Int64, ?calibrationRevision:haxe.Int64, cartesianResolution:Float = 0.01):SurfacePlanRunner",
        "static": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ManipulatorMotion, manipulator:KinematicGroup, channel:String, feed:Float):Void"
+       "signature": "(motion:ManipulatorMotion, manipulator:KinematicGroup, channel:String, feed:Float)"
       },
       {
        "name": "runPatch",
@@ -4544,7 +4560,7 @@
      "kind": "class",
      "file": "processkit/haxe/processkit/motion/ToolpathPlanRunner.hx",
      "implements": [
-      "processkit.skill.ToolpathPlanRunner"
+      "ToolpathPlanRunner"
      ],
      "doc": "Plans joint moves through the authored poses of a toolpath.",
      "fields": [
@@ -4599,7 +4615,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ManipulatorMotion, manipulator:KinematicGroup, positionTolerance:Float, orientationTolerance:Float, ikMaxIterations:Int, ikDamping:Float, maxJointJump:Float):Void"
+       "signature": "(motion:ManipulatorMotion, manipulator:KinematicGroup, positionTolerance:Float, orientationTolerance:Float, ikMaxIterations:Int, ikDamping:Float, maxJointJump:Float)"
       },
       {
        "name": "run",
@@ -4647,7 +4663,7 @@
       {
        "name": "convert",
        "kind": "method",
-       "signature": "(toolpath:Toolpath, channel:String, ?rotationWeight:Float):PosePath",
+       "signature": "(toolpath:Toolpath, channel:String, rotationWeight:Float = 0.1):PosePath",
        "static": true
       }
      ]
@@ -4678,7 +4694,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameId:String, points:Array<ToolpathPoint>):Void"
+       "signature": "(frameId:String, points:Array<ToolpathPoint>)"
       },
       {
        "name": "length",
@@ -4751,7 +4767,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(work_T_tcp:Transform3, feedRate:Float, processOn:Bool, ?normal:Vec3, ?standoff:Float, ?positionTolerance:Float, ?orientationTolerance:Float):Void"
+       "signature": "(work_T_tcp:Transform3, feedRate:Float, processOn:Bool, ?normal:Vec3, ?standoff:Float, positionTolerance:Float = 1e-3, orientationTolerance:Float = 1e-2)"
       }
      ]
     },
@@ -4782,7 +4798,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(approach:Toolpath, process:Toolpath, retract:Toolpath):Void"
+       "signature": "(approach:Toolpath, process:Toolpath, retract:Toolpath)"
       }
      ]
     }
@@ -4830,13 +4846,13 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":Int64",
+       "signature": ":haxe.Int64",
        "final": true
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":Int64",
+       "signature": ":haxe.Int64",
        "final": true
       },
       {
@@ -4848,13 +4864,13 @@
       {
        "name": "jointTimestampNs",
        "kind": "var",
-       "signature": ":Int64",
+       "signature": ":haxe.Int64",
        "final": true
       },
       {
        "name": "clockErrorNs",
        "kind": "var",
-       "signature": ":Int64",
+       "signature": ":haxe.Int64",
        "final": true
       },
       {
@@ -4872,7 +4888,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sensorId:String, sensorFrame:String, sensorKind:String, coordinateFrame:String, sequence:Int64, sourceTimestampNs:Int64, sourceClockId:String, jointTimestampNs:Int64, clockErrorNs:Int64, point:Vec3, uncertaintyMeters:Float):Void"
+       "signature": "(sensorId:String, sensorFrame:String, sensorKind:String, coordinateFrame:String, sequence:haxe.Int64, sourceTimestampNs:haxe.Int64, sourceClockId:String, jointTimestampNs:haxe.Int64, clockErrorNs:haxe.Int64, point:Vec3, uncertaintyMeters:Float)"
       }
      ]
     },
@@ -4910,12 +4926,12 @@
       {
        "name": "cells",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(get, never):Int"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(nominalWork:Transform3, translation:Vec3, rotation:Vec3, measurementError:Float):Void"
+       "signature": "(nominalWork:Transform3, translation:Vec3, rotation:Vec3, measurementError:Float)"
       },
       {
        "name": "fork",
@@ -4950,7 +4966,7 @@
       {
        "name": "refine",
        "kind": "method",
-       "signature": "(contacts:Array<PlaneContact>, ?splitBudget:Int, ?maxCells:Int, ?translationResolution:Float, ?rotationResolution:Float):Void",
+       "signature": "(contacts:Array<PlaneContact>, splitBudget:Int = 4096, maxCells:Int = 256, translationResolution:Float = 0.00025, rotationResolution:Float = 0.00001):Void",
        "doc": "Refine with all observations collected so far. Unsupported poses or inconsistent observations fail explicitly."
       },
       {
@@ -5006,7 +5022,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(halfU:Float, halfV:Float, normalTravel:Float, tiltU:Float, tiltV:Float):Void"
+       "signature": "(halfU:Float, halfV:Float, normalTravel:Float, tiltU:Float, tiltV:Float)"
       }
      ]
     },
@@ -5019,7 +5035,7 @@
       {
        "name": "fit",
        "kind": "method",
-       "signature": "(contacts:Array<PlaneContact>, nominal:Transform3, ?maxResidual:Float, ?maxTranslation:Float, ?maxRotation:Float, ?iterations:Int):ContactRegistrationResult",
+       "signature": "(contacts:Array<PlaneContact>, nominal:Transform3, maxResidual:Float = 0.0005, maxTranslation:Float = 0.15, maxRotation:Float = 0.1, iterations:Int = 32):ContactRegistrationResult",
        "static": true
       }
      ]
@@ -5033,14 +5049,14 @@
       {
        "name": "DEFAULT_WORK_ERROR",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Float",
        "static": true,
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(targets:Array<Vec3>, ?workError:Float):Void"
+       "signature": "(targets:Array<Vec3>, workError:Float = DEFAULT_WORK_ERROR)"
       },
       {
        "name": "contactError",
@@ -5095,7 +5111,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(estimate:Transform3, correction:Transform3, rank:Int, maxResidual:Float, accepted:Bool, ?reason:String):Void"
+       "signature": "(estimate:Transform3, correction:Transform3, rank:Int, maxResidual:Float, accepted:Bool, reason:Null<String>)"
       },
       {
        "name": "require",
@@ -5119,18 +5135,18 @@
       {
        "name": "measurements",
        "kind": "var",
-       "signature": ":Array<ContactMeasurement>",
+       "signature": "(get, never):Array<ContactMeasurement>",
        "doc": "Typed source observations retained with the accepted pose for downstream uncertainty checks."
       },
       {
        "name": "result",
        "kind": "var",
-       "signature": ":Null<ContactRegistrationResult>"
+       "signature": "(default, null):Null<ContactRegistrationResult>"
       },
       {
        "name": "stageTransitionPending",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "activeStage",
@@ -5141,7 +5157,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(envelope:ContactPoseEnvelope, select:(Int, Array<Vec3>, ContactPoseEnvelope) -> ContactRegistrationStage):Void"
+       "signature": "(envelope:ContactPoseEnvelope, select:(Int, Array<Vec3>, ContactPoseEnvelope) -> ContactRegistrationStage)"
       },
       {
        "name": "start",
@@ -5189,13 +5205,13 @@
       {
        "name": "entryJoints",
        "kind": "var",
-       "signature": ":Null<Array<Float>>",
+       "signature": "(get, never):Null<Array<Float>>",
        "doc": "Checked entry posture for this stage; null uses the saved registration start."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(normal:Vec3, offset:Float, probes:Array<ContactProbeRequest>, ?entryJoints:Null<Array<Float>>):Void"
+       "signature": "(normal:Vec3, offset:Float, probes:Array<ContactProbeRequest>, entryJoints:Null<Array<Float>> = null)"
       }
      ]
     },
@@ -5232,7 +5248,7 @@
       {
        "name": "maxAgeNs",
        "kind": "var",
-       "signature": ":Int64",
+       "signature": ":haxe.Int64",
        "final": true
       },
       {
@@ -5258,22 +5274,22 @@
       {
        "name": "contact",
        "kind": "var",
-       "signature": ":Null<Vec3>"
+       "signature": "(default, null):Null<Vec3>"
       },
       {
        "name": "measurement",
        "kind": "var",
-       "signature": ":Null<ContactMeasurement>"
+       "signature": "(default, null):Null<ContactMeasurement>"
       },
       {
        "name": "failure",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(origin:Vec3, direction:Vec3, distance:Float, speed:Float, ?maxAgeSeconds:Float, ?lateralTolerance:Float, ?contactOffset:Float, ?sensorKind:String, ?coordinateFrame:String, ?calibratedError:Float, ?maximumOvershoot:Float):Void"
+       "signature": "(origin:Vec3, direction:Vec3, distance:Float, speed:Float, maxAgeSeconds:Float = 0.02, lateralTolerance:Float = 0.002, contactOffset:Float = 0.0, sensorKind:String = WeldSensor.KIND, coordinateFrame:String = \"root\", calibratedError:Float = 0.0, maximumOvershoot:Float = 0.0)"
       },
       {
        "name": "running",
@@ -5293,7 +5309,7 @@
       {
        "name": "observe",
        "kind": "method",
-       "signature": "(now:Int64, clock:String, point:Vec3, ?frame:SensorFrame, ?mappings:ClockMappings):Void",
+       "signature": "(now:haxe.Int64, clock:String, point:Vec3, frame:Null<SensorFrame>, ?mappings:ClockMappings):Void",
        "doc": "Point is measured joint FK on now's clock; the maximum sensor skew bounds contact-position error."
       }
      ]
@@ -5325,7 +5341,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(normal:Vec3, offset:Float, measured:Vec3):Void"
+       "signature": "(normal:Vec3, offset:Float, measured:Vec3)"
       }
      ]
     },
@@ -5338,7 +5354,7 @@
       {
        "name": "scan",
        "kind": "method",
-       "signature": "(design:WorkSurface, surface_T_trueSurface:Transform3, bowAmplitude:Float, pointSpacing:Float, noiseStdDev:Float, seed:Int, sourceTimestampNs:Int64):PointCloud",
+       "signature": "(design:WorkSurface, surface_T_trueSurface:Transform3, bowAmplitude:Float, pointSpacing:Float, noiseStdDev:Float, seed:Int, sourceTimestampNs:haxe.Int64):PointCloud",
        "static": true
       }
      ]
@@ -5347,13 +5363,70 @@
      "name": "SurfaceRegistration",
      "kind": "class",
      "file": "processkit/haxe/processkit/perception/SurfaceRegistration.hx",
-     "doc": "Registers a design `WorkSurface` against an observed point cloud: fits a\nplane (seeded RANSAC, robust to outliers), derives the minimal correction\ntransform between the design plane and the fitted plane, and — unless the\ncorrection exceeds the configured limits — derives a corrected `work`\n`WorkSurface` that carries the design surface's boundary/exclusions (their\nin-plane shape is unaffected by an out-of-plane correction) at the\ncorrected pose, with provenance pointing back at the design element."
+     "doc": "Registers a design `WorkSurface` against an observed point cloud: fits a\nplane (seeded RANSAC, robust to outliers), derives the minimal correction\ntransform between the design plane and the fitted plane, and — unless the\ncorrection exceeds the configured limits — derives a corrected `work`\n`WorkSurface` that carries the design surface's boundary/exclusions (their\nin-plane shape is unaffected by an out-of-plane correction) at the\ncorrected pose, with provenance pointing back at the design element.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(design:WorkSurface, cloud:PointCloud, seed:Int, maxIterations:Int = 500, inlierThreshold:Float = 0.01, maxTranslationCorrection:Float = 0.05, maxRotationCorrection:Float = 0.0872665):SurfaceRegistrationResult",
+       "static": true
+      }
+     ]
     },
     {
      "name": "SurfaceRegistrationResult",
      "kind": "class",
      "file": "processkit/haxe/processkit/perception/SurfaceRegistrationResult.hx",
-     "doc": "Result of `SurfaceRegistration.register`. `correction` is the minimal\nrigid transform (`surface_T_correctedSurface`) that reconciles the design\nplane (`z = 0` in the surface's own frame) with the observed plane: a\nrotation tilting the design's `+Z` onto the fitted normal, about the axis\n`(0, 0, 1) x normal` (identity when they already agree), and a translation\nof `offset` along that normal — i.e. purely out-of-plane. In-plane\nshift/rotation about the normal is not observable from a plane fit alone\nand is left as identity. `registered` is the corrected `work` WorkSurface\n(`null` when `accepted` is false)."
+     "doc": "Result of `SurfaceRegistration.register`. `correction` is the minimal\nrigid transform (`surface_T_correctedSurface`) that reconciles the design\nplane (`z = 0` in the surface's own frame) with the observed plane: a\nrotation tilting the design's `+Z` onto the fitted normal, about the axis\n`(0, 0, 1) x normal` (identity when they already agree), and a translation\nof `offset` along that normal — i.e. purely out-of-plane. In-plane\nshift/rotation about the normal is not observable from a plane fit alone\nand is left as identity. `registered` is the corrected `work` WorkSurface\n(`null` when `accepted` is false).",
+     "fields": [
+      {
+       "name": "accepted",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "correction",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "registered",
+       "kind": "var",
+       "signature": ":Null<WorkSurface>",
+       "final": true
+      },
+      {
+       "name": "planeEstimate",
+       "kind": "var",
+       "signature": ":PlaneEstimate",
+       "final": true
+      },
+      {
+       "name": "translationCorrection",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rotationCorrectionRadians",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rejectionReason",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(accepted:Bool, correction:Transform3, registered:Null<WorkSurface>, planeEstimate:PlaneEstimate, translationCorrection:Float, rotationCorrectionRadians:Float, ?rejectionReason:String)"
+      }
+     ]
     }
    ]
   },
@@ -5482,63 +5555,63 @@
       {
        "name": "READY",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "BACKGAUGE_IN_POSITION",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "AT_TOP",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "CLAMPING",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "AT_BOTTOM",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "DECOMPRESSED",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "ALARM",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "ALARM_CODE",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "RAM_POSITION_MM",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
@@ -5713,7 +5786,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(requestStroke:Bool, requestClampOnly:Bool, requestOpen:Bool, programStep:Int, clear:Bool, holding:Bool, faultReset:Bool, safetyReady:Bool, fingerLeft:Bool, fingerRight:Bool, configuredStep:Int, axesInPosition:Bool, depthStopInPosition:Bool, backgaugeWithdrawn:Bool, atTop:Bool, atClamp:Bool, atBottom:Bool, decompressed:Bool, ramPositionMm:Float):Void"
+       "signature": "(requestStroke:Bool, requestClampOnly:Bool, requestOpen:Bool, programStep:Int, clear:Bool, holding:Bool, faultReset:Bool, safetyReady:Bool, fingerLeft:Bool, fingerRight:Bool, configuredStep:Int, axesInPosition:Bool, depthStopInPosition:Bool, backgaugeWithdrawn:Bool, atTop:Bool, atClamp:Bool, atBottom:Bool, decompressed:Bool, ramPositionMm:Float)"
       }
      ]
     },
@@ -5732,12 +5805,12 @@
       {
        "name": "alarm",
        "kind": "var",
-       "signature": ":PressBrakeAlarm"
+       "signature": "(default, null):PressBrakeAlarm"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(requestTimeoutSeconds:Float):Void"
+       "signature": "(requestTimeoutSeconds:Float)"
       },
       {
        "name": "update",
@@ -5828,7 +5901,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(phase:PressBrakePhase, alarm:PressBrakeAlarm, command:PressBrakeCommand, ready:Bool, backgaugeInPosition:Bool, atTop:Bool, clamping:Bool, atBottom:Bool, decompressed:Bool, retractBackgauge:Bool, ramPositionMm:Float):Void"
+       "signature": "(phase:PressBrakePhase, alarm:PressBrakeAlarm, command:PressBrakeCommand, ready:Bool, backgaugeInPosition:Bool, atTop:Bool, clamping:Bool, atBottom:Bool, decompressed:Bool, retractBackgauge:Bool, ramPositionMm:Float)"
       }
      ]
     },
@@ -5947,7 +6020,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?requestStroke:Bool, ?requestClampOnly:Bool, ?requestOpen:Bool, ?programStep:Int, ?clear:Bool, ?holding:Bool, ?faultReset:Bool, ?safetyReady:Bool):Void"
+       "signature": "(requestStroke:Bool = false, requestClampOnly:Bool = false, requestOpen:Bool = false, programStep:Int = 0, clear:Bool = false, holding:Bool = false, faultReset:Bool = false, safetyReady:Bool = true)"
       }
      ]
     }
@@ -5968,7 +6041,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(runtime:robotkit.runtime.RobotRuntime, channels:ScrewdriverChannelNames):Void"
+       "signature": "(runtime:RobotRuntime, channels:ScrewdriverChannelNames)"
       },
       {
        "name": "selectProgram",
@@ -6007,7 +6080,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(io:ScrewdriverIo, profile:ScrewdriverIoProfile):Void"
+       "signature": "(io:ScrewdriverIo, profile:ScrewdriverIoProfile)"
       },
       {
        "name": "ready",
@@ -6131,27 +6204,27 @@
       {
        "name": "finished",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "failed",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "fault",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "skipped",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(fastening:String, ?pass:FasteningPass):Void"
+       "signature": "(fastening:String, pass:FasteningPass = SinglePass)"
       },
       {
        "name": "reset",
@@ -6235,12 +6308,12 @@
       {
        "name": "controller",
        "kind": "var",
-       "signature": ":Null<ScrewEntryController>"
+       "signature": "(default, null):Null<ScrewEntryController>"
       },
       {
        "name": "feed",
        "kind": "var",
-       "signature": ":Null<{joint:Int, axisAtTcp:Vec3}>",
+       "signature": ":Null<{axisAtTcp:Vec3, joint:Int}>",
        "final": true,
        "doc": "The tool's compliant feed: its robot joint and its axis at the TCP; the measured tip includes its travel."
       },
@@ -6265,7 +6338,7 @@
       {
        "name": "maximumAgeNs",
        "kind": "var",
-       "signature": ":Int64",
+       "signature": ":haxe.Int64",
        "final": true
       },
       {
@@ -6314,34 +6387,34 @@
       {
        "name": "complete",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "failure",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "peakForceN",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "Peak measured force during this search, excluding later fastening loads."
       },
       {
        "name": "lastMeasurement",
        "kind": "var",
-       "signature": ":Null<ForceTorqueMeasurement>"
+       "signature": "(default, null):Null<ForceTorqueMeasurement>"
       },
       {
        "name": "measuredEntry",
        "kind": "var",
-       "signature": ":Null<Transform3>",
+       "signature": "(default, null):Null<Transform3>",
        "doc": "The measured TCP at rest after a seated entry."
       },
       {
        "name": "origin",
        "kind": "var",
-       "signature": ":Null<Transform3>",
+       "signature": "(default, null):Null<Transform3>",
        "doc": "The measured TCP when the search started: the approach pose."
       },
       {
@@ -6354,7 +6427,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(servo:ServoSession, limits:ScrewEntryLimits, admittance:CartesianAdmittance, entry:Transform3, depthTolerance:Float, sensorId:String, sensorFrame:String, tcpFromSensor:Transform3, maximumAgeNs:Int64, maximumForceN:Float, maximumTorqueNm:Float, maximumTravelMeters:Float, maximumTravelRadians:Float, maximumRunSeconds:Float, regionHalfU:Float, regionHalfV:Float, ?mappings:ClockMappings, ?feed:{joint:Int, axisAtTcp:Vec3}):Void"
+       "signature": "(servo:ServoSession, limits:ScrewEntryLimits, admittance:CartesianAdmittance, entry:Transform3, depthTolerance:Float, sensorId:String, sensorFrame:String, tcpFromSensor:Transform3, maximumAgeNs:haxe.Int64, maximumForceN:Float, maximumTorqueNm:Float, maximumTravelMeters:Float, maximumTravelRadians:Float, maximumRunSeconds:Float, regionHalfU:Float, regionHalfV:Float, mappings:Null<ClockMappings>, ?feed:{axisAtTcp:Vec3, joint:Int})"
       },
       {
        "name": "start",
@@ -6398,7 +6471,7 @@
      "name": "PolledScrewdriverDevice",
      "kind": "interface",
      "file": "processkit/haxe/processkit/screwdriving/PolledScrewdriverDevice.hx",
-     "implements": [
+     "extends": [
       "ScrewdriverAcquisitionSource"
      ],
      "doc": "A nonblocking controller serviced independently of motion planning.",
@@ -6456,9 +6529,9 @@
        "signature": ":Int"
       },
       {
-       "name": "screw",
+       "name": "disposition",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":ScrewDisposition"
       },
       {
        "name": "result",
@@ -6466,9 +6539,9 @@
        "signature": ":TighteningResult"
       },
       {
-       "name": "disposition",
+       "name": "screw",
        "kind": "var",
-       "signature": ":ScrewDisposition"
+       "signature": ":String"
       }
      ]
     },
@@ -6481,7 +6554,7 @@
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(scene:CollisionSceneBuilder, connections:Array<{screw:String, member:String}>, ?activeScrew:String, ?activeBitMember:String, sceneMargin:Float):Void",
+       "signature": "(scene:CollisionSceneBuilder, connections:Array<{member:String, screw:String}>, activeScrew:Null<String>, activeBitMember:Null<String>, sceneMargin:Float):Void",
        "static": true
       }
      ]
@@ -6570,35 +6643,35 @@
       {
        "name": "phase",
        "kind": "var",
-       "signature": ":ScrewEntryPhase"
+       "signature": "(default, null):ScrewEntryPhase"
       },
       {
        "name": "failure",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "contactDepth",
        "kind": "var",
-       "signature": ":Null<Float>",
+       "signature": "(default, null):Null<Float>",
        "doc": "Depth at which the current or last search touched its surface."
       },
       {
        "name": "compressionN",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "Measured compression along the advance axis at the last step."
       },
       {
        "name": "searches",
        "kind": "var",
-       "signature": ":Int",
+       "signature": "(default, null):Int",
        "doc": "Surfaces searched so far: the flange face and the tapped plate are two."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(limits:ScrewEntryLimits, axisU:Vec3, axisV:Vec3, entryDepth:Float, depthTolerance:Float, admittance:CartesianAdmittance):Void",
+       "signature": "(limits:ScrewEntryLimits, axisU:Vec3, axisV:Vec3, entryDepth:Float, depthTolerance:Float, admittance:CartesianAdmittance)",
        "doc": "`admittance` works in the search axes (u, v, n, then rotations about them), with a target of `-contactForceN` on n."
       },
       {
@@ -6709,7 +6782,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(contactForceN:Float, contactThresholdN:Float, confirmationSamples:Int, approachSpeed:Float, maximumLinearSpeed:Float, spiralRadius:Float, spiralPitch:Float, spiralSpeed:Float, trackingGainPerSecond:Float, trackingTolerance:Float, entryAdvance:Float, stallSeconds:Float):Void"
+       "signature": "(contactForceN:Float, contactThresholdN:Float, confirmationSamples:Int, approachSpeed:Float, maximumLinearSpeed:Float, spiralRadius:Float, spiralPitch:Float, spiralSpeed:Float, trackingGainPerSecond:Float, trackingTolerance:Float, entryAdvance:Float, stallSeconds:Float)"
       }
      ]
     },
@@ -6798,179 +6871,17 @@
      "file": "processkit/haxe/processkit/screwdriving/ScrewPlan.hx",
      "fields": [
       {
-       "name": "socket",
-       "kind": "var",
-       "signature": ":Transform3"
-      },
-      {
        "name": "advanceMm",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "socket",
+       "kind": "var",
+       "signature": ":Transform3"
       }
      ],
      "doc": "Measured installed socket and retained thread advancement, in the same reference as the plan."
-    },
-    {
-     "name": "ScrewPhase",
-     "kind": "enum",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdrivingRunner.hx",
-     "fields": [
-      {
-       "name": "Idle",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "ToolReceipt",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PickupApproach",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PickupContact",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Sealing",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PickupRetract",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "WorkApproach",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "EntrySearch",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "EntrySearchStopping",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "EntrySearchRecoveryRetraction",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Engage",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Driving",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Stopping",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Releasing",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Retracting",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Done",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Failed",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "FinalApproach",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "FinalContact",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "FinalSealing",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "FinalEngage",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "ResumeSealing",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "ProcessStop",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "RecoveryStop",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Reversing",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "ReverseStop",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "RecoveryRetract",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "RejectTravel",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "RejectRelease",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "RejectRetract",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Recovered",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
     },
     {
      "name": "ScrewPlan",
@@ -7048,7 +6959,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(fastening:String, slot:Int, program:TighteningProgram, ?pickup:Transform3, entry:Transform3, leadMm:Float, runDownMm:Float, ?approach:Float, ?finalContact:ScrewFinalContact, ?toolFed:Bool):Void"
+       "signature": "(fastening:String, slot:Int, program:TighteningProgram, pickup:Null<Transform3>, entry:Transform3, leadMm:Float, runDownMm:Float, approach:Float = 0.04, ?finalContact:ScrewFinalContact, toolFed:Bool = false)"
       },
       {
        "name": "pickupPose",
@@ -7090,7 +7001,7 @@
       {
        "name": "plan",
        "kind": "method",
-       "signature": "(job:SceneScrew, ?presenter:Transform3, work:Transform3, ?finalContact:ScrewFinalContact, ?stopAtSeat:Bool, ?slot:Int):ScrewPlan",
+       "signature": "(job:SceneScrew, presenter:Null<Transform3>, work:Transform3, ?finalContact:ScrewFinalContact, stopAtSeat:Bool = false, slot:Int = 0):ScrewPlan",
        "static": true
       },
       {
@@ -7102,7 +7013,7 @@
       {
        "name": "work",
        "kind": "method",
-       "signature": "(job:SceneScrew, live:Transform3, center:Array<Float>, ?damagedLeadIn:Bool):ScrewdriverWorkState",
+       "signature": "(job:SceneScrew, live:Transform3, center:Array<Float>, damagedLeadIn:Bool = false):ScrewdriverWorkState",
        "static": true,
        "doc": "Body origins are collision centres, while socket and hole frames are CAD datums."
       }
@@ -7114,11 +7025,6 @@
      "file": "processkit/haxe/processkit/screwdriving/ScrewdriverAcquisitionSource.hx",
      "fields": [
       {
-       "name": "sequence",
-       "kind": "var",
-       "signature": ":Int64"
-      },
-      {
        "name": "acquiredAt",
        "kind": "var",
        "signature": ":Float"
@@ -7127,6 +7033,11 @@
        "name": "clockId",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "sequence",
+       "kind": "var",
+       "signature": ":haxe.Int64"
       },
       {
        "name": "values",
@@ -7164,7 +7075,7 @@
       {
        "name": "feedAxisAtTip",
        "kind": "method",
-       "signature": "(model:RobotModel, tcp:FrameId, feedId:JointId):robotkit.spatial.Vec3",
+       "signature": "(model:RobotModel, tcp:FrameId, feedId:JointId):Vec3",
        "static": true,
        "doc": "The unit direction, in the uncompressed planning frame, in which the bit tip moves per positive metre of feed: the\nmeasured tip is that frame plus this axis times the measured feed position."
       },
@@ -7183,17 +7094,17 @@
      "file": "processkit/haxe/processkit/screwdriving/ScrewdriverProcessDevice.hx",
      "fields": [
       {
-       "name": "start",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "direction",
        "kind": "var",
        "signature": ":String"
       },
       {
        "name": "program",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "start",
        "kind": "var",
        "signature": ":String"
       },
@@ -7209,7 +7120,7 @@
      "name": "ScrewdriverDeviceControl",
      "kind": "interface",
      "file": "processkit/haxe/processkit/screwdriving/ScrewdriverDeviceControl.hx",
-     "implements": [
+     "extends": [
       "ScrewdriverDeviceStatus"
      ],
      "doc": "Controller readiness and a priority stop that discards pending drive requests.",
@@ -7236,7 +7147,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(device:PolledScrewdriverDevice, clock:() -> Float, ?period:Float, ?publish:Null<(ScrewdriverAcquisition) -> Void>):Void"
+       "signature": "(device:PolledScrewdriverDevice, clock:() -> Float, period:Float = 0.005, publish:Null<(ScrewdriverAcquisition) -> Void> = null)"
       },
       {
        "name": "ready",
@@ -7337,7 +7248,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sensor:String):Void"
+       "signature": "(sensor:String)"
       },
       {
        "name": "reset",
@@ -7445,7 +7356,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(programBits:Array<Int>, programs:Array<ScrewdriverIoProgram>, start:Int, reverse:Int, vacuum:Int, ready:Int, ok:Int, nok:Int, reverseNeedsStart:Bool, clockId:String, maximumAge:Float):Void"
+       "signature": "(programBits:Array<Int>, programs:Array<ScrewdriverIoProgram>, start:Int, reverse:Int, vacuum:Int, ready:Int, ok:Int, nok:Int, reverseNeedsStart:Bool, clockId:String, maximumAge:Float)"
       },
       {
        "name": "code",
@@ -7465,12 +7376,12 @@
      "file": "processkit/haxe/processkit/screwdriving/ScrewdriverIoProfile.hx",
      "fields": [
       {
-       "name": "slot",
+       "name": "code",
        "kind": "var",
        "signature": ":Int"
       },
       {
-       "name": "code",
+       "name": "slot",
        "kind": "var",
        "signature": ":Int"
       }
@@ -7483,11 +7394,6 @@
      "file": "processkit/haxe/processkit/screwdriving/ScrewdriverIo.hx",
      "fields": [
       {
-       "name": "sequence",
-       "kind": "var",
-       "signature": ":Int64"
-      },
-      {
        "name": "acquiredAt",
        "kind": "var",
        "signature": ":Float"
@@ -7498,14 +7404,19 @@
        "signature": ":String"
       },
       {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Array<Bool>"
+      },
+      {
        "name": "selectedProgramCode",
        "kind": "var",
        "signature": ":Int"
       },
       {
-       "name": "inputs",
+       "name": "sequence",
        "kind": "var",
-       "signature": ":Array<Bool>"
+       "signature": ":haxe.Int64"
       },
       {
        "name": "values",
@@ -7548,14 +7459,14 @@
      "kind": "class",
      "file": "processkit/haxe/processkit/screwdriving/ScrewdriverProcessDevice.hx",
      "implements": [
-      "processkit.ProcessDevice"
+      "ProcessDevice"
      ],
      "doc": "The same process boundary for the simulated spindle and a hardware controller.",
      "fields": [
       {
        "name": "new",
        "kind": "method",
-       "signature": "(outputs:ScrewdriverOutputs, feedback:ScrewdriverFeedback, channels:ScrewdriverChannelNames, slot:Int, ?status:Null<ScrewdriverDeviceControl>):Void"
+       "signature": "(outputs:ScrewdriverOutputs, feedback:ScrewdriverFeedback, channels:ScrewdriverChannelNames, slot:Int, status:Null<ScrewdriverDeviceControl> = null)"
       },
       {
        "name": "prepare",
@@ -7581,7 +7492,7 @@
       {
        "name": "programSlot",
        "kind": "method",
-       "signature": "(value:Float, ?allowIdle:Bool):Int",
+       "signature": "(value:Float, allowIdle:Bool = false):Int",
        "static": true,
        "doc": "Decode an analog selection without silently truncating it to a signed Haxe Int."
       },
@@ -7598,22 +7509,7 @@
      "file": "processkit/haxe/processkit/screwdriving/ScrewdriverReading.hx",
      "fields": [
       {
-       "name": "torqueNm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "angle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "speed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "strokeMm",
        "kind": "var",
        "signature": ":Float"
       },
@@ -7628,6 +7524,21 @@
        "signature": ":Int"
       },
       {
+       "name": "speed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "strokeMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "torqueNm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "vacuum",
        "kind": "var",
        "signature": ":Bool"
@@ -7636,38 +7547,11 @@
      "doc": "A consistent sample of the screwdriver process."
     },
     {
-     "name": "ScrewdriverRequest",
-     "kind": "enum",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverDeviceOwner.hx",
-     "fields": [
-      {
-       "name": "Program",
-       "kind": "case",
-       "signature": "(slot:Int)"
-      },
-      {
-       "name": "Start",
-       "kind": "case",
-       "signature": "(on:Bool)"
-      },
-      {
-       "name": "Reverse",
-       "kind": "case",
-       "signature": "(on:Bool)"
-      },
-      {
-       "name": "Vacuum",
-       "kind": "case",
-       "signature": "(on:Bool)"
-      }
-     ]
-    },
-    {
      "name": "ScrewdriverRuntimeBinding",
      "kind": "class",
      "file": "processkit/haxe/processkit/screwdriving/ScrewdriverRuntimeBinding.hx",
      "implements": [
-      "processkit.ProcessDevice"
+      "ProcessDevice"
      ],
      "doc": "Binds commissioned controller channels and measured frames to the existing mission runtime.\nThe owner publishes acquisitions independently of planning, without synthesizing sensor time.",
      "fields": [
@@ -7686,7 +7570,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(runtime:RobotRuntime, controller:PolledScrewdriverDevice, clock:() -> Float, sensor:String, channels:ScrewdriverChannelNames, slot:Int, ?period:Float):Void"
+       "signature": "(runtime:RobotRuntime, controller:PolledScrewdriverDevice, clock:() -> Float, sensor:String, channels:ScrewdriverChannelNames, slot:Int, period:Float = 0.005)"
       },
       {
        "name": "prepare",
@@ -7777,13 +7661,13 @@
       {
        "name": "configuration",
        "kind": "var",
-       "signature": ":Null<motionkit.kinematics.SixAxisConfiguration>",
+       "signature": ":Null<SixAxisConfiguration>",
        "doc": "A mission may pin one arm configuration through pickup, driving and retract."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ManipulatorMotion, ?travelSpeed:Float, ?contactSpeed:Float, ?prepareTravel:() -> Null<String>):Void"
+       "signature": "(motion:ManipulatorMotion, travelSpeed:Float = 0.08, contactSpeed:Float = 0.01, ?prepareTravel:() -> Null<String>)"
       },
       {
        "name": "move",
@@ -7808,22 +7692,26 @@
       {
        "name": "synchronize",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Rebase the next planned move on measured state after an external servo motion."
       },
       {
        "name": "stop",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Request a controlled stop without clearing any motion or runtime fault."
       },
       {
        "name": "stopped",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "True only after motion update confirms physical rest, with no fault."
       },
       {
        "name": "resetAfterSafety",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Rebase an aborted motion after the owning controller has cleared its safety stop."
       },
       {
        "name": "abort",
@@ -7910,12 +7798,12 @@
       {
        "name": "tighteningResult",
        "kind": "var",
-       "signature": ":Null<TighteningResult>"
+       "signature": "(default, null):Null<TighteningResult>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ScrewdrivingMotion, outputs:ScrewdriverOutputs, present:() -> Bool, ?entrySearchFactory:(ScrewPlan) -> Null<ScrewEntrySearch>):Void"
+       "signature": "(motion:ScrewdrivingMotion, outputs:ScrewdriverOutputs, present:() -> Bool, ?entrySearchFactory:(ScrewPlan) -> Null<ScrewEntrySearch>)"
       },
       {
        "name": "running",
@@ -7989,32 +7877,7 @@
      "file": "processkit/haxe/processkit/screwdriving/TighteningModel.hx",
      "fields": [
       {
-       "name": "screwPresent",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "vacuum",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "start",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
        "name": "angle",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "strokeMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "radialErrorMm",
        "kind": "var",
        "signature": ":Float"
       },
@@ -8032,6 +7895,31 @@
        "name": "damagedLeadIn",
        "kind": "var",
        "signature": ":Bool"
+      },
+      {
+       "name": "radialErrorMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "screwPresent",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "strokeMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "vacuum",
+       "kind": "var",
+       "signature": ":Bool"
       }
      ],
      "doc": "One sampled screw/axis state. Angle is unwrapped tightening rotation from cycle start."
@@ -8042,17 +7930,12 @@
      "file": "processkit/haxe/processkit/screwdriving/TighteningModel.hx",
      "fields": [
       {
-       "name": "leadMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "runDownMm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "leadInMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "leadMm",
        "kind": "var",
        "signature": ":Float"
       },
@@ -8062,12 +7945,17 @@
        "signature": ":Float"
       },
       {
-       "name": "springRate",
+       "name": "prevailingTorque",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "prevailingTorque",
+       "name": "runDownMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "springRate",
        "kind": "var",
        "signature": ":Float"
       },
@@ -8105,17 +7993,17 @@
       {
        "name": "reading",
        "kind": "var",
-       "signature": ":ScrewdriverReading"
+       "signature": "(default, null):ScrewdriverReading"
       },
       {
        "name": "advanceMm",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(program:TighteningProgram, joint:TighteningJoint):Void"
+       "signature": "(program:TighteningProgram, joint:TighteningJoint)"
       },
       {
        "name": "reset",
@@ -8169,7 +8057,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(settings:TighteningSettings, ?stopAtSeat:Bool):Void"
+       "signature": "(settings:TighteningSettings, stopAtSeat:Bool = false)"
       }
      ]
     },
@@ -8179,19 +8067,20 @@
      "file": "processkit/haxe/processkit/screwdriving/ScrewdrivingRunner.hx",
      "fields": [
       {
-       "name": "fastening",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "torqueNm",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "angle",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "diagnostic",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
+      },
+      {
+       "name": "fastening",
+       "kind": "var",
+       "signature": ":String"
       },
       {
        "name": "outcome",
@@ -8199,10 +8088,9 @@
        "signature": ":Int"
       },
       {
-       "name": "diagnostic",
+       "name": "torqueNm",
        "kind": "var",
-       "signature": ":Null<String>",
-       "optional": true
+       "signature": ":Float"
       }
      ],
      "doc": "A measured result belongs to the fastening, including failed pickup and engagement."
@@ -8221,32 +8109,32 @@
       {
        "name": "initialized",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "selectedProgram",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Int"
       },
       {
        "name": "enabled",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": "(default, null):Bool"
       },
       {
        "name": "fault",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": "(default, null):Null<String>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(transport:OpenProtocolTransport, ?timeout:Float):Void"
+       "signature": "(transport:OpenProtocolTransport, timeout:Float = 0.5)"
       },
       {
        "name": "connect",
        "kind": "method",
-       "signature": "(host:String, port:Int, ?timeout:Float):OpenProtocolClient",
+       "signature": "(host:String, port:Int, timeout:Float = 0.5):OpenProtocolClient",
        "static": true
       },
       {
@@ -8318,7 +8206,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(mid:Int, ?data:String):Void"
+       "signature": "(mid:Int, data:String = \"\")"
       },
       {
        "name": "digits",
@@ -8397,7 +8285,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frame:OpenProtocolFrame):Void"
+       "signature": "(frame:OpenProtocolFrame)"
       }
      ]
     },
@@ -8416,7 +8304,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(client:OpenProtocolClient, io:ScrewdriverIo, profile:ScrewdriverIoProfile):Void"
+       "signature": "(client:OpenProtocolClient, io:ScrewdriverIo, profile:ScrewdriverIoProfile)"
       },
       {
        "name": "outputs",
@@ -8505,7 +8393,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "feed",
@@ -8531,7 +8419,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(host:String, port:Int):Void"
+       "signature": "(host:String, port:Int)"
       },
       {
        "name": "send",
@@ -8596,12 +8484,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(welder:WelderDeviceOwner, runtime:RobotRuntime, channels:WelderChannels, sensorId:String, clock:() -> Float, pollOwner:(Bool) -> Void):Void"
+       "signature": "(welder:WelderDeviceOwner, runtime:RobotRuntime, channels:WelderChannels, sensorId:String, clock:() -> Float, pollOwner:(Bool) -> Void)"
       },
       {
        "name": "observe",
        "kind": "method",
-       "signature": "(dt:Float, timestamp:Int64, grounded:Bool):WeldReading"
+       "signature": "(dt:Float, timestamp:haxe.Int64, grounded:Bool):WeldReading"
       },
       {
        "name": "safe",
@@ -8616,57 +8504,14 @@
      ]
     },
     {
-     "name": "ScrewCarriage",
-     "kind": "enum",
-     "file": "processkit/haxe/processkit/simulation/SimulatedScrewdriver.hx",
-     "doc": "How the bit carries the identified screw. Exactly one body path owns the screw at a time, and the\ntopology changes only between physics ticks.",
-     "fields": [
-      {
-       "name": "Empty",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Suction",
-       "kind": "case",
-       "signature": "(screw:SimObject)",
-       "doc": "Held by vacuum on the bit link; the process model places it while it is driven."
-      },
-      {
-       "name": "Welded",
-       "kind": "case",
-       "signature": "(screw:SimObject, joint:nksim_joint)",
-       "doc": "A rigid physical joint to the bit link while the arm owns axial motion, so contact loads the feed and arm."
-      },
-      {
-       "name": "Threaded",
-       "kind": "case",
-       "signature": "(screw:SimObject, joint:nksim_joint)",
-       "doc": "On a helical joint in its threaded member, turned through the socket: the solver carries run-down."
-      },
-      {
-       "name": "Seated",
-       "kind": "case",
-       "signature": "(screw:SimObject)",
-       "doc": "Seated after a physical run-down: retained on its member at the measured seat, still in the socket. The\nprocess model turns the final angle, so the frictionless thread never carries the clamp load."
-      },
-      {
-       "name": "Engaged",
-       "kind": "case",
-       "signature": "(screw:SimObject)",
-       "doc": "Held by the thread start on its threaded member (the process model's anchor), turned there by the process model\nthrough the socket. Its contacts with the work are the member's, not tool load."
-      }
-     ]
-    },
-    {
      "name": "ScrewdriverControlState",
      "kind": "typedef",
      "file": "processkit/haxe/processkit/simulation/SimulationScrewdriverSupply.hx",
      "fields": [
       {
-       "name": "start",
+       "name": "program",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Float"
       },
       {
        "name": "reverse",
@@ -8674,14 +8519,14 @@
        "signature": ":Bool"
       },
       {
-       "name": "vacuum",
+       "name": "start",
        "kind": "var",
        "signature": ":Bool"
       },
       {
-       "name": "program",
+       "name": "vacuum",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Bool"
       }
      ]
     },
@@ -8713,34 +8558,9 @@
      "file": "processkit/haxe/processkit/simulation/SimulatedScrewdriver.hx",
      "fields": [
       {
-       "name": "program",
+       "name": "armOwnsAxialMotion",
        "kind": "var",
-       "signature": ":TighteningProgram"
-      },
-      {
-       "name": "joint",
-       "kind": "var",
-       "signature": ":TighteningJoint"
-      },
-      {
-       "name": "screw",
-       "kind": "var",
-       "signature": ":Null<SimObject>"
-      },
-      {
-       "name": "work",
-       "kind": "var",
-       "signature": ":() -> ScrewdriverWorkState"
-      },
-      {
-       "name": "hand",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fixture",
-       "kind": "var",
-       "signature": ":SimulationObjectFixture",
+       "signature": ":Null<() -> Bool>",
        "optional": true
       },
       {
@@ -8752,25 +8572,29 @@
       {
        "name": "connection",
        "kind": "var",
-       "signature": ":{fastening:String, member:String, face:String}",
+       "signature": ":{face:String, fastening:String, member:String}",
        "optional": true
       },
       {
-       "name": "retightening",
+       "name": "fixture",
        "kind": "var",
-       "signature": ":Bool",
+       "signature": ":SimulationObjectFixture",
        "optional": true
+      },
+      {
+       "name": "hand",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":TighteningJoint"
       },
       {
        "name": "physicalThread",
        "kind": "var",
        "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "threadLeadMm",
-       "kind": "var",
-       "signature": ":Float",
        "optional": true
       },
       {
@@ -8786,10 +8610,31 @@
        "optional": true
       },
       {
-       "name": "armOwnsAxialMotion",
+       "name": "program",
        "kind": "var",
-       "signature": ":Null<() -> Bool>",
+       "signature": ":TighteningProgram"
+      },
+      {
+       "name": "retightening",
+       "kind": "var",
+       "signature": ":Bool",
        "optional": true
+      },
+      {
+       "name": "screw",
+       "kind": "var",
+       "signature": ":Null<SimObject>"
+      },
+      {
+       "name": "threadLeadMm",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "work",
+       "kind": "var",
+       "signature": ":() -> ScrewdriverWorkState"
       }
      ],
      "doc": "A qualified slot binds one identified screw and a live work frame, not a proximity guess."
@@ -8800,24 +8645,9 @@
      "file": "processkit/haxe/processkit/simulation/SimulatedScrewdriver.hx",
      "fields": [
       {
-       "name": "head",
+       "name": "damagedLeadIn",
        "kind": "var",
-       "signature": ":SimPose"
-      },
-      {
-       "name": "screwPose",
-       "kind": "var",
-       "signature": ":SimPose"
-      },
-      {
-       "name": "engagementPoint",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "hole",
-       "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Bool"
       },
       {
        "name": "direction",
@@ -8825,9 +8655,24 @@
        "signature": ":Array<Float>"
       },
       {
-       "name": "damagedLeadIn",
+       "name": "engagementPoint",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "head",
+       "kind": "var",
+       "signature": ":SimPose"
+      },
+      {
+       "name": "hole",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "screwPose",
+       "kind": "var",
+       "signature": ":SimPose"
       }
      ],
      "doc": "Starting head/socket frame (+Z into the screw), body pose and lead-in point, following the live work in metres."
@@ -8875,7 +8720,7 @@
       {
        "name": "model",
        "kind": "var",
-       "signature": ":Null<TighteningModel>"
+       "signature": "(default, null):Null<TighteningModel>"
       },
       {
        "name": "supply",
@@ -8885,12 +8730,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, feedJoint:Int, spindleJoint:Int, tipPosition:Array<Float>, axis:Array<Float>, channels:ScrewdriverChannelNames, sensorId:String, strokeLimitMm:Float, maxSpeed:Float, maxTorque:Float, springRate:Float, spindleAxisAlignment:Float, spindleInertia:Float, feedMass:Float):Void"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, feedJoint:Int, spindleJoint:Int, tipPosition:Array<Float>, axis:Array<Float>, channels:ScrewdriverChannelNames, sensorId:String, strokeLimitMm:Float, maxSpeed:Float, maxTorque:Float, springRate:Float, spindleAxisAlignment:Float, spindleInertia:Float, feedMass:Float)"
       },
       {
        "name": "configure",
        "kind": "method",
-       "signature": "(slot:Int, setup:ScrewdriverSetup):Null<processkit.screwdriving.ScrewPlan.ScrewFinalContact>"
+       "signature": "(slot:Int, setup:ScrewdriverSetup):Null<ScrewFinalContact>"
       },
       {
        "name": "spindlePosition",
@@ -8947,7 +8792,7 @@
       {
        "name": "afterSimulationStep",
        "kind": "method",
-       "signature": "(timestamp:Int64):Void"
+       "signature": "(timestamp:haxe.Int64):Void"
       }
      ]
     },
@@ -9029,7 +8874,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, tipPosition:Array<Float>, wireDirection:Array<Float>, work:WeldWork, arcChannel:String, wireSpeedChannel:String, voltageChannel:String, sensorId:String, config:WeldArcConfig):Void"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, tipPosition:Array<Float>, wireDirection:Array<Float>, work:WeldWork, arcChannel:String, wireSpeedChannel:String, voltageChannel:String, sensorId:String, config:WeldArcConfig)"
       },
       {
        "name": "reading",
@@ -9058,7 +8903,7 @@
       {
        "name": "afterSimulationStep",
        "kind": "method",
-       "signature": "(sourceTimestampNs:Int64):Void"
+       "signature": "(sourceTimestampNs:haxe.Int64):Void"
       },
       {
        "name": "reset",
@@ -9115,7 +8960,7 @@
       {
        "name": "observe",
        "kind": "method",
-       "signature": "(dt:Float, timestamp:Int64, grounded:Bool):WeldReading"
+       "signature": "(dt:Float, timestamp:haxe.Int64, grounded:Bool):WeldReading"
       },
       {
        "name": "safe",
@@ -9141,12 +8986,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, sensorId:String, blueprint:RobotRuntimeBlueprint, channels:ScrewdriverChannelNames, feedJoint:Int, spindleJoint:Int, ?sensorSlot:Int):Void"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, sensorId:String, blueprint:RobotRuntimeBlueprint, channels:ScrewdriverChannelNames, feedJoint:Int, spindleJoint:Int, sensorSlot:Int = 0)"
       },
       {
        "name": "configure",
        "kind": "method",
-       "signature": "(options:VirtualDeviceOptions, blueprint:RobotRuntimeBlueprint, channels:ScrewdriverChannelNames, maximumAge:Float, ?sensorSlot:Int):Void",
+       "signature": "(options:VirtualDeviceOptions, blueprint:RobotRuntimeBlueprint, channels:ScrewdriverChannelNames, maximumAge:Float, sensorSlot:Int = 0):Void",
        "static": true
       },
       {
@@ -9193,18 +9038,18 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, sensorId:String, ?slot:Int):Void"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, sensorId:String, slot:Int = 0)"
       },
       {
        "name": "configure",
        "kind": "method",
-       "signature": "(options:VirtualDeviceOptions, blueprint:RobotRuntimeBlueprint, channels:WelderChannels, efficiency:Float, ?slot:Int):Void",
+       "signature": "(options:VirtualDeviceOptions, blueprint:RobotRuntimeBlueprint, channels:WelderChannels, efficiency:Float, slot:Int = 0):Void",
        "static": true
       },
       {
        "name": "observe",
        "kind": "method",
-       "signature": "(dt:Float, timestamp:Int64, grounded:Bool):WeldReading"
+       "signature": "(dt:Float, timestamp:haxe.Int64, grounded:Bool):WeldReading"
       },
       {
        "name": "safe",
@@ -9301,13 +9146,13 @@
       {
        "name": "designMap",
        "kind": "var",
-       "signature": ":Null<HeightMap>",
+       "signature": "(default, null):Null<HeightMap>",
        "doc": "Design surface used to clamp every executed cut."
       },
       {
        "name": "footprint",
        "kind": "var",
-       "signature": ":Null<Polygon2>",
+       "signature": "(default, null):Null<Polygon2>",
        "doc": "Planar trench footprint used to reject sweep vertices outside the work region."
       },
       {
@@ -9319,19 +9164,19 @@
       {
        "name": "cyclesCompleted",
        "kind": "var",
-       "signature": ":Int",
+       "signature": "(default, null):Int",
        "doc": "Dig cycles completed so far."
       },
       {
        "name": "totalRemovedVolume",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "Cumulative removed volume reported by `BucketSweep`, cubic meters."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(manipulator:Manipulator, robot:Robot, heightMap:HeightMap, frameId:String, lineFrom:Point2, lineTo:Point2, width:Float, depth:Float, gradeTolerance:Float, spec:DigTrenchSpec, seed:Array<Float>, planRunner:ToolpathPlanRunner, ?designMap:HeightMap, ?footprint:Polygon2, ?footprintTolerance:Float):Void"
+       "signature": "(manipulator:Manipulator, robot:Robot, heightMap:HeightMap, frameId:String, lineFrom:Point2, lineTo:Point2, width:Float, depth:Float, gradeTolerance:Float, spec:DigTrenchSpec, seed:Array<Float>, planRunner:ToolpathPlanRunner, ?designMap:HeightMap, ?footprint:Polygon2, footprintTolerance:Float = -1.0)"
       },
       {
        "name": "start",
@@ -9377,6 +9222,21 @@
        "signature": ":Float"
       },
       {
+       "name": "curlPitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "digPitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dumpPitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "dumpX",
        "kind": "var",
        "signature": ":Float"
@@ -9392,24 +9252,19 @@
        "signature": ":Float"
       },
       {
-       "name": "digPitch",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "curlPitch",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dumpPitch",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "feedRate",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "ikDamping",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ikMaxIterations",
+       "kind": "var",
+       "signature": ":Int"
       },
       {
        "name": "maxAcceleration",
@@ -9432,22 +9287,12 @@
        "signature": ":Float"
       },
       {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "orientationTolerance",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "ikMaxIterations",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "ikDamping",
+       "name": "positionTolerance",
        "kind": "var",
        "signature": ":Float"
       },
@@ -9458,23 +9303,6 @@
       }
      ],
      "doc": "Tunable per-cycle parameters for `DigTrench`/`GradeRegion`; a pure-data\nanonymous typedef, per haxeon's structural-typing rules (mirrors `FinishSpec`)."
-    },
-    {
-     "name": "DigTrenchStage",
-     "kind": "enum",
-     "file": "processkit/haxe/processkit/skill/DigTrench.hx",
-     "fields": [
-      {
-       "name": "PreparingCycle",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "ExecutingCycle",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
     },
     {
      "name": "DriveFastening",
@@ -9495,7 +9323,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(fastening:String, attempt:(Int) -> ScrewAttempt, recover:(ScrewdrivingRunner) -> Skill, ?attemptLimit:Int, ?pass:FasteningPass):Void"
+       "signature": "(fastening:String, attempt:(Int) -> ScrewAttempt, recover:(ScrewdrivingRunner) -> Skill, attemptLimit:Int = 2, pass:FasteningPass = SinglePass)"
       },
       {
        "name": "canResume",
@@ -9539,7 +9367,7 @@
      "kind": "class",
      "file": "processkit/haxe/processkit/skill/DriveScrew.hx",
      "implements": [
-      "robotkit.skill.ResumableSkill"
+      "ResumableSkill"
      ],
      "doc": "Drives one CAD fastening, reading the same tool sensor in simulation and on a controller.",
      "fields": [
@@ -9552,7 +9380,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(runner:ScrewdrivingRunner, localization:Localization, plan:() -> ScrewPlan, sensor:String, ?prepare:robotkit.skill.Skill):Void"
+       "signature": "(runner:ScrewdrivingRunner, localization:Localization, plan:() -> ScrewPlan, sensor:String, ?prepare:Skill)"
       },
       {
        "name": "canResume",
@@ -9670,7 +9498,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(manipulator:Manipulator, robot:Robot, frameId:String, pose:Transform3, seed:Array<Float>, ?feedRate:Float, ?maxAcceleration:Float, ?maxJointStep:Float, ?positionTolerance:Float, ?orientationTolerance:Float, ?ikMaxIterations:Int, ?ikDamping:Float, ?planRunner:ToolpathPlanRunner):Void"
+       "signature": "(manipulator:Manipulator, robot:Robot, frameId:String, pose:Transform3, seed:Array<Float>, feedRate:Float = 0.4, maxAcceleration:Float = 0.6, maxJointStep:Float = 3.0, positionTolerance:Float = 2e-3, orientationTolerance:Float = 5e-3, ikMaxIterations:Int = 300, ikDamping:Float = 0.03, ?planRunner:ToolpathPlanRunner)"
       },
       {
        "name": "start",
@@ -9703,7 +9531,7 @@
      "name": "FasteningExecution",
      "kind": "interface",
      "file": "processkit/haxe/processkit/skill/FasteningExecution.hx",
-     "implements": [
+     "extends": [
       "Skill"
      ],
      "doc": "Measured execution and an explicitly skipped final pass expose the same reporting boundary.",
@@ -9727,7 +9555,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(make:() -> ContactRegistrationRunner, accept:(ContactRegistrationRunner) -> Void):Void"
+       "signature": "(make:() -> ContactRegistrationRunner, accept:(ContactRegistrationRunner) -> Void)"
       },
       {
        "name": "start",
@@ -9762,7 +9590,37 @@
      "file": "processkit/haxe/processkit/skill/FinishSurface.hx",
      "fields": [
       {
-       "name": "toolWidth",
+       "name": "coverageCellSize",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "feedRate",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "footprintRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "leadInOut",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxAcceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxJointStep",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxPatchWidth",
        "kind": "var",
        "signature": ":Float"
       },
@@ -9777,17 +9635,7 @@
        "signature": ":Float"
       },
       {
-       "name": "feedRate",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "leadInOut",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxPatchWidth",
+       "name": "standoffDistanceMax",
        "kind": "var",
        "signature": ":Float"
       },
@@ -9797,59 +9645,12 @@
        "signature": ":Float"
       },
       {
-       "name": "standoffDistanceMax",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxAcceleration",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "coverageCellSize",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "footprintRadius",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxJointStep",
+       "name": "toolWidth",
        "kind": "var",
        "signature": ":Float"
       }
      ],
      "doc": "Process parameters for one `FinishSurface` run: raster geometry\n(`toolWidth`/`overlap`/`standoff`/`feedRate`/`leadInOut`, the same\n`RasterToolpathGenerator` inputs `WorkPatchPlanner` forwards per patch),\n`maxPatchWidth`/standoff-search band for `WorkPatchPlanner`, and the\nCartesian/IK tolerances used while compiling each patch plan. A\npure-data anonymous typedef, per haxeon's structural-typing rules."
-    },
-    {
-     "name": "FinishStage",
-     "kind": "enum",
-     "file": "processkit/haxe/processkit/skill/FinishSurface.hx",
-     "fields": [
-      {
-       "name": "Planning",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "NavigatingToPatch",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "AwaitingBaseStop",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "ExecutingPatch",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
     },
     {
      "name": "FinishSurface",
@@ -9858,7 +9659,133 @@
      "implements": [
       "Skill"
      ],
-     "doc": "Splits the surface into patches, navigates the base, and runs each patch\nthrough a motion plan. Process events drive the tool adapter. Coverage is\nmeasured from observed joint positions and the current base localization."
+     "doc": "Splits the surface into patches, navigates the base, and runs each patch\nthrough a motion plan. Process events drive the tool adapter. Coverage is\nmeasured from observed joint positions and the current base localization.",
+     "fields": [
+      {
+       "name": "navigator",
+       "kind": "var",
+       "signature": ":Navigator",
+       "final": true
+      },
+      {
+       "name": "manipulator",
+       "kind": "var",
+       "signature": ":Manipulator",
+       "final": true
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":Robot",
+       "final": true
+      },
+      {
+       "name": "map_T_surface",
+       "kind": "var",
+       "signature": ":Transform3",
+       "final": true
+      },
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":WorkSurface",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":FinishSpec",
+       "final": true
+      },
+      {
+       "name": "observePerception",
+       "kind": "var",
+       "signature": ":(RobotSnapshot) -> PerceptionSnapshot",
+       "final": true
+      },
+      {
+       "name": "runner",
+       "kind": "var",
+       "signature": ":SurfacePlanRunner",
+       "final": true
+      },
+      {
+       "name": "toolAdapter",
+       "kind": "var",
+       "signature": ":ChannelToolAdapter",
+       "final": true
+      },
+      {
+       "name": "processChannel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "obstacles",
+       "kind": "var",
+       "signature": ":CollisionDescription",
+       "final": true
+      },
+      {
+       "name": "toolPlanning",
+       "kind": "var",
+       "signature": ":Null<ToolPlanningContext>",
+       "final": true
+      },
+      {
+       "name": "coverage",
+       "kind": "var",
+       "signature": "(default, null):Null<CoverageMap>",
+       "doc": "Cumulative coverage across every executed patch; available once planning succeeds."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(navigator:Navigator, manipulator:Manipulator, robot:Robot, map_T_surface:Transform3, surface:WorkSurface, spec:FinishSpec, observePerception:(RobotSnapshot) -> PerceptionSnapshot, runner:SurfacePlanRunner, toolAdapter:ChannelToolAdapter, processChannel:String, seed:Array<Float>, ?obstacles:CollisionDescription, ?toolPlanning:ToolPlanningContext)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "hold",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "resume",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
     },
     {
      "name": "GradeRegion",
@@ -9908,17 +9835,17 @@
       {
        "name": "cyclesCompleted",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "totalRemovedVolume",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(manipulator:Manipulator, robot:Robot, region:EarthworkRegion, frameId:String, spec:GradeRegionSpec, seed:Array<Float>, planRunner:ToolpathPlanRunner):Void"
+       "signature": "(manipulator:Manipulator, robot:Robot, region:EarthworkRegion, frameId:String, spec:GradeRegionSpec, seed:Array<Float>, planRunner:ToolpathPlanRunner)"
       },
       {
        "name": "start",
@@ -9953,7 +9880,27 @@
      "file": "processkit/haxe/processkit/skill/GradeRegion.hx",
      "fields": [
       {
+       "name": "bucketHalfWidth",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "clearanceZ",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "curlPitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "digPitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "dumpPitch",
        "kind": "var",
        "signature": ":Float"
       },
@@ -9973,24 +9920,19 @@
        "signature": ":Float"
       },
       {
-       "name": "digPitch",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "curlPitch",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "dumpPitch",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "feedRate",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "ikDamping",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ikMaxIterations",
+       "kind": "var",
+       "signature": ":Int"
       },
       {
        "name": "maxAcceleration",
@@ -10013,49 +9955,17 @@
        "signature": ":Float"
       },
       {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "orientationTolerance",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "ikMaxIterations",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "ikDamping",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "bucketHalfWidth",
+       "name": "positionTolerance",
        "kind": "var",
        "signature": ":Float"
       }
      ],
      "doc": "Tunable per-cycle parameters for `GradeRegion`; a pure-data anonymous\ntypedef (mirrors `DigTrenchSpec`, minus the trench-specific fields)."
-    },
-    {
-     "name": "GradeRegionStage",
-     "kind": "enum",
-     "file": "processkit/haxe/processkit/skill/GradeRegion.hx",
-     "fields": [
-      {
-       "name": "PreparingCycle",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "ExecutingCycle",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
     },
     {
      "name": "Paint",
@@ -10075,7 +9985,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(navigator:Navigator, manipulator:Manipulator, robot:Robot, map_T_surface:Transform3, surface:WorkSurface, spec:FinishSpec, observePerception:(RobotSnapshot) -> PerceptionSnapshot, sprayer:Sprayer, litersPerMinute:Float, pressureBar:Float, seed:Array<Float>, runner:SurfacePlanRunner, ?obstacles:CollisionDescription, ?toolPlanning:ToolPlanningContext):Void"
+       "signature": "(navigator:Navigator, manipulator:Manipulator, robot:Robot, map_T_surface:Transform3, surface:WorkSurface, spec:FinishSpec, observePerception:(RobotSnapshot) -> PerceptionSnapshot, sprayer:Sprayer, litersPerMinute:Float, pressureBar:Float, seed:Array<Float>, runner:SurfacePlanRunner, ?obstacles:CollisionDescription, ?toolPlanning:ToolPlanningContext)"
       },
       {
        "name": "coverage",
@@ -10131,7 +10041,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(device:ScrewFeederDevice, timeout:Float, outputs:ScrewdriverOutputs, slot:Int):Void"
+       "signature": "(device:ScrewFeederDevice, timeout:Float, outputs:ScrewdriverOutputs, slot:Int)"
       },
       {
        "name": "start",
@@ -10172,7 +10082,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(runner:ScrewdrivingRunner, localization:Localization, reject:() -> Transform3, sensor:String):Void"
+       "signature": "(runner:ScrewdrivingRunner, localization:Localization, reject:() -> Transform3, sensor:String)"
       },
       {
        "name": "start",
@@ -10255,13 +10165,13 @@
       {
        "name": "registration",
        "kind": "var",
-       "signature": ":Null<SurfaceRegistrationResult>",
+       "signature": "(default, null):Null<SurfaceRegistrationResult>",
        "doc": "The registration outcome once this skill reaches a terminal status."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(design:WorkSurface, cloud:PointCloud, seed:Int, ?maxIterations:Int, ?inlierThreshold:Float, ?maxTranslationCorrection:Float, ?maxRotationCorrection:Float):Void"
+       "signature": "(design:WorkSurface, cloud:PointCloud, seed:Int, maxIterations:Int = 500, inlierThreshold:Float = 0.01, maxTranslationCorrection:Float = 0.05, maxRotationCorrection:Float = 0.0872665)"
       },
       {
        "name": "start",
@@ -10308,7 +10218,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(navigator:Navigator, manipulator:Manipulator, robot:Robot, map_T_surface:Transform3, surface:WorkSurface, spec:FinishSpec, observePerception:(RobotSnapshot) -> PerceptionSnapshot, sander:Sander, speedRpm:Float, contactForceNewtons:Float, seed:Array<Float>, runner:SurfacePlanRunner, ?obstacles:CollisionDescription, ?toolPlanning:ToolPlanningContext):Void"
+       "signature": "(navigator:Navigator, manipulator:Manipulator, robot:Robot, map_T_surface:Transform3, surface:WorkSurface, spec:FinishSpec, observePerception:(RobotSnapshot) -> PerceptionSnapshot, sander:Sander, speedRpm:Float, contactForceNewtons:Float, seed:Array<Float>, runner:SurfacePlanRunner, ?obstacles:CollisionDescription, ?toolPlanning:ToolPlanningContext)"
       },
       {
        "name": "coverage",
@@ -10359,13 +10269,68 @@
      "implements": [
       "Skill"
      ],
-     "doc": "Dwells for a configured number of `update()` calls (a stationary scan\npass takes real time on a real sensor) then captures one `PointCloud` from\nthe supplied `scan` callback. `scan` carries every scanner-specific\nparameter (which surface, sensor pose, noise, seed) as a closure so this\nskill stays independent of any one scanning technique — a real LiDAR scan\naccumulation, `processkit.perception.SimulatedSurfaceScanner.scan`, or a\nreplayed cloud can all be supplied the same way. `scan` must be\ndeterministic given the observations already available to the caller (no\nwall-clock or hidden randomness), so this skill replays identically."
+     "doc": "Dwells for a configured number of `update()` calls (a stationary scan\npass takes real time on a real sensor) then captures one `PointCloud` from\nthe supplied `scan` callback. `scan` carries every scanner-specific\nparameter (which surface, sensor pose, noise, seed) as a closure so this\nskill stays independent of any one scanning technique — a real LiDAR scan\naccumulation, `processkit.perception.SimulatedSurfaceScanner.scan`, or a\nreplayed cloud can all be supplied the same way. `scan` must be\ndeterministic given the observations already available to the caller (no\nwall-clock or hidden randomness), so this skill replays identically.",
+     "fields": [
+      {
+       "name": "scan",
+       "kind": "var",
+       "signature": ":() -> PointCloud",
+       "final": true
+      },
+      {
+       "name": "dwellUpdates",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "cloud",
+       "kind": "var",
+       "signature": "(default, null):Null<PointCloud>",
+       "doc": "The captured cloud once this skill succeeds; null until then."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scan:() -> PointCloud, dwellUpdates:Int = 1)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
     },
     {
      "name": "ScrewAttempt",
      "kind": "typedef",
      "file": "processkit/haxe/processkit/skill/DriveFastening.hx",
      "fields": [
+      {
+       "name": "runner",
+       "kind": "var",
+       "signature": ":ScrewdrivingRunner"
+      },
       {
        "name": "screw",
        "kind": "var",
@@ -10375,11 +10340,6 @@
        "name": "skill",
        "kind": "var",
        "signature": ":Skill"
-      },
-      {
-       "name": "runner",
-       "kind": "var",
-       "signature": ":ScrewdrivingRunner"
       }
      ],
      "doc": "The cell binds an attempt's body, program and motion before its skill starts."
@@ -10396,7 +10356,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(snug:FasteningRunReport):Void"
+       "signature": "(snug:FasteningRunReport)"
       },
       {
        "name": "start",
@@ -10543,7 +10503,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(feeder:ScrewFeederDevice, timeout:Float, ?receiptLabel:String):Void"
+       "signature": "(feeder:ScrewFeederDevice, timeout:Float, receiptLabel:String = \"pickup nest\")"
       },
       {
        "name": "start",
@@ -10578,32 +10538,7 @@
      "file": "processkit/haxe/processkit/skill/WeldPlan.hx",
      "fields": [
       {
-       "name": "wireSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "voltage",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "travelSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "approach",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "startDwell",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "craterDwell",
        "kind": "var",
        "signature": ":Float"
       },
@@ -10613,10 +10548,35 @@
        "signature": ":Float"
       },
       {
+       "name": "craterDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "startDwell",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "travelSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "voltage",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "weave",
        "kind": "var",
-       "signature": ":motionkit.path.WeaveProfile",
+       "signature": ":WeaveProfile",
        "optional": true
+      },
+      {
+       "name": "wireSpeed",
+       "kind": "var",
+       "signature": ":Float"
       }
      ],
      "doc": "How a weld is run: the arc (wire speed in metres per minute, voltage in volts), the travel speed along the path\nin metres per second, and the sequence around it. The torch comes in from `approach` metres out along the wire, strikes\nthe arc at the start and holds until it is established, dwells `startDwell` seconds, travels the path, dwells\n`craterDwell` seconds at its end to fill the crater, stops the wire, lets the arc burn back for `burnback` seconds\nand goes out again."
@@ -10633,7 +10593,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(passes:Array<() -> Skill>, dwells:Array<Float>):Void"
+       "signature": "(passes:Array<() -> Skill>, dwells:Array<Float>)"
       },
       {
        "name": "start",
@@ -10697,7 +10657,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(segments:Array<WeldSegment>, parameters:WeldParameters):Void"
+       "signature": "(segments:Array<WeldSegment>, parameters:WeldParameters)"
       },
       {
        "name": "straight",
@@ -10815,7 +10775,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(runner:WeldRunner, localization:Localization, seam:() -> WeldPlan, sensor:String):Void"
+       "signature": "(runner:WeldRunner, localization:Localization, seam:() -> WeldPlan, sensor:String)"
       },
       {
        "name": "start",
@@ -10877,7 +10837,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(start:Transform3, stop:Transform3, ?name:String, ?open:Vec3):Void"
+       "signature": "(start:Transform3, stop:Transform3, ?name:String, ?open:Vec3)"
       },
       {
        "name": "length",
@@ -10903,7 +10863,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "addWork",
@@ -10931,12 +10891,14 @@
       {
        "name": "distance",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Float"
+       "signature": "(x:Float, y:Float, z:Float):Float",
+       "doc": "How far the point is from the nearest grounded surface: negative inside the metal, positive infinity with none."
       },
       {
        "name": "ray",
        "kind": "method",
-       "signature": "(ox:Float, oy:Float, oz:Float, dx:Float, dy:Float, dz:Float, range:Float):Float"
+       "signature": "(ox:Float, oy:Float, oz:Float, dx:Float, dy:Float, dz:Float, range:Float):Float",
+       "doc": "Where the ray from `o` along the unit vector `d` first meets grounded metal within `range`, or positive infinity."
       }
      ]
     },
@@ -10949,7 +10911,7 @@
       {
        "name": "FRONT_RADIUS_METERS",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Float",
        "static": true,
        "final": true
       }
@@ -10961,22 +10923,22 @@
      "file": "processkit/haxe/processkit/tool/WeldArcModel.hx",
      "fields": [
       {
-       "name": "maxCurrentA",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "efficiency",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "wireDiameterMm",
+       "name": "maxCurrentA",
        "kind": "var",
        "signature": ":Float"
       },
       {
        "name": "stickoutMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wireDiameterMm",
        "kind": "var",
        "signature": ":Float"
       }
@@ -10994,16 +10956,6 @@
        "signature": ":Bool"
       },
       {
-       "name": "wireSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "voltageSet",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "supplyReady",
        "kind": "var",
        "signature": ":Bool"
@@ -11014,7 +10966,17 @@
        "signature": ":Float"
       },
       {
+       "name": "voltageSet",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "wireDistance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "wireSpeed",
        "kind": "var",
        "signature": ":Float"
       }
@@ -11025,13 +10987,328 @@
      "name": "WeldArcModel",
      "kind": "class",
      "file": "processkit/haxe/processkit/tool/WeldArcModel.hx",
-     "doc": "The electrical and process behaviour of a MIG/MAG welder, without any geometry: it is told how far the wire\ntip is from the grounded work and what the controller commands, and says what the circuit does. Time\nadvances by `step`, so the model is deterministic and runs the same under any physics backend.\n\n**Arc.** With the arc commanded on, the supply ready and the wire fed (`MIN_WIRE_SPEED`), the arc strikes when\nthe work is within `STRIKE_REACH` ahead of the wire tip, as the wire advances to scratch it, and is\nestablished after `IGNITION_DELAY` of that. It burns while the arc length stays within `MAX_ARC_LENGTH`. The arc\nlength is the tip's distance from the work plus `NOMINAL_ARC_LENGTH`: a torch held at its tool point, the\nprogrammed wire tip on the joint, burns an arc of nominal length. It goes out when the torch is pulled away\n(arc lost, a fault), when the arc is commanded off, or when the wire stops feeding (burnback).\n\n**Current** follows the wire speed by the burn-off law: the wire melts at a rate\n`MR = α·I·A0/A + β·l·I²·(A0/A)²` (mm/s), the first term the heat at the arc root, the second the resistive\nheating of the stickout `l` (mm) of wire of cross-section `A` (mm²), against the reference 1.2 mm wire's `A0`. α\nand β are calibrated for mild steel solid wire to 250 A at 8 m/min, 1.2 mm wire, 15 mm stickout. The supply\ncannot deliver more than its rating, so the current is capped there. For a given wire speed the current is the\npositive root of that quadratic.\n\n**Voltage** is the setpoint plus `ARC_VOLTAGE_GRADIENT` per millimetre of arc length beyond the nominal, so\nlifting the torch raises it, never below `MIN_ARC_VOLTAGE`. With the arc off it is the sensing voltage\n(`SENSE_VOLTAGE`, open circuit), which collapses to nothing when the wire touches the work.\n\n**Touch** closes while the wire tip touches grounded work (within `TOUCH_TOLERANCE`) with the arc off and the\nsupply ready.\n\n**Faults** latch and clear once the arc is commanded off (a wire stuck in the pool also needs the torch freed).\n- `NoArc`: the arc was commanded for `NO_ARC_TIMEOUT` without striking;\n- `ArcLost`: the arc went out while commanded on, other than by burnback;\n- `WireStuck`: the arc was commanded off while the wire touched the work and was still feeding, so no burnback\nfreed it. A process avoids it by stopping the wire a moment before the arc, or by retracting.\nA fault turns the arc off.\n\n**Power** drawn from the mains is the arc power divided by the supply's efficiency: `I·U/η`.\n\nUnits: metres for distances, m/min for wire speed, volts, amperes, watts, seconds."
+     "doc": "The electrical and process behaviour of a MIG/MAG welder, without any geometry: it is told how far the wire\ntip is from the grounded work and what the controller commands, and says what the circuit does. Time\nadvances by `step`, so the model is deterministic and runs the same under any physics backend.\n\n**Arc.** With the arc commanded on, the supply ready and the wire fed (`MIN_WIRE_SPEED`), the arc strikes when\nthe work is within `STRIKE_REACH` ahead of the wire tip, as the wire advances to scratch it, and is\nestablished after `IGNITION_DELAY` of that. It burns while the arc length stays within `MAX_ARC_LENGTH`. The arc\nlength is the tip's distance from the work plus `NOMINAL_ARC_LENGTH`: a torch held at its tool point, the\nprogrammed wire tip on the joint, burns an arc of nominal length. It goes out when the torch is pulled away\n(arc lost, a fault), when the arc is commanded off, or when the wire stops feeding (burnback).\n\n**Current** follows the wire speed by the burn-off law: the wire melts at a rate\n`MR = α·I·A0/A + β·l·I²·(A0/A)²` (mm/s), the first term the heat at the arc root, the second the resistive\nheating of the stickout `l` (mm) of wire of cross-section `A` (mm²), against the reference 1.2 mm wire's `A0`. α\nand β are calibrated for mild steel solid wire to 250 A at 8 m/min, 1.2 mm wire, 15 mm stickout. The supply\ncannot deliver more than its rating, so the current is capped there. For a given wire speed the current is the\npositive root of that quadratic.\n\n**Voltage** is the setpoint plus `ARC_VOLTAGE_GRADIENT` per millimetre of arc length beyond the nominal, so\nlifting the torch raises it, never below `MIN_ARC_VOLTAGE`. With the arc off it is the sensing voltage\n(`SENSE_VOLTAGE`, open circuit), which collapses to nothing when the wire touches the work.\n\n**Touch** closes while the wire tip touches grounded work (within `TOUCH_TOLERANCE`) with the arc off and the\nsupply ready.\n\n**Faults** latch and clear once the arc is commanded off (a wire stuck in the pool also needs the torch freed).\n- `NoArc`: the arc was commanded for `NO_ARC_TIMEOUT` without striking;\n- `ArcLost`: the arc went out while commanded on, other than by burnback;\n- `WireStuck`: the arc was commanded off while the wire touched the work and was still feeding, so no burnback\nfreed it. A process avoids it by stopping the wire a moment before the arc, or by retracting.\nA fault turns the arc off.\n\n**Power** drawn from the mains is the arc power divided by the supply's efficiency: `I·U/η`.\n\nUnits: metres for distances, m/min for wire speed, volts, amperes, watts, seconds.",
+     "fields": [
+      {
+       "name": "MIN_WIRE_SPEED",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Wire feed speeds below this cannot strike or hold an arc, in metres per minute."
+      },
+      {
+       "name": "STRIKE_REACH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "How far ahead of the wire tip the work may be for the wire to scratch-start on it, in metres."
+      },
+      {
+       "name": "IGNITION_DELAY",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Time from the strike conditions being met to the arc being established, in seconds."
+      },
+      {
+       "name": "NO_ARC_TIMEOUT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "How long the arc may be commanded without lighting before the supply faults, in seconds."
+      },
+      {
+       "name": "NOMINAL_ARC_LENGTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "The arc's length with the wire tip on the work, in metres."
+      },
+      {
+       "name": "MAX_ARC_LENGTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "The longest arc that burns, in metres."
+      },
+      {
+       "name": "TOUCH_TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "The wire tip touches the work within this distance, in metres."
+      },
+      {
+       "name": "SENSE_VOLTAGE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Open-circuit sensing voltage with the arc off, in volts."
+      },
+      {
+       "name": "ARC_VOLTAGE_GRADIENT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Rise of the arc voltage with arc length, in volts per metre (1.2 V/mm)."
+      },
+      {
+       "name": "MIN_ARC_VOLTAGE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "config",
+       "kind": "var",
+       "signature": ":WeldArcConfig",
+       "final": true
+      },
+      {
+       "name": "reading",
+       "kind": "var",
+       "signature": "(default, null):WeldReading",
+       "doc": "The latest reading."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(config:WeldArcConfig)"
+      },
+      {
+       "name": "currentFor",
+       "kind": "method",
+       "signature": "(wireSpeed:Float):Float",
+       "doc": "Current for a wire speed in metres per minute, in amperes: the burn-off law, capped at the supply's rating."
+      },
+      {
+       "name": "arcVoltage",
+       "kind": "method",
+       "signature": "(voltageSet:Float, arcLength:Float):Float",
+       "static": true,
+       "doc": "The arc voltage for an arc of length `arcLength` metres at setpoint `voltageSet`."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Forgets the arc and any fault, as a power cycle does."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(dt:Float, input:WeldArcInput):WeldReading",
+       "doc": "Advances the circuit by `dt` seconds under `input` and returns the new reading."
+      }
+     ]
     },
     {
      "name": "WeldBead",
      "kind": "class",
      "file": "processkit/haxe/processkit/tool/WeldBead.hx",
-     "doc": "The weld metal laid along one straight seam, as the wire actually deposited it. It is told every step whether the arc\nis established, how fast the wire feeds and where the wire tip is, and keeps the metal deposited at each station along\nthe seam. Nothing here is a plan: the bead is what the torch did, so a stop, a slow-down, a restart's overlap or an\narc that went out show in it.\n\n**Deposition.** The wire melts into the joint as it is fed: in `dt` seconds the arc melts `wireSpeed · A · dt` of wire\n(`A` the wire's cross-section), and `depositionEfficiency` of it reaches the bead, the rest being spatter and fume. The\nefficiency is a property of the wire and its gas, given with the wire (the scene's torch block).\nThat metal goes to the station of the seam the wire tip is over. Moving at travel speed `v`, a station receives the\nmetal of the time the tip is over it, so the cross-section is the deposition rate over travel speed:\n`area = wireSpeed · A · efficiency / v`. Standing still piles it into one station, as a crater does.\n\n**Section.** A fillet's section is a triangle against the two faces, an equal-leg one here: legs of\n`sqrt(2 · area)`, a straight face (a concave or convex profile would shift the leg for the same area, by a few\npercent). `leg(i)` is that leg at station `i`, and the achieved leg of a weld is a result compared with the leg the\nweldment asked for.\n\nThe seam is cut into stations of `BIN` metres. The tip counts as welding it when it is within `REACH` of the seam\nline and not more than `OVERRUN` past either end; metal deposited while it is elsewhere (an arc held in the air above\nthe work, say) is `stray`. Lengths are metres, wire speed metres per minute, the wire's diameter millimetres."
+     "doc": "The weld metal laid along one straight seam, as the wire actually deposited it. It is told every step whether the arc\nis established, how fast the wire feeds and where the wire tip is, and keeps the metal deposited at each station along\nthe seam. Nothing here is a plan: the bead is what the torch did, so a stop, a slow-down, a restart's overlap or an\narc that went out show in it.\n\n**Deposition.** The wire melts into the joint as it is fed: in `dt` seconds the arc melts `wireSpeed · A · dt` of wire\n(`A` the wire's cross-section), and `depositionEfficiency` of it reaches the bead, the rest being spatter and fume. The\nefficiency is a property of the wire and its gas, given with the wire (the scene's torch block).\nThat metal goes to the station of the seam the wire tip is over. Moving at travel speed `v`, a station receives the\nmetal of the time the tip is over it, so the cross-section is the deposition rate over travel speed:\n`area = wireSpeed · A · efficiency / v`. Standing still piles it into one station, as a crater does.\n\n**Section.** A fillet's section is a triangle against the two faces, an equal-leg one here: legs of\n`sqrt(2 · area)`, a straight face (a concave or convex profile would shift the leg for the same area, by a few\npercent). `leg(i)` is that leg at station `i`, and the achieved leg of a weld is a result compared with the leg the\nweldment asked for.\n\nThe seam is cut into stations of `BIN` metres. The tip counts as welding it when it is within `REACH` of the seam\nline and not more than `OVERRUN` past either end; metal deposited while it is elsewhere (an arc held in the air above\nthe work, say) is `stray`. Lengths are metres, wire speed metres per minute, the wire's diameter millimetres.",
+     "fields": [
+      {
+       "name": "BIN",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Length of one station along the seam, in metres."
+      },
+      {
+       "name": "REACH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "How far from the seam line the wire tip may be and still deposit into the seam, in metres."
+      },
+      {
+       "name": "OVERRUN",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "How far past an end of the seam the tip may be and still deposit into its end station, in metres."
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "stop",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "normalA",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "normalB",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "tangent",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "The seam's direction, a unit vector from `start` to `stop`."
+      },
+      {
+       "name": "legA",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Direction along face A, away from the corner into the open side: the way the leg on face A runs."
+      },
+      {
+       "name": "legB",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Direction along face B, away from the corner."
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wireArea",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depositionEfficiency",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Fraction of the melted wire that ends up in the bead."
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Number of stations."
+      },
+      {
+       "name": "stray",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Metal deposited outside the seam, in cubic metres."
+      },
+      {
+       "name": "deposited",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Metal in the bead, in cubic metres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(start:Array<Float>, stop:Array<Float>, normalA:Array<Float>, normalB:Array<Float>, wireDiameterMm:Float, depositionEfficiency:Float)",
+       "doc": "`start` and `stop` bound the seam and `normalA`, `normalB` are the faces' outward unit normals, all in one frame.\n`wireDiameterMm` is the wire's diameter and `depositionEfficiency` the fraction of its melted metal that reaches the bead."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Forgets all the metal, as a fresh workpiece does."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(dt:Float, established:Bool, wireSpeed:Float, tip:Array<Float>):Void",
+       "doc": "Advances `dt` seconds with the arc `established` (or not), the wire fed at `wireSpeed` m/min, its tip at `tip`."
+      },
+      {
+       "name": "over",
+       "kind": "method",
+       "signature": "(tip:Array<Float>):Float",
+       "doc": "How far `tip` is from the seam line, in metres, when the tip is over the seam (within `REACH` of the line and no more\nthan `OVERRUN` past either end), and -1 when it is not."
+      },
+      {
+       "name": "binLength",
+       "kind": "method",
+       "signature": "(i:Int):Float",
+       "doc": "Length of station `i`, in metres: all `BIN` but perhaps the last."
+      },
+      {
+       "name": "area",
+       "kind": "method",
+       "signature": "(i:Int):Float",
+       "doc": "Cross-section of the bead at station `i`, in square metres."
+      },
+      {
+       "name": "leg",
+       "kind": "method",
+       "signature": "(i:Int):Float",
+       "doc": "The equal-leg fillet's leg at station `i`, in metres; zero where there is no metal."
+      },
+      {
+       "name": "runs",
+       "kind": "method",
+       "signature": "(i:Int):Int",
+       "doc": "How many separate arc runs deposited at station `i`: two where a restart overlaps."
+      },
+      {
+       "name": "stationAt",
+       "kind": "method",
+       "signature": "(i:Int):Float",
+       "doc": "Station `i`'s start along the seam, in metres."
+      },
+      {
+       "name": "pointAt",
+       "kind": "method",
+       "signature": "(distance:Float):Array<Float>",
+       "doc": "Point on the seam line at `distance` metres along it."
+      },
+      {
+       "name": "covered",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Stations with metal in them."
+      },
+      {
+       "name": "extent",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Metres of seam from the first station with metal to the last, however many between have none."
+      },
+      {
+       "name": "gaps",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Stations without metal between the first and the last that have some: a gap in the bead."
+      },
+      {
+       "name": "meanLeg",
+       "kind": "method",
+       "signature": "(from:Float, to:Float):Float",
+       "doc": "Mean leg over the stretch from `from` to `to` (fractions of the seam), in metres: the achieved leg of a weld."
+      },
+      {
+       "name": "legRange",
+       "kind": "method",
+       "signature": "(from:Float, to:Float):{max:Float, min:Float}",
+       "doc": "Smallest and largest leg over the same stretch, in metres."
+      },
+      {
+       "name": "takeChanges",
+       "kind": "method",
+       "signature": "():Null<{first:Int, last:Int}>",
+       "doc": "The stations changed since the last call, as a first and a last index, or null when none. The viewer re-meshes\nonly those."
+      }
+     ]
     },
     {
      "name": "WeldBeadWork",
@@ -11051,7 +11328,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(bead:WeldBead, pose:() -> WeldBodyPose):Void"
+       "signature": "(bead:WeldBead, pose:() -> WeldBodyPose)"
       },
       {
        "name": "vertices",
@@ -11062,12 +11339,14 @@
       {
        "name": "distance",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Float"
+       "signature": "(x:Float, y:Float, z:Float):Float",
+       "doc": "How far the point is from the nearest grounded surface: negative inside the metal, positive infinity with none."
       },
       {
        "name": "ray",
        "kind": "method",
-       "signature": "(ox:Float, oy:Float, oz:Float, dx:Float, dy:Float, dz:Float, range:Float):Float"
+       "signature": "(ox:Float, oy:Float, oz:Float, dx:Float, dy:Float, dz:Float, range:Float):Float",
+       "doc": "Where the ray from `o` along the unit vector `d` first meets grounded metal within `range`, or positive infinity."
       }
      ]
     },
@@ -11151,7 +11430,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(arc:String, wireSpeed:String, voltage:String, ?job:Null<String>):Void"
+       "signature": "(arc:String, wireSpeed:String, voltage:String, job:Null<String> = null)"
       },
       {
        "name": "declarations",
@@ -11217,7 +11496,7 @@
       {
        "name": "declarations",
        "kind": "method",
-       "signature": "(arc:String, wireSpeed:String, voltage:String, ?job:Null<String>):Array<ProcessChannelDeclaration>",
+       "signature": "(arc:String, wireSpeed:String, voltage:String, job:Null<String> = null):Array<ProcessChannelDeclaration>",
        "static": true,
        "doc": "Wire speed is m/min, voltage is V; an optional job is a nonnegative integer encoded as an analog value."
       }
@@ -11233,28 +11512,32 @@
       {
        "name": "None",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":WeldFault",
+       "static": true,
+       "final": true
       },
       {
        "name": "NoArc",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":WeldFault",
        "static": true,
+       "final": true,
        "doc": "The arc was commanded and did not light within the timeout."
       },
       {
        "name": "ArcLost",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":WeldFault",
        "static": true,
+       "final": true,
        "doc": "The arc went out while it was commanded on: the torch was pulled away, or the supply dropped out."
       },
       {
        "name": "WireStuck",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":WeldFault",
        "static": true,
+       "final": true,
        "doc": "The arc was switched off with the wire still feeding while it touched the work, so it froze in the pool."
       }
      ]
@@ -11274,19 +11557,19 @@
       {
        "name": "deposited",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(get, never):Float",
        "doc": "Metal in all the beads, in cubic metres."
       },
       {
        "name": "stray",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(get, never):Float",
        "doc": "Metal that went anywhere but into a seam, in cubic metres."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(starts:Array<Array<Float>>, stops:Array<Array<Float>>, normals:Array<Array<Array<Float>>>, wireDiameterMm:Float, depositionEfficiency:Float):Void",
+       "signature": "(starts:Array<Array<Float>>, stops:Array<Array<Float>>, normals:Array<Array<Array<Float>>>, wireDiameterMm:Float, depositionEfficiency:Float)",
        "doc": "`starts`, `stops` and `normals` (two per segment) give the segments in order, in one frame."
       },
       {
@@ -11336,7 +11619,12 @@
        "signature": ":Float"
       },
       {
-       "name": "voltageV",
+       "name": "fault",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "powerW",
        "kind": "var",
        "signature": ":Float"
       },
@@ -11346,12 +11634,7 @@
        "signature": ":Bool"
       },
       {
-       "name": "fault",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "powerW",
+       "name": "voltageV",
        "kind": "var",
        "signature": ":Float"
       }
@@ -11474,7 +11757,7 @@
       {
        "name": "apply",
        "kind": "method",
-       "signature": "(map:HeightMap, from:Point2, to:Point2, halfWidth:Float, edgeHeight:Float, ?design:HeightMap, ?footprint:Polygon2, ?footprintTolerance:Float):BucketSweepResult",
+       "signature": "(map:HeightMap, from:Point2, to:Point2, halfWidth:Float, edgeHeight:Float, ?design:HeightMap, ?footprint:Polygon2, footprintTolerance:Float = 0.0):BucketSweepResult",
        "static": true
       }
      ]
@@ -11500,7 +11783,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(removedVolume:Float, verticesLowered:Int):Void"
+       "signature": "(removedVolume:Float, verticesLowered:Int)"
       }
      ]
     },
@@ -11525,7 +11808,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(surface:WorkSurface, cellSize:Float):Void"
+       "signature": "(surface:WorkSurface, cellSize:Float)"
       },
       {
        "name": "cellCenter",
@@ -11573,7 +11856,59 @@
      "name": "DeviationMap",
      "kind": "class",
      "file": "processkit/haxe/processkit/work/DeviationMap.hx",
-     "doc": "A regular grid over a `WorkSurface`'s boundary bounding box (mirroring\n`CoverageMap`'s grid), accumulating the mean signed out-of-plane deviation\n(surface-vs-design, meters) reported for each cell. A caller adds samples\nalready expressed in the surface's own local plane (`x, y` in-plane,\n`deviation` the signed distance from the design/registered plane at that\n`x, y` — e.g. a registered point cloud's residual `z` after removing the\nrigid registration correction), so a smooth bow shows up as a spatial\npattern across cells rather than a single scalar."
+     "doc": "A regular grid over a `WorkSurface`'s boundary bounding box (mirroring\n`CoverageMap`'s grid), accumulating the mean signed out-of-plane deviation\n(surface-vs-design, meters) reported for each cell. A caller adds samples\nalready expressed in the surface's own local plane (`x, y` in-plane,\n`deviation` the signed distance from the design/registered plane at that\n`x, y` — e.g. a registered point cloud's residual `z` after removing the\nrigid registration correction), so a smooth bow shows up as a spatial\npattern across cells rather than a single scalar.",
+     "fields": [
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":WorkSurface",
+       "final": true
+      },
+      {
+       "name": "cellSize",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(surface:WorkSurface, cellSize:Float)"
+      },
+      {
+       "name": "addSample",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, deviation:Float):Void",
+       "doc": "Accumulates one `(x, y) -> deviation` sample; ignored if outside the grid."
+      },
+      {
+       "name": "addPoints",
+       "kind": "method",
+       "signature": "(points:Array<Vec3>):Void",
+       "doc": "Convenience: adds every point's `(x, y)` as the location and `z` as the deviation."
+      },
+      {
+       "name": "hasSample",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Bool"
+      },
+      {
+       "name": "deviationAt",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Float",
+       "doc": "Mean accumulated deviation of the cell containing `(x, y)`; 0.0 if outside the grid or unsampled."
+      },
+      {
+       "name": "maxAbsDeviation",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "meanAbsDeviation",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
     },
     {
      "name": "DigCyclePlan",
@@ -11627,7 +11962,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(toolpath:Toolpath, sweepFrom:Point2, sweepTo:Point2, sweepHalfWidth:Float, sweepEdgeHeight:Float, ?cuttingEdgeFrom:Point2, ?cuttingEdgeTo:Point2):Void"
+       "signature": "(toolpath:Toolpath, sweepFrom:Point2, sweepTo:Point2, sweepHalfWidth:Float, sweepEdgeHeight:Float, ?cuttingEdgeFrom:Point2, ?cuttingEdgeTo:Point2)"
       }
      ]
     },
@@ -11647,7 +11982,7 @@
       {
        "name": "planCycle",
        "kind": "method",
-       "signature": "(frameId:String, entry:Point2, exit:Point2, groundZ:Float, depth:Float, clearanceZ:Float, dump:Point2, dumpZ:Float, bucketHalfWidth:Float, digPitch:Float, curlPitch:Float, dumpPitch:Float, feedRate:Float, ?swingSteps:Int):DigCyclePlan",
+       "signature": "(frameId:String, entry:Point2, exit:Point2, groundZ:Float, depth:Float, clearanceZ:Float, dump:Point2, dumpZ:Float, bucketHalfWidth:Float, digPitch:Float, curlPitch:Float, dumpPitch:Float, feedRate:Float, swingSteps:Int = 8):DigCyclePlan",
        "static": true,
        "doc": "`entry`/`exit` are the cutting edge's XY (chain-base frame) at the start\nand end of the cut; `groundZ` the terrain elevation there before this\ncycle; `depth` how far below `groundZ` to cut. The bucket lifts clear at\n`clearanceZ`, swings through `swingSteps` intermediate waypoints (each\nbuilt from `poseAt`, so the swing stays on the reachable manifold) to\n`dump` at `dumpZ`, then opens to `dumpPitch`. Returns both the\n`Toolpath` and the full swept-segment parameters\n(`BucketSweep.apply(heightMap, sweepFrom, sweepTo, sweepHalfWidth,\nsweepEdgeHeight)`) a caller applies once the cycle's execution succeeds.\nThe engaged cutting edge is inset by half the bucket width at each\nlongitudinal trench wall, while the material sweep remains clipped to the\nauthored region. This keeps the tool out of the wall and accounts for the\nwhole bucket footprint in the terrain update."
       }
@@ -11692,7 +12027,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, existing:HeightMap, design:HeightMap, ?exclusions:Array<Polygon2>, ?gradeTolerance:Float):Void"
+       "signature": "(id:String, existing:HeightMap, design:HeightMap, ?exclusions:Array<Polygon2>, gradeTolerance:Float = 0.02)"
       },
       {
        "name": "deltaAt",
@@ -11720,7 +12055,7 @@
       {
        "name": "worstVertex",
        "kind": "method",
-       "signature": "():Null<{col:Int, row:Int, delta:Float}>",
+       "signature": "():Null<{col:Int, delta:Float, row:Int}>",
        "doc": "The worst-graded (largest |delta|), non-excluded vertex still needing work; null if all are at grade."
       },
       {
@@ -11776,7 +12111,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameId:String, originX:Float, originY:Float, cellSize:Float, columns:Int, rows:Int, ?elevation:Array<Float>):Void"
+       "signature": "(frameId:String, originX:Float, originY:Float, cellSize:Float, columns:Int, rows:Int, ?elevation:Array<Float>)"
       },
       {
        "name": "worldX",
@@ -11859,7 +12194,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float):Void"
+       "signature": "(x:Float, y:Float)"
       }
      ]
     },
@@ -11872,7 +12207,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(points:Array<Point2>):Void"
+       "signature": "(points:Array<Point2>)"
       },
       {
        "name": "vertices",
@@ -11915,22 +12250,22 @@
      "file": "processkit/haxe/processkit/work/Polygon2.hx",
      "fields": [
       {
-       "name": "minX",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minY",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "maxX",
        "kind": "var",
        "signature": ":Float"
       },
       {
        "name": "maxY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minY",
        "kind": "var",
        "signature": ":Float"
       }
@@ -11958,7 +12293,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(designElementId:String, sourceKind:SourceKind):Void"
+       "signature": "(designElementId:String, sourceKind:SourceKind)"
       }
      ]
     },
@@ -11986,20 +12321,23 @@
       {
        "name": "Design",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":SourceKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Observed",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":SourceKind",
+       "static": true,
+       "final": true
       },
       {
        "name": "Work",
        "kind": "var",
-       "signature": ":String",
-       "static": true
+       "signature": ":SourceKind",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -12024,7 +12362,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(cut:Float, fill:Float):Void"
+       "signature": "(cut:Float, fill:Float)"
       },
       {
        "name": "net",
@@ -12097,7 +12435,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:WorkSurfaceId, frameId:String, frame_T_surface:Transform3, boundary:Polygon2, ?exclusions:Array<Polygon2>, ?tolerance:Float, ?materialTag:String, ?provenance:Provenance, ?surfaceFrameId:String):Void"
+       "signature": "(id:WorkSurfaceId, frameId:String, frame_T_surface:Transform3, boundary:Polygon2, ?exclusions:Array<Polygon2>, tolerance:Float = 0.002, materialTag:String = \"\", ?provenance:Provenance, ?surfaceFrameId:String)"
       },
       {
        "name": "frameEdge",

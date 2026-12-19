@@ -35,9 +35,16 @@
        "doc": "Eight conservative corners, using the same bounds as placement and motion queries."
       },
       {
+       "name": "reach",
+       "kind": "method",
+       "signature": "(geometry:CollisionGeometry):Float",
+       "static": true,
+       "doc": "How far a shape reaches from its own origin; infinite for height fields and half-spaces."
+      },
+      {
        "name": "of",
        "kind": "method",
-       "signature": "(geometry:CollisionGeometry, pose:CollisionPose, ?inflation:Float):CollisionBounds",
+       "signature": "(geometry:CollisionGeometry, pose:CollisionPose, inflation:Float = 0):CollisionBounds",
        "static": true
       }
      ]
@@ -88,7 +95,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(world:CollisionWorld, bodies:Array<Int>, objects:Array<Int>, overlapsAtReference:Int, layoutErrors:Array<CollisionPair>, description:CollisionDescription):Void"
+       "signature": "(world:CollisionWorld, bodies:Array<Int>, objects:Array<Int>, overlapsAtReference:Int, layoutErrors:Array<CollisionPair>, description:CollisionDescription)"
       },
       {
        "name": "transferBody",
@@ -149,13 +156,13 @@
       {
        "name": "margins",
        "kind": "var",
-       "signature": ":CollisionMargins",
+       "signature": "(get, never):CollisionMargins",
        "doc": "Air and process margins belong to the same description as its pair rules."
       },
       {
        "name": "contactMargins",
        "kind": "var",
-       "signature": ":CollisionMargins"
+       "signature": "(get, never):CollisionMargins"
       },
       {
        "name": "defaultMargin",
@@ -203,7 +210,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?margin:Float):Void"
+       "signature": "(margin:Float = 0.0)"
       },
       {
        "name": "append",
@@ -225,13 +232,13 @@
       {
        "name": "addObject",
        "kind": "method",
-       "signature": "(name:String, body:Int, offset:CollisionPose, geometry:CollisionGeometry, ?inflation:Float, ?source:String, ?member:String, ?tool:Bool):Int",
+       "signature": "(name:String, body:Int, offset:CollisionPose, geometry:CollisionGeometry, inflation:Float = 0.0, source:String = \"primitive\", ?member:String, tool:Bool = false):Int",
        "doc": "Adds a shape on `body` (-1: the world) at `offset`; `source` says what it approximates."
       },
       {
        "name": "addFixed",
        "kind": "method",
-       "signature": "(name:String, pose:CollisionPose, geometry:CollisionGeometry, group:Int, ?inflation:Float, ?source:String):Int",
+       "signature": "(name:String, pose:CollisionPose, geometry:CollisionGeometry, group:Int, inflation:Float = 0.0, source:String = \"primitive\"):Int",
        "doc": "Adds a fixed body at `pose` with one shape on it; returns the object."
       },
       {
@@ -243,6 +250,18 @@
        "name": "setObjectRule",
        "kind": "method",
        "signature": "(a:Int, b:Int, rule:CollisionPairRule, reason:CollisionPairStatus):Void"
+      },
+      {
+       "name": "replaceBody",
+       "kind": "method",
+       "signature": "(body:Int, value:DescribedBody):Void",
+       "doc": "Replaces a described body's state, e.g. a new frame after a transfer."
+      },
+      {
+       "name": "replaceObject",
+       "kind": "method",
+       "signature": "(object:Int, value:DescribedObject):Void",
+       "doc": "Replaces a described object, keeping its id."
       },
       {
        "name": "bodyRule",
@@ -263,7 +282,7 @@
       {
        "name": "setHeldContacts",
        "kind": "method",
-       "signature": "(body:Int, contacts:Array<Int>, ?contactRule:CollisionPairRule, ?contactReason:CollisionPairStatus, ?margin:Float):Void",
+       "signature": "(body:Int, contacts:Array<Int>, contactRule:CollisionPairRule = CollisionPairRule.Allow, contactReason:CollisionPairStatus = CollisionPairStatus.ProcessContact, ?margin:Float):Void",
        "doc": "Carried stock checks every outside shape except its explicitly named contact surfaces."
       },
       {
@@ -281,7 +300,7 @@
       {
        "name": "marginBetweenObjects",
        "kind": "method",
-       "signature": "(a:Int, b:Int, ?contact:Bool):Float"
+       "signature": "(a:Int, b:Int, contact:Bool = false):Float"
       },
       {
        "name": "setGroupMargins",
@@ -377,7 +396,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(a:Int, b:Int, bodyA:Int, bodyB:Int, distance:Float, pointA:Array<Float>, pointB:Array<Float>, normal:Array<Float>):Void"
+       "signature": "(a:Int, b:Int, bodyA:Int, bodyB:Int, distance:Float, pointA:Array<Float>, pointB:Array<Float>, normal:Array<Float>)"
       }
      ]
     },
@@ -444,32 +463,37 @@
       {
        "name": "Air",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":CollisionMarginClass",
+       "static": true,
+       "final": true
       },
       {
        "name": "Installed",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":CollisionMarginClass",
+       "static": true,
+       "final": true
       },
       {
        "name": "Tool",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":CollisionMarginClass",
+       "static": true,
+       "final": true
       },
       {
        "name": "Work",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":CollisionMarginClass",
+       "static": true,
+       "final": true
       },
       {
        "name": "Held",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":CollisionMarginClass",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -501,7 +525,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(groups:Int, initial:Float, ?contact:Bool, ?ceiling:Float):Void"
+       "signature": "(groups:Int, initial:Float, contact:Bool = false, ?ceiling:Float)"
       },
       {
        "name": "uniform",
@@ -561,7 +585,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(a:Int, b:Int, bodyA:Int, bodyB:Int):Void"
+       "signature": "(a:Int, b:Int, bodyA:Int, bodyB:Int)"
       }
      ]
     },
@@ -575,29 +599,33 @@
       {
        "name": "Default",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairRule",
        "static": true,
+       "final": true,
        "doc": "No declared rule: the pair's status follows the defaults."
       },
       {
        "name": "Allow",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairRule",
        "static": true,
+       "final": true,
        "doc": "Not checked, for a reason (`CollisionPairStatus`)."
       },
       {
        "name": "Check",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairRule",
        "static": true,
+       "final": true,
        "doc": "Checked even where the defaults would not check it."
       },
       {
        "name": "Touch",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairRule",
        "static": true,
+       "final": true,
        "doc": "Checked; at zero margin, touching is permitted but penetration beyond numerical precision is not."
       }
      ]
@@ -612,70 +640,80 @@
       {
        "name": "Checked",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":CollisionPairStatus",
+       "static": true,
+       "final": true
       },
       {
        "name": "Static",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairStatus",
        "static": true,
+       "final": true,
        "doc": "Both bodies are static (fixed in this cell; the world is)."
       },
       {
        "name": "Rigid",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairStatus",
        "static": true,
+       "final": true,
        "doc": "They never move relative to each other: one body, or bodies joined only through fixed joints."
       },
       {
        "name": "Adjacent",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairStatus",
        "static": true,
+       "final": true,
        "doc": "Their bodies are one movable joint apart."
       },
       {
        "name": "OverlapsAtReference",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairStatus",
        "static": true,
+       "final": true,
        "doc": "They overlapped at their articulation's reference configuration (`CollisionWorld.allowOverlapping`)."
       },
       {
        "name": "Allowed",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairStatus",
        "static": true,
+       "final": true,
        "doc": "Allowed by a declared rule."
       },
       {
        "name": "Unsupported",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairStatus",
        "static": true,
+       "final": true,
        "doc": "Would be checked, but the shapes cannot be compared: queries fail until it is allowed or removed."
       },
       {
        "name": "Closure",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairStatus",
        "static": true,
+       "final": true,
        "doc": "Joined by a closure of the caller's model."
       },
       {
        "name": "ProcessContact",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairStatus",
        "static": true,
+       "final": true,
        "doc": "Process contact (a torch on its seam), allowed per window (CL-D9)."
       },
       {
        "name": "DeclaredContact",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":CollisionPairStatus",
        "static": true,
+       "final": true,
        "doc": "Meant to touch: RobotKit's contact pairs (CL-D10)."
       }
      ]
@@ -731,7 +769,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, qx:Float, qy:Float, qz:Float, qw:Float):Void"
+       "signature": "(x:Float, y:Float, z:Float, qx:Float, qy:Float, qz:Float, qw:Float)"
       },
       {
        "name": "identity",
@@ -744,6 +782,17 @@
        "kind": "method",
        "signature": "(x:Float, y:Float, z:Float):CollisionPose",
        "static": true
+      },
+      {
+       "name": "fromTransform",
+       "kind": "method",
+       "signature": "(t:Transform):CollisionPose",
+       "static": true
+      },
+      {
+       "name": "toTransform",
+       "kind": "method",
+       "signature": "():Transform"
       },
       {
        "name": "writeTo",
@@ -804,7 +853,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(a:Int, b:Int, bodyA:Int, bodyB:Int, distance:Float, required:Float, set:Int):Void"
+       "signature": "(a:Int, b:Int, bodyA:Int, bodyB:Int, distance:Float, required:Float, set:Int)"
       }
      ]
     },
@@ -891,7 +940,7 @@
       {
        "name": "setObjectMargins",
        "kind": "method",
-       "signature": "(a:Int, b:Int, ?air:Float, ?contact:Float):Void",
+       "signature": "(a:Int, b:Int, air:Null<Float>, contact:Null<Float>):Void",
        "doc": "Sparse object-pair margins override group classes; null restores the class margin."
       },
       {
@@ -1001,7 +1050,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(pieces:Array<Array<Float>>, measured:Float, spacing:Float, inflation:Float):Void"
+       "signature": "(pieces:Array<Array<Float>>, measured:Float, spacing:Float, inflation:Float)"
       }
      ]
     },
@@ -1033,7 +1082,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, bodies:Array<Int>, reference:String):Void"
+       "signature": "(name:String, bodies:Array<Int>, reference:String)"
       }
      ]
     },
@@ -1069,7 +1118,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, group:Int, fixed:Bool, pose:CollisionPose):Void"
+       "signature": "(name:String, group:Int, fixed:Bool, pose:CollisionPose)"
       }
      ]
     },
@@ -1132,7 +1181,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, body:Int, offset:CollisionPose, geometry:CollisionGeometry, inflation:Float, source:String, ?member:String, ?tool:Bool):Void"
+       "signature": "(name:String, body:Int, offset:CollisionPose, geometry:CollisionGeometry, inflation:Float, source:String, ?member:String, tool:Bool = false)"
       }
      ]
     },
@@ -1169,7 +1218,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(a:Int, b:Int, rule:CollisionPairRule, reason:CollisionPairStatus):Void"
+       "signature": "(a:Int, b:Int, rule:CollisionPairRule, reason:CollisionPairStatus)"
       }
      ]
     }
@@ -1345,12 +1394,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "addBody",
        "kind": "method",
-       "signature": "(group:Int):Int"
+       "signature": "(group:Int):Int",
+       "doc": "Adds a body in `group` (CL-D4's pair classes, from 0), at the identity and not static; returns its number."
       },
       {
        "name": "bodyCount",
@@ -1365,7 +1415,8 @@
       {
        "name": "setBodyStatic",
        "kind": "method",
-       "signature": "(body:Int, fixed:Bool):Void"
+       "signature": "(body:Int, fixed:Bool):Void",
+       "doc": "A static body is fixed in this cell: pairs between static bodies are never checked."
       },
       {
        "name": "setBodyPose",
@@ -1375,27 +1426,32 @@
       {
        "name": "setBodyPoses",
        "kind": "method",
-       "signature": "(first:Int, poses:Array<Float>):Void"
+       "signature": "(first:Int, poses:Array<Float>):Void",
+       "doc": "Poses bodies `first`, `first + 1`, ... from seven numbers each (x, y, z, qx, qy, qz, qw)."
       },
       {
        "name": "add",
        "kind": "method",
-       "signature": "(body:Int, offset:CollisionPose, geometry:CollisionGeometry):Int"
+       "signature": "(body:Int, offset:CollisionPose, geometry:CollisionGeometry):Int",
+       "doc": "Adds a shape on `body` (-1: the world) at `offset` in the body's frame; returns its id."
       },
       {
        "name": "setInflation",
        "kind": "method",
-       "signature": "(object:Int, radius:Float):Void"
+       "signature": "(object:Int, radius:Float):Void",
+       "doc": "Inflates a primitive or convex object by `radius`: every distance to it shrinks by that much."
       },
       {
        "name": "setHeights",
        "kind": "method",
-       "signature": "(object:Int, heights:Array<Float>):Void"
+       "signature": "(object:Int, heights:Array<Float>):Void",
+       "doc": "Replaces a height field's heights (the same grid, none below its minimum), e.g. after digging."
       },
       {
        "name": "attach",
        "kind": "method",
-       "signature": "(object:Int, body:Int, offset:CollisionPose):Void"
+       "signature": "(object:Int, body:Int, offset:CollisionPose):Void",
+       "doc": "Moves an object onto `body` (-1: the world) at `offset`: a grasped or placed part. It follows the new body's rules."
       },
       {
        "name": "remove",
@@ -1405,17 +1461,20 @@
       {
        "name": "setBodyRule",
        "kind": "method",
-       "signature": "(a:Int, b:Int, rule:CollisionPairRule, reason:CollisionPairStatus):Void"
+       "signature": "(a:Int, b:Int, rule:CollisionPairRule, reason:CollisionPairStatus):Void",
+       "doc": "A rule for every object pair between two bodies; `reason` is what an allow rule records."
       },
       {
        "name": "setObjectRule",
        "kind": "method",
-       "signature": "(a:Int, b:Int, rule:CollisionPairRule, reason:CollisionPairStatus):Void"
+       "signature": "(a:Int, b:Int, rule:CollisionPairRule, reason:CollisionPairStatus):Void",
+       "doc": "A rule for one object pair (process contact); it overrides body rules."
       },
       {
        "name": "setObjectMargins",
        "kind": "method",
-       "signature": "(a:Int, b:Int, ?air:Float, ?contact:Float):Void"
+       "signature": "(a:Int, b:Int, air:Null<Float>, contact:Null<Float>):Void",
+       "doc": "Sparse object-pair margins override group classes; null restores the class margin."
       },
       {
        "name": "pairStatus",
@@ -1425,42 +1484,50 @@
       {
        "name": "allowOverlapping",
        "kind": "method",
-       "signature": "(bodies:Array<Int>):Int"
+       "signature": "(bodies:Array<Int>):Int",
+       "doc": "Over `bodies` (one articulation, posed at its reference configuration),\nmarks the object pairs colliding now as `OverlapsAtReference`, replacing\nearlier marks among them. Pairs reaching outside the set stay checked:\nan overlap with the environment is a layout error. Returns how many."
       },
       {
        "name": "colliding",
        "kind": "method",
-       "signature": "(margin:Float):Array<CollisionPair>"
+       "signature": "(margin:Float):Array<CollisionPair>",
+       "doc": "Checked pairs closer than `margin` (0: touching or penetrating), in id order.\nExplicit Touch rules permit zero-margin contact, but still reject penetration beyond numerical precision."
       },
       {
        "name": "distances",
        "kind": "method",
-       "signature": "(queryDistance:Float):Array<CollisionDistance>"
+       "signature": "(queryDistance:Float):Array<CollisionDistance>",
+       "doc": "Checked pairs closer than `queryDistance`, closest first."
       },
       {
        "name": "pairDistances",
        "kind": "method",
-       "signature": "(pairs:Array<CollisionPair>):Array<CollisionDistance>"
+       "signature": "(pairs:Array<CollisionPair>):Array<CollisionDistance>",
+       "doc": "The distances of chosen pairs, whatever their status, each as given (`a` first)."
       },
       {
        "name": "violation",
        "kind": "method",
-       "signature": "(margins:CollisionMargins, ?inflation:Array<Float>):Null<CollisionViolation>"
+       "signature": "(margins:CollisionMargins, ?inflation:Array<Float>):Null<CollisionViolation>",
+       "doc": "The first checked pair, in id order, closer than its group margin plus\nboth bodies' motion bounds in `inflation` (one per body; null for none), or null.\nShapes on one body have no relative motion and retain only their group margin.\nGeometric object inflation still applies."
       },
       {
        "name": "closest",
        "kind": "method",
-       "signature": "(margins:CollisionMargins):Null<CollisionViolation>"
+       "signature": "(margins:CollisionMargins):Null<CollisionViolation>",
+       "doc": "The closest checked pair, clear or not, with its group margin as `required`; null when none is checked."
       },
       {
        "name": "firstViolation",
        "kind": "method",
-       "signature": "(poses:Array<Float>, margins:CollisionMargins, ?inflation:Array<Float>):Null<CollisionViolation>"
+       "signature": "(poses:Array<Float>, margins:CollisionMargins, ?inflation:Array<Float>):Null<CollisionViolation>",
+       "doc": "Batched violations: `poses` holds sets of every body's pose (seven\nnumbers per body), `inflation` one number per body per set (or null).\nThe first set with a violation reports it, with `set` its index; null\nwhen every set is clear. The world is left posed at the last set checked."
       },
       {
        "name": "violations",
        "kind": "method",
-       "signature": "(poses:Array<Float>, margins:CollisionMargins, ?inflation:Array<Float>):Array<Bool>"
+       "signature": "(poses:Array<Float>, margins:CollisionMargins, ?inflation:Array<Float>):Array<Bool>",
+       "doc": "As `firstViolation`, but for every set: true where the set has a violation (a planner's edge checks, CL-D7)."
       },
       {
        "name": "dispose",
@@ -1488,12 +1555,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?resolution:Int):Void"
+       "signature": "(resolution:Int = 100000)"
       },
       {
        "name": "decompose",
        "kind": "method",
-       "signature": "(vertices:Array<Float>, indices:Array<Int>, maxPieces:Int, sampleSpacing:Float):ConvexDecomposition"
+       "signature": "(vertices:Array<Float>, indices:Array<Int>, maxPieces:Int, sampleSpacing:Float):ConvexDecomposition",
+       "doc": "`vertices` x, y, z each, `indices` three per triangle; at most\n`maxPieces` pieces; `sampleSpacing` 0 picks 0.5 % of the bounding\ndiagonal."
       }
      ]
     }

@@ -5,6 +5,111 @@
    "name": "haxeon.platform",
    "types": [
     {
+     "name": "App",
+     "kind": "interface",
+     "file": "haxeon/packages/platform/src/haxeon/platform/App.hx",
+     "extends": [
+      "Disposable"
+     ],
+     "doc": "Application callbacks driven by a platform surface.",
+     "fields": [
+      {
+       "name": "ready",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Called once the surface can be drawn to, before the first frame."
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "(tick:FrameTick, frame:SurfaceFrame):Void",
+       "doc": "Draws one frame into `frame`."
+      },
+      {
+       "name": "afterFrame",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Called after each frame, for work that should not delay it."
+      },
+      {
+       "name": "shouldQuit",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the app is done; the loop stops after the frame in flight."
+      }
+     ]
+    },
+    {
+     "name": "AppLaunch",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/AppLaunch.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Owns a running application and closes it after its final frame completes.",
+     "fields": [
+      {
+       "name": "tick",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Runs one loop iteration. Returns false once the app has stopped and its last frame finished."
+      },
+      {
+       "name": "firstFramePresented",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a frame has reached the screen yet."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Requests shutdown. Tick again if the last submitted frame is still pending."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "AppLoop",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/AppLoop.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Drives an app from native surface callbacks and the runtime's event pump.",
+     "fields": [
+      {
+       "name": "firstFramePresented",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether a frame has reached the screen yet."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Requests shutdown and reports whether all submitted work has completed."
+      },
+      {
+       "name": "tick",
+       "kind": "method",
+       "signature": "(wait:Bool = false):Bool",
+       "doc": "Pumps one tick. Returns false after the app stops and any submitted frame completes."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stops the loop. A browser host continues ticking until any pending frame completes."
+      }
+     ]
+    },
+    {
      "name": "BindingError",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/BindingError.hx",
@@ -17,69 +122,155 @@
        "name": "kind",
        "kind": "var",
        "signature": ":BindingErrorKind",
-       "final": true
+       "final": true,
+       "doc": "What kind of misuse it reports."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:BindingErrorKind, operation:String, message:String):Void"
+       "signature": "(kind:BindingErrorKind, operation:String, message:String)",
+       "doc": "An error of `kind` in `operation`."
       },
       {
        "name": "invalidArgument",
        "kind": "method",
        "signature": "(operation:String, message:String):BindingError",
-       "static": true
+       "static": true,
+       "doc": "An error for a bad argument."
       },
       {
        "name": "invalidState",
        "kind": "method",
        "signature": "(operation:String, message:String):BindingError",
-       "static": true
+       "static": true,
+       "doc": "An error for a call at the wrong time."
       },
       {
        "name": "disposed",
        "kind": "method",
        "signature": "(operation:String, message:String):BindingError",
-       "static": true
+       "static": true,
+       "doc": "An error for a call on a disposed object."
       },
       {
        "name": "invalidData",
        "kind": "method",
        "signature": "(operation:String, message:String):BindingError",
-       "static": true
+       "static": true,
+       "doc": "An error for malformed data."
       }
      ]
     },
     {
      "name": "BindingErrorKind",
-     "kind": "abstract",
+     "kind": "enum",
      "file": "haxeon/packages/platform/src/haxeon/platform/BindingErrorKind.hx",
-     "underlying": "Int",
      "doc": "Stable managed error categories, separate from backend result codes.",
      "fields": [
       {
        "name": "InvalidArgument",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "An argument was out of range or missing."
       },
       {
        "name": "InvalidState",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The object was not in a state that allows the call."
       },
       {
        "name": "Disposed",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "kind": "case",
+       "signature": "",
+       "doc": "The object had been disposed."
       },
       {
        "name": "InvalidData",
+       "kind": "case",
+       "signature": "",
+       "doc": "Data was malformed."
+      },
+      {
+       "name": "rawValue",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": "(get, never):Int",
+       "doc": "The case's code."
+      },
+      {
+       "name": "fromRaw",
+       "kind": "method",
+       "signature": "(raw:Int):Null<BindingErrorKind>",
+       "static": true,
+       "doc": "The case whose code is `raw`, or null when no case has it."
+      }
+     ]
+    },
+    {
+     "name": "BrowserAppStatus",
+     "kind": "enum",
+     "file": "haxeon/packages/platform/src/haxeon/platform/BrowserHost.hx",
+     "doc": "Where a browser app is in its life.",
+     "fields": [
+      {
+       "name": "Starting",
+       "kind": "case",
+       "signature": "",
+       "doc": "Running, with no frame presented yet."
+      },
+      {
+       "name": "Presented",
+       "kind": "case",
+       "signature": "",
+       "doc": "Running, with a frame on screen."
+      },
+      {
+       "name": "Stopped",
+       "kind": "case",
+       "signature": "",
+       "doc": "Finished."
+      },
+      {
+       "name": "rawValue",
+       "kind": "var",
+       "signature": "(get, never):Int",
+       "doc": "The case's code."
+      },
+      {
+       "name": "fromRaw",
+       "kind": "method",
+       "signature": "(raw:Int):Null<BrowserAppStatus>",
+       "static": true,
+       "doc": "The case whose code is `raw`, or null when no case has it."
+      }
+     ]
+    },
+    {
+     "name": "BrowserHost",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/BrowserHost.hx",
+     "doc": "Drives the application registered by Runtime.launch from requestAnimationFrame.",
+     "fields": [
+      {
+       "name": "tick",
+       "kind": "method",
+       "signature": "():BrowserAppStatus",
+       "static": true,
+       "doc": "Runs one animation frame of the app."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(timeSeconds:Float):BrowserAppStatus",
+       "static": true,
+       "doc": "Switches the app to explicit frame times for deterministic captures and benchmarks."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Bool",
+       "static": true,
+       "doc": "Requests shutdown. Returns false while the app still needs ticks to drain its last frame."
       }
      ]
     },
@@ -92,7 +283,79 @@
       {
        "name": "detach",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Removes the registration without running its callback."
+      }
+     ]
+    },
+    {
+     "name": "DisposalRegistry",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/DisposalRegistry.hx",
+     "doc": "The cleanups of what one owner (a renderer, a window) has created: each is registered when its resource is made and run\nwhen the owner releases everything, latest first. A registration that releases or detaches early leaves the registry, so\nreleased resources are not kept alive.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()",
+       "doc": "An empty registry."
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(release:() -> Void):DisposalRegistration",
+       "doc": "Registers `release` to run when the registry releases its entries. The registration it returns detaches it, for a\nresource disposed of on its own. Throws when `release` is null."
+      },
+      {
+       "name": "releaseAll",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs every registered release, latest first; one that throws stays registered, and the first error is rethrown."
+      },
+      {
+       "name": "count",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "How many registrations are still held."
+      }
+     ]
+    },
+    {
+     "name": "EventLoop",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/EventLoop.hx",
+     "doc": "One platform event cycle for applications and hosts that supply their own frame scheduling.",
+     "fields": [
+      {
+       "name": "batchExhausted",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether the last drain reached its batch limit."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(events:EventPump)",
+       "doc": "A loop over `events`."
+      },
+      {
+       "name": "drain",
+       "kind": "method",
+       "signature": "(?keepPolling:() -> Bool):Bool",
+       "doc": "Drains a bounded batch without blocking."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(afterPoll:(Bool) -> Float):Bool",
+       "doc": "Drains a batch, then waits for events as long as `afterPoll` says, given whether there were any: the seconds to wait,\nor 0 or less not to. Whether it waited."
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(tick:() -> Bool):Void",
+       "static": true,
+       "doc": "Drives a desktop session until its current iteration reports that it is finished."
       }
      ]
     },
@@ -100,25 +363,23 @@
      "name": "FileWatch",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/FileWatch.hx",
-     "doc": "A NativeKit file watch: directories registered recursively or not, subtrees left out, and typed events.\n\nA recursive registration returns once its directory is watched; the directories under it may be registered\nafterwards, and `ready` is false until they all are. A caller that relies on events for correctness treats the\nwatch as complete only while `ready` holds, and rescans (or polls) otherwise.\n\nRegistrations survive what invalidates them natively: after an overflow, or a removal or move at or above one,\nthe watch registers them again (not ready until that completes) and reports `Lost` for one that is gone.",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Directories watched on a thread of their own, their changes delivered on the event pump's thread: `std.fs.Watcher`\nfor an app with an event loop. A registration is complete when `add` returns. Paths are reported under the spelling\na directory was added with; compare them with `pathKey`.\n\nWhen changes were lost the watching thread registers its directories again (picking up any created meanwhile), and\nthe watch then reports `Rescan`; a registered directory that is gone, whether it was removed or could not be\nregistered again, is reported `Lost` and forgotten. The app thread never waits for that walk.",
      "fields": [
-      {
-       "name": "ready",
-       "kind": "var",
-       "signature": ":Bool"
-      },
       {
        "name": "create",
        "kind": "method",
-       "signature": "(events:EventPump, listener:(FileWatchEvent) -> Void):FileWatch",
+       "signature": "(events:EventPump, listener:(FileWatchEvent) -> Void):Result<FileWatch, FileError>",
        "static": true,
-       "doc": "Throws NativeKitError when the platform cannot watch files."
+       "doc": "A watch delivering its events to `listener` through `events`; `Unsupported` where the system cannot watch."
       },
       {
        "name": "add",
        "kind": "method",
-       "signature": "(path:String, recursive:Bool):Bool",
-       "doc": "Watches `path`, and everything under it when `recursive`; returns false when it already was. Throws\nNativeKitError when it cannot be watched."
+       "signature": "(path:String, recursive:Bool):Result<Void, FileError>",
+       "doc": "Watches the directory `path`, and everything under it when `recursive`, from when it returns. Adding a\ndirectory again is no failure; `NotFound`, `NotADirectory` or `PermissionDenied` when it cannot be watched."
       },
       {
        "name": "remove",
@@ -129,7 +390,7 @@
       {
        "name": "exclude",
        "kind": "method",
-       "signature": "(path:String):Void",
+       "signature": "(path:String):Result<Void, FileError>",
        "doc": "Leaves `path` and everything under it out of recursive registrations, including directories created there later."
       },
       {
@@ -147,13 +408,14 @@
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       },
       {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void",
-       "doc": "Stops the backend and its events; safe to call more than once."
+       "doc": "Stops watching, and waits for the watching thread to let go; safe to call more than once."
       },
       {
        "name": "pathKey",
@@ -172,72 +434,22 @@
      ]
     },
     {
-     "name": "FileWatchChange",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/FileWatchChange.hx",
-     "doc": "One change a file watch reported. Paths are absolute but not canonical: compare them with FileWatch.pathKey.",
-     "fields": [
-      {
-       "name": "change",
-       "kind": "var",
-       "signature": ":FileChangeType",
-       "final": true
-      },
-      {
-       "name": "item",
-       "kind": "var",
-       "signature": ":FileItemKind",
-       "final": true
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "oldPath",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "The path before a move, or null."
-      },
-      {
-       "name": "rescan",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "The backend could not tell exactly what changed at `path`, so it needs a rescan."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(change:FileChangeType, item:FileItemKind, path:String, ?oldPath:String, rescan:Bool):Void"
-      }
-     ]
-    },
-    {
      "name": "FileWatchEvent",
      "kind": "enum",
      "file": "haxeon/packages/platform/src/haxeon/platform/FileWatchEvent.hx",
+     "doc": "What a file watch reports, on the event pump's thread.",
      "fields": [
       {
        "name": "Changed",
        "kind": "case",
-       "signature": "(change:FileWatchChange)",
-       "doc": "A file or directory changed."
+       "signature": "(path:String, kind:ChangeKind)",
+       "doc": "The entry at `path` was `kind`; compare paths with `FileWatch.pathKey`."
       },
       {
-       "name": "Overflow",
+       "name": "Rescan",
        "kind": "case",
        "signature": "",
-       "doc": "Changes were missed: everything watched needs a rescan."
-      },
-      {
-       "name": "Ready",
-       "kind": "case",
-       "signature": "",
-       "doc": "Every registration is now watched (`ready` became true); changes are reported from here on."
+       "doc": "Changes were lost. The registrations were renewed, so what is reported from here on is complete again; what\nhappened before needs comparing with the tree."
       },
       {
        "name": "Lost",
@@ -248,8 +460,121 @@
       {
        "name": "Failed",
        "kind": "case",
-       "signature": "(error:NativeKitError)",
+       "signature": "(error:FileError)",
        "doc": "The watch could not register a directory again and has disposed itself; changes are no longer reported."
+      }
+     ]
+    },
+    {
+     "name": "FrameLimit",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/FrameLimit.hx",
+     "doc": "Counts successful presentations toward a diagnostic stop.",
+     "fields": [
+      {
+       "name": "reached",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether the last counted presentation used up the limit, so the loop should stop."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(count:Int, ?accepts:() -> Bool)",
+       "doc": "A limit of `count` presentations; 0 sets none. `accepts`, when given, decides whether a presentation counts, as the\nUI host's capture does until its frame is ready."
+      },
+      {
+       "name": "needsFrames",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether presentations remain to count, so the loop asks for frames even while idle."
+      },
+      {
+       "name": "presented",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Counts a successful presentation, unless `accepts` refuses it."
+      },
+      {
+       "name": "fromArguments",
+       "kind": "method",
+       "signature": "(arguments:Array<String>):Int",
+       "static": true,
+       "doc": "The count `--frames=N` asks for among `arguments`, or 0 without one; throws on a malformed value."
+      }
+     ]
+    },
+    {
+     "name": "FrameRecorder",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/FrameRecorder.hx",
+     "doc": "Samples submission and presentation timestamps for a surface's frame callbacks.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?onSubmitted:(SurfaceFrameTiming) -> Void, ?onPresented:(SurfaceFrameTiming, Float) -> Void)",
+       "doc": "A recorder calling `onSubmitted` as frames are submitted and `onPresented` when they reach the screen."
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(surface:Surface, callbackSeconds:Float):SurfaceFrameTiming",
+       "doc": "Starts timing a frame of `surface` whose callback ran at `callbackSeconds`."
+      },
+      {
+       "name": "track",
+       "kind": "method",
+       "signature": "(timing:SurfaceFrameTiming, ?notify:(Float) -> Void):Void",
+       "doc": "Retains recent samples long enough for asynchronous display feedback."
+      },
+      {
+       "name": "collect",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Delivers the presentation times the backend has reported since the last call."
+      }
+     ]
+    },
+    {
+     "name": "FrameTick",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/FrameTick.hx",
+     "doc": "Monotonic callback time in seconds and the size of the framebuffer in pixels.",
+     "fields": [
+      {
+       "name": "timeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The callback's monotonic time."
+      },
+      {
+       "name": "deltaSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Time since the previous app frame, capped by AppLoop. Raw surface ticks default to zero."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The framebuffer's width, in pixels."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The framebuffer's height, in pixels."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(timeSeconds:Float, width:Int, height:Int, deltaSeconds:Float = 0.0)",
+       "doc": "A tick at `timeSeconds` for a `width` by `height` framebuffer."
       }
      ]
     },
@@ -257,25 +582,45 @@
      "name": "GraphicsImageRef",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/GraphicsImageRef.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "An explicitly retained, backend-neutral sampled graphics image reference.",
      "fields": [
       {
        "name": "width",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Its width, in pixels."
       },
       {
        "name": "height",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Its height, in pixels."
       },
       {
        "name": "api",
        "kind": "var",
        "signature": ":GraphicsApi",
-       "final": true
+       "final": true,
+       "doc": "The graphics API it belongs to."
+      },
+      {
+       "name": "fromBorrowedHandle",
+       "kind": "method",
+       "signature": "(value:GraphicsImage, width:Int, height:Int, api:GraphicsApi):GraphicsImageRef",
+       "static": true,
+       "doc": "Retains a borrowed core graphics image handle and associates its known\nproducer metadata: the entry point for a module that produces images, such\nas a GPU image or a scene renderer, to hand one to platform consumers.\nThe returned value owns its reference independently of the original\nproducer and must be released with dispose(). The caller must supply the\ndimensions and API reported by that producer."
+      },
+      {
+       "name": "fromBorrowedId",
+       "kind": "method",
+       "signature": "(id:Int, width:Int, height:Int):GraphicsImageRef",
+       "static": true,
+       "doc": "Retains a borrowed image returned across an ID-only module boundary, such as a scene renderer's output, reading its API\nfrom the core. The returned value must be released with dispose()."
       },
       {
        "name": "retain",
@@ -292,29 +637,341 @@
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():GraphicsImage",
+       "doc": "Native token for consumers that pass the image to the core, such as a UI surface drawing it; borrowed, valid until this\nreference is disposed."
       }
      ]
     },
     {
      "name": "NativeKitError",
-     "kind": "class",
+     "kind": "enum",
      "file": "haxeon/packages/platform/src/haxeon/platform/NativeKitError.hx",
+     "doc": "Why NativeKit could not do what the environment decides: no such feature or device, nothing there, the network or\nthe user refusing. It is what an operation's `Result` holds as its `Err`, and what a `NativeKitException` carries\nwhere an API throws instead. A failure that is the program's mistake (a bad argument or handle, the wrong thread)\nis not one of these: it throws a `BindingError`. `reason` is NativeKit's own explanation, empty when it gave none.",
+     "fields": [
+      {
+       "name": "Unsupported",
+       "kind": "case",
+       "signature": "(reason:String)",
+       "doc": "This system, backend or build cannot do it."
+      },
+      {
+       "name": "NotFound",
+       "kind": "case",
+       "signature": "",
+       "doc": "What was asked for is not there."
+      },
+      {
+       "name": "PermissionDenied",
+       "kind": "case",
+       "signature": "(reason:String)",
+       "doc": "The user or the system refused."
+      },
+      {
+       "name": "Cancelled",
+       "kind": "case",
+       "signature": "",
+       "doc": "The operation was cancelled before it finished."
+      },
+      {
+       "name": "Busy",
+       "kind": "case",
+       "signature": "",
+       "doc": "NativeKit cannot take more now (its queue is full, or a socket would block); trying again later may succeed."
+      },
+      {
+       "name": "TooLarge",
+       "kind": "case",
+       "signature": "",
+       "doc": "The data is larger than NativeKit takes or keeps."
+      },
+      {
+       "name": "OutOfMemory",
+       "kind": "case",
+       "signature": "",
+       "doc": "NativeKit ran out of memory."
+      },
+      {
+       "name": "SurfaceLost",
+       "kind": "case",
+       "signature": "",
+       "doc": "The surface was lost, as when its window closed or its device was reset."
+      },
+      {
+       "name": "InvalidData",
+       "kind": "case",
+       "signature": "(reason:String)",
+       "doc": "The content given is malformed, or in a format the operation does not read (a decoder refused it)."
+      },
+      {
+       "name": "Network",
+       "kind": "case",
+       "signature": "(error:NetworkError)",
+       "doc": "A network operation failed: an HTTP request or a transport's connection."
+      },
+      {
+       "name": "Failed",
+       "kind": "case",
+       "signature": "(code:Int, reason:String)",
+       "doc": "Any other failure: NativeKit's result `code` and its explanation."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The failure in a few words, with NativeKit's explanation where it gave one."
+      }
+     ]
+    },
+    {
+     "name": "NativeKitException",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/NativeKitException.hx",
      "extends": [
       "PlatformError"
      ],
-     "doc": "NativeKit failure with its typed platform result.",
+     "doc": "A `NativeKitError` thrown by an API that has no `Result` for it, such as a per-frame call whose surface was lost. The\nAPIs whose failures callers handle return them instead.",
      "fields": [
       {
-       "name": "result",
+       "name": "error",
        "kind": "var",
-       "signature": ":Result",
-       "final": true
+       "signature": ":NativeKitError",
+       "final": true,
+       "doc": "What failed."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(result:Result, operation:String, ?diagnostic:String):Void"
+       "signature": "(error:NativeKitError, operation:String, code:Int)",
+       "doc": "`error`, raised by `operation`; `code` is NativeKit's result code, 0 where the error is not one of NativeKit's."
+      }
+     ]
+    },
+    {
+     "name": "NativeKitStatus",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/NativeKitStatus.hx",
+     "doc": "NativeKit's result codes, told apart for the packages that call it: a code that is the program's mistake throws a\n`BindingError`, and any other is a `NativeKitError`, returned in a `Result` or thrown as a `NativeKitException`.\n`diagnostic` is the calling module's last error (`nk_last_error` and the like).",
+     "fields": [
+      {
+       "name": "made",
+       "kind": "method",
+       "signature": "<T>(status:Result, operation:String, diagnostic:Null<String>, value:() -> T):Result<T, NativeKitError>",
+       "static": true,
+       "doc": "`Ok(value())`, or the failure `status` is."
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "(status:Result, operation:String, diagnostic:Null<String>):Result<Void, NativeKitError>",
+       "static": true,
+       "doc": "`Ok()`, or the failure `status` is."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(status:Result, operation:String, diagnostic:Null<String>):Void",
+       "static": true,
+       "doc": "Does nothing for `Ok`; otherwise throws the failure `status` is."
+      },
+      {
+       "name": "failure",
+       "kind": "method",
+       "signature": "(status:Result, operation:String, diagnostic:Null<String>):PlatformError",
+       "static": true,
+       "doc": "What to throw for the failure `status`: a `BindingError` for the program's mistake, else a `NativeKitException`.\nThe checked helpers the NativeKit bindings generate throw it."
+      },
+      {
+       "name": "error",
+       "kind": "method",
+       "signature": "(status:Result, operation:String, diagnostic:Null<String>):NativeKitError",
+       "static": true,
+       "doc": "The `NativeKitError` the failure `status` is; a mistake of the program's throws its `BindingError`."
+      },
+      {
+       "name": "reported",
+       "kind": "method",
+       "signature": "(status:Result, diagnostic:Null<String>):NativeKitError",
+       "static": true,
+       "doc": "The `NativeKitError` a failure `status` reported by an event is. An event has no call to throw from, so a code\nthat would be the program's mistake is `Failed(code, reason)` here rather than a `BindingError`."
+      }
+     ]
+    },
+    {
+     "name": "NetworkError",
+     "kind": "enum",
+     "file": "haxeon/packages/platform/src/haxeon/platform/NetworkError.hx",
+     "doc": "Why a network operation failed: an HTTP request or a transport's connection. It reaches a caller as\n`NativeKitError.Network`; a cancelled request is `Cancelled`, a transport that would block `Busy`, and a response\nor message over its limit `TooLarge`, as for any other NativeKit call.",
+     "fields": [
+      {
+       "name": "HostNotFound",
+       "kind": "case",
+       "signature": "",
+       "doc": "A host name did not resolve."
+      },
+      {
+       "name": "ConnectionFailed",
+       "kind": "case",
+       "signature": "(reason:String)",
+       "doc": "A connection could not be made, or broke."
+      },
+      {
+       "name": "TimedOut",
+       "kind": "case",
+       "signature": "",
+       "doc": "A connection or a request took longer than its deadline."
+      },
+      {
+       "name": "TlsFailed",
+       "kind": "case",
+       "signature": "(reason:String)",
+       "doc": "The TLS handshake or a certificate check failed."
+      },
+      {
+       "name": "ProtocolViolation",
+       "kind": "case",
+       "signature": "(reason:String)",
+       "doc": "The peer broke the protocol (HTTP, or the transport's framing)."
+      },
+      {
+       "name": "Closed",
+       "kind": "case",
+       "signature": "",
+       "doc": "The connection was closed."
+      },
+      {
+       "name": "AddressInUse",
+       "kind": "case",
+       "signature": "",
+       "doc": "The address to listen on is already in use."
+      },
+      {
+       "name": "TooManyRedirects",
+       "kind": "case",
+       "signature": "",
+       "doc": "A request was redirected more times than allowed."
+      },
+      {
+       "name": "ProxyFailed",
+       "kind": "case",
+       "signature": "(reason:String)",
+       "doc": "The proxy refused or failed the request."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The failure in a few words, with NativeKit's explanation where it gave one."
+      }
+     ]
+    },
+    {
+     "name": "Notification",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/Notification.hx",
+     "doc": "A desktop notification the app showed. `shown` settles once the platform shows it, or with why it could not. The\nuser may then activate it, with the action they chose (`onActivated`), or dismiss it (`onDismissed`); either ends\nit, as does `close`, which removes it from the screen.",
+     "fields": [
+      {
+       "name": "shown",
+       "kind": "var",
+       "signature": ":Future<Result<Void, NativeKitError>>",
+       "final": true,
+       "doc": "Whether the platform showed it."
+      },
+      {
+       "name": "show",
+       "kind": "method",
+       "signature": "(events:EventPump, options:NotificationOptions):Result<Notification, NativeKitError>",
+       "static": true,
+       "doc": "Shows a notification of `options`, answering through `events`; `Unsupported` where the platform has none."
+      },
+      {
+       "name": "onActivated",
+       "kind": "method",
+       "signature": "(handler:(String) -> Void):Void",
+       "doc": "Calls `handler` with the action the user chose when they activate the notification (\"default\" for its body)."
+      },
+      {
+       "name": "onDismissed",
+       "kind": "method",
+       "signature": "(handler:() -> Void):Void",
+       "doc": "Calls `handler` when the notification is dismissed, by the user, the platform or `close`."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Removes the notification; `onDismissed` follows. Does nothing once it has ended."
+      },
+      {
+       "name": "isEnded",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has ended: activated, dismissed, or failed to show."
+      }
+     ]
+    },
+    {
+     "name": "NotificationOptions",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/NotificationOptions.hx",
+     "doc": "What a desktop notification shows (`Notification.show`).",
+     "fields": [
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The title, which a notification must have."
+      },
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The text under the title, or null for none."
+      },
+      {
+       "name": "icon",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "A platform icon name or an absolute file path, or null for the app's."
+      },
+      {
+       "name": "timeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "How long it shows, in seconds; 0 leaves it to the platform."
+      },
+      {
+       "name": "silent",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether it shows without a sound or vibration, where the platform lets it."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(title:String)",
+       "doc": "A notification titled `title`."
+      }
+     ]
+    },
+    {
+     "name": "PlatformClock",
+     "kind": "module",
+     "file": "haxeon/packages/platform/src/haxeon/platform/PlatformClock.hx",
+     "fields": [
+      {
+       "name": "now",
+       "kind": "method",
+       "signature": "():Float",
+       "static": true,
+       "doc": "The platform's time now, in seconds."
       }
      ]
     },
@@ -323,38 +980,43 @@
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/PlatformError.hx",
      "extends": [
-      "haxe.Exception"
+      "Exception"
      ],
-     "doc": "Structured binding or backend failure. Codes are scoped to domain.",
+     "doc": "Structured package failure. Codes are scoped to domain.",
      "fields": [
       {
        "name": "domain",
        "kind": "var",
        "signature": ":String",
-       "final": true
+       "final": true,
+       "doc": "The library the code comes from, such as `nativekit`."
       },
       {
        "name": "code",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The library's error code."
       },
       {
        "name": "operation",
        "kind": "var",
        "signature": ":String",
-       "final": true
+       "final": true,
+       "doc": "The call that failed."
       },
       {
        "name": "diagnostic",
        "kind": "var",
        "signature": ":Null<String>",
-       "final": true
+       "final": true,
+       "doc": "The library's own explanation, or null."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(domain:String, code:Int, operation:String, ?diagnostic:String):Void"
+       "signature": "(domain:String, code:Int, operation:String, diagnostic:Null<String>)",
+       "doc": "An error with `code` from `domain` in `operation`."
       }
      ]
     },
@@ -362,35 +1024,83 @@
      "name": "Runtime",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/Runtime.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one initialized NativeKit generation and all windows created through it.",
      "fields": [
       {
        "name": "events",
        "kind": "var",
        "signature": ":EventPump",
-       "final": true
+       "final": true,
+       "doc": "The event pump every window and request reports to."
+      },
+      {
+       "name": "frameLimit",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Requested diagnostic frame count, or zero when no limit was supplied."
+      },
+      {
+       "name": "arguments",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "What the app was launched with, on every target, less the runtime's own (`ownsArgument`): the process's arguments\non desktop; on the web, the ones the page gives the host, which `HaxeonWasmHost.mountApp` makes from the page's\nquery (`?name=value` is `--name=value`). An app takes its switches here, never from the process's environment,\nwhich the web does not have."
+      },
+      {
+       "name": "ownsArgument",
+       "kind": "method",
+       "signature": "(argument:String):Bool",
+       "static": true,
+       "doc": "Whether `argument` is one the runtime takes, which a program that checks its own arguments skips:\n`--frames=N` stops after N presented frames, and `--render-thread=ui|dedicated|default` chooses where frames\nrender (`RuntimeOptions.renderThread`), for a GL driver that shares contexts badly."
       },
       {
        "name": "start",
        "kind": "method",
        "signature": "(?options:RuntimeOptions):Runtime",
-       "static": true
+       "static": true,
+       "doc": "Starts NativeKit, configured by `options` and by the runtime's own launch arguments (`ownsArgument`)."
       },
       {
        "name": "createWindow",
        "kind": "method",
-       "signature": "(options:WindowOptions):Window"
+       "signature": "(options:WindowOptions):Window",
+       "doc": "Opens a window."
       },
       {
        "name": "startNative",
        "kind": "method",
        "signature": "(?options:InitOptions):Runtime",
-       "static": true
+       "static": true,
+       "doc": "Starts NativeKit from a generated init record, which the runtime's own launch arguments override."
       },
       {
        "name": "createWindowNative",
        "kind": "method",
-       "signature": "(options:nativekit.ffi.NativeKitTypes.WindowOptions):Window"
+       "signature": "(options:WindowOptions):Window",
+       "doc": "Opens a window from a generated options record."
+      },
+      {
+       "name": "launch",
+       "kind": "method",
+       "signature": "(create:(Runtime) -> App, ?options:RuntimeOptions):Void",
+       "static": true,
+       "doc": "Owns the app until it quits. On web, the browser drives the registered app."
+      },
+      {
+       "name": "openApp",
+       "kind": "method",
+       "signature": "(create:(Runtime) -> App, ?options:RuntimeOptions):AppLaunch",
+       "static": true,
+       "doc": "Opens a managed app for a host that supplies the individual ticks."
+      },
+      {
+       "name": "drive",
+       "kind": "method",
+       "signature": "(surface:Surface, ?recorder:FrameRecorder, ?poll:() -> Float, ?limit:FrameLimit):Void",
+       "doc": "Registers the surface that schedules application frames. Other windows can own their own surfaces.\nOptional poll work runs after native events and returns the longest the desktop loop may wait for the next, in seconds\n(`Math.POSITIVE_INFINITY` for no limit of its own).\nA custom limit lets hosts restrict which presentations count toward a capture."
       },
       {
        "name": "dispose",
@@ -401,7 +1111,8 @@
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -409,32 +1120,43 @@
      "name": "RuntimeOptions",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/RuntimeOptions.hx",
-     "doc": "Application identity and event-queue options used to start a runtime.",
+     "doc": "Application identity, event-queue and render-thread options used to start a runtime.",
      "fields": [
       {
        "name": "eventQueueCapacity",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "How many events may queue, or zero for the default."
       },
       {
        "name": "applicationId",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Null<String>",
+       "doc": "A reverse-DNS identifier for the app, or null."
       },
       {
        "name": "applicationName",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Null<String>",
+       "doc": "The app's display name, or null."
+      },
+      {
+       "name": "renderThread",
+       "kind": "var",
+       "signature": ":RenderThread",
+       "doc": "The thread frames render on: `Default` is the platform's own, a dedicated thread everywhere but the web. GTK can\nrender on its UI thread instead (`Ui`), for a GL driver that shares contexts badly; a platform that cannot render\nwhere asked fails `Runtime.start`. The launch argument `--render-thread=ui|dedicated|default` overrides it."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()",
+       "doc": "The default options."
       },
       {
        "name": "nativeValue",
        "kind": "method",
-       "signature": "():InitOptions"
+       "signature": "():InitOptions",
+       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
       }
      ]
     },
@@ -442,19 +1164,53 @@
      "name": "Surface",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/Surface.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one graphics surface attached to a NativeKit window.",
      "fields": [
       {
        "name": "borrowNativeHandle",
        "kind": "method",
-       "signature": "(value:SurfaceHandle):Surface",
+       "signature": "(value:SurfaceHandle, ?events:EventPump):Surface",
        "static": true,
        "doc": "Creates a non-owning view of a surface managed by a raw NativeKit host."
       },
       {
+       "name": "ownsEventSource",
+       "kind": "method",
+       "signature": "(source:Handle):Bool",
+       "doc": "Whether a platform event came from this surface."
+      },
+      {
        "name": "nativeHandle",
        "kind": "method",
-       "signature": "():SurfaceHandle"
+       "signature": "():SurfaceHandle",
+       "doc": "The native surface, for packages that draw to it and for interop."
+      },
+      {
+       "name": "onReady",
+       "kind": "method",
+       "signature": "(handler:() -> Void):EventSubscription",
+       "doc": "Observes readiness for this surface."
+      },
+      {
+       "name": "onLost",
+       "kind": "method",
+       "signature": "(handler:() -> Void):EventSubscription",
+       "doc": "Observes loss of the surface drawable or context."
+      },
+      {
+       "name": "onResize",
+       "kind": "method",
+       "signature": "(handler:(Int, Int, Int, Int) -> Void):EventSubscription",
+       "doc": "Observes logical and framebuffer resize dimensions for this surface."
+      },
+      {
+       "name": "onFrameComplete",
+       "kind": "method",
+       "signature": "(handler:(haxe.Int64, Result<Void, NativeKitError>) -> Void):EventSubscription",
+       "doc": "Observes completion of submitted frames for this surface: each frame's token, and whether it was shown."
       },
       {
        "name": "onFrame",
@@ -463,9 +1219,58 @@
        "doc": "Replaces the current frame handler and roots it until dispose/detach succeeds."
       },
       {
+       "name": "onFrameTick",
+       "kind": "method",
+       "signature": "(handler:(FrameTick) -> Void):SurfaceFrameSubscription",
+       "doc": "Registers a frame callback with a monotonic timestamp and framebuffer dimensions."
+      },
+      {
+       "name": "setBounds",
+       "kind": "method",
+       "signature": "(x:Int, y:Int, width:Int, height:Int):Void",
+       "doc": "Sets the surface's bounds in logical window pixels."
+      },
+      {
+       "name": "acquireFrame",
+       "kind": "method",
+       "signature": "():SurfaceFrame",
+       "doc": "Acquires the surface target for render-executor submission."
+      },
+      {
+       "name": "captureFrameTiming",
+       "kind": "method",
+       "signature": "(?callbackSeconds:Float):SurfaceFrameTiming",
+       "doc": "Captures timing for the current frame callback. Backends may omit a presentation ID."
+      },
+      {
+       "name": "clearFrameCallback",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Detaches the installed frame handler, if any."
+      },
+      {
+       "name": "setFrameMode",
+       "kind": "method",
+       "signature": "(mode:SurfaceFrameMode):Void",
+       "doc": "Selects continuous or on-demand callbacks for this surface."
+      },
+      {
+       "name": "requestFrame",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Queues a redraw, including when the surface is in on-demand mode."
+      },
+      {
+       "name": "registerDependent",
+       "kind": "method",
+       "signature": "(release:() -> Void):DisposalRegistration",
+       "doc": "Registers a resource that must be released before this surface."
+      },
+      {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "releaseBorrowed",
@@ -476,7 +1281,87 @@
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
+      }
+     ]
+    },
+    {
+     "name": "SurfaceFrame",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/SurfaceFrame.hx",
+     "doc": "Immutable surface target acquired for a deferred render submission.\n\nAcquire on the platform executor, submit the batch on the render executor,\nthen present or cancel this frame on the platform executor.",
+     "fields": [
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Presents the submitted frame and releases its platform transaction."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cancels the frame and releases its platform transaction."
+      },
+      {
+       "name": "isFinished",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has been presented or cancelled."
+      },
+      {
+       "name": "token",
+       "kind": "method",
+       "signature": "():haxe.Int64",
+       "doc": "Identifies this transaction in SurfaceFrameComplete events, including after submission."
+      },
+      {
+       "name": "submit",
+       "kind": "method",
+       "signature": "(steps:Array<SurfaceFrameStep>):Void",
+       "doc": "Transfers the frame and ordered steps. Listen for SurfaceFrameComplete to get the result."
+      },
+      {
+       "name": "nativeTarget",
+       "kind": "method",
+       "signature": "():SurfaceFrameTarget",
+       "doc": "Native render target of the frame, for a render executor that draws into it, such as a GPU batch."
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():SurfaceFrameHandle",
+       "doc": "Native token for render-executor interoperability."
+      },
+      {
+       "name": "belongsTo",
+       "kind": "method",
+       "signature": "(surface:Surface):Bool",
+       "doc": "Whether it is a frame of `surface`."
+      }
+     ]
+    },
+    {
+     "name": "SurfaceFrameStep",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/SurfaceFrameStep.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Owns module-prepared frame work until it is submitted or disposed.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(handle:SurfaceFrameStepHandle)",
+       "doc": "Takes ownership of `handle`, frame work a module (a GPU batch, a UI renderer) prepared, until SurfaceFrame.submit\nconsumes it or it is disposed."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -484,17 +1369,62 @@
      "name": "SurfaceFrameSubscription",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/SurfaceFrameSubscription.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Registration token for one retained NativeKit frame callback.",
      "fields": [
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
+      }
+     ]
+    },
+    {
+     "name": "SurfaceFrameTiming",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/SurfaceFrameTiming.hx",
+     "doc": "Timing for one surface callback. All timestamps use monotonic seconds.",
+     "fields": [
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":Null<haxe.Int64>",
+       "final": true,
+       "doc": "The backend's id for the frame, or null when it reports no presentation feedback."
+      },
+      {
+       "name": "callbackSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "When the frame callback ran."
+      },
+      {
+       "name": "submittedSeconds",
+       "kind": "var",
+       "signature": "(default, null):Null<Float>",
+       "doc": "When drawing was submitted, or null until `markSubmitted`."
+      },
+      {
+       "name": "markSubmitted",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Records when the caller finished submitting drawing commands."
+      },
+      {
+       "name": "presentationSeconds",
+       "kind": "method",
+       "signature": "():Null<Float>",
+       "doc": "Returns the display timestamp when the backend has feedback for this frame."
       }
      ]
     },
@@ -507,57 +1437,68 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its width, in logical pixels."
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its height, in logical pixels."
       },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its left edge within the window."
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its top edge within the window."
       },
       {
        "name": "flags",
        "kind": "var",
-       "signature": ":SurfaceFlags"
+       "signature": ":SurfaceFlags",
+       "doc": "Its buffers and behaviour, such as depth or filling the window."
       },
       {
        "name": "api",
        "kind": "var",
-       "signature": ":GraphicsApi"
+       "signature": ":GraphicsApi",
+       "doc": "The graphics API, or zero for the default."
       },
       {
        "name": "majorVersion",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "The API's major version, for OpenGL."
       },
       {
        "name": "minorVersion",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "The API's minor version."
       },
       {
        "name": "shareSurface",
        "kind": "var",
-       "signature": ":Null<Surface>"
+       "signature": ":Null<Surface>",
+       "doc": "A surface whose graphics resources it shares, or null."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Int, height:Int):Void"
+       "signature": "(width:Int, height:Int)",
+       "doc": "Options for a `width` by `height` surface."
       },
       {
        "name": "nativeValue",
        "kind": "method",
-       "signature": "():nativekit.ffi.NativeKitTypes.SurfaceOptions"
+       "signature": "():SurfaceOptions",
+       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
       }
      ]
     },
@@ -565,59 +1506,65 @@
      "name": "WebView",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/WebView.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one native child WebView.",
      "fields": [
       {
-       "name": "create",
-       "kind": "method",
-       "signature": "(parent:Window, options:WebViewOptions):WebView",
-       "static": true
-      },
-      {
        "name": "createNative",
        "kind": "method",
-       "signature": "(parent:Handle, options:nativekit.ffi.NativeKitTypes.WebviewOptions):WebView",
-       "static": true
+       "signature": "(parent:Handle, options:WebviewOptions):WebView",
+       "static": true,
+       "doc": "A web view in the native window `parent`, from a generated options record; the caller disposes it."
       },
       {
        "name": "show",
        "kind": "method",
-       "signature": "(visible:Bool):Void"
+       "signature": "(visible:Bool):Void",
+       "doc": "Shows or hides it."
       },
       {
        "name": "setBounds",
        "kind": "method",
-       "signature": "(x:Int, y:Int, width:Int, height:Int):Void"
+       "signature": "(x:Int, y:Int, width:Int, height:Int):Void",
+       "doc": "Moves and resizes it within its window."
       },
       {
        "name": "setHtml",
        "kind": "method",
-       "signature": "(html:String, ?baseUrl:String):Void"
+       "signature": "(html:String, ?baseUrl:String):Void",
+       "doc": "Loads `html`, resolving relative URLs against `baseUrl`."
       },
       {
        "name": "navigate",
        "kind": "method",
-       "signature": "(url:String):Void"
+       "signature": "(url:String):Void",
+       "doc": "Loads `url`."
       },
       {
        "name": "reload",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Reloads the page."
       },
       {
        "name": "nativeHandle",
        "kind": "method",
-       "signature": "():WebViewHandle"
+       "signature": "():WebViewHandle",
+       "doc": "The native web view, for interop."
       },
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -630,42 +1577,50 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its width."
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its height."
       },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its left edge within the window."
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its top edge within the window."
       },
       {
        "name": "flags",
        "kind": "var",
-       "signature": ":WebviewFlags"
+       "signature": ":WebviewFlags",
+       "doc": "Its behaviour, such as developer tools."
       },
       {
        "name": "initialUrl",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Null<String>",
+       "doc": "The page it opens, or null."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Int, height:Int):Void"
+       "signature": "(width:Int, height:Int)",
+       "doc": "Options for a `width` by `height` web view."
       },
       {
        "name": "nativeValue",
        "kind": "method",
-       "signature": "():nativekit.ffi.NativeKitTypes.WebviewOptions"
+       "signature": "():WebviewOptions",
+       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
       }
      ]
     },
@@ -673,12 +1628,34 @@
      "name": "Window",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/Window.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns one NativeKit top-level window and resources created inside it.",
      "fields": [
       {
        "name": "nativeHandle",
        "kind": "method",
-       "signature": "():WindowHandle"
+       "signature": "():WindowHandle",
+       "doc": "The native window, for packages that host content in it and for interop."
+      },
+      {
+       "name": "onKey",
+       "kind": "method",
+       "signature": "(handler:(Key, Int, InputAction, Modifiers) -> Bool):EventSubscription",
+       "doc": "Receives keys for this window in registration order. Return true to handle a key."
+      },
+      {
+       "name": "onClose",
+       "kind": "method",
+       "signature": "(handler:() -> Void):EventSubscription",
+       "doc": "Observes a close request from this window."
+      },
+      {
+       "name": "onResize",
+       "kind": "method",
+       "signature": "(handler:(Int, Int) -> Void):EventSubscription",
+       "doc": "Observes changes to the window's logical client size."
       },
       {
        "name": "setDecorationRegions",
@@ -689,28 +1666,32 @@
       {
        "name": "setDecorationRegionsNative",
        "kind": "method",
-       "signature": "(regions:Array<nativekit.ffi.NativeKitTypes.WindowDecorationRegion>):Void",
+       "signature": "(regions:Array<WindowDecorationRegion>):Void",
        "doc": "Raw ABI entrypoint for native window chrome integrations."
       },
       {
        "name": "createSurface",
        "kind": "method",
-       "signature": "(options:SurfaceOptions):Surface"
+       "signature": "(options:SurfaceOptions):Surface",
+       "doc": "Adds a drawing surface, disposed with the window."
       },
       {
        "name": "createSurfaceNative",
        "kind": "method",
-       "signature": "(options:nativekit.ffi.NativeKitTypes.SurfaceOptions):Surface"
+       "signature": "(options:SurfaceOptions):Surface",
+       "doc": "Adds a surface from a generated options record."
       },
       {
        "name": "createWebView",
        "kind": "method",
-       "signature": "(options:WebViewOptions):WebView"
+       "signature": "(options:WebViewOptions):WebView",
+       "doc": "Adds a web view, disposed with the window."
       },
       {
        "name": "createWebViewNative",
        "kind": "method",
-       "signature": "(options:nativekit.ffi.NativeKitTypes.WebviewOptions):WebView"
+       "signature": "(options:WebviewOptions):WebView",
+       "doc": "Adds a web view from a generated options record."
       },
       {
        "name": "registerDependent",
@@ -727,7 +1708,8 @@
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -740,42 +1722,50 @@
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "Its left edge."
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "Its top edge."
       },
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "Its width."
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "Its height."
       },
       {
        "name": "kind",
        "kind": "var",
-       "signature": ":WindowDecorationRegionKind"
+       "signature": ":WindowDecorationRegionKind",
+       "doc": "What it does: drag the window, or act as a caption button."
       },
       {
        "name": "cursorShape",
        "kind": "var",
-       "signature": ":CursorShape"
+       "signature": ":Null<NativeCursorShape>",
+       "doc": "A standard cursor for this region, or null for the native default its kind implies."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, width:Float, height:Float, kind:WindowDecorationRegionKind):Void"
+       "signature": "(x:Float, y:Float, width:Float, height:Float, kind:WindowDecorationRegionKind)",
+       "doc": "A region of `kind`."
       },
       {
        "name": "nativeValue",
        "kind": "method",
-       "signature": "():nativekit.ffi.NativeKitTypes.WindowDecorationRegion"
+       "signature": "():WindowDecorationRegion",
+       "doc": "The generated ABI record for it."
       }
      ]
     },
@@ -788,42 +1778,50 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its width, in logical pixels."
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Its height, in logical pixels."
       },
       {
        "name": "title",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Null<String>",
+       "doc": "Its title, or null."
       },
       {
        "name": "flags",
        "kind": "var",
-       "signature": ":WindowFlags"
+       "signature": ":WindowFlags",
+       "doc": "Its behaviour, such as resizable or borderless."
       },
       {
        "name": "kind",
        "kind": "var",
-       "signature": ":WindowKind"
+       "signature": ":WindowKind",
+       "doc": "What kind of window it is."
       },
       {
        "name": "owner",
        "kind": "var",
-       "signature": ":Null<Window>"
+       "signature": ":Null<Window>",
+       "doc": "The window it belongs to, for dialogs and tool windows."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Int, height:Int):Void"
+       "signature": "(width:Int, height:Int)",
+       "doc": "Options for a `width` by `height` window."
       },
       {
        "name": "nativeValue",
        "kind": "method",
-       "signature": "():nativekit.ffi.NativeKitTypes.WindowOptions"
+       "signature": "():WindowOptions",
+       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
       }
      ]
     }
@@ -833,121 +1831,6 @@
    "name": "haxeon.platform.async",
    "types": [
     {
-     "name": "Future",
-     "kind": "class",
-     "params": [
-      "T"
-     ],
-     "file": "haxeon/packages/platform/src/haxeon/platform/async/Future.hx",
-     "doc": "A one-shot managed completion with explicit native cancellation and observation lifetime.",
-     "fields": [
-      {
-       "name": "onComplete",
-       "kind": "method",
-       "signature": "(callback:(Outcome<T>) -> Void):Future<T>"
-      },
-      {
-       "name": "isComplete",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "canCancel",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "isCancellationRequested",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Requests native cancellation and awaits a terminal event. False means no request was made."
-      },
-      {
-       "name": "stopObserving",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Detaches tracking and settles as Stopped without cancelling native work."
-      }
-     ]
-    },
-    {
-     "name": "Outcome",
-     "kind": "enum",
-     "params": [
-      "T"
-     ],
-     "file": "haxeon/packages/platform/src/haxeon/platform/async/Outcome.hx",
-     "doc": "Result of one asynchronous NativeKit request.",
-     "fields": [
-      {
-       "name": "Success",
-       "kind": "case",
-       "signature": "(value:T)",
-       "doc": "The asynchronous operation completed successfully."
-      },
-      {
-       "name": "Cancelled",
-       "kind": "case",
-       "signature": "",
-       "doc": "The operation was cancelled, dismissed, or ended by runtime shutdown."
-      },
-      {
-       "name": "Stopped",
-       "kind": "case",
-       "signature": "",
-       "doc": "Managed observation ended explicitly; native work may still be running."
-      },
-      {
-       "name": "Failure",
-       "kind": "case",
-       "signature": "(error:PlatformError)",
-       "doc": "The operation failed with a structured backend or managed error."
-      }
-     ]
-    },
-    {
-     "name": "Promise",
-     "kind": "class",
-     "params": [
-      "T"
-     ],
-     "file": "haxeon/packages/platform/src/haxeon/platform/async/Promise.hx",
-     "doc": "Completion owner for one Future.",
-     "fields": [
-      {
-       "name": "future",
-       "kind": "var",
-       "signature": ":Future<T>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "complete",
-       "kind": "method",
-       "signature": "(value:T):Void"
-      },
-      {
-       "name": "fail",
-       "kind": "method",
-       "signature": "(error:PlatformError):Void"
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Void"
-      }
-     ]
-    },
-    {
      "name": "Requests",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/async/Requests.hx",
@@ -956,71 +1839,86 @@
       {
        "name": "readClipboardText",
        "kind": "method",
-       "signature": "():Future<String>"
+       "signature": "():Future<Result<String, NativeKitError>>",
+       "doc": "Reads the clipboard's text."
       },
       {
        "name": "readClipboardFiles",
        "kind": "method",
-       "signature": "():Future<Array<String>>"
+       "signature": "():Future<Result<Array<String>, NativeKitError>>",
+       "doc": "Reads the clipboard's file paths."
       },
       {
        "name": "readClipboardResources",
        "kind": "method",
-       "signature": "():Future<Array<Resource>>"
+       "signature": "():Future<Result<Array<Resource>, NativeKitError>>",
+       "doc": "Reads the clipboard's resources."
       },
       {
        "name": "openResource",
        "kind": "method",
-       "signature": "(parent:Window, options:FileDialogOptions):Future<Array<Resource>>"
+       "signature": "(parent:Window, options:FileDialogOptions):Future<Result<Array<Resource>, NativeKitError>>",
+       "doc": "Asks the user to pick resources to open."
       },
       {
        "name": "saveResource",
        "kind": "method",
-       "signature": "(parent:Window, options:FileDialogOptions):Future<Array<Resource>>"
+       "signature": "(parent:Window, options:FileDialogOptions):Future<Result<Array<Resource>, NativeKitError>>",
+       "doc": "Asks the user where to save."
       },
       {
        "name": "selectResourceDirectory",
        "kind": "method",
-       "signature": "(parent:Window, options:FileDialogOptions):Future<Array<Resource>>"
+       "signature": "(parent:Window, options:FileDialogOptions):Future<Result<Array<Resource>, NativeKitError>>",
+       "doc": "Asks the user to pick a directory."
+      },
+      {
+       "name": "loadResource",
+       "kind": "method",
+       "signature": "(resource:Resource):Future<Result<Bytes, NativeKitError>>",
+       "doc": "Reads all of `resource`'s bytes; cancelling the future stops the load."
       },
       {
        "name": "commitResourceNative",
        "kind": "method",
-       "signature": "(stream:ResourceStreamHandle):Future<Bool>",
-       "doc": "Commits a raw writable stream; Success(true) means a download was initiated."
+       "signature": "(stream:ResourceStreamHandle):Future<Result<Bool, NativeKitError>>",
+       "doc": "Commits a raw writable stream; `Ok(true)` means a download was initiated."
       },
       {
        "name": "messageDialog",
        "kind": "method",
-       "signature": "(parent:Window, options:MessageDialogOptions):Future<MessageResult>"
+       "signature": "(parent:Window, options:MessageDialogOptions):Future<Result<MessageAnswer, NativeKitError>>",
+       "doc": "Shows a message dialog and resolves with the button chosen, and its checkbox's state."
       },
       {
        "name": "evaluateWebView",
        "kind": "method",
-       "signature": "(webview:WebView, script:String):Future<String>"
+       "signature": "(webview:WebView, script:String):Future<Result<String, NativeKitError>>",
+       "doc": "Runs `script` in a web view and resolves with its result as JSON."
       },
       {
        "name": "trackNative",
        "kind": "method",
-       "signature": "(request:haxe.Int64, decode:(PlatformEvent) -> Outcome<T>, ?cancelNative:() -> Void):Future<T>",
-       "doc": "Explicit interop for a native request; decoder failures become terminal Failure outcomes."
+       "signature": "<T>(request:haxe.Int64, decode:(PlatformEvent) -> Outcome<T>, ?cancelNative:() -> Void):Future<T>",
+       "doc": "Explicit interop for a native request, whose `decode` gives its outcome. A decoder that throws has a bug: the future\nsettles as `Stopped` and the exception reaches the event pump."
       },
       {
        "name": "trackTask",
        "kind": "method",
-       "signature": "(task:Task, decode:(haxe.io.Bytes) -> T):Future<T>",
+       "signature": "<T>(task:Task, decode:(Bytes) -> T):Future<Result<T, NativeKitError>>",
        "doc": "Observes a native task without installing a managed worker callback. The caller owns the task."
       },
       {
        "name": "handle",
        "kind": "method",
        "signature": "(value:PlatformEvent):Bool",
-       "doc": "Detaches a terminal entry before invoking observers, allowing safe reentrant tracking."
+       "doc": "Settles the request a native event answers that only `trackNative` follows."
       },
       {
        "name": "pending",
        "kind": "method",
-       "signature": "():Int"
+       "signature": "():Int",
+       "doc": "How many requests have not completed."
       }
      ]
     },
@@ -1028,6 +1926,9 @@
      "name": "Task",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/async/Task.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Managed owner for a native task handle; it never supplies a worker callback.",
      "fields": [
       {
@@ -1040,27 +1941,32 @@
       {
        "name": "nativeHandle",
        "kind": "method",
-       "signature": "():TaskHandle"
+       "signature": "():TaskHandle",
+       "doc": "The native task, for interop."
       },
       {
        "name": "cancel",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Asks the task to stop."
       },
       {
        "name": "state",
        "kind": "method",
-       "signature": "():TaskState"
+       "signature": "():TaskState",
+       "doc": "Whether it is running, yielded, completed, failed or cancelled."
       },
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     }
@@ -1078,22 +1984,26 @@
       {
        "name": "name",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "doc": "What the filter shows, such as \"Images\"."
       },
       {
        "name": "patterns",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "doc": "Its patterns, such as `*.png;*.jpg`."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, patterns:String):Void"
+       "signature": "(name:String, patterns:String)",
+       "doc": "A filter `name` of `patterns`."
       },
       {
        "name": "nativeValue",
        "kind": "method",
-       "signature": "():DialogFilter"
+       "signature": "():DialogFilter",
+       "doc": "The generated ABI record for it."
       }
      ]
     },
@@ -1106,37 +2016,72 @@
       {
        "name": "title",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Null<String>",
+       "doc": "The dialog's title, or null."
       },
       {
        "name": "initialPath",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Null<String>",
+       "doc": "Where it opens, or null."
       },
       {
        "name": "suggestedName",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Null<String>",
+       "doc": "The name a save dialog suggests, or null."
       },
       {
        "name": "flags",
        "kind": "var",
-       "signature": ":DialogFlags"
+       "signature": ":DialogFlags",
+       "doc": "Its behaviour, such as allowing several files."
       },
       {
        "name": "filters",
        "kind": "var",
-       "signature": ":Array<FileDialogFilter>"
+       "signature": ":Array<FileDialogFilter>",
+       "doc": "The file types it offers."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()",
+       "doc": "The default options."
       },
       {
        "name": "nativeValue",
        "kind": "method",
-       "signature": "():nativekit.ffi.NativeKitTypes.FileDialogOptions"
+       "signature": "():FileDialogOptions",
+       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
+      }
+     ]
+    },
+    {
+     "name": "MessageAnswer",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/dialog/MessageAnswer.hx",
+     "doc": "How the user answered a message dialog: the button, and whether they ticked its checkbox, when it had one.",
+     "fields": [
+      {
+       "name": "button",
+       "kind": "var",
+       "signature": ":MessageResult",
+       "final": true,
+       "doc": "The button chosen."
+      },
+      {
+       "name": "checkboxChecked",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the dialog's checkbox (`MessageDialogOptions.checkboxLabel`) was ticked; false when it had none."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(button:MessageResult, checkboxChecked:Bool)",
+       "doc": "An answer of `button`, with the checkbox `checkboxChecked`."
       }
      ]
     },
@@ -1149,32 +2094,50 @@
       {
        "name": "message",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "doc": "What the dialog says."
       },
       {
        "name": "title",
        "kind": "var",
-       "signature": ":Null<String>"
+       "signature": ":Null<String>",
+       "doc": "Its title, or null."
       },
       {
        "name": "kind",
        "kind": "var",
-       "signature": ":MessageKind"
+       "signature": ":MessageKind",
+       "doc": "Its icon and tone: information, warning or error."
       },
       {
        "name": "buttons",
        "kind": "var",
-       "signature": ":MessageButtons"
+       "signature": ":MessageButtons",
+       "doc": "Which buttons it offers."
+      },
+      {
+       "name": "yesLabel",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The affirmative (Yes) button's label, or null for the platform's."
+      },
+      {
+       "name": "checkboxLabel",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "A checkbox's label, such as \"Don't ask again\", or null for none; the answer says whether it was ticked."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(message:String):Void"
+       "signature": "(message:String)",
+       "doc": "A dialog saying `message`."
       },
       {
        "name": "nativeValue",
        "kind": "method",
-       "signature": "():nativekit.ffi.NativeKitTypes.MessageDialogOptions"
+       "signature": "():MessageDialogOptions",
+       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
       }
      ]
     }
@@ -1193,19 +2156,33 @@
        "name": "requests",
        "kind": "var",
        "signature": ":Requests",
-       "final": true
+       "final": true,
+       "doc": "The asynchronous requests answered through this pump."
+      },
+      {
+       "name": "forExternalRuntime",
+       "kind": "method",
+       "signature": "():EventPump",
+       "static": true,
+       "doc": "Creates an event pump for an externally initialized NativeKit runtime (one without a `Runtime` instance polling\nits queue, such as an embedded mobile host). Call `shutdownExternal` when the embedder finishes with it."
       },
       {
        "name": "poll",
        "kind": "method",
        "signature": "():Bool",
-       "doc": "Polls and releases one native event, then routes its managed snapshot."
+       "doc": "Polls and releases one native event, then routes its managed snapshot: a request's answer settles its future\n(`requests`), anything else reaches the listeners. Consecutive `PointerMove` events for the same source and flags\nare coalesced so only the latest position is dispatched. Returns false when the queue was empty."
+      },
+      {
+       "name": "post",
+       "kind": "method",
+       "signature": "(action:() -> Void):Void",
+       "doc": "From any thread: runs `action` on the thread that polls, at its next poll, waking a `wait` in progress. A file\nwatch delivers its changes this way."
       },
       {
        "name": "wait",
        "kind": "method",
        "signature": "(timeoutSeconds:Float):Void",
-       "doc": "Pumps native events and waits until input or the timeout expires."
+       "doc": "Pumps native events and waits until input or the timeout expires; `Math.POSITIVE_INFINITY` waits without a timeout."
       },
       {
        "name": "listen",
@@ -1214,10 +2191,22 @@
        "doc": "Adds an observer which receives decoded, fully managed events."
       },
       {
+       "name": "listenSource",
+       "kind": "method",
+       "signature": "(source:Handle, listener:(PlatformEvent) -> Bool):EventSubscription",
+       "doc": "Routes key, window close and resize, surface ready, lost, and resize, and frame completion events by source.\nReturning true from a key handler stops subsequent handlers for that source."
+      },
+      {
        "name": "isDisposed",
        "kind": "method",
        "signature": "():Bool",
        "doc": "Reports whether this runtime's event pump has been shut down."
+      },
+      {
+       "name": "shutdownExternal",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Shuts down an event pump created with `forExternalRuntime()`. Repeated calls are safe."
       },
       {
        "name": "dispatch",
@@ -1231,17 +2220,22 @@
      "name": "EventSubscription",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/event/EventSubscription.hx",
-     "doc": "One listener registration owned by a NativeKit event pump.",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "One registration in the runtime event pump.",
      "fields": [
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -1249,336 +2243,313 @@
      "name": "PlatformEvent",
      "kind": "enum",
      "file": "haxeon/packages/platform/src/haxeon/platform/event/PlatformEvent.hx",
+     "doc": "What happens that NativeKit reports, decoded into managed values: input, windows, surfaces, web views, audio and the\nlike. The answer to a request the app made (a clipboard read, a dialog, a task) is not one of these: it settles the\nrequest's future (`Requests`), so only the caller sees it.",
      "fields": [
-      {
-       "name": "None",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "ClipboardText",
-       "kind": "case",
-       "signature": "(request:haxe.Int64, result:Result, text:String)"
-      },
-      {
-       "name": "ClipboardFiles",
-       "kind": "case",
-       "signature": "(request:haxe.Int64, result:Result, paths:Array<String>)"
-      },
       {
        "name": "DropText",
        "kind": "case",
-       "signature": "(source:Handle, text:String)"
+       "signature": "(source:Handle, text:String)",
+       "doc": "Text dropped on a window."
       },
       {
        "name": "DropFiles",
        "kind": "case",
-       "signature": "(source:Handle, paths:Array<String>)"
-      },
-      {
-       "name": "DialogMessage",
-       "kind": "case",
-       "signature": "(request:haxe.Int64, result:Result, button:MessageResult, checkboxChecked:Bool)"
+       "signature": "(source:Handle, paths:Array<String>)",
+       "doc": "Files dropped on a window."
       },
       {
        "name": "WebViewNavigated",
        "kind": "case",
-       "signature": "(source:Handle, url:String)"
+       "signature": "(source:Handle, url:String)",
+       "doc": "A web view finished loading `url`."
       },
       {
        "name": "WebViewMessage",
        "kind": "case",
-       "signature": "(source:Handle, json:String)"
+       "signature": "(source:Handle, json:String)",
+       "doc": "A web view's page posted a message."
       },
       {
        "name": "WebViewTitleChanged",
        "kind": "case",
-       "signature": "(source:Handle, title:String)"
-      },
-      {
-       "name": "WebViewEvaluation",
-       "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64, result:Result, json:String)"
+       "signature": "(source:Handle, title:String)",
+       "doc": "A web view's page changed its title."
       },
       {
        "name": "WebViewNavigationFailed",
        "kind": "case",
-       "signature": "(source:Handle, category:NavigationError, message:String)"
+       "signature": "(source:Handle, category:NavigationError, message:String)",
+       "doc": "A web view failed to load a page."
       },
       {
        "name": "WebViewNavigationRequest",
        "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64, url:String)"
-      },
-      {
-       "name": "NotificationActivated",
-       "kind": "case",
-       "signature": "(request:haxe.Int64, action:String)"
-      },
-      {
-       "name": "NotificationFailed",
-       "kind": "case",
-       "signature": "(request:haxe.Int64, message:String)"
-      },
-      {
-       "name": "TaskProgress",
-       "kind": "case",
-       "signature": "(source:Handle, data:haxe.io.Bytes)"
-      },
-      {
-       "name": "TaskComplete",
-       "kind": "case",
-       "signature": "(source:Handle, result:Result, data:haxe.io.Bytes)"
-      },
-      {
-       "name": "TaskFailed",
-       "kind": "case",
-       "signature": "(source:Handle, result:Result, data:haxe.io.Bytes)"
-      },
-      {
-       "name": "TaskCancelled",
-       "kind": "case",
-       "signature": "(source:Handle, result:Result, data:haxe.io.Bytes)"
-      },
-      {
-       "name": "HttpHeaders",
-       "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64, result:Result, response:HttpResponse)"
-      },
-      {
-       "name": "HttpDataAvailable",
-       "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64)"
-      },
-      {
-       "name": "HttpProgressEvent",
-       "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64, downloaded:haxe.Int64, downloadTotal:haxe.Int64, uploaded:haxe.Int64, uploadTotal:haxe.Int64)"
-      },
-      {
-       "name": "HttpComplete",
-       "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64, result:Result, response:HttpResponse)"
+       "signature": "(source:Handle, request:haxe.Int64, url:String)",
+       "doc": "A web view's page wants to load `url`; the host allows or blocks it."
       },
       {
        "name": "Raw",
        "kind": "case",
-       "signature": "(kind:EventKind, source:Handle, request:haxe.Int64, result:Result, flags:Int, dataCount:Int, data:haxe.io.Bytes)"
+       "signature": "(kind:EventKind, source:Handle, request:haxe.Int64, result:Result, flags:Int, dataCount:Int, data:Bytes)",
+       "doc": "A native event with no typed case."
       },
       {
        "name": "WindowClose",
        "kind": "case",
-       "signature": "(source:Handle)"
+       "signature": "(source:Handle)",
+       "doc": "The user asked to close a window."
       },
       {
        "name": "WindowResize",
        "kind": "case",
-       "signature": "(source:Handle, width:Int, height:Int)"
+       "signature": "(source:Handle, width:Int, height:Int)",
+       "doc": "A window's size changed, in logical pixels."
       },
       {
        "name": "WindowMove",
        "kind": "case",
-       "signature": "(source:Handle, x:Int, y:Int)"
+       "signature": "(source:Handle, x:Int, y:Int)",
+       "doc": "A window moved."
       },
       {
        "name": "WindowFramebufferResize",
        "kind": "case",
-       "signature": "(source:Handle, width:Int, height:Int)"
+       "signature": "(source:Handle, width:Int, height:Int)",
+       "doc": "A window's framebuffer size changed, in pixels."
       },
       {
        "name": "WindowScaleChanged",
        "kind": "case",
-       "signature": "(source:Handle, scale:Float)"
+       "signature": "(source:Handle, scale:Float)",
+       "doc": "A window's content scale changed."
       },
       {
        "name": "WindowStateChanged",
        "kind": "case",
-       "signature": "(source:Handle, stateFlags:WindowStateFlags)"
+       "signature": "(source:Handle, stateFlags:WindowStateFlags)",
+       "doc": "A window was minimized, maximized, focused or the like."
       },
       {
        "name": "Key",
        "kind": "case",
-       "signature": "(source:Handle, key:Key, scancode:Int, action:InputAction, modifiers:Modifiers)"
+       "signature": "(source:Handle, key:Key, scancode:Int, action:InputAction, modifiers:Modifiers)",
+       "doc": "A key was pressed, repeated or released."
       },
       {
        "name": "TextInput",
        "kind": "case",
-       "signature": "(source:Handle, codepoint:Int)"
+       "signature": "(source:Handle, codepoint:Int)",
+       "doc": "A character was typed."
       },
       {
        "name": "TextEdit",
        "kind": "case",
-       "signature": "(source:Handle, edit:haxeon.platform.input.TextEdit)"
+       "signature": "(source:Handle, edit:TextEdit)",
+       "doc": "The input method edited the focused text."
       },
       {
        "name": "AccessibilityAction",
        "kind": "case",
-       "signature": "(source:Handle, nodeId:Int, action:Int, ?value:String, selectionStart:Int, selectionEnd:Int, granularity:Int)"
+       "signature": "(source:Handle, nodeId:Int, action:AccessibilityAction, value:Null<String>, selectionStart:Int, selectionEnd:Int, granularity:Int)",
+       "doc": "Assistive technology asked a node for an action."
       },
       {
        "name": "PointerMove",
        "kind": "case",
-       "signature": "(source:Handle, x:Float, y:Float)"
+       "signature": "(source:Handle, x:Float, y:Float)",
+       "doc": "The pointer moved."
       },
       {
        "name": "PointerButton",
        "kind": "case",
-       "signature": "(source:Handle, button:PointerButton, action:InputAction, modifiers:Modifiers, x:Float, y:Float)"
+       "signature": "(source:Handle, button:PointerButton, action:InputAction, modifiers:Modifiers, x:Float, y:Float)",
+       "doc": "A pointer button was pressed or released."
       },
       {
        "name": "PointerScroll",
        "kind": "case",
-       "signature": "(source:Handle, x:Float, y:Float)"
+       "signature": "(source:Handle, x:Float, y:Float)",
+       "doc": "The wheel or trackpad scrolled."
       },
       {
        "name": "PointerEnter",
        "kind": "case",
-       "signature": "(source:Handle, entered:Bool)"
+       "signature": "(source:Handle, entered:Bool)",
+       "doc": "The pointer entered or left a window."
       },
       {
        "name": "Touch",
        "kind": "case",
-       "signature": "(source:Handle, pointerId:Int, action:TouchAction, tool:TouchTool, modifiers:Modifiers, x:Float, y:Float, pressure:Float, tiltX:Float, tiltY:Float)"
+       "signature": "(source:Handle, pointerId:Int, action:TouchAction, tool:TouchTool, modifiers:Modifiers, x:Float, y:Float, pressure:Float, tiltX:Float, tiltY:Float)",
+       "doc": "A touch or pen contact began, moved or ended."
       },
       {
        "name": "JoystickAxis",
        "kind": "case",
-       "signature": "(source:Handle, axis:Int, value:Float)"
+       "signature": "(source:Handle, axis:Int, value:Float)",
+       "doc": "A joystick axis moved."
       },
       {
        "name": "JoystickButton",
        "kind": "case",
-       "signature": "(source:Handle, button:Int, pressed:Bool)"
+       "signature": "(source:Handle, button:Int, pressed:Bool)",
+       "doc": "A joystick button changed."
       },
       {
        "name": "JoystickHat",
        "kind": "case",
-       "signature": "(source:Handle, hat:Int, value:JoystickHatFlags)"
+       "signature": "(source:Handle, hat:Int, value:JoystickHatFlags)",
+       "doc": "A joystick hat changed."
       },
       {
        "name": "GamepadAxis",
        "kind": "case",
-       "signature": "(source:Handle, axis:GamepadAxis, value:Float)"
+       "signature": "(source:Handle, axis:GamepadAxis, value:Float)",
+       "doc": "A gamepad axis moved."
       },
       {
        "name": "GamepadButton",
        "kind": "case",
-       "signature": "(source:Handle, button:GamepadButton, pressed:Bool)"
+       "signature": "(source:Handle, button:GamepadButton, pressed:Bool)",
+       "doc": "A gamepad button changed."
       },
       {
        "name": "SurfaceReady",
        "kind": "case",
-       "signature": "(source:Handle)"
+       "signature": "(source:Handle)",
+       "doc": "A surface can be drawn to."
       },
       {
        "name": "SurfaceResize",
        "kind": "case",
-       "signature": "(source:Handle, width:Int, height:Int, framebufferWidth:Int, framebufferHeight:Int)"
+       "signature": "(source:Handle, width:Int, height:Int, framebufferWidth:Int, framebufferHeight:Int)",
+       "doc": "A surface's size changed."
       },
       {
        "name": "SurfaceLost",
        "kind": "case",
-       "signature": "(source:Handle)"
+       "signature": "(source:Handle)",
+       "doc": "A surface's drawing context was lost."
       },
       {
-       "name": "Resources",
+       "name": "SurfaceFrameComplete",
        "kind": "case",
-       "signature": "(kind:EventKind, request:haxe.Int64, result:Result, accepted:Bool, items:Array<Resource>)"
+       "signature": "(source:Handle, frameToken:haxe.Int64, outcome:Result<Void, NativeKitError>)",
+       "doc": "A submitted surface frame finished."
+      },
+      {
+       "name": "ResourcesOpened",
+       "kind": "case",
+       "signature": "(items:Array<Resource>)",
+       "doc": "The system opened resources with the app, as when the user opens a file with it."
       },
       {
        "name": "ShareReceived",
        "kind": "case",
-       "signature": "(?text:String, ?subject:String, items:Array<Resource>)"
+       "signature": "(text:Null<String>, subject:Null<String>, items:Array<Resource>)",
+       "doc": "Content shared to the app."
       },
       {
        "name": "ResourceDrop",
        "kind": "case",
-       "signature": "(source:Handle, x:Float, y:Float, ?text:String, items:Array<Resource>)"
-      },
-      {
-       "name": "ResourceCommit",
-       "kind": "case",
-       "signature": "(request:haxe.Int64, result:Result, downloadInitiated:Bool)"
+       "signature": "(source:Handle, x:Float, y:Float, text:Null<String>, items:Array<Resource>)",
+       "doc": "Resources dropped on a window."
       },
       {
        "name": "ResourceAssetReady",
        "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64)"
+       "signature": "(source:Handle, request:haxe.Int64)",
+       "doc": "A resource cache asset loaded."
       },
       {
        "name": "ResourceAssetLoadFailed",
        "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64, result:Result)"
+       "signature": "(source:Handle, request:haxe.Int64, error:NativeKitError)",
+       "doc": "A resource cache asset failed to load."
       },
       {
        "name": "AudioClipReady",
        "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64)"
+       "signature": "(source:Handle, request:haxe.Int64)",
+       "doc": "An audio clip loaded."
       },
       {
        "name": "AudioClipLoadFailed",
        "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64, result:Result)"
+       "signature": "(source:Handle, request:haxe.Int64, error:NativeKitError)",
+       "doc": "An audio clip failed to load."
       },
       {
        "name": "AudioVoiceReady",
        "kind": "case",
-       "signature": "(source:Handle)"
+       "signature": "(source:Handle)",
+       "doc": "An audio voice finished loading."
       },
       {
        "name": "AudioVoiceLoadFailed",
        "kind": "case",
-       "signature": "(source:Handle, result:Result)"
+       "signature": "(source:Handle, error:NativeKitError)",
+       "doc": "An audio voice failed to load."
       },
       {
        "name": "AudioVoiceComplete",
        "kind": "case",
-       "signature": "(source:Handle)"
+       "signature": "(source:Handle)",
+       "doc": "An audio voice reached its end."
       },
       {
        "name": "AudioVoiceStolen",
        "kind": "case",
-       "signature": "(source:Handle)"
+       "signature": "(source:Handle)",
+       "doc": "An audio voice was stopped to make room for another."
       },
       {
        "name": "AudioVoiceVirtualized",
        "kind": "case",
-       "signature": "(source:Handle)"
+       "signature": "(source:Handle)",
+       "doc": "An audio voice went silent to make room, keeping its place."
       },
       {
        "name": "AudioVoiceResumed",
        "kind": "case",
-       "signature": "(source:Handle)"
+       "signature": "(source:Handle)",
+       "doc": "A virtualized audio voice became audible again."
       },
       {
        "name": "AudioVoiceStreamFailed",
        "kind": "case",
-       "signature": "(source:Handle, result:Result)"
+       "signature": "(source:Handle, error:NativeKitError)",
+       "doc": "A streaming audio voice failed to read its source."
       },
       {
        "name": "AudioDeviceStarted",
        "kind": "case",
-       "signature": ""
+       "signature": "",
+       "doc": "The audio device started."
       },
       {
        "name": "AudioDeviceStopped",
        "kind": "case",
-       "signature": ""
+       "signature": "",
+       "doc": "The audio device stopped."
       },
       {
        "name": "AudioDeviceRerouted",
        "kind": "case",
-       "signature": ""
+       "signature": "",
+       "doc": "The audio device's output route changed."
       },
       {
        "name": "AudioDeviceInterruptionBegan",
        "kind": "case",
-       "signature": ""
+       "signature": "",
+       "doc": "Another app or a call interrupted audio."
       },
       {
        "name": "AudioDeviceInterruptionEnded",
        "kind": "case",
-       "signature": ""
+       "signature": "",
+       "doc": "The audio interruption ended."
       }
      ]
     }
@@ -1587,6 +2558,88 @@
   {
    "name": "haxeon.platform.http",
    "types": [
+    {
+     "name": "HttpClient",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/http/HttpClient.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "NativeKit's HTTP client. Each request it sends answers through its `HttpExchange`, which the event pump settles as\nNativeKit reports; nothing blocks. Disposing it ends the exchanges in flight as cancelled.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(events:EventPump, allowHttp:Bool = false):Result<HttpClient, NativeKitError>",
+       "static": true,
+       "doc": "A client answering through `events`; `allowHttp` admits plain HTTP, as for a local server. `Unsupported` where\nthe platform has no HTTP client."
+      },
+      {
+       "name": "send",
+       "kind": "method",
+       "signature": "(request:HttpRequest):HttpExchange",
+       "doc": "Sends `request`. Throws a `BindingError` for a request NativeKit refuses, such as one with no valid URL."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
+      }
+     ]
+    },
+    {
+     "name": "HttpExchange",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/http/HttpExchange.hx",
+     "doc": "One HTTP request in flight (`HttpClient.send`). `response` settles when the status and headers arrive, and\n`complete` when the request ends: with the whole body, or, for a streaming request, after the last of it reached\n`onData`. A failure settles both with its `NativeKitError`; a cancelled request settles them `Cancelled`.",
+     "fields": [
+      {
+       "name": "response",
+       "kind": "var",
+       "signature": ":Future<Result<HttpResponse, NativeKitError>>",
+       "final": true,
+       "doc": "The status and headers, once they arrive."
+      },
+      {
+       "name": "complete",
+       "kind": "var",
+       "signature": ":Future<Result<HttpResponse, NativeKitError>>",
+       "final": true,
+       "doc": "The finished response; for a streaming request, its body has gone to `onData` instead."
+      },
+      {
+       "name": "onData",
+       "kind": "method",
+       "signature": "(handler:(Bytes) -> Void):Void",
+       "doc": "Gives each piece of a streaming request's body to `handler` as it arrives, in order."
+      },
+      {
+       "name": "onProgress",
+       "kind": "method",
+       "signature": "(handler:(HttpProgress) -> Void):Void",
+       "doc": "Gives `handler` the request's progress as NativeKit reports it."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Asks NativeKit to stop the request; its futures settle `Cancelled` once it has. False when it already ended."
+      },
+      {
+       "name": "isComplete",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the request has ended."
+      }
+     ]
+    },
     {
      "name": "HttpHeader",
      "kind": "class",
@@ -1597,18 +2650,128 @@
        "name": "name",
        "kind": "var",
        "signature": ":String",
-       "final": true
+       "final": true,
+       "doc": "The header's name."
       },
       {
        "name": "value",
        "kind": "var",
        "signature": ":String",
-       "final": true
+       "final": true,
+       "doc": "Its value."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, value:String):Void"
+       "signature": "(name:String, value:String)",
+       "doc": "A header `name: value`."
+      }
+     ]
+    },
+    {
+     "name": "HttpProgress",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/http/HttpProgress.hx",
+     "doc": "How far an HTTP request has got: bytes sent and received, and the totals where they are known (else 0).",
+     "fields": [
+      {
+       "name": "downloaded",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Response bytes received so far."
+      },
+      {
+       "name": "downloadTotal",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "The response's length, or 0 when it is not known."
+      },
+      {
+       "name": "uploaded",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "Request bytes sent so far."
+      },
+      {
+       "name": "uploadTotal",
+       "kind": "var",
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "The request body's length, or 0 when it is not known."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(downloaded:haxe.Int64, downloadTotal:haxe.Int64, uploaded:haxe.Int64, uploadTotal:haxe.Int64)",
+       "doc": "Progress of `downloaded` of `downloadTotal` and `uploaded` of `uploadTotal` bytes."
+      }
+     ]
+    },
+    {
+     "name": "HttpRequest",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/haxeon/platform/http/HttpRequest.hx",
+     "doc": "An HTTP request to send with `HttpClient.send`.",
+     "fields": [
+      {
+       "name": "method",
+       "kind": "var",
+       "signature": ":HttpMethod",
+       "final": true,
+       "doc": "The method."
+      },
+      {
+       "name": "url",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The absolute URL."
+      },
+      {
+       "name": "headers",
+       "kind": "var",
+       "signature": ":Array<HttpHeader>",
+       "final": true,
+       "doc": "The headers to send; a name may repeat."
+      },
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Null<Bytes>",
+       "doc": "The body, or null for none."
+      },
+      {
+       "name": "streaming",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the response body arrives in pieces as it is received (`HttpExchange.onData`) rather than whole in the\ncompleted response."
+      },
+      {
+       "name": "timeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "How long the whole request may take, in seconds; 0 leaves it to the platform."
+      },
+      {
+       "name": "maxResponseBytes",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "The largest response body to accept, in bytes; a larger one fails as `TooLarge`. 0 leaves it to the platform."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(method:HttpMethod, url:String)",
+       "doc": "A `method` request to `url`."
+      },
+      {
+       "name": "header",
+       "kind": "method",
+       "signature": "(name:String, value:String):HttpRequest",
+       "doc": "Adds the header `name: value`, returning the request to chain."
       }
      ]
     },
@@ -1622,36 +2785,42 @@
        "name": "statusCode",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "The HTTP status code."
       },
       {
        "name": "flags",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Whether it was redirected, came from a cache or has a body, as NativeKit's response flags."
       },
       {
        "name": "contentLength",
        "kind": "var",
        "signature": ":haxe.Int64",
-       "final": true
+       "final": true,
+       "doc": "The body's declared length, in bytes."
       },
       {
        "name": "headers",
        "kind": "var",
        "signature": ":Array<HttpHeader>",
-       "final": true
+       "final": true,
+       "doc": "Its headers."
       },
       {
        "name": "body",
        "kind": "var",
-       "signature": ":haxe.io.Bytes",
-       "final": true
+       "signature": ":Bytes",
+       "final": true,
+       "doc": "The body bytes the event delivered."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(statusCode:Int, flags:Int, contentLength:haxe.Int64, headers:Array<HttpHeader>, body:haxe.io.Bytes):Void"
+       "signature": "(statusCode:Int, flags:Int, contentLength:haxe.Int64, headers:Array<HttpHeader>, body:Bytes)",
+       "doc": "A response with `statusCode`."
       }
      ]
     }
@@ -1664,71 +2833,83 @@
      "name": "TextEdit",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/input/TextEdit.hx",
+     "doc": "An edit the input method made: what to replace and where the selection and composition end up.",
      "fields": [
       {
        "name": "action",
        "kind": "var",
        "signature": ":TextEditAction",
-       "final": true
+       "final": true,
+       "doc": "Whether it composes, commits, deletes or moves the selection."
       },
       {
        "name": "text",
        "kind": "var",
        "signature": ":Null<String>",
-       "final": true
+       "final": true,
+       "doc": "The inserted text, or null."
       },
       {
        "name": "replaceStart",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Where the replaced range starts, in document code points."
       },
       {
        "name": "replaceEnd",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Where it ends."
       },
       {
        "name": "selectionStart",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Where the selection starts afterwards."
       },
       {
        "name": "selectionEnd",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Where it ends afterwards."
       },
       {
        "name": "compositionStart",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Where the composition starts afterwards, or -1 for none."
       },
       {
        "name": "compositionEnd",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Where it ends afterwards, or -1 for none."
       },
       {
        "name": "selectionAffinity",
        "kind": "var",
        "signature": ":Int",
-       "final": true
+       "final": true,
+       "doc": "Which side of a line break the caret sits on; zero is the default."
       },
       {
        "name": "historyKind",
        "kind": "var",
-       "signature": ":Int",
-       "final": true
+       "signature": ":TextEditHistoryKind",
+       "final": true,
+       "doc": "How the edit groups for undo."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(action:TextEditAction, ?text:String, replaceStart:Int, replaceEnd:Int, selectionStart:Int, selectionEnd:Int, compositionStart:Int, compositionEnd:Int, ?selectionAffinity:Int, ?historyKind:Int):Void"
+       "signature": "(action:TextEditAction, text:Null<String>, replaceStart:Int, replaceEnd:Int, selectionStart:Int, selectionEnd:Int, compositionStart:Int, compositionEnd:Int, selectionAffinity:Int = 0, historyKind:TextEditHistoryKind = TextEditHistoryKind.Generic)",
+       "doc": "An edit of `action`."
       }
      ]
     },
@@ -1742,13 +2923,15 @@
        "name": "update",
        "kind": "method",
        "signature": "(surface:Surface, state:TextInputState):Void",
-       "static": true
+       "static": true,
+       "doc": "Tells the input method about the focused text in `surface`."
       },
       {
        "name": "updateWindow",
        "kind": "method",
        "signature": "(window:Window, state:TextInputState):Void",
-       "static": true
+       "static": true,
+       "doc": "Tells the input method about the focused text in `window`."
       },
       {
        "name": "updateResult",
@@ -1760,7 +2943,7 @@
       {
        "name": "updateGeometryResult",
        "kind": "method",
-       "signature": "(surface:Surface, selectionStart:Int, selectionEnd:Int, compositionStart:Int, compositionEnd:Int, selectionRects:haxe.io.Bytes, compositionRects:haxe.io.Bytes):Result",
+       "signature": "(surface:Surface, selectionStart:Int, selectionEnd:Int, compositionStart:Int, compositionEnd:Int, selectionRects:Bytes, compositionRects:Bytes):Result",
        "static": true,
        "doc": "Publishes packed surface-local selection and composition rectangles."
       },
@@ -1768,19 +2951,22 @@
        "name": "setActive",
        "kind": "method",
        "signature": "(surface:Surface, active:Bool):Void",
-       "static": true
+       "static": true,
+       "doc": "Shows or hides the input method for `surface`."
       },
       {
        "name": "setWindowActive",
        "kind": "method",
        "signature": "(window:Window, active:Bool):Void",
-       "static": true
+       "static": true,
+       "doc": "Shows or hides the input method for `window`."
       },
       {
        "name": "setActiveResult",
        "kind": "method",
        "signature": "(surface:Surface, active:Bool):Result",
-       "static": true
+       "static": true,
+       "doc": "Like `setActive`, returning the backend's result instead of throwing."
       }
      ]
     },
@@ -1793,82 +2979,97 @@
       {
        "name": "text",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "doc": "The text around the selection the input method may read."
       },
       {
        "name": "textStart",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Where `text` starts in the document, in code points."
       },
       {
        "name": "documentLength",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "The whole document's length, in code points."
       },
       {
        "name": "selectionStart",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Where the selection starts, in document code points."
       },
       {
        "name": "selectionEnd",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "doc": "Where it ends."
       },
       {
        "name": "compositionStart",
        "kind": "var",
-       "signature": ":Null<Int>"
+       "signature": ":Null<Int>",
+       "doc": "Where the composition starts, or null for none."
       },
       {
        "name": "compositionEnd",
        "kind": "var",
-       "signature": ":Null<Int>"
+       "signature": ":Null<Int>",
+       "doc": "Where it ends, or null for none."
       },
       {
        "name": "inputType",
        "kind": "var",
-       "signature": ":TextInputType"
+       "signature": ":TextInputType",
+       "doc": "What kind of text it is, such as email or a number."
       },
       {
        "name": "flags",
        "kind": "var",
-       "signature": ":TextInputFlags"
+       "signature": ":TextInputFlags",
+       "doc": "Input hints, such as no autocorrection."
       },
       {
        "name": "action",
        "kind": "var",
-       "signature": ":TextInputAction"
+       "signature": ":TextInputAction",
+       "doc": "What the return key does."
       },
       {
        "name": "cursorX",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "The caret's x, in surface-local logical pixels."
       },
       {
        "name": "cursorY",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "The caret's y."
       },
       {
        "name": "cursorWidth",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "The caret's width."
       },
       {
        "name": "cursorHeight",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "doc": "The caret's height."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(text:String, documentLength:Int, selectionStart:Int, selectionEnd:Int):Void"
+       "signature": "(text:String, documentLength:Int, selectionStart:Int, selectionEnd:Int)",
+       "doc": "The state of `text` with the given selection."
       },
       {
        "name": "nativeValue",
        "kind": "method",
-       "signature": "():nativekit.ffi.NativeKitTypes.TextInputState",
+       "signature": "():TextInputState",
        "doc": "Creates ABI storage for the duration of a platform call."
       }
      ]
@@ -1882,29 +3083,112 @@
      "name": "TransportInterop",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/interop/TransportInterop.hx",
-     "doc": "Small Haxe façade over NativeKit's asynchronous transports."
+     "doc": "Small Haxe façade over NativeKit's asynchronous transports.",
+     "fields": [
+      {
+       "name": "options",
+       "kind": "method",
+       "signature": "(port:Int, host:String = \"127.0.0.1\"):TransportOptions",
+       "static": true,
+       "doc": "TCP transport options for `host` and `port`, with the defaults the other calls use."
+      },
+      {
+       "name": "listen",
+       "kind": "method",
+       "signature": "(port:Int, host:String = \"127.0.0.1\"):OwnedListenerHandle",
+       "static": true,
+       "doc": "Listens for TCP connections on `host` and `port`."
+      },
+      {
+       "name": "connect",
+       "kind": "method",
+       "signature": "(host:String, port:Int):OwnedTransportHandle",
+       "static": true,
+       "doc": "Opens a TCP connection to `host` and `port`."
+      },
+      {
+       "name": "websocket",
+       "kind": "method",
+       "signature": "(host:String, port:Int, path:String, timeout:Float, secure:Bool = false):OwnedTransportHandle",
+       "static": true,
+       "doc": "WebSocket JSON/message transport; NativeKit owns the handshake and control frames."
+      },
+      {
+       "name": "receiveMessage",
+       "kind": "method",
+       "signature": "(transport:TransportHandle):Null<Bytes>",
+       "static": true,
+       "doc": "Null means drained; an empty Bytes value is a complete empty message."
+      },
+      {
+       "name": "send",
+       "kind": "method",
+       "signature": "(transport:TransportHandle, bytes:Bytes):Void",
+       "static": true,
+       "doc": "Queues `bytes` for sending. Throws when the transport refuses them."
+      },
+      {
+       "name": "sendStatus",
+       "kind": "method",
+       "signature": "(transport:TransportHandle, bytes:Bytes):Result",
+       "static": true,
+       "doc": "Queues `bytes` and returns the result instead of throwing."
+      },
+      {
+       "name": "sendQueue",
+       "kind": "method",
+       "signature": "(transport:TransportHandle):TransportSendQueue",
+       "static": true,
+       "doc": "How much is queued to send, and the queue's capacity."
+      },
+      {
+       "name": "peerProcess",
+       "kind": "method",
+       "signature": "(transport:TransportHandle):Int",
+       "static": true,
+       "doc": "The process at the other end of a local transport, as the OS reports it (0 when unknown or not\nlocal). On Windows a connected client has already checked that the server runs as this user."
+      },
+      {
+       "name": "receive",
+       "kind": "method",
+       "signature": "(transport:TransportHandle, capacity:Int = 64 * 1024):Bytes",
+       "static": true,
+       "doc": "Reads up to `capacity` bytes received so far; empty when nothing is waiting."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "(transport:TransportHandle):Void",
+       "static": true,
+       "doc": "Closes the transport."
+      }
+     ]
     },
     {
      "name": "TransportSendQueue",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/interop/TransportSendQueue.hx",
+     "doc": "How full a transport's send queue is.",
      "fields": [
       {
        "name": "queuedBytes",
        "kind": "var",
-       "signature": ":Int64",
-       "final": true
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "The bytes waiting to be sent."
       },
       {
        "name": "capacity",
        "kind": "var",
-       "signature": ":Int64",
-       "final": true
+       "signature": ":haxe.Int64",
+       "final": true,
+       "doc": "The most the queue holds."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(queuedBytes:Int64, capacity:Int64):Void"
+       "signature": "(queuedBytes:haxe.Int64, capacity:haxe.Int64)",
+       "doc": "A queue holding `queuedBytes` of `capacity`."
       }
      ]
     },
@@ -1938,43 +3222,41 @@
        "name": "flags",
        "kind": "var",
        "signature": ":ResourceFlags",
-       "final": true
+       "final": true,
+       "doc": "What may be done with it, such as reading or writing."
       },
       {
        "name": "uri",
        "kind": "var",
        "signature": ":String",
-       "final": true
+       "final": true,
+       "doc": "Where it is."
       },
       {
        "name": "mimeType",
        "kind": "var",
        "signature": ":Null<String>",
-       "final": true
+       "final": true,
+       "doc": "Its media type, or null."
       },
       {
        "name": "displayName",
        "kind": "var",
        "signature": ":Null<String>",
-       "final": true
+       "final": true,
+       "doc": "A name to show for it, or null."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(uri:String, ?mimeType:String, ?displayName:String, ?flags:ResourceFlags):Void"
+       "signature": "(uri:String, ?mimeType:String, ?displayName:String, ?flags:ResourceFlags)",
+       "doc": "A resource at `uri`, readable unless `flags` say otherwise."
       },
       {
        "name": "nativeValue",
        "kind": "method",
        "signature": "():ResourceValue",
        "doc": "Returns the ABI value for a synchronous NativeKit call."
-      },
-      {
-       "name": "cancelLoad",
-       "kind": "method",
-       "signature": "(request:haxe.Int64):Void",
-       "static": true,
-       "doc": "Cancels a pending generic asynchronous resource load."
       }
      ]
     },
@@ -1982,12 +3264,16 @@
      "name": "ResourceAsset",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/resource/ResourceAsset.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "One independently owned view of complete bytes retained by a resource cache.",
      "fields": [
       {
        "name": "nativeHandle",
        "kind": "method",
-       "signature": "():ResourceAssetHandle"
+       "signature": "():ResourceAssetHandle",
+       "doc": "The native asset, for packages that read it."
       },
       {
        "name": "uri",
@@ -2002,10 +3288,10 @@
        "doc": "Returns the current loading state."
       },
       {
-       "name": "loadResult",
+       "name": "loadError",
        "kind": "method",
-       "signature": "():Result",
-       "doc": "Returns the underlying load result without throwing for a failed asset."
+       "signature": "():Null<NativeKitError>",
+       "doc": "Why the asset failed to load, or null while it loads and once it is ready."
       },
       {
        "name": "size",
@@ -2028,7 +3314,8 @@
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -2036,53 +3323,65 @@
      "name": "ResourceCache",
      "kind": "class",
      "file": "haxeon/packages/platform/src/haxeon/platform/resource/ResourceCache.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Native URI cache for deduplicated, complete resource byte loads.",
      "fields": [
       {
        "name": "create",
        "kind": "method",
        "signature": "():ResourceCache",
-       "static": true
+       "static": true,
+       "doc": "An empty cache."
       },
       {
        "name": "load",
        "kind": "method",
-       "signature": "(resource:Resource):ResourceAsset"
+       "signature": "(resource:Resource):ResourceAsset",
+       "doc": "Loads `resource` now, or returns it from the cache."
       },
       {
        "name": "loadAsync",
        "kind": "method",
-       "signature": "(resource:Resource):ResourceCacheLoad"
+       "signature": "(resource:Resource):ResourceCacheLoad",
+       "doc": "Starts loading `resource`; a ResourceAssetReady or ResourceAssetLoadFailed event follows."
       },
       {
        "name": "find",
        "kind": "method",
-       "signature": "(uri:String):ResourceAsset"
+       "signature": "(uri:String):ResourceAsset",
+       "doc": "The cached asset for `uri`. Throws when there is none."
       },
       {
        "name": "remove",
        "kind": "method",
-       "signature": "(uri:String):Void"
+       "signature": "(uri:String):Void",
+       "doc": "Drops the asset for `uri`."
       },
       {
        "name": "clear",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Drops every asset."
       },
       {
        "name": "count",
        "kind": "method",
-       "signature": "():Int"
+       "signature": "():Int",
+       "doc": "How many assets it holds."
       },
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isDisposed",
        "kind": "method",
-       "signature": "():Bool"
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
       }
      ]
     },
@@ -2096,13 +3395,15 @@
        "name": "asset",
        "kind": "var",
        "signature": ":ResourceAsset",
-       "final": true
+       "final": true,
+       "doc": "The asset being loaded."
       },
       {
        "name": "request",
        "kind": "var",
        "signature": ":haxe.Int64",
-       "final": true
+       "final": true,
+       "doc": "The request id its events carry."
       }
      ]
     }

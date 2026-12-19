@@ -24,7 +24,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ops:Array<ToolpathOp>, diagnostics:Array<CncDiagnostic>):Void"
+       "signature": "(ops:Array<ToolpathOp>, diagnostics:Array<CncDiagnostic>)"
       }
      ]
     },
@@ -70,7 +70,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(program:ToolpathProgram, diagnostics:Array<CncDiagnostic>, ?homes:Bool):Void"
+       "signature": "(program:ToolpathProgram, diagnostics:Array<CncDiagnostic>, homes:Bool = false)"
       }
      ]
     },
@@ -93,7 +93,93 @@
      "name": "CncController",
      "kind": "class",
      "file": "cnckit/haxe/cnckit/CncController.hx",
-     "doc": "Controller-specific G54–G59, G28/G30, and H/D number mapping."
+     "doc": "Controller-specific G54–G59, G28/G30, and H/D number mapping.",
+     "fields": [
+      {
+       "name": "dialect",
+       "kind": "var",
+       "signature": ":CncDialect",
+       "final": true
+      },
+      {
+       "name": "toolLibrary",
+       "kind": "var",
+       "signature": ":ToolLibrary",
+       "final": true
+      },
+      {
+       "name": "printer",
+       "kind": "var",
+       "signature": ":Null<PrinterSettings>",
+       "final": true,
+       "doc": "Filament and firmware-retract settings; present exactly for the printer dialect."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(dialect:CncDialect = LinuxCnc, ?toolLibrary:ToolLibrary, ?printer:PrinterSettings)"
+      },
+      {
+       "name": "setupId",
+       "kind": "method",
+       "signature": "(code:Int):String"
+      },
+      {
+       "name": "gCodeForSetup",
+       "kind": "method",
+       "signature": "(id:String):Int"
+      },
+      {
+       "name": "setWorkOffset",
+       "kind": "method",
+       "signature": "(code:Int, x:Float, y:Float, z:Float):Void"
+      },
+      {
+       "name": "workOffset",
+       "kind": "method",
+       "signature": "(code:Int):Array<Float>"
+      },
+      {
+       "name": "setHomePosition",
+       "kind": "method",
+       "signature": "(code:Int, x:Float, y:Float, z:Float):Void"
+      },
+      {
+       "name": "homePosition",
+       "kind": "method",
+       "signature": "(code:Int):Array<Float>"
+      },
+      {
+       "name": "mapH",
+       "kind": "method",
+       "signature": "(number:Int, toolId:Int):Void"
+      },
+      {
+       "name": "mapD",
+       "kind": "method",
+       "signature": "(number:Int, toolId:Int):Void"
+      },
+      {
+       "name": "toolForH",
+       "kind": "method",
+       "signature": "(number:Int):Tool"
+      },
+      {
+       "name": "toolForD",
+       "kind": "method",
+       "signature": "(number:Int):Tool"
+      },
+      {
+       "name": "setToolLength",
+       "kind": "method",
+       "signature": "(h:Int, length:Float):Void"
+      },
+      {
+       "name": "toolLength",
+       "kind": "method",
+       "signature": "(h:Int):Float"
+      }
+     ]
     },
     {
      "name": "CncDiagnostic",
@@ -128,7 +214,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(severity:CncSeverity, code:String, span:Provenance, message:String):Void"
+       "signature": "(severity:CncSeverity, code:String, span:Provenance, message:String)"
       },
       {
        "name": "toString",
@@ -276,7 +362,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?filamentDiameter:Float, ?retractLength:Float, ?retractSpeed:Float, ?unretractExtraLength:Float, ?unretractSpeed:Float, ?ratioTolerance:Float, ?pathTolerance:Float, ?defaultLayerHeight:Float, ?arcs:Bool):Void"
+       "signature": "(filamentDiameter:Float = 0.00175, retractLength:Float = 0.0008, retractSpeed:Float = 0.035, unretractExtraLength:Float = 0.0, unretractSpeed:Float = 0.035, ratioTolerance:Float = 0.005, pathTolerance:Float = 0.0001, defaultLayerHeight:Float = 0.0002, arcs:Bool = true)"
       },
       {
        "name": "filamentArea",
@@ -300,7 +386,7 @@
       {
        "name": "DEFAULT_REQUEST_TIMEOUT_SECONDS",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Float",
        "static": true,
        "final": true,
        "doc": "Internal PLC timeout; the robot mission waits one extra signal round trip before its own deadline."
@@ -314,7 +400,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?requestTimeoutSeconds:Float):Void"
+       "signature": "(requestTimeoutSeconds:Float = DEFAULT_REQUEST_TIMEOUT_SECONDS)"
       },
       {
        "name": "update",
@@ -334,86 +420,100 @@
       {
        "name": "None",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "ConflictingRequests",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "DoorOpenInterlock",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "DoorCloseInterlock",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "ClampInterlock",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "UnclampInterlock",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "CycleInterlock",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "DoorOpenTimeout",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "DoorCloseTimeout",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "ClampTimeout",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "UnclampTimeout",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "DoorOpenedDuringCycle",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "ToolChangeRequired",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true
       },
       {
        "name": "RobotInZone",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":RobotInterfaceAlarm",
        "static": true,
+       "final": true,
        "doc": "The machine's robot zone was entered while the door closed or the machine cut."
       }
      ]
@@ -427,105 +527,105 @@
       {
        "name": "REQUEST_DOOR_OPEN",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "REQUEST_DOOR_CLOSE",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "REQUEST_CLAMP",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "REQUEST_UNCLAMP",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "CYCLE_START",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "FAULT_RESET",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "CNC_READY",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "DOOR_OPEN",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "DOOR_CLOSED",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "CLAMPED",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "UNCLAMPED",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "PART_PRESENT",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "IN_CYCLE",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "CYCLE_COMPLETE",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
       {
        "name": "ALARM",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":String",
        "static": true,
        "final": true
       },
@@ -661,7 +761,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(requestDoorOpen:Bool, requestDoorClose:Bool, requestClamp:Bool, requestUnclamp:Bool, cycleStart:Bool, clear:Bool, faultReset:Bool, doorOpen:Bool, doorClosed:Bool, clamped:Bool, unclamped:Bool, partPresent:Bool, spindleStopped:Bool, axesAtLoad:Bool, cycleComplete:Bool, toolChangeRequired:Bool):Void"
+       "signature": "(requestDoorOpen:Bool, requestDoorClose:Bool, requestClamp:Bool, requestUnclamp:Bool, cycleStart:Bool, clear:Bool, faultReset:Bool, doorOpen:Bool, doorClosed:Bool, clamped:Bool, unclamped:Bool, partPresent:Bool, spindleStopped:Bool, axesAtLoad:Bool, cycleComplete:Bool, toolChangeRequired:Bool)"
       }
      ]
     },
@@ -764,7 +864,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ready:Bool, doorOpen:Bool, doorClosed:Bool, clamped:Bool, unclamped:Bool, partPresent:Bool, inCycle:Bool, cycleComplete:Bool, alarm:RobotInterfaceAlarm, doorCoilA:Bool, doorCoilB:Bool, viseCoilA:Bool, viseCoilB:Bool, startCycle:Bool, holdCycle:Bool):Void"
+       "signature": "(ready:Bool, doorOpen:Bool, doorClosed:Bool, clamped:Bool, unclamped:Bool, partPresent:Bool, inCycle:Bool, cycleComplete:Bool, alarm:RobotInterfaceAlarm, doorCoilA:Bool, doorCoilB:Bool, viseCoilA:Bool, viseCoilB:Bool, startCycle:Bool, holdCycle:Bool)"
       }
      ]
     }
@@ -817,22 +917,22 @@
       {
        "name": "state",
        "kind": "var",
-       "signature": ":CncState"
+       "signature": "(default, null):CncState"
       },
       {
        "name": "ops",
        "kind": "var",
-       "signature": ":Array<CncInterpOp>"
+       "signature": "(default, null):Array<CncInterpOp>"
       },
       {
        "name": "diagnostics",
        "kind": "var",
-       "signature": ":Array<CncDiagnostic>"
+       "signature": "(default, null):Array<CncDiagnostic>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(controller:CncController, start:Point3):Void"
+       "signature": "(controller:CncController, start:Point3)"
       },
       {
        "name": "interpret",
@@ -1011,7 +1111,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(start:Point3):Void"
+       "signature": "(start:Point3)"
       },
       {
        "name": "copy",
@@ -1067,7 +1167,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(words:Array<CncWord>, span:Provenance, ?comments:Array<CncComment>, ?command:String, ?arguments:Map<String, String>):Void"
+       "signature": "(words:Array<CncWord>, span:Provenance, ?comments:Array<CncComment>, ?command:String, ?arguments:Map<String, String>)"
       }
      ]
     },
@@ -1093,7 +1193,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(text:String, span:Provenance):Void"
+       "signature": "(text:String, span:Provenance)"
       }
      ]
     },
@@ -1106,7 +1206,7 @@
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?dialect:CncDialect):CncParseResult",
+       "signature": "(source:String, dialect:CncDialect = LinuxCnc):CncParseResult",
        "static": true
       },
       {
@@ -1144,7 +1244,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(blocks:Array<CncBlock>, diagnostics:Array<CncDiagnostic>):Void"
+       "signature": "(blocks:Array<CncBlock>, diagnostics:Array<CncDiagnostic>)"
       }
      ]
     },
@@ -1182,12 +1282,12 @@
       {
        "name": "column",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(get, never):Int"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(letter:String, value:Float, span:Provenance, ?text:String):Void"
+       "signature": "(letter:String, value:Float, span:Provenance, ?text:String)"
       }
      ]
     }
@@ -1196,23 +1296,6 @@
   {
    "name": "cnckit.printer",
    "types": [
-    {
-     "name": "PendingMarker",
-     "kind": "enum",
-     "file": "cnckit/haxe/cnckit/printer/PrinterInterpreter.hx",
-     "fields": [
-      {
-       "name": "PendingLayer",
-       "kind": "case",
-       "signature": "(index:Int, span:Provenance)"
-      },
-      {
-       "name": "PendingFeature",
-       "kind": "case",
-       "signature": "(kind:PrintFeature, span:Provenance)"
-      }
-     ]
-    },
     {
      "name": "PrinterFlavour",
      "kind": "enum",
@@ -1254,23 +1337,23 @@
       {
        "name": "ops",
        "kind": "var",
-       "signature": ":Array<ToolpathOp>"
+       "signature": "(default, null):Array<ToolpathOp>"
       },
       {
        "name": "diagnostics",
        "kind": "var",
-       "signature": ":Array<CncDiagnostic>"
+       "signature": "(default, null):Array<CncDiagnostic>"
       },
       {
        "name": "homes",
        "kind": "var",
-       "signature": ":Bool",
+       "signature": "(default, null):Bool",
        "doc": "Did the program ask to home?"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(controller:CncController, start:Point3):Void"
+       "signature": "(controller:CncController, start:Point3)"
       },
       {
        "name": "interpret",
@@ -1295,7 +1378,7 @@
       {
        "name": "write",
        "kind": "method",
-       "signature": "(program:ToolpathProgram, controller:CncController, ?flavour:PrinterFlavour, ?home:Bool):String",
+       "signature": "(program:ToolpathProgram, controller:CncController, flavour:PrinterFlavour = Klipper, home:Bool = true):String",
        "static": true,
        "doc": "`home` writes a leading `G28`: the printer homes before the program."
       },

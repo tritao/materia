@@ -19,6 +19,9 @@
      "name": "ValidationGuarantee",
      "kind": "enum",
      "file": "trajectorykit/haxe/trajectorykit/validation/ValidationGuarantee.hx",
+     "implements": [
+      "Equatable"
+     ],
      "doc": "What one validation check establishes for a particular plan.",
      "fields": [
       {
@@ -29,7 +32,7 @@
       {
        "name": "Sampled",
        "kind": "case",
-       "signature": "(resolutionNs:Int64)"
+       "signature": "(resolutionNs:haxe.Int64)"
       },
       {
        "name": "Unchecked",

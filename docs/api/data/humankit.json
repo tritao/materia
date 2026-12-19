@@ -25,7 +25,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(center:Array<Float>, rotation:Array<Float>):Void"
+       "signature": "(center:Array<Float>, rotation:Array<Float>)"
       }
      ]
     },
@@ -38,7 +38,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(body:HumanBody):Void"
+       "signature": "(body:HumanBody)"
       },
       {
        "name": "amount",
@@ -100,7 +100,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(bone:HumanBone, node:NodeId, offset:Array<Float>, instance:AnimationInstance, model:SkinnedModel):Void"
+       "signature": "(bone:HumanBone, node:NodeId, offset:Array<Float>, instance:AnimationInstance, model:SkinnedModel)"
       }
      ]
     },
@@ -144,13 +144,13 @@
       {
        "name": "grip",
        "kind": "var",
-       "signature": ":Bool",
+       "signature": "(default, null):Bool",
        "doc": "True between a completed pick and its matching place."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(character:HumanCharacter, ?walker:HumanWalker, ?posture:HumanPosture):Void"
+       "signature": "(character:HumanCharacter, ?walker:HumanWalker, ?posture:HumanPosture)"
       },
       {
        "name": "standingBone",
@@ -280,13 +280,13 @@
       {
        "name": "leanFor",
        "kind": "method",
-       "signature": "(hand:HumanLimb, shift:Float, ?crouch:Float, ?kneel:Float, ?belly:HumanBone):{angle:Float, shift:Float, drop:Float, belly:Float}",
+       "signature": "(hand:HumanLimb, shift:Float, crouch:Float = 0.0, kneel:Float = 0.0, ?belly:HumanBone):{angle:Float, belly:Float, drop:Float, shift:Float}",
        "doc": "The lean that carries a hand's shoulder `shift` metres further forward, and the shift it can\ndeliver (less than asked when that would pass the posture's maximum lean). Measured by leaning\nthe skeleton a test amount, so it holds for any rig; the pose is left as it was. `crouch` is the\ndepth the body is planned to be at, since a crouched torso carries the shoulder differently."
       },
       {
        "name": "hingeFor",
        "kind": "method",
-       "signature": "(hand:HumanLimb, shift:Float, crouch:Float, kneel:Float, lean:Float, ?belly:HumanBone):{angle:Float, shift:Float, drop:Float, belly:Float}",
+       "signature": "(hand:HumanLimb, shift:Float, crouch:Float, kneel:Float, lean:Float, ?belly:HumanBone):{angle:Float, belly:Float, drop:Float, shift:Float}",
        "doc": "The same for bending at the hips, on top of a lean already planned (`lean`): the hinge that carries the shoulder `shift`\nmetres further forward than that lean does, and the shift and drop it delivers, up to the posture's maximum hinge."
       },
       {
@@ -359,7 +359,7 @@
       {
        "name": "setHeldPoint",
        "kind": "method",
-       "signature": "(hand:HumanLimb, ?provider:() -> Array<Float>):Void",
+       "signature": "(hand:HumanLimb, provider:Null<() -> Array<Float>>):Void",
        "doc": "Predicted world position of the object reference point held by a hand."
       },
       {
@@ -382,7 +382,7 @@
       {
        "name": "solveReach",
        "kind": "method",
-       "signature": "(hand:HumanLimb, target:Array<Float>, point:() -> Array<Float>, guess:Array<Float>, cap:Float):{goal:Array<Float>, error:Float, failure:Null<String>}",
+       "signature": "(hand:HumanLimb, target:Array<Float>, point:() -> Array<Float>, guess:Array<Float>, cap:Float):{error:Float, failure:Null<String>, goal:Array<Float>}",
        "doc": "Finds the wrist goal that brings point() onto target with the arm at full\nIK weight, re-evaluating the pose at the current animation time between\nattempts, so nothing accumulates across frames. Each attempt steps the\nbest goal so far by the remaining miss; a step that does not improve on it\nis halved instead of taken, so the returned error never exceeds the\nguess's and repeated solves cannot oscillate. guess is the first wrist\ngoal; the goal never moves more than cap metres from it. Leaves the arm\nreaching for the returned goal. failure is set only when the guess itself\nis out of reach; steps beyond reach are treated as overshoots."
       },
       {
@@ -471,7 +471,7 @@
       {
        "name": "evaluate",
        "kind": "method",
-       "signature": "(?present:Bool):Void",
+       "signature": "(present:Bool = true):Void",
        "doc": "Re-evaluates reaches at the current animation time for in-frame IK solving. Nothing here is skinned or shown\n(`HumanCharacter.publish` does that). With `present` off the pose is a measurement, for the attempts of a solve\nof which only the last is to be kept."
       }
      ]
@@ -525,7 +525,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(scene:Scene, parent:NodeId, proxy:HumanBodyProxy, rest:HumanPose):Void",
+       "signature": "(scene:Scene, parent:NodeId, proxy:HumanBodyProxy, rest:HumanPose)",
        "doc": "Builds hidden capsule and skeleton nodes beneath parent (the character root)."
       },
       {
@@ -599,7 +599,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, from:HumanBone, to:HumanBone, extension:Float, trim:Float, radius:Float, length:Float):Void"
+       "signature": "(name:String, from:HumanBone, to:HumanBone, extension:Float, trim:Float, radius:Float, length:Float)"
       }
      ]
     },
@@ -613,26 +613,30 @@
       {
        "name": "None",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanCarryPosture",
+       "static": true,
+       "final": true
       },
       {
        "name": "LeftHand",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanCarryPosture",
+       "static": true,
+       "final": true
       },
       {
        "name": "RightHand",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanCarryPosture",
+       "static": true,
+       "final": true
       },
       {
        "name": "BothHands",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanCarryPosture",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -687,12 +691,12 @@
       {
        "name": "root",
        "kind": "var",
-       "signature": ":NodeId"
+       "signature": "(get, never):NodeId"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(scene:Scene, asset:AnimationAsset, ?rig:HumanoidRig, ?parent:NodeId, ?name:String):Void",
+       "signature": "(scene:Scene, asset:AnimationAsset, ?rig:HumanoidRig, ?parent:NodeId, ?name:String)",
        "doc": "Presents asset in scene; the rig is detected from its joint names unless given."
       },
       {
@@ -710,7 +714,7 @@
       {
        "name": "reach",
        "kind": "method",
-       "signature": "(limb:HumanLimb, target:Array<Float>, ?weight:Float, ?pole:Array<Float>):Void",
+       "signature": "(limb:HumanLimb, target:Array<Float>, weight:Float = 1.0, ?pole:Array<Float>):Void",
        "doc": "Reaches a limb's wrist or ankle for target ([x, y, z] in model space)\non top of the animation, from the next advance on. The elbow or knee\npoints along pole, a model-space direction: by default an elbow bends the\nway the animation bends it, which stays continuous wherever the hand goes,\nand knees point forward. weight blends from the animation (0) to the\nfull reach (1). Throws when the rig's limb is not one chain, as with\nQuaternius legs, whose feet hang off the body as IK controls."
       },
       {
@@ -869,7 +873,7 @@
       {
        "name": "measure",
        "kind": "method",
-       "signature": "(asset:AnimationAsset, rig:HumanoidRig, clip:Int, ?toLowest:Bool):Null<HumanCrouch>",
+       "signature": "(asset:AnimationAsset, rig:HumanoidRig, clip:Int, toLowest:Bool = false):Null<HumanCrouch>",
        "static": true,
        "doc": "Measures a clip of going down. With `toLowest` the clip is taken only as far as the pelvis gets lowest, which is\nfor a clip that goes down, does something, and comes back up: its descent is the going-down part."
       }
@@ -943,7 +947,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(stature:Float, shoulderWidth:Float, hipWidth:Float, torso:Float, upperArm:Float, forearm:Float, thigh:Float, shin:Float, ?scale:Float):Void"
+       "signature": "(stature:Float, shoulderWidth:Float, hipWidth:Float, torso:Float, upperArm:Float, forearm:Float, thigh:Float, shin:Float, scale:Float = 1.0)"
       },
       {
        "name": "measure",
@@ -970,20 +974,23 @@
       {
        "name": "Mesh",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanDisplay",
+       "static": true,
+       "final": true
       },
       {
        "name": "Capsules",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanDisplay",
+       "static": true,
+       "final": true
       },
       {
        "name": "Skeleton",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanDisplay",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -1030,7 +1037,7 @@
       {
        "name": "measure",
        "kind": "method",
-       "signature": "(asset:AnimationAsset, rig:HumanoidRig, clip:Int, ?backward:Bool, ?idleClip:Int, ?holdsFeet:Bool):HumanGait",
+       "signature": "(asset:AnimationAsset, rig:HumanoidRig, clip:Int, backward:Bool = false, idleClip:Int = -1, holdsFeet:Bool = false):HumanGait",
        "static": true,
        "doc": "Measures a clip of asset on rig by sampling one cycle. With `idleClip`, also finds the moment in the cycle\nthat best matches the feet at idle (see `startTime`); without it a walk starts at the top of the cycle."
       }
@@ -1045,7 +1052,7 @@
       {
        "name": "handle",
        "kind": "method",
-       "signature": "(gripPoint:Float, ?palmDepth:Float):Array<Float>",
+       "signature": "(gripPoint:Float, palmDepth:Float = 0.03):Array<Float>",
        "static": true,
        "doc": "A closed-fist grip on a handle. The prop's +X axis runs through the fist\nalong the hand's thumb side (+Y), held gripPoint metres along the prop from\nits origin, and palmDepth metres from the palm centre towards the fingers."
       }
@@ -1097,7 +1104,7 @@
       {
        "name": "curl",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "How curled the hand is now on average, or -1 before the first curl."
       },
       {
@@ -1149,26 +1156,30 @@
       {
        "name": "ArmL",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanLimb",
+       "static": true,
+       "final": true
       },
       {
        "name": "ArmR",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanLimb",
+       "static": true,
+       "final": true
       },
       {
        "name": "LegL",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanLimb",
+       "static": true,
+       "final": true
       },
       {
        "name": "LegR",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanLimb",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -1181,7 +1192,7 @@
       {
        "name": "REFERENCE_STATURE",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Float",
        "static": true,
        "doc": "The height of the bundled worker rig the lengths below were tuned on, as its bounds measure it, in metres."
       },
@@ -1440,7 +1451,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "standard",
@@ -1570,13 +1581,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(character:HumanCharacter, ?walkClip:String, ?idleClip:String):Void",
+       "signature": "(character:HumanCharacter, walkClip:String = \"walk\", idleClip:String = \"idle\")",
        "doc": "Measures the walk clip's gait and starts the character idling at the origin."
       },
       {
        "name": "follow",
        "kind": "method",
-       "signature": "(route:Array<Array<Float>>, metresPerSecond:Float, ?loop:Bool):Void",
+       "signature": "(route:Array<Array<Float>>, metresPerSecond:Float, loop:Bool = false):Void",
        "doc": "Walks along points ([x, y] on the floor, metres) at speed, starting at\nthe first point facing the second. A looping route returns to its start."
       },
       {
@@ -1684,28 +1695,28 @@
       {
        "name": "mode",
        "kind": "var",
-       "signature": ":LimbMode"
+       "signature": "(default, null):LimbMode"
       },
       {
        "name": "target",
        "kind": "var",
-       "signature": ":Array<Float>",
+       "signature": "(default, null):Array<Float>",
        "doc": "The reach target, and the frame it is given in."
       },
       {
        "name": "space",
        "kind": "var",
-       "signature": ":ReachSpace"
+       "signature": "(default, null):ReachSpace"
       },
       {
        "name": "weight",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "pole",
        "kind": "var",
-       "signature": ":Null<Array<Float>>"
+       "signature": "(default, null):Null<Array<Float>>"
       },
       {
        "name": "curls",
@@ -1717,7 +1728,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(limb:HumanLimb, curl:Float):Void"
+       "signature": "(limb:HumanLimb, curl:Float)"
       },
       {
        "name": "isArm",
@@ -1732,7 +1743,7 @@
       {
        "name": "carry",
        "kind": "method",
-       "signature": "(?from:Array<Float>):Void",
+       "signature": "(from:Null<Array<Float>>):Void",
        "doc": "Takes up the carry pose, easing in from `from`, the wrist's position now, when there is one."
       },
       {
@@ -1770,30 +1781,111 @@
       {
        "name": "Free",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":LimbMode",
        "static": true,
+       "final": true,
        "doc": "Follows its animation."
       },
       {
        "name": "Reach",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":LimbMode",
        "static": true,
+       "final": true,
        "doc": "Reaches for a point."
       },
       {
        "name": "Carry",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":LimbMode",
        "static": true,
+       "final": true,
        "doc": "Holds the carry pose at the chest."
       },
       {
        "name": "Hang",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":LimbMode",
        "static": true,
+       "final": true,
        "doc": "An arm not otherwise in use, held hanging under its shoulder."
+      }
+     ]
+    },
+    {
+     "name": "Mat4",
+     "kind": "class",
+     "file": "humankit/haxe/humankit/Mat4.hx",
+     "doc": "Column-major 4x4 matrix helpers over Array<Float>, using column vectors (as the animation package keeps for its own rig).",
+     "fields": [
+      {
+       "name": "identity",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "static": true
+      },
+      {
+       "name": "translation",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "(origin:Array<Float>, x:Array<Float>, y:Array<Float>):Array<Float>",
+       "static": true,
+       "doc": "A rigid frame from an origin and unit x and y axes; z completes a right-handed basis."
+      },
+      {
+       "name": "multiply",
+       "kind": "method",
+       "signature": "(a:Array<Float>, b:Array<Float>):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "rigidInverse",
+       "kind": "method",
+       "signature": "(m:Array<Float>):Array<Float>",
+       "static": true,
+       "doc": "Inverse of a rigid transform (orthonormal rotation plus translation)."
+      },
+      {
+       "name": "orthonormalized",
+       "kind": "method",
+       "signature": "(m:Array<Float>):Array<Float>",
+       "static": true,
+       "doc": "Removes scale and shear, keeping the x axis direction and translation.\nExporters often bake unit scale (such as Mixamo's 0.01) into bones, which\nrigid attachments must not inherit."
+      },
+      {
+       "name": "position",
+       "kind": "method",
+       "signature": "(m:Array<Float>):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "dot",
+       "kind": "method",
+       "signature": "(a:Array<Float>, b:Array<Float>):Float",
+       "static": true
+      },
+      {
+       "name": "cross",
+       "kind": "method",
+       "signature": "(a:Array<Float>, b:Array<Float>):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "subtract",
+       "kind": "method",
+       "signature": "(a:Array<Float>, b:Array<Float>):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "normalize",
+       "kind": "method",
+       "signature": "(v:Array<Float>):Array<Float>",
+       "static": true
       }
      ]
     },
@@ -1806,7 +1898,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(character:HumanCharacter, posture:HumanPosture):Void"
+       "signature": "(character:HumanCharacter, posture:HumanPosture)"
       },
       {
        "name": "setLean",
@@ -1914,22 +2006,25 @@
       {
        "name": "World",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":ReachSpace",
        "static": true,
+       "final": true,
        "doc": "The world: the target stays put while the body moves."
       },
       {
        "name": "Model",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":ReachSpace",
        "static": true,
+       "final": true,
        "doc": "The body's root frame: the target moves with the worker's feet but not with its torso."
       },
       {
        "name": "Shoulder",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":ReachSpace",
        "static": true,
+       "final": true,
        "doc": "Relative to the limb's shoulder, in the model's axes: the target moves with the shoulder, so the arm keeps its shape as the body walks."
       }
      ]
@@ -1951,7 +2046,7 @@
       {
        "name": "target",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": "(default, null):Array<Float>"
       },
       {
        "name": "limb",
@@ -1974,37 +2069,37 @@
       {
        "name": "shortfall",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "How far short of the surface's edge the belly ends, in metres, once the lean and the stretch are spent:\nzero when the stance clears it. A surface too deep for the arm to reach over (a crouch does not help: it\nlowers the shoulder, not carries it over the edge), or a body that cannot crouch at a low one, leaves this above\nzero; the job still runs, with the belly over the edge by about this much."
       },
       {
        "name": "crouch",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "How deep a crouch the worker takes at the stand (0 upright, 1 the clip's full crouch), once it has arrived."
       },
       {
        "name": "kneel",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "How deep a kneel the worker takes instead of a crouch, for a point too low for one (0 when it does not kneel)."
       },
       {
        "name": "lean",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "How far the upper body leans over the surface at the stand, in radians, once the worker has arrived."
       },
       {
        "name": "hinge",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "How far it bends at the hips on top of that, for a surface too deep to reach across by leaning alone."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(target:Array<Float>, limb:HumanLimb, ?speed:Float, ?bothHands:Bool, ?targetProvider:() -> Array<Float>, ?support:HumanTargetBox):Void"
+       "signature": "(target:Array<Float>, limb:HumanLimb, speed:Float = 1.0, bothHands:Bool = false, ?targetProvider:() -> Array<Float>, ?support:HumanTargetBox)"
       },
       {
        "name": "start",
@@ -2041,7 +2136,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(posture:HumanCarryPosture):Void"
+       "signature": "(posture:HumanCarryPosture)"
       },
       {
        "name": "start",
@@ -2090,12 +2185,12 @@
       {
        "name": "worker",
        "kind": "var",
-       "signature": ":HumanBody"
+       "signature": "(default, null):HumanBody"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "start",
@@ -2129,32 +2224,37 @@
       {
        "name": "Approaching",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanReachPhase",
+       "static": true,
+       "final": true
       },
       {
        "name": "RampingIn",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanReachPhase",
+       "static": true,
+       "final": true
       },
       {
        "name": "Holding",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanReachPhase",
+       "static": true,
+       "final": true
       },
       {
        "name": "RampingOut",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanReachPhase",
+       "static": true,
+       "final": true
       },
       {
        "name": "Finished",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":HumanReachPhase",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -2197,12 +2297,12 @@
       {
        "name": "phase",
        "kind": "var",
-       "signature": ":HumanReachPhase"
+       "signature": "(default, null):HumanReachPhase"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(walker:HumanWalker, route:Array<Array<Float>>, metresPerSecond:Float, limb:HumanLimb, target:Array<Float>, ?rampSeconds:Float, ?holdSeconds:Float, ?pole:Array<Float>, ?clip:String, ?fadeSeconds:Float):Void",
+       "signature": "(walker:HumanWalker, route:Array<Array<Float>>, metresPerSecond:Float, limb:HumanLimb, target:Array<Float>, rampSeconds:Float = 0.4, holdSeconds:Float = 0.6, ?pole:Array<Float>, ?clip:String, fadeSeconds:Float = 0.2)",
        "doc": "The legacy target remains in model space. The composed job's walk uses\nfloor-world points; its reach uses Reach.inModelSpace."
       },
       {
@@ -2254,19 +2354,19 @@
       {
        "name": "grip",
        "kind": "var",
-       "signature": ":Bool",
+       "signature": "(default, null):Bool",
        "doc": "Becomes true for one full-weight tick at the grasp point."
       },
       {
        "name": "pickError",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "Largest palm distance from its grasp point when the hands closed, in metres."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(target:Array<Float>, hands:Array<HumanLimb>, ?ramp:Float, ?object:HumanTargetBox):Void"
+       "signature": "(target:Array<Float>, hands:Array<HumanLimb>, ramp:Float = 0.35, ?object:HumanTargetBox)"
       },
       {
        "name": "start",
@@ -2310,25 +2410,25 @@
       {
        "name": "grip",
        "kind": "var",
-       "signature": ":Bool",
+       "signature": "(default, null):Bool",
        "doc": "False once the part should be released by the simulation layer."
       },
       {
        "name": "atTarget",
        "kind": "var",
-       "signature": ":Bool",
+       "signature": "(default, null):Bool",
        "doc": "True after the hands have reached the placing point."
       },
       {
        "name": "placementError",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "Distance from the placed point to target when the hands opened, in metres."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(target:Array<Float>, hands:Array<HumanLimb>, ?ramp:Float):Void"
+       "signature": "(target:Array<Float>, hands:Array<HumanLimb>, ramp:Float = 0.35)"
       },
       {
        "name": "start",
@@ -2372,7 +2472,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, seconds:Float, ?fade:Float):Void"
+       "signature": "(name:String, seconds:Float, fade:Float = 0.2)"
       },
       {
        "name": "start",
@@ -2398,7 +2498,7 @@
       {
        "name": "point",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": "(default, null):Array<Float>"
       },
       {
        "name": "limb",
@@ -2421,7 +2521,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(point:Array<Float>, ?limb:HumanLimb, ?ramp:Float, ?hold:Float, ?pointProvider:() -> Array<Float>):Void"
+       "signature": "(point:Array<Float>, limb:HumanLimb = ArmR, ramp:Float = 0.2, hold:Float = 0.15, ?pointProvider:() -> Array<Float>)"
       },
       {
        "name": "start",
@@ -2465,7 +2565,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(limb:HumanLimb, target:Array<Float>, ?ramp:Float, ?modelSpace:Bool, ?pole:Array<Float>):Void"
+       "signature": "(limb:HumanLimb, target:Array<Float>, ramp:Float = 0.4, modelSpace:Bool = false, ?pole:Array<Float>)"
       },
       {
        "name": "inModelSpace",
@@ -2511,7 +2611,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(limb:HumanLimb, ?ramp:Float):Void"
+       "signature": "(limb:HumanLimb, ramp:Float = 0.4)"
       },
       {
        "name": "start",
@@ -2531,12 +2631,22 @@
      "file": "humankit/haxe/humankit/action/Stance.hx",
      "fields": [
       {
+       "name": "comfortable",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "crouch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "failure",
        "kind": "var",
        "signature": ":Null<String>"
       },
       {
-       "name": "crouch",
+       "name": "hinge",
        "kind": "var",
        "signature": ":Float"
       },
@@ -2546,12 +2656,17 @@
        "signature": ":Float"
       },
       {
+       "name": "lateral",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "lean",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "hinge",
+       "name": "shortfall",
        "kind": "var",
        "signature": ":Float"
       },
@@ -2561,9 +2676,9 @@
        "signature": ":Float"
       },
       {
-       "name": "shortfall",
+       "name": "tight",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Bool"
       },
       {
        "name": "ux",
@@ -2574,21 +2689,6 @@
        "name": "uy",
        "kind": "var",
        "signature": ":Float"
-      },
-      {
-       "name": "lateral",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "comfortable",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "tight",
-       "kind": "var",
-       "signature": ":Bool"
       }
      ],
      "doc": "Where a worker stands and how it holds its body to reach a point: what StancePlanner weighs between."
@@ -2602,7 +2702,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(worker:HumanBody, target:Array<Float>, limb:HumanLimb, bothHands:Bool, ?support:HumanTargetBox):Void"
+       "signature": "(worker:HumanBody, target:Array<Float>, limb:HumanLimb, bothHands:Bool, ?support:HumanTargetBox)"
       },
       {
        "name": "plan",
@@ -2630,7 +2730,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(seconds:Float):Void"
+       "signature": "(seconds:Float)"
       },
       {
        "name": "start",
@@ -2662,7 +2762,7 @@
       {
        "name": "deferred",
        "kind": "method",
-       "signature": "(pointProvider:() -> Array<Float>, speed:Float, ?preserveFacing:Bool):WalkTo",
+       "signature": "(pointProvider:() -> Array<Float>, speed:Float, preserveFacing:Bool = false):WalkTo",
        "static": true,
        "doc": "Resolve a destination from the worker's pose when this action starts."
       },
@@ -2675,7 +2775,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?point:Array<Float>, speed:Float, ?path:Array<Array<Float>>, ?pointProvider:() -> Array<Float>, ?preserveFacing:Bool):Void"
+       "signature": "(point:Null<Array<Float>>, speed:Float, ?path:Array<Array<Float>>, ?pointProvider:() -> Array<Float>, preserveFacing:Bool = false)"
       },
       {
        "name": "start",
@@ -2726,7 +2826,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(targets:FacilityTargets, rackId:String, slotId:String):Void"
+       "signature": "(targets:FacilityTargets, rackId:String, slotId:String)"
       },
       {
        "name": "deliver",
@@ -2765,7 +2865,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(facility:Facility):Void"
+       "signature": "(facility:Facility)"
       },
       {
        "name": "stationStandPose",
@@ -2832,7 +2932,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?worker:HumanBody):Void"
+       "signature": "(?worker:HumanBody)"
       },
       {
        "name": "add",
@@ -2895,9 +2995,9 @@
      "file": "humankit/haxe/humankit/job/HumanJobBuildResult.hx",
      "fields": [
       {
-       "name": "job",
+       "name": "actionSteps",
        "kind": "var",
-       "signature": ":HumanJob"
+       "signature": ":Array<Int>"
       },
       {
        "name": "holds",
@@ -2905,9 +3005,9 @@
        "signature": ":Array<HumanJobHold>"
       },
       {
-       "name": "actionSteps",
+       "name": "job",
        "kind": "var",
-       "signature": ":Array<Int>"
+       "signature": ":HumanJob"
       }
      ]
     },
@@ -2936,11 +3036,6 @@
        "signature": ":HumanAction"
       },
       {
-       "name": "objectId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "grasp",
        "kind": "var",
        "signature": ":Array<Float>"
@@ -2949,6 +3044,11 @@
        "name": "hand",
        "kind": "var",
        "signature": ":HumanLimb"
+      },
+      {
+       "name": "objectId",
+       "kind": "var",
+       "signature": ":String"
       }
      ]
     },
@@ -3006,19 +3106,7 @@
        "signature": ":String"
       },
       {
-       "name": "target",
-       "kind": "var",
-       "signature": ":HumanJobTarget",
-       "optional": true
-      },
-      {
-       "name": "via",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>",
-       "optional": true
-      },
-      {
-       "name": "object",
+       "name": "clip",
        "kind": "var",
        "signature": ":String",
        "optional": true
@@ -3030,7 +3118,13 @@
        "optional": true
       },
       {
-       "name": "onto",
+       "name": "hand",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "object",
        "kind": "var",
        "signature": ":String",
        "optional": true
@@ -3042,13 +3136,13 @@
        "optional": true
       },
       {
-       "name": "retreat",
+       "name": "onto",
        "kind": "var",
        "signature": ":String",
        "optional": true
       },
       {
-       "name": "hand",
+       "name": "retreat",
        "kind": "var",
        "signature": ":String",
        "optional": true
@@ -3060,9 +3154,15 @@
        "optional": true
       },
       {
-       "name": "clip",
+       "name": "target",
        "kind": "var",
-       "signature": ":String",
+       "signature": ":HumanJobTarget",
+       "optional": true
+      },
+      {
+       "name": "via",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>",
        "optional": true
       }
      ],
@@ -3074,6 +3174,12 @@
      "file": "humankit/haxe/humankit/job/HumanJobSpec.hx",
      "fields": [
       {
+       "name": "anchor",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
        "name": "object",
        "kind": "var",
        "signature": ":String",
@@ -3083,12 +3189,6 @@
        "name": "point",
        "kind": "var",
        "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "anchor",
-       "kind": "var",
-       "signature": ":String",
        "optional": true
       }
      ],
@@ -3117,17 +3217,27 @@
      "file": "humankit/haxe/humankit/quality/MotionQuality.hx",
      "fields": [
       {
-       "name": "planeTurnRate",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "elbowAboveShoulder",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "minElbowAngle",
+       "name": "handAccelerationAt",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "handAheadOfChest",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "handSpeedAt",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "maxHandAcceleration",
        "kind": "var",
        "signature": ":Float"
       },
@@ -3137,14 +3247,14 @@
        "signature": ":Float"
       },
       {
-       "name": "maxHandAcceleration",
+       "name": "minElbowAngle",
        "kind": "var",
        "signature": ":Float"
       },
       {
-       "name": "handAheadOfChest",
+       "name": "minElbowAt",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int"
       },
       {
        "name": "planeTurnAt",
@@ -3152,19 +3262,9 @@
        "signature": ":Int"
       },
       {
-       "name": "handSpeedAt",
+       "name": "planeTurnRate",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "handAccelerationAt",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "minElbowAt",
-       "kind": "var",
-       "signature": ":Int"
+       "signature": ":Float"
       }
      ],
      "doc": "What a run of poses did to one arm, in model space (+Z up, +X forward)."
@@ -3178,24 +3278,24 @@
       {
        "name": "LEFT",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true
       },
       {
        "name": "RIGHT",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true
       },
       {
        "name": "samples",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "arm",
@@ -3225,94 +3325,94 @@
       {
        "name": "PLANTED_HEIGHT",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Float",
        "static": true
       },
       {
        "name": "PLANTED_SPEED",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Float",
        "static": true,
        "doc": "Slower than this a low foot is planted; faster than `UNPLANTED_SPEED` it has left the floor."
       },
       {
        "name": "UNPLANTED_SPEED",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Float",
        "static": true
       },
       {
        "name": "maxSlide",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "The furthest a foot moved from where it was planted while it stayed planted, in metres."
       },
       {
        "name": "maxSlideAt",
        "kind": "var",
-       "signature": ":Int",
+       "signature": "(default, null):Int",
        "doc": "The sample at which that furthest slide was reached, and the one at which that foot was planted."
       },
       {
        "name": "maxSlideFrom",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "slideTotal",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "The slide of every plant added up, in metres, and the seconds a foot was planted."
       },
       {
        "name": "plantedSeconds",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "minSupportMargin",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "Least margin of the centre of mass inside the feet's support, in metres, while both were planted; infinite if never."
       },
       {
        "name": "floorPenetration",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "Lowest a foot went below where it first stood, in metres (positive: it went into the floor)."
       },
       {
        "name": "maxPelvisJerk",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "Largest jerk of the pelvis and of either wrist, in metres per second cubed."
       },
       {
        "name": "maxWristJerk",
        "kind": "var",
-       "signature": ":Float"
+       "signature": "(default, null):Float"
       },
       {
        "name": "maxFootTilt",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "The most a planted foot tilted from the way it first stood (ankle to toe, pitched up or down), in degrees."
       },
       {
        "name": "maxFootJerk",
        "kind": "var",
-       "signature": ":Float",
+       "signature": "(default, null):Float",
        "doc": "Largest jerk of either ankle: a foot held in the world and let go again must not pop."
       },
       {
        "name": "samples",
        "kind": "var",
-       "signature": ":Int"
+       "signature": "(default, null):Int"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "()"
       },
       {
        "name": "standOnTheFloorOf",
@@ -3359,7 +3459,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(session:SimSession, proxy:HumanBodyProxy, pose:HumanPose, root:Array<Float>):Void",
+       "signature": "(session:SimSession, proxy:HumanBodyProxy, pose:HumanPose, root:Array<Float>)",
        "doc": "Joins a stopped session with the body at a pose, through a root transform."
       },
       {
@@ -3419,12 +3519,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(session:SimSession, character:HumanCharacter, proxy:HumanBodyProxy, startPose:SimPose):Void"
+       "signature": "(session:SimSession, character:HumanCharacter, proxy:HumanBodyProxy, startPose:SimPose)"
       },
       {
        "name": "bindPick",
        "kind": "method",
-       "signature": "(action:Pick, object:SimObject, graspPoint:Array<Float>, ?hand:HumanLimb):Void",
+       "signature": "(action:Pick, object:SimObject, graspPoint:Array<Float>, hand:HumanLimb = ArmR):Void",
        "doc": "Associates a Pick with a dynamic object and its world grasp point."
       },
       {
@@ -3435,7 +3535,7 @@
       {
        "name": "bindPlace",
        "kind": "method",
-       "signature": "(action:Place, object:SimObject, graspPoint:Array<Float>, ?hand:HumanLimb):Void",
+       "signature": "(action:Place, object:SimObject, graspPoint:Array<Float>, hand:HumanLimb = ArmR):Void",
        "doc": "Associates a Place with the object to release at its world target."
       },
       {
@@ -3567,7 +3667,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(time:Float, zones:Array<String>, separation:Map<String, Float>):Void"
+       "signature": "(time:Float, zones:Array<String>, separation:Map<String, Float>)"
       }
      ]
     },
@@ -3592,7 +3692,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, polygon:Array<Array<Float>>):Void"
+       "signature": "(id:String, polygon:Array<Array<Float>>)"
       },
       {
        "name": "contains",

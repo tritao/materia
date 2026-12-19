@@ -31,7 +31,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(scene:Scene, instance:AnimationInstance, ?parent:NodeId, ?name:String):Void"
+       "signature": "(scene:Scene, instance:AnimationInstance, ?parent:NodeId, ?name:String)"
       },
       {
        "name": "update",

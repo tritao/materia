@@ -137,19 +137,19 @@
       {
        "name": "setTargetPosition",
        "kind": "method",
-       "signature": "(target:Float, ?maxForce:Float):Void",
+       "signature": "(target:Float, maxForce:Float = 0.0):Void",
        "doc": "Stages a position command for the next world step."
       },
       {
        "name": "setTargetVelocity",
        "kind": "method",
-       "signature": "(target:Float, ?maxForce:Float):Void",
+       "signature": "(target:Float, maxForce:Float = 0.0):Void",
        "doc": "Stages a velocity command for the next world step."
       },
       {
        "name": "setTargetEffort",
        "kind": "method",
-       "signature": "(target:Float, ?maxForce:Float):Void",
+       "signature": "(target:Float, maxForce:Float = 0.0):Void",
        "doc": "Stages an effort command for the next world step."
       },
       {
@@ -235,26 +235,30 @@
       {
        "name": "Position",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":JointTargetMode",
+       "static": true,
+       "final": true
       },
       {
        "name": "Velocity",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":JointTargetMode",
+       "static": true,
+       "final": true
       },
       {
        "name": "Effort",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":JointTargetMode",
+       "static": true,
+       "final": true
       },
       {
        "name": "Flow",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":JointTargetMode",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -267,20 +271,23 @@
       {
        "name": "Fixed",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":JointType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Revolute",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":JointType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Prismatic",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":JointType",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -293,20 +300,23 @@
       {
        "name": "Static",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":MotionType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Kinematic",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":MotionType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Dynamic",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":MotionType",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -314,7 +324,82 @@
      "name": "MujocoSimWorld",
      "kind": "class",
      "file": "simkit/sim_mujoco/bindings/haxe/nativekit/sim/MujocoSimWorld.hx",
-     "doc": "Creates the engine-neutral simulation façade with the MuJoCo backend."
+     "doc": "Creates the engine-neutral simulation façade with the MuJoCo backend.",
+     "fields": [
+      {
+       "name": "velocityResponseRate",
+       "kind": "method",
+       "signature": "():Float",
+       "static": true,
+       "doc": "Unloaded velocity-mode response rate; force limits and contacts may reduce tracking."
+      },
+      {
+       "name": "configureIntegration",
+       "kind": "method",
+       "signature": "(substeps:Int, integrator:Int):Void"
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(scene:Scene, ?options:SimWorldOptions):MujocoSimWorld",
+       "static": true
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():nksim_world"
+      },
+      {
+       "name": "createShapeBox",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Shape"
+      },
+      {
+       "name": "createShapeSphere",
+       "kind": "method",
+       "signature": "(radius:Float):Shape"
+      },
+      {
+       "name": "createShapeCapsule",
+       "kind": "method",
+       "signature": "(radius:Float, height:Float):Shape"
+      },
+      {
+       "name": "createShapePlane",
+       "kind": "method",
+       "signature": "(normalX:Float, normalY:Float, normalZ:Float, offset:Float):Shape"
+      },
+      {
+       "name": "createBody",
+       "kind": "method",
+       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape):Body"
+      },
+      {
+       "name": "createJoint",
+       "kind": "method",
+       "signature": "(type:JointType, bodyA:Body, bodyB:Body):Joint"
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "():StepResult"
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():SimSnapshot"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
     },
     {
      "name": "SceneChanges",
@@ -376,44 +461,51 @@
       {
        "name": "Box",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Sphere",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Capsule",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Plane",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Convex",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Compound",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
       },
       {
        "name": "Cylinder",
        "kind": "var",
-       "signature": ":Int",
-       "static": true
+       "signature": ":ShapeType",
+       "static": true,
+       "final": true
       }
      ]
     },
@@ -461,6 +553,11 @@
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimContact.hx",
      "fields": [
       {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
        "name": "bodyA",
        "kind": "var",
        "signature": ":Int"
@@ -476,19 +573,14 @@
        "signature": ":Float"
       },
       {
-       "name": "active",
+       "name": "force",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Array<Float>"
       },
       {
        "name": "wrenchValid",
        "kind": "var",
        "signature": ":Bool"
-      },
-      {
-       "name": "force",
-       "kind": "var",
-       "signature": ":Array<Float>"
       }
      ],
      "doc": "One measured world contact, including object/object and robot/object pairs. SI units."
@@ -503,22 +595,25 @@
       {
        "name": "Layers",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":SimContactFilter",
        "static": true,
+       "final": true,
        "doc": "Contacts follow the body's collision layer and mask."
       },
       {
        "name": "PairsOnly",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":SimContactFilter",
        "static": true,
+       "final": true,
        "doc": "Contacts occur only through explicitly declared body pairs."
       },
       {
        "name": "PairsAndEnvironment",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":SimContactFilter",
        "static": true,
+       "final": true,
        "doc": "Contacts use explicit pairs and include every environment body."
       }
      ]
@@ -562,7 +657,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?friction:Array<Float>, ?frictionDimensions:Int, ?contactTimeConstant:Float, ?contactDampingRatio:Float, ?contactFilter:SimContactFilter):Void"
+       "signature": "(?friction:Array<Float>, frictionDimensions:Int = 0, contactTimeConstant:Float = 0.0, contactDampingRatio:Float = 0.0, contactFilter:SimContactFilter = SimContactFilter.Layers)"
       },
       {
        "name": "writeNative",
@@ -632,7 +727,14 @@
      "name": "SimInertialProperties",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimInertialProperties.hx",
-     "doc": "Local centre in metres and centroidal row-major inertia in kg m²."
+     "doc": "Local centre in metres and centroidal row-major inertia in kg m².",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(centerOfMass:Array<Float>, inertiaTensor:Array<Float>)"
+      }
+     ]
     },
     {
      "name": "SimObject",
@@ -748,7 +850,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, ?qx:Float, ?qy:Float, ?qz:Float, ?qw:Float):Void"
+       "signature": "(x:Float, y:Float, z:Float, qx:Float = 0.0, qy:Float = 0.0, qz:Float = 0.0, qw:Float = 1.0)"
       },
       {
        "name": "toNative",
@@ -778,7 +880,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(scene:Scene, world:nksim_world):Void"
+       "signature": "(scene:Scene, world:nksim_world)"
       },
       {
        "name": "nativeHandle",
@@ -879,7 +981,7 @@
       {
        "name": "createObject",
        "kind": "method",
-       "signature": "(motion:MotionType, shape:SimShape, pose:SimPose, ?mass:Float, ?restContactGroup:haxe.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):SimObject"
+       "signature": "(motion:MotionType, shape:SimShape, pose:SimPose, mass:Float = 0.0, ?restContactGroup:haxe.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):SimObject"
       },
       {
        "name": "createFixedJoint",
@@ -1108,7 +1210,76 @@
      "name": "SimWorld",
      "kind": "class",
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimWorld.hx",
-     "doc": "Thin typed Haxeon façade over an explicitly stepped simulation world."
+     "doc": "Thin typed Haxeon façade over an explicitly stepped simulation world.",
+     "fields": [
+      {
+       "name": "configureIntegration",
+       "kind": "method",
+       "signature": "(substeps:Int, integrator:Int):Void",
+       "doc": "Sets drive integration requirements before stepping."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:Scene, ?options:SimWorldOptions, ?nativeOwner:Ownednksim_world)"
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():nksim_world"
+      },
+      {
+       "name": "createShapeBox",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Shape"
+      },
+      {
+       "name": "createShapeSphere",
+       "kind": "method",
+       "signature": "(radius:Float):Shape"
+      },
+      {
+       "name": "createShapeCapsule",
+       "kind": "method",
+       "signature": "(radius:Float, height:Float):Shape"
+      },
+      {
+       "name": "createShapePlane",
+       "kind": "method",
+       "signature": "(normalX:Float, normalY:Float, normalZ:Float, offset:Float):Shape",
+       "doc": "Creates a plane in the shape's local frame."
+      },
+      {
+       "name": "createBody",
+       "kind": "method",
+       "signature": "(node:NodeId, motion:MotionType, mass:Float, ?shape:Shape):Body"
+      },
+      {
+       "name": "createJoint",
+       "kind": "method",
+       "signature": "(type:JointType, bodyA:Body, bodyB:Body):Joint"
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "():StepResult"
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "():SimSnapshot"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
     },
     {
      "name": "SimWorldOptions",
@@ -1116,15 +1287,21 @@
      "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimWorldOptions.hx",
      "fields": [
       {
-       "name": "timestep",
+       "name": "arenaMemoryBytes",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":Int",
        "optional": true
       },
       {
-       "name": "physicsSubsteps",
+       "name": "frictionCone",
        "kind": "var",
        "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "frictionImpedanceRatio",
+       "kind": "var",
+       "signature": ":Float",
        "optional": true
       },
       {
@@ -1140,7 +1317,19 @@
        "optional": true
       },
       {
-       "name": "frictionCone",
+       "name": "lineSearchIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "noslipIterations",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "physicsSubsteps",
        "kind": "var",
        "signature": ":Int",
        "optional": true
@@ -1152,31 +1341,13 @@
        "optional": true
       },
       {
-       "name": "lineSearchIterations",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "frictionImpedanceRatio",
+       "name": "solverTolerance",
        "kind": "var",
        "signature": ":Float",
        "optional": true
       },
       {
-       "name": "noslipIterations",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "arenaMemoryBytes",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "solverTolerance",
+       "name": "timestep",
        "kind": "var",
        "signature": ":Float",
        "optional": true

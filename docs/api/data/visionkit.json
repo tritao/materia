@@ -13,7 +13,7 @@
       {
        "name": "VERSION",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true,
        "final": true
       },
@@ -50,7 +50,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:CameraModel, rmsReprojectionError:Float, calibrationTime:String, boardDescription:String, source:String):Void"
+       "signature": "(model:CameraModel, rmsReprojectionError:Float, calibrationTime:String, boardDescription:String, source:String)"
       },
       {
        "name": "toJson",
@@ -146,7 +146,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Int, height:Int, fx:Float, fy:Float, cx:Float, cy:Float, ?distortionModel:Int, ?k1:Float, ?k2:Float, ?p1:Float, ?p2:Float, ?k3:Float):Void"
+       "signature": "(width:Int, height:Int, fx:Float, fy:Float, cx:Float, cy:Float, distortionModel:Int = 0, k1:Float = 0, k2:Float = 0, p1:Float = 0, p2:Float = 0, k3:Float = 0)"
       },
       {
        "name": "native",
@@ -174,7 +174,7 @@
       {
        "name": "solvePnP",
        "kind": "method",
-       "signature": "(objectPoints:Array<{x:Float, y:Float, z:Float}>, pixels:Array<{x:Float, y:Float}>, ?ippeSquare:Bool):PoseEstimate",
+       "signature": "(objectPoints:Array<{x:Float, y:Float, z:Float}>, pixels:Array<{x:Float, y:Float}>, ippeSquare:Bool = false):PoseEstimate",
        "doc": "Object points are metres in the object's Materia frame."
       }
      ]
@@ -218,7 +218,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:Int, height:Int, strideBytes:Int, pixelFormat:Int, bytes:Bytes):Void"
+       "signature": "(width:Int, height:Int, strideBytes:Int, pixelFormat:Int, bytes:Bytes)"
       },
       {
        "name": "native",
@@ -236,33 +236,33 @@
       {
        "name": "ARUCO_4X4_50",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true,
        "final": true
       },
       {
        "name": "ARUCO_5X5_100",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true,
        "final": true
       },
       {
        "name": "APRILTAG_36H11",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":Int",
        "static": true,
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(dictionary:Int, ?minPerimeterRate:Float, ?refineCorners:Bool):Void"
+       "signature": "(dictionary:Int, minPerimeterRate:Float = 0.03, refineCorners:Bool = true)"
       },
       {
        "name": "detect",
        "kind": "method",
-       "signature": "(image:ImageView, model:CameraModel, markerSizeMetres:Float, ?capacity:Int):Array<MarkerObservation>"
+       "signature": "(image:ImageView, model:CameraModel, markerSizeMetres:Float, capacity:Int = 64):Array<MarkerObservation>"
       },
       {
        "name": "dispose",
@@ -309,7 +309,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:Int, corners:Array<{x:Float, y:Float}>, pose:Pose3, rmsReprojectionError:Float, confidence:Float):Void"
+       "signature": "(id:Int, corners:Array<{x:Float, y:Float}>, pose:Pose3, rmsReprojectionError:Float, confidence:Float)"
       }
      ]
     },
@@ -364,7 +364,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, qx:Float, qy:Float, qz:Float, qw:Float):Void"
+       "signature": "(x:Float, y:Float, z:Float, qx:Float, qy:Float, qz:Float, qw:Float)"
       },
       {
        "name": "fromNative",
@@ -394,7 +394,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(pose:Pose3, errors:Array<Float>):Void"
+       "signature": "(pose:Pose3, errors:Array<Float>)"
       }
      ]
     },
@@ -413,7 +413,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:CameraModel, ?cropValid:Bool):Void"
+       "signature": "(model:CameraModel, cropValid:Bool = false)"
       },
       {
        "name": "remap",
