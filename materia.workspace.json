@@ -1,6 +1,7 @@
 {
 	"version": 1,
 	"buildDir": "build/workspace",
+	"format": { "indent": "spaces", "indentWidth": 2, "lineWidth": 120 },
 	"projects": [
 		{ "path": "animkit/tests/haxeon.json", "name": "animkit" },
 		{ "path": "automationkit/tests/haxeon.json", "name": "automationkit" },

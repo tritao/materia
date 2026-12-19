@@ -18,42 +18,42 @@ typedef AxisCrash = {id:String, limit:CrashLimit, motorPeakThrust:Float, gravity
  * the repository does not hold, so they are not named here; the limit must be written to the drive at commissioning and read back.
  */
 class HobberCrashProtection {
-	public static final AXES = ["X", "Y", "Z"];
+  public static final AXES = ["X", "Y", "Z"];
 
-	/** The duty and the crash protection of axis `id` on `machine`. */
-	public static function axis(machine:FlexsplineHobber, id:String):AxisCrash {
-		var motor:ServoMotor = HobberJointLoads.member(machine, HobberDrives.member(id, "motor")),
-			nut:BallNut = HobberJointLoads.member(machine, HobberDrives.member(id, "nut"));
-		var g = 9.80665, q = HobberJointLoads.LEAD / (2 * Math.PI), first = switch id {
-			case "X": "blockXLeft";
-			case "Y": "Ymodule/blockLeftFront";
-			default: "blockZLeft";
-		}, moving = HobberJointLoads.movingMass(machine, first);
-		var gravity = id == "Z" ? moving * g : id == "Y" ? moving * g * Math.sin(Math.PI / 12) : 0.0;
-		var duty = machinekit.sizing.LinearDriveSizing.demand({
-			massKg: moving, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
-			acceleration: 0.5, velocity: 0.2,
-			strokeM: id == "Y" ? 0.03 : id == "X" ? 0.095 : 0.2, cuttingForceN: HobberJointLoads.CUTTING_FORCE,
-			dragForceN: 100, gravityForceN: gravity,
-			rotaryDragNm: 0.1, reserve: 1.5
-		}, motor.rating);
-		var perNm = nut.efficiency() / q;
-		return {
-			id: id, limit: CrashProtection.limit(duty.peakNm, perNm, motor.rating),
-			motorPeakThrust: motor.rating.peakTorque * perNm, gravityN: gravity,
-			movingKg: moving,
-			note: id == "Z" ? "gravity along the screw" : id == "Y" ? "gravity component along the tilted screw" : ""
-		};
-	}
+  /** The duty and the crash protection of axis `id` on `machine`. */
+  public static function axis(machine:FlexsplineHobber, id:String):AxisCrash {
+    var motor:ServoMotor = HobberJointLoads.member(machine, HobberDrives.member(id, "motor")),
+      nut:BallNut = HobberJointLoads.member(machine, HobberDrives.member(id, "nut"));
+    var g = 9.80665, q = HobberJointLoads.LEAD / (2 * Math.PI), first = switch id {
+      case "X": "blockXLeft";
+      case "Y": "Ymodule/blockLeftFront";
+      default: "blockZLeft";
+    }, moving = HobberJointLoads.movingMass(machine, first);
+    var gravity = id == "Z" ? moving * g : id == "Y" ? moving * g * Math.sin(Math.PI / 12) : 0.0;
+    var duty = machinekit.sizing.LinearDriveSizing.demand({
+      massKg: moving, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
+      acceleration: 0.5, velocity: 0.2,
+      strokeM: id == "Y" ? 0.03 : id == "X" ? 0.095 : 0.2, cuttingForceN: HobberJointLoads.CUTTING_FORCE,
+      dragForceN: 100, gravityForceN: gravity,
+      rotaryDragNm: 0.1, reserve: 1.5
+    }, motor.rating);
+    var perNm = nut.efficiency() / q;
+    return {
+      id: id, limit: CrashProtection.limit(duty.peakNm, perNm, motor.rating),
+      motorPeakThrust: motor.rating.peakTorque * perNm, gravityN: gravity,
+      movingKg: moving,
+      note: id == "Z" ? "gravity along the screw" : id == "Y" ? "gravity component along the tilted screw" : ""
+    };
+  }
 
-	/** The report lines: each axis's settings, the thrust a jam makes with them and the motor-peak thrust it replaces. */
-	public static function report(machine:FlexsplineHobber):Array<String> {
-		var lines = [];
-		for (id in AXES) {
-			var a = axis(machine, id);
-			lines.push(CrashProtection.describe(id, a.limit)
-				+ '; motor peak would be ${Math.round(a.motorPeakThrust)} N, weight along the screw ${Math.round(a.gravityN)} N (${Math.round(a.movingKg * 10) / 10} kg)');
-		}
-		return lines;
-	}
+  /** The report lines: each axis's settings, the thrust a jam makes with them and the motor-peak thrust it replaces. */
+  public static function report(machine:FlexsplineHobber):Array<String> {
+    var lines = [];
+    for (id in AXES) {
+      var a = axis(machine, id);
+      lines.push(CrashProtection.describe(id, a.limit)
+        + '; motor peak would be ${Math.round(a.motorPeakThrust)} N, weight along the screw ${Math.round(a.gravityN)} N (${Math.round(a.movingKg * 10) / 10} kg)');
+    }
+    return lines;
+  }
 }

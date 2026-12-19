@@ -10,12 +10,12 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * holes and counterbores from. Parts now record their shapes (`MachineComponent.record`); only these interfaces stay shared.
  */
 class HobberPartGeometry {
-	/** The face a guide block is bolted to, at `frame` (origin on the land, +Z into the part, +X along the rail): clampedToSuit, the pocket from the far side leaving `sole` under the heads. */
-	public static function blockFaceAt(id:String, frame:AssemblyFrame, block:machinekit.motion.LinearRailBlock,
-			thickness:Float, sole:Float):BoltedFace {
-		var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(block.spec.blockMountThread);
-		var side = Math.max(block.spec.blockHoleSpacingAcross, block.spec.blockHoleSpacingAlong) + 4 * screw.diameter;
-		return BoltedFace.clampedToSuit(id, frame, side, side, screw.clearanceMedium, sole, block.spec.blockMountThread,
-			{diameter: screw.headDiameter + 2, depth: thickness - sole});
-	}
+  /** The face a guide block is bolted to, at `frame` (origin on the land, +Z into the part, +X along the rail): clampedToSuit, the pocket from the far side leaving `sole` under the heads. */
+  public static function blockFaceAt(id:String, frame:AssemblyFrame, block:machinekit.motion.LinearRailBlock,
+      thickness:Float, sole:Float):BoltedFace {
+    var screw = machinekit.standard.SocketHeadCapScrew.catalog().get(block.spec.blockMountThread);
+    var side = Math.max(block.spec.blockHoleSpacingAcross, block.spec.blockHoleSpacingAlong) + 4 * screw.diameter;
+    return BoltedFace.clampedToSuit(id, frame, side, side, screw.clearanceMedium, sole, block.spec.blockMountThread,
+      {diameter: screw.headDiameter + 2, depth: thickness - sole});
+  }
 }
