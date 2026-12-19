@@ -401,18 +401,21 @@ import materia.assembly.AssemblyFrames;
       var root = editor.ui.submit(panelView(panel, editor), frame), field = findControl(root, "Spindle rotation (deg)");
       if (field == null) throw "Missing spindle angle field";
       check(angleSemantics(field).value == "350", "pane shows normalized starting angle");
+      check(!applyEnabled(field), "Apply is disabled while the field holds the joint's angle");
       check(editor.ui.accessibilityAction(field.id.value,
         haxeon.ui.semantics.AccessibilityRequest.AccessibilityRequestAction.SetValue, "450", 0, 0, 0),
         "angle field accepts numeric input");
       root = editor.ui.submit(panelView(panel, editor), frame);
       field = findControl(root, "Spindle rotation (deg)");
       if (field == null) throw "Missing edited angle field";
+      check(applyEnabled(field), "Apply is enabled once the field holds another angle");
       editor.ui.focusWidget(field.id);
       editor.ui.key(haxeon.ui.core.UiEvent.UiEventKind.KeyDown, haxeon.ui.core.UiKey.Enter);
       root = editor.ui.submit(panelView(panel, editor), frame);
       field = findControl(root, "Spindle rotation (deg)");
       if (field == null) throw "Missing applied angle field";
       check(angleSemantics(field).value == "90", "Enter normalizes 450 degrees to 90 in the visible field");
+      check(!applyEnabled(field), "Apply is disabled again once the edit is applied");
       near(MachineControlModel.axes(session).filter(a -> a.id == "spindle/rotor-turn")[0].value,
         450,
         "pane keeps the nearest continuous coordinate");
@@ -482,6 +485,15 @@ import materia.assembly.AssemblyFrames;
       throw error;
     }
   }
+  /** Whether the Apply button beside an angle field (the field's row holds the two) can be pressed. */
+  static function applyEnabled(field:haxeon.ui.core.RenderNode):Bool {
+    var row = field.parent;
+    if (row == null || row.children.length != 2) throw "The angle field is not in a row with its Apply button";
+    var apply = findControl(row.children[1], "Apply");
+    if (apply == null || apply.semantics == null) throw "Missing Apply button beside the angle field";
+    return !apply.semantics.states.contains(haxeon.ui.semantics.Semantics.AccessibilityState.Disabled);
+  }
+
   static function findControl(node:haxeon.ui.core.RenderNode, label:String):Null<haxeon.ui.core.RenderNode> {
     if (node.semantics != null && node.semantics.label == label) return node;
     for (child in node.children) {

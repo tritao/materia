@@ -62,6 +62,15 @@ import haxeon.ui.widgets.text.TextField;
   }
   static function number(value:Float):String return Std.string(Math.fround(value * 1000) / 1000);
 
+  /** Whether a typed entry names a position other than `shown`; text that does not parse counts as different. */
+  static function differsFrom(text:String, shown:String):Bool {
+    try {
+      return Math.abs(MachineControlModel.parsePosition(text) - MachineControlModel.parsePosition(shown)) > 1e-9;
+    } catch (_:Dynamic) {
+      return true;
+    }
+  }
+
   /** Synchronize gesture ownership before testing retained dependencies. Viewport setup belongs to the document lifecycle. */
   public function update(app:ReferenceEditorApp):Void {
     if (generation != app.session.generation) {
@@ -256,6 +265,14 @@ import haxeon.ui.widgets.text.TextField;
         var title = rotary ? rotaryTitle(id) : id + " · " + number(axis.value) + " " + axis.unit;
         var controls:Array<Keyed> = [new Keyed("label", new Text(title))];
         var minimum = axis.minimum, maximum = axis.maximum;
+        var tokens = app.appearance.theme.tokens;
+        // Secondary text under a control: what it accepts, or how to use it.
+        function caption(text:String):Text
+          return new Text(text, null, tokens.textSecondary, haxeon.ui.core.TextStyleOverride.text(11));
+        // The range the field accepts, said once, under the field it describes.
+        var range:Null<String> = rotary ? (wrapped ? "0 to 360°, wraps around" : minimum != null && maximum != null
+          ? number(minimum) + "° to " + number(maximum) + "°" : null) : minimum != null && maximum != null
+          && maximum > minimum ? number(minimum) + " to " + number(maximum) + " " + axis.unit : null;
         if (rotary) {
           var dial = new MachineAngleControl(title + " dial",
             axis.value,
@@ -281,24 +298,24 @@ import haxeon.ui.widgets.text.TextField;
           stripStyle.childGap = 3;
           var strip = new Column([
             new Keyed("scrub", scrub),
-            new Keyed("hint",
-              new Text("Drag to turn",
-              null,
-              app.appearance.theme.tokens.textSecondary,
-              haxeon.ui.core.TextStyleOverride.text(11))),
-            new Keyed("fine",
-              new Text("Shift for fine",
-              null,
-              app.appearance.theme.tokens.textSecondary,
-              haxeon.ui.core.TextStyleOverride.text(11)))
+            new Keyed("hint", caption("Drag to turn · Shift for fine"))
           ],
             stripStyle);
+          // The joint's angle under the dial, so the dial, its value and a typed draft can be told apart.
+          var dialStyle = new LayoutStyle();
+          dialStyle.childGap = 2;
+          dialStyle.childAlignX = LayoutAlignmentX.Center;
+          var dialColumn = new Column([
+            new Keyed("dial", dial),
+            new Keyed("readout",
+              new Text(position + "°", null, tokens.textPrimary, haxeon.ui.core.TextStyleOverride.text(12)))
+          ],
+            dialStyle);
+          var angleStyle = ReferenceEditorApp.actionRowStyle();
+          angleStyle.childGap = 12;
+          angleStyle.childAlignY = LayoutAlignmentY.Center;
           controls.push(new Keyed("angle",
-            new Row([new Keyed("dial", dial), new Keyed("strip", strip)],
-            ReferenceEditorApp.actionRowStyle())));
-          if (wrapped) controls.push(new Keyed("range", new Text("0 … 360° · wraps")));
-          else if (minimum != null && maximum != null) controls.push(new Keyed("range",
-            new Text(number(minimum) + " … " + number(maximum) + "°")));
+            new Row([new Keyed("dial", dialColumn), new Keyed("strip", strip)], angleStyle)));
         } else if (minimum != null && maximum != null && maximum > minimum) {
           var slider = new MachineControlSlider(id + " position (" + axis.unit + ")",
             axis.value,
@@ -310,7 +327,6 @@ import haxeon.ui.widgets.text.TextField;
             finish,
             editable);
           controls.push(new Keyed("slider", slider));
-          controls.push(new Keyed("range", new Text(number(minimum) + " … " + number(maximum) + " " + axis.unit)));
         }
         if (axis.detents.length > 0) {
           var at = 0, nearest = Math.POSITIVE_INFINITY;
@@ -342,6 +358,8 @@ import haxeon.ui.widgets.text.TextField;
             app.invalidateView();
           }
         }
+        // The inspector's field box (the theme's property-input: height, padding, outline, focus ring); only its width is
+        // the panel's. The unit sits inside the box, after the number.
         var fieldStyle = new LayoutStyle();
         fieldStyle.width = LayoutAxis.grow();
         var field = new TextField(drafts.get(id) ?? position,
@@ -351,24 +369,30 @@ import haxeon.ui.widgets.text.TextField;
             drafts = next;
           },
             style: fieldStyle, label: rotary ? title + " (deg)" : "Position (" + axis.unit + ")", enabled: editable,
-            onSubmit: _ -> applyPosition());
-        if (!rotary) controls.push(new Keyed("value", field));
+            classes: [haxeon.ui.properties.PropertyEditor.InputClass], onSubmit: _ -> applyPosition(),
+            trailing: new Text(rotary ? "°" : axis.unit, null, tokens.textSecondary));
+        // Apply says there is an edit to apply: it is enabled only while the field holds something other than the
+        // joint's position. Enter applies too.
+        var draft = drafts.get(id);
+        var pending = draft != null && differsFrom(draft, position);
+        if (!rotary) {
+          controls.push(new Keyed("value", field));
+          if (range != null) controls.push(new Keyed("range", caption(range)));
+        }
         var buttons:Array<Keyed> = [];
         function button(key:String, label:String, value:Float):Void {
           var b = new Button(label, null, () -> set(value), editable);
           buttons.push(new Keyed(key, b));
         }
-        var apply = new Button(rotary ? "Apply" : "Set", null, applyPosition, editable);
+        var apply = new Button(rotary ? "Apply" : "Set", null, applyPosition, editable && pending);
         if (rotary) {
-          var unitStyle = new LayoutStyle();
-          unitStyle.padding = new Insets(0, 8, 0, 0);
+          var valueStyle = new LayoutStyle();
+          valueStyle.width = LayoutAxis.grow();
+          valueStyle.childGap = 8;
+          valueStyle.childAlignY = LayoutAlignmentY.Center;
           controls.push(new Keyed("value",
-            new Row([
-              new Keyed("field", field),
-              new Keyed("unit", new Text("°", unitStyle)),
-              new Keyed("apply", apply)
-            ],
-            ReferenceEditorApp.actionRowStyle())));
+            new Row([new Keyed("field", field), new Keyed("apply", apply)], valueStyle)));
+          if (range != null) controls.push(new Keyed("range", caption(range)));
         } else buttons.push(new Keyed("set", apply));
         if (viewport != null) {
           var inspect = new Button("Inspect", null, () -> {
