@@ -2,20 +2,20 @@ package machinekit.tooling;
 
 import materia.tooling.casting.CastingMoldPlanner;
 
+import cadkit.modeling.Part;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.PosedParts;
+import machinekit.component.Solids;
+import machinekit.tooling.CastingMoldCad.CastingMoldReview;
+import machinekit.tooling.CastingMoldCad.DemoldingStepKind;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.SceneArtifact;
+import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CoreSupport.SupportHardwareKind;
-import machinekit.tooling.CastingMoldCad.CastingMoldReview;
-import machinekit.tooling.CastingMoldCad.DemoldingStepKind;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.assembly.PosedParts;
-import machinekit.component.Solids;
-import materia.project.SceneArtifact;
-import materia.project.SceneArtifact.SceneArtifactPart;
-import cadkit.modeling.Part;
 
 enum abstract MoldPlaybackPhase(String) to String {
   var Assembly = "assembly";

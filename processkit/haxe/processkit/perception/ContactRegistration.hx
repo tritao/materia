@@ -1,8 +1,8 @@
 package processkit.perception;
 
-import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
 
 /** A nominal work-frame plane and a measured contact point in the observer frame, in metres. */
 class PlaneContact {

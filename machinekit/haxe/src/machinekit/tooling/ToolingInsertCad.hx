@@ -1,10 +1,10 @@
 package machinekit.tooling;
 
+import machinekit.component.ComponentValues;
 import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
-import machinekit.component.ComponentValues;
-import materia.casting.InsertSpec.InsertBodyCodec;
 import materia.casting.InsertOrigin.InsertOriginCodec;
+import materia.casting.InsertSpec.InsertBodyCodec;
 import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
 
 /** A copy back into the common source component: no inferred holes, roles or dimensions. */

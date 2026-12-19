@@ -1,8 +1,8 @@
 package app.editor;
 
+import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
-import materia.assembly.AssemblyBodies;
 
 typedef AssemblyTreeGroup = {
   final label:String;

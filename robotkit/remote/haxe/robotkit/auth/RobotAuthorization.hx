@@ -1,8 +1,8 @@
 package robotkit.auth;
 
 import haxe.Json;
-import haxe.io.Path;
 import haxe.crypto.Sha256;
+import haxe.io.Path;
 
 /** Strict, versioned operator configuration. No anonymous or loopback fallback. */
 class RobotAuthorization {

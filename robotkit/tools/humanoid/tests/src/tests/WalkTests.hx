@@ -1,6 +1,5 @@
 package tests;
 
-import haxe.Int64;
 import humanoid.WalkRun;
 import humanoid.WalkRun.WalkResult;
 import humanoid.WalkRun.WalkScenario;

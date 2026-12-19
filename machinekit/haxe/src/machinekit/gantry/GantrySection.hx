@@ -1,10 +1,10 @@
 package machinekit.gantry;
 
-import machinekit.structural.TSlotExtrusion;
-import machinekit.structural.RectTube;
-import machinekit.structural.RectTubeMember;
 import machinekit.component.MachineComponent;
 import machinekit.gantry.GantryParts.GantryExtrusion;
+import machinekit.structural.RectTube;
+import machinekit.structural.RectTubeMember;
+import machinekit.structural.TSlotExtrusion;
 
 /** Cross-section used by layout and by the actual cut member. */
 class GantrySection {

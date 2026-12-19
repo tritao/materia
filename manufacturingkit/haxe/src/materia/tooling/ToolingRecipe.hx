@@ -1,7 +1,7 @@
 package materia.tooling;
 
-import materia.tooling.panel.PanelStockSpec;
 import materia.tooling.casting.CoreStockSpec;
+import materia.tooling.panel.PanelStockSpec;
 
 /** Initial manufacturing inputs; panel joints and load models are added with their planners.
  * All lengths are mm. Evidence references record provenance, not automatic qualification.

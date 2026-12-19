@@ -1,9 +1,9 @@
 package tests;
 
-import sys.io.File;
-import cadkit.modeling.Part;
 import cadkit.modeling.AssemblyState;
+import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
+import sys.io.File;
 
 /** Compare actual CAD/BOM outputs with fixed export metadata, without normalizing output bytes. */
 class PresentationExportInvariantTests {

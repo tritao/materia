@@ -1,13 +1,13 @@
 package machinekit.pneumatic;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import machinekit.fluid.PressureSource;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import machinekit.fluid.PressureSource;
+import materia.assembly.AssemblyFrames;
 
 /** Regulated air service. Pressure is gauge pressure in Pa; the FRL envelope is assumed. */
 class AirSupply extends MachineComponent implements PressureSource {

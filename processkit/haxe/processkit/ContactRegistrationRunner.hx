@@ -1,7 +1,7 @@
 package processkit;
 
-import processkit.perception.ContactRegistrationSequence;
 import processkit.ContactProbeRunner.ContactProbeRequest;
+import processkit.perception.ContactRegistrationSequence;
 import robotkit.spatial.Transform3;
 
 /** Execute all contact stages through one exclusive probe owner and expose only a fully accepted work frame. */

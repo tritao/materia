@@ -1,12 +1,12 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ComponentType;
+import materia.assembly.AssemblyFrames;
 
 /** Drive wheel of a wheeled base: a tread disc on a hub boss, bored to sit straight on a motor or
  * gearbox shaft. CAD frame: the axle runs along +Z, the hub's inner end is at z=0 and the tread

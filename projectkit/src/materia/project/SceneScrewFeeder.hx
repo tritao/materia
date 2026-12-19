@@ -1,11 +1,11 @@
 package materia.project;
 
-import std.wire.WireFailure;
-import std.wire.JsonWire;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactMission;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /** One commissioned simulated material path; poses are metres in the named nest frame. */
 @:wire typedef SceneScrewFeeder = {

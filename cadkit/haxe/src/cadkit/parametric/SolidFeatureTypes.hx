@@ -6,11 +6,6 @@ import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
 import cadkit.parametric.features.ChamferFeature;
 import cadkit.parametric.features.ConstrainedSketchFeature;
-import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchConstraint;
-import cadkit.sketch.SketchEntity;
-import cadkit.sketch.SketchPoint;
-import cadkit.sketch.SolverSettings;
 import cadkit.parametric.features.DatumSketchFeature;
 import cadkit.parametric.features.DefinitionOutputFeature;
 import cadkit.parametric.features.ExtrudeFeature;
@@ -25,6 +20,11 @@ import cadkit.parametric.features.RevolveFeature;
 import cadkit.parametric.features.RotationFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.features.ToolCollectionFeature;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
+import cadkit.sketch.SolverSettings;
 
 /**
  * Codecs for CadKit's profile, solid and placement features: sketches (constrained, simple and on a datum), imported STEP, face, extrude,

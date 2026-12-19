@@ -2,7 +2,6 @@ import hobber.*;
 import hobber.HobberDrives;
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.MachineKitComponents;
 import machinekit.hobbing.*;
 import materia.assembly.AssemblyFrames as F;
 

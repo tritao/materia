@@ -1,9 +1,9 @@
 import cadkit.modeling.AssemblyState;
-import materia.assembly.AssemblyFrames as F;
+import machinekit.gantry.GantryParts.GantryPlate;
 import machinekit.structural.RectTube;
 import machinekit.structural.RectTubeMember;
-import machinekit.gantry.GantryParts.GantryPlate;
 import machinekit.structural.fem.AssemblyFemExport;
+import materia.assembly.AssemblyFrames as F;
 import materia.project.MaterialLibrary;
 import sys.FileSystem;
 import sys.io.File;

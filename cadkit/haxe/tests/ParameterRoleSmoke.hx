@@ -23,7 +23,7 @@ class ParameterRoleSmoke {
     }].join("; ");
 
   public static function run():Void {
-    var document = DocumentBuilder.build(function(builder) {
+    var document = DocumentBuilder.build(builder -> {
       var length = builder.length("plate.length", 326);
       var halfWidth = builder.length("plate.halfWidth",
         255).derivedBy("rail centre + block bolt spacing / 2 + edge, up to 5 mm");

@@ -3,24 +3,24 @@ import cadkit.Shape;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.RecomputeError;
-import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.sheetmetal.FlangePosition;
+import cadkit.sheetmetal.LengthSpec;
+import cadkit.sheetmetal.ReliefGeometry;
+import cadkit.sheetmetal.ReliefSizing;
+import cadkit.sheetmetal.ReliefType;
 import cadkit.sheetmetal.SheetBaseFeature;
+import cadkit.sheetmetal.SheetDemoParts;
+import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetEdgeSelection;
-import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetSolid;
-import cadkit.sheetmetal.LengthSpec;
-import cadkit.sheetmetal.FlangePosition;
-import cadkit.sheetmetal.ReliefSizing;
-import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchPoint;
-import cadkit.sketch.SketchEntity;
-import cadkit.sketch.SketchConstraint;
-import cadkit.sheetmetal.ReliefGeometry;
-import cadkit.sheetmetal.ReliefType;
 import cadkit.sheetmetal.WallOutline;
-import cadkit.sheetmetal.SheetDiagnosis;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
 
 /** Exact bend-end slots preserve straight attachments and explicit cap radii. */
 class SheetReliefSmoke {

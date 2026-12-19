@@ -16,7 +16,7 @@ class SimulationStopJob {
   public function new(simulation:ApplicationSimulation) {
     this.simulation = simulation;
     simulation.beginStop();
-    launch(function() simulation.quiesceForStop());
+    launch(() -> simulation.quiesceForStop());
   }
 
   function launch(action:Void->Void):Void {
@@ -50,7 +50,7 @@ class SimulationStopJob {
     var detachFailure:Null<String> = null;
     try simulation.clearWithReleases(releases) catch (error:Dynamic) detachFailure = Std.string(error);
     detached = true;
-    launch(function() {
+    launch(() -> {
       var first = detachFailure;
       for (release in releases) {
         try release() catch (error:Dynamic) if (first == null) first = Std.string(error);

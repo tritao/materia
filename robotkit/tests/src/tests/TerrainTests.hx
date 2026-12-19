@@ -1,8 +1,8 @@
 package tests;
 
-import processkit.work.HeightMap;
 import processkit.work.BucketSweep;
 import processkit.work.EarthworkRegion;
+import processkit.work.HeightMap;
 import processkit.work.Point2;
 import processkit.work.Polygon2;
 

@@ -1,10 +1,10 @@
-import materia.project.SceneArtifact;
-import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
-import robotkit.model.JointType;
-import motionkit.robot.JointPathTiming;
-import motionkit.robot.JointMotionPolicy;
+import cadbridge.AssemblySimulationBridge;
 import machinekit.control.erob.ERobDriveStub;
+import materia.project.SceneArtifact;
+import motionkit.robot.JointMotionPolicy;
+import motionkit.robot.JointPathTiming;
+import robotkit.model.JointType;
 
 /** Existing model/timing stack + simulation-only eRob boundary, with explicit commissioning gaps. */
 class FrozenReferenceControl {

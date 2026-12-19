@@ -1,23 +1,23 @@
 package robotkit.runtime;
 
-import robotkit.model.RobotModel;
-import robotkit.profile.RobotProfile;
-import robotkit.model.Joint;
-import robotkit.model.Sensor;
-import robotkit.model.JointCoupling;
-import robotkit.model.JointType;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Vec3;
-import robotkit.model.CollisionApproximation;
-import robotkit.profile.RobotDriveConfiguration;
-import robotkit.profile.RobotForkConfiguration;
-import robotkit.model.ActuatorDrive.ServoDrive;
-import robotkit.model.Transmission;
+import RobotKitRuntime;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
-import RobotKitRuntime;
+import robotkit.model.ActuatorDrive.ServoDrive;
+import robotkit.model.CollisionApproximation;
+import robotkit.model.Joint;
+import robotkit.model.JointCoupling;
+import robotkit.model.JointType;
+import robotkit.model.RobotModel;
+import robotkit.model.Sensor;
+import robotkit.model.Transmission;
+import robotkit.profile.RobotDriveConfiguration;
+import robotkit.profile.RobotForkConfiguration;
+import robotkit.profile.RobotProfile;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Vec3;
 
 /** Compiles the editable semantic robot model into an execution blueprint. */
 class RobotRuntimeCompiler {

@@ -1,7 +1,7 @@
 package humankit.quality;
 
-import humankit.HumanBody;
 import haxeon.animation.rig.HumanBone;
+import humankit.HumanBody;
 
 /**
  * What a run of poses looks like from the floor up, sampled once per tick: whether planted feet slide, whether the

@@ -4,11 +4,11 @@ import bimkit.BimError;
 import bimkit.BimSchema;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.parametric.Placement;
-import cadkit.parametric.Feature;
-import cadkit.parametric.TypedProperty;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
+import cadkit.parametric.Feature;
+import cadkit.parametric.Placement;
+import cadkit.parametric.TypedProperty;
 import cadkit.parametric.features.BlockFeature;
 import haxe.Json;
 
@@ -367,7 +367,7 @@ class BimKitSmoke {
     var featuresBeforeFailure = model.cad.featureCount();
     var validator = model.cad.beforeRecompute;
     var validationCalls = 0;
-    model.cad.beforeRecompute = function() {
+    model.cad.beforeRecompute = () -> {
       validationCalls++;
       if (validationCalls == 2) {
         var failure = model.cad.add(new FailingBimFeature());

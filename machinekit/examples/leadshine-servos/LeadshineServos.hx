@@ -1,7 +1,7 @@
 import haxe.io.Bytes;
-import machinekit.motion.LeadshineServo;
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
+import machinekit.motion.LeadshineServo;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 

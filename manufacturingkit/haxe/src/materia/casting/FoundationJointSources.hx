@@ -1,8 +1,8 @@
 package materia.casting;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.casting.CastingRecordCodec as C;
 import materia.casting.CastingFeatureCodec as Fields;
+import materia.casting.CastingRecordCodec as C;
 import materia.casting.InsertSpec.InsertSpecCodec;
 import materia.casting.InterfaceRequirement.InterfaceRequirements;
 

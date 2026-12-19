@@ -1,4 +1,6 @@
+import ClearanceBodyData;
 import CollisionFixture;
+import TrajectoryCore;
 import collisionkit.native.NativeCollisionWorld;
 import haxe.Int64;
 import motionkit.MotionOptions;
@@ -11,12 +13,10 @@ import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StructuredJointPathPlanner;
 import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 import motionkit.trajectory.ValidationReport;
-import ClearanceBodyData;
 import robotkit.manipulation.ClearanceChange;
 import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.Manipulator;
 import robotkit.spatial.Vec3;
-import TrajectoryCore;
 
 /**
  * Clearance in the validation report (COLLISION.md CL4b), on main's weld

@@ -1,5 +1,5 @@
-import machinekit.motion.NemaStepper;
 import machinekit.component.ComponentValues;
+import machinekit.motion.NemaStepper;
 
 class OpenBuildsMotorChecks {
   static function check(ok:Bool, message:String):Void {

@@ -5,8 +5,6 @@ import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingToolingInput;
-import materia.casting.CastingCavities;
-import machinekit.structural.CastingCavityCad;
 
 /** A detached casting source, with one strict neutral encoding and exact cavities. */
 class ToolingSourceCasting extends MachineComponent {

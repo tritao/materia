@@ -1,7 +1,7 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Model;
+import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

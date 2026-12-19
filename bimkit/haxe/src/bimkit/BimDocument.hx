@@ -2,17 +2,17 @@ package bimkit;
 
 import std.Observable;
 
-import bimkit.BimWindowDefinition;
 import bimkit.BimDoorDefinition;
+import bimkit.BimWindowDefinition;
 import bimkit.IfcExporter;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Definition;
 import cadkit.parametric.Document;
+import cadkit.parametric.DocumentId;
 import cadkit.parametric.Element;
 import cadkit.parametric.ElementId;
 import cadkit.parametric.ElementKind;
-import cadkit.parametric.Definition;
-import cadkit.parametric.DocumentId;
 import cadkit.parametric.ElementReference;
 import cadkit.parametric.Feature;
 import cadkit.parametric.InstanceElement;
@@ -23,11 +23,11 @@ import cadkit.parametric.QuantityKind;
 import cadkit.parametric.Relationship;
 import cadkit.parametric.RelationshipId;
 import cadkit.parametric.TypedProperty;
+import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
-import cadkit.parametric.features.BlockFeature;
-import cadkit.parametric.features.LevelBoxFeature;
 import cadkit.parametric.features.DefinitionOutputFeature;
+import cadkit.parametric.features.LevelBoxFeature;
 import cadkit.parametric.features.ToolCollectionFeature;
 
 /** BIM roles and hosting relationships layered over an ordinary CadKit document. */
@@ -113,7 +113,7 @@ class BimDocument implements Observable {
       ?baseLevel:ElementReference,
       ?topLevel:ElementReference):Element {
     validateStoreyLevels(baseLevel, topLevel);
-    return createAggregatedObject(name, BimSchema.Storey, buildingId, BimSchema.Building, function(storey) {
+    return createAggregatedObject(name, BimSchema.Storey, buildingId, BimSchema.Building, storey -> {
       if (baseLevel != null) storey.setProperty(TypedProperty.elementReference(BimSchema.BaseLevel, baseLevel));
       if (topLevel != null) storey.setProperty(TypedProperty.elementReference(BimSchema.TopLevel, topLevel));
     });
@@ -344,7 +344,7 @@ class BimDocument implements Observable {
     for (relationship in cad.relationshipsForElement(sourceId)) if (relationship.typeName == typeName
       && relationship.source.documentId.value == cad.id.value
       && relationship.source.elementId.value == sourceId.value) result.push(cad.element(relationship.target.elementId));
-    result.sort(function(a, b) return Reflect.compare(a.id.value, b.id.value));
+    result.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
     return result;
   }
 
@@ -460,7 +460,7 @@ class BimDocument implements Observable {
       var classification = element.property("bim.class");
       if (classification != null && classification.value == "wall") result.push(wallRole(element.id));
     }
-    result.sort(function(a, b) return Reflect.compare(a.elementId.value, b.elementId.value));
+    result.sort((a, b) -> Reflect.compare(a.elementId.value, b.elementId.value));
     return result;
   }
 
@@ -475,7 +475,7 @@ class BimDocument implements Observable {
     for (relationship in cad.allRelationships()) if (relationship.typeName == "bim.host"
       && relationship.target.documentId.value == cad.id.value
       && relationship.target.elementId.value == wallId.value) result.push(toHostRelationship(relationship));
-    result.sort(function(a, b) return Reflect.compare(a.openingId.value, b.openingId.value));
+    result.sort((a, b) -> Reflect.compare(a.openingId.value, b.openingId.value));
     return result;
   }
 
@@ -483,7 +483,7 @@ class BimDocument implements Observable {
     var result:Array<HostRelationship> = [];
     for (relationship in cad.allRelationships()) if (relationship.typeName
       == "bim.host") result.push(toHostRelationship(relationship));
-    result.sort(function(a, b) return Reflect.compare(a.openingId.value, b.openingId.value));
+    result.sort((a, b) -> Reflect.compare(a.openingId.value, b.openingId.value));
     return result;
   }
 

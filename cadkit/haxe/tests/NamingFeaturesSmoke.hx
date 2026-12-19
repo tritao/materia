@@ -5,9 +5,9 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.Feature;
 import cadkit.parametric.SelectionRecipe;
+import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
-import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.ChamferFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
 import cadkit.parametric.features.ExtrudeFeature;
@@ -17,6 +17,7 @@ import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.LinearPatternFeature;
 import cadkit.parametric.features.LoftFeature;
 import cadkit.parametric.features.MirrorFeature;
+import cadkit.parametric.features.PlaceFeature;
 import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.PolarPatternFeature;
 import cadkit.parametric.features.PolylineFeature;
@@ -26,7 +27,6 @@ import cadkit.parametric.features.ShellFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.ToolCollectionFeature;
-import cadkit.parametric.features.PlaceFeature;
 import cadkit.parametric.features.WireFeature;
 
 /**

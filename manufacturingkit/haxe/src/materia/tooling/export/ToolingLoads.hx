@@ -1,16 +1,16 @@
 package materia.tooling.export;
 
-import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
-import materia.tooling.casting.MoldCores;
-import materia.tooling.casting.CastingMoldPlan;
+import materia.assembly.AssemblyFrames as F;
 import materia.casting.BoxAlgebra;
-import materia.tooling.ToolingValidation;
+import materia.casting.CastingProfileGeometry;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
+import materia.tooling.ToolingValidation;
+import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
+import materia.tooling.casting.MoldCores;
 import materia.tooling.export.FabricationSpec;
 import materia.tooling.panel.PanelContours;
-import materia.casting.CastingProfileGeometry;
-import materia.assembly.AssemblyFrames as F;
 
 enum abstract LoadEstimateKind(String) to String {
   var PanelPeakBound = "panel-peak-bound";

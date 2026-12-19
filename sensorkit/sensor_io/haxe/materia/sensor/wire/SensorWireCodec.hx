@@ -1,13 +1,13 @@
 package materia.sensor.wire;
 
-import std.wire.WireFailure;
 import haxe.Int64;
 import haxe.io.Bytes;
-import std.wire.MessagePack;
-import std.wire.MessagePackReader;
-import materia.sensor.wire.PackedFrameMessage;
 import materia.sensor.wire.ImuSampleMessage;
 import materia.sensor.wire.LidarScanMessage;
+import materia.sensor.wire.PackedFrameMessage;
+import std.wire.MessagePack;
+import std.wire.MessagePackReader;
+import std.wire.WireFailure;
 
 /** Generated MessagePack-payload entry points; wrap or unwrap HMPK separately. */
 class SensorWireCodec {

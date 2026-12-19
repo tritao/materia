@@ -33,9 +33,9 @@ class SceneDocumentController implements Observable {
     this.session = session;
     this.choosePath = choosePath;
     this.changed = changed;
-    this.commitPendingEdit = commitPendingEdit == null ? function() {}
+    this.commitPendingEdit = commitPendingEdit == null ? () -> {}
       : commitPendingEdit;
-    this.cancelPendingEdit = cancelPendingEdit == null ? function() {}
+    this.cancelPendingEdit = cancelPendingEdit == null ? () -> {}
       : cancelPendingEdit;
   }
 
@@ -44,7 +44,7 @@ class SceneDocumentController implements Observable {
   public function blocked():Bool return choosing
     || pending != null || trustedOpen != null || error != null || (busy != null && busy());
 
-  public function requestNew():Void interrupt(function() {
+  public function requestNew():Void interrupt(() -> {
     try session.newDocument() catch (failure:Dynamic) {
       fail(failure);
       return;
@@ -52,15 +52,15 @@ class SceneDocumentController implements Observable {
     changed();
   });
 
-  public function requestOpen():Void interrupt(function() {
+  public function requestOpen():Void interrupt(() -> {
     choose(false, openAccepted);
   });
 
   /** Opens a known path (for example a recent file) with the same prompts as File > Open. */
-  public function requestOpenPath(path:String):Void interrupt(function() openAccepted(path));
+  public function requestOpenPath(path:String):Void interrupt(() -> openAccepted(path));
 
   /** Runs a document-replacing action after the unsaved-change prompt, reporting failures as errors. */
-  public function requestRun(action:Void->Void):Void interrupt(function() {
+  public function requestRun(action:Void->Void):Void interrupt(() -> {
     try action() catch (failure:Dynamic) {
       fail(failure);
       return;
@@ -149,7 +149,7 @@ class SceneDocumentController implements Observable {
       var confirm = confirmUnsaved;
       if (confirm != null) {
         nativeConfirmation = true;
-        try confirm(session.label(), function(choice) {
+        try confirm(session.label(), choice -> {
           if (!nativeConfirmation || pending != action) return;
           nativeConfirmation = false;
           if (choice == null) changed();
@@ -167,7 +167,7 @@ class SceneDocumentController implements Observable {
   }
 
   function saveThen(as:Bool, after:Null<Void->Void>):Void {
-    var write = function(path:String) {
+    var write = (path:String) -> {
       try session.save(path) catch (failure:Dynamic) {
         fail(failure);
         return;
@@ -183,7 +183,7 @@ class SceneDocumentController implements Observable {
   function choose(save:Bool, accepted:String->Void):Void {
     choosing = true;
     changed();
-    try choosePath(save, session.path, function(path, message) {
+    try choosePath(save, session.path, (path, message) -> {
       choosing = false;
       if (message != null) {
         fail(message);

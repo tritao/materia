@@ -1,9 +1,9 @@
 package machinekit.assembly;
 
-import machinekit.component.MachineComponent;
 import machinekit.assembly.MachineAssembly.MachineSubassembly;
 import machinekit.assembly.MachineAssemblyDescription.ConnectorExposureRecord;
 import machinekit.assembly.MachineAssemblyDescription.MemberConnectorRecord;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;

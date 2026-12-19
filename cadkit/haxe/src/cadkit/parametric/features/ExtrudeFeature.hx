@@ -1,14 +1,14 @@
 package cadkit.parametric.features;
 
-import cadkit.parametric.ParameterKind;
 import cadkit.Geometry;
 import cadkit.Operation;
+import cadkit.modeling.Vector;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
-import cadkit.modeling.Vector;
+import cadkit.parametric.ParameterKind;
 
 /** Sweeps a face or wire feature by a translation vector. */
 class ExtrudeFeature extends Feature {

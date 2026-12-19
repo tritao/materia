@@ -1,12 +1,12 @@
 package processkit;
 
-import processkit.ContactProbeRunner.ContactProbeRequest;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.IkTolerance;
+import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
+import processkit.ContactProbeRunner.ContactProbeRequest;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
 
 /** Prepare a normal contact search with checked air access and a reachable bounded sensing corridor. */
 class ProbePosePlanner {

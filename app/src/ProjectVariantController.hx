@@ -115,7 +115,7 @@ class ProjectVariantController implements Observable {
     if (state.variants.filter(v -> v.id == id).length != 1) throw 'Unknown project variant "$id"';
     var path = session.projectReference, expectedGeneration = session.generation;
     if (path == null) return;
-    requestChange(function() {
+    requestChange(() -> {
       if (simulation.isActive() || isLoading() || session.generation != expectedGeneration) return;
       reference = path;
       loadGeneration = session.generation;

@@ -2,8 +2,8 @@ package robotkit.perception;
 
 
 
-import robotkit.mobile.Pose2;
 import robotkit.core.SensorFrame;
+import robotkit.mobile.Pose2;
 
 /**
  * Rewrites a sensor frame before perception reads it, given where its sensor stands in the

@@ -2,6 +2,8 @@ package robotkit.perception;
 
 
 
+import robotkit.core.RobotSnapshot;
+import robotkit.core.SensorFrame;
 import robotkit.localization.FrameTree2;
 import robotkit.localization.Localization;
 import robotkit.localization.LocalizationQuality;
@@ -10,8 +12,6 @@ import robotkit.localization.RobotFrameTree2;
 import robotkit.mobile.Pose2;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeBlueprint;
-import robotkit.core.RobotSnapshot;
-import robotkit.core.SensorFrame;
 
 /**
  * Transforms sensor-frame perception values into the localization frame.

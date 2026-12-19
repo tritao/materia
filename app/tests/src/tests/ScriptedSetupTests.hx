@@ -3,26 +3,26 @@ package tests;
 import haxeon.ui.ResolvedLayoutItem;
 
 import app.ApplicationSimulation;
-import app.ProjectDocumentSession;
-import app.ScriptOwnership;
-import app.SceneCodec;
 import app.Main.ReferenceEditorApp;
-import app.SetupScript;
+import app.ProjectDocumentSession;
+import app.SceneCodec;
+import app.ScriptOwnership;
 import app.ScriptedSetup;
+import app.SetupScript;
 import app.SetupScriptRegistry;
 import app.examples.TwoRobotSetupScript;
 import haxe.Json;
-import haxeon.ui.LayoutFrame;
 import haxeon.ui.FontCollection;
+import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import robotkit.world.RobotWorld;
-import robotkit.recording.McapRobotRecording;
-import robotkit.recording.McapRecordingReader;
-import robotkit.recording.ReplayRobot;
 import robotkit.behavior.HoldJointBehavior;
 import robotkit.behavior.WorldBehaviorRunner;
 import robotkit.model.Sensor;
+import robotkit.recording.McapRecordingReader;
+import robotkit.recording.McapRobotRecording;
+import robotkit.recording.ReplayRobot;
+import robotkit.world.RobotWorld;
 import sys.FileSystem;
 import sys.io.File;
 
@@ -235,14 +235,14 @@ class ScriptedSetupTests {
     simulation.start();
     var generation = session.generation;
     SetupScriptRegistry.register(TwoRobotSetupScript.REFERENCE,
-      function() return new FailingReloadScript(),
+      () -> new FailingReloadScript(),
       SetupScriptRegistry.identity(TwoRobotSetupScript.REFERENCE));
     var failed = false;
     try session.reloadScript() catch (_:Dynamic) failed = true;
     check(failed && session.generation == generation && simulation.isRunning(),
       "failed reload preserves both published configuration and running simulation");
     SetupScriptRegistry.register(TwoRobotSetupScript.REFERENCE,
-      function() return new TwoRobotSetupScript(),
+      () -> new TwoRobotSetupScript(),
       SetupScriptRegistry.identity(TwoRobotSetupScript.REFERENCE));
 
     simulation.dispose();

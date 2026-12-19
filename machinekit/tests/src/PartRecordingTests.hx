@@ -1,5 +1,5 @@
-import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.parametric.Feature;
+import cadkit.parametric.HoleSpec.HoleKind;
 import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;

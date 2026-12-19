@@ -1,5 +1,5 @@
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
 import machinekit.enclosure.EnclosureFrame;
 import machinekit.enclosure.EnclosurePanel;
 import machinekit.enclosure.SlidingDoor;

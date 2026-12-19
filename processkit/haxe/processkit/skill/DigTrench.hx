@@ -2,16 +2,16 @@ package processkit.skill;
 
 import robotkit.skill.*;
 
-import robotkit.manipulation.Manipulator;
-import robotkit.spatial.Transform3;
 import processkit.work.BucketSweep;
 import processkit.work.DigCyclePlan;
 import processkit.work.DigCyclePlanner;
 import processkit.work.HeightMap;
-import processkit.work.Polygon2;
 import processkit.work.Point2;
+import processkit.work.Polygon2;
 import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
+import robotkit.manipulation.Manipulator;
+import robotkit.spatial.Transform3;
 
 /**
  * Tunable per-cycle parameters for `DigTrench`/`GradeRegion`; a pure-data

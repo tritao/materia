@@ -1,15 +1,15 @@
-import machinekit.assembly.PosedParts;
-import machinekit.assembly.AssemblyPreview;
-import haxe.io.Bytes;
+import MobileBase.LidarPuck;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
+import haxe.io.Bytes;
+import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.robot.RobotScene;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
-import machinekit.robot.RobotScene;
-import MobileBase.LidarPuck;
 
 /** Materia project entrypoint for the differential-drive mobile base. */
 class MobileBasePreview {

@@ -1,11 +1,11 @@
 package machinekit.tooling;
 
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingValidation;
 import materia.tooling.casting.CastingMoldPlan;
-import materia.tooling.process.CastingProcessSpec;
 import materia.tooling.process.CastingProcessAnalysis;
+import materia.tooling.process.CastingProcessSpec;
 import materia.tooling.process.FillAnalysis;
 
 /** Neutral process results enter the same fabrication manifest/readiness gate. */

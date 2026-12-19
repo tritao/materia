@@ -5,7 +5,6 @@ import std.Observable;
 import haxeon.ui.Path;
 
 import haxeon.ui.widgets.controls.Select;
-import haxeon.ui.widgets.text.Text;
 
 
 import nativekit.scene.Scene;
@@ -28,7 +27,6 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
-import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 import nativekit.scene.PickResult;
@@ -671,8 +669,8 @@ class EditorScene implements Observable {
       }
     }
     return document.apply(new EditOperation("Edit worker",
-      function() replaceObjects(after, id),
-      function() replaceObjects(before, id),
+      () -> replaceObjects(after, id),
+      () -> replaceObjects(before, id),
       null,
       null,
       null,
@@ -692,8 +690,8 @@ class EditorScene implements Observable {
       record.z = 0.0;
     }
     return document.apply(new EditOperation("Rotate worker",
-      function() replaceObjects(after, id),
-      function() replaceObjects(before, id),
+      () -> replaceObjects(after, id),
+      () -> replaceObjects(before, id),
       null,
       null,
       null,
@@ -924,19 +922,19 @@ class EditorScene implements Observable {
       viewSettings.category = "Sheet metal";
       viewSettings.recordHistory = false;
       result.push(new PropertyDescriptor(prefix + "sheet.flat-view", "Flat pattern",
-        PropertyType.Bool, function() return PropertyValue.Bool(requireCadSession(id).sheetFlatView), function(_,
-          value) {
-            var flat = switch value {
-              case Bool(v):
-                v;
-              default:
-                throw "Flat pattern requires a boolean";
-            };
-            requireCadSession(id).setSheetFlatView(flat);
-            clearSelectedCadFace();
-            syncCadSession(id);
-            refreshSelectionRevision();
-          }, viewSettings));
+        PropertyType.Bool, () -> PropertyValue.Bool(requireCadSession(id).sheetFlatView), (_,
+        value) -> {
+          var flat = switch value {
+            case Bool(v):
+              v;
+            default:
+              throw "Flat pattern requires a boolean";
+          };
+          requireCadSession(id).setSheetFlatView(flat);
+          clearSelectedCadFace();
+          syncCadSession(id);
+          refreshSelectionRevision();
+        }, viewSettings));
     }
     for (field in fields) {
       var entry = field;
@@ -945,11 +943,11 @@ class EditorScene implements Observable {
       settings.category = "Sheet metal";
       settings.unit = entry.unit;
       settings.recordHistory = false;
-      result.push(new PropertyDescriptor(prefix + entry.name, entry.label, PropertyType.Float, function() {
+      result.push(new PropertyDescriptor(prefix + entry.name, entry.label, PropertyType.Float, () -> {
         var current = requireCadSession(id).document.featureById(featureId);
         if (current == null) throw "The sheet feature is no longer available";
         return PropertyValue.Float(current.parameter(entry.name).value * scale);
-      }, function(_, value) {
+      }, (_, value) -> {
         var number:Float = switch value {
           case Float(v):
             v;
@@ -1004,12 +1002,12 @@ class EditorScene implements Observable {
     var previous = feature.amount.value;
     if (depth == previous) return;
     if (!Math.isFinite(depth) || depth <= 0) throw "Extrusion depth must be finite and positive";
-    applyCadEdit(id, "Edit extrusion depth", function(owner) {
+    applyCadEdit(id, "Edit extrusion depth", owner -> {
       var current:ExtrudeFeature = cast owner.document.featureById(featureId);
       if (current.amount == null) throw "extrusion has no editable depth parameter";
       current.amount.set(depth);
       owner.document.recompute();
-    }, function(owner) {
+    }, owner -> {
       var current:ExtrudeFeature = cast owner.document.featureById(featureId);
       if (current.amount == null) throw "extrusion has no editable depth parameter";
       current.amount.set(previous);
@@ -1133,10 +1131,10 @@ class EditorScene implements Observable {
         || referenceIndex >= current.topologyReferenceCount()) throw "the repaired feature is no longer available";
       return current.topologyReferenceAt(referenceIndex);
     }
-    return applyCadEdit(id, "Repair reference", function(owner) {
+    return applyCadEdit(id, "Repair reference", owner -> {
       referenceIn(owner).retarget(replacement);
       owner.document.recompute();
-    }, function(owner) {
+    }, owner -> {
       // Undo restores the broken identity and leaves the prior result visible, like the support-face repair.
       cadkit.parametric.TopologyReferenceChange.apply(referenceIn(owner), beforeFingerprint, beforeState);
     });
@@ -1235,14 +1233,14 @@ class EditorScene implements Observable {
     var beforeFingerprint = reference.fingerprintData();
     var beforeState = reference.state;
     var featureId = sketch.id.toInt();
-    return applyCadEdit(id, "Repair sketch support face", function(owner) {
+    return applyCadEdit(id, "Repair sketch support face", owner -> {
       var current = owner.document.featureById(featureId);
       if (current == null || !Std.isOfType(current,
         ConstrainedSketchFeature)) throw "selected constrained sketch is no longer available";
       var currentSketch:ConstrainedSketchFeature = cast current;
       currentSketch.repairSupportFace(replacement);
       owner.document.recompute();
-    }, function(owner) {
+    }, owner -> {
       var current = owner.document.featureById(featureId);
       if (current == null || !Std.isOfType(current,
         ConstrainedSketchFeature)) throw "selected constrained sketch is no longer available";
@@ -1300,11 +1298,11 @@ class EditorScene implements Observable {
     var previous = feature.radius.value;
     if (radius == previous) return;
     if (!Math.isFinite(radius) || radius <= 0) throw "Fillet radius must be finite and positive";
-    applyCadEdit(id, "Edit fillet radius", function(owner) {
+    applyCadEdit(id, "Edit fillet radius", owner -> {
       var current:FilletFeature = cast owner.document.featureById(featureId);
       current.radius.set(radius);
       owner.document.recompute();
-    }, function(owner) {
+    }, owner -> {
       var current:FilletFeature = cast owner.document.featureById(featureId);
       current.radius.set(previous);
       owner.document.recompute();
@@ -1332,7 +1330,7 @@ class EditorScene implements Observable {
   function addCadFeature(id:String, label:String, feature:Feature, publishAsOutput:Bool = true):Bool {
     var session = requireCadSession(id);
     var previousOutput = session.document.outputFeatureOrNull();
-    return applyCadEdit(id, label, function(owner) {
+    return applyCadEdit(id, label, owner -> {
       var transaction = owner.document.beginTransaction();
       try {
         if (feature.document == null) {
@@ -1348,7 +1346,7 @@ class EditorScene implements Observable {
         transaction.cancel();
         throw error;
       }
-    }, function(owner) {
+    }, owner -> {
       var transaction = owner.document.beginTransaction();
       try {
         owner.document.setFeatureActive(feature, false);
@@ -1456,10 +1454,10 @@ class EditorScene implements Observable {
     if (requiredObject(id).kind != "cad-bracket") throw "Object is not a CAD bracket";
     var model = cadBracketModel(id), before = model.holeRadius();
     if (before == value) return;
-    applyCadEdit(id, "Edit bracket hole radius", function(session) {
+    applyCadEdit(id, "Edit bracket hole radius", session -> {
       var target:CadBracketModel = cast session.model;
       target.setHoleRadius(value);
-    }, function(session) {
+    }, session -> {
       var target:CadBracketModel = cast session.model;
       target.setHoleRadius(before);
     });
@@ -1469,10 +1467,10 @@ class EditorScene implements Observable {
     if (requiredObject(id).kind != "cad-bracket") throw "Object is not a CAD bracket";
     var model = cadBracketModel(id), before = model.wallThickness(), beforeHoleRadius = model.holeRadius();
     if (before == value) return;
-    applyCadEdit(id, "Edit bracket wall thickness", function(session) {
+    applyCadEdit(id, "Edit bracket wall thickness", session -> {
       var target:CadBracketModel = cast session.model;
       target.setWallThickness(value);
-    }, function(session) {
+    }, session -> {
       var target:CadBracketModel = cast session.model;
       target.setWallThickness(before);
       target.setHoleRadius(beforeHoleRadius);
@@ -1505,11 +1503,11 @@ class EditorScene implements Observable {
     if (!canAddHoleOnSelectedFace()) return false;
     var id = selectedId, faceIndex = selectedCadFaceIndex, x = selectedCadFaceX, y = selectedCadFaceY;
     var edit:Null<CadPlateHoleEdit> = null;
-    return applyCadEdit(id, "Add through hole", function(session) {
+    return applyCadEdit(id, "Add through hole", session -> {
       var model:CadPlateModel = cast session.model;
       if (edit == null) edit = model.addThroughHole(faceIndex, x, y, diameter);
       else model.setHoleEditActive(edit, true);
-    }, function(session) {
+    }, session -> {
       if (edit == null) throw "CAD hole edit was not created";
       var model:CadPlateModel = cast session.model;
       model.setHoleEditActive(edit, false);
@@ -1530,14 +1528,14 @@ class EditorScene implements Observable {
       label:String, redo:CadDocumentSession->Void, undo:CadDocumentSession->Void):Bool {
     pendingChoice = null;
     return document.apply(new EditOperation(label,
-      function() runCadEdit(id, offeringChoice(id, label, redo, undo), undo),
-      function() runCadEdit(id, undo, redo)));
+      () -> runCadEdit(id, offeringChoice(id, label, redo, undo), undo),
+      () -> runCadEdit(id, undo, redo)));
   }
 
   /** `redo`, which on failure keeps a pending choice when it made a reference newly ambiguous (TN7). */
   function offeringChoice(id:String,
       label:String, redo:CadDocumentSession->Void, undo:CadDocumentSession->Void):CadDocumentSession->Void {
-        return function(owner:CadDocumentSession) {
+        return (owner:CadDocumentSession) -> {
           var brokenBefore = owner.document.brokenReferences();
           try {
             redo(owner);
@@ -1590,7 +1588,7 @@ class EditorScene implements Observable {
     }
     // Clear what the failed attempt left behind, then apply the edit, retargeting the reference where it is ambiguous.
     try requireCadSession(choice.id).perform(choice.undo) catch (_:Dynamic) {}
-    return applyCadEdit(choice.id, choice.label, function(owner) {
+    return applyCadEdit(choice.id, choice.label, owner -> {
       try {
         choice.redo(owner);
       } catch (error:Dynamic) {
@@ -1599,7 +1597,7 @@ class EditorScene implements Observable {
         reference.retarget(replacement);
         owner.document.recompute();
       }
-    }, function(owner) {
+    }, owner -> {
       choice.undo(owner);
       cadkit.parametric.TopologyReferenceChange.apply(referenceIn(owner), choice.before, ReferenceState.Remapped);
     });
@@ -1624,17 +1622,17 @@ class EditorScene implements Observable {
     var previous = feature.parameter(parameter).value;
     if (value == previous) return;
     if (!Math.isFinite(value)) throw "Feature parameters must be finite";
-    applyCadEdit(id, "Edit " + parameter, function(owner) {
+    applyCadEdit(id, "Edit " + parameter, owner -> {
       owner.document.featureById(featureId).parameter(parameter).set(value);
       owner.document.recompute();
-    }, function(owner) {
+    }, owner -> {
       owner.document.featureById(featureId).parameter(parameter).set(previous);
       owner.document.recompute();
     });
   }
 
   function runCadEdit(id:String, edit:CadDocumentSession->Void, rollback:CadDocumentSession->Void):Void {
-    sketchController.runCadEdit(requireCadSession(id), function() syncCadSession(id), edit, rollback);
+    sketchController.runCadEdit(requireCadSession(id), () -> syncCadSession(id), edit, rollback);
   }
   function applyConstrainedSketchSnapshot(session:CadDocumentSession, featureId:Int, sketch:ConstrainedSketch):Void {
     var candidate = session.document.featureById(featureId);
@@ -2325,14 +2323,14 @@ class EditorScene implements Observable {
     var beforeSketch = existingFeature.sketch();
     var afterSketch = draft.sketch.snapshot();
     var featureId = existingFeature.id.toInt();
-    var operation = new EditOperation("Edit constrained sketch", function() {
+    var operation = new EditOperation("Edit constrained sketch", () -> {
       runCadEdit(id,
-        function(session) applyConstrainedSketchSnapshot(session, featureId, afterSketch),
-        function(session) applyConstrainedSketchSnapshot(session, featureId, beforeSketch));
-    }, function() {
+        session -> applyConstrainedSketchSnapshot(session, featureId, afterSketch),
+        session -> applyConstrainedSketchSnapshot(session, featureId, beforeSketch));
+    }, () -> {
       runCadEdit(id,
-        function(session) applyConstrainedSketchSnapshot(session, featureId, beforeSketch),
-        function(session) applyConstrainedSketchSnapshot(session, featureId, afterSketch));
+        session -> applyConstrainedSketchSnapshot(session, featureId, beforeSketch),
+        session -> applyConstrainedSketchSnapshot(session, featureId, afterSketch));
     });
     document.apply(operation);
     draft.cancel();
@@ -2549,8 +2547,8 @@ class EditorScene implements Observable {
     if (kinematicOccurrences.exists(id)) return false;
     if (fromX == toX && fromY == toY) return false;
     var recorded = document.record(new EditOperation("Move object",
-      function() setPositionXY(id, toX, toY),
-      function() setPositionXY(id, fromX, fromY)));
+      () -> setPositionXY(id, toX, toY),
+      () -> setPositionXY(id, fromX, fromY)));
     if (recorded) noteSemanticAction("drag.commit", {id: id, from: [fromX, fromY], to: [toX, toY]});
     return recorded;
   }
@@ -2570,8 +2568,8 @@ class EditorScene implements Observable {
     var toY = Math.max(-1000000.0, Math.min(1000000.0, fromY + deltaY));
     if (fromX == toX && fromY == toY) return false;
     return document.apply(new EditOperation("Nudge object",
-      function() setPositionXY(item.id, toX, toY),
-      function() setPositionXY(item.id, fromX, fromY)));
+      () -> setPositionXY(item.id, toX, toY),
+      () -> setPositionXY(item.id, fromX, fromY)));
   }
 
   static inline function finiteCoordinate(value:Float):Bool return value == value
@@ -2609,8 +2607,8 @@ class EditorScene implements Observable {
       if (before.width == width && before.height == height && before.depth == chosenDepth) return;
       applyCadEdit(id,
         "Edit CAD dimensions",
-        function(session) session.model.setSceneDimensions(width, height, chosenDepth),
-        function(session) session.model.setSceneDimensions(before.width, before.height, before.depth));
+        session -> session.model.setSceneDimensions(width, height, chosenDepth),
+        session -> session.model.setSceneDimensions(before.width, before.height, before.depth));
       return;
     }
     if (ObjectKindRegistry.require(target.kind).isPrimitive()) {
@@ -2674,10 +2672,10 @@ class EditorScene implements Observable {
     };
     var next = [{name: name, value: value}];
     var previous = [{name: name, value: before}];
-    applyCadEdit(id, "Edit CAD parameter", function(session) {
+    applyCadEdit(id, "Edit CAD parameter", session -> {
       var model:CadPlateModel = cast session.model;
       model.setMetreValues(next);
-    }, function(session) {
+    }, session -> {
       var model:CadPlateModel = cast session.model;
       model.setMetreValues(previous);
     });
@@ -2842,13 +2840,13 @@ class EditorScene implements Observable {
       var pointId = point.id;
       result.push(sketchDraftNumberProperty(prefix + "sketch-point-" + pointId + "-x",
         "Point " + pointId + " X", authored.units,
-        false, function() return sketchPoint(pointId).x, function(value) editSketchDraft(function(sketch) {
+        false, () -> sketchPoint(pointId).x, value -> editSketchDraft(sketch -> {
           var current = sketchPoint(pointId);
           sketch.replacePoint(new SketchPoint(pointId, value, current.y));
         })));
       result.push(sketchDraftNumberProperty(prefix + "sketch-point-" + pointId + "-y",
         "Point " + pointId + " Y", authored.units,
-        false, function() return sketchPoint(pointId).y, function(value) editSketchDraft(function(sketch) {
+        false, () -> sketchPoint(pointId).y, value -> editSketchDraft(sketch -> {
           var current = sketchPoint(pointId);
           sketch.replacePoint(new SketchPoint(pointId, current.x, value));
         })));
@@ -2864,15 +2862,15 @@ class EditorScene implements Observable {
           "Reference " + constraintId,
           unit,
           false,
-          function() return measuredDimension(constraintId),
+          () -> measuredDimension(constraintId),
           null));
       } else {
         result.push(sketchDraftNumberProperty(prefix + "sketch-dimension-" + constraintId,
           "Dimension " + constraintId,
           unit,
           positive,
-          function() return sketchConstraint(constraintId).value,
-          function(value) editSketchDraft(function(sketch) sketch.replaceConstraint(sketchConstraint(constraintId)
+          () -> sketchConstraint(constraintId).value,
+          value -> editSketchDraft(sketch -> sketch.replaceConstraint(sketchConstraint(constraintId)
           .withValue(value)))));
       }
       result.push(sketchReferenceProperty(prefix + "sketch-dimension-" + constraintId + "-reference", constraintId));
@@ -2895,17 +2893,17 @@ class EditorScene implements Observable {
     options.category = "Sketch draft";
     options.recordHistory = false;
     return new PropertyDescriptor(key, "Reference " + constraintId + " (measured)",
-      PropertyType.Bool, function() return PropertyValue.Bool(sketchConstraint(constraintId).reference), function(_,
-        value) switch (value) {
-          case PropertyValue.Bool(reference):
-            var current = sketchConstraint(constraintId);
-            if (current.reference == reference) return;
-            var measured = reference ? current.value : measuredDimension(constraintId);
-            editSketchDraft(function(sketch) sketch.replaceConstraint(current.withValue(measured)
-              .asReference(reference)));
-          default:
-            throw "A reference setting must be boolean";
-        }, options);
+      PropertyType.Bool, () -> PropertyValue.Bool(sketchConstraint(constraintId).reference), (_,
+      value) -> switch (value) {
+        case PropertyValue.Bool(reference):
+          var current = sketchConstraint(constraintId);
+          if (current.reference == reference) return;
+          var measured = reference ? current.value : measuredDimension(constraintId);
+          editSketchDraft(sketch -> sketch.replaceConstraint(current.withValue(measured)
+            .asReference(reference)));
+        default:
+          throw "A reference setting must be boolean";
+      }, options);
   }
 
   /** A sketch draft number; without `write` it is read-only. */
@@ -2922,7 +2920,7 @@ class EditorScene implements Observable {
     options.unit = unit;
     options.minimum = positive ? 0.000001 : null;
     options.step = 0.1;
-    options.validator = function(_, value) {
+    options.validator = (_, value) -> {
       var number:Null<Float> = switch (value) {
         case PropertyValue.Float(next):
           next;
@@ -2935,23 +2933,23 @@ class EditorScene implements Observable {
         || (positive && number <= 0) ? (positive ? "Value must be finite and positive" : "Value must be finite") : null;
     };
     var descriptor = new PropertyDescriptor(key,
-      label, PropertyType.Float, function() return PropertyValue.Float(read()), function(_,
-        value) {
-          var number:Float = switch (value) {
-            case PropertyValue.Float(next):
-              next;
-            case PropertyValue.Int(next):
-              next;
-            default:
-              throw "Sketch values must be numeric";
-          };
-          if (!Math.isFinite(number)
-            || (positive && number <= 0)) throw (positive
-            ? "Value must be finite and positive" : "Value must be finite");
-          var apply = write;
-          if (apply == null) throw "This value is measured, not edited";
-          apply(number);
-        }, options);
+      label, PropertyType.Float, () -> PropertyValue.Float(read()), (_,
+      value) -> {
+        var number:Float = switch (value) {
+          case PropertyValue.Float(next):
+            next;
+          case PropertyValue.Int(next):
+            next;
+          default:
+            throw "Sketch values must be numeric";
+        };
+        if (!Math.isFinite(number)
+          || (positive && number <= 0)) throw (positive
+          ? "Value must be finite and positive" : "Value must be finite");
+        var apply = write;
+        if (apply == null) throw "This value is measured, not edited";
+        apply(number);
+      }, options);
     return descriptor;
   }
 
@@ -2985,7 +2983,7 @@ class EditorScene implements Observable {
     settings.minimum = 0.000001;
     settings.maximum = 1000000.0;
     settings.step = 0.1;
-    settings.validator = function(_, value) {
+    settings.validator = (_, value) -> {
       var number:Null<Float> = switch (value) {
         case PropertyValue.Float(next):
           next;
@@ -2997,10 +2995,10 @@ class EditorScene implements Observable {
       return number == null || !validDimension(number) ? "Dimension must be finite and positive" : null;
     };
     var key = ["width", "height", "depth"][axis], label = ["Width", "Height", "Depth"][axis];
-    return new PropertyDescriptor(prefix + key, label, PropertyType.Float, function() {
+    return new PropertyDescriptor(prefix + key, label, PropertyType.Float, () -> {
       var item = requiredObject(id);
       return PropertyValue.Float(axis == 0 ? item.width : axis == 1 ? item.height : item.depth);
-    }, function(_, value) {
+    }, (_, value) -> {
       var item = requiredObject(id);
       var number:Float = switch (value) {
         case PropertyValue.Float(next):
@@ -3025,7 +3023,7 @@ class EditorScene implements Observable {
     options.step = 0.001;
     options.minimum = signed ? -1000000.0 : 0.000001;
     options.maximum = 1000000.0;
-    options.validator = function(_, value) {
+    options.validator = (_, value) -> {
       var number:Null<Float> = switch value {
         case Float(v):
           v;
@@ -3038,11 +3036,11 @@ class EditorScene implements Observable {
         && number <= 0)) return signed ? "Position must be finite" : "Dimension must be finite and positive";
       return null;
     };
-    return new PropertyDescriptor(prefix + name, label, PropertyType.Float, function() {
+    return new PropertyDescriptor(prefix + name, label, PropertyType.Float, () -> {
       var values = cadPlateModel(id).parameters();
       return PropertyValue.Float(name == CadPlateModel.HOLE_DIAMETER
         ? values.holeDiameter : name == CadPlateModel.HOLE_X ? values.holeX : values.holeY);
-    }, function(_, value) {
+    }, (_, value) -> {
       var number:Float = switch value {
         case Float(v):
           v;
@@ -3068,7 +3066,7 @@ class EditorScene implements Observable {
     options.step = 0.001;
     options.minimum = 0.000001;
     options.maximum = 1000000.0;
-    options.validator = function(_, value) {
+    options.validator = (_, value) -> {
       var number:Null<Float> = switch value {
         case Float(v):
           v;
@@ -3079,9 +3077,9 @@ class EditorScene implements Observable {
       };
       return number == null || !Math.isFinite(number) || number <= 0 ? "Dimension must be finite and positive" : null;
     };
-    return new PropertyDescriptor(prefix + key, label, PropertyType.Float, function() {
+    return new PropertyDescriptor(prefix + key, label, PropertyType.Float, () -> {
       return PropertyValue.Float(read(cadBracketModel(id)));
-    }, function(_, value) {
+    }, (_, value) -> {
       var number:Float = switch value {
         case Float(v):
           v;
@@ -3102,7 +3100,7 @@ class EditorScene implements Observable {
     options.minimum = 0.000001;
     options.maximum = 1000000.0;
     options.step = 1.0;
-    options.validator = function(_, value) {
+    options.validator = (_, value) -> {
       var number:Null<Float> = switch (value) {
         case PropertyValue.Float(next):
           next;
@@ -3114,14 +3112,14 @@ class EditorScene implements Observable {
       return number == null
         || !Math.isFinite(number) || number <= 0 ? "Extrusion depth must be finite and positive" : null;
     };
-    return new PropertyDescriptor(prefix + "extrusion-depth", "Extrusion depth", PropertyType.Float, function() {
+    return new PropertyDescriptor(prefix + "extrusion-depth", "Extrusion depth", PropertyType.Float, () -> {
       var candidate = requireCadSession(id).document.featureById(featureId);
       if (candidate == null || !Std.isOfType(candidate,
         ExtrudeFeature)) throw "selected extrusion is no longer available";
       var extrusion:ExtrudeFeature = cast candidate;
       if (extrusion.amount == null) throw "extrusion has no editable depth parameter";
       return PropertyValue.Float(extrusion.amount.value);
-    }, function(_, value) {
+    }, (_, value) -> {
       var depth:Float = switch (value) {
         case PropertyValue.Float(next):
           next;
@@ -3142,7 +3140,7 @@ class EditorScene implements Observable {
     options.minimum = 0.000001;
     options.maximum = 1000000.0;
     options.step = 0.5;
-    options.validator = function(_, value) {
+    options.validator = (_, value) -> {
       var number:Null<Float> = switch (value) {
         case PropertyValue.Float(next):
           next;
@@ -3154,12 +3152,12 @@ class EditorScene implements Observable {
       return number == null
         || !Math.isFinite(number) || number <= 0 ? "Fillet radius must be finite and positive" : null;
     };
-    return new PropertyDescriptor(prefix + "fillet-radius", "Fillet radius", PropertyType.Float, function() {
+    return new PropertyDescriptor(prefix + "fillet-radius", "Fillet radius", PropertyType.Float, () -> {
       var candidate = requireCadSession(id).document.featureById(featureId);
       if (candidate == null || !Std.isOfType(candidate, FilletFeature)) throw "selected fillet is no longer available";
       var fillet:FilletFeature = cast candidate;
       return PropertyValue.Float(fillet.radius.value);
-    }, function(_, value) {
+    }, (_, value) -> {
       var radius:Float = switch (value) {
         case PropertyValue.Float(next):
           next;
@@ -3181,17 +3179,17 @@ class EditorScene implements Observable {
     var options = new PropertyDescriptorOptions();
     options.category = category;
     return new PropertyDescriptor(prefix + key,
-      label, PropertyType.Bool, function() return PropertyValue.Bool(read(requiredObject(id))), function(_,
-        value) switch value {
-          case Bool(next):
-            var data = records();
-            for (item in data) if (item.id == id) Reflect.setField(item,
-              key == "collision" ? "collisionEnabled" : "dynamicBody",
-              next);
-            replaceObjects(data, selectedId);
-          default:
-            throw label + " requires a boolean";
-        }, options);
+      label, PropertyType.Bool, () -> PropertyValue.Bool(read(requiredObject(id))), (_,
+      value) -> switch value {
+        case Bool(next):
+          var data = records();
+          for (item in data) if (item.id == id) Reflect.setField(item,
+            key == "collision" ? "collisionEnabled" : "dynamicBody",
+            next);
+          replaceObjects(data, selectedId);
+        default:
+          throw label + " requires a boolean";
+      }, options);
   }
   function numberProperty(id:String,
       key:String,
@@ -3209,21 +3207,21 @@ class EditorScene implements Observable {
     options.unit = unit;
     options.step = 0.1;
     return new PropertyDescriptor(prefix + key,
-      label, PropertyType.Float, function() return PropertyValue.Float(read(requiredObject(id))), function(_,
-        value) {
-          var next:Float = switch value {
-            case Float(v):
-              v;
-            case Int(v):
-              v;
-            default:
-              throw label + " requires a number";
-          };
-          if (!Math.isFinite(next) || next < min || next > max) throw label + " is out of range";
-          var data = records();
-          for (item in data) if (item.id == id) item.mass = next;
-          replaceObjects(data, selectedId);
-        }, options);
+      label, PropertyType.Float, () -> PropertyValue.Float(read(requiredObject(id))), (_,
+      value) -> {
+        var next:Float = switch value {
+          case Float(v):
+            v;
+          case Int(v):
+            v;
+          default:
+            throw label + " requires a number";
+        };
+        if (!Math.isFinite(next) || next < min || next > max) throw label + " is out of range";
+        var data = records();
+        for (item in data) if (item.id == id) item.mass = next;
+        replaceObjects(data, selectedId);
+      }, options);
   }
 
   @:allow(app.EditorPerspectiveViewport) function requiredObject(id:String):EditorSceneObject {
@@ -3551,17 +3549,17 @@ class EditorScene implements Observable {
     settings.step = 0.1;
     return new PropertyDescriptor(prefix + (axis == 0 ? "position-x" : "position-y"),
       axis == 0 ? "Position X" : "Position Y", PropertyType.Float,
-      function() return PropertyValue.Float(axis == 0 ? requiredObject(id).x : requiredObject(id).y), function(_,
-        value) {
-          switch (value) {
-            case PropertyValue.Float(next):
-              setPosition(id, axis, next);
-            case PropertyValue.Int(next):
-              setPosition(id, axis, next);
-            default:
-              throw "Position requires a number";
-          }
-        }, settings);
+      () -> PropertyValue.Float(axis == 0 ? requiredObject(id).x : requiredObject(id).y), (_,
+      value) -> {
+        switch (value) {
+          case PropertyValue.Float(next):
+            setPosition(id, axis, next);
+          case PropertyValue.Int(next):
+            setPosition(id, axis, next);
+          default:
+            throw "Position requires a number";
+        }
+      }, settings);
   }
 
   public function records():Array<SceneObjectData> return model.records();

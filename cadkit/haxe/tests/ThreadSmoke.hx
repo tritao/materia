@@ -1,21 +1,21 @@
 import CadKit;
-import cadkit.Shape;
 import cadkit.Geometry;
+import cadkit.Shape;
+import cadkit.modeling.Axis;
+import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.modeling.Location;
-import cadkit.modeling.Axis;
-import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
-import cadkit.threads.ThreadedFace.ThreadStart;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.features.BlockFeature;
-import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
+import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.LinearPatternFeature;
+import cadkit.threads.ThreadSpec;
+import cadkit.threads.ThreadedFace.ThreadStart;
+import cadkit.threads.Threads;
 
 class ThreadSmoke {
   static function check(value:Bool, message:String):Void {

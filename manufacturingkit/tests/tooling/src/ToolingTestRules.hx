@@ -1,10 +1,10 @@
+import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingFeature.CastingFeatureKind;
 import materia.tooling.ToolingDocument;
 import materia.tooling.casting.CastingSetup.CoreStrategy;
 import materia.tooling.casting.CastingStrategies;
 import materia.tooling.casting.CastingStrategies.StrategyOpening;
 import materia.tooling.casting.CastingStrategies.WithdrawalAxis;
-import materia.casting.CastingFeature.CastingFeatureKind;
-import materia.assembly.AssemblyFrames as F;
 
 /** Tests author recipe rules and source axes, never obsolete setup overrides. */
 class ToolingTestRules {

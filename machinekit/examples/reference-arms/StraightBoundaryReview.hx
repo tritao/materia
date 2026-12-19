@@ -1,8 +1,8 @@
-import materia.project.SceneArtifact;
-import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
-import robotkit.manipulation.Manipulator;
+import cadbridge.AssemblySimulationBridge;
+import materia.project.SceneArtifact;
 import robotkit.collision.CollisionSceneBuilder;
+import robotkit.manipulation.Manipulator;
 
 /** Fast conservative map; exact CAD diagnostic checks remain independent. */
 class StraightBoundaryReview {

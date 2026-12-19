@@ -1,14 +1,14 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ComponentType;
+import materia.assembly.AssemblyFrames;
 
 /**
  * A linear scale laid along a rail, read by a head on the carriage: `countsPerMillimetre` counts a

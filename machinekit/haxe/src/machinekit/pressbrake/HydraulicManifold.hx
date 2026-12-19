@@ -1,11 +1,11 @@
 package machinekit.pressbrake;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed hydraulic distribution block with one inlet and distinct G1/2 outlets. */
 class HydraulicManifold extends MachineComponent {

@@ -1,17 +1,17 @@
 package motionkit.robot;
 
-import cadkit.modeling.AssemblyModel;
 import cadbridge.AssemblySimulationBridge;
+import cadkit.modeling.AssemblyModel;
+import machinekit.assembly.LinearAxis;
 import machinekit.assembly.MachineAssembly;
 import materia.assembly.AssemblyFrames;
-import robotkit.model.ActuatorDrive.StepperDrive;
-import robotkit.model.TorqueSpeedCurve;
-import machinekit.assembly.LinearAxis;
 import motionkit.axis.MotionAxisBlueprint;
 import robotkit.model.Actuator;
+import robotkit.model.ActuatorDrive.StepperDrive;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.RobotModel;
+import robotkit.model.TorqueSpeedCurve;
 import robotkit.model.Transmission;
 
 /** Stable joint IDs from a physical MachineKit axis assembly. */

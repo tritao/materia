@@ -6,10 +6,10 @@ import cadkit.modeling.Align;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.motion.LeadshineServo;
+import machinekit.structural.CastingFeaturePatterns as Patterns;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingFeature;
-import machinekit.structural.CastingFeaturePatterns as Patterns;
 import materia.casting.CastingPatterns as C;
 
 /** The relief the bed casting needs under the hob spindle's servo, in the casting's frame (mm). */

@@ -1,17 +1,17 @@
 package app;
 
+import motionkit.program.MotionProgram;
 import motionkit.robot.AxisKinematics;
 import motionkit.robot.ManipulatorMotion;
 import motionkit.robot.MotionSystem;
-import motionkit.robot.PlanCheckSummary;
 import motionkit.robot.PlanCheck.PlanCheckOptions;
+import motionkit.robot.PlanCheckSummary;
 import motionkit.robot.SessionState;
-import motionkit.program.MotionProgram;
+import motionkit.robot.StepperSlip;
 import nativekit.sim.SimSession;
 import robotkit.runtime.EncoderMonitor;
-import motionkit.robot.StepperSlip;
-import toolpathkit.motion.ToolpathSourceMap;
 import toolpathkit.geometry.Point3;
+import toolpathkit.motion.ToolpathSourceMap;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathProgram;
 

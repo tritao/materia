@@ -1,9 +1,9 @@
-import materia.tooling.ToolingDocument;
-import materia.tooling.ToolingCodec;
-import materia.casting.InsertAnchorage.InsertAnchorageChecks as Checks;
-import materia.casting.InsertAnchorage;
-import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.InsertAnchorage;
+import materia.casting.InsertAnchorage.InsertAnchorageChecks as Checks;
+import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
+import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDocument;
 
 class AnchorCapacityTests {
   static var assertions = 0;

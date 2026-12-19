@@ -1,7 +1,7 @@
 package app;
 
-import sys.FileSystem;
 import robotkit.world.RobotWorld;
+import sys.FileSystem;
 
 /** Local safety recovery must not invent a CNC reset wire in a robot-only project. */
 class RobotOnlyRecoveryTests {

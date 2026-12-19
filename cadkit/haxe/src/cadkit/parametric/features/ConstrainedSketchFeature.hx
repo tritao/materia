@@ -2,30 +2,30 @@ package cadkit.parametric.features;
 
 import CadKit;
 import cadkit.Shape;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
+import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
-import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchConstraint;
-import cadkit.sketch.SketchProfile;
-import cadkit.sketch.ProfileGeometry;
-import cadkit.sketch.SolveDiagnostic;
-import cadkit.sketch.SolvedSketch;
-import cadkit.sketch.SketchSolveError;
-import cadkit.sketch.SketchPoint;
-import cadkit.sketch.SketchEntity;
-import cadkit.parametric.FeatureId;
+import cadkit.parametric.ReferenceState;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReference;
 import cadkit.parametric.TopologyResolver;
-import cadkit.parametric.ReferenceState;
 import cadkit.parametric.UnitConversion;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
+import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.FaceWorkplane;
+import cadkit.sketch.ProfileGeometry;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
+import cadkit.sketch.SketchProfile;
+import cadkit.sketch.SketchSolveError;
+import cadkit.sketch.SolveDiagnostic;
+import cadkit.sketch.SolvedSketch;
 
 /** Serializable document feature backed by an authored constrained sketch. */
 class ConstrainedSketchFeature extends Feature {
@@ -198,27 +198,27 @@ class ConstrainedSketchFeature extends Feature {
   }
 
   public function addPoint(point:SketchPoint):Void {
-    edit(function(sketch) sketch.addPoint(point));
+    edit(sketch -> sketch.addPoint(point));
   }
 
   public function addEntity(entity:SketchEntity):Void {
-    edit(function(sketch) sketch.addEntity(entity));
+    edit(sketch -> sketch.addEntity(entity));
   }
 
   public function addConstraint(constraint:SketchConstraint):Void {
-    edit(function(sketch) sketch.addConstraint(constraint));
+    edit(sketch -> sketch.addConstraint(constraint));
   }
 
   public function replaceEntity(entity:SketchEntity):Void {
-    edit(function(sketch) sketch.replaceEntity(entity));
+    edit(sketch -> sketch.replaceEntity(entity));
   }
 
   public function replacePoint(point:SketchPoint):Void {
-    edit(function(sketch) sketch.replacePoint(point));
+    edit(sketch -> sketch.replacePoint(point));
   }
 
   public function replaceConstraint(constraint:SketchConstraint):Void {
-    edit(function(sketch) sketch.replaceConstraint(constraint));
+    edit(sketch -> sketch.replaceConstraint(constraint));
   }
 
   /** Replace the full authored sketch as one undoable document change. */
@@ -233,15 +233,15 @@ class ConstrainedSketchFeature extends Feature {
   }
 
   public function removePoint(id:String):Void {
-    edit(function(sketch) sketch.removePoint(id));
+    edit(sketch -> sketch.removePoint(id));
   }
 
   public function removeEntity(id:String):Void {
-    edit(function(sketch) sketch.removeEntity(id));
+    edit(sketch -> sketch.removeEntity(id));
   }
 
   public function removeConstraint(id:String):Void {
-    edit(function(sketch) sketch.removeConstraint(id));
+    edit(sketch -> sketch.removeConstraint(id));
   }
 
   private function edit(change:ConstrainedSketch->Void):Void {
@@ -458,7 +458,7 @@ class ConstrainedSketchFeature extends Feature {
     var solved:SolvedSketch;
     var solveStarted = Sys.time();
     try {
-      solved = candidate.solve(committedSolution, function() return context.isCancelled());
+      solved = candidate.solve(committedSolution, () -> context.isCancelled());
     } catch (error:Dynamic) {
       lastSolveSeconds = Sys.time() - solveStarted;
       context.recordSketchSolve(lastSolveSeconds);

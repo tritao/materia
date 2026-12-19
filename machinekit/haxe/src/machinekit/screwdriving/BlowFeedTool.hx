@@ -1,13 +1,13 @@
 package machinekit.screwdriving;
 
-import machinekit.robotics.RobotFlange;
-import machinekit.robotics.EndEffector;
-import machinekit.assembly.MachineAssembly;
-import machinekit.standard.SocketHeadCapScrew;
-import machinekit.component.MachineComponent;
-import machinekit.component.ComponentDetail;
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
+import machinekit.assembly.MachineAssembly;
+import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
+import machinekit.robotics.EndEffector;
+import machinekit.robotics.RobotFlange;
+import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyFrames;
 
 /** Custom receiving envelope and local tube route; external dress-pack routing is commissioned separately. */
 class BlowFeedTool extends ArmScrewdrivingTool {

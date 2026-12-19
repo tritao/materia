@@ -1,16 +1,16 @@
 package machinekit.structural;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Dimension;
-import machinekit.component.MachineComponent;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentValue;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue;
+import machinekit.component.ComponentValues;
+import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
 import machinekit.structural.FrameAssembly.StructuralProfile;
+import materia.assembly.AssemblyFrames;
 
 /** Cut structural stock along local +Z. Hollow sections retain their actual material and mass. */
 class ProfileMember extends MachineComponent {

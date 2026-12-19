@@ -1,8 +1,8 @@
 import cadkit.Shape;
 import haxe.io.Bytes;
-import materia.project.SceneArtifact;
-import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact;
 
 /** Deliberately different geometry makes variant persistence observable. */
 class VariantPreview {

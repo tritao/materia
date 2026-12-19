@@ -1,5 +1,5 @@
-import app.ProjectSourceLoader;
 import app.Main.ReferenceEditorApp;
+import app.ProjectSourceLoader;
 import app.editor.ExampleCatalog;
 import sys.io.File;
 

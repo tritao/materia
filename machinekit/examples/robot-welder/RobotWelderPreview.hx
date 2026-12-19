@@ -412,7 +412,7 @@ class RobotWelderChecks {
     var foundOrder = [for (chain in chains) new machinekit.welding.WeldingMission.WeldRun(chain.seams, chain.closed)];
     var baseline = WeldingMission.measure(foundOrder, home);
     var ordered = WeldingMission.measure(generated.runs, home);
-    var cost = function(m:{air:Float, turned:Float}) return m.air + WeldingMission.TURN_COST * m.turned;
+    var cost = (m:{air:Float, turned:Float}) -> m.air + WeldingMission.TURN_COST * m.turned;
     if (!(cost(ordered) <= cost(baseline)
       + 1e-9)) throw 'The order should not be worse than the order found: ${cost(ordered)} against ${cost(baseline)}';
 

@@ -2,13 +2,13 @@ package processkit.testing;
 
 import haxe.Json;
 import haxe.io.Bytes;
-import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.Runtime;
+import haxeon.platform.event.PlatformEvent;
+import haxeon.platform.interop.TransportInterop;
 import nativekit.ffi.NativeKitTypes;
 import processkit.moonraker.HttpFrames;
 import processkit.moonraker.MoonrakerStatus.MoonrakerHeater;
 import processkit.moonraker.WebSocketFrames;
-import haxeon.platform.interop.TransportInterop;
 
 private class Link {
   public final transport:TransportHandle;
@@ -84,7 +84,7 @@ class FakeMoonrakerServer {
   public static function start(runtime:Runtime, port:Int):FakeMoonrakerServer {
     var listener = TransportInterop.listen(port);
     var holder:Array<FakeMoonrakerServer> = [];
-    var token = runtime.events.listen(function(event:PlatformEvent) {
+    var token = runtime.events.listen((event:PlatformEvent) -> {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue == listener.borrow().rawValue

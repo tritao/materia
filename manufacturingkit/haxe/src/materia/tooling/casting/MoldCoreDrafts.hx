@@ -2,8 +2,8 @@ package materia.tooling.casting;
 
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.casting.CastingRegion;
 import materia.casting.CastingProfile.CastingSegment;
+import materia.casting.CastingRegion;
 
 typedef CoreDraftSection = {
   var region:CastingRegion;

@@ -1,8 +1,8 @@
 package machinekit.pressbrake;
 
-import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
+import cadkit.sheetmetal.WallOutline;
 
 /** Exact line/arc section extruded along a finite bed interval, for contact refinement. */
 class ToolContactPrism {

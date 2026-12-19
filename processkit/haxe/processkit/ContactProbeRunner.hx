@@ -1,20 +1,20 @@
 package processkit;
 
+import haxe.Int64;
 import motionkit.event.EventValue;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.robot.ManipulatorMotion;
 import motionkit.robot.ServoSession;
 import processkit.WelderProcessDevice.WelderChannels;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.core.StopMode;
 import robotkit.core.JointTarget;
 import robotkit.core.RobotCommand;
+import robotkit.core.StopMode;
 import robotkit.manipulation.ClearanceChange;
 import robotkit.manipulation.ClearanceScene;
 import robotkit.manipulation.ClearanceViolation;
-import haxe.Int64;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
 
 private enum ProbePhase {
   Idle;

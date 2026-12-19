@@ -1,16 +1,16 @@
 package fixtures;
 
-import camkit.CamContour;
-import camkit.CamJob;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import toolpathkit.tool.Tool;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
+import camkit.CamContour;
+import camkit.CamJob;
 import oracle.ExactOracle;
 import stockkit.CutMove;
 import stockkit.CutMoves;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.geometry.Point3;
 import toolpathkit.tool.CutterProfile;
+import toolpathkit.tool.Tool;
 
 /**
   Reference cases for the simulator: each builds exact stock with the OCCT

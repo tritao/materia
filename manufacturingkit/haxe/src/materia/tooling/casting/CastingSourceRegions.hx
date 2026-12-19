@@ -5,8 +5,8 @@ import materia.casting.BoxAlgebra;
 import materia.casting.CastingCavities;
 import materia.tooling.ToolingDocument;
 import materia.tooling.ToolingValidation;
-import materia.tooling.process.FillAnalysis;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
+import materia.tooling.process.FillAnalysis;
 
 typedef CastingBoxRegions = {
   var sourceId:String;

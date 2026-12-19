@@ -1,8 +1,8 @@
 package materia.assembly;
 
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Rigid-frame arithmetic shared by CAD generators and project consumers. */
 class AssemblyFrames {

@@ -4,21 +4,21 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendZone;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.SheetDemoParts;
+import cadkit.sheetmetal.WallOutline;
+import machinekit.pressbrake.ToolContactPrism;
 import machinekit.pressbrake.ToolHorn;
 import machinekit.pressbrake.ToolHornEnd;
-import machinekit.pressbrake.ToolProfile;
 import machinekit.pressbrake.ToolLayout;
+import machinekit.pressbrake.ToolProfile;
 import machinekit.pressbrake.ToolRow;
 import machinekit.pressbrake.ToolSegment;
 import machinekit.pressbrake.ToolStation;
 import machinekit.pressbrake.ToolingCatalogue;
-import machinekit.pressbrake.ToolContactPrism;
 import machinekit.pressbrake.planning.BendCandidates;
-import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressBendToolBounds;
 import machinekit.pressbrake.planning.PressBendToolSeparation;
+import machinekit.pressbrake.planning.PressGeometry;
 
 /** Independent extrema and interior witnesses constrain the exact separation certificate. */
 class BendToolSupportChecks {

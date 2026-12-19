@@ -2,11 +2,11 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import cadkit.modeling.AssemblyModel;
-import materia.assembly.AssemblyFrames;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.assembly.AssemblyFrames;
 import tests.HeadlessEditorProfile.Target;
 
 /** Three small Cartesian slides run a finite program without CAD, stock or a project generator. */

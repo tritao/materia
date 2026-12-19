@@ -2,12 +2,12 @@ package machinekit.robotics;
 
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ComponentType;
 
 /** Direction of a joint axis, in the frame of the link that carries the joint. */
 enum ArmAxis {

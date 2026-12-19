@@ -94,7 +94,7 @@ class ProjectLoadControl {
   /** Called by the worker around each child process so cancel() can reach it. */
   public function attach(process:Process):Void {
     mutex.acquire();
-    running = function() process.kill();
+    running = () -> process.kill();
     var stop = cancelRequested;
     mutex.release();
     if (stop) try process.kill() catch (_:Dynamic) {}
@@ -102,7 +102,7 @@ class ProjectLoadControl {
 
   public function attachChild(process:std.process.Child):Void {
     mutex.acquire();
-    running = function() process.terminate();
+    running = () -> process.terminate();
     var stop = cancelRequested;
     mutex.release();
     if (stop) try process.terminate() catch (_:Dynamic) {}

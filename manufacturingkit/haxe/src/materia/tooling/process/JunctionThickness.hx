@@ -1,8 +1,8 @@
 package materia.tooling.process;
 
+import materia.casting.BoxAlgebra;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingIds;
-import materia.casting.BoxAlgebra;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.process.FillAnalysis.FillBoundary;
 import materia.tooling.process.OrthogonalSections.SectionAxis;

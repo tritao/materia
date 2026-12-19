@@ -1,8 +1,8 @@
+import cadkit.threads.Threads;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
 import machinekit.motion.LinearRailBlock;
 import machinekit.standard.HexNut;
-import cadkit.threads.Threads;
 
 /** Manufacturing, persistence and block-reference checks for the revised connections. */
 class RbkAxisConnectionChecks {

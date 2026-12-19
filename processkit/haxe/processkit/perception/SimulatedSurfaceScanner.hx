@@ -3,10 +3,10 @@ package processkit.perception;
 import robotkit.perception.*;
 
 import haxe.Int64;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Transform3;
-import processkit.work.WorkSurface;
 import processkit.work.Point2;
+import processkit.work.WorkSurface;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
 
 /**
  * Samples points from a "true" wall that differs from a design `WorkSurface`

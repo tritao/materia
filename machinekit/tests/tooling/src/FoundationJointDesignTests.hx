@@ -1,13 +1,13 @@
-import materia.casting.FoundationJoint;
-import materia.casting.InterfaceRequirement;
-import materia.assembly.AssemblyFrames as F;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
+import machinekit.design.AssemblyDesignChecks;
+import machinekit.design.DesignRequirement;
 import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
 import machinekit.structural.MineralFoundation;
-import machinekit.design.AssemblyDesignChecks;
-import machinekit.design.DesignRequirement;
+import materia.assembly.AssemblyFrames as F;
+import materia.casting.FoundationJoint;
+import materia.casting.InterfaceRequirement;
 
 /** Synthetic nominal joint, not a production gap or hardware selection. */
 class FoundationJointDesignTests {

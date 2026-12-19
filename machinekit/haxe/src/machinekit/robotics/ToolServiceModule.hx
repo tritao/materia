@@ -2,8 +2,8 @@ package machinekit.robotics;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 

@@ -1,18 +1,18 @@
 package tests;
 
 import app.EditorScene;
-import app.SceneCodec;
-import app.ProjectDocumentSession;
-import app.SceneDocumentController;
-import app.SceneFileDialogs;
 import app.PerspectiveCamera;
 import app.PerspectiveSceneDrag;
+import app.ProjectDocumentSession;
+import app.SceneCodec;
+import app.SceneDocumentController;
+import app.SceneFileDialogs;
+import haxe.Json;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyValue;
 import sys.FileSystem;
 import sys.io.File;
-import haxe.Json;
 
 class SceneDocumentTests {
   public static function main():Void {
@@ -65,7 +65,7 @@ class SceneDocumentTests {
       edit(session, 3.5);
       check(session.scene.document.history.undoCount == 2, "new branch after undo does not merge through savepoint");
       var originalPath = session.path;
-      rejects(function() session.save(first + "/cannot-write.json"), "failed write is reported");
+      rejects(() -> session.save(first + "/cannot-write.json"), "failed write is reported");
       check(session.path == originalPath && session.scene.document.isDirty, "failed save retains path and dirty state");
       check(File.getContent(first) == saved, "failed save preserves original file");
       session.save(second);
@@ -99,28 +99,28 @@ class SceneDocumentTests {
       check(loaded.items()[0].label == "Custom part", "object names restored");
       loaded.dispose();
       Reflect.setField(record, "version", 99);
-      rejects(function() {
+      rejects(() -> {
         SceneCodec.decode(Json.stringify(record));
       }, "unsupported version rejected");
       Reflect.setField(record, "version", SceneCodec.VERSION);
       Reflect.setField(records[1], "id", Reflect.field(records[0], "id"));
-      rejects(function() {
+      rejects(() -> {
         SceneCodec.decode(Json.stringify(record));
       }, "duplicate IDs rejected");
       Reflect.setField(records[1], "id", "tower");
       Reflect.setField(records[0], "width", -1);
-      rejects(function() {
+      rejects(() -> {
         SceneCodec.decode(Json.stringify(record));
       }, "negative dimensions rejected");
       Reflect.setField(records[0], "width", 1);
       Reflect.setField(records[0], "visible", "yes");
-      rejects(function() {
+      rejects(() -> {
         SceneCodec.decode(Json.stringify(record));
       }, "wrong field types rejected");
-      rejects(function() {
+      rejects(() -> {
         SceneCodec.decode("null");
       }, "null root rejected");
-      rejects(function() {
+      rejects(() -> {
         SceneCodec.decode('{"format":"materia.scene","version":2,"objects":null}');
       }, "null objects rejected");
       var empty = new EditorScene(SceneCodec.decode('{"format":"materia.scene","version":2,"objects":[]}'));
@@ -131,37 +131,37 @@ class SceneDocumentTests {
       edit(session, 4.0);
       var previousScene = session.scene;
       var previousHistory = session.scene.document.history.undoCount;
-      rejects(function() session.open(bad), "invalid file fails to open");
+      rejects(() -> session.open(bad), "invalid file fails to open");
       check(session.scene == previousScene && session.scene.document.history.undoCount == previousHistory,
         "invalid open preserves scene and history");
-      rejects(function() session.open(directory + "/missing.json"), "missing file fails to open");
+      rejects(() -> session.open(directory + "/missing.json"), "missing file fails to open");
 
       var chosen:Null<String> = null;
       var chooserError:Null<String> = null;
       var controller = new SceneDocumentController(session,
-        function(_, _, done) done(chosen, chooserError), function() {});
-      var answer:Null<String>->Void = function(_) throw "No native prompt is pending";
+        (_, _, done) -> done(chosen, chooserError), () -> {});
+      var answer:Null<String>->Void = _ -> throw "No native prompt is pending";
       var confirmations = 0;
-      controller.confirmUnsaved = function(label, done) {
+      controller.confirmUnsaved = (label, done) -> {
         check(label == session.label(), "native prompt identifies the current document");
         confirmations++;
         answer = done;
       };
       var nativeClosed = false;
-      controller.requestClose(function() nativeClosed = true);
+      controller.requestClose(() -> nativeClosed = true);
       check(controller.blocked() && !controller.needsConfirmation(), "native prompt blocks edits without an overlay");
       controller.requestNew();
       check(confirmations == 1, "repeated actions cannot open duplicate native prompts");
       answer("cancel");
       check(!nativeClosed && !controller.blocked() && session.isDirty(), "native Cancel preserves the document");
-      controller.requestClose(function() nativeClosed = true);
+      controller.requestClose(() -> nativeClosed = true);
       answer("discard");
       check(nativeClosed && !controller.blocked(), "native Don't Save continues closing");
-      controller.confirmUnsaved = function(_, done) done(null);
+      controller.confirmUnsaved = (_, done) -> done(null);
       controller.requestNew();
       check(controller.needsConfirmation(), "native failure restores the custom prompt");
       controller.resolve("cancel");
-      controller.confirmUnsaved = function(_, _) throw "unavailable";
+      controller.confirmUnsaved = (_, _) -> throw "unavailable";
       controller.requestNew();
       check(controller.needsConfirmation(), "native startup failure restores the custom prompt");
       controller.resolve("cancel");
@@ -175,23 +175,23 @@ class SceneDocumentTests {
       check(session.scene != previousScene && session.path == null && !session.scene.document.isDirty,
         "Discard creates a fresh untitled document");
       edit(session, 5);
-      controller.confirmUnsaved = function(_, done) done("save");
+      controller.confirmUnsaved = (_, done) -> done("save");
       var cancelledNativeClose = false;
-      controller.requestClose(function() cancelledNativeClose = true);
+      controller.requestClose(() -> cancelledNativeClose = true);
       check(!cancelledNativeClose && session.isDirty() && !controller.blocked(),
         "native Save with a cancelled chooser keeps the document open");
       controller.confirmUnsaved = null;
       var closed = false;
-      controller.requestClose(function() closed = true);
+      controller.requestClose(() -> closed = true);
       controller.resolve("save");
       check(!closed && session.scene.document.isDirty, "cancelled save chooser does not close");
       chosen = first + "/impossible";
-      controller.requestClose(function() closed = true);
+      controller.requestClose(() -> closed = true);
       controller.resolve("save");
       check(!closed && controller.error != null && session.scene.document.isDirty, "failed save does not close");
       controller.dismissError();
       chosen = second;
-      controller.requestClose(function() closed = true);
+      controller.requestClose(() -> closed = true);
       controller.resolve("save");
       check(closed && !session.scene.document.isDirty, "successful save continues close request");
       edit(session, 6);
@@ -230,11 +230,11 @@ class SceneDocumentTests {
       var drag:Null<PerspectiveSceneDrag> = null;
       var commitCount = 0;
       var cancelCount = 0;
-      var boundaryController = new SceneDocumentController(session, function(_, _, done) done(null, null),
-        function() {}, function() {
+      var boundaryController = new SceneDocumentController(session, (_, _, done) -> done(null, null),
+        () -> {}, () -> {
           if (drag != null && drag.commit()) commitCount++;
           drag = null;
-        }, function() {
+        }, () -> {
         if (drag != null && drag.cancel()) cancelCount++;
         drag = null;
       });
@@ -280,7 +280,7 @@ class SceneDocumentTests {
       boundaryController.resolve("cancel");
       var boundaryClosed = false;
       beginDirtyDrag();
-      boundaryController.requestClose(function() boundaryClosed = true);
+      boundaryController.requestClose(() -> boundaryClosed = true);
       check(cancelCount == 3 && boundaryController.needsConfirmation() && !boundaryClosed,
         "Close cancels drag before starting the unsaved-change flow");
       boundaryController.resolve("cancel");
@@ -288,13 +288,13 @@ class SceneDocumentTests {
       check(SceneFileDialogs.localPath("file:///tmp/a%20b+c.json") == "/tmp/a b+c.json",
         "file URI decoding preserves plus");
       check(SceneFileDialogs.localPath("file://localhost/tmp/a.json") == "/tmp/a.json", "localhost URI accepted");
-      rejects(function() {
+      rejects(() -> {
         SceneFileDialogs.localPath("file://remote/tmp/a");
       }, "remote URI rejected");
-      rejects(function() {
+      rejects(() -> {
         SceneFileDialogs.localPath("file:///tmp/%ZZ");
       }, "invalid URI escape rejected");
-      rejects(function() {
+      rejects(() -> {
         SceneFileDialogs.localPath("file:///tmp/%00");
       }, "NUL URI rejected");
       session.dispose();

@@ -1,10 +1,10 @@
 import cadkit.modeling.AssemblyModel;
 import cadkit.parametric.InstanceElement;
-import machinekit.document.MachineKitDocumentAssembly;
+import machinekit.assembly.MotorPlate;
 import machinekit.component.Bom;
 import machinekit.component.MachineComponent;
+import machinekit.document.MachineKitDocumentAssembly;
 import machinekit.motion.NemaStepper;
-import machinekit.assembly.MotorPlate;
 import machinekit.motion.SteppedShaft;
 import machinekit.standard.DeepGrooveBearing;
 import machinekit.standard.ParallelKey;

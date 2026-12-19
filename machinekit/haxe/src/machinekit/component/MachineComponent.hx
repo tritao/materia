@@ -1,9 +1,9 @@
 package machinekit.component;
 
+import cadkit.InertiaTensor;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.InertiaTensor;
 import machinekit.component.MassProperties.MassSource;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.MaterialLibrary;

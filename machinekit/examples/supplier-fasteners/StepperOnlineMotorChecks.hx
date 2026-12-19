@@ -1,10 +1,10 @@
 import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import machinekit.component.ComponentValues;
 import machinekit.motion.NemaStepper;
 import machinekit.motion.StepperOnline23Geometry;
 import machinekit.standard.FlatWasher;
-import machinekit.component.ComponentValues;
 
 
 /** Audits the exact public supplier reference before using it in a machine. */

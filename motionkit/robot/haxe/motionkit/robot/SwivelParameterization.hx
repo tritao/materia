@@ -1,8 +1,8 @@
 package motionkit.robot;
 
 import motionkit.kinematics.IkTolerance;
-import motionkit.path.OrientationPolicy;
 import motionkit.kinematics.Pose3;
+import motionkit.path.OrientationPolicy;
 import robotkit.manipulation.KinematicGroup;
 
 /** A 7-axis arm's redundancy: its swivel angle (`robotkit.manipulation.ArmSwivel`). */

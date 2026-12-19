@@ -5,14 +5,14 @@ import cadbridge.*;
 import CadKit;
 import cadkit.Face;
 import cadkit.Shape;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
 import processkit.work.Point2;
 import processkit.work.Polygon2;
 import processkit.work.Provenance;
 import processkit.work.WorkSurface;
 import processkit.work.WorkSurfaceId;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
 
 /**
  * Converts a CadKit planar Face into a design WorkSurface: its outer wire

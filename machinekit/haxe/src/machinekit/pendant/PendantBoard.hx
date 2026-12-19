@@ -1,6 +1,5 @@
 package machinekit.pendant;
 
-import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.*;
 import machinekit.hmi.*;

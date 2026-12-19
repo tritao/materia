@@ -1,13 +1,13 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ComponentType;
+import materia.assembly.AssemblyFrames;
 
 /** Plate-mounted swivel caster: a square top plate, a swivel boss, a fork and a wheel on its axle.
  * It is one rigid part; the swivel is not a joint. CAD frame: the top of the plate is at z=0 with

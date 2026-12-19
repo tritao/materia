@@ -1074,7 +1074,7 @@ class CncProgramPlayer extends ToolpathPlayer {
   public function dispose(?releases:Array<Void->Void>):Void {
     for (cut in allStocks) {
       if (releases == null) cut.dispose();
-      else releases.push(function() cut.dispose());
+      else releases.push(() -> cut.dispose());
     }
     allStocks.splice(0, allStocks.length);
     stock = null;

@@ -1,14 +1,14 @@
 package app.editor;
 
 import app.editor.ExampleBrowser.ExampleFamily;
+import haxeon.ui.Canvas.LineCap;
+import haxeon.ui.Canvas.LineJoin;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.Path.PathBuilder;
-import haxeon.ui.Canvas.LineCap;
-import haxeon.ui.Canvas.LineJoin;
-import haxeon.ui.widgets.CanvasView;
 import haxeon.ui.core.View;
+import haxeon.ui.widgets.CanvasView;
 
 /** Lightweight category illustrations; no model compilation or image loading on the Start page. */
 class StartExamplePreview {
@@ -16,7 +16,7 @@ class StartExamplePreview {
     var style = new LayoutStyle();
     style.width = LayoutAxis.fixed(width);
     style.height = LayoutAxis.fixed(88.0);
-    return new CanvasView(function(canvas, geometry) {
+    return new CanvasView((canvas, geometry) -> {
       var path = new PathBuilder();
       switch family.category {
         case "Welding", "Robotics & handling":

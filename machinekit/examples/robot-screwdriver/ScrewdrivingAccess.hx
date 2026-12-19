@@ -5,8 +5,8 @@ import machinekit.screwdriving.ScrewdrivingMission.ScrewAccess;
 import machinekit.standard.ScrewFastener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
+import materia.project.SceneScrewDefinition.SceneScrew;
 
 private typedef AccessPose = {
   var label:String;

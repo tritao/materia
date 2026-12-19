@@ -1,6 +1,5 @@
 package machinekit.standard;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Polygon;
 import cadkit.threads.ThreadSpec;
@@ -14,6 +13,7 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
 import machinekit.standard.PropertyClass.PropertyClasses;
+import materia.assembly.AssemblyFrames;
 
 /** ISO 4162 Type F, non-serrated, full-form (non-indented) hex flange bolt. The nominal CAD uses a
  * continuous flange and external hex, with no washer bore, socket or Type U

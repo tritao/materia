@@ -1,7 +1,7 @@
 package nativekit.sim;
 
-import NativeKitSim;
 import NativeKitScene;
+import NativeKitSim;
 
 /** Immutable copy of one simulated body's state. */
 class BodyState {

@@ -3,9 +3,9 @@ package machinekit.screwdriving;
 import cadkit.modeling.Vector;
 import machinekit.assembly.Diagnostics;
 import machinekit.screwdriving.Fastenings.FasteningsResult;
+import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneScrewInvocation.ScrewInvocation;
-import materia.project.SceneArtifact.SceneArtifactMissionStep;
 
 /** The cell owns reach and clearance; the generator asks about every named connection. */
 interface ScrewAccess {

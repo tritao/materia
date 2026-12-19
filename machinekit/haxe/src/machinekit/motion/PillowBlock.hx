@@ -1,10 +1,10 @@
 package machinekit.motion;
 
 import cadkit.parametric.HoleSpec.HoleKind;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentValues;
 
 import machinekit.catalog.Catalog;
 import machinekit.catalog.CatalogMetadata.Conformance;

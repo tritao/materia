@@ -1,15 +1,15 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
 import cadkit.threads.ThreadedFace.ThreadStart;
-import materia.project.ThreadSpecData.ThreadHand;
-import materia.project.SceneArtifact;
+import cadkit.threads.Threads;
+import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.component.Solids;
-import machinekit.standard.SocketHeadCapScrew;
 import machinekit.standard.PropertyClass;
-import haxe.io.Bytes;
+import machinekit.standard.SocketHeadCapScrew;
+import materia.project.SceneArtifact;
+import materia.project.ThreadSpecData.ThreadHand;
 
 /** Sectioned tap drills expose two independent thread depths beside a plain hole and a screw. */
 class ThreadPreview {

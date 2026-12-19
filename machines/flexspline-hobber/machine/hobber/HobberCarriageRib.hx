@@ -2,8 +2,6 @@ package hobber;
 
 import machinekit.hobbing.*;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.BoltedFace.PinnedFace;

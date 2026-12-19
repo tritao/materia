@@ -1,16 +1,16 @@
 package machinekit.assembly;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.Threads;
-import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
 import machinekit.motion.FlangeBearingHousing;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyFrames;
 
 /** Aluminium fixture plate with four independently named taps on the housing's bolt square. */
 class FlangeTappedPlate extends MachineComponent {

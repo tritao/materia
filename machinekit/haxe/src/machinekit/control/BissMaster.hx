@@ -1,6 +1,5 @@
 package machinekit.control;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /**
  * The controller's BiSS-C master: a rail module with `channels` encoder inputs, one `ch<n>` port each, for the absolute scales and

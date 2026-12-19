@@ -1,8 +1,8 @@
 package machinekit.structural;
 
+import machinekit.assembly.Diagnostics;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
-import machinekit.assembly.Diagnostics;
 
 enum abstract CastingCollisionStatus(String) to String {
   var Supported = "supported";

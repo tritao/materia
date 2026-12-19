@@ -1,9 +1,9 @@
-import machinekit.robotics.OffsetGripperFinger;
-import machinekit.component.ComponentRegistry;
-import machinekit.component.ComponentValues;
-import machinekit.component.Bom;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssemblyCodec;
+import machinekit.component.Bom;
+import machinekit.component.ComponentRegistry;
+import machinekit.component.ComponentValues;
+import machinekit.robotics.OffsetGripperFinger;
 
 class ManufacturingVariantChecks {
   static function check(value:Bool, label:String):Void {

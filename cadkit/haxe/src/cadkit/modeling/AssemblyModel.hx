@@ -3,15 +3,15 @@ package cadkit.modeling;
 import haxe.ds.ReadOnlyArray;
 
 import materia.assembly.AssemblyCodec;
-import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
-import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
+import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
+import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.units.LengthUnit;
 import std.wire.JsonWire;
 

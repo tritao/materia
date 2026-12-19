@@ -1,6 +1,5 @@
 package tests;
 
-import sys.FileSystem;
 
 /**
  * Paths for the app tests from the repository root (`RepositoryFiles.root`), wherever the suite was started inside it.

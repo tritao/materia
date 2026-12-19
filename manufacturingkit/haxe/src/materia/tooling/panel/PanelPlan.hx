@@ -2,8 +2,8 @@ package materia.tooling.panel;
 
 import materia.casting.CastingProfile.CastingSegment;
 
-import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.ToolingEnums.ContactFace;
+import materia.tooling.ToolingEnums.MachiningSide;
 
 enum abstract PanelOperationKind(String) to String {
   var OutsideProfile = "outside-profile";

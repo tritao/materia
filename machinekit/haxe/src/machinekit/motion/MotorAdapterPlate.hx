@@ -1,6 +1,5 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.assembly.HzMotionCatalog;
 import machinekit.component.ComponentDetail;
@@ -8,6 +7,7 @@ import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /**
  * A purchased adapter plate between a motor flange and a linear module or mount (HZMotion KK86-80EP): a square

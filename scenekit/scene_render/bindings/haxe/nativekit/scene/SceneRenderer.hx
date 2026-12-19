@@ -1,11 +1,11 @@
 package nativekit.scene;
 
-import nativekit.ffi.NativeKitGpu;
 import NativeKitScene;
 import NativeKitSceneRender;
 import NativeKitSceneRenderConstants;
 import haxe.io.Bytes;
 import haxeon.platform.GraphicsImageRef;
+import nativekit.ffi.NativeKitGpu;
 
 /**
  * Keeps render-plan and NativeKit GPU synchronization behind one explicit

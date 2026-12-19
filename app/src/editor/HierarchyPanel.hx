@@ -26,11 +26,11 @@ import haxeon.ui.widgets.text.Text;
     var addStyle = new LayoutStyle();
     addStyle.padding = new Insets(6.0, 8.0, 6.0, 8.0);
     addStyle.childGap = 5.0;
-    var addButton = new Button("Add", addStyle, function() {
+    var addButton = new Button("Add", addStyle, () -> {
       app.hierarchyAddVisible = true;
       app.invalidateView();
     }, null, ButtonVariant.Secondary, null, null, IconName.Plus, IconName.ChevronDown, null, null, null, null, null,
-      null, function(event) {
+      null, event -> {
       var bounds = app.menuTriggerBounds(event);
       app.hierarchyAddX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));
       app.hierarchyAddY = bounds.y + bounds.height + 4.0;
@@ -46,24 +46,24 @@ import haxeon.ui.widgets.text.Text;
     var filtered = search != "";
     var treeController = filtered ? app.treeModel.filteredTreeController : app.treeModel.treeController;
     var tree = new TreeView(app.treeModel,
-      treeViewport, app.treeModel.scrollController, 420.0, null, ["scene"], function(id) {
+      treeViewport, app.treeModel.scrollController, 420.0, null, ["scene"], id -> {
         app.treeModel.selectKey(id);
         app.log("Selected " + id);
         app.invalidateView();
-      }, function(id) {
+      }, id -> {
       app.treeModel.selectKey(id);
       app.commands.execute("scene.frame-selected");
       app.log("Framed " + id);
-    }, null, null, onItemContextMenu: function(id, event) {
+    }, null, null, onItemContextMenu: (id, event) -> {
       app.treeModel.selectKey(id);
       app.hierarchyMenuX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, event.x));
       app.hierarchyMenuY = Math.max(8.0, Math.min(app.viewportHeight - 280.0, event.y));
       app.hierarchyMenuVisible = true;
       app.invalidateView();
-    }, onItemRename: app.startRename, treeController: treeController,
+    }, onItemRename: app.startRename, treeController:,
       // The tree follows the scene's selection: it opens the path to it and scrolls it into view when it moves.
       selectedPath: app.treeModel.selectionPath());
-    app.treeModel.canChangeVisibility = function() return !app.documents.blocked();
+    app.treeModel.canChangeVisibility = () -> !app.documents.blocked();
     app.treeModel.onVisibilityChanged = app.invalidateView;
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("SCENE"))];
     if (app.simulation.isActive()) rows.push(new Keyed("simulation-hint",
@@ -74,12 +74,12 @@ import haxeon.ui.widgets.text.Text;
         new Keyed("duplicate", app.sceneAction("scene.duplicate", "", IconName.Copy)),
         new Keyed("delete", app.sceneAction("scene.delete", "", IconName.Trash))
       ],
-      ReferenceEditorApp.actionRowStyle())), new Keyed("search", new SearchField(search, function(value) {
+      ReferenceEditorApp.actionRowStyle())), new Keyed("search", new SearchField(search, value -> {
         app.hierarchySearch = value;
         app.treeModel.setFilter(value);
         app.invalidateView();
       }, null, "Search objects...")),
-        new Keyed(filtered ? "filtered-tree" : "tree", new HierarchyTreeView(tree, function() {
+        new Keyed(filtered ? "filtered-tree" : "tree", new HierarchyTreeView(tree, () -> {
       // The scene's selection, which the tree follows: a click has already moved it before the tree builds again.
       var selected = app.treeModel.selectionKey();
       if (selected != "scene" && !app.documents.blocked()) app.treeModel.toggleVisibility(selected);

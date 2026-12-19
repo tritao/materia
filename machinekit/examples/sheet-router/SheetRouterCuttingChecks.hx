@@ -1,5 +1,5 @@
-import toolpathkit.router.RouterCut;
 import motionkit.robot.PlanCheck;
+import toolpathkit.router.RouterCut;
 class SheetRouterCuttingChecks {
   static function check(v:Bool, s:String) {
     if (!v) throw s;

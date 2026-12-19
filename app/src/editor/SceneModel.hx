@@ -1,11 +1,11 @@
 package app.editor;
 
-import app.EditorScene.EditorSceneObject;
-import app.SceneObjectData;
-import app.SceneCodec;
 import app.EditorScene;
-import haxeon.ui.editing.EditHistory.EditOperation;
+import app.EditorScene.EditorSceneObject;
+import app.SceneCodec;
+import app.SceneObjectData;
 import app.editor.ObjectKindRegistry;
+import haxeon.ui.editing.EditHistory.EditOperation;
 
 typedef SceneRecordChange = {
   final id:String;
@@ -120,12 +120,12 @@ typedef SceneRecordChange = {
     }
     var previousSelection = owner.selectedId;
     var initialAfter:Null<Array<SceneObjectData>> = after;
-    return owner.document.apply(new EditOperation(label, function() {
+    return owner.document.apply(new EditOperation(label, () -> {
       var initial = initialAfter;
       initialAfter = null;
       if (initial != null) owner.replaceObjects(initial, selection);
       else applyObjectChanges(owner, changes, true, selection);
-    }, function() applyObjectChanges(owner,
+    }, () -> applyObjectChanges(owner,
       changes, false, previousSelection), null, null, null, SceneModel.estimateSceneChanges(changes)));
   }
 
@@ -250,7 +250,7 @@ typedef SceneRecordChange = {
       var target = forward ? change.after : change.before;
       if (target == null) removals.push(change);
     }
-    removals.sort(function(lhs, rhs) {
+    removals.sort((lhs, rhs) -> {
       return findRecordIndex(data, rhs.id) - findRecordIndex(data, lhs.id);
     });
     for (change in removals) {
@@ -270,7 +270,7 @@ typedef SceneRecordChange = {
         additions.push(change);
       }
     }
-    additions.sort(function(lhs, rhs) {
+    additions.sort((lhs, rhs) -> {
       var left = forward ? lhs.afterIndex : lhs.beforeIndex;
       var right = forward ? rhs.afterIndex : rhs.beforeIndex;
       return left - right;

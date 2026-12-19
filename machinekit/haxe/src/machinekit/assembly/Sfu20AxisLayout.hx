@@ -1,6 +1,6 @@
 package machinekit.assembly;
-import machinekit.motion.Vallder15SupportSeats;
 import machinekit.motion.SfuFamilyData;
+import machinekit.motion.Vallder15SupportSeats;
 
 /** Drawing-checked SFU20/BK15/BF15/DSG20/HG20 layout, mm. No purchased part is resized. */
 class Sfu20AxisLayout {

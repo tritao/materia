@@ -1,5 +1,5 @@
-import machinekit.electrical.CableHarness;
 import cadkit.modeling.Part;
+import machinekit.electrical.CableHarness;
 
 class CableHarnessCheck {
   static function require(ok:Bool, message:String):Void {

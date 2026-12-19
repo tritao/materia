@@ -1,11 +1,11 @@
 import machinekit.component.ComponentValues;
-import machinekit.structural.MineralFoundation;
 import machinekit.structural.CastInsert;
-import materia.casting.CastingPatterns;
+import machinekit.structural.MineralFoundation;
 import machinekit.tooling.FoundationToolingAdapter;
 import materia.assembly.AssemblyFrames as F;
-import materia.tooling.ToolingDocument;
+import materia.casting.CastingPatterns;
 import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDocument;
 import materia.tooling.panel.PanelJoints;
 
 /** Independent casting study; dimensions come from this foundation instance via the adapter. */

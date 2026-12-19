@@ -4,58 +4,58 @@ import std.Observable;
 
 import cadkit.Operation;
 import cadkit.Shape;
+import cadkit.modeling.Plane;
 import cadkit.parametric.ChangeSet;
-import cadkit.parametric.EvaluationContext;
-import cadkit.parametric.EvaluationResult;
-import cadkit.parametric.Feature;
-import cadkit.parametric.FeatureId;
-import cadkit.parametric.FeatureActiveChange;
-import cadkit.parametric.OutputSelectionChange;
-import cadkit.parametric.ParametricError;
-import cadkit.parametric.RecomputeError;
-import cadkit.parametric.EvaluationCancelled;
-import cadkit.parametric.Transaction;
-import cadkit.parametric.ExpressionValue;
-import cadkit.parametric.NamedParameterChange;
-import cadkit.parametric.ParameterExpression;
-import cadkit.parametric.ParameterKind;
-import cadkit.parametric.ParameterExpressionChange;
-import cadkit.parametric.UnitConversion;
-import cadkit.parametric.DocumentId;
-import cadkit.parametric.Element;
-import cadkit.parametric.ElementId;
-import cadkit.parametric.ElementKind;
-import cadkit.parametric.LevelElement;
-import cadkit.parametric.ReferencePlaneElement;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.TopologyReferenceUpdate;
-import cadkit.parametric.ElementChanges.ElementCreateChange;
-import cadkit.parametric.ElementChanges.ElementRemoveChange;
-import cadkit.parametric.ElementChanges.ElementNameChange;
-import cadkit.parametric.ElementChanges.ElementOutputChange;
-import cadkit.parametric.ElementChanges.ElementPropertyChange;
 import cadkit.parametric.DatumChanges.LevelElevationChange;
 import cadkit.parametric.DatumChanges.ReferencePlaneChange;
-import cadkit.modeling.Plane;
-import materia.units.LengthUnit;
-import cadkit.parametric.Placement;
-import cadkit.parametric.PlacementChange;
 import cadkit.parametric.Definition;
+import cadkit.parametric.DefinitionChanges.DefinitionCreateChange;
+import cadkit.parametric.DefinitionChanges.DefinitionDefaultChange;
+import cadkit.parametric.DefinitionChanges.DefinitionPropertyChange;
+import cadkit.parametric.DefinitionChanges.InstanceDefinitionChange;
+import cadkit.parametric.DefinitionChanges.InstanceOverrideChange;
 import cadkit.parametric.DefinitionId;
 import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.DefinitionOutput;
+import cadkit.parametric.DocumentId;
+import cadkit.parametric.Element;
+import cadkit.parametric.ElementChanges.ElementCreateChange;
+import cadkit.parametric.ElementChanges.ElementNameChange;
+import cadkit.parametric.ElementChanges.ElementOutputChange;
+import cadkit.parametric.ElementChanges.ElementPropertyChange;
+import cadkit.parametric.ElementChanges.ElementRemoveChange;
+import cadkit.parametric.ElementId;
+import cadkit.parametric.ElementKind;
+import cadkit.parametric.ElementReference;
+import cadkit.parametric.EvaluationCancelled;
+import cadkit.parametric.EvaluationContext;
+import cadkit.parametric.EvaluationResult;
+import cadkit.parametric.ExpressionValue;
+import cadkit.parametric.Feature;
+import cadkit.parametric.FeatureActiveChange;
+import cadkit.parametric.FeatureId;
 import cadkit.parametric.InstanceElement;
-import cadkit.parametric.DefinitionChanges.DefinitionDefaultChange;
-import cadkit.parametric.DefinitionChanges.InstanceOverrideChange;
-import cadkit.parametric.DefinitionChanges.DefinitionCreateChange;
-import cadkit.parametric.DefinitionChanges.DefinitionPropertyChange;
-import cadkit.parametric.DefinitionChanges.InstanceDefinitionChange;
+import cadkit.parametric.LevelElement;
+import cadkit.parametric.NamedParameterChange;
+import cadkit.parametric.OutputSelectionChange;
+import cadkit.parametric.ParameterExpression;
+import cadkit.parametric.ParameterExpressionChange;
+import cadkit.parametric.ParameterKind;
+import cadkit.parametric.ParametricError;
+import cadkit.parametric.Placement;
+import cadkit.parametric.PlacementChange;
+import cadkit.parametric.RecomputeError;
+import cadkit.parametric.ReferencePlaneElement;
 import cadkit.parametric.Relationship;
-import cadkit.parametric.RelationshipId;
 import cadkit.parametric.RelationshipChanges.RelationshipCreateChange;
-import cadkit.parametric.RelationshipChanges.RelationshipRemoveChange;
 import cadkit.parametric.RelationshipChanges.RelationshipEndpointsChange;
 import cadkit.parametric.RelationshipChanges.RelationshipPropertyChange;
+import cadkit.parametric.RelationshipChanges.RelationshipRemoveChange;
+import cadkit.parametric.RelationshipId;
+import cadkit.parametric.TopologyReferenceUpdate;
+import cadkit.parametric.Transaction;
+import cadkit.parametric.UnitConversion;
+import materia.units.LengthUnit;
 
 /** Haxeon-owned parametric feature document. */
 class Document implements Observable {
@@ -1736,7 +1736,7 @@ class Document implements Observable {
     if (named.expression == null) {
       result = new ExpressionValue(named.value, named.kind);
     } else {
-      result = named.expression.evaluate(function(dependency:String) {
+      result = named.expression.evaluate((dependency:String) -> {
         return evaluateNamed(parameter(dependency), visiting, cached);
       });
       if (result.kind != named.kind) throw new ParametricError("expression for "

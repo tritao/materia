@@ -2,11 +2,11 @@ package processkit.skill;
 
 import robotkit.skill.*;
 
-import robotkit.core.RobotSnapshot;
-import processkit.work.WorkSurface;
-import robotkit.perception.PointCloud;
 import processkit.perception.SurfaceRegistration;
 import processkit.perception.SurfaceRegistrationResult;
+import processkit.work.WorkSurface;
+import robotkit.core.RobotSnapshot;
+import robotkit.perception.PointCloud;
 
 /**
  * Registers a design `WorkSurface` against an already-captured `PointCloud`

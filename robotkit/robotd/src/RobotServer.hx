@@ -1,6 +1,6 @@
 package robotd;
-import std.wire.WireFailure;
 import nativekit.ffi.NativeKitTypes;
+import std.wire.WireFailure;
 
 import nativekit.ffi.NativeKit;
 import haxeon.platform.event.PlatformEvent;

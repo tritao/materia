@@ -76,7 +76,7 @@ class PrinterLink {
       client = new MoonrakerClient(where.host, where.port, events);
       var opened = new MoonrakerSocket(where.host, where.port, events);
       socket = opened;
-      opened.onUpdate = function(reply) {
+      opened.onUpdate = reply -> {
         status = reply;
         statusAt = clock;
         var listener = onStatus;
@@ -112,7 +112,7 @@ class PrinterLink {
   public function send(name:String, program:String, print:Bool):Void {
     var current = live();
     note = 'Sending $name (${program.length} bytes)';
-    current.upload(name, program, print, function(path) note = print ? 'Printing $path' : 'Sent $path');
+    current.upload(name, program, print, path -> note = print ? 'Printing $path' : 'Sent $path');
   }
 
   /**
@@ -144,11 +144,11 @@ class PrinterLink {
     note = "Reading resonance measurement";
   }
 
-  public function pause():Void live().pause(function() note = "Print paused");
+  public function pause():Void live().pause(() -> note = "Print paused");
 
-  public function resume():Void live().resume(function() note = "Print resumed");
+  public function resume():Void live().resume(() -> note = "Print resumed");
 
-  public function cancel():Void live().cancel(function() note = "Print cancelled");
+  public function cancel():Void live().cancel(() -> note = "Print cancelled");
 
   /** The state in a line, for the log and the panel. */
   public function summary():String {

@@ -1,11 +1,11 @@
 package app;
 
 
-import robotkit.world.RobotWorld;
-import motionkit.robot.ManipulatorKinematics;
-import motionkit.robot.EaikKinematics;
 import motionkit.kinematics.Pose3;
 import motionkit.path.PoseMath;
+import motionkit.robot.EaikKinematics;
+import motionkit.robot.ManipulatorKinematics;
+import robotkit.world.RobotWorld;
 
 @:access(app.ProjectSourceTests) @:access(app.MissionPlayer) class OverheadArmTests {
   static function check(ok:Bool, message:String):Void {

@@ -1,12 +1,12 @@
 package motionkit.robot;
-import motionkit.robot.AnalyticIk.AnalyticBranch;
 import motionkit.kinematics.AffineJointMap;
-import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.IkTolerance;
+import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
 import motionkit.path.OrientationPolicy;
+import motionkit.robot.AnalyticIk.AnalyticBranch;
 import robotkit.manipulation.KinematicGroup;
 
 /** Compiled 6R exact inverse; the model supplies FK and differential kinematics. */

@@ -4,8 +4,8 @@ import motionkit.MotionOptions;
 import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
 import motionkit.kinematics.Pose3;
-import motionkit.path.PosePath;
 import motionkit.path.OrientationPolicy;
+import motionkit.path.PosePath;
 
 /** Controller-independent requested motion and program barriers. */
 enum MotionOp {

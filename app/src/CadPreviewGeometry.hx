@@ -3,8 +3,8 @@ package app;
 import NativeKitScene;
 
 import haxe.io.Bytes;
-import nativekit.scene.GeometryData;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import nativekit.scene.GeometryData;
 
 import app.PortableCadGeometry.PreparedCadGeometry;
 

@@ -1,8 +1,8 @@
 package materia.casting;
 
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingFeature.CastingGeometry;
 import materia.casting.CastingProfile.CastingSegment;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Exact finished-region expression. Bounds are stock/layout data only; these
  * operations are evaluated by the geometry backend, without box substitution.

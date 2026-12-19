@@ -2,27 +2,27 @@ package app.editor;
 
 import NativeKitScene;
 
+import app.CadGeometryData;
+import app.CadGeometryData.CadDetailGeometry;
 import app.EditorScene;
 import app.EditorScene.SceneBridge;
-import app.CadGeometryData;
 import cadkit.threads.DetailTexture;
 import haxe.Json;
 import materia.project.LiveDisplay;
 import materia.project.SurfaceDetailRenderData.SurfaceDetailKinds;
-import nativekit.scene.MaterialData;
-import nativekit.scene.GeometryData;
 import nativekit.scene.Geometry;
-import nativekit.scene.Material;
-import nativekit.scene.Texture;
-import nativekit.scene.TextureData;
-import nativekit.scene.ImageData;
+import nativekit.scene.GeometryData;
 import nativekit.scene.Image as SceneImage;
+import nativekit.scene.ImageData;
+import nativekit.scene.Material;
+import nativekit.scene.MaterialData;
+import nativekit.scene.NodeId;
 import nativekit.scene.Sampler;
 import nativekit.scene.SamplerData;
-import nativekit.scene.NodeId;
 import nativekit.scene.SceneView;
+import nativekit.scene.Texture;
+import nativekit.scene.TextureData;
 import nativekit.scene.Transform;
-import app.CadGeometryData.CadDetailGeometry;
 
 private typedef ThreadTextures = {
   var color:Texture;

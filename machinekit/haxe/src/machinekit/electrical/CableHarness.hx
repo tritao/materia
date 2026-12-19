@@ -1,10 +1,10 @@
 package machinekit.electrical;
 
 import cadkit.Shape;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import cadkit.modeling.Location;
+import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 
 /** Nominal cable layout geometry from cable_assembly.py's validated geometry plan.
  * Units mm. Housings are drawing-sized envelopes; contacts and hidden wire are omitted.

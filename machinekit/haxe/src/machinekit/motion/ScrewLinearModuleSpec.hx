@@ -1,7 +1,6 @@
 package machinekit.motion;
 
 import machinekit.component.*;
-import machinekit.component.BoltedFace.BoltHole;
 import machinekit.structural.GroundStock;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

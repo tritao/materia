@@ -1,23 +1,23 @@
 import camkit.CamContour;
 
-import toolpathkit.path.MoveKind;
-import camkit.CamJob;
-import camkit.CamSheetProfiles;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
-import toolpathkit.tool.Tool;
-import toolpathkit.geometry.PathGeometry;
+import camkit.CamJob;
+import camkit.CamSheetProfiles;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.path.ToolpathOp;
+import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.SetupStock;
-import toolpathkit.path.ToolpathProgram;
+import toolpathkit.tool.Tool;
 import toolpathkit.tool.ToolLibrary;
 
 class CamKitTests {

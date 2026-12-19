@@ -2,14 +2,14 @@ package app;
 
 import CadKit;
 import cadkit.Shape;
-import cadkit.sheetmetal.SheetFeature;
-import cadkit.sheetmetal.SheetSolid;
-import cadkit.sheetmetal.FlatPattern;
+import cadkit.modeling.Plane;
 import cadkit.parametric.Document;
 import cadkit.parametric.EvaluationCancelled;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.features.ConstrainedSketchFeature;
-import cadkit.modeling.Plane;
+import cadkit.sheetmetal.FlatPattern;
+import cadkit.sheetmetal.SheetFeature;
+import cadkit.sheetmetal.SheetSolid;
 import cadkit.sketch.ConstrainedSketch;
 import nativekit.scene.GeometryData;
 
@@ -149,7 +149,7 @@ class CadDocumentSession {
     ensureOpen();
     var ticket = beginEvaluation();
     var previousCancellationCheck = document.evaluationCancellationCheck;
-    document.evaluationCancellationCheck = function() {
+    document.evaluationCancellationCheck = () -> {
       return !isEvaluationCurrent(ticket) || (previousCancellationCheck != null && previousCancellationCheck());
     };
     var authored = false;

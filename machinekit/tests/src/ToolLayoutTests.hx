@@ -1,19 +1,19 @@
 import cadkit.ElementNames;
 import cadkit.modeling.Part;
+import machinekit.component.CollisionHullFacet;
+import machinekit.pressbrake.PunchKind;
+import machinekit.pressbrake.PunchProfile;
 import machinekit.pressbrake.ToolClamp;
 import machinekit.pressbrake.ToolClampMode;
-import machinekit.pressbrake.ToolProfiles;
-import machinekit.pressbrake.PunchProfile;
-import machinekit.pressbrake.PunchKind;
 import machinekit.pressbrake.ToolHorn;
 import machinekit.pressbrake.ToolHornEnd;
-import machinekit.pressbrake.ToolProfile;
-import machinekit.pressbrake.ToolSegment;
-import machinekit.pressbrake.ToolRow;
-import machinekit.pressbrake.ToolStation;
 import machinekit.pressbrake.ToolLayout;
+import machinekit.pressbrake.ToolProfile;
+import machinekit.pressbrake.ToolProfiles;
+import machinekit.pressbrake.ToolRow;
+import machinekit.pressbrake.ToolSegment;
+import machinekit.pressbrake.ToolStation;
 import machinekit.pressbrake.ToolingCatalogue;
-import machinekit.component.CollisionHullFacet;
 
 /** Segment sums and gap intervals remain distinct throughout paired tooling layouts. */
 class ToolLayoutTests {
@@ -57,22 +57,22 @@ class ToolLayoutTests {
     var process = first.processTooling();
     if (process.vWidth != 12 || process.punchRadius != 0.6
       || process.shoulderRadius != 1) throw "Process contact dimensions derive from installed profiles";
-    reject(function() {
+    reject(() -> {
       var invalid = new ToolLayout(1600, [first, new ToolStation("overlap", row, dieRow, 399)]);
     }, "overlap");
-    reject(function() {
+    reject(() -> {
       var invalid = new ToolLayout(1600, [new ToolStation("outside", row, dieRow, 1401)]);
     }, "past bed");
-    reject(function() {
+    reject(() -> {
       var invalid = new ToolSegment(punch, 33);
     }, "nonstandard segment");
-    reject(function() {
+    reject(() -> {
       var invalid = new ToolRow(row.segments(), [10]);
     }, "missing gap");
-    reject(function() {
+    reject(() -> {
       var invalid = new ToolRow(row.segments(), [-1, 0]);
     }, "negative gap");
-    reject(function() {
+    reject(() -> {
       var invalid = new ToolStation("wrong", dieRow, row, 0);
     }, "reversed rows");
     for (profile in [Punch(ToolingCatalogue.straight()), Punch(ToolingCatalogue.gooseneck())]) {
@@ -98,10 +98,10 @@ class ToolLayoutTests {
         part.close();
       }
     }
-    reject(function() {
+    reject(() -> {
       var invalid = new ToolSegment(die, 100, new ToolHorn(Left, 20, 25));
     }, "die horn");
-    reject(function() {
+    reject(() -> {
       var invalid = new ToolSegment(punch, 20, new ToolHorn(Left, 20, 25));
     }, "horn consumes mounting length");
     for (profile in ToolProfiles.catalogueProfiles()) {
@@ -136,7 +136,7 @@ class ToolLayoutTests {
       reference.includedAngle,
       reference.height,
       reference.upperSection);
-    reject(function() {
+    reject(() -> {
       var invalid = new ToolRow([new ToolSegment(punch, 100), new ToolSegment(Punch(spoof), 100)], [0]);
     }, "different profile specifications sharing an identity");
     if (new ToolSegment(Punch(spoof),

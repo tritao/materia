@@ -3,14 +3,14 @@ package materia.tooling.process;
 import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
 import materia.tooling.casting.MoldCores;
 
-import materia.tooling.casting.CastingMoldPlan;
-import materia.casting.BoxAlgebra;
-import materia.tooling.casting.CastingMoldPlanner;
-import materia.tooling.casting.CastingMoldPlan.MoldBox;
-import materia.tooling.panel.PanelContours;
-import materia.casting.CastingProfileGeometry;
-import materia.casting.CastingProfile.CastingSegment;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.BoxAlgebra;
+import materia.casting.CastingProfile.CastingSegment;
+import materia.casting.CastingProfileGeometry;
+import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.casting.CastingMoldPlan.MoldBox;
+import materia.tooling.casting.CastingMoldPlanner;
+import materia.tooling.panel.PanelContours;
 
 /** Orthogonal material projection. Curved openings are never credited without
  * an exact model: affected footprints stay blocked and explicitly Unsupported.

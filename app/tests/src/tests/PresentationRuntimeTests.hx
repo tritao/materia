@@ -1,21 +1,21 @@
 package tests;
 
-import app.ProjectDocumentSession;
-import app.ProjectArtifactLoader;
 import app.EditorPerspectiveViewport;
+import app.ProjectArtifactLoader;
+import app.ProjectDocumentSession;
+import haxe.Json;
+import haxe.io.Bytes;
+import haxeon.ui.core.Dependencies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationEdits;
 import materia.project.SceneArtifact;
-import haxe.io.Bytes;
-import haxe.Json;
-import std.wire.JsonWire;
 import std.reactive.ReactiveRuntime;
-import haxeon.ui.core.Dependencies;
-import sys.io.File;
+import std.wire.JsonWire;
 import sys.FileSystem;
+import sys.io.File;
 
 @:access(app.EditorPerspectiveViewport) class PresentationRuntimeTests {
   static var checks = 0;
@@ -143,7 +143,7 @@ import sys.FileSystem;
     var firstPrepared = viewport.presentationFrame();
     var firstSerial = viewport.presentationFrameSerial;
     viewport.selectPresentationView("inside");
-    ReactiveRuntime.withTracking(trackedReads, function() {
+    ReactiveRuntime.withTracking(trackedReads, () -> {
       check(viewport.presentationFrame() == firstPrepared,
         "Tracked readers retain the prepared snapshot until the update phase");
       viewport.presentationKey();
@@ -213,7 +213,7 @@ import sys.FileSystem;
     dock.setSimulationState(true, [], 1);
     dock.preparePresentationFrame();
     var simulationSerial = viewport.presentationFrameSerial, inspectionSerial = dock.presentationFrameSerial;
-    ReactiveRuntime.withTracking(new Dependencies(), function() {
+    ReactiveRuntime.withTracking(new Dependencies(), () -> {
       viewport.presentationFrame();
       viewport.presentationKey();
       build(viewport);
@@ -440,7 +440,7 @@ import sys.FileSystem;
     var frame = new haxeon.ui.LayoutFrame(800, 600), saves = 0;
     var history = session.document.history.undoCount;
     var engineering = AssemblyDefinitionCodec.encodeState(definition, session.projectAssemblyState);
-    session.scene.onSelectionChanged = function() {
+    session.scene.onSelectionChanged = () -> {
       var pointer = viewport.cancelOffsetOnSelectionChange();
       if (pointer != null) ui.pointerCancel(pointer.id, pointer.x, pointer.y);
     };

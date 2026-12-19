@@ -1,12 +1,12 @@
 package machinekit.robotics;
 
-import machinekit.standard.ClearanceFit;
-import machinekit.component.ConnectorRole;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentValues;
+import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
+import machinekit.standard.ClearanceFit;
 
 import cadkit.modeling.Axis;
 import cadkit.modeling.Plane;

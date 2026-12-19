@@ -1,6 +1,5 @@
 import RobotArm.ArmTable;
 import RobotArm.ArmBlock;
-import machinekit.component.BomItem;
 import machinekit.welding.GasCylinder;
 import machinekit.welding.WeldingEquipment;
 import machinekit.welding.WeldingEquipment.WeldingEquipmentData;

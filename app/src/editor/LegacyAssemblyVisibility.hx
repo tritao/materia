@@ -1,7 +1,7 @@
 package app.editor;
 
-import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyBodies;
+import materia.assembly.AssemblyDefinition;
 
 /** Resolve old body-based masks once when opening scenes saved before ownership-based trees. */
 class LegacyAssemblyVisibility {

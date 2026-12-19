@@ -1,10 +1,10 @@
-import materia.project.SceneArtifact;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import robotkit.manipulation.Manipulator;
-import motionkit.robot.ManipulatorKinematics;
-import motionkit.path.PoseMath;
 import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact;
+import motionkit.path.PoseMath;
+import motionkit.robot.ManipulatorKinematics;
+import robotkit.manipulation.Manipulator;
 
 class ReferenceArmsPreview {
   static final ROOT:String = ReferenceAssetLocation.DIRECTORY + "/";

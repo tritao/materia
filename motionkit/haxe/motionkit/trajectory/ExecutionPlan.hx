@@ -2,9 +2,9 @@ package motionkit.trajectory;
 
 import TrajectoryCore;
 import haxe.Int64;
-import motionkit.event.TimedEvent;
 import motionkit.event.EventValue;
 import motionkit.event.HoldPolicy;
+import motionkit.event.TimedEvent;
 import motionkit.trajectory.PlanDiagnostic.PlanCheckResult;
 import runtime.memory.NativeSpan;
 import runtime.memory.NativeSpanOwner;
@@ -199,7 +199,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
       var nativeEvent = new mk_timed_event();
       writeAscii(event.channel,
         TrajectoryCoreConstants.MK_EVENT_CHANNEL_BYTES,
-        function(i, code) nativeEvent.set_channel(i, code));
+        (i, code) -> nativeEvent.set_channel(i, code));
       nativeEvent.set_time_ns(event.timeNs);
       nativeEvent.set_hold_policy(switch event.holdPolicy {
         case Keep:
@@ -221,7 +221,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
           nativeValue.set_kind(TrajectoryCoreConstants.MK_EVENT_PROCESS);
           writeAscii(command,
             TrajectoryCoreConstants.MK_EVENT_COMMAND_BYTES,
-            function(i, code) nativeValue.set_command(i, code));
+            (i, code) -> nativeValue.set_command(i, code));
           nativeValue.set_argument(argument);
       }
       nativeEvent.set_value(nativeValue);

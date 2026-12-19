@@ -1,8 +1,8 @@
 package machinekit.control;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** A physical cabinet with individually wired drive and digital I/O terminals. */
 class ControllerCabinet extends MachineComponent {

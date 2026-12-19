@@ -1,8 +1,8 @@
+import machinekit.tooling.CastingMoldCad;
+import machinekit.tooling.CastingMoldExport;
 import materia.project.SceneArtifact;
 import materia.project.SceneSourceMap.SceneSourceMaps;
 import materia.tooling.casting.CastingMoldPlanner;
-import machinekit.tooling.CastingMoldCad;
-import machinekit.tooling.CastingMoldExport;
 
 /** Real source/scene round trips; no kit export or full review in preview generation. */
 class MoldSceneTests {

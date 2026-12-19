@@ -1,6 +1,6 @@
 package motionkit.robot;
-import robotkit.spatial.Quat;
 import motionkit.robot.RedundancySpline.SplineSample;
+import robotkit.spatial.Quat;
 
 /** Analytic second-order quaternion composition for a moving orientation
  * centre, a spline swing vector, and periodic roll. Angular rates are spatial

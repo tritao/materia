@@ -14,7 +14,7 @@ class ParametricFlange {
   public var finish(default, null):BooleanFeature;
 
   public function new() {
-    document = DocumentBuilder.build(function(builder) {
+    document = DocumentBuilder.build(builder -> {
       var radius = builder.dimension("flange.radius", 30);
       var thickness = builder.dimension("flange.thickness", 6);
       var holeRadius = builder.dimension("bolts.hole-radius", 2);

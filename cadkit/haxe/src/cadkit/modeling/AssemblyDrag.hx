@@ -13,9 +13,9 @@ import kinematicskit.Transform;
 import kinematicskit.Vector3;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
-import materia.assembly.JointDetents;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.assembly.JointDetents;
 import materia.units.LengthUnit;
 
 /** Why a drag update stopped where it did. */

@@ -1,12 +1,12 @@
 package motionkit.robot;
 
-import motionkit.robot.ProgramCompiler.PendingMotion;
+import motionkit.path.PosePath;
+import motionkit.path.PosePositionBound;
+import motionkit.planner.JointPathPolynomial;
+import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingBackend;
 import motionkit.planner.ToppraPathTiming;
-import motionkit.planner.JointPathPolynomial;
-import motionkit.path.PosePositionBound;
-import motionkit.path.PosePath;
-import motionkit.planner.JointPathSamples;
+import motionkit.robot.ProgramCompiler.PendingMotion;
 
 /** Spend only the Cartesian path allowance not already used by geometry and native lowering. */
 class PathMergeBudget {

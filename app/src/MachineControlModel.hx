@@ -1,7 +1,7 @@
 package app;
 
-import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
+import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.JointDetents;
 

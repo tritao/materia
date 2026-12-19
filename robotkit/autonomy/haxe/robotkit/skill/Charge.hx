@@ -1,10 +1,10 @@
 package robotkit.skill;
 
+import robotkit.core.RobotSnapshot;
 import robotkit.navigation.Navigator;
 import robotkit.perception.DockingTarget;
 import robotkit.perception.PerceptionSnapshot;
 import robotkit.power.Power;
-import robotkit.core.RobotSnapshot;
 
 private enum ChargeStage {
   Docking;

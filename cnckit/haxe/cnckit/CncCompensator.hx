@@ -1,13 +1,13 @@
 package cnckit;
 
 import cnckit.CncDiagnostic.CncSeverity;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.path.ToolpathOp;
+import cnckit.interp.CncInterpOp;
 import toolpathkit.geometry.ArcPlane;
+import toolpathkit.geometry.GeometryTools;
+import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
-import cnckit.interp.CncInterpOp;
+import toolpathkit.path.ToolpathOp;
 
 /** Bounded line/arc cutter-radius offsets with explicit entry and exit moves. */
 class CncCompensator {

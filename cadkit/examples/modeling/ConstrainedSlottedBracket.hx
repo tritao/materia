@@ -20,7 +20,7 @@ class ConstrainedSlottedBracket {
   public var finish(default, null):FilletFeature;
 
   public function new() {
-    document = DocumentBuilder.build(function(builder) {
+    document = DocumentBuilder.build(builder -> {
       var width = builder.dimension("bracket.width", 80);
       var height = builder.dimension("bracket.height", 50);
       var holeRadius = builder.dimension("holes.radius", 3);

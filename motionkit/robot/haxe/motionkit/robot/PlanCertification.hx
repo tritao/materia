@@ -1,7 +1,7 @@
 package motionkit.robot;
 
-import haxe.Int64;
 import TrajectoryCore;
+import haxe.Int64;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.Pose3;
 import motionkit.path.GeometricPath;

@@ -9,9 +9,9 @@ import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.TopologyFingerprint;
+import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
-import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.HoleFeature;
 
 typedef CadPlateParameters = {

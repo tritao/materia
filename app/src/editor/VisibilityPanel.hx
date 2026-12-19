@@ -33,7 +33,7 @@ class VisibilityPanel implements TreeViewModel {
     var state = tree.visibilityState(key), label = tree.visibilityLabel(key);
     return new Checkbox(label, state.shown, _ -> tree.toggleVisibility(key),
       accessibilityLabel: label + (!state.shown && state.own ? " · Hidden by parent" : ""), indeterminate: state.mixed,
-      enabled: enabled);
+      enabled:);
   }
   public static function popup(tree:EditorSceneTree,
       x:Float,

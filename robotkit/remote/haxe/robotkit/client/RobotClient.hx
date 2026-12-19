@@ -1,6 +1,6 @@
 package robotkit.client;
-import std.wire.MessagePack;
 import nativekit.ffi.NativeKitTypes;
+import std.wire.MessagePack;
 
 import nativekit.ffi.NativeKit;
 import haxeon.platform.event.PlatformEvent;

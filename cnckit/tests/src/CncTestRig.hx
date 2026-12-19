@@ -1,9 +1,9 @@
+import cnckit.CncCompileResult;
+import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDialect;
-import cnckit.CncCompiler;
-import cnckit.CncCompileResult;
-import toolpathkit.motion.MachineBinding;
 import toolpathkit.geometry.Point3;
+import toolpathkit.motion.MachineBinding;
 import toolpathkit.setup.TravelEnvelope;
 import toolpathkit.tool.ToolLibrary;
 

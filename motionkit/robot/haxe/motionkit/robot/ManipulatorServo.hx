@@ -1,5 +1,6 @@
 package motionkit.robot;
 
+import KinematicsKitNative;
 import kinematicskit.AvoidancePair;
 import kinematicskit.FrameVelocityTask;
 import kinematicskit.KinematicProblem;
@@ -9,7 +10,6 @@ import kinematicskit.native.DifferentialIk;
 import kinematicskit.native.NativeQpStep;
 import motionkit.kinematics.Twist6;
 import robotkit.manipulation.KinematicGroup;
-import KinematicsKitNative;
 
 /** One servo tick's answer. */
 class ServoStep {

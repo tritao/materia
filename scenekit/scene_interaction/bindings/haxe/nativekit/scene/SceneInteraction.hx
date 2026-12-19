@@ -1,8 +1,8 @@
 package nativekit.scene;
 
-import nativekit.ffi.NativeKitGpu;
 import NativeKitScene;
 import NativeKitSceneInteraction;
+import nativekit.ffi.NativeKitGpu;
 
 /**
  * Owns asynchronous hover and selection state without mutating the Scene.

@@ -1,9 +1,9 @@
 package motionkit.robot;
 
-import motionkit.planner.JointPathSamples;
-import motionkit.planner.JointPathPolynomial;
-import motionkit.planner.JointPathClearanceProof;
 import motionkit.kinematics.Pose3;
+import motionkit.planner.JointPathClearanceProof;
+import motionkit.planner.JointPathPolynomial;
+import motionkit.planner.JointPathSamples;
 import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
 

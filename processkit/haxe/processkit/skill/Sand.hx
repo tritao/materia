@@ -3,18 +3,18 @@ package processkit.skill;
 import robotkit.skill.*;
 
 import collisionkit.CollisionDescription;
+import processkit.skill.FinishSurface.FinishSpec;
+import processkit.work.CoverageMap;
+import processkit.work.WorkSurface;
+import robotkit.core.Robot;
+import robotkit.core.RobotSnapshot;
 import robotkit.manipulation.Manipulator;
 import robotkit.manipulation.ToolPlanningContext;
 import robotkit.navigation.Navigator;
 import robotkit.perception.PerceptionSnapshot;
 import robotkit.spatial.Transform3;
-import robotkit.tool.Sander;
 import robotkit.tool.ChannelToolAdapter;
-import processkit.work.CoverageMap;
-import processkit.work.WorkSurface;
-import robotkit.core.Robot;
-import robotkit.core.RobotSnapshot;
-import processkit.skill.FinishSurface.FinishSpec;
+import robotkit.tool.Sander;
 
 /**
  * `FinishSurface` bound to a `Sander`: `setProcessOn` commands the
@@ -41,7 +41,7 @@ class Sand implements Skill {
       ?toolPlanning:ToolPlanningContext) {
     if (sander == null) throw "Sand requires a sander";
     var adapter = new ChannelToolAdapter();
-    adapter.bind("surface.process", function(event) {
+    adapter.bind("surface.process", event -> {
       var on = switch event.value {
         case Digital(value):
           value;

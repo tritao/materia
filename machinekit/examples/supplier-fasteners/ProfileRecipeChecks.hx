@@ -1,13 +1,13 @@
+import cadkit.parametric.Document;
+import cadkit.parametric.DocumentCodec;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineKitComponents;
+import machinekit.document.MachineKitDocuments;
+import machinekit.document.MachineKitRecipes;
 import machinekit.structural.DrawingExtrusionProfile;
 import machinekit.structural.ProfileMember;
 import machinekit.structural.TSlotExtrusion;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import machinekit.document.MachineKitDocuments;
-import machinekit.document.MachineKitRecipes;
 
 /** Portable profile recipes: no supplier cache or external CAD needed for these checks. */
 class ProfileRecipeChecks {

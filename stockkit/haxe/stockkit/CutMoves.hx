@@ -1,8 +1,8 @@
 package stockkit;
 
 import toolpathkit.geometry.GeometryOffset;
-import toolpathkit.path.ToolpathFrame;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.ToolpathFrame;
 import toolpathkit.path.ToolpathProgram;
 
 /** Builds stock moves from a controller-independent toolpath. */

@@ -14,7 +14,7 @@ class RobotClientSmoke {
     var targetStateReceived = false;
     var targetSent = false;
     var stateCount = 0;
-    client.stateListener = function(state) {
+    client.stateListener = state -> {
       stateCount++;
       if (state.q.length > 0 && state.q[0] == 0.5) targetStateReceived = true;
     };

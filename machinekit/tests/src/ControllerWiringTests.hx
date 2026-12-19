@@ -1,9 +1,9 @@
-import machinekit.assembly.MachineAssembly;
+import RobotArm.ArmBlock;
 import machinekit.assembly.ControllerWiring;
+import machinekit.assembly.MachineAssembly;
 import machinekit.control.RobotController;
 import machinekit.screwdriving.ScrewPresenter;
 import machinekit.standard.SocketHeadCapScrew;
-import RobotArm.ArmBlock;
 
 class ControllerWiringTests {
   public static function run():Void {

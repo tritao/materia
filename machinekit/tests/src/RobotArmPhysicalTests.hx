@@ -1,10 +1,10 @@
-import collisionkit.native.NativeCollisionWorld;
-import machinekit.robotics.IndustrialArmClass;
-import machinekit.assembly.AssemblyPreview;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import robotkit.manipulation.Manipulator;
+import collisionkit.native.NativeCollisionWorld;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.robotics.IndustrialArmClass;
 import robotkit.collision.CollisionClearance;
+import robotkit.manipulation.Manipulator;
 import robotkit.model.ActuatorDrive.ServoDrive;
 
 /** Physical acceptance uses the same compiled geometry and masses as the app. */

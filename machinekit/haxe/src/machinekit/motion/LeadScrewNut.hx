@@ -1,25 +1,22 @@
 package machinekit.motion;
 
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.threads.Threads;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.MountingFace;
-import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import machinekit.component.Solids;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyFrames;
 
 /** Explicit flange dimensions, mm, for catalogue nuts with independently specified geometry. */
 typedef ScrewNutDimensions = {

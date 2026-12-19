@@ -1,27 +1,27 @@
 import cadkit.sheetmetal.BendRule;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.Sheet;
-import machinekit.fluid.CylinderPhaseSpeeds;
+import cadkit.sheetmetal.SheetDemoParts;
+import cadkit.sheetmetal.SheetDiagnosis;
+import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessBendRule;
-import machinekit.pressbrake.planning.BendProgram;
-import machinekit.pressbrake.planning.BendProgramStep;
-import machinekit.pressbrake.planning.BendPreparation;
-import machinekit.pressbrake.planning.SheetGrip;
-import machinekit.pressbrake.planning.BendSequencer;
-import machinekit.pressbrake.planning.BendTimeModel;
-import machinekit.pressbrake.planning.GeometricGripCheck;
-import machinekit.pressbrake.planning.GripperBox;
-import machinekit.pressbrake.planning.PressGeometry;
-import machinekit.pressbrake.planning.CoalPrismQuery;
+import machinekit.fluid.CylinderPhaseSpeeds;
+import machinekit.pressbrake.PunchKind;
 import machinekit.pressbrake.ToolLayout;
 import machinekit.pressbrake.ToolRow;
 import machinekit.pressbrake.ToolSegment;
 import machinekit.pressbrake.ToolStation;
 import machinekit.pressbrake.ToolingCatalogue;
-import machinekit.pressbrake.PunchKind;
+import machinekit.pressbrake.planning.BendPreparation;
+import machinekit.pressbrake.planning.BendProgram;
+import machinekit.pressbrake.planning.BendProgramStep;
+import machinekit.pressbrake.planning.BendSequencer;
+import machinekit.pressbrake.planning.BendTimeModel;
+import machinekit.pressbrake.planning.CoalPrismQuery;
+import machinekit.pressbrake.planning.GeometricGripCheck;
+import machinekit.pressbrake.planning.GripperBox;
+import machinekit.pressbrake.planning.PressGeometry;
+import machinekit.pressbrake.planning.SheetGrip;
 
 /** Check sequence programs against process-compatible acceptance parts. */
 class BendSequenceChecks {

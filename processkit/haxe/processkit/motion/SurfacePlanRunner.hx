@@ -2,25 +2,25 @@ package processkit.motion;
 
 import motionkit.robot.*;
 
-import processkit.manipulation.ReachabilityChecker;
-import motionkit.MotionOptions;
 import haxe.Int64;
+import motionkit.MotionOptions;
 import motionkit.event.HoldPolicy;
 import motionkit.event.PathEvent;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.IkTolerance;
+import motionkit.kinematics.Pose3;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
-import robotkit.manipulation.KinematicGroup;
+import processkit.manipulation.ReachabilityChecker;
 import processkit.manipulation.WorkPatch;
 import processkit.path.Toolpath;
 import processkit.path.ToolpathPoint;
+import robotkit.core.Robot;
+import robotkit.execution.FiredProcessEvent;
+import robotkit.manipulation.KinematicGroup;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.execution.FiredProcessEvent;
-import robotkit.core.Robot;
 
 /** Lowers one raster patch into approach, process and retract plans. */
 class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
@@ -59,7 +59,7 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
     compiler.planningAssumptions = planning.assumptions.copy();
     compiler.planCheck = planning.check();
     var indices = [for (target in manipulator.toJointTargets([for (_ in 0...count) 0.0])) target.joint];
-    var motion = new ManipulatorMotion(robot, compiler, function(_) return null, eventSource, indices);
+    var motion = new ManipulatorMotion(robot, compiler, _ -> null, eventSource, indices);
     return new SurfacePlanRunner(motion, manipulator, "surface.process", feed);
   }
 

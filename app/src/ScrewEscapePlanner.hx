@@ -1,13 +1,13 @@
 package app;
 
-import motionkit.planner.MotionPlanner;
+import collisionkit.CollisionWorld;
+import motionkit.kinematics.IkTolerance;
+import motionkit.kinematics.KinematicsSolver;
+import motionkit.kinematics.Pose3;
 import motionkit.planner.MotionPlan;
+import motionkit.planner.MotionPlanner;
 import motionkit.planner.PlannerSpace;
 import motionkit.planner.RrtConnect;
-import motionkit.kinematics.KinematicsSolver;
-import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Pose3;
-import collisionkit.CollisionWorld;
 
 typedef ScrewEscapeMargin = {
   var first:Int;

@@ -1,8 +1,8 @@
 package cadkit.drawing;
 
+import cadkit.drawing.DrawingEntity;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
-import cadkit.drawing.DrawingEntity;
 
 typedef DxfCurve = {layer:String, segment:Segment, entity:String};
 typedef DxfLabel = {layer:String, position:Point2, height:Float, text:String, angle:Float};

@@ -1,5 +1,7 @@
 package robotd;
 
+import robotd.behaviors.OscillateBehavior;
+import robotkit.behavior.RobotBehavior;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
@@ -10,8 +12,6 @@ import robotkit.profile.RobotMobileConfiguration;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
-import robotkit.behavior.RobotBehavior;
-import robotd.behaviors.OscillateBehavior;
 
 class RobotHost {
   final args:Array<String>;
@@ -185,7 +185,7 @@ class RobotHost {
             haxe.io.Bytes.alloc(1920 * 1080 * 3)) : null;
           var fixtureSequence = haxe.Int64.ofInt(0);
           var nextFixtureNs = haxe.Int64.ofInt(0);
-          fixtureTick = function() {
+          fixtureTick = () -> {
             var now = nativekit.ffi.NativeKit.nk_time_now_ns();
             if (haxe.Int64.compare(now, nextFixtureNs) < 0) return;
             fixtureSequence = haxe.Int64.add(fixtureSequence, haxe.Int64.ofInt(1));

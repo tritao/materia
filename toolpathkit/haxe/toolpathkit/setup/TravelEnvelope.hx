@@ -1,12 +1,12 @@
 package toolpathkit.setup;
 
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.path.Provenance;
-import toolpathkit.geometry.Point3;
-import toolpathkit.path.ToolpathProgram;
 import toolpathkit.geometry.GeometryOffset;
+import toolpathkit.geometry.GeometryTools;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.geometry.Point3;
+import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathFrame;
+import toolpathkit.path.ToolpathProgram;
 
 /** Checks the controlled point in machine space: setup origin plus G43 length. */
 class TravelEnvelope {

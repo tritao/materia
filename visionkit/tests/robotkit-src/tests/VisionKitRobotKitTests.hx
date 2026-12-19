@@ -1,20 +1,20 @@
 package tests;
 
 import haxe.Int64;
-import haxe.io.Bytes;
 import haxe.Json;
 import haxe.crypto.Sha256;
+import haxe.io.Bytes;
+import robotkit.core.SensorFrame;
 import robotkit.deployment.SerialDeployment;
-import robotkit.perception.FiducialPerception;
-import robotkit.streams.ImageDetection;
-import robotkit.streams.ImageDetectionObservation;
-import robotkit.perception.ImageDetectionLifter;
 import robotkit.inference.ObjectDetectorPipeline;
 import robotkit.mobile.Pose3;
+import robotkit.perception.FiducialPerception;
 import robotkit.perception.FiducialTargetConfig;
+import robotkit.perception.ImageDetectionLifter;
 import robotkit.perception.VisionKitFiducialDetector;
 import robotkit.streams.CameraImage;
-import robotkit.core.SensorFrame;
+import robotkit.streams.ImageDetection;
+import robotkit.streams.ImageDetectionObservation;
 import visionkit.CameraCalibration;
 import visionkit.CameraModel;
 import visionkit.ImageView;
@@ -127,7 +127,7 @@ class VisionKitRobotKitTests {
       "host",
       [box],
       0);
-    var source = function(_:SensorFrame) return observation;
+    var source = (_:SensorFrame) -> observation;
     var lifter = new ImageDetectionLifter(camera, "rgb", source, "depth");
     var value = lifter.observe([rgb, depth]).detections()[0];
     if (Math.abs(value.pose.x - 2) > 1e-5 || Math.abs(value.pose.y + 0.25) > 1e-5
@@ -188,7 +188,7 @@ class VisionKitRobotKitTests {
       "host",
       [groundBox],
       0);
-    var ground = new ImageDetectionLifter(camera, "rgb", function(_) return groundObservation, null, "body", mount);
+    var ground = new ImageDetectionLifter(camera, "rgb", _ -> groundObservation, null, "body", mount);
     var floor = ground.observe([rgb]).detections()[0];
     if (Math.abs(floor.pose.x - 1) > 1e-5
       || Math.abs(floor.pose.y) > 1e-5 || floor.frameId != "body") throw "Ground lifting position is wrong";

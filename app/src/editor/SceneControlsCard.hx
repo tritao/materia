@@ -25,7 +25,6 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.text.Text;
 import std.json.JsonField;
@@ -420,23 +419,23 @@ private class DragRegion implements View {
 
   public function build(context:BuildContext):ViewRoot {
     // The layer and card are found from the region at event time, never captured as tracked state.
-    return new RootModifier().on(UiEventKind.PointerDown, function(event) {
+    return new RootModifier().on(UiEventKind.PointerDown, event -> {
       if (event.button != 0) return;
       var card = owner.cardNode;
       if (card == null || card.resolved == null) return;
       var bounds = card.globalBounds();
       owner.press(event.x, event.y, event.pointerId, bounds.x, bounds.y);
       event.capturePointer(false);
-    }).on(UiEventKind.PointerMove, function(event) {
+    }).on(UiEventKind.PointerMove, event -> {
       var layer = owner.layerNode;
       if (layer == null || layer.resolved == null) return;
       var bounds = layer.globalBounds();
       if (owner.move(event.x, event.y, event.pointerId, bounds.x, bounds.y, bounds.width, bounds.height))
         event.preventDefault();
-    }).on(UiEventKind.PointerUp, function(event) {
+    }).on(UiEventKind.PointerUp, event -> {
       if (owner.release(event.pointerId, false, event)) event.preventDefault();
       event.releasePointer();
-    }).on(UiEventKind.PointerCancel, function(event) {
+    }).on(UiEventKind.PointerCancel, event -> {
       owner.release(event.pointerId, true, event);
       event.releasePointer();
     }).modify(content).build(context);

@@ -1,8 +1,8 @@
 package machinekit.structural;
 
-import materia.casting.InsertHole;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import machinekit.standard.FastenerThreads;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.casting.InsertHole;
 
 /** Explicit blind-root policy for thick machined hosts. These are engineering
  * assumptions for S235 / 6061, not the C45 insert policy or supplier ratings.

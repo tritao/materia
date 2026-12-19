@@ -68,19 +68,19 @@ class SheetCornerGeometrySmoke {
         20, depth)).subtract(mate.origin).dot(mate.normal));
       near(Math.min(signed[0], signed[1]), 1.25, "oblique overlap clears far face over entire thickness");
     }
-    diagnosis("sheet.corner-planes", function() {
+    diagnosis("sheet.corner-planes", () -> {
       var invalid = CornerGeometry.of(outline, edge, first, outline, edge, first, 2, Gap, 0);
     });
-    diagnosis("sheet.corner-boundary", function() {
+    diagnosis("sheet.corner-boundary", () -> {
       var invalid = CornerGeometry.of(outline, new WallEdge(0), first, outline, edge, second, 2, Gap, 0);
     });
-    diagnosis("sheet.invalid-corner-dimension", function() {
+    diagnosis("sheet.invalid-corner-dimension", () -> {
       var invalid = CornerGeometry.of(outline, edge, first, outline, edge, second, 2, Gap, -1);
     });
-    diagnosis("sheet.invalid-corner-dimension", function() {
+    diagnosis("sheet.invalid-corner-dimension", () -> {
       var invalid = CornerGeometry.of(outline, edge, first, outline, edge, second, 2, Gap, 0, 1);
     });
-    diagnosis("sheet.invalid-corner-dimension", function() {
+    diagnosis("sheet.invalid-corner-dimension", () -> {
       var invalid = CornerGeometry.of(outline, edge, first, outline, edge, second, 2, OverlapFirst, 0);
     });
     return checks;

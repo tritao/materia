@@ -1,10 +1,10 @@
 package app;
 
-import nativekit.scene.GeometryData;
-import materia.project.ThreadRenderData;
-import materia.project.SurfaceDetailRenderData;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import materia.project.SurfaceDetailRenderData;
+import materia.project.ThreadRenderData;
+import nativekit.scene.GeometryData;
 
 /** Local display interval; nominal thread dimensions stay in the model's millimetres. */
 class CadThreadGeometry {

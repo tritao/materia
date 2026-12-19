@@ -71,7 +71,7 @@ class StreamingPathMotion {
     if (disposed || chunk != null) throw "Streaming motion cannot advance with an outstanding chunk";
     var profiling = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
     var began = profiling ? Sys.cpuTime() : 0.0;
-    var mark = function(stage:String) {
+    var mark = (stage:String) -> {
       if (profiling) {
         var now = Sys.cpuTime();
         Sys.println("PROCESS_PATH_STAGE " + haxe.Json.stringify({stage: stage, cpuSeconds: now - began}));

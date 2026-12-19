@@ -1,7 +1,7 @@
 package machinekit.assembly;
 
-import materia.assembly.AssemblyDefinition;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyDefinition;
 
 typedef AssemblySet = {
   final id:String;

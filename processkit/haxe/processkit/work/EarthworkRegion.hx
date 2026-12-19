@@ -73,7 +73,7 @@ class EarthworkRegion {
 
   /** Remaining cut/fill volume, ignoring any grid cell touching an exclusion. */
   public function remainingVolume():VolumeResult {
-    return HeightMap.volumeBetween(existing, design, function(col:Int, row:Int) {
+    return HeightMap.volumeBetween(existing, design, (col:Int, row:Int) -> {
       return isExcludedAt(col, row) || isExcludedAt(col + 1, row) || isExcludedAt(col, row + 1) || isExcludedAt(col + 1,
         row + 1);
     });

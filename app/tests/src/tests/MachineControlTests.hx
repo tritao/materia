@@ -653,9 +653,9 @@ import materia.assembly.AssemblyFrames;
       MachineControlModel.set(session, "x", 25, true);
       check(!session.isDirty(), "travel does not trigger close prompt");
       var closed = false;
-      var controller = new app.SceneDocumentController(session, function(_, _, _) {
+      var controller = new app.SceneDocumentController(session, (_, _, _) -> {
         throw "Unexpected path dialog";
-      }, function() {});
+      }, () -> {});
       controller.requestClose(() -> closed = true);
       check(closed && !controller.needsConfirmation(), "native close workflow skips confirmation after travel only");
       var initial = session.initialAssemblyState;

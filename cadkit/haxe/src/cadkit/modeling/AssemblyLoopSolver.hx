@@ -1,12 +1,12 @@
 package cadkit.modeling;
 
+import cadkit.modeling.AssemblySolve.AssemblySolveOptions;
+import cadkit.solve.ConstraintDiagnosis;
+import kinematicskit.ClosureTask;
+import kinematicskit.KinematicProblem;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
-import kinematicskit.ClosureTask;
-import kinematicskit.KinematicProblem;
-import cadkit.solve.ConstraintDiagnosis;
-import cadkit.modeling.AssemblySolve.AssemblySolveOptions;
 
 /** Tolerances and iteration settings for joint-coordinate loop solving (see `AssemblySolveOptions`). */
 typedef AssemblyLoopSolveOptions = AssemblySolveOptions;

@@ -1,7 +1,7 @@
 package machinekit.pressbrake;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Curve;
+import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;

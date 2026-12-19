@@ -21,7 +21,7 @@ class OutboundSchedulerIntegration {
     var runtime = Runtime.start();
     var listener = TransportInterop.listen(port + 1);
     var accepted:Null<TransportHandle> = null;
-    var subscription = runtime.events.listen(function(value:PlatformEvent) {
+    var subscription = runtime.events.listen((value:PlatformEvent) -> {
       switch value {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue

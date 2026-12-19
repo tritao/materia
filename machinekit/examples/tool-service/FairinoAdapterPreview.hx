@@ -1,8 +1,8 @@
-import machinekit.robotics.FairinoDualToolAdapter;
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.AssemblyPreview;
-import materia.project.SceneArtifact;
+import machinekit.assembly.MachineAssembly;
+import machinekit.robotics.FairinoDualToolAdapter;
 import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact;
 
 class FairinoAdapterPreview {
   static function check(ok:Bool, label:String):Void {

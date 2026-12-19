@@ -2,12 +2,12 @@ package motionkit.robot;
 
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
-import motionkit.path.PosePath;
 import motionkit.path.PoseMath;
+import motionkit.path.PosePath;
 import motionkit.planner.JointPathSamples;
 import motionkit.robot.AnalyticPathRefiner.RefinementTarget;
-import robotkit.manipulation.ClearanceViolation;
 import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
+import robotkit.manipulation.ClearanceViolation;
 
 /** Reuse globally selected geometry for execution timing. No inverse solving or
  * fallback selection: a different task, grid or start must be selected again.

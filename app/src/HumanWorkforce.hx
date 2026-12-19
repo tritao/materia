@@ -1,15 +1,15 @@
 package app;
 
-import haxeon.animation.AnimationAsset;
 import app.editor.RobotLinkBounds;
 import app.editor.WorkerSceneTargets;
+import haxeon.animation.AnimationAsset;
+import haxeon.animation.rig.HumanoidRig;
 import humankit.HumanBodyProxy;
 import humankit.HumanCharacter;
 import humankit.HumanDescription;
+import humankit.action.Wait;
 import humankit.job.HumanJob;
 import humankit.job.HumanJobSpec;
-import haxeon.animation.rig.HumanoidRig;
-import humankit.action.Wait;
 import humankit.sim.HumanWorker;
 import humankit.sim.HumanWorkerSignals;
 import humankit.sim.HumanZone;
@@ -125,7 +125,7 @@ class HumanWorkforce implements SessionMember {
       }
       for (robotIndex in 0...robotModels.length) for (bound in RobotLinkBounds.shapes(robotModels[robotIndex])) {
         var linkIndex = bound.link, offset = bound.offset, radius = bound.radius;
-        worker.addRobotLinkPose(robotIds[robotIndex], function() {
+        worker.addRobotLinkPose(robotIds[robotIndex], () -> {
           var link = simulation.linkPose(robotIndex, linkIndex);
           return RobotLinkBounds.worldCenter(link.position, link.rotation, offset);
         }, radius);

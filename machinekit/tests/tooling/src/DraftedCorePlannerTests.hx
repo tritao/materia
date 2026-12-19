@@ -1,8 +1,8 @@
 import materia.casting.CastingRegion;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus as Status;
-import materia.tooling.casting.MoldRegions as R;
 import materia.tooling.casting.MoldCores;
+import materia.tooling.casting.MoldRegions as R;
 
 class DraftedCorePlannerTests {
   static var assertions = 0;

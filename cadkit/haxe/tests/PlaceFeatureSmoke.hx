@@ -41,7 +41,7 @@ class PlaceFeatureSmoke {
     var turn = new Plane(new Vector(100, -20, 50), new Vector(0, 1, 0), new Vector(1, 0, 0));
     var box:Null<BlockFeature> = null;
     var placed:Null<PlaceFeature> = null;
-    var document = DocumentBuilder.build(function(builder) {
+    var document = DocumentBuilder.build(builder -> {
       var mountX = builder.length("mount.x", 100);
       box = builder.box(10, 20, 30);
       placed = builder.place(box, mountX, -20.0, 50.0, turn.xDirection, turn.normal);
@@ -82,7 +82,7 @@ class PlaceFeatureSmoke {
     var seat = new Plane(new Vector(0, 0, 637), new Vector(0, -1, 0), new Vector(0, 0, 1));
     var local = new Plane(new Vector(5, 0, 0), new Vector(1, 0, 0), new Vector(0, 0, 1));
     var datum:Null<ReferencePlaneElement> = null;
-    var relative = DocumentBuilder.build(function(builder) {
+    var relative = DocumentBuilder.build(builder -> {
       datum = builder.datum("x-carriage seat", seat);
       var body = builder.box(10.0, 20.0, 30.0);
       builder.output(builder.placeIn(body, local, datum));

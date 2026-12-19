@@ -28,7 +28,7 @@ class SketchEditBenchmark {
   }
 
   static function summarize(label:String, values:Array<Float>):Void {
-    values.sort(function(first, second) return first < second ? -1 : first > second ? 1 : 0);
+    values.sort((first, second) -> first < second ? -1 : first > second ? 1 : 0);
     var p50 = values[Std.int((values.length - 1) * 0.50)];
     var p95 = values[Std.int((values.length - 1) * 0.95)];
     Sys.println(label + "_ms p50="
@@ -45,7 +45,7 @@ class SketchEditBenchmark {
     for (index in 0...(WARMUP + SAMPLES)) {
       var width = 80 + (index % 7) * 0.25;
       var started = Sys.time();
-      if (!session.edit(function(draft) setDimension(draft,
+      if (!session.edit(draft -> setDimension(draft,
         "body.width", width))) throw "benchmark sketch edit did not converge";
       var elapsed = Sys.time() - started;
       if (index >= WARMUP) solveTimes.push(elapsed);
@@ -77,7 +77,7 @@ class SketchEditBenchmark {
     var cancellationStarted = Sys.time();
     var cancelled = false;
     try {
-      authored.solve(null, function() {
+      authored.solve(null, () -> {
         cancellationChecks++;
         return cancellationChecks >= 8;
       });

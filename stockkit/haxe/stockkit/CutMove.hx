@@ -1,8 +1,8 @@
 package stockkit;
 
-import toolpathkit.tool.Tool;
-import toolpathkit.path.Provenance;
 import toolpathkit.path.MoveKind;
+import toolpathkit.path.Provenance;
+import toolpathkit.tool.Tool;
 
 /** One tool motion through the stock, with where it came from. */
 class CutMove {

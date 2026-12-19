@@ -60,7 +60,7 @@ class ProjectLoadJob {
       finished = true;
     }
     #else
-    Thread.create(function() {
+    Thread.create(() -> {
       var loaded:Null<GeneratedAssemblyScene> = null;
       var problem:Null<String> = null;
       try loaded = ProjectSourceLoader.load(projectPath,

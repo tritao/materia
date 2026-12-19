@@ -1,7 +1,7 @@
 package robotkit.model;
 
-import std.wire.WireFailure;
 import materia.assembly.PositionStiffness;
+import std.wire.WireFailure;
 
 
 import haxe.Json;

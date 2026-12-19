@@ -1,10 +1,10 @@
 package materia.tooling.casting;
 
-import materia.casting.CastingFeature;
+import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingCavities;
+import materia.casting.CastingFeature;
 import materia.casting.CastingFeatureCodec;
 import materia.casting.CastingRecordCodec as R;
-import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ToolingDocument;
 import materia.tooling.casting.CastingSetup;
 import materia.tooling.casting.CastingSetup.CoreStrategy;

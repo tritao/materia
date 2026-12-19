@@ -46,7 +46,7 @@ class ProcessKitTests {
     var adapter = new ChannelToolAdapter();
     adapter.bindSprayerFlow("paint.flow", sprayer, 1.0);
     var clock = Int64.ofInt(100);
-    var device = new ChannelProcessDevice(adapter, "paint.flow", function() return clock);
+    var device = new ChannelProcessDevice(adapter, "paint.flow", () -> clock);
     var recipe = new ProcessRecipe(0.05,
       0.2,
       0.1,
@@ -198,8 +198,8 @@ class ProcessKitTests {
 
   static function simulatedDevice(channel:String):ChannelProcessDevice {
     var adapter = new ChannelToolAdapter();
-    adapter.bind(channel, function(_) {});
-    return new ChannelProcessDevice(adapter, channel, function() return Int64.ofInt(0));
+    adapter.bind(channel, _ -> {});
+    return new ChannelProcessDevice(adapter, channel, () -> Int64.ofInt(0));
   }
 
   static function firstRate(program:motionkit.program.MotionProgram):Float {

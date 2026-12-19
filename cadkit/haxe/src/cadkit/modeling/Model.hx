@@ -1,8 +1,8 @@
 package cadkit.modeling;
 
 import CadKit;
-import cadkit.Shape;
 import cadkit.Operation;
+import cadkit.Shape;
 
 /** Owns its shape and optional last operation. Inputs to modeling methods are borrowed.
  * Returned models are independent owners and must be closed, or owned by a Scope.

@@ -1,8 +1,8 @@
 package motionkit.robot;
 
 import motionkit.trajectory.Trajectory;
-import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.ClearanceViolation;
+import robotkit.manipulation.ClearanceWorld;
 
 /** Sweep the generated joint curve, retaining CollisionClearance's sampled sweep contract. */
 class TrajectoryClearance {

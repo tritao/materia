@@ -8,15 +8,15 @@ import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
-import motionkit.robot.ProgramCompiler;
 import motionkit.robot.CompiledProgram;
-import robotkit.manipulation.Manipulator;
-import robotkit.manipulation.ClearanceWorld;
+import motionkit.robot.ProgramCompiler;
 import robotkit.manipulation.ClearanceViolation;
+import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.JointRoute;
+import robotkit.manipulation.Manipulator;
+import robotkit.model.JointType;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.model.JointType;
 
 /** A complete checked air move; its end state comes from the compiled trajectory. */
 class CheckedProbeMove {

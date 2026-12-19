@@ -1,9 +1,9 @@
 package app;
 
+import app.MateriaProjectRunner.ProjectExecutionRequirement;
 import haxe.io.Bytes;
 import sys.FileSystem;
 import sys.io.File;
-import app.MateriaProjectRunner.ProjectExecutionRequirement;
 
 /** Selects the artifact producer. Shared materialization never interprets source paths. */
 class ProjectSourceLoader {

@@ -1,8 +1,8 @@
 package machinekit.transmission;
 
 import machinekit.catalog.Catalog;
-import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.catalog.CatalogMetadata.Conformance;
+import machinekit.catalog.CatalogMetadata.DimensionKind;
 
 typedef GearRackSpec = {
   var designation:String;

@@ -1,8 +1,8 @@
 package machinekit.screwdriving;
 
 import machinekit.assembly.MachineAssembly;
-import machinekit.screwdriving.Fastenings.FasteningsResult;
 import machinekit.screwdriving.Fastening.TighteningAngleWindow;
+import machinekit.screwdriving.Fastenings.FasteningsResult;
 
 /** Authored joint limits; thread faces, engagement and identities are always derived again. */
 typedef FasteningPolicy = {

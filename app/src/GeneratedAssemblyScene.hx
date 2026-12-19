@@ -1,10 +1,10 @@
 package app;
 
 import app.CncProgramPlayer.CncJob;
-import nativekit.scene.GeometryData;
+import cadbridge.AssemblySimulationBridge.AssemblyPhysicalData;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
-import cadbridge.AssemblySimulationBridge.AssemblyPhysicalData;
+import nativekit.scene.GeometryData;
 
 typedef GeneratedAssemblyScene = {
   @:optional var sourceMap:materia.project.SceneSourceMap;

@@ -1,24 +1,24 @@
 package cadkit.modeling;
 
+import cadkit.modeling.AssemblyLoopSolver.AssemblyLoopSolveOptions;
+import cadkit.modeling.AssemblyLoopSolver.AssemblyLoopSolveResult;
+import kinematicskit.KinematicSnapshot;
+import kinematicskit.KinematicState;
 import materia.assembly.AssemblyCodec;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoordinate;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyRootPose;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
-import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.units.LengthUnit;
-import cadkit.modeling.AssemblyLoopSolver.AssemblyLoopSolveOptions;
-import cadkit.modeling.AssemblyLoopSolver.AssemblyLoopSolveResult;
-import kinematicskit.KinematicSnapshot;
-import kinematicskit.KinematicState;
 
 typedef AssemblyClosureResidual = {
   var joint:String;

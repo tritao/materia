@@ -125,16 +125,16 @@ class ProcessTests extends MotionKitTestSupport {
         false;
     }, "channel declaration retains its safe value");
 
-    throws(function() new PathEvent(-0.1, "sprayer.flow", EventValue.Analog(0.0)),
+    throws(() -> new PathEvent(-0.1, "sprayer.flow", EventValue.Analog(0.0)),
       "path event rejects a negative distance");
-    throws(function() new PathEvent(0.0, " ", EventValue.Digital(false)), "path event rejects an empty channel");
-    throws(function() new PathEvent(0.0, "sprayer.flow", EventValue.Analog(Math.NaN)),
+    throws(() -> new PathEvent(0.0, " ", EventValue.Digital(false)), "path event rejects an empty channel");
+    throws(() -> new PathEvent(0.0, "sprayer.flow", EventValue.Analog(Math.NaN)),
       "path event rejects a non-finite analog value");
-    throws(function() new PathEvent(0.0, "sprayer.command", EventValue.Process("", 0.0)),
+    throws(() -> new PathEvent(0.0, "sprayer.command", EventValue.Process("", 0.0)),
       "path event rejects an empty process command");
-    throws(function() new TimedEvent(Int64.ofInt(-1), "sprayer.enabled", EventValue.Digital(false)),
+    throws(() -> new TimedEvent(Int64.ofInt(-1), "sprayer.enabled", EventValue.Digital(false)),
       "timed event rejects a negative path time");
-    throws(function() new ChannelDeclaration("sprayer.flow", ChannelKind.Analog, EventValue.Digital(false)),
+    throws(() -> new ChannelDeclaration("sprayer.flow", ChannelKind.Analog, EventValue.Digital(false)),
       "channel declaration rejects a mismatched safe value");
   }
 
@@ -268,9 +268,9 @@ class ProcessTests extends MotionKitTestSupport {
       "jog clamps its endpoint to the authored upper limit");
     runMotion(machine, simulationHarness);
     near(robot.snapshot().positions.get(0), 0.08, "clamped jog stops at the axis limit", 1e-5);
-    throws(function() machine.jog("x", jogging.maxVelocity * 1.001, 1.0),
+    throws(() -> machine.jog("x", jogging.maxVelocity * 1.001, 1.0),
       "jog rejects a velocity above the axis rate limit");
-    throws(function() machine.jog("x", 0.0, 1.0), "jog rejects a zero velocity");
+    throws(() -> machine.jog("x", 0.0, 1.0), "jog rejects a zero velocity");
     simulationHarness.dispose();
   }
 
@@ -328,7 +328,7 @@ class ProcessTests extends MotionKitTestSupport {
         axisBlueprint.homePosition,
         'XYZ gantry homes ${axisBlueprint.id} at its authored reference');
     }
-    throws(function() machine.moveAxes([new AxisTarget("x", 0.081)]), "XYZ gantry rejects an out-of-range axis target");
+    throws(() -> machine.moveAxes([new AxisTarget("x", 0.081)]), "XYZ gantry rejects an out-of-range axis target");
 
     machine.moveAxes([new AxisTarget("x", 0.02), new AxisTarget("y", 0.01), new AxisTarget("z", 0.015)],
       new MotionOptions(0.08, 0.4));

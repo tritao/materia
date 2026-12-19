@@ -1,9 +1,9 @@
 package processkit.perception;
 
 import haxe.Int64;
+import processkit.tool.WeldSensor;
 import robotkit.core.SensorFrame;
 import robotkit.spatial.Vec3;
-import processkit.tool.WeldSensor;
 import robotkit.time.ClockMapping;
 import robotkit.time.ClockMappings;
 import robotkit.time.MappedTimestamp;

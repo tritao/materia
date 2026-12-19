@@ -1,27 +1,26 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
 import app.EditorScene;
+import app.Main.ReferenceEditorApp;
 import app.ProjectDocumentSession;
 import app.SceneObjectData;
 import haxe.Json;
-import haxeon.ui.LayoutFrame;
-import haxeon.ui.LayoutStyle;
-import haxeon.ui.core.RenderNode.LayoutVisualKind;
-import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.FontCollection;
-import nativekit.scene.SpatialIndex;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
+import haxeon.ui.LayoutFrame;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.RenderNode;
-import haxeon.ui.docking.DockNode;
-import haxeon.ui.host.FrameGcScheduler;
-import haxeon.ui.editing.EditHistory.EditOperation;
+import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.core.UiEvent.UiEventKind;
-import haxeon.ui.core.UiKey;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiFrameMetrics;
+import haxeon.ui.core.UiKey;
+import haxeon.ui.docking.DockNode;
+import haxeon.ui.editing.EditHistory.EditOperation;
+import haxeon.ui.host.FrameGcScheduler;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import nativekit.scene.SceneView;
+import nativekit.scene.SpatialIndex;
+import nativekit.scene.Transform;
 import robotkit.model.CollisionApproximation;
 import sys.FileSystem;
 import sys.io.File;
@@ -352,7 +351,7 @@ private typedef InputProbe = {
   /** Whether any text in the submitted UI contains `text`. */
   static function showsText(editor:ReferenceEditorApp, text:String):Bool {
     var root = editor.ui.root, found = false;
-    if (root != null) root.walk(function(node) {
+    if (root != null) root.walk(node -> {
       if (node.text != "" && node.text.indexOf(text) >= 0) found = true;
     });
     return found;
@@ -361,7 +360,7 @@ private typedef InputProbe = {
   /** The first text in the submitted UI that starts with `prefix`, or null. */
   static function textStarting(editor:ReferenceEditorApp, prefix:String):Null<String> {
     var root = editor.ui.root, found:Null<String> = null;
-    if (root != null) root.walk(function(node) {
+    if (root != null) root.walk(node -> {
       if (found == null && node.text != ""
         && StringTools.startsWith(node.text, prefix)) found = node.text;
     });
@@ -389,7 +388,7 @@ private typedef InputProbe = {
     model.addToStorey(storey.id, instance.id);
     function select(key:String):Void {
       var root = editor.ui.root, row:Null<RenderNode> = null;
-      if (root != null) root.walk(function(node) {
+      if (root != null) root.walk(node -> {
         if (node.semantics != null && node.semantics.role == AccessibilityRole.TreeItem
           && node.semantics.label == key) row = node;
       });
@@ -409,7 +408,7 @@ private typedef InputProbe = {
     }
     function value(label:String):Null<String> {
       var root = editor.ui.root, result:Null<String> = null;
-      if (root != null) root.walk(function(node) {
+      if (root != null) root.walk(node -> {
         var semantics = node.semantics;
         if (semantics != null && semantics.label == label && semantics.value != null) result = semantics.value;
       });
@@ -536,7 +535,7 @@ private typedef InputProbe = {
     function cameraText(value:String):Null<RenderNode> {
       var found:Null<RenderNode> = null;
       var root = editor.ui.root;
-      if (root != null) root.walk(function(node) {
+      if (root != null) root.walk(node -> {
         if (node.text == value) found = node;
       });
       return found;
@@ -883,7 +882,7 @@ private typedef InputProbe = {
     var subtreeNodes:Array<Float> = [];
     // MATERIA_INTERACTION_ONLY=hover-enter,hover-other limits the run to those actions (for the allocation census); the other actions are skipped entirely.
     var only = Sys.getEnv("MATERIA_INTERACTION_ONLY");
-    var measure = function(name:String, input:Void->Void) {
+    var measure = (name:String, input:Void->Void) -> {
       if (only != null && only.length > 0 && only.split(",").indexOf(name) < 0) return;
       beginActionCensus(name);
       var before = hl.Gc.totalAllocated();
@@ -906,24 +905,24 @@ private typedef InputProbe = {
     // Unfocused: hovering and scrolling the way a user moves around the editor.
     for (cycle in 0...cycles) {
       var wobble = cycle % 2 == 0 ? 1.0 : -1.0;
-      measure("hover-enter", function() editor.ui.pointerMove(tabA.x, tabA.y));
-      measure("hover-inside", function() editor.ui.pointerMove(tabA.x + wobble, tabA.y));
-      measure("hover-other", function() editor.ui.pointerMove(tabB.x, tabB.y));
-      measure("hover-field", function() editor.ui.pointerMove(field.x, field.y));
-      measure("hover-away", function() editor.ui.pointerMove(tabA.x, tabA.y));
+      measure("hover-enter", () -> editor.ui.pointerMove(tabA.x, tabA.y));
+      measure("hover-inside", () -> editor.ui.pointerMove(tabA.x + wobble, tabA.y));
+      measure("hover-other", () -> editor.ui.pointerMove(tabB.x, tabB.y));
+      measure("hover-field", () -> editor.ui.pointerMove(field.x, field.y));
+      measure("hover-away", () -> editor.ui.pointerMove(tabA.x, tabA.y));
       var beforeY = targetCenter(editor, nameKey).y;
-      measure("scroll-inspector", function() editor.ui.scroll(field.x, field.y, 0.0, 30.0 * wobble));
+      measure("scroll-inspector", () -> editor.ui.scroll(field.x, field.y, 0.0, 30.0 * wobble));
       // A scroll must still move the content: it is applied by layout feedback, not by rebuilding.
       if (cycle == 0 && (only == null || only.length == 0) && targetCenter(editor,
         nameKey).y == beforeY) throw "Scrolling the inspector did not move its content";
-      measure("idle", function() {});
+      measure("idle", () -> {});
       action(actions, "interaction", cycle);
     }
     // Focused: typing into the inspector's name field.
     click(editor, nameKey);
     submit(editor, frame, frames, "setup:focus");
     for (cycle in 0...cycles) {
-      measure("type-char", function() editor.ui.text(UiEventKind.TextInput, "a"));
+      measure("type-char", () -> editor.ui.text(UiEventKind.TextInput, "a"));
       // The typed frame patched the field in place. Rebuilding everything from scratch must give the same tree.
       if ((cycle == 1 || cycle == 7) && (only == null || only.length == 0)) {
         // The event dispatcher writes hover and press flags onto live nodes, and a fresh build only sets them on widgets that read
@@ -939,14 +938,14 @@ private typedef InputProbe = {
           throw "An in-place patch and a full rebuild produced different trees (see patched.tree and rebuilt.tree)";
         }
       }
-      measure("type-backspace", function() editor.ui.key(UiEventKind.KeyDown, UiKey.Backspace));
-      measure("idle-focused", function() {});
+      measure("type-backspace", () -> editor.ui.key(UiEventKind.KeyDown, UiKey.Backspace));
+      measure("idle-focused", () -> {});
       action(actions, "typing", cycle);
     }
     var lines:Array<Dynamic> = [];
     for (name in order) {
       var values = results.get(name).slice(Std.int(cycles / 4));
-      values.sort(function(a, b) return a < b ? -1 : a > b ? 1 : 0);
+      values.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
       lines.push({
         action: name,
         medianBytes: values[Std.int(values.length / 2)],
@@ -1054,9 +1053,9 @@ private typedef InputProbe = {
       var opening = relationships[0];
       for (cycle in 0...cycles) {
         var previousAlong = opening.along, previousSill = opening.sill;
-        editor.session.applyBimEdit("Profile opening move", function() {
+        editor.session.applyBimEdit("Profile opening move", () -> {
           editor.bimModel.moveOpening(opening.openingId, 800 + cycle * 2, 900);
-        }, function() editor.bimModel.moveOpening(opening.openingId, previousAlong, previousSill));
+        }, () -> editor.bimModel.moveOpening(opening.openingId, previousAlong, previousSill));
       }
     }
     action(actions, "bim-opening-edits", 0);
@@ -1112,8 +1111,8 @@ private typedef InputProbe = {
       var fromX = previousX;
       var nextX = 0.25 + (cycle % 2) * 0.01;
       candidate.document.apply(new EditOperation("Stress move " + cycle,
-        function() candidate.setPositionXY("stress-9999", nextX, position.y),
-        function() candidate.setPositionXY("stress-9999", fromX, position.y)));
+        () -> candidate.setPositionXY("stress-9999", nextX, position.y),
+        () -> candidate.setPositionXY("stress-9999", fromX, position.y)));
       previousX = nextX;
     }
     if (candidate.document.history.undoCount
@@ -1228,11 +1227,11 @@ private typedef InputProbe = {
     editor.simulation.stop();
 
     var projectHistory = editor.session.document.history;
-    for (_ in 0...1100) editor.session.document.apply(new EditOperation("History operation limit", function() {},
-      function() {}));
+    for (_ in 0...1100) editor.session.document.apply(new EditOperation("History operation limit", () -> {},
+      () -> {}));
     var budgetedOperationCount = projectHistory.undoCount;
-    for (_ in 0...3) editor.session.document.apply(new EditOperation("History byte limit", function() {},
-      function() {}, null, null, null, Std.int(ProjectDocumentSession.MAX_HISTORY_ESTIMATED_BYTES * 3 / 4)));
+    for (_ in 0...3) editor.session.document.apply(new EditOperation("History byte limit", () -> {},
+      () -> {}, null, null, null, Std.int(ProjectDocumentSession.MAX_HISTORY_ESTIMATED_BYTES * 3 / 4)));
     var budgetedEstimatedBytes = projectHistory.estimatedRetainedBytes;
     if (budgetedOperationCount != ProjectDocumentSession.MAX_HISTORY_OPERATIONS || projectHistory.undoCount
       > ProjectDocumentSession.MAX_HISTORY_OPERATIONS || projectHistory.undoCount != 1 || budgetedEstimatedBytes
@@ -1272,7 +1271,7 @@ private typedef InputProbe = {
   }
 
   static function medianDuration(samples:Array<Float>):Float {
-    samples.sort(function(lhs, rhs) return lhs < rhs ? -1 : (lhs > rhs ? 1 : 0));
+    samples.sort((lhs, rhs) -> lhs < rhs ? -1 : (lhs > rhs ? 1 : 0));
     return samples[Std.int(samples.length / 2)];
   }
 
@@ -1295,7 +1294,7 @@ private typedef InputProbe = {
       ?cycle:Int,
       ?input:InputProbe):Void {
     var subtrees:Array<Dynamic> = [];
-    editor.ui.buildContext.buildProbe = function(name, preparationSeconds, buildSeconds, nodes) {
+    editor.ui.buildContext.buildProbe = (name, preparationSeconds, buildSeconds, nodes) -> {
       subtrees.push({
         name: name,
         preparationSeconds: preparationSeconds,
@@ -1432,7 +1431,7 @@ private typedef InputProbe = {
       clickBubbleSeconds: 0.0,
       hoverSeconds: 0.0
     };
-    editor.ui.events.pointerUpProbe = function(stage, seconds) {
+    editor.ui.events.pointerUpProbe = (stage, seconds) -> {
       switch (stage) {
         case "hitTestSeconds":
           eventPhases.hitTestSeconds = seconds;

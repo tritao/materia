@@ -2,23 +2,23 @@ package processkit.skill;
 
 import robotkit.skill.*;
 
-import robotkit.localization.LocalizationState;
+import RobotKitRuntime;
 import collisionkit.CollisionDescription;
-import robotkit.manipulation.Manipulator;
-import robotkit.manipulation.ToolPlanningContext;
 import processkit.manipulation.WorkPatch;
 import processkit.manipulation.WorkPatchPlanner;
-import robotkit.navigation.NavigationGoal;
-import robotkit.navigation.Navigator;
-import robotkit.perception.PerceptionSnapshot;
-import robotkit.spatial.Transform3;
-import robotkit.tool.ChannelToolAdapter;
 import processkit.work.CoverageMap;
 import processkit.work.Point2;
 import processkit.work.WorkSurface;
 import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
-import RobotKitRuntime;
+import robotkit.localization.LocalizationState;
+import robotkit.manipulation.Manipulator;
+import robotkit.manipulation.ToolPlanningContext;
+import robotkit.navigation.NavigationGoal;
+import robotkit.navigation.Navigator;
+import robotkit.perception.PerceptionSnapshot;
+import robotkit.spatial.Transform3;
+import robotkit.tool.ChannelToolAdapter;
 
 /**
  * Process parameters for one `FinishSurface` run: raster geometry

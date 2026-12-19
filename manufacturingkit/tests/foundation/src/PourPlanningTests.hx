@@ -1,11 +1,11 @@
-import materia.tooling.process.PourPlanning;
-import materia.tooling.process.PourPlanning.MixComposition;
-import materia.tooling.process.PourPlanning.PourMixerSpec;
-import materia.tooling.process.PourPlanning.PourAssessment;
-import materia.tooling.process.PourPlanning.PourSchedule;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.process.FillAnalysis;
 import materia.tooling.process.FillAnalysis.FillReport;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
+import materia.tooling.process.PourPlanning;
+import materia.tooling.process.PourPlanning.MixComposition;
+import materia.tooling.process.PourPlanning.PourAssessment;
+import materia.tooling.process.PourPlanning.PourMixerSpec;
+import materia.tooling.process.PourPlanning.PourSchedule;
 
 /** Synthetic ratios and equipment exercise planning, not production selections. */
 class PourPlanningTests {

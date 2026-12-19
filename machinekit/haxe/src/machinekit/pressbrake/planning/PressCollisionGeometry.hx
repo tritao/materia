@@ -3,8 +3,8 @@ package machinekit.pressbrake.planning;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDiagnosis;
-import machinekit.pressbrake.ToolRow;
 import machinekit.pressbrake.ToolContactPrism;
+import machinekit.pressbrake.ToolRow;
 
 /** Rebuild material collision geometry at each evaluated stroke pose, in press-frame mm. */
 class PressCollisionGeometry {

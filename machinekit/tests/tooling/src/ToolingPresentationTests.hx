@@ -1,7 +1,7 @@
+import machinekit.tooling.ToolingExplode;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames as F;
 import materia.presentation.PresentationEvaluator;
-import machinekit.tooling.ToolingExplode;
 
 class ToolingPresentationTests {
   public static function main():Void {

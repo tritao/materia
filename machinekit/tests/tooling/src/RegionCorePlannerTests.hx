@@ -3,9 +3,9 @@ import materia.casting.CastingFeature.CastingGeometrySolid;
 import materia.casting.CastingProfiles as Profiles;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus as Status;
+import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.MoldCores;
 import materia.tooling.casting.MoldRegions as R;
-import materia.tooling.casting.CastingMoldPlan;
 
 class RegionCorePlannerTests {
   static var assertions = 0;

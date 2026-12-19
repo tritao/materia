@@ -1,9 +1,9 @@
 package materia.casting;
 
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
-import materia.casting.InsertManufacturing.InsertHoleRoute;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.HoleClearanceBudget.HoleClearanceBudgets;
+import materia.casting.InsertManufacturing.InsertHoleRoute;
 
 /** A source mounting-hole interface: permissions and accuracy allocations are
  * independent of the precision face's finishing route. The hole owns its entry

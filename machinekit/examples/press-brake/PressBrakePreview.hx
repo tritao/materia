@@ -1,7 +1,7 @@
-import materia.presentation.AssemblyPresentation;
 import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.pressbrake.planning.PressGeometry;
+import materia.presentation.AssemblyPresentation;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactDigitalProgram;
 

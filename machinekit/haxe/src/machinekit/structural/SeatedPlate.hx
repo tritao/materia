@@ -1,11 +1,11 @@
 package machinekit.structural;
 
-import materia.assembly.AssemblyFrames;
+import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import cadkit.parametric.HoleSpec.HoleKind;
 
 /** Where something mounts on a plate: a connector frame and the through-holes it bolts through, in plate coordinates. */
 typedef PlateSeat = {

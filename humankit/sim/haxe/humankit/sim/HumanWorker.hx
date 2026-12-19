@@ -1,28 +1,28 @@
 package humankit.sim;
 
-import humankit.action.ApproachFor;
+import NativeKitSim;
 import humankit.HumanBody;
-import humankit.action.HumanAction;
 import humankit.HumanBodyProxy;
 import humankit.HumanCharacter;
-import humankit.job.HumanJob;
-import humankit.job.HumanJobSpec;
-import humankit.job.HumanJobBuilder;
-import humankit.job.HumanJobBuildResult;
-import humankit.action.Wait;
-import humankit.job.HumanJobTargets;
 import humankit.HumanLimb;
+import humankit.action.ApproachFor;
+import humankit.action.HumanAction;
 import humankit.action.Pick;
 import humankit.action.Place;
 import humankit.action.ReleaseLimb;
+import humankit.action.Wait;
 import humankit.action.WalkTo;
+import humankit.job.HumanJob;
+import humankit.job.HumanJobBuildResult;
+import humankit.job.HumanJobBuilder;
+import humankit.job.HumanJobSpec;
+import humankit.job.HumanJobTargets;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimActor;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import NativeKitSim;
 
 /** A job-driven animated worker and its physical capsule actor. */
 class HumanWorker {
@@ -272,7 +272,7 @@ class HumanWorker {
 
   /** A robot link's collision bound is approximated by a sphere around its body origin. */
   public function addRobotLink(id:String, link:nksim_body, radius:Float):Void {
-    addRobotLinkPose(id, function() {
+    addRobotLinkPose(id, () -> {
       var frame = session.capture();
       var pose = frame.bodyState(link).pose;
       frame.dispose();
@@ -481,14 +481,14 @@ class HumanWorker {
         held.push({object: event.object, hand: event.hand, both: event.both, offset: offset});
         var hand = event.hand;
         var both = event.both;
-        body.setHeldPoint(hand, function() {
+        body.setHeldPoint(hand, () -> {
           var carrier = both ? twoHandPose() : handPlacement(hand);
           var point = rotate(carrier, offset.x, offset.y, offset.z);
           var root = body.rootTransform();
           var side = both ? 0.08 : 0.0;
           return [carrier.x + point[0] + root[4] * side, carrier.y + point[1] + root[5] * side, carrier.z + point[2]];
         });
-        if (event.both) body.setHeldPoint(ArmR, function() {
+        if (event.both) body.setHeldPoint(ArmR, () -> {
           var carrier = twoHandPose();
           var point = rotate(carrier, offset.x, offset.y, offset.z);
           var root = body.rootTransform();

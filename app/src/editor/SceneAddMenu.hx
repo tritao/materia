@@ -18,7 +18,7 @@ class SceneAddMenu {
         if (command == null) continue;
         var label = provider.id() == "cad-part" ? "Empty part" : provider.addLabel();
         if (provider.addSection() == "Import") label = "Import " + label + "…";
-        result.push(new MenuItem(commandId, label, function() {
+        result.push(new MenuItem(commandId, label, () -> {
           commands.executeContext(commandId, context);
           onSelected();
         }, command.isEnabled(context), null, separator && first));

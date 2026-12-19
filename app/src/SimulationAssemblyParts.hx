@@ -1,10 +1,10 @@
 package app;
 
+import NativeKitSim;
 import app.AssemblyRobot.AssemblyPart;
 import app.SimulatedTools.GripObject;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
-import NativeKitSim;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import robotkit.runtime.Simulation;

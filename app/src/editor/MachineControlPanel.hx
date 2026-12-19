@@ -193,7 +193,7 @@ import haxeon.ui.widgets.text.TextField;
           continue;
         }
         var id = axis.id;
-        var set = function(value:Float) {
+        function set(value:Float) {
           try {
             cancelGesture();
             MachineControlModel.set(app.session,
@@ -208,8 +208,8 @@ import haxeon.ui.widgets.text.TextField;
             error = Std.string(failure);
             app.invalidateView();
           }
-        };
-        var preview = function(value:Float) {
+        }
+        function preview(value:Float) {
           var current = edit;
           if (current == null || editAxis != id) {
             set(value);
@@ -228,8 +228,8 @@ import haxeon.ui.widgets.text.TextField;
             error = Std.string(failure);
             app.invalidateView();
           }
-        };
-        var begin = function(event:haxeon.ui.core.UiEvent) {
+        }
+        function begin(event:haxeon.ui.core.UiEvent) {
           cancelGesture();
           try {
             edit = app.session.beginAssemblyJointEdit(id);
@@ -243,8 +243,8 @@ import haxeon.ui.widgets.text.TextField;
             event.stopImmediatePropagation();
             app.invalidateView();
           }
-        };
-        var finish = function(commit:Bool) {
+        }
+        var finish = (commit:Bool) -> {
           finishGesture(commit);
 
         };
@@ -332,7 +332,7 @@ import haxeon.ui.widgets.text.TextField;
           }, enabled: editable);
           controls.push(new Keyed("free", freeBox));
         }
-        var applyPosition = function() {
+        function applyPosition() {
           if (!editable) return;
           try {
             set(MachineControlModel.enteredPosition(axis,
@@ -341,7 +341,7 @@ import haxeon.ui.widgets.text.TextField;
             error = Std.string(failure);
             app.invalidateView();
           }
-        };
+        }
         var fieldStyle = new LayoutStyle();
         fieldStyle.width = LayoutAxis.grow();
         var field = new TextField(drafts.get(id) ?? position,

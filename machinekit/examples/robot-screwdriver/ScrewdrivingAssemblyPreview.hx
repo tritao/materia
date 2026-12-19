@@ -1,21 +1,21 @@
+import RobotArm.ArmBlock;
+import cadkit.modeling.AssemblyState;
+import cadkit.modeling.Location;
+import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import haxe.io.Bytes;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
+import machinekit.robot.RobotScene;
 import machinekit.screwdriving.ScrewPresenter;
 import machinekit.screwdriving.ScrewdrivingMission;
 import machinekit.screwdriving.ScrewdrivingScene;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.assembly.MachineAssembly;
-import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyDefinitionFlattener;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.Part;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
+import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneScrewDefinition.SceneScrew;
-import machinekit.robot.RobotScene;
-import RobotArm.ArmBlock;
-import haxe.io.Bytes;
 
 /** CAD design and qualification before free-body staging; derived afresh for each rebuild. */
 typedef ScrewdrivingDesign = {

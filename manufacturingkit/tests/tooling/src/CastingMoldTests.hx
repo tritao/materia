@@ -1,16 +1,16 @@
-import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
-import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
-import materia.tooling.casting.MoldCores;
+import materia.assembly.AssemblyFrames as F;
+import materia.casting.BoxAlgebra;
+import materia.casting.CastingFeature.CastingDimension;
 import materia.casting.CastingInput;
 import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
-import materia.assembly.AssemblyFrames as F;
-import materia.casting.CastingFeature.CastingDimension;
-import materia.tooling.ToolingDocument;
 import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDocument;
 import materia.tooling.casting.CastingMoldPlan;
-import materia.tooling.casting.CastingMoldPlanner;
+import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
+import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
 import materia.tooling.casting.CastingMoldPlan.MoldOptions;
-import materia.casting.BoxAlgebra;
+import materia.tooling.casting.CastingMoldPlanner;
+import materia.tooling.casting.MoldCores;
 import materia.tooling.casting.MoldRegions.MoldVolumeRecords;
 
 class CastingMoldTests {

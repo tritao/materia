@@ -1,10 +1,10 @@
+import machinekit.tooling.NativeCastingMoldKernel;
 import materia.assembly.AssemblyFrames as F;
-import materia.casting.CastingRegion;
 import materia.casting.BoxAlgebra;
-import materia.tooling.casting.MoldRegions;
+import materia.casting.CastingRegion;
 import materia.tooling.casting.MoldCoreLayers;
 import materia.tooling.casting.MoldCores;
-import machinekit.tooling.NativeCastingMoldKernel;
+import materia.tooling.casting.MoldRegions;
 
 /** Access EPS retains its independent fixture notch and its registered flange. */
 @:access(machinekit.tooling.CastingMoldCad) class EpsAccessTests {

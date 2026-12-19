@@ -1,41 +1,41 @@
 package materia.tooling.casting;
 
-import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.tooling.ToolingEnums.ContactFace;
-import materia.tooling.panel.PanelJoints.PanelJointKind;
-import materia.tooling.panel.PanelJoints.PanelClosure;
+import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
 import materia.tooling.casting.CoreSupport.CoreSupportKind;
+import materia.tooling.panel.PanelJoints.PanelClosure;
+import materia.tooling.panel.PanelJoints.PanelJointKind;
 
-import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
 import materia.casting.BoxAlgebra;
+import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
 import materia.tooling.casting.MoldRegions.MoldVolumeRecords;
 
 import materia.assembly.AssemblyFrames as F;
-import materia.tooling.ToolingDocument;
-import materia.tooling.ToolingCodec;
-import materia.tooling.casting.CastingMoldPlan;
-import materia.tooling.casting.CastingMoldPlan.MoldBox;
-import materia.tooling.casting.MoldPanels.RaisedWalls;
-import materia.tooling.casting.CastingSetup.CoreStrategy;
 import materia.casting.CastingFeature.CastingFeatureKind;
-import materia.tooling.panel.PanelJoints;
-import materia.tooling.panel.PanelCodec;
-import materia.tooling.panel.PanelContours;
 import materia.casting.CastingProfileGeometry;
+import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDocument;
 import materia.tooling.ToolingEnums.MachiningSide;
+import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.CastingCoreUnit;
 import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
 import materia.tooling.casting.CastingMoldPlan.CastingMoldOptions;
 import materia.tooling.casting.CastingMoldPlan.DesignChangeKind;
 import materia.tooling.casting.CastingMoldPlan.DesignChangeRequest;
 import materia.tooling.casting.CastingMoldPlan.FeatureTooling;
+import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.casting.CastingMoldPlan.MoldFormer;
 import materia.tooling.casting.CastingMoldPlan.MoldOpening;
 import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
 import materia.tooling.casting.CastingMoldPlan.MoldOptions;
 import materia.tooling.casting.CastingMoldPlan.MoldVolume;
 import materia.tooling.casting.CastingMoldPlan.MoldVolumeProfile;
+import materia.tooling.casting.CastingSetup.CoreStrategy;
+import materia.tooling.casting.MoldPanels.RaisedWalls;
+import materia.tooling.panel.PanelCodec;
+import materia.tooling.panel.PanelContours;
+import materia.tooling.panel.PanelJoints;
 
 /** Source assessment can decline geometry without manufacturing a box stand-in. */
 typedef CastingMoldAssessment = {

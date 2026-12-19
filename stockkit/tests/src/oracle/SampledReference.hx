@@ -1,8 +1,8 @@
 package oracle;
 
+import stockkit.CutMove;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.tool.CutterProfile;
-import stockkit.CutMove;
 
 /** A closed interval of positions along a ray, in metres. */
 typedef Span = {lo:Float, hi:Float};

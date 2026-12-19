@@ -3,11 +3,11 @@ package cadkit.parametric.features;
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
+import cadkit.parametric.EvaluationContext;
+import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
-import cadkit.parametric.EvaluationContext;
-import cadkit.parametric.EvaluationResult;
 
 /** Directional projection; the native projection API does not supply operation history. */
 class ProjectFeature extends Feature {

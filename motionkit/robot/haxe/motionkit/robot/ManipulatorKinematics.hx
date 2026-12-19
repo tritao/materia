@@ -4,13 +4,13 @@ import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseMath;
 
 import kinematicskit.LinearAlgebra;
-import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.AffineJointMap;
+import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.PathSolution;
-import motionkit.kinematics.RedundantPathSolver;
 import motionkit.kinematics.Pose3;
+import motionkit.kinematics.RedundantPathSolver;
 import motionkit.kinematics.Twist6;
 import robotkit.manipulation.IKResult;
 import robotkit.manipulation.IkOptions;

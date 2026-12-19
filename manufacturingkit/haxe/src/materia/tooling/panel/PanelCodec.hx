@@ -1,19 +1,19 @@
 package materia.tooling.panel;
 
-import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfile.CastingCurveKind;
+import materia.casting.CastingProfileGeometry;
 
 import haxe.Json;
 import haxe.crypto.Sha256;
+import materia.casting.CastingPrism.CastingPoint2;
+import materia.casting.CastingProfile.CastingSegment;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingEnums.CoatedFace;
-import materia.tooling.ToolingEnums.StockDirection;
-import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.ToolingEnums.ContactFace;
-import materia.casting.CastingPrism.CastingPoint2;
+import materia.tooling.ToolingEnums.MachiningSide;
+import materia.tooling.ToolingEnums.StockDirection;
 import materia.tooling.panel.PanelPlan.PanelOperation;
 import materia.tooling.panel.PanelPlan.PanelOperationKind;
-import materia.casting.CastingProfile.CastingSegment;
 
 /** Strict exact local-part recipe, separate from occurrence placement and qualification. */
 class PanelCodec {

@@ -2,8 +2,8 @@ package machinekit.milling;
 
 import machinekit.assembly.AxisBuilder;
 import machinekit.motion.LinearRail;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 typedef MillPlacedRail = {
   var memberId:String;

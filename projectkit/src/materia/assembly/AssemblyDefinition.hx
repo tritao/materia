@@ -4,8 +4,8 @@ import materia.assembly.AssemblyJointStop;
 
 import haxe.ds.ReadOnlyArray;
 
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 enum abstract AssemblyJointType(String) from String to String {
   var Fixed = "fixed";

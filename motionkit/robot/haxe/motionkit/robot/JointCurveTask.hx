@@ -1,13 +1,13 @@
 package motionkit.robot;
 
+import kinematicskit.ClearanceMotionEnvelope;
 import motionkit.kinematics.Pose3;
+import motionkit.path.PoseMath;
 import motionkit.path.PosePath;
 import motionkit.path.PosePrimitive;
-import motionkit.path.PoseMath;
-import motionkit.planner.JointPathSamples;
 import motionkit.planner.JointPathPolynomial;
+import motionkit.planner.JointPathSamples;
 import robotkit.manipulation.KinematicGroup;
-import kinematicskit.ClearanceMotionEnvelope;
 
 /** Continuous task bounds for the actual quintic, including native lowering.
  * The linearized FK residual is a Bernstein polynomial. Rigid-chain Taylor

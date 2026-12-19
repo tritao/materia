@@ -2,9 +2,9 @@ package motionkit.robot;
 
 import MotionKitNative;
 import TrajectoryCore;
-import motionkit.robot.AnalyticIk.AnalyticBranch;
 import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
+import motionkit.robot.AnalyticIk.AnalyticBranch;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.model.JointType;
 import robotkit.spatial.Transform3;

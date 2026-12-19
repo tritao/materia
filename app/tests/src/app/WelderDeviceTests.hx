@@ -47,7 +47,7 @@ class WelderDeviceTests {
     var native = Runtime.start();
     var listener = TransportInterop.listen(36278);
     var accepted:Array<TransportHandle> = [];
-    var subscription = native.events.listen(function(event:PlatformEvent) {
+    var subscription = native.events.listen((event:PlatformEvent) -> {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue

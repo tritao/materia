@@ -14,8 +14,8 @@ class HierarchyTreeView implements View {
   }
   public function build(context:BuildContext):ViewRoot {
     return new RootModifier().on(UiEventKind.KeyDown,
-      function(event) handleKey(event, toggle)).on(UiEventKind.KeyRepeat,
-      function(event) {
+      event -> handleKey(event, toggle)).on(UiEventKind.KeyRepeat,
+      event -> {
         if (event.key == UiKey.Space && event.modifiers.isEmpty()) {
           event.preventDefault();
           event.stopPropagation();

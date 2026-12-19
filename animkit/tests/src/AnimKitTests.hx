@@ -1,7 +1,7 @@
+import animkit.scene.SkinnedModel;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import haxeon.animation.ClipPlayer;
-import animkit.scene.SkinnedModel;
 import nativekit.scene.Scene;
 import sys.FileSystem;
 

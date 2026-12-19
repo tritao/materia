@@ -1,8 +1,8 @@
 package processkit.perception;
 
 import processkit.ContactProbeRunner.ContactProbeRequest;
-import processkit.perception.ContactRegistration.PlaneContact;
 import processkit.perception.ContactRegistration.ContactRegistrationResult;
+import processkit.perception.ContactRegistration.PlaneContact;
 import robotkit.spatial.Vec3;
 
 /** Prepared probes on one nominal work-frame plane; all lengths are in metres. */

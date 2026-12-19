@@ -1,9 +1,9 @@
 package machinekit.screwdriving;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Rotating tool nose. Its tip connector includes the fitted bit's reach. */
 class ScrewdriverCarrier extends MachineComponent {

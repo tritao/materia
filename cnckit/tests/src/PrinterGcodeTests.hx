@@ -1,9 +1,9 @@
 import cnckit.CncCompiler;
 import cnckit.CncController;
-import cnckit.CncDialect;
 import cnckit.CncDiagnostic;
-import cnckit.PrinterSettings;
+import cnckit.CncDialect;
 import cnckit.CncWriter;
+import cnckit.PrinterSettings;
 import cnckit.printer.PrinterFlavour;
 import cnckit.printer.PrinterWriter;
 import toolpathkit.geometry.GeometryTools;

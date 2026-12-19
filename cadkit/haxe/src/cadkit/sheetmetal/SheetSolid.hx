@@ -1,8 +1,8 @@
 package cadkit.sheetmetal;
 
 import CadKit;
-import cadkit.Shape;
 import cadkit.Operation;
+import cadkit.Shape;
 import cadkit.modeling.Align;
 import cadkit.modeling.Axis;
 import cadkit.modeling.Curve;
@@ -83,7 +83,7 @@ class SheetSolid {
     return regionProfile(wall.outline, "wall:" + wall.id + ":edge:", sources);
   }
   static function regionProfile(outline:WallOutline, prefix:String, sources:Map<String, String>):Sketch {
-    return Scope.run(function(scope:Scope) {
+    return Scope.run((scope:Scope) -> {
       var wires:Array<Curve> = [];
       var loops = outline.loops();
       for (i in 0...loops.length) {

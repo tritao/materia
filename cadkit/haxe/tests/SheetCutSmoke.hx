@@ -8,19 +8,19 @@ import cadkit.parametric.RecomputeError;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.BoundaryOrigin;
+import cadkit.sheetmetal.Point2;
+import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetCutFeature;
+import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetSide;
-import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.WallOutline;
-import cadkit.sheetmetal.Point2;
 import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchPoint;
-import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
 
 /** Through-wall cuts follow staged solved geometry and persistent support faces on either sheet side. */
 class SheetCutSmoke {

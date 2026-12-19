@@ -1,5 +1,5 @@
-import gearkit.StrainWavePair;
 import gearkit.StrainWaveInput;
+import gearkit.StrainWavePair;
 
 class ToothDesignInputTests {
   static var assertions = 0;

@@ -1,9 +1,9 @@
 import materia.tooling.casting.CastingMoldPlanner as P;
 
-import materia.tooling.casting.CastingMoldPlanner;
-import materia.tooling.casting.CastingMoldPlan;
-import materia.tooling.ToolingCodec;
 import materia.assembly.AssemblyFrames as F;
+import materia.tooling.ToolingCodec;
+import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.casting.CastingMoldPlanner;
 
 class RegionMoldPlannerTests {
   static var assertions = 0;

@@ -1,10 +1,10 @@
 package machinekit.tooling;
 
 import cadkit.modeling.Part;
-import materia.casting.CastingSection.CastingSectionBand;
 import cadkit.modeling.Scope;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingRegion;
+import materia.casting.CastingSection.CastingSectionBand;
 import materia.tooling.ToolingRecipe;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.FormerConstruction;

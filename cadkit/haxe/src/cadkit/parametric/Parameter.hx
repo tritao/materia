@@ -2,8 +2,8 @@ package cadkit.parametric;
 
 import std.Observable;
 
-import cadkit.parametric.ParametricError;
 import cadkit.parametric.Feature;
+import cadkit.parametric.ParametricError;
 
 /** Validated scalar parameter owned by one feature. */
 class Parameter implements Observable {

@@ -1,13 +1,13 @@
-import machinekit.assembly.MachineAssembly;
-import machinekit.motion.ServoMotor;
-import machinekit.motion.MotorDriver;
-import machinekit.motion.PowerSupply;
-import machinekit.motion.ShaftBrakePart;
-import machinekit.robotics.RobotFlange;
-import machinekit.document.MachineAssemblyDocuments;
+import cadkit.modeling.AssemblyModel;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
-import cadkit.modeling.AssemblyModel;
+import machinekit.assembly.MachineAssembly;
+import machinekit.document.MachineAssemblyDocuments;
+import machinekit.motion.MotorDriver;
+import machinekit.motion.PowerSupply;
+import machinekit.motion.ServoMotor;
+import machinekit.motion.ShaftBrakePart;
+import machinekit.robotics.RobotFlange;
 
 /** Brake recipes and bindings survive saved and nested mechanical assemblies. */
 class MotorBrakeTests {

@@ -1,11 +1,11 @@
 package machinekit.transmission;
 
 import cadkit.modeling.AssemblyState;
+import machinekit.assembly.MachineAssemblyDescription.BeltPathRecord;
+import machinekit.transmission.TimingBelt.BeltWrap;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyFrames;
-import machinekit.assembly.MachineAssemblyDescription.BeltPathRecord;
-import machinekit.transmission.TimingBelt.BeltWrap;
 
 /** Elastic energy in the two paths from an attached clamp to the held driving pulley. */
 class BeltStretch {

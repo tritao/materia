@@ -1,17 +1,17 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Model;
+import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Vector;
 import materia.casting.Box3;
+import materia.tooling.ToolingCodec;
+import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.process.AggregateGate;
+import materia.tooling.process.AggregateGate.AggregateBoundary;
 import materia.tooling.process.AggregateGate.AggregateGap;
 import materia.tooling.process.AggregateGate.AggregateReport;
-import materia.tooling.process.AggregateGate.AggregateBoundary;
 import materia.tooling.process.CastingProcessSpec.CastabilityLimits;
-import materia.tooling.casting.CastingMoldPlan;
-import materia.tooling.ToolingCodec;
 
 typedef WallObstacle = {
   var ids:Array<String>;

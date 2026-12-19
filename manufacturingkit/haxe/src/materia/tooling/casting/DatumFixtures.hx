@@ -3,16 +3,10 @@ package materia.tooling.casting;
 import materia.casting.BoxAlgebra;
 
 import materia.assembly.AssemblyFrames as F;
-import materia.tooling.ToolingIds;
 import materia.tooling.ToolingCodec;
-import materia.tooling.panel.PanelJoints;
-import materia.tooling.panel.PanelCodec;
-import materia.tooling.panel.PanelContours;
 import materia.tooling.ToolingEnums.MachiningSide;
+import materia.tooling.ToolingIds;
 import materia.tooling.casting.CastingMoldPlan;
-import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
-import materia.tooling.casting.CoreSupport;
-import materia.tooling.panel.PanelAssemblyPlan.PanelPlacement;
 import materia.tooling.casting.CastingMoldPlan.BoreMaskProtection;
 import materia.tooling.casting.CastingMoldPlan.InsertFixtureFixing;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
@@ -21,7 +15,13 @@ import materia.tooling.casting.CastingMoldPlan.MoldInsertFixture;
 import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
 import materia.tooling.casting.CastingMoldPlan.MoldVolume;
 import materia.tooling.casting.CastingMoldPlan.PenetrationPlan;
+import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
+import materia.tooling.casting.CoreSupport;
 import materia.tooling.casting.CoreSupport.SupportHardware;
+import materia.tooling.panel.PanelAssemblyPlan.PanelPlacement;
+import materia.tooling.panel.PanelCodec;
+import materia.tooling.panel.PanelContours;
+import materia.tooling.panel.PanelJoints;
 
 /** Nominal supports, located by pins and clamped into source steel threads.
  * Loose pins/screws/masks must be released before the solid-only removal graphs.

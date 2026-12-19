@@ -1,15 +1,15 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentValues;
+import machinekit.design.DesignInterfaces;
 import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
-import machinekit.design.DesignInterfaces;
 import machinekit.tooling.ToolingInsertCad;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.InsertManufacturing;
 import materia.casting.InsertManufacturing.InsertManufacturingCodec;
-import materia.casting.InsertStages.InsertStage;
 import materia.casting.InsertSpec.InsertBodyCodec;
+import materia.casting.InsertStages.InsertStage;
 
 class InsertStageTests {
   static var assertions = 0;

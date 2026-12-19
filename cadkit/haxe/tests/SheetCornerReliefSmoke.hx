@@ -39,7 +39,7 @@ class SheetCornerReliefSmoke {
     near(round.area(), Math.PI * 16, "round relief is an exact diameter-eight circle");
     var square = CornerReliefGeometry.tool(center, Math.cos(0.7), Math.sin(0.7), Square, 8);
     near(square.area(), 64, "square retains its true area under rotation");
-    diagnosis("sheet.invalid-corner-relief", function() {
+    diagnosis("sheet.invalid-corner-relief", () -> {
       var invalid = CornerReliefGeometry.tool(center, 1, 0, Round, 0);
     });
     var base = new Sheet(SheetDemoParts.materialA());
@@ -94,7 +94,7 @@ class SheetCornerReliefSmoke {
         shape.close();
       }
     }
-    diagnosis("sheet.corner-adjacency", function() {
+    diagnosis("sheet.corner-adjacency", () -> {
       var invalid = CornerReliefGeometry.apply(source, 1, 1, Round, 8, "invalid");
     });
     return checks;

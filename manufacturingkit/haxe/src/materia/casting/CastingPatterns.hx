@@ -1,7 +1,7 @@
 package materia.casting;
 
-import materia.casting.CastingFeature;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingFeature;
 import materia.casting.CastingFeature.CastingDimension;
 import materia.casting.CastingFeature.CastingFeatureKind;
 import materia.casting.CastingFeature.CastingOpening;

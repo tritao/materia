@@ -6,8 +6,8 @@ import haxeon.ui.Path;
 import app.HaxeonLaunchPlan;
 import std.process.Environment;
 #end
-import app.ProjectSourceLoader;
 import app.Main.ReferenceEditorApp;
+import app.ProjectSourceLoader;
 import haxe.Json;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
@@ -114,7 +114,7 @@ class ProjectUiExtension {
     var declarations:Array<Dynamic> = Reflect.field(panel, "actions");
     if (declarations != null) for (entry in declarations) {
       var id:String = Reflect.field(entry, "id");
-      var button = new Button(Std.string(Reflect.field(entry, "label")), null, function() onAction(id),
+      var button = new Button(Std.string(Reflect.field(entry, "label")), null, () -> onAction(id),
         Reflect.field(entry, "enabled") == true);
       buttons.push(new Keyed(id, button));
     }

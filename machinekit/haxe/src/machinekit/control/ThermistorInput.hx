@@ -1,17 +1,17 @@
 package machinekit.control;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType;
-import machinekit.component.ComponentValue;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.power.DcVoltage;
+import materia.assembly.AssemblyFrames;
 
 /** Controller ADC front end: NTC to ground, pull-up to an assumed ideal reference.
  * The envelope is authored, not a verified board layout; ADC quantization and pin

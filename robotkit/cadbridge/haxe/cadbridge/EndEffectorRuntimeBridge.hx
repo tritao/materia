@@ -6,19 +6,19 @@ import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import machinekit.pneumatic.VacuumPressureSensorFacet;
 import machinekit.robotics.EndEffector;
-import machinekit.robotics.EndEffectorSet;
 import machinekit.robotics.EndEffectorFrames;
+import machinekit.robotics.EndEffectorSet;
 import materia.assembly.AssemblyFrames;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
-import robotkit.tool.SimulatedGripper;
-import robotkit.tool.SimulatedVacuum;
-import robotkit.tool.SimulatedChangerLock;
 import robotkit.tool.ChangerLock;
+import robotkit.tool.SimulatedChangerLock;
+import robotkit.tool.SimulatedGripper;
 import robotkit.tool.SimulatedToolSensorAdapter;
-import robotkit.tool.ToolRuntimeSelection;
-import robotkit.tool.ToolRuntime;
+import robotkit.tool.SimulatedVacuum;
 import robotkit.tool.ToolChangeTransaction;
+import robotkit.tool.ToolRuntime;
+import robotkit.tool.ToolRuntimeSelection;
 
 typedef EndEffectorRuntimeBindings = {
   var controls:Array<EndEffectorControlBinding>;

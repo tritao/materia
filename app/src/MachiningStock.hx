@@ -1,15 +1,15 @@
 package app;
 
-import nativekit.scene.GeometryData;
 import app.SimulationAssemblyParts.SimulationAssemblyPart;
+import nativekit.scene.GeometryData;
 import stockkit.CutMotion;
 import stockkit.CutMove;
 import stockkit.Stock;
 import stockkit.StockColoring;
 import stockkit.StockLattice;
-import toolpathkit.path.MoveKind;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
 import toolpathkit.tool.Tool;
 

@@ -1,8 +1,6 @@
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyIntegrity;
-import machinekit.cover.WayCover;
-import machinekit.cover.WayCoverCatalog;
 import machinekit.design.DesignRequirement;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

@@ -1,10 +1,10 @@
+import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.screwdriving.FastenedAssembly;
 import machinekit.screwdriving.FlangeBearingMount;
 import machinekit.screwdriving.NemaMotorMount;
 import machinekit.standard.DeepGrooveBearing;
 import materia.project.SceneArtifact;
-import haxe.io.Bytes;
 
 /** CAD workpieces only: seated screws and named taps determine the connections. */
 class FasteningPreview {

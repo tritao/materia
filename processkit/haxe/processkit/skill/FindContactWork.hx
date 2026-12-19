@@ -1,11 +1,11 @@
 package processkit.skill;
 
 import processkit.ContactRegistrationRunner;
+import robotkit.core.RobotSnapshot;
 import robotkit.skill.Skill;
 import robotkit.skill.SkillLifecycle;
-import robotkit.skill.SkillStatus;
 import robotkit.skill.SkillResult;
-import robotkit.core.RobotSnapshot;
+import robotkit.skill.SkillStatus;
 
 /** Acquire an accepted work frame through executed, source-identified contact probes. */
 class FindContactWork implements Skill {

@@ -1,9 +1,9 @@
 package machinekit.screwdriving;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed motor/gearbox or slide collar, kept as separate bodies for the real tool joints. */
 class ScrewdriverHousing extends MachineComponent {

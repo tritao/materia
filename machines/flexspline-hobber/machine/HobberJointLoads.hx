@@ -2,8 +2,6 @@ import hobber.*;
 import machinekit.assembly.JointSlip.JointLoad;
 import machinekit.assembly.JointSlip.LoadCase;
 import machinekit.motion.ErobActuatorData;
-import machinekit.motion.ErobActuatorPart;
-import machinekit.motion.ServoMotor;
 
 /**
  * The loads the hobber's bolted joints carry, declared for the slip check of `JointFasteners` (BOM_PLAN F1, `fasteners.slip`). Every figure comes from the

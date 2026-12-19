@@ -4,9 +4,9 @@ import MotionKitNative;
 
 import robotkit.model.Joint;
 import robotkit.model.JointType;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
 
 /** Geometric labels do not depend on EAIK's solution ordering. */
 class EaikConfiguration {

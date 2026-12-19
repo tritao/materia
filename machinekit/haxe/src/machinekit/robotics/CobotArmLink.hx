@@ -1,11 +1,11 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.modeling.Plane;
 import cadkit.modeling.Location;
-import machinekit.component.MachineComponent;
+import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

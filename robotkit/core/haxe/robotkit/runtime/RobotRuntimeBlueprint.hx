@@ -1,10 +1,10 @@
 package robotkit.runtime;
 
 import RobotKitRuntime;
-import robotkit.tool.ToolChannels;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventCodec;
 import robotkit.execution.ProcessEventValue;
+import robotkit.tool.ToolChannels;
 
 /**
  * Immutable-at-execution compiled robot description consumed by RobotRuntime.

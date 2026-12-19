@@ -1,6 +1,5 @@
 package cadkit.parametric.features;
 
-import cadkit.parametric.ParameterKind;
 import cadkit.Geometry;
 import cadkit.Operation;
 import cadkit.parametric.EvaluationContext;
@@ -8,6 +7,7 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
+import cadkit.parametric.ParameterKind;
 
 /** Revolves a face or wire feature around an arbitrary axis. */
 class RevolveFeature extends Feature {

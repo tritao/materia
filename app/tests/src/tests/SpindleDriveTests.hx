@@ -1,6 +1,5 @@
 package tests;
 
-import motionkit.robot.CouplingProjection;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeJointCouplingBlueprint;
 import robotkit.runtime.RobotRuntimeVelocityDriveBlueprint;

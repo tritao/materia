@@ -1,10 +1,10 @@
-import materia.project.SceneArtifact;
-import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
+import materia.project.SceneArtifact;
+import robotkit.model.JointType;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.runtime.SimulationSpace;
-import robotkit.model.JointType;
 
 /** Isolate dissipation in the exact loaded geometry; do not modify saved scene or vendor parameters. */
 class PassiveDynamicsReview {

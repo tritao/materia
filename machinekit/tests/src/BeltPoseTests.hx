@@ -1,7 +1,7 @@
 import cadkit.modeling.AssemblyState;
-import std.wire.JsonWire;
 import machinekit.transmission.BeltPoseContext;
 import materia.assembly.AssemblyDefinition;
+import std.wire.JsonWire;
 
 /** `BeltPoseContext` copies only what it changes: its definition and state equal the full-copy version's, and the source is untouched. */
 class BeltPoseTests {

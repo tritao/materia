@@ -1,7 +1,7 @@
 import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
-import motionkit.path.PathPrimitive;
 import motionkit.path.PathPoint;
+import motionkit.path.PathPrimitive;
 import motionkit.path.PosePrimitive;
 import motionkit.path.PoseWaypoint;
 

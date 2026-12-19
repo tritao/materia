@@ -11,13 +11,6 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDialect;
 import cnckit.CncWriter;
-import toolpathkit.geometry.Point3;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.setup.Setup;
-import toolpathkit.setup.SetupStock;
-import toolpathkit.tool.CutterProfile;
-import toolpathkit.tool.Tool;
 import haxe.io.Bytes;
 import nativekit.scene.GeometryData;
 import stockkit.CutMove;
@@ -26,6 +19,13 @@ import stockkit.Stock;
 import stockkit.StockColoring;
 import stockkit.StockLattice;
 import stockkit.StockTimeline;
+import toolpathkit.geometry.Point3;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
+import toolpathkit.setup.Setup;
+import toolpathkit.setup.SetupStock;
+import toolpathkit.tool.CutterProfile;
+import toolpathkit.tool.Tool;
 
 /**
   A machining program cut from a block of stock by StockKit, for the editor's

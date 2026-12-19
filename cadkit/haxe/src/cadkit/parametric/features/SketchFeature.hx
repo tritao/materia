@@ -1,13 +1,13 @@
 package cadkit.parametric.features;
 
-import cadkit.parametric.ParameterKind;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
-import cadkit.parametric.Feature;
-import cadkit.parametric.Parameter;
-import cadkit.parametric.ParametricError;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
+import cadkit.parametric.Feature;
+import cadkit.parametric.Parameter;
+import cadkit.parametric.ParameterKind;
+import cadkit.parametric.ParametricError;
 
 /** Serializable profile primitive. Use BooleanFeature for holes and combined regions.
  * Rectangle/slot use width and height; circle uses width as its radius; rounded-rectangle adds a corner radius.

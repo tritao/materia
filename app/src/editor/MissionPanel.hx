@@ -77,7 +77,7 @@ class MissionPanel implements Observable {
     if (state.programs.length > 1) for (id in state.programs) items.push(new Keyed("program-" + id,
       new Button((id == state.selectedProgram ? "● " : "○ ") + id,
       null,
-      function() controller.selectProgram(id))));
+      () -> controller.selectProgram(id))));
     if (state.machining != null) {
       items.push(new Keyed("machining-label", new Text(state.machining.label)));
       items.push(new Keyed("machining-status", new Text(state.machiningStatus)));
@@ -92,7 +92,7 @@ class MissionPanel implements Observable {
     }
     var progress = state.progress;
     var active = controller.activeStep();
-    if (!following) items.push(new Keyed("follow", new Button("Follow current step", null, function() {
+    if (!following) items.push(new Keyed("follow", new Button("Follow current step", null, () -> {
       following = true;
       followed = -1;
       selected = -1;
@@ -103,7 +103,7 @@ class MissionPanel implements Observable {
     model.show(mission, progress, tokens);
     var listStyle = fill();
     listStyle.clipVertical = true;
-    var list = new ListView(model, listStyle, scroll, 300.0, selected, function(index) {
+    var list = new ListView(model, listStyle, scroll, 300.0, selected, index -> {
       selected = index;
       controller.inspectStep(index);
     }, onScroll: _ -> {

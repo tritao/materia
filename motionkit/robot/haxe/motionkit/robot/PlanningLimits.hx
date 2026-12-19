@@ -1,12 +1,12 @@
 package motionkit.robot;
 
 import haxe.Int64;
+import motionkit.robot.PlanCheck.PlanCheckOptions;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.model.JointLimits;
 import robotkit.model.RobotModel;
 import robotkit.model.SteadyLoads;
-import motionkit.robot.PlanCheck.PlanCheckOptions;
 
 /** One snapshot of drive-derived planning limits, in the planner's joint order. */
 class PlanningLimits {

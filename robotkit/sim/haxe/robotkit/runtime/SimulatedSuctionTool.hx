@@ -4,8 +4,8 @@ import haxe.Int64;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
-import robotkit.spatial.Vec3;
 import robotkit.execution.ProcessEventValue;
+import robotkit.spatial.Vec3;
 
 /**
  * A suction tool on one link of a simulated robot, worked by its control channel as the valve of a

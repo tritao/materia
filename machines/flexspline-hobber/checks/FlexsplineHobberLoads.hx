@@ -1,6 +1,6 @@
-import stockkit.hobbing.forces.HobbingForces;
-import motionkit.robot.PlanCheck.PlanCheckOptions;
 import camkit.HobbingJob;
+import motionkit.robot.PlanCheck.PlanCheckOptions;
+import stockkit.hobbing.forces.HobbingForces;
 
 /** HB10 load adapter. Uses installed continuous ratings, with a declared reserve.
     Forces are overlapping window means, so passing is not a tooth-peak certification. */

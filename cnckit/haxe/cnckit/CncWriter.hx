@@ -1,12 +1,12 @@
 package cnckit;
 
+import toolpathkit.geometry.ArcPlane;
+import toolpathkit.geometry.GeometryTools;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.geometry.Point3;
+import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.TravelEnvelope;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.geometry.ArcPlane;
-import toolpathkit.geometry.Point3;
 
 /** LinuxCNC post for shared toolpath operations, in millimetres. */
 class CncWriter {

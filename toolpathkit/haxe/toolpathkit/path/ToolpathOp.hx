@@ -1,7 +1,7 @@
 package toolpathkit.path;
 
-import toolpathkit.path.Provenance;
 import toolpathkit.geometry.PathGeometry;
+import toolpathkit.path.Provenance;
 
 /**
   Controller-independent machining operations: milling and turning in LinuxCNC block order, with

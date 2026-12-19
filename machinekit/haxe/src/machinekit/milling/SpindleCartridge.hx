@@ -1,11 +1,11 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** ER20 cartridge, origin at its gauge line and body along +Z. Bearing and nose envelopes are
  * assumed reference dimensions; the gauge line is the controlled point for G43.

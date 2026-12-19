@@ -1,7 +1,5 @@
 package machinekit.assembly;
 
-import machinekit.component.BomItem;
-import machinekit.component.MachineComponent;
 import machinekit.assembly.MachineAssembly.AssemblyBomMass;
 import machinekit.assembly.MachineAssembly.MachineAssemblyComponent;
 import machinekit.assembly.MachineAssemblyDescription.BeltPathRecord;
@@ -10,6 +8,8 @@ import machinekit.assembly.MachineAssemblyDescription.MotorRecord;
 import machinekit.assembly.MachineAssemblyDescription.PortConnectionRecord;
 import machinekit.assembly.MachineAssemblyDescription.PortExposureRecord;
 import machinekit.assembly.MachineAssemblyDescription.TransmissionRecord;
+import machinekit.component.BomItem;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinitionCodec;

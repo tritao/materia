@@ -1,9 +1,6 @@
 package cadkit.sheetmetal;
 
-import std.wire.WireFailure;
 import CadKit;
-import haxe.Json;
-import std.wire.JsonWire;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureCodec;
 import cadkit.parametric.FeatureCodecContext;
@@ -22,6 +19,9 @@ import cadkit.sheetmetal.SheetFeatureRecord.SheetRipRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetSavedBendRule;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetStockRecord;
 import cadkit.sheetmetal.process.ProcessBendRule;
+import haxe.Json;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /**
  * Sheet-metal document features, saved through `FeatureTypeRegistry` like CadKit's other added types (`CadKitFeatureTypes`).

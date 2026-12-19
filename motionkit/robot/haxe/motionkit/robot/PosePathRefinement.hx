@@ -1,8 +1,8 @@
 package motionkit.robot;
 
-import motionkit.path.PosePath;
-import motionkit.path.PoseDerivatives;
 import motionkit.kinematics.Pose3;
+import motionkit.path.PoseDerivatives;
+import motionkit.path.PosePath;
 import motionkit.robot.AnalyticPathRefiner.RefinementTarget;
 
 /** Task data from authored primitives, retaining both sides of path knots.

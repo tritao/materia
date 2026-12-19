@@ -1,15 +1,15 @@
-import app.EditorScene;
 import app.EditorPerspectiveViewport;
+import app.EditorScene;
+import app.SensorConfiguration;
 import app.ViewportAnnotations;
 import app.ViewportRobotAnnotations;
-import app.SensorConfiguration;
-import haxeon.platform.event.EventPump;
-import haxeon.ui.host.UiHostContext;
-import haxeon.ui.Canvas;
-import haxeon.ui.FontCollection;
-import haxeon.ui.DisplayList;
-import robotkit.core.SensorFrame;
 import haxe.Int64;
+import haxeon.platform.event.EventPump;
+import haxeon.ui.Canvas;
+import haxeon.ui.DisplayList;
+import haxeon.ui.FontCollection;
+import haxeon.ui.host.UiHostContext;
+import robotkit.core.SensorFrame;
 
 /** Exercise actual annotation painting, posed occlusion and authored inspection. */
 @:access(app.EditorPerspectiveViewport)

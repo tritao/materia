@@ -1,6 +1,6 @@
 import processkit.WelderChannelBinding;
-import processkit.WelderOutputs;
 import processkit.WelderFeedback;
+import processkit.WelderOutputs;
 import processkit.tool.WeldSensor.WeldReading;
 import robotkit.execution.ProcessEventValue;
 

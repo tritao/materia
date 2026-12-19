@@ -1,14 +1,14 @@
 package cadkit.parametric.features;
 
-import cadkit.parametric.ParameterKind;
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
-import cadkit.parametric.Feature;
-import cadkit.parametric.Parameter;
-import cadkit.parametric.ParametricError;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
+import cadkit.parametric.Feature;
+import cadkit.parametric.Parameter;
+import cadkit.parametric.ParameterKind;
+import cadkit.parametric.ParametricError;
 
 /** Editable world-coordinate path; point count and closure are fixed for this feature. */
 class PolylineFeature extends Feature {

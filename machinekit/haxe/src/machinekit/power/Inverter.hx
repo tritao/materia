@@ -1,10 +1,10 @@
 package machinekit.power;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Pure-sine, single-phase inverter. It converts power; it is not a DC source or a wire bridge. */
 class Inverter extends MachineComponent {

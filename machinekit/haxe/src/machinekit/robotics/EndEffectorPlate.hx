@@ -1,19 +1,19 @@
 package machinekit.robotics;
 
-import machinekit.standard.ClearanceFit;
-import machinekit.component.ConnectorRole;
-import materia.assembly.AssemblyFrames;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentValues;
+import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
+import machinekit.standard.ClearanceFit;
+import materia.assembly.AssemblyFrames;
 
+import machinekit.catalog.CatalogIndex;
+import machinekit.catalog.FilteredCatalogIndex;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.catalog.CatalogIndex;
-import machinekit.catalog.FilteredCatalogIndex;
 import machinekit.standard.SocketHeadCapScrew;
 
 /** Adapter plate between a robot's `RobotFlange` and a tool: one face mates to the flange's

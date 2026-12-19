@@ -1,7 +1,7 @@
 package machinekit.structural;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Curve;
+import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.Solids;
 import materia.casting.InsertSpec.InsertBody;

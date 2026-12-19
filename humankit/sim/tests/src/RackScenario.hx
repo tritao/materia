@@ -1,11 +1,11 @@
 import haxeon.animation.AnimationAsset;
+import haxeon.animation.rig.HumanoidRig;
 import humankit.HumanBodyProxy;
 import humankit.HumanCharacter;
 import humankit.HumanDescription;
-import humankit.job.HumanJobSpec;
 import humankit.HumanLimb;
 import humankit.HumanTargetBox;
-import haxeon.animation.rig.HumanoidRig;
+import humankit.job.HumanJobSpec;
 import humankit.sim.HumanWorker;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;

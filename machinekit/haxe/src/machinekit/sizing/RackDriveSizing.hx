@@ -1,9 +1,9 @@
 package machinekit.sizing;
 
+import machinekit.motion.PlanetaryReducer;
 import machinekit.transmission.HelicalPinion;
 import machinekit.transmission.HelicalRack;
 import machinekit.transmission.PreloadedPinionMount;
-import machinekit.motion.PlanetaryReducer;
 
 typedef RackCompliance = {
   /** Metres per newton, referred to the rack travel. */

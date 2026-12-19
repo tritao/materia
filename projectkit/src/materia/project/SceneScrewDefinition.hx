@@ -1,10 +1,10 @@
 package materia.project;
 
-import std.wire.WireFailure;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
+import std.wire.WireFailure;
 
 /** Explicit joint qualification: rad/s, radians from snug, Nm and mm. */
 @:wire typedef TighteningSettings = {

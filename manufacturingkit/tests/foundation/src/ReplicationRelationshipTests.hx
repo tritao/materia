@@ -1,11 +1,11 @@
 import materia.assembly.AssemblyFrames as F;
-import materia.casting.InterfaceRequirement;
-import materia.casting.InterfaceRelationship;
 import materia.casting.CastingInterfaceContext;
+import materia.casting.InterfaceRelationship;
+import materia.casting.InterfaceRequirement;
+import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.casting.ReplicationJig;
 import materia.tooling.casting.ReplicationRelationships;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
-import materia.tooling.ToolingCodec;
 
 class ReplicationRelationshipTests {
   static var assertions = 0;

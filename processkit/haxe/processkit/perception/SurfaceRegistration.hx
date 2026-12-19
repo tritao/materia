@@ -2,12 +2,12 @@ package processkit.perception;
 
 import robotkit.perception.*;
 
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import processkit.work.WorkSurface;
 import processkit.work.Provenance;
 import processkit.work.SourceKind;
+import processkit.work.WorkSurface;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
 
 /**
  * Registers a design `WorkSurface` against an observed point cloud: fits a

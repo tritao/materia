@@ -1,8 +1,8 @@
 import cadkit.modeling.AssemblyModel;
+import machinekit.enclosure.SlidingDoor;
+import processkit.guard.EnclosureGuard.GuardFault;
 import processkit.guard.EnclosureGuard.GuardInput;
 import processkit.guard.EnclosureGuard.GuardOutput;
-import processkit.guard.EnclosureGuard.GuardFault;
-import machinekit.enclosure.SlidingDoor;
 
 /** Exercises the fitted door's real assembly coordinate, sensor metadata, and motion permission consumer. */
 class HobberEnclosureGuardChecks {

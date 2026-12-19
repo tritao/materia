@@ -1,5 +1,4 @@
 import hobber.*;
-import hobber.HobberSkeleton;
 import gearkit.ConjugateRack;
 import gearkit.GearSpec;
 import gearkit.Involute;

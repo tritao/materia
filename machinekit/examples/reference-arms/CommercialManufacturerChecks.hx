@@ -1,9 +1,9 @@
-import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
 import robotkit.manipulation.Manipulator;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
 
 /** Fresh native observations consumed by an independent manufacturer DH implementation. */
 class CommercialManufacturerChecks {

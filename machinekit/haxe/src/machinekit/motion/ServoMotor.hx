@@ -1,12 +1,12 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
+import materia.assembly.AssemblyFrames;
 
 /** What a servo motor can deliver, in SI units: torques in N m, speeds in rad/s, inertia in kg m². */
 typedef ServoRating = {

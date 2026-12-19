@@ -1,11 +1,11 @@
 package tests;
 
 import app.ApplicationSimulation;
+import app.MissionController;
 import app.ProjectDocumentSession;
 import app.ProjectSourceLoader;
-import app.MissionController;
-import app.editor.MissionPanel;
 import app.RepositoryFiles;
+import app.editor.MissionPanel;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import robotkit.world.RobotWorld;
 

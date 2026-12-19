@@ -1,12 +1,12 @@
 package robotkit.runtime;
 
+import NativeKitSim;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionPose;
 import collisionkit.CollisionWorld;
 import haxe.Int64;
-import NativeKitSim;
 import nativekit.sim.SimObject;
 import robotkit.mobile.Pose3;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;

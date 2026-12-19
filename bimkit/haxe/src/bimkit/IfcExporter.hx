@@ -186,7 +186,7 @@ private class Ifc4Document {
 
   function createTypes():Void {
     var definitions = document.allDefinitions();
-    definitions.sort(function(a, b) return Reflect.compare(a.id.value, b.id.value));
+    definitions.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
     for (definition in definitions) {
       var classification = definitionClass(definition);
       if (classification != BimSchema.WindowType && classification != BimSchema.DoorType) continue;
@@ -215,7 +215,7 @@ private class Ifc4Document {
 
   function createProducts():Void {
     var elements = document.allElements();
-    elements.sort(function(a, b) return Reflect.compare(a.id.value, b.id.value));
+    elements.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
     for (element in elements) {
       var classification = elementClass(element);
       if (classification == null || classification == BimSchema.Project) continue;
@@ -332,7 +332,7 @@ private class Ifc4Document {
     }
     for (sourceKey in sortedKeys(aggregateChildren)) {
       var related = aggregateChildren.get(sourceKey);
-      related.sort(function(a, b) return a - b);
+      related.sort((a, b) -> a - b);
       step.add("IFCRELAGGREGATES",
         [
           IfcStepWriter.string(derivedGlobalId(aggregateKeys.get(sourceKey))),
@@ -345,7 +345,7 @@ private class Ifc4Document {
     }
     for (sourceKey in sortedKeys(containedElements)) {
       var related = containedElements.get(sourceKey);
-      related.sort(function(a, b) return a - b);
+      related.sort((a, b) -> a - b);
       step.add("IFCRELCONTAINEDINSPATIALSTRUCTURE",
         [
           IfcStepWriter.string(derivedGlobalId(containmentKeys.get(sourceKey))),
@@ -358,7 +358,7 @@ private class Ifc4Document {
     }
 
     var relationships = document.allRelationships();
-    relationships.sort(function(a, b) return Reflect.compare(a.id.value, b.id.value));
+    relationships.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
     for (relationship in relationships) if (relationship.typeName
       == BimSchema.Hosts) createOpeningRelations(relationship);
 
@@ -382,7 +382,7 @@ private class Ifc4Document {
     }
     for (definitionId in sortedKeys(instancesByDefinition)) {
       var related:Array<Int> = cast instancesByDefinition.get(definitionId);
-      related.sort(function(a, b) return a - b);
+      related.sort((a, b) -> a - b);
       step.add("IFCRELDEFINESBYTYPE",
         [
           IfcStepWriter.string(derivedGlobalId("relationship:type:" + definitionId)),
@@ -397,7 +397,7 @@ private class Ifc4Document {
 
   function prepareHostedPlacements():Void {
     var relationships = document.allRelationships();
-    relationships.sort(function(a, b) return Reflect.compare(a.id.value, b.id.value));
+    relationships.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
     var hostedOpenings = new Map<String, Bool>();
     for (relationship in relationships) {
       if (relationship.typeName != BimSchema.Hosts) continue;
@@ -560,7 +560,7 @@ private class Ifc4Document {
       }
       values.push(property);
     }
-    for (values in result) values.sort(function(a, b) return Reflect.compare(a.name, b.name));
+    for (values in result) values.sort((a, b) -> Reflect.compare(a.name, b.name));
     return result;
   }
 

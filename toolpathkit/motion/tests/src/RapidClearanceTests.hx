@@ -1,9 +1,9 @@
-import toolpathkit.motion.RapidClearance;
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.MoveKind;
 import toolpathkit.geometry.Point3;
+import toolpathkit.motion.RapidClearance;
+import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
 import toolpathkit.tool.Tool;
 import toolpathkit.tool.ToolLibrary;

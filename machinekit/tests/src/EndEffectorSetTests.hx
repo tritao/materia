@@ -1,18 +1,17 @@
-import machinekit.component.Same;
 import cadkit.InertiaTensor;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import machinekit.robotics.BayonetChangerMaster;
+import machinekit.robotics.BayonetChangerTool;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorSet;
-import machinekit.robotics.ToolChangerMaster;
-import machinekit.robotics.ToolChangerTool;
 import machinekit.robotics.ParallelGripper;
 import machinekit.robotics.ParallelGripperBody;
 import machinekit.robotics.ParallelGripperSpec;
-import machinekit.robotics.BayonetChangerMaster;
-import machinekit.robotics.BayonetChangerTool;
+import machinekit.robotics.ToolChangerMaster;
+import machinekit.robotics.ToolChangerTool;
 import materia.assembly.AssemblyFrames;
 import std.wire.JsonWire;
 

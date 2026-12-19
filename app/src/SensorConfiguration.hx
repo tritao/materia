@@ -92,10 +92,10 @@ class SensorConfiguration implements Observable {
     if (empty) {
       var previousId = robotId;
       var previousDefinition = active, previousSelection = selectedIndex;
-      document.apply(new EditOperation("Add robot configuration", function() {
+      document.apply(new EditOperation("Add robot configuration", () -> {
         empty = false;
         createDefault(id);
-      }, function() {
+      }, () -> {
         configurations.remove(id);
         liveModels.remove(id);
         selections.remove(id);
@@ -113,11 +113,11 @@ class SensorConfiguration implements Observable {
     var nextRecord = configurations.get(id);
     if (nextRecord == null) {
       var previousId = robotId;
-      document.apply(new EditOperation("Add robot configuration", function() {
+      document.apply(new EditOperation("Add robot configuration", () -> {
         var activeId = robotId;
         createDefault(id);
         if (activeId != previousId && activeId != id) activate(activeId, configurations.get(activeId));
-      }, function() {
+      }, () -> {
         var activeId = robotId;
         configurations.remove(id);
         liveModels.remove(id);
@@ -167,7 +167,7 @@ class SensorConfiguration implements Observable {
       savedNextId = nextIds.get(id);
     var position = robotPosition(id), rotation = robotRotation(id);
     var fallback = [for (candidate in configuredRobotIds()) if (candidate != id) candidate][0];
-    document.apply(new EditOperation("Remove robot configuration", function() {
+    document.apply(new EditOperation("Remove robot configuration", () -> {
       configurations.remove(id);
       liveModels.remove(id);
       selections.remove(id);
@@ -175,7 +175,7 @@ class SensorConfiguration implements Observable {
       positions.remove(id);
       rotations.remove(id);
       if (robotId == id) activate(fallback, configurations.get(fallback));
-    }, function() {
+    }, () -> {
       configurations.set(id, record);
       if (live != null) liveModels.set(id, live);
       if (selection != null) selections.set(id, selection);
@@ -193,7 +193,7 @@ class SensorConfiguration implements Observable {
     var ownerId = robotId;
     var sensor = createSensor(kind);
     var previous = selectedIndex;
-    document.apply(new EditOperation("Add " + kind + " sensor", function() {
+    document.apply(new EditOperation("Add " + kind + " sensor", () -> {
       if (empty) {
         empty = false;
         configurations.set(ownerId, singleRecord());
@@ -201,7 +201,7 @@ class SensorConfiguration implements Observable {
       }
       if (owner.sensors.indexOf(sensor) < 0) owner.addSensor(sensor);
       if (robotId == ownerId) selectedIndex = owner.sensors.indexOf(sensor);
-    }, function() {
+    }, () -> {
       owner.sensors.remove(sensor);
       if (owner.sensors.length == 0 && configurations.get(ownerId) != null && configuredRobotIds().length == 1) {
         configurations.remove(ownerId);
@@ -219,11 +219,11 @@ class SensorConfiguration implements Observable {
     var ownerId = robotId;
     var index = selectedIndex;
     var sensor = owner.sensors[index];
-    document.apply(new EditOperation("Remove sensor", function() {
+    document.apply(new EditOperation("Remove sensor", () -> {
       owner.sensors.remove(sensor);
       if (robotId == ownerId) selectedIndex = owner.sensors.length == 0 ? -1 : Std.int(Math.min(index,
         owner.sensors.length - 1));
-    }, function() {
+    }, () -> {
       owner.sensors.insert(index, sensor);
       if (robotId == ownerId) selectedIndex = index;
     }));
@@ -341,10 +341,10 @@ class SensorConfiguration implements Observable {
     if (Math.abs(norm - 1.0) > 0.000001) throw "Robot pose rotation must be a unit quaternion";
     var beforePosition = robotPosition(id), beforeRotation = robotRotation(id);
     if (equalVector(beforePosition, nextPosition) && equalVector(beforeRotation, nextRotation)) return false;
-    return document.apply(new EditOperation("Move robot " + id, function() {
+    return document.apply(new EditOperation("Move robot " + id, () -> {
       positions.set(id, nextPosition.copy());
       rotations.set(id, nextRotation.copy());
-    }, function() {
+    }, () -> {
       positions.set(id, beforePosition.copy());
       rotations.set(id, beforeRotation.copy());
     }));
@@ -429,13 +429,13 @@ class SensorConfiguration implements Observable {
     if (sensor == null) return [];
     var owner = model;
     var result:Array<PropertyDescriptor> = [];
-    result.push(text(sensor, "name", "Name", function() return sensor.name, function(value) sensor.name = value));
+    result.push(text(sensor, "name", "Name", () -> sensor.name, value -> sensor.name = value));
     result.push(readonlyText(sensor, "kind", "Kind", sensor.kind));
     result.push(number(sensor,
       "rate",
       "Update rate",
-      function() return sensor.updateRate,
-      function(value) sensor.updateRate = value,
+      () -> sensor.updateRate,
+      value -> sensor.updateRate = value,
       0.0,
       10000.0,
       "Hz",
@@ -444,15 +444,15 @@ class SensorConfiguration implements Observable {
       result.push(integer(sensor,
         "rays",
         "Ray count",
-        function() return sensor.rayCount,
-        function(value) sensor.rayCount = value,
+        () -> sensor.rayCount,
+        value -> sensor.rayCount = value,
         1,
         360));
       result.push(number(sensor,
         "range",
         "Maximum range",
-        function() return sensor.maxRange,
-        function(value) sensor.maxRange = value,
+        () -> sensor.maxRange,
+        value -> sensor.maxRange = value,
         0.000001,
         1000000.0,
         "m",
@@ -460,8 +460,8 @@ class SensorConfiguration implements Observable {
       result.push(number(sensor,
         "start-angle",
         "Start angle",
-        function() return sensor.startAngleRadians,
-        function(value) sensor.startAngleRadians = value,
+        () -> sensor.startAngleRadians,
+        value -> sensor.startAngleRadians = value,
         -Math.PI * 2.0,
         Math.PI * 2.0,
         "rad",
@@ -469,8 +469,8 @@ class SensorConfiguration implements Observable {
       result.push(number(sensor,
         "field-of-view",
         "Field of view",
-        function() return sensor.fieldOfViewRadians,
-        function(value) sensor.fieldOfViewRadians = value,
+        () -> sensor.fieldOfViewRadians,
+        value -> sensor.fieldOfViewRadians = value,
         0.000001,
         Math.PI * 2.0,
         "rad",
@@ -479,8 +479,8 @@ class SensorConfiguration implements Observable {
     result.push(number(sensor,
       "noise",
       "Noise σ",
-      function() return sensor.noiseStddev,
-      function(value) sensor.noiseStddev = value,
+      () -> sensor.noiseStddev,
+      value -> sensor.noiseStddev = value,
       0.0,
       1000000.0,
       null,
@@ -488,32 +488,32 @@ class SensorConfiguration implements Observable {
     result.push(integer(sensor,
       "seed",
       "Noise seed",
-      function() return sensor.noiseSeed,
-      function(value) sensor.noiseSeed = value,
+      () -> sensor.noiseSeed,
+      value -> sensor.noiseSeed = value,
       0,
       2147483647));
     result.push(choice(sensor,
       "mount-mode",
       "Mount ownership",
-      function() return mountMode(owner, sensor),
-      function(value) setMountMode(owner, sensor, value),
+      () -> mountMode(owner, sensor),
+      value -> setMountMode(owner, sensor, value),
       [new PropertyOption("shared", "Shared frame"), new PropertyOption("independent", "Independent frame")],
       "Mount"));
     result.push(choice(sensor,
       "link",
       "Mounted link",
-      function() return sensorLink(owner, sensor).id,
-      function(value) setSensorLink(owner, sensor, value),
+      () -> sensorLink(owner, sensor).id,
+      value -> setSensorLink(owner, sensor, value),
       [for (link in owner.links) new PropertyOption(link.id, link.name)],
       "Mount"));
     var frame = sensor.frame;
     if (frame != null) {
       for (axis in 0...3) result.push(number(sensor, "position-" + ["x",
-        "y", "z"][axis], "Mount " + ["X", "Y", "Z"][axis], function() return frame.position[axis], function(value) {
+        "y", "z"][axis], "Mount " + ["X", "Y", "Z"][axis], () -> frame.position[axis], value -> {
           frame.position[axis] = value;
         }, -1000000.0, 1000000.0, "m", 0.01));
       for (axis in 0...4) result.push(number(sensor, "rotation-" + axis,
-        "Rotation " + ["X", "Y", "Z", "W"][axis], function() return frame.rotation[axis], function(value) {
+        "Rotation " + ["X", "Y", "Z", "W"][axis], () -> frame.rotation[axis], value -> {
           frame.rotation[axis] = value;
         }, -1.0, 1.0, null, 0.01));
     }
@@ -602,28 +602,28 @@ class SensorConfiguration implements Observable {
       max:Float,
       unit:Null<String>,
       step:Float):PropertyDescriptor return new PropertyDescriptor(sensor.id + ":" + id,
-    label, PropertyType.Float, function() return PropertyValue.Float(read()), function(_,
-      value) switch value {
-        case Float(next):
-          write(next);
-        case Int(next):
-          write(next);
-        default:
-          throw "Numeric sensor value required";
-      }, settings(id.indexOf("position") >= 0 || id.indexOf("rotation") >= 0 ? "Mount" : "Acquisition",
-        min,
-        max,
-        unit,
-        step));
+    label, PropertyType.Float, () -> PropertyValue.Float(read()), (_,
+    value) -> switch value {
+      case Float(next):
+        write(next);
+      case Int(next):
+        write(next);
+      default:
+        throw "Numeric sensor value required";
+    }, settings(id.indexOf("position") >= 0 || id.indexOf("rotation") >= 0 ? "Mount" : "Acquisition",
+      min,
+      max,
+      unit,
+      step));
   static function integer(sensor:Sensor, id:String, label:String, read:Void->Int,
       write:Int->Void, min:Int, max:Int):PropertyDescriptor return new PropertyDescriptor(sensor.id + ":" + id,
-    label, PropertyType.Int, function() return PropertyValue.Int(read()), function(_,
-      value) switch value {
-        case Int(next):
-          write(next);
-        default:
-          throw "Integer sensor value required";
-      }, settings("Acquisition", min, max, null, 1));
+    label, PropertyType.Int, () -> PropertyValue.Int(read()), (_,
+    value) -> switch value {
+      case Int(next):
+        write(next);
+      default:
+        throw "Integer sensor value required";
+    }, settings("Acquisition", min, max, null, 1));
   static function choice(sensor:Sensor,
       id:String,
       label:String,
@@ -634,37 +634,37 @@ class SensorConfiguration implements Observable {
     var options = settings(category, null, null, null, 1);
     options.options = choices;
     return new PropertyDescriptor(sensor.id + ":" + id,
-      label, PropertyType.Enum, function() return PropertyValue.Enum(read()), function(_,
-        value) switch value {
-          case Enum(next):
-            write(next);
-          default:
-            throw "Sensor option required";
-        }, options);
+      label, PropertyType.Enum, () -> PropertyValue.Enum(read()), (_,
+      value) -> switch value {
+        case Enum(next):
+          write(next);
+        default:
+          throw "Sensor option required";
+      }, options);
   }
   static function text(sensor:Sensor,
       id:String, label:String, read:Void->String, write:String->Void):PropertyDescriptor {
     var options = settings("Identity", null, null, null, 1);
-    options.validator = function(_, value) return switch value {
+    options.validator = (_, value) -> switch value {
       case Text(next):
         StringTools.trim(next).length == 0 ? "Name cannot be empty" : null;
       default:
         "Text required";
     };
     return new PropertyDescriptor(sensor.id + ":" + id,
-      label, PropertyType.Text, function() return PropertyValue.Text(read()), function(_,
-        value) switch value {
-          case Text(next):
-            write(next);
-          default:
-            throw "Text required";
-        }, options);
+      label, PropertyType.Text, () -> PropertyValue.Text(read()), (_,
+      value) -> switch value {
+        case Text(next):
+          write(next);
+        default:
+          throw "Text required";
+      }, options);
   }
   static function readonlyText(sensor:Sensor, id:String, label:String, value:String):PropertyDescriptor {
     var options = settings("Identity", null, null, null, 1);
     options.readOnly = true;
     return new PropertyDescriptor(sensor.id + ":" + id,
-      label, PropertyType.Text, function() return PropertyValue.Text(value), function(_,
-        _) {}, options);
+      label, PropertyType.Text, () -> PropertyValue.Text(value), (_,
+      _) -> {}, options);
   }
 }

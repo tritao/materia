@@ -1,15 +1,15 @@
 package humankit;
 
+import animkit.scene.SkinnedModel;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import haxeon.animation.ClipPlayer;
-import animkit.scene.SkinnedModel;
-import nativekit.scene.NodeId;
-import nativekit.scene.Scene;
-import nativekit.scene.Transform;
 import haxeon.animation.rig.HumanBone;
 import haxeon.animation.rig.HumanPose;
 import haxeon.animation.rig.HumanoidRig;
+import nativekit.scene.NodeId;
+import nativekit.scene.Scene;
+import nativekit.scene.Transform;
 
 /** A rigid object carried by a bone, such as a tool in a hand. */
 class HumanAttachment {

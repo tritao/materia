@@ -1,17 +1,17 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Model;
-import cadkit.modeling.Scope;
-import cadkit.modeling.Vector;
+import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
+import cadkit.modeling.Scope;
 import cadkit.modeling.Sketch;
+import cadkit.modeling.Vector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingProfile.CastingSegment;
-import materia.casting.CastingSection.CastingSectionContour;
 import materia.casting.CastingProfileGeometry as G;
 import materia.casting.CastingProfiles as P;
+import materia.casting.CastingSection.CastingSectionContour;
 
 /** Exact BREP sections in the declared plane's XY coordinates, shared by
  * drawings and machining. Only straight/circular boundaries become line/arc

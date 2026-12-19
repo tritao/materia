@@ -2,11 +2,11 @@ package machinekit.tooling;
 
 import cadkit.modeling.Model;
 import cadkit.modeling.Part;
-import materia.tooling.process.FillAnalysis;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
-import materia.tooling.ToolingValidation;
-import materia.tooling.ToolingIds;
 import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
+import materia.tooling.ToolingIds;
+import materia.tooling.ToolingValidation;
+import materia.tooling.process.FillAnalysis;
 
 /** Boundary owners supplement the globally unique member ID. Anchor IDs are
  * local to their insert, so both source IDs accompany the hardware member. */

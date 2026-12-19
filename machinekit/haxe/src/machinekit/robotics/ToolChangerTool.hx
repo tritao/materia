@@ -1,16 +1,16 @@
 package machinekit.robotics;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import machinekit.component.Solids;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ComponentType;
+import materia.assembly.AssemblyFrames;
 
 /** Generic tool-side changer half with bridged air and signal channels. */
 class ToolChangerTool extends MachineComponent {

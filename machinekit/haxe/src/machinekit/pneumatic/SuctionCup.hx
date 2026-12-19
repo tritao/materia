@@ -1,18 +1,18 @@
 package machinekit.pneumatic;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.InertiaTensor;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortInterface;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ComponentType;
+import materia.assembly.AssemblyFrames;
 
 /** A maker's suction cup: published dimensions, mass, holding force at 60 kPa and vacuum thread. */
 typedef SuctionCupRow = {

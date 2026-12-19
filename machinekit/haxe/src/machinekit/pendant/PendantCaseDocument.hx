@@ -36,7 +36,7 @@ class PendantCaseDocument {
     var corner = PanelFacePlate.CORNER_RADIUS;
     var body:Feature = null;
 
-    b.group("Body", function() {
+    b.group("Body", () -> {
       var outer = r.rounded("Outer shape", width, height, corner, -depth, 0.0);
       var cavity = r.rounded("Cavity",
         face.width - 2 * face.wall,
@@ -47,7 +47,7 @@ class PendantCaseDocument {
       body = r.cut("Hollow the case", outer, cavity);
     });
 
-    b.group("Cable and strap", function() {
+    b.group("Cable and strap", () -> {
       var receptacle = r.cylinderTurned("Receptacle hole tool",
         PendantCase.RECEPTACLE_HOLE / 2,
         face.wall + 2.0,
@@ -81,7 +81,7 @@ class PendantCaseDocument {
       }
     });
 
-    b.group("Fasteners", function() {
+    b.group("Fasteners", () -> {
       for (p in pendantCase.posts) {
         var post = r.cylinderZ("Post", PendantCase.POST_DIAMETER / 2, -face.caseInnerDepth - 0.5, 0.0, p.x, p.y);
         var pilot = r.cylinderZ("Post pilot", PendantCase.PILOT_DIAMETER / 2, -PendantCase.PILOT_DEPTH, 1.0, p.x, p.y);
@@ -89,7 +89,7 @@ class PendantCaseDocument {
       }
     });
 
-    b.group("Reinforcement", function() {
+    b.group("Reinforcement", () -> {
       var top = PendantCase.ribTop(pendantCase.boardTop);
       for (rib in pendantCase.ribs) body = r.fuse("Rib",
         body,
@@ -118,7 +118,7 @@ class PendantCaseDocument {
     var corner = PanelFacePlate.CORNER_RADIUS;
     var body:Feature = null;
 
-    b.group("Plate", function() {
+    b.group("Plate", () -> {
       body = r.rounded("Face plate", width, height, corner, 0.0, face.thickness);
     });
 
@@ -131,7 +131,7 @@ class PendantCaseDocument {
       pilotDiameter: boss.pilotDiameter,
       pilotDepth: boss.pilotDepth
     });
-    b.group("Bosses", function() {
+    b.group("Bosses", () -> {
       for (boss in bosses) body = r.fuse("Boss",
         body,
         r.cylinderZ("Boss", boss.diameter / 2, -boss.height, 0.5, boss.x, boss.y));
@@ -145,7 +145,7 @@ class PendantCaseDocument {
         boss.y));
     });
 
-    b.group("Control cutouts", function() {
+    b.group("Control cutouts", () -> {
       for (c in face.controls) {
         body = r.cut("Cutout for " + c.id, body,
           r.footprint("Cutout tool", c.cutout(), c.x, c.y, -1.0, face.thickness + 1.0));
@@ -155,7 +155,7 @@ class PendantCaseDocument {
       }
     });
 
-    b.group("Fasteners", function() {
+    b.group("Fasteners", () -> {
       for (p in pendantCase.posts) {
         body = r.cut("Screw hole",
           body,
@@ -171,7 +171,7 @@ class PendantCaseDocument {
       }
     });
 
-    b.group("Perimeter tongue", function() {
+    b.group("Perimeter tongue", () -> {
       var inset = face.wall + PendantCase.TONGUE_CLEARANCE;
       var radius = Math.max(corner - inset, 1.0);
       var tongue = r.rounded("Tongue outline",
@@ -219,7 +219,7 @@ class PendantCaseDocument {
     var r = new PanelRecorder(b);
     var half = PendantCase.boardHalf(pendantCase.face);
     var body:Feature = null;
-    b.group("Board", function() {
+    b.group("Board", () -> {
       body = r.rounded("Board outline", half.x * 2, half.y * 2, 3.0, top - PendantCase.BOARD_THICKNESS, top);
       for (n in pendantCase.notches()) body = r.cut("Notch",
         body,

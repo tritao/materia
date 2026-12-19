@@ -2,21 +2,21 @@ package app;
 
 import app.CncProgramPlayer.CncJob;
 import app.CncProgramPlayer.CncJobStock;
-import toolpathkit.tool.CutterProfile;
-import toolpathkit.tool.Tool;
+import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
+import cadkit.modeling.AssemblyState;
 import haxe.crypto.Sha256;
 import haxe.io.Bytes;
+import materia.assembly.AssemblyBodies;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.MaterialLibrary;
+import materia.project.MeshMassProperties;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import materia.project.MaterialLibrary;
-import materia.project.MeshMassProperties;
-import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyBodies;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import cadkit.modeling.AssemblyState;
 import nativekit.scene.GeometryData;
-import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
+import toolpathkit.tool.CutterProfile;
+import toolpathkit.tool.Tool;
 
 private typedef ArtifactIndexedMesh = {positions:Array<Float>, indices:Array<Int>};
 

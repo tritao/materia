@@ -2,10 +2,10 @@ package tests;
 
 import app.AppPreferences;
 import app.editor.SceneControlsCard;
+import app.editor.SceneControlsCard.SceneCardModel;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
-import app.editor.SceneControlsCard.SceneCardModel;
 import sys.FileSystem;
 
 /** The scene card's state: collapse, corner snapping, resize, persistence and Play. */

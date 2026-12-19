@@ -1,4 +1,4 @@
-import materia.assembly.AssemblyFrames;
+import RobotArm.ArmBlock;
 import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
@@ -8,7 +8,7 @@ import machinekit.structural.FrameAssembly;
 import machinekit.structural.RectTube;
 import machinekit.welding.WeldMetal;
 import machinekit.welding.Weldment;
-import RobotArm.ArmBlock;
+import materia.assembly.AssemblyFrames;
 
 /** One tube of a `FrameAssembly`, as a member of its own: the frame's geometry for that member, in the frame's own coordinates. */
 class FrameMemberComponent extends MachineComponent {

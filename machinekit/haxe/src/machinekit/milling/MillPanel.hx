@@ -1,12 +1,12 @@
 package machinekit.milling;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Rectangular fabricated panel or block, centred in X/Y with its bottom at Z zero. */
 class MillPanel extends MachineComponent {

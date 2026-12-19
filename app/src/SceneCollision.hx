@@ -1,5 +1,6 @@
 package app;
 
+import app.EditorScene.EditorSceneObject;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionBuild;
@@ -12,7 +13,6 @@ import collisionkit.CollisionWorld;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
-import app.EditorScene.EditorSceneObject;
 
 /** Two scene objects closer than the near distance, colliding when they overlap by more than the contact tolerance. */
 class SceneCollisionPair {

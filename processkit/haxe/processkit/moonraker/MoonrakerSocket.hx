@@ -2,10 +2,10 @@ package processkit.moonraker;
 
 import haxe.Json;
 import haxe.io.Bytes;
-import nativekit.ffi.NativeKitTypes;
-import haxeon.platform.interop.TransportInterop;
 import haxeon.platform.event.EventPump;
 import haxeon.platform.event.EventSubscription;
+import haxeon.platform.interop.TransportInterop;
+import nativekit.ffi.NativeKitTypes;
 
 private class Call {
   public final id:Int;
@@ -73,7 +73,7 @@ class MoonrakerSocket {
   public function subscribe():Void {
     if (subscribed) return;
     subscribed = true;
-    call("printer.objects.subscribe", {objects: MoonrakerStatus.subscription()}, function(result) {
+    call("printer.objects.subscribe", {objects: MoonrakerStatus.subscription()}, result -> {
       merge(Reflect.field(result, "status"));
       announce();
     });

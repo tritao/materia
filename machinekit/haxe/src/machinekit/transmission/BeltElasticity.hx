@@ -1,13 +1,13 @@
 package machinekit.transmission;
 
-import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinition.AssemblyElasticNetwork;
-import materia.assembly.AssemblyDefinition.AssemblyElasticSpan;
-import materia.assembly.AssemblyDefinition.AssemblyJointType;
-import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import machinekit.assembly.MachineAssemblyDescription.BeltPathRecord;
 import machinekit.assembly.MachineAssemblyDescription.TransmissionRecord;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyElasticNetwork;
+import materia.assembly.AssemblyDefinition.AssemblyElasticSpan;
+import materia.assembly.AssemblyDefinition.AssemblyJointRole;
+import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 /** Compile one shaft belt's physical spans, regardless of how many motion records refer to it. */
 class BeltElasticity {

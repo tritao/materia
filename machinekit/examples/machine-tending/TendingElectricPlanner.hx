@@ -1,5 +1,5 @@
-import cadkit.modeling.AssemblyState;
 import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
+import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPose;

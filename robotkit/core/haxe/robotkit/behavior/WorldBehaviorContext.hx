@@ -2,9 +2,9 @@ package robotkit.behavior;
 
 import haxe.Int64;
 import robotkit.core.RobotCommand;
+import robotkit.core.RobotEvent;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.SensorFrame;
-import robotkit.core.RobotEvent;
 
 /** Read-only application input plus bounded command output for one robot. */
 class WorldBehaviorContext {

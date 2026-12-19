@@ -1,12 +1,12 @@
-import app.MateriaProjectRunner;
-import app.ProjectLoadControl;
-import app.PreparedProjectCache;
 import app.CadPreviewGeometry;
-import materia.project.SceneArtifact;
+import app.MateriaProjectRunner;
+import app.PreparedProjectCache;
+import app.ProjectLoadControl;
 import cadkit.cache.DiskStore;
+import haxe.Json;
 import haxe.crypto.Sha256;
 import haxe.io.Bytes;
-import haxe.Json;
+import materia.project.SceneArtifact;
 import sys.FileSystem;
 import sys.io.File;
 

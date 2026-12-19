@@ -1,25 +1,25 @@
 package machinekit.robotics;
 
 import cadkit.parametric.HoleSpec.HoleKind;
-import machinekit.component.ConnectorRole;
 import machinekit.catalog.CatalogMetadata.Conformance;
 import machinekit.catalog.CatalogMetadata.DimensionKind;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ToolSpec;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentValues;
+import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
+import machinekit.component.ToolSpec;
 
 import cadkit.modeling.Part;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** ISO 9409-1 mechanical interface size: pitch circle d1, bolt count and thread, centring
  * diameter d2, and locating pin diameter d7, in millimetres.

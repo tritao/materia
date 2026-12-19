@@ -36,7 +36,7 @@ class AppPreferences implements Observable {
     store = new SettingsStore(AppSettings.registry(), file);
     if (imported) importLegacy(legacyFile);
     showStartPage = store.getBool(AppSettings.SHOW_START_PAGE);
-    store.onChanged(AppSettings.SHOW_START_PAGE, function(_) {
+    store.onChanged(AppSettings.SHOW_START_PAGE, _ -> {
       showStartPage = store.getBool(AppSettings.SHOW_START_PAGE);
     });
     readRecent(store.getState(RECENT_STATE), recent);
@@ -115,7 +115,7 @@ class AppPreferences implements Observable {
       case Err(_): null;
     };
     if (data == null) return;
-    store.batch(function() {
+    store.batch(() -> {
       if (data.bool("showStartPage") == false) setShowStartPage(false);
       // An earlier build wrote a whole number; anything else is skipped.
       var antialiasing = data.number("antialiasing");

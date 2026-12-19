@@ -1,8 +1,8 @@
 import cadkit.Shape;
-import cadkit.modeling.Vector;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Location;
 import cadkit.modeling.AssemblyState;
+import cadkit.modeling.Location;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

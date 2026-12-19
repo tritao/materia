@@ -23,8 +23,8 @@ import robotkit.recording.RobotRecording;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.core.RobotCommand;
 
-import MotionKitTestSupport.SessionTransitionRig;
 import MotionKitTestSupport.LaggingRobot;
+import MotionKitTestSupport.SessionTransitionRig;
 import TrajectoryCore;
 
 class SessionTests extends MotionKitTestSupport {

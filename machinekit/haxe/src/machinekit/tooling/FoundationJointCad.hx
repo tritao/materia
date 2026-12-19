@@ -1,15 +1,15 @@
 package machinekit.tooling;
 
 import cadkit.modeling.Part;
+import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.FoundationJoint;
 import materia.casting.FoundationJointAnalysis as J;
 import materia.casting.FoundationJointSources;
-import materia.tooling.ToolingValidation;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
-import machinekit.assembly.PosedParts;
+import materia.tooling.ToolingValidation;
 
 /** Finite tip-bearing coverage from actual source components. This checks nominal
  * contact only: stability, strength, tightening and measured fit remain separate.

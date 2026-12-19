@@ -1,18 +1,18 @@
-import materia.casting.CastingFeature.CastingDimension;
 import haxe.Json;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingFeature.CastingDimension;
+import materia.casting.CastingFeature.CastingFeatureKind;
+import materia.casting.InsertSpec.InsertFinish;
+import materia.casting.InsertSpec.InsertRole;
 import materia.tooling.ToolingCodec;
-import materia.tooling.ToolingEnums.ToolingLengthUnit;
+import materia.tooling.ToolingDocument;
 import materia.tooling.ToolingEnums.CoatedFace;
 import materia.tooling.ToolingEnums.StockDirection;
-import materia.casting.InsertSpec.InsertRole;
-import materia.casting.InsertSpec.InsertFinish;
-import materia.tooling.ToolingDocument;
+import materia.tooling.ToolingEnums.ToolingLengthUnit;
 import materia.tooling.ToolingRecipe;
 import materia.tooling.ToolingReview;
-import materia.tooling.casting.CastingToolingInput;
-import materia.casting.CastingFeature.CastingFeatureKind;
 import materia.tooling.casting.CastingSetup.CoreStrategy;
+import materia.tooling.casting.CastingToolingInput;
 
 /** Pure records/codec tests: this target has no CAD or MachineKit dependency. */
 class ToolingTests {

@@ -1,5 +1,5 @@
-import humankit.job.HumanJobTargets;
 import humankit.HumanTargetBox;
+import humankit.job.HumanJobTargets;
 
 class JobTargets implements HumanJobTargets {
   public final boxes:Map<String, HumanTargetBox> = new Map();

@@ -1,7 +1,7 @@
 package materia.casting;
 
-import materia.casting.InsertHole;
 import materia.casting.CastingInput.CastingTextInput;
+import materia.casting.InsertHole;
 import materia.casting.InsertHole.InsertHoleCodec;
 
 /** Receiver drilling belongs to the finished casting, never the pour cavity.

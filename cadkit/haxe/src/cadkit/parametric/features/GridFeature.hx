@@ -1,15 +1,15 @@
 package cadkit.parametric.features;
 
-import cadkit.parametric.ParameterKind;
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
+import cadkit.parametric.EvaluationContext;
+import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
+import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
-import cadkit.parametric.EvaluationContext;
-import cadkit.parametric.EvaluationResult;
 
 /** Centered XY grid of independent copies. Count is fixed; spacing is editable.
  * Produces a compound, not a boolean union. Copies do not claim history across regenerations.

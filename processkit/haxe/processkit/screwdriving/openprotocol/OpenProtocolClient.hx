@@ -40,10 +40,10 @@ class OpenProtocolClient {
     if (transport == null) throw "Open Protocol needs a transport";
     this.transport = transport;
     this.timeout = checkedTimeout(timeout);
-    enqueue(1, "", function() {
-      enqueue(42, "", function() {
+    enqueue(1, "", () -> {
+      enqueue(42, "", () -> {
         disabledAcknowledged = true;
-        enqueue(60, "", function() initialized = true);
+        enqueue(60, "", () -> initialized = true);
       });
     });
   }
@@ -70,13 +70,13 @@ class OpenProtocolClient {
       || !idle() || enabled) throw "Open Protocol selection requires an initialized, idle, disabled tool";
     if (slot < 1 || slot > 999) throw "Open Protocol parameter set must be in 1..999";
     selectedProgram = 0;
-    enqueue(18, OpenProtocolFrame.digits(slot, 3), function() selectedProgram = slot);
+    enqueue(18, OpenProtocolFrame.digits(slot, 3), () -> selectedProgram = slot);
   }
   public function enable():Void {
     if (!initialized
       || !idle() || selectedProgram == 0) throw "Open Protocol enable requires an acknowledged parameter set";
     disabledAcknowledged = false;
-    enqueue(43, "", function() enabled = true);
+    enqueue(43, "", () -> enabled = true);
   }
   /** Discard unsent work; acknowledge any in-flight command before disabling. */
   public function safe():Void {
@@ -84,7 +84,7 @@ class OpenProtocolClient {
     if (!initialized) return;
     queue.splice(0, queue.length);
     disabledAcknowledged = false;
-    enqueue(42, "", function() {
+    enqueue(42, "", () -> {
       enabled = false;
       disabledAcknowledged = true;
     });

@@ -349,13 +349,13 @@ class Main {
     // `--frame=ID` frames the camera on that scene object once the project is open, leaving nothing selected.
     var frameId:Null<String> = null;
     for (arg in args) if (arg.indexOf("--frame=") == 0) frameId = arg.substr(8);
-    host.onFrameRendered = function() {
+    host.onFrameRendered = () -> {
       if (activeEditor != null) activeEditor.projectFrameRendered();
       if (orbitBenchmark && activeEditor != null && !activeEditor.openingProject()
         && activeEditor.perspectiveViewport != null)
         activeEditor.perspectiveViewport.benchmarkOrbitStep(activeEditor.context());
     };
-    host.contentReady = function() {
+    host.contentReady = () -> {
       var ready = activeEditor == null || !activeEditor.openingProject();
       if (ready && playOnOpen && activeEditor != null) {
         playOnOpen = false;
@@ -374,10 +374,10 @@ class Main {
       }
       return ready;
     };
-    host.continuousFrames = function() return activeEditor != null
+    host.continuousFrames = () -> activeEditor != null
       && (orbitBenchmark || activeEditor.simulation.isRunning() || diagnostics.robotHost != null
       || activeEditor.hasCharacterPreview());
-    var hosted = UiHost.open(function(context) {
+    var hosted = UiHost.open(context -> {
       // --dark overrides the saved color scheme for this run only.
       var activeTheme:Null<Theme> = diagnostics.darkTheme ? Theme.dark() : null;
       var world:Null<RobotWorld> = null;
@@ -456,15 +456,15 @@ class Main {
         || diagnostics.demo || diagnostics.componentLab || args.indexOf("--perspective") >= 0
         || args.indexOf("--inspection-camera") >= 0 || args.indexOf("--worker-demo=rack-to-table") >= 0
         || args.indexOf("--worker-demo=gallery") >= 0 || Lambda.exists(args,
-        function(arg) return arg.indexOf("--character=") == 0);
+        arg -> arg.indexOf("--character=") == 0);
       if (!explicitContent && editor.preferences.showStartPage) editor.showStartPage();
       return editor;
     }, host);
-    return new EditorSession(function() {
+    return new EditorSession(() -> {
       var active = hosted.tick();
       if (activeEditor != null) activeEditor.tick();
       return active;
-    }, function() hosted.dispose());
+    }, () -> hosted.dispose());
   }
 
   static function workerDemoSteps(args:Array<String>):Int {
@@ -931,7 +931,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     ui = new UiContext(null, fonts, appearance.theme);
     ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;
-    if (semanticRecordPath != null) commands.onInvoked = function(id, result) {
+    if (semanticRecordPath != null) commands.onInvoked = (id, result) -> {
       recordSemantic("command",
         {
           id: id,
@@ -950,15 +950,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     storage = new FileDockWorkspacePersistence(workspacePath);
     antialiasing = preferences.antialiasing;
     // The settings dialog edits the store directly; apply what it changes.
-    preferences.store.onChanged(AppSettings.ANTIALIASING, function(_) {
+    preferences.store.onChanged(AppSettings.ANTIALIASING, _ -> {
       if (preferences.antialiasing != antialiasing) setAntialiasing(preferences.antialiasing, false);
     });
-    preferences.store.onChanged(AppSettings.COLOR_SCHEME, function(_) {
+    preferences.store.onChanged(AppSettings.COLOR_SCHEME, _ -> {
       var dark = preferences.store.getString(AppSettings.COLOR_SCHEME) == "dark";
       if (dark != appearance.dark) applyTheme(dark ? Theme.dark() : Theme.light());
     });
-    preferences.store.onChanged("editors/3d", function(_) readViewSettings());
-    preferences.store.onChanged("", function(_) {
+    preferences.store.onChanged("editors/3d", _ -> readViewSettings());
+    preferences.store.onChanged("", _ -> {
       if (settingsPanel != null) invalidateView();
     });
     session.beforeReplace = simulation.clear;
@@ -980,7 +980,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     bimEditor = makeBimEditor();
     // The launcher gives native file dialogs when its host has a window for them; a headless run opens none.
     this.files = files;
-    documents = new SceneDocumentController(session, function(save, path, complete) {
+    documents = new SceneDocumentController(session, (save, path, complete) -> {
       var chooser = files;
       if (chooser == null) complete(null, "File dialogs require the desktop host");
       else chooser.choose(save, path, complete);
@@ -989,18 +989,18 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (files != null) documents.confirmUnsaved = files.confirmUnsaved;
     #end
     projectVariants = new ProjectVariantController(session,
-      simulation, documents.requestRun, invalidateView, function() {
+      simulation, documents.requestRun, invalidateView, () -> {
         documentChanged();
         commands.execute("scene.fit-all");
-      }, function() return documents.blocked());
-    missionController = new MissionController(session, simulation, invalidateView, function(id) {
+      }, () -> documents.blocked());
+    missionController = new MissionController(session, simulation, invalidateView, id -> {
       scene.selectTreeKey("project:" + id);
       invalidateView();
     });
-    documents.busy = function() return startLoading != null
+    documents.busy = () -> startLoading != null
       || projectVariants.isLoading() || simulationBuild != null || simulationStop != null;
     documents.openArtifact = openProjectInBackground;
-    if (hostContext != null) hostContext.onCloseRequested = function(close) {
+    if (hostContext != null) hostContext.onCloseRequested = close -> {
       projectVariants.cancel();
       // A running build must not keep the window from closing: cancel it and let the normal prompt run.
       if (startJob != null) {
@@ -1009,7 +1009,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         startLoading = null;
       }
       // The process may not exit while a program is still being planned on a worker thread (see ProgramPlanner).
-      function finishClose():Void documents.requestClose(function() {
+      function finishClose():Void documents.requestClose(() -> {
         motionkit.robot.ProgramPlanner.shutdown();
         close();
       });
@@ -1017,8 +1017,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       else finishClose();
     };
     treeModel = new EditorSceneTree(scene, session.projectAssemblyDefinition);
-    treeModel.canChangeVisibility = function() return !documents.blocked();
-    treeModel.onVisibilityChanged = function() {
+    treeModel.canChangeVisibility = () -> !documents.blocked();
+    treeModel.onVisibilityChanged = () -> {
 
       invalidateView();
     };
@@ -1174,7 +1174,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         "scene.grid-spacing-0.2",
         "scene.grid-spacing-0.5",
         "workspace.reset"
-      ], contextMenuX, contextMenuY, commands, ui.commandContext, function() {
+      ], contextMenuX, contextMenuY, commands, ui.commandContext, () -> {
         contextMenuVisible = false;
         invalidateView();
       });
@@ -1193,12 +1193,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var shell = new AppShell(
       new Stack(layers),
       // No hand-written key: the toolbar and its command buttons track the fields they read.
-      new ReadScope("editor-top-bar", function(context) return topBar(context)),
+      new ReadScope("editor-top-bar", context -> topBar(context)),
       null,
       null,
       shellStyle,
       null,
-      new ReadScope("editor-status-bar", function(context) return statusBar(context))
+      new ReadScope("editor-status-bar", context -> statusBar(context))
     );
     var windowLayers:Array<StackChild> = [new StackChild("shell",
       shell,
@@ -1227,10 +1227,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         "editor.settings",
         "workspace.reset"
       ], Math.max(8.0,
-        viewportWidth - 228.0), FILE_BAR_HEIGHT, commands, ui.commandContext, function() {
+        viewportWidth - 228.0), FILE_BAR_HEIGHT, commands, ui.commandContext, () -> {
           toolbarMenuVisible = false;
           invalidateView();
-        }, function(_) {
+        }, _ -> {
         toolbarMenuVisible = false;
         invalidateView();
       });
@@ -1238,7 +1238,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     if (hierarchyAddVisible && documentDialog == null) {
       var items = app.editor.SceneAddMenu.items(commands, ui.commandContext, invalidateView);
-      var addMenu = new Menu(items, hierarchyAddX, hierarchyAddY, function() {
+      var addMenu = new Menu(items, hierarchyAddX, hierarchyAddY, () -> {
         hierarchyAddVisible = false;
         invalidateView();
       });
@@ -1254,38 +1254,38 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         invalidateView();
       }).concat([new MenuItem("visibility",
         "Show / hide (Space)",
-        function() treeModel.toggleVisibility(treeModel.selectionKey()),
+        () -> treeModel.toggleVisibility(treeModel.selectionKey()),
         !documents.blocked(), null, true), new MenuItem("isolate",
         "Isolate selected",
-        function() treeModel.isolateSelected(),
+        () -> treeModel.isolateSelected(),
         !documents.blocked()), new MenuItem("show-all",
         "Show all",
-        function() treeModel.showAll(),
+        () -> treeModel.showAll(),
         !documents.blocked()), new MenuItem("rename",
         "Rename (F2)",
-        function() startRename(treeModel.selectionKey()),
+        () -> startRename(treeModel.selectionKey()),
         canEditObjects() && scene.object(treeModel.selectionKey()) != null),
-        new MenuItem("reset-name", "Reset name", function() {
+        new MenuItem("reset-name", "Reset name", () -> {
           session.resetName(treeModel.selectionKey());
           hierarchyMenuVisible = false;
           invalidateView();
         }, canEditObjects() && scene.object(treeModel.selectionKey()) != null
           && session.generatedName(treeModel.selectionKey()) != null), new MenuItem("duplicate",
           "Duplicate",
-          function() commands.execute("scene.duplicate"),
+          () -> commands.execute("scene.duplicate"),
           commands.get("scene.duplicate").isEnabled(ui.commandContext)), new MenuItem("delete",
           "Delete",
-          function() commands.execute("scene.delete"),
+          () -> commands.execute("scene.delete"),
           commands.get("scene.delete").isEnabled(ui.commandContext)), new MenuItem("frame",
           "Frame selected",
-          function() commands.execute("scene.frame-selected"),
+          () -> commands.execute("scene.frame-selected"),
           scene.object(scene.selectedId) != null)]);
-      if (sceneLink != null) objectItems.unshift(new MenuItem("open-linked-scene", sceneLink.label, function() {
+      if (sceneLink != null) objectItems.unshift(new MenuItem("open-linked-scene", sceneLink.label, () -> {
         projectVariants.navigate(sceneLink);
         hierarchyMenuVisible = false;
         invalidateView();
       }, projectVariants.snapshot().switchAllowed));
-      var objectMenu = new Menu(objectItems, hierarchyMenuX, hierarchyMenuY, function() {
+      var objectMenu = new Menu(objectItems, hierarchyMenuX, hierarchyMenuY, () -> {
         hierarchyMenuVisible = false;
         invalidateView();
       });
@@ -1327,25 +1327,25 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         "scene.toggle-annotations-through-geometry"
       ]);
       var options = new CommandMenu(optionIds, viewportOptionsX, viewportOptionsY, commands, ui.commandContext,
-        function() {
+        () -> {
           viewportOptionsVisible = false;
           invalidateView();
-        }, function(_) {
+        }, _ -> {
         viewportOptionsVisible = false;
         invalidateView();
       });
       windowLayers.push(new StackChild("viewport-options-menu", options, 0.0, 0.0, 25));
     }
     if (viewAngleMenuVisible && documentDialog == null) {
-      var angleMenu = new Menu([new MenuItem("default", "Default perspective", function() {
+      var angleMenu = new Menu([new MenuItem("default", "Default perspective", () -> {
         if (perspectiveViewport != null) perspectiveViewport.resetView();
-      }), new MenuItem("top", "Top view", function() {
+      }), new MenuItem("top", "Top view", () -> {
         if (perspectiveViewport != null) perspectiveViewport.setViewAngle(-Math.PI / 2, 1.48);
-      }), new MenuItem("front", "Front view", function() {
+      }), new MenuItem("front", "Front view", () -> {
         if (perspectiveViewport != null) perspectiveViewport.setViewAngle(-Math.PI / 2, 0.0);
-      }), new MenuItem("right", "Right view", function() {
+      }), new MenuItem("right", "Right view", () -> {
         if (perspectiveViewport != null) perspectiveViewport.setViewAngle(0.0, 0.0);
-      })], viewAngleMenuX, viewAngleMenuY, function() {
+      })], viewAngleMenuX, viewAngleMenuY, () -> {
         viewAngleMenuVisible = false;
         invalidateView();
       });
@@ -1361,10 +1361,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         LayoutAxis.grow()));
     }
     if (paletteVisible && documentDialog == null) {
-      var palette = new CommandPalette(commands, ui.commandContext, 0.0, 0.0, "", function() {
+      var palette = new CommandPalette(commands, ui.commandContext, 0.0, 0.0, "", () -> {
         paletteVisible = false;
         invalidateView();
-      }, function(_) {
+      }, _ -> {
         log("Command executed from palette");
         invalidateView();
       }, centered: true);
@@ -1601,7 +1601,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Queues a bundled example; the unsaved-change prompt runs first. */
   @:allow(app.editor.StartPanel) function requestExample(entry:ExampleEntry):Void {
     startFailure = null;
-    documents.requestRun(function() {
+    documents.requestRun(() -> {
       projectOpenStartedAt = Sys.time();
       projectFrameControl = null;
       clearProjectLoadingProgress();
@@ -1905,7 +1905,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     items.push(new Keyed("status",
       new app.editor.DocumentPathLabel(app.editor.DocumentPathLabel.documentPath(session))));
-    var more = new Button(compact ? "" : "More", null, function() {
+    var more = new Button(compact ? "" : "More", null, () -> {
       toolbarMenuVisible = !toolbarMenuVisible;
       invalidateView();
     }, null, ButtonVariant.Secondary, toolbarMenuVisible, null, IconName.ChevronDown, null, null, null, null, null,
@@ -2102,7 +2102,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       buttonStyle.width = LayoutAxis.grow();
       buttonStyle.height = LayoutAxis.fixed(STATUS_HEIGHT - 6.0);
       buttonStyle.padding = new Insets(6.0, 0.0, 6.0, 0.0);
-      var copy = new Button("", buttonStyle, function() {
+      var copy = new Button("", buttonStyle, () -> {
         var text = statusSelectionCopyText();
         if (text == null) return;
         ui.clipboard.writeText(text);
@@ -2114,7 +2114,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     var selectionTip = new Tooltip(selectionView, new Text(message),
       placement: haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement.Above, fillAnchor: true,
-      showWhen: function() return selectionText.truncated);
+      showWhen: () -> selectionText.truncated);
     var items:Array<Keyed> = [new Keyed("selection", selectionTip)];
     var mates = session.assemblyMateStatus();
     if (mates != null) {
@@ -2208,36 +2208,36 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     result.register(new DockPanelDescriptor("cnc", "CNC", true, true, IconName.Terminal));
 
     workspacePanelContents = [DockPanelContent.observing("start",
-      function(context) return StartPanel.build(this, context),
-      function(context, width) return StartPanel.build(this, context, width)), DockPanelContent.observing("hierarchy",
-      function(context) return HierarchyPanel.build(this, context)), DockPanelContent.observingWithWidth("bim",
-      function(context, width) {
+      context -> StartPanel.build(this, context),
+      (context, width) -> StartPanel.build(this, context, width)), DockPanelContent.observing("hierarchy",
+      context -> HierarchyPanel.build(this, context)), DockPanelContent.observingWithWidth("bim",
+      (context, width) -> {
         var editor = bimEditor;
         return editor.atWidth(width);
       }), DockPanelContent.observingWithWidth("perspective", perspectivePanel),
         DockPanelContent.observing("inspection-camera",
-        function(context) {
+        context -> {
       return inspectionCamera.build(this);
     }), DockPanelContent.observing("machine-control",
-      function(context) return machineControlPanel.build(this, context)),
-      DockPanelContent.observing("inspector", function(context) return InspectorPanel.build(this, context)),
-      DockPanelContent.observing("sensors", function(context) return SensorPanel.build(this, context)),
-      DockPanelContent.observing("console", function(context) return consolePanel(context)),
+      context -> machineControlPanel.build(this, context)),
+      DockPanelContent.observing("inspector", context -> InspectorPanel.build(this, context)),
+      DockPanelContent.observing("sensors", context -> SensorPanel.build(this, context)),
+      DockPanelContent.observing("console", context -> consolePanel(context)),
       DockPanelContent.observing("telemetry",
-      function(_) return telemetry.build(currentFramePresentation,
+      _ -> telemetry.build(currentFramePresentation,
       appearance.theme.tokens.surface,
       appearance.theme.tokens.textSecondary,
       simulation)), DockPanelContent.observing("project",
-      function(context) return app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens)),
+      context -> app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens)),
       DockPanelContent.observing("mission",
-      function(_) return missionPanel.build(missionController, appearance.theme.tokens, function() {
-      workspace.open("cnc", "inspector");
-      workspace.activate("cnc");
-      invalidateView();
-    })), DockPanelContent.observing("cnc",
-      function(context) return cncPanel.build(simulation,
-      appearance.theme.tokens,
-      printerLink.connected() || printerLink.error != null ? printerLink.summary() : null))];
+      _ -> missionPanel.build(missionController, appearance.theme.tokens, () -> {
+        workspace.open("cnc", "inspector");
+        workspace.activate("cnc");
+        invalidateView();
+      })), DockPanelContent.observing("cnc",
+        context -> cncPanel.build(simulation,
+        appearance.theme.tokens,
+        printerLink.connected() || printerLink.error != null ? printerLink.summary() : null))];
 
     result.setDefaultLayout(EditorWorkspaceLayout.defaultLayout());
     return result;
@@ -2366,20 +2366,20 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function renameDialog():View {
     var fieldStyle = new LayoutStyle();
     fieldStyle.width = LayoutAxis.stretch();
-    var field = new TextField(renameValue, function(value) renameValue = value, style: fieldStyle,
-      label: "Object name", onSubmit: function(_) finishRename());
+    var field = new TextField(renameValue, value -> renameValue = value, style: fieldStyle,
+      label: "Object name", onSubmit: _ -> finishRename());
     var confirm = new Button("Rename", null, finishRename, null, ButtonVariant.Primary);
     var content = new Column([
       new Keyed("name", field),
       new Keyed("actions",
         new Row([
           new Keyed("save", confirm),
-          new Keyed("cancel", new Button("Cancel", null, function() renameId = null))
+          new Keyed("cancel", new Button("Cancel", null, () -> renameId = null))
         ],
         actionRowStyle()))
     ],
       actionColumnStyle());
-    return new Dialog("Rename object", content, function() renameId = null, 360.0);
+    return new Dialog("Rename object", content, () -> renameId = null, 360.0);
   }
 
   static function textLines(lines:Array<String>):View return new Column([for (index in 0...lines.length)
@@ -2458,7 +2458,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
     var options = new Button(spacing + (tiny ? "" : " m"), toolStyle, null, null, ButtonVariant.Navigation,
       viewportOptionsVisible, [EditorStyles.ViewportTool], null, IconName.ChevronDown, null, null, null, null, 12.0,
-      "Grid spacing: " + spacing + " m", function(event) {
+      "Grid spacing: " + spacing + " m", event -> {
         if (viewportOptionsVisible) {
           viewportOptionsVisible = false;
           invalidateView();
@@ -2542,7 +2542,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var panelStyle = fillStyle();
     var viewAngle = new Button(perspectiveViewport == null ? "Perspective" : perspectiveViewport.viewAngleLabel(), null,
       null, null, ButtonVariant.Navigation, viewAngleMenuVisible, null, null, IconName.ChevronDown, null, null, null,
-      null, null, "Choose perspective view angle", function(event) {
+      null, null, "Choose perspective view angle", event -> {
         if (viewAngleMenuVisible) {
           viewAngleMenuVisible = false;
         } else {
@@ -2569,7 +2569,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (variantState.variants.length > 0 || variantState.error != null) sceneControls.push(new Keyed("project",
       app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens)));
     if (missionController.hasWork()) sceneControls.push(new Keyed("mission",
-      app.editor.MissionStatusView.build(missionController, appearance.theme.tokens, function() {
+      app.editor.MissionStatusView.build(missionController, appearance.theme.tokens, () -> {
         workspace.open("mission", workspace.isOpen("sensors") ? "sensors" : "inspector");
         workspace.activate("mission");
         invalidateView();
@@ -2653,7 +2653,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         collisionSummary = "Collisions unavailable: " + Std.string(error);
         return NoCollisionPairs;
       }
-    collisionSummary = SceneCollision.summary(pairs, function(id) {
+    collisionSummary = SceneCollision.summary(pairs, id -> {
       var item = scene.object(id);
       return item == null ? id : item.label;
     });
@@ -2857,34 +2857,34 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     DockWorkspaceCommands.install(workspace, commands, "workspace");
     SceneObjectCommands.install(this);
     EditorDocumentCommands.install(this);
-    commands.register(new Command("workspace.save", "Save workspace", function() {
+    commands.register(new Command("workspace.save", "Save workspace", () -> {
       saveWorkspace();
       log("Workspace saved");
     }));
-    commands.register(new Command("editor.toggle-dark-theme", "Toggle dark theme", function() {
+    commands.register(new Command("editor.toggle-dark-theme", "Toggle dark theme", () -> {
       var dark = !appearance.dark;
       preferences.store.set(AppSettings.COLOR_SCHEME, PropertyValue.Enum(dark ? "dark" : "light"));
       // Also apply directly: a --dark launch can differ from the saved scheme, so the set may not change it.
       applyTheme(dark ? Theme.dark() : Theme.light());
-    }, null, null, function() return appearance.dark));
-    var openPalette = new Command("editor.command-palette", "Open command palette", function() {
+    }, null, null, () -> appearance.dark));
+    var openPalette = new Command("editor.command-palette", "Open command palette", () -> {
       paletteVisible = true;
       contextMenuVisible = false;
       invalidateView();
-    }, new Shortcut(UiKey.K, UiModifier.Control), function() return !documents.blocked());
+    }, new Shortcut(UiKey.K, UiModifier.Control), () -> !documents.blocked());
     openPalette.addShortcut(new Shortcut(UiKey.P, UiModifier.Control));
     commands.register(openPalette);
     commands.register(new Command("editor.settings",
       "Editor Settings...",
       openSettings,
       new Shortcut(UiKey.Comma, UiModifier.Control),
-      function() return !documents.blocked()));
+      () -> !documents.blocked()));
     SceneViewCommands.install(this);
     AssemblyCommands.install(this);
     SimulationCommands.install(this);
     PrinterCommands.install(this);
     commands.register(new Command("start.show", "Show Start page", showStartPage));
-    commands.register(new Command("console.copy-all", "Copy console output", function() {
+    commands.register(new Command("console.copy-all", "Copy console output", () -> {
       ui.clipboard.writeText(consoleDocument.text);
       log("Console output copied");
     }));
@@ -2892,10 +2892,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       var target = candidate;
       commands.register(new Command("editor.mode." + target.id,
         target.label + " mode",
-        function() switchMode(target),
+        () -> switchMode(target),
         new Shortcut(target == EditorMode.Design ? UiKey.Value1 : UiKey.Value2, UiModifier.Control),
-        function() return !documents.blocked(),
-        function() return mode == target));
+        () -> !documents.blocked(),
+        () -> mode == target));
     }
   }
 
@@ -2927,8 +2927,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         workspace.activate("machine-control");
       }
       treeModel = new EditorSceneTree(scene, session.projectAssemblyDefinition);
-      treeModel.canChangeVisibility = function() return !documents.blocked();
-      treeModel.onVisibilityChanged = function() {
+      treeModel.canChangeVisibility = () -> !documents.blocked();
+      treeModel.onVisibilityChanged = () -> {
 
         invalidateView();
       };
@@ -2958,7 +2958,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function makeBimEditor():BimModelEditor return new BimModelEditor("bim-model-editor",
     session.bim,
     session.document,
-    function(label, change, undo) session.applyBimEdit(label, change, undo));
+    (label, change, undo) -> session.applyBimEdit(label, change, undo));
 
   function refreshScriptMaterialization(message:String):Void {
     try {
@@ -3008,12 +3008,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var buttons:Array<Keyed> = [];
     var title = "Unsaved changes";
     var message = "Save changes to " + session.label() + " before continuing?";
-    var dismiss = function() documents.resolve("cancel");
+    var dismiss = () -> documents.resolve("cancel");
     if (documents.needsTrustConfirmation()) {
       title = "Run project code?";
       message = "Opening this file runs registered code: " + documents.trustReference;
-      dismiss = function() documents.resolveTrust(false);
-      var run = new Button("Run code and open", null, function() documents.resolveTrust(true), null,
+      dismiss = () -> documents.resolveTrust(false);
+      var run = new Button("Run code and open", null, () -> documents.resolveTrust(true), null,
         ButtonVariant.Primary);
       buttons.push(new Keyed("run", run));
       buttons.push(new Keyed("cancel", new Button("Cancel", null, dismiss)));
@@ -3023,10 +3023,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       dismiss = documents.dismissError;
       buttons.push(new Keyed("close", new Button("Close", null, documents.dismissError)));
     } else {
-      var save = new Button("Save", null, function() documents.resolve("save"), null, ButtonVariant.Primary);
+      var save = new Button("Save", null, () -> documents.resolve("save"), null, ButtonVariant.Primary);
       buttons.push(new Keyed("save", save));
       buttons.push(new Keyed("discard",
-        new Button("Discard", null, function() documents.resolve("discard"))));
+        new Button("Discard", null, () -> documents.resolve("discard"))));
       buttons.push(new Keyed("cancel", new Button("Cancel", null, dismiss)));
     }
     var content = new Column([new Keyed("message", new Text(message)), new Keyed("buttons", new Row(buttons))],
@@ -3050,7 +3050,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
     } catch (error:Dynamic) log("Project UI extension: " + Std.string(error));
     var context = scene.context();
-    if (semanticRecordPath != null) context.onPropertyEdit = function(edit) {
+    if (semanticRecordPath != null) context.onPropertyEdit = edit -> {
       recordSemantic("property.edit", edit);
     };
     ui.setCommandContext(context);
@@ -3107,7 +3107,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function attachSceneRecorder():Void {
-    if (semanticRecordPath != null) scene.onSemanticAction = function(action, data) recordSemantic(action, data);
+    if (semanticRecordPath != null) scene.onSemanticAction = (action, data) -> recordSemantic(action, data);
   }
 
   function recordSemantic(action:String, data:Dynamic):Void {

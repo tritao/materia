@@ -3,8 +3,8 @@ package cadkit.parametric;
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Axis;
-import cadkit.modeling.Vector;
 import cadkit.modeling.Selection;
+import cadkit.modeling.Vector;
 
 /** Immutable geometric intent, evaluated afresh on each staged result.
  * This is a query, not a claim of persistent topological identity.
@@ -67,7 +67,7 @@ class SelectionRecipe {
           last.close();
           throw error;
         }
-        selection.filter(function(s) {
+        selection.filter(s -> {
           var value = Selection.center(s).dot(axis);
           return Math.abs(value - lo) <= tolerance || Math.abs(value - hi) <= tolerance;
         });

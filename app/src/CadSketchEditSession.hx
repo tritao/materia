@@ -38,7 +38,7 @@ class CadSketchEditSession {
     ensureActive();
     if (feature == null) throw "new sketch drafts must be applied through the editor document history";
     if (!sketch.isSolved) throw "cannot apply a sketch draft with conflicting or invalid constraints";
-    owner.perform(function(_) {
+    owner.perform(_ -> {
       feature.replaceSketch(sketch.snapshot());
       owner.document.recompute();
     });

@@ -1,8 +1,8 @@
 package toolpathkit.path;
 
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.tool.ToolLibrary;
 import toolpathkit.setup.Setup;
+import toolpathkit.tool.ToolLibrary;
 
 /** Controller-independent operations and the tools referenced by changes. */
 class ToolpathProgram {

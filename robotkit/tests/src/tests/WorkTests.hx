@@ -1,14 +1,14 @@
 package tests;
 
-import robotkit.spatial.Transform3;
-import robotkit.spatial.FrameTree3;
-import processkit.work.Point2;
-import processkit.work.Polygon2;
-import processkit.work.WorkSurface;
-import processkit.work.RasterToolpathGenerator;
-import processkit.work.CoverageMap;
 import motionkit.event.EventValue;
 import processkit.motion.ToolpathPosePath;
+import processkit.work.CoverageMap;
+import processkit.work.Point2;
+import processkit.work.Polygon2;
+import processkit.work.RasterToolpathGenerator;
+import processkit.work.WorkSurface;
+import robotkit.spatial.FrameTree3;
+import robotkit.spatial.Transform3;
 
 /** M5 acceptance tests for robotkit.work: WorkSurface, RasterToolpathGenerator, CoverageMap. */
 class WorkTests {

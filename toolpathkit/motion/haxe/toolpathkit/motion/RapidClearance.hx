@@ -1,12 +1,12 @@
 package toolpathkit.motion;
 
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathFrame;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
-import toolpathkit.path.Provenance;
 import toolpathkit.path.MoveKind;
+import toolpathkit.path.Provenance;
+import toolpathkit.path.ToolpathFrame;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
 import toolpathkit.tool.CutterProfile;
 
 /** Reserves drive displacement around stock. Portions without this clearance are explicit exact-stop feed approaches.

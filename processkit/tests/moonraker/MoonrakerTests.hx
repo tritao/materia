@@ -1,18 +1,16 @@
 import haxe.Json;
 import haxe.io.Bytes;
-import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.Runtime;
 import nativekit.ffi.NativeKitTypes;
-import processkit.moonraker.HttpFrames;
 import processkit.moonraker.ConfigInstaller;
 import processkit.moonraker.ConfigReadback;
+import processkit.moonraker.HttpFrames;
 import processkit.moonraker.MoonrakerClient;
 import processkit.moonraker.MoonrakerSocket;
 import processkit.moonraker.MoonrakerStatus;
 import processkit.moonraker.Sha1;
 import processkit.moonraker.WebSocketFrames;
 import processkit.testing.FakeMoonrakerServer;
-import haxeon.platform.interop.TransportInterop;
 
 /**
  * The Moonraker client against a fake server on a real socket: the HTTP and WebSocket framing, the status it reads
@@ -263,7 +261,7 @@ class MoonrakerTests {
     }
     // Server information.
     var info:Dynamic = null;
-    client.serverInfo(function(result) info = result);
+    client.serverInfo(result -> info = result);
     run(() -> info != null, "server info");
     check(Reflect.field(info, "klippy_state") == "ready", "Klippy is ready");
 
@@ -305,7 +303,7 @@ class MoonrakerTests {
     // An upload that starts a print: a file large enough to cross several reads.
     var program = [for (index in 0...6000) 'G1 X${index % 100} Y${index % 90} E0.01'].join("\n");
     var stored = "";
-    client.upload("tab.gcode", program, true, function(path) stored = path);
+    client.upload("tab.gcode", program, true, path -> stored = path);
     run(() -> stored != "", "upload");
     check(stored == "tab.gcode" && fake.files.get("tab.gcode") == program && fake.state == "printing",
       "the file arrives whole and the print starts");
@@ -313,7 +311,7 @@ class MoonrakerTests {
     // The HTTP status gives where the nozzle is, not where the queued moves end.
     function ask():MoonrakerStatus {
       var got:Null<MoonrakerStatus> = null;
-      client.status(function(value) got = value);
+      client.status(value -> got = value);
       run(() -> got != null, "status");
       if (got == null) throw "no status";
       return got;
@@ -336,7 +334,7 @@ class MoonrakerTests {
     run(() -> socket.status != null, "subscription");
     check(socket.updates == 1 && live().position[0] == fake.position[0], "the subscription answers with the state");
     var mirrored:Array<MoonrakerStatus> = [];
-    socket.onUpdate = function(value) mirrored.push(value);
+    socket.onUpdate = value -> mirrored.push(value);
     fake.fragmentedSocketMessages = true;
     for (step in 0...5) {
       var count = socket.updates;
@@ -372,19 +370,19 @@ class MoonrakerTests {
 
     // Pause, resume and cancel over HTTP, seen over the socket.
     var done = 0;
-    client.pause(function() done++);
+    client.pause(() -> done++);
     run(() -> done == 1 && live().state == "paused", "pause");
     var heldAt = fake.position[0];
     fake.advance(1.0);
     check(fake.position[0] == heldAt && live().velocity == 0.0, "paused, the toolhead stands");
-    client.resume(function() done++);
+    client.resume(() -> done++);
     run(() -> done == 2 && live().state == "printing", "resume");
-    client.cancel(function() done++);
+    client.cancel(() -> done++);
     run(() -> done == 3 && live().state == "cancelled", "cancel");
     check(fake.extruder.target == 0.0 && fake.bed.target == 0.0, "cancelled, with the heaters off");
 
     // A print of a file the machine has is started by name.
-    client.start("tab.gcode", function() done++);
+    client.start("tab.gcode", () -> done++);
     run(() -> done == 4, "start");
     check(fake.state == "printing", "started by name");
     fake.advance(1000.0);
@@ -449,7 +447,7 @@ class MoonrakerTests {
     var missing = new MoonrakerClient("127.0.0.1", 36291, runtime.events, 0.5);
     fake.klippyState = "ready";
     var answered = false;
-    missing.start("nothing.gcode", function() answered = true);
+    missing.start("nothing.gcode", () -> answered = true);
     var limit = Sys.time() + 3.0;
     while (missing.fault == null && Sys.time() < limit) {
       while (runtime.events.poll()) {}
@@ -476,7 +474,7 @@ class MoonrakerTests {
       'a failed upload ends the install: ${unsent.mismatches}');
     nowhere.close();
     var quiet = false;
-    client.status(function(_) quiet = true);
+    client.status(_ -> quiet = true);
     limit = Sys.time() + 3.0;
     while (client.fault == null && Sys.time() < limit) {
       while (runtime.events.poll()) {}

@@ -1,11 +1,11 @@
 package machinekit.enclosure;
 
 import machinekit.assembly.MachineAssembly;
-import machinekit.structural.BlockBracket;
 import machinekit.component.MachineComponent;
 import machinekit.standard.DeepGrooveBearing;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.structural.BlockBracket;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Captured roller suspension with lower anti-sway shoes. Drive coupling is ideal; actuator hardware is not modeled. */
 class OpposedSlidingDoor extends MachineAssembly {

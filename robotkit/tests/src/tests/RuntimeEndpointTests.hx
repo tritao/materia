@@ -38,7 +38,7 @@ class RuntimeEndpointTests {
     // the snapshot taken while running; compare subsequent reads to that image.
     var stoppedObservation = runtime.snapshot();
     var sensorPolls = 0;
-    runtime.installSensorPoller(function(_) sensorPolls++);
+    runtime.installSensorPoller(_ -> sensorPolls++);
     if (runtime.status() != robotkit.core.RobotStatus.Ready
       || sensorPolls != 0) throw "Status should read the endpoint without polling device sensors";
     endpoint.forceEndpointFault = true;

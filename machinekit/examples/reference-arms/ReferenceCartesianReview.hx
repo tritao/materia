@@ -1,14 +1,14 @@
-import materia.project.SceneArtifact;
-import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
+import materia.project.SceneArtifact;
+import motionkit.kinematics.IkTolerance;
+import motionkit.kinematics.PathRequest;
+import motionkit.kinematics.Pose3;
+import motionkit.path.PoseMath;
 import robotkit.manipulation.Manipulator;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import motionkit.kinematics.Pose3;
-import motionkit.kinematics.PathRequest;
-import motionkit.kinematics.IkTolerance;
-import motionkit.path.PoseMath;
 
 /** Common synthetic TCP line: source frames, existing IK, no hardware performance claim. */
 class ReferenceCartesianReview {

@@ -1,20 +1,19 @@
 package materia.assembly;
 
-import std.wire.WireFailure;
-import haxe.Json;
-import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinition.AssemblyMateKind;
+import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.units.LengthUnit;
-import materia.assembly.AssemblyDefinition.AssemblyActuator;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /** Versioned transport and validation for reusable assembly definitions and states. */
 class AssemblyDefinitionCodec {

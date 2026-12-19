@@ -1,7 +1,7 @@
+import ReferenceHousing.HousingFeature;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.component.Solids;
-import ReferenceHousing.HousingFeature;
 
 /** DT0 checks for the reference housing: supplier envelope and interfaces, walls, tool access from each setup,
  * and the index angles each setup needs. Prints the setup sheet that DT6, DT7 and DT9 size against.

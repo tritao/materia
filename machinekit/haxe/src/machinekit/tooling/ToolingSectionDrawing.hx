@@ -3,15 +3,15 @@ package machinekit.tooling;
 import cadkit.drawing.Drawing2D;
 import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.DrawingLayer;
-import cadkit.sheetmetal.Point2;
-import cadkit.modeling.Scope;
 import cadkit.modeling.Part;
+import cadkit.modeling.Scope;
+import cadkit.sheetmetal.Point2;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.casting.CastingProfiles;
 import materia.casting.CastingProfileGeometry;
-import materia.tooling.casting.CastingMoldPlan.MoldVolume;
+import materia.casting.CastingProfiles;
 import materia.casting.CastingSection;
+import materia.tooling.casting.CastingMoldPlan.MoldVolume;
 
 typedef ToolingSectionSheet = {
   var drawing:Drawing2D;

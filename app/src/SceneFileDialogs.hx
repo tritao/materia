@@ -1,12 +1,12 @@
 package app;
 
-import std.async.Outcome;
 import haxeon.platform.resource.Resource;
+import std.async.Outcome;
 
+import haxe.io.Bytes;
 import haxeon.ui.host.UiHostContext;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes;
-import haxe.io.Bytes;
 
 /**
  * The native file chooser. Documents are files the editor reads and writes by path: a desktop chooser gives a local
@@ -28,11 +28,11 @@ class SceneFileDialogs {
     options.buttons = MessageButtons.Save | MessageButtons.DontSave | MessageButtons.Cancel;
     var future = host.events.requests.messageDialog(host.platformWindow, options);
     var mine = ++ticket;
-    stopPending = function() {
+    stopPending = () -> {
       future.cancel();
       future.stopObserving();
     };
-    future.onComplete(function(outcome) {
+    future.onComplete(outcome -> {
       if (mine != ticket) return;
       stopPending = null;
       switch (outcome) {
@@ -78,11 +78,11 @@ class SceneFileDialogs {
     var future = save ? requests.saveResource(host.platformWindow, options) : requests.openResource(host.platformWindow,
       options);
     var mine = ++ticket;
-    stopPending = function() {
+    stopPending = () -> {
       future.cancel();
       future.stopObserving();
     };
-    future.onComplete(function(outcome) {
+    future.onComplete(outcome -> {
       if (mine != ticket) return;
       stopPending = null;
       switch (outcome) {

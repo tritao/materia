@@ -1,15 +1,15 @@
+import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
+import cadkit.modeling.AssemblyModel;
+import cadkit.modeling.AssemblyState;
 import collisionkit.native.NativeCollisionWorld;
-import machinekit.gantry.LinearTrack;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentDetail;
-import cadkit.modeling.AssemblyState;
-import cadkit.modeling.AssemblyModel;
-import cadbridge.AssemblySimulationBridge;
-import cadbridge.AssemblyPhysicalPartView;
-import robotkit.manipulation.Manipulator;
-import robotkit.collision.CollisionClearance;
+import machinekit.gantry.LinearTrack;
 import materia.project.SceneArtifact;
+import robotkit.collision.CollisionClearance;
+import robotkit.manipulation.Manipulator;
 
 class LinearTrackCheck {
   static function check(condition:Bool, message:String):Void if (!condition) throw 'Linear track: $message';

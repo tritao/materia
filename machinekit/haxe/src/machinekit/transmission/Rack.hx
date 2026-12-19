@@ -1,6 +1,5 @@
 package machinekit.transmission;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
@@ -8,13 +7,14 @@ import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType.*;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentValues;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Involute rack: the straight-flank limit of a spur gear's tooth profile (infinite pitch
  * radius), for meshing with a `SpurGear` of the same module and pressure angle.

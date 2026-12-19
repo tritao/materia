@@ -1,11 +1,11 @@
 package machinekit.welding;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Single-phase MIG/MAG power source for robot welding. It runs from 230 V mains, passes the
  * shielding gas through to the feeder, and takes its trigger and setpoints from the robot's

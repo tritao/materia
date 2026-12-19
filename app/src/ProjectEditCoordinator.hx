@@ -28,7 +28,7 @@ class ProjectEditCoordinator {
     for (step in captured) if (step == null) throw "Compound project edit steps cannot be null";
     var estimatedBytes = 64;
     for (step in captured) estimatedBytes += step.estimatedRetainedBytes;
-    return apply(label, function() runForward(captured), function() runBackward(captured), estimatedBytes);
+    return apply(label, () -> runForward(captured), () -> runBackward(captured), estimatedBytes);
   }
 
   function runForward(steps:Array<EditOperation>):Void {

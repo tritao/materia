@@ -1,6 +1,5 @@
 package machinekit.pendant;
 
-import cadkit.modeling.Part;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;

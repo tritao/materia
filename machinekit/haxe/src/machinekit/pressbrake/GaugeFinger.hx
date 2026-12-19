@@ -1,12 +1,12 @@
 package machinekit.pressbrake;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import materia.project.SceneContactSurface;
+import materia.assembly.AssemblyFrames;
 import materia.project.SceneContactFilter;
+import materia.project.SceneContactSurface;
 
 /**
  * Assumed gravity-return contact finger. Its stock datum is z=0, its hinge is

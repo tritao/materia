@@ -1,6 +1,5 @@
 package machinekit.document;
 
-import haxe.Json;
 import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.parametric.Definition;
@@ -12,6 +11,7 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.Placement;
 import cadkit.parametric.UnitConversion;
+import haxe.Json;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameterType;
 import machinekit.component.ComponentType;
@@ -342,7 +342,7 @@ class MachineKitRecipes {
   static function watchDocument(document:cadkit.parametric.Document, identity:String):Void {
     if (watchedDocuments.exists(identity)) return;
     watchedDocuments.set(identity, true);
-    document.onClose(function() {
+    document.onClose(() -> {
       var prefix = identity + ":";
       var stale:Array<String> = [];
       for (key in components.keys()) if (StringTools.startsWith(key, prefix)) stale.push(key);

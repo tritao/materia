@@ -1,14 +1,14 @@
+import cadbridge.EndEffectorRuntimeBridge;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.robot.EndEffectorControls;
+import machinekit.robot.RobotScene;
+import machinekit.robotics.EndEffectorSet;
 import machinekit.screwdriving.ScrewdriverBit;
 import machinekit.screwdriving.TighteningController;
 import machinekit.screwdriving.TighteningSupplyFacet;
-import machinekit.robot.EndEffectorControls;
-import machinekit.robot.RobotScene;
-import machinekit.assembly.AssemblyPreview;
-import materia.project.SceneArtifact;
-import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyDefinitionFlattener;
-import machinekit.robotics.EndEffectorSet;
-import cadbridge.EndEffectorRuntimeBridge;
+import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact;
 
 /** Equipment identity, real joints and rejected cell designs; no tightening outcomes yet. */
 class ScrewdrivingEquipmentTests {

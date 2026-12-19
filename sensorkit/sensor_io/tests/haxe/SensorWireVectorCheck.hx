@@ -1,12 +1,12 @@
 import haxe.Int64;
 import haxe.io.Bytes;
-import std.wire.MessagePackFrame;
 import materia.sensor.wire.ImuSampleMessage;
 import materia.sensor.wire.LidarScanMessage;
-import materia.sensor.wire.PackedFrameMessage;
-import materia.sensor.wire.SensorWireCodec;
 import materia.sensor.wire.MessageType;
+import materia.sensor.wire.PackedFrameMessage;
 import materia.sensor.wire.PixelFormat;
+import materia.sensor.wire.SensorWireCodec;
+import std.wire.MessagePackFrame;
 import sys.io.File;
 
 /** Generated interop check. Compile with Haxeon and pass the generated TSV path. */

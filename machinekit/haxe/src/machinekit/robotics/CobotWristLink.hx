@@ -1,7 +1,7 @@
 package machinekit.robotics;
 
-import cadkit.modeling.Vector;
 import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;

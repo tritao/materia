@@ -2,7 +2,6 @@ import hobber.*;
 import hobber.HobberSkeleton;
 import hobber.MineralCastBed;
 import machinekit.structural.LevelingFoot;
-import machinekit.component.MachineKitComponents;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;

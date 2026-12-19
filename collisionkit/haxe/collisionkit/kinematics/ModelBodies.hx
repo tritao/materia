@@ -2,18 +2,18 @@ package collisionkit.kinematics;
 
 import collisionkit.CollisionBuild;
 import collisionkit.CollisionDescription;
+import collisionkit.CollisionDistance;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionPose;
-import collisionkit.CollisionDistance;
 import kinematicskit.AvoidancePair;
 import kinematicskit.BodyPairRelation;
-import kinematicskit.Vector3;
 import kinematicskit.KinematicBodyPairs;
 import kinematicskit.KinematicModel;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import kinematicskit.Transform;
+import kinematicskit.Vector3;
 
 /**
  * A `KinematicModel`'s bodies in a `CollisionDescription` (CL-D1, CL-D3):

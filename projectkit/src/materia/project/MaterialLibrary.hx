@@ -1,7 +1,7 @@
 package materia.project;
 
-import materia.project.MaterialDef;
 import materia.project.Appearance;
+import materia.project.MaterialDef;
 
 /**
  * Built-in material definitions shared by generators, the BOM, and the editor.

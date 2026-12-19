@@ -1,26 +1,26 @@
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import cadkit.parametric.Document;
+import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.SelectionRecipe;
+import cadkit.parametric.features.BlockFeature;
+import cadkit.parametric.features.BooleanFeature;
+import cadkit.parametric.features.BooleanOperation;
+import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.parametric.features.PlaceFeature;
+import cadkit.parametric.features.PocketFeature;
+import cadkit.parametric.features.SketchFeature;
+import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.ProfileError;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
-import cadkit.sketch.SketchSolveError;
 import cadkit.sketch.SketchProfile;
-import cadkit.sketch.ProfileError;
 import cadkit.sketch.SketchSession;
-import cadkit.parametric.Document;
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.features.ConstrainedSketchFeature;
-import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.sketch.SketchSolveError;
 import cadkit.sketch.SolverSettings;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
-import cadkit.parametric.features.SketchFeature;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.SelectionRecipe;
-import cadkit.parametric.features.BlockFeature;
-import cadkit.parametric.features.PocketFeature;
-import cadkit.parametric.features.BooleanFeature;
-import cadkit.parametric.features.BooleanOperation;
-import cadkit.parametric.features.PlaceFeature;
 
 class ConstrainedSketchSmoke {
   static function check(value:Bool, message:String):Void {
@@ -113,12 +113,12 @@ class ConstrainedSketchSmoke {
     var openProfileRejected = false;
     try sketchSession.buildProfile() catch (error:ProfileError) openProfileRejected = error.kind == "open";
     check(openProfileRejected, "profile construction remains a separate closed-boundary requirement");
-    check(sketchSession.edit(function(draft) {
+    check(sketchSession.edit(draft -> {
       draft.addConstraint(SketchConstraint.fixed("draft.lock-a", "draft.a"));
       draft.addConstraint(SketchConstraint.fixed("draft.lock-b", "draft.b"));
     }), "draft accepts a solvable edit");
     var previousDraftSolution = sketchSession.lastValidSolution;
-    check(!sketchSession.edit(function(draft) draft.addConstraint(SketchConstraint.distance("draft.conflict",
+    check(!sketchSession.edit(draft -> draft.addConstraint(SketchConstraint.distance("draft.conflict",
       "draft.a",
       "draft.b",
       10))),
@@ -128,7 +128,7 @@ class ConstrainedSketchSmoke {
       && sketchSession.conflictingConstraintIds.indexOf("draft.conflict") >= 0
       && sketchSession.lastValidSolution == previousDraftSolution,
       "draft conflict exposes implicated constraints and retains the previous valid solution");
-    check(sketchSession.edit(function(draft) draft.removeConstraint("draft.conflict"))
+    check(sketchSession.edit(draft -> draft.removeConstraint("draft.conflict"))
       && sketchSession.isSolved && sketchSession.degreesOfFreedom == 0,
       "draft can recover after a conflicting constraint is removed");
 
@@ -561,7 +561,7 @@ class ConstrainedSketchSmoke {
     observerDocument.afterRecompute = null;
     observerDocument.close();
 
-    var workplaneDocument = DocumentBuilder.build(function(builder) {
+    var workplaneDocument = DocumentBuilder.build(builder -> {
       var width = builder.dimension("workplane.width", 20);
       var height = builder.dimension("workplane.height", 10);
       var amount = builder.dimension("workplane.amount", 5);

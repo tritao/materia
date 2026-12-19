@@ -1,5 +1,5 @@
-import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.catalog.CatalogMetadata.Conformance;
+import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.motion.LinearBearing;
 import machinekit.motion.LinearRailSystem;
 import machinekit.motion.NemaStepper;

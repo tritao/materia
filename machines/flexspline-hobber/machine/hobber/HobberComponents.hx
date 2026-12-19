@@ -1,7 +1,7 @@
 package hobber;
 
-import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentKind;
+import machinekit.component.ComponentRegistry;
 import machinekit.component.MachineKitComponents;
 
 /** Application recipes keep their stable catalogue IDs while living with the machine. */

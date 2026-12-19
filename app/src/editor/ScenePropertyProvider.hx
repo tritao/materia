@@ -32,29 +32,29 @@ import haxeon.ui.properties.PropertyValue;
     var visibility = new PropertyDescriptorOptions();
     visibility.category = "Rendering";
     result.push(new PropertyDescriptor(prefix + "visible",
-      "Visible", PropertyType.Bool, function() return PropertyValue.Bool(scene.requiredObject(id).visible), function(_,
-        value) {
-          switch (value) {
-            case PropertyValue.Bool(next):
-              scene.setVisible(id, next);
-            default:
-              throw "Visibility requires a boolean";
-          }
-        }, visibility));
+      "Visible", PropertyType.Bool, () -> PropertyValue.Bool(scene.requiredObject(id).visible), (_,
+      value) -> {
+        switch (value) {
+          case PropertyValue.Bool(next):
+            scene.setVisible(id, next);
+          default:
+            throw "Visibility requires a boolean";
+        }
+      }, visibility));
     var name = new PropertyDescriptorOptions();
     name.category = "Object";
-    name.validator = function(_, value) return switch (value) {
+    name.validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
         StringTools.trim(text).length == 0
           || SceneCodec.containsNul(text) ? "Name cannot be empty or contain NUL" : null;
       default:
         "Name requires text";
     };
-    result.push(new PropertyDescriptor(prefix + "name", "Name", PropertyType.Text, function() {
+    result.push(new PropertyDescriptor(prefix + "name", "Name", PropertyType.Text, () -> {
       var item = scene.object(id);
       if (item == null) throw "Unknown scene object: " + id;
       return PropertyValue.Text(item.label);
-    }, function(_, value) {
+    }, (_, value) -> {
       switch (value) {
         case PropertyValue.Text(text):
           scene.setName(id, text);
@@ -74,7 +74,7 @@ import haxeon.ui.properties.PropertyValue;
         identity.recordHistory = false;
         var text = field.value;
         result.push(new PropertyDescriptor(prefix + field.key, field.label, PropertyType.Text,
-          function() return PropertyValue.Text(text), function(_, _) {}, identity));
+          () -> PropertyValue.Text(text), (_, _) -> {}, identity));
       }
     }
     var importedShape = scene.requiredObject(id).kind == "cad-step";
@@ -85,7 +85,7 @@ import haxeon.ui.properties.PropertyValue;
     }
     var colour = new PropertyDescriptorOptions();
     colour.category = "Rendering";
-    colour.validator = function(_, value) return switch (value) {
+    colour.validator = (_, value) -> switch (value) {
       case PropertyValue.Text(text):
         EditorScene.decodeColour(text) == null ? "Colour requires #RRGGBB" : null;
       default:
@@ -97,10 +97,10 @@ import haxeon.ui.properties.PropertyValue;
     var initialColour = scene.requiredObject(id);
     colourSnapshots.set(EditorScene.encodeColour(initialColour.red, initialColour.green, initialColour.blue),
       [initialColour.red, initialColour.green, initialColour.blue]);
-    result.push(new PropertyDescriptor(prefix + "colour", "Colour", PropertyType.Text, function() {
+    result.push(new PropertyDescriptor(prefix + "colour", "Colour", PropertyType.Text, () -> {
       var item = scene.requiredObject(id);
       return PropertyValue.Text(EditorScene.encodeColour(item.red, item.green, item.blue));
-    }, function(_, value) {
+    }, (_, value) -> {
       switch (value) {
         case PropertyValue.Text(text):
           var key = text.toUpperCase();
@@ -121,14 +121,14 @@ import haxeon.ui.properties.PropertyValue;
     if (sourceFinish != null) finishOptions.options.push(new PropertyOption("component", "Component finish"));
     for (material in MaterialLibrary.all()) finishOptions.options.push(new PropertyOption(material.id, material.name));
     finishOptions.options.push(new PropertyOption("custom", "Custom"));
-    finishOptions.validator = function(_, value) return switch (value) {
+    finishOptions.validator = (_, value) -> switch (value) {
       case PropertyValue.Enum(key):
         key == "component"
           && sourceFinish != null || key == "custom" || MaterialLibrary.get(key) != null ? null : "Unknown finish";
       default:
         "Finish requires a preset";
     };
-    result.push(new PropertyDescriptor(prefix + "finish", "Finish", PropertyType.Enum, function() {
+    result.push(new PropertyDescriptor(prefix + "finish", "Finish", PropertyType.Enum, () -> {
       var item = scene.requiredObject(id);
       var appearance = item.appearance;
       if (sourceFinish != null && EditorScene.sameFinish(appearance,
@@ -138,7 +138,7 @@ import haxeon.ui.properties.PropertyValue;
       var preset = MaterialLibrary.get(appearance.finish);
       return PropertyValue.Enum(preset != null && Appearances.same(appearance,
         MaterialLibrary.appearance(preset.id)) ? preset.id : "custom");
-    }, function(_, value) {
+    }, (_, value) -> {
       switch (value) {
         case PropertyValue.Enum("component") if (sourceFinish != null):
           scene.resetComponentFinish(id);
@@ -159,7 +159,7 @@ import haxeon.ui.properties.PropertyValue;
       settings.minimum = 0.0;
       settings.maximum = 1.0;
       settings.step = 0.05;
-      settings.validator = function(_, value) {
+      settings.validator = (_, value) -> {
         var number:Null<Float> = switch (value) {
           case PropertyValue.Float(next):
             next;
@@ -171,11 +171,11 @@ import haxeon.ui.properties.PropertyValue;
         return number == null || !EditorScene.validColour(number) ? "Value must be between 0 and 1" : null;
       };
       result.push(new PropertyDescriptor(prefix + field,
-        field == "metallic" ? "Metallic" : "Roughness", PropertyType.Float, function() {
+        field == "metallic" ? "Metallic" : "Roughness", PropertyType.Float, () -> {
           var current = scene.requiredObject(id).appearance;
           if (current == null) current = Appearances.neutral();
           return PropertyValue.Float(field == "metallic" ? current.metallic : current.roughness);
-        }, function(_, value) {
+        }, (_, value) -> {
         var number:Float = switch (value) {
           case PropertyValue.Float(next):
             next;
@@ -214,19 +214,19 @@ import haxeon.ui.properties.PropertyValue;
     result.push(scene.boolProperty(id,
       "collision",
       "Collision",
-      function(item) return item.collisionEnabled,
+      item -> item.collisionEnabled,
       "Physics",
       prefix));
     result.push(scene.boolProperty(id,
       "dynamic",
       "Dynamic body",
-      function(item) return item.dynamicBody,
+      item -> item.dynamicBody,
       "Physics",
       prefix));
     result.push(scene.numberProperty(id,
       "mass",
       "Mass",
-      function(item) return item.mass,
+      item -> item.mass,
       0.000001,
       1000000.0,
       "kg",

@@ -1,10 +1,10 @@
 package app;
 
+import haxe.Json;
+import haxe.crypto.Sha256;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import robotkit.runtime.RobotRuntimeCompiler;
-import haxe.Json;
-import haxe.crypto.Sha256;
 
 typedef ScriptMaterialization = {
   var scene:EditorScene;
@@ -114,8 +114,8 @@ class ScriptOwnership {
     if (value == overridesEnabled) return false;
     var before = overridesEnabled;
     document.apply(new EditOperation(value ? "Enable script overrides" : "Disable script overrides",
-      function() overridesEnabled = value,
-      function() overridesEnabled = before));
+      () -> overridesEnabled = value,
+      () -> overridesEnabled = before));
     return true;
   }
   public function setSensorRate(robotId:String, sensorId:String, value:Float):Bool {
@@ -141,7 +141,7 @@ class ScriptOwnership {
     }
     if (had) overrides.set(k, cast before);
     else overrides.remove(k);
-    document.apply(new EditOperation("Override " + property, function() overrides.set(k, next), function() {
+    document.apply(new EditOperation("Override " + property, () -> overrides.set(k, next), () -> {
       if (had) overrides.set(k, cast before);
       else overrides.remove(k);
     }));
@@ -153,8 +153,8 @@ class ScriptOwnership {
     if (!overrides.exists(k)) return false;
     var before = overrides.get(k);
     document.apply(new EditOperation("Revert " + property,
-      function() overrides.remove(k),
-      function() overrides.set(k, cast before)));
+      () -> overrides.remove(k),
+      () -> overrides.set(k, cast before)));
     refreshDiagnostics();
     return true;
   }
@@ -171,9 +171,9 @@ class ScriptOwnership {
       if (item.targetId == targetId) removed.push(item);
     }
     if (removed.length == 0) return false;
-    document.apply(new EditOperation("Revert script overrides for " + targetId, function() {
+    document.apply(new EditOperation("Revert script overrides for " + targetId, () -> {
       for (item in removed) overrides.remove(key(item.targetId, item.property));
-    }, function() {
+    }, () -> {
       for (item in removed) overrides.set(key(item.targetId, item.property), item);
     }));
     refreshDiagnostics();
@@ -186,9 +186,9 @@ class ScriptOwnership {
       var item = overrides.get(k);
       if (item != null) removed.push(item);
     }
-    document.apply(new EditOperation("Remove stale script overrides", function() {
+    document.apply(new EditOperation("Remove stale script overrides", () -> {
       for (item in removed) overrides.remove(key(item.targetId, item.property));
-    }, function() {
+    }, () -> {
       for (item in removed) overrides.set(key(item.targetId, item.property), item);
     }));
     refreshDiagnostics();
@@ -211,7 +211,7 @@ class ScriptOwnership {
     var packageIdentity = SetupScriptRegistry.identity(reference);
     var values:Array<ScriptOverrideRecord> = [];
     for (k in overrides.keys()) values.push(copyOverride(overrides.get(k)));
-    values.sort(function(a, b) return Reflect.compare(a.targetId + "/" + a.property, b.targetId + "/" + b.property));
+    values.sort((a, b) -> Reflect.compare(a.targetId + "/" + a.property, b.targetId + "/" + b.property));
     return {
       reference: reference,
       version: configurationVersion,
@@ -248,7 +248,7 @@ class ScriptOwnership {
   function applyOverrides(sensors:SensorConfiguration, objects:Array<SceneObjectData>, settings:ScriptSettings):Void {
     var found = new Map<String, Bool>();
     var orderedKeys = [for (k in overrides.keys()) k];
-    orderedKeys.sort(function(left, right) {
+    orderedKeys.sort((left, right) -> {
       var leftItem:ScriptOverrideRecord = cast overrides.get(left);
       var rightItem:ScriptOverrideRecord = cast overrides.get(right);
       var leftPriority = leftItem.property == "mount.frameId" ? 0 : 1;

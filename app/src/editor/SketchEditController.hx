@@ -1,13 +1,13 @@
 package app.editor;
 
 import app.CadDocumentSession;
-import app.EditorScene;
 import app.CadSketchEditSession;
+import app.EditorScene;
 import cadkit.modeling.Plane;
 import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchPoint;
-import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
 
 /** Active sketch draft state and CAD edit execution. */
@@ -32,7 +32,7 @@ import cadkit.sketch.SolvedSketch;
   public function addRectangle(owner:EditorScene):Bool {
     if (!canAddRectangle()) return false;
     var template = EditorScene.starterSketch();
-    owner.editSketchDraft(function(sketch) {
+    owner.editSketchDraft(sketch -> {
       for (point in template.points()) sketch.addPoint(point);
       for (entity in template.entities()) sketch.addEntity(entity);
       for (constraint in template.constraints()) sketch.addConstraint(constraint);
@@ -57,7 +57,7 @@ import cadkit.sketch.SolvedSketch;
       prefix = "rect" + prefixIndex;
     }
     var p0 = prefix + ".p0", p1 = prefix + ".p1", p2 = prefix + ".p2", p3 = prefix + ".p3";
-    owner.editSketchDraft(function(value) {
+    owner.editSketchDraft(value -> {
       value.addPoint(new SketchPoint(p0, minX, minY));
       value.addPoint(new SketchPoint(p1, maxX, minY));
       value.addPoint(new SketchPoint(p2, maxX, maxY));
@@ -98,7 +98,7 @@ import cadkit.sketch.SolvedSketch;
     var draft = activeSketchEdit;
     if (draft == null) return false;
     var snapshot = draft.sketch.snapshot();
-    owner.editSketchDraft(function(sketch) {
+    owner.editSketchDraft(sketch -> {
       for (constraint in snapshot.constraints()) sketch.removeConstraint(constraint.id);
       for (entity in snapshot.entities()) sketch.removeEntity(entity.id);
       for (point in snapshot.points()) sketch.removePoint(point.id);

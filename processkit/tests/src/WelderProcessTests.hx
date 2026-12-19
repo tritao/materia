@@ -147,15 +147,15 @@ class WelderProcessTests {
     check(failing.ready(), "and prepare makes it ready");
 
     // Refusals.
-    expectFailure(function() device.apply([event("other", Analog(1.0))]), "a record on another channel is refused");
-    expectFailure(function() device.apply([event(channels.wireSpeed, Digital(true))]),
+    expectFailure(() -> device.apply([event("other", Analog(1.0))]), "a record on another channel is refused");
+    expectFailure(() -> device.apply([event(channels.wireSpeed, Digital(true))]),
       "a wire speed needs an analog value");
-    expectFailure(function() device.apply([event(channels.arc, Process("go", 1.0))]),
+    expectFailure(() -> device.apply([event(channels.arc, Process("go", 1.0))]),
       "the arc takes no process command");
-    expectFailure(function() new WelderProcessDevice(supply, supply, {arc: "a", wireSpeed: "a", voltage: "v"},
+    expectFailure(() -> new WelderProcessDevice(supply, supply, {arc: "a", wireSpeed: "a", voltage: "v"},
       {voltage: 24.0}),
       "channels must be distinct");
-    expectFailure(function() new WelderProcessDevice(supply, supply, channels, {voltage: 0.0}),
+    expectFailure(() -> new WelderProcessDevice(supply, supply, channels, {voltage: 0.0}),
       "a setpoint voltage must be positive");
     runEngagement();
     runPreparedActivation();
@@ -286,7 +286,7 @@ class WelderProcessTests {
     check(run.state == ProcessRunState.Failed, "and then the run fails");
     var reason = run.failure;
     check(reason != null && reason.indexOf("stuck") >= 0, "with the welder's fault as the reason: " + reason);
-    expectFailure(function() run.takeProgram(), "a failed run gives no program");
+    expectFailure(() -> run.takeProgram(), "a failed run gives no program");
     // A healthy welder is ready at once, whatever the timeout.
     var healthy = new ProcessRun(recipe,
       seamPath(),
@@ -358,7 +358,7 @@ class WelderProcessTests {
     run.update(0.0);
     check(run.state == ProcessRunState.Ready, "a prepared welder is ready");
     // The exit ends on an output change, which a program may not: the caller closes it with a motion.
-    expectFailure(function() run.takeProgram(), "a program may not end on an output change");
+    expectFailure(() -> run.takeProgram(), "a program may not end on an output change");
     var program = run.takeProgram(closing());
     check(kinds(program) == "MoveL,SetOutput,WaitInput,Dwell,FollowPath,Dwell,SetOutput,SetOutput,MoveL",
       "the approach, then the entry, the path and the exit: " + kinds(program));
@@ -391,7 +391,7 @@ class WelderProcessTests {
     run.finish();
     check(run.state == ProcessRunState.Completion && !supply.arc && supply.wireSpeed == 0.0,
       "finish ends the run and makes the device safe");
-    expectFailure(function() run.finish(), "a finished run cannot finish again");
+    expectFailure(() -> run.finish(), "a finished run cannot finish again");
 
     // An interruption at 0.09 m restarts 10 mm back, and the restart engages again.
     var again = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed, session);
@@ -405,7 +405,7 @@ class WelderProcessTests {
     var restart = again.takeProgram(closing());
     near(again.lastProgramStart, 0.08, "the restart backs up the recovery distance");
     check(kinds(restart) == kinds(program), "and engages and disengages again");
-    expectFailure(function() again.interruptNow(0.5, "off the path"), "an interruption has to be on the path");
+    expectFailure(() -> again.interruptNow(0.5, "off the path"), "an interruption has to be on the path");
 
     // A process may use a different re-engagement, without repeating its initial pooling dwell.
     var gentleRecipe = new ProcessRecipe(0.005,

@@ -1,7 +1,7 @@
+import machinekit.assembly.MachineAssembly;
+import machinekit.component.MachineKitComponents;
 import machinekit.motion.LeadshineServo;
 import machinekit.motion.ServoMotor;
-import machinekit.component.MachineKitComponents;
-import machinekit.assembly.MachineAssembly;
 
 class LeadshineServoTests {
   static function near(a:Float, b:Float, message:String):Void {

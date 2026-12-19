@@ -1,7 +1,7 @@
 package materia.tooling.casting;
 
-import materia.casting.CastingRegion;
 import materia.casting.Box3;
+import materia.casting.CastingRegion;
 import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
 import materia.tooling.casting.CoreSupport.CoreCutting;
 

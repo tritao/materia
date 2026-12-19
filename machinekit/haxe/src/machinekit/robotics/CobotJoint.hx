@@ -1,14 +1,14 @@
 package machinekit.robotics;
 
-import machinekit.motion.Gearbox;
-import machinekit.motion.ServoMotor;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
+import CadKit;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
 import machinekit.component.Solids;
-import CadKit;
+import machinekit.motion.Gearbox;
+import machinekit.motion.ServoMotor;
 
 /** An assumed strain-wave cobot module: housing, gearhead and
  * an integrated servo. The geometric pocket removes the installed gearhead's

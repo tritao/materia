@@ -4,10 +4,10 @@ import cadkit.modeling.Part;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import cadkit.threads.Threads;
-import machinekit.component.Solids;
-import machinekit.standard.FastenerThreads;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import machinekit.component.Solids;
+import machinekit.standard.FastenerThreads;
 
 /**
  * A heat-set brass insert, pressed into a printed hole with a soldering iron. Frame: the top (the face the screw enters)

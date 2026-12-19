@@ -52,8 +52,8 @@ class ToolpathCoreCoverage {
     var tangent = GeometryTools.tangentAt(line, 1);
     near(tangent.x, 0.6, "line tangent X");
     near(tangent.y, 0.8, "line tangent Y");
-    rejects(function() GeometryTools.pointAt(line, 6), "outside");
-    rejects(function() GeometryTools.tangentAt(PathGeometry.Line(new Point3(0, 0, 0), new Point3(0, 0, 0)), 0),
+    rejects(() -> GeometryTools.pointAt(line, 6), "outside");
+    rejects(() -> GeometryTools.tangentAt(PathGeometry.Line(new Point3(0, 0, 0), new Point3(0, 0, 0)), 0),
       "nonzero");
 
     var arc = PathGeometry.Arc(new Point3(0, 0, 0), 1, 0, Math.PI / 2);
@@ -129,11 +129,11 @@ class ToolpathCoreCoverage {
     first = GeometryTools.pointAt(circle, 0);
     near(first.x, 2, "translated circular X");
     near(first.y, 2, "translated circular Y");
-    rejects(function() GeometryOffset.translate(arc, [1, 2]), "three offsets");
-    rejects(function() GeometryOffset.translate(arc, [Math.NaN, 0, 0]), "finite");
-    rejects(function() GeometryOffset.profile(square, 0, 0, true), "positive radius");
-    rejects(function() GeometryOffset.profile(square, 0.6, 0, false), "narrow feature");
-    rejects(function() GeometryOffset.profile([new Point3(0, 0, 0), new Point3(1, 0, 0), new Point3(2, 0, 0)], 0.1, 0,
+    rejects(() -> GeometryOffset.translate(arc, [1, 2]), "three offsets");
+    rejects(() -> GeometryOffset.translate(arc, [Math.NaN, 0, 0]), "finite");
+    rejects(() -> GeometryOffset.profile(square, 0, 0, true), "positive radius");
+    rejects(() -> GeometryOffset.profile(square, 0.6, 0, false), "narrow feature");
+    rejects(() -> GeometryOffset.profile([new Point3(0, 0, 0), new Point3(1, 0, 0), new Point3(2, 0, 0)], 0.1, 0,
       true),
       "nonzero contour area");
   }
@@ -150,17 +150,17 @@ class ToolpathCoreCoverage {
     clear.validate(cut, library);
     check(true, "stocked setup accepts a clear cut");
     var shallow = new Setup("1", new Point3(0, 0, 0), new SetupStock(-1, 1, -1, 1, 0, -0.05, 0.2));
-    rejects(function() shallow.validate(cut, library), "below stock bottom");
+    rejects(() -> shallow.validate(cut, library), "below stock bottom");
     var lowRapid = [ToolpathOp.Move(Rapid,
       PathGeometry.Line(new Point3(0, 0, 0.1), new Point3(0.2, 0, 0.1)),
       0,
       0,
       span)];
-    rejects(function() clear.validate(lowRapid, library), "below safe Z");
+    rejects(() -> clear.validate(lowRapid, library), "below safe Z");
     var clamp = new Fixture("clamp", 0.08, 0.12, -0.02, 0.02, -0.2, 0.15);
     var occupied = new Setup("1", new Point3(0, 0, 0), new SetupStock(-1, 1, -1, 1, 0, -0.2, 0.2, [clamp]));
-    rejects(function() occupied.validate(cut, library), "clamp");
-    rejects(function() new SetupStock(-1, 1, -1, 1, 0, -0.2, 0.1, [clamp]), "safe Z");
+    rejects(() -> occupied.validate(cut, library), "clamp");
+    rejects(() -> new SetupStock(-1, 1, -1, 1, 0, -0.2, 0.1, [clamp]), "safe Z");
     var shaped = new ToolLibrary();
     shaped.set(toolpathkit.tool.Tool.shaped(4,
       0.045,
@@ -173,13 +173,13 @@ class ToolpathCoreCoverage {
     var holderFixture = new Setup("1",
       new Point3(0, 0, 0),
       new SetupStock(-1, 1, -1, 1, 0, -0.2, 0.2, [new Fixture("jaw", 0.004, 0.01, -0.003, 0.003, 0.02, 0.03)]));
-    rejects(function() holderFixture.validate(shortCut, shaped), "non-cutting tool profile");
+    rejects(() -> holderFixture.validate(shortCut, shaped), "non-cutting tool profile");
     var aboveHolder = new Setup("1",
       new Point3(0, 0, 0),
       new SetupStock(-1, 1, -1, 1, 0, -0.2, 0.2, [new Fixture("above", 0.004, 0.01, -0.003, 0.003, 0.06, 0.07)]));
     aboveHolder.validate(shortCut, shaped);
     check(true, "fixture above finite holder does not collide");
-    rejects(function() new Setup("1", new Point3(0, 0, 0)).validate(cut, library), "needs stock");
+    rejects(() -> new Setup("1", new Point3(0, 0, 0)).validate(cut, library), "needs stock");
   }
 
   static function travel():Void {
@@ -205,7 +205,7 @@ class ToolpathCoreCoverage {
     check(violations(yz, new Point3(-2, -2, -2), new Point3(2, 0.9, 2))[0].axis == 1,
       "negative YZ helix finds Y quadrant high point");
     check(violations(xz, new Point3(-2, -2, -2), new Point3(2, 0.05, 2))[0].axis == 1, "helix checks axial rise");
-    rejects(function() new TravelEnvelope(new Point3(1, 0, 0), new Point3(0, 1, 1)), "ordered bounds");
+    rejects(() -> new TravelEnvelope(new Point3(1, 0, 0), new Point3(0, 1, 1)), "ordered bounds");
   }
 
   static function cutters():Void {
@@ -252,8 +252,8 @@ class ToolpathCoreCoverage {
     library.set(shaped);
     check(library.tool(7).profile() == bull, "library keeps the exact cutter");
     near(library.tool(7).diameter, 0.01, "tool diameter follows its shape");
-    rejects(function() library.tool(8), "Unknown tool");
-    rejects(function() CutterProfile.bullNose(0.01, 0.006, 0.02), "corner radius");
-    rejects(function() CutterProfile.vee(0.01, Math.PI, 0.02), "included angle");
+    rejects(() -> library.tool(8), "Unknown tool");
+    rejects(() -> CutterProfile.bullNose(0.01, 0.006, 0.02), "corner radius");
+    rejects(() -> CutterProfile.vee(0.01, Math.PI, 0.02), "included angle");
   }
 }

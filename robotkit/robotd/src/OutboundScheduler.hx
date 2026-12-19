@@ -2,12 +2,12 @@ package robotd;
 
 import haxe.Int64;
 import haxe.io.Bytes;
+import haxeon.platform.interop.TransportInterop;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes;
 import robotkit.protocol.RobotFrame;
 import robotkit.protocol.RobotMessageType;
 import robotkit.protocol.StreamSubscription;
-import haxeon.platform.interop.TransportInterop;
 
 /** The sole outbound RKF1 family classification. New families register here. */
 class OutboundPolicy {

@@ -120,7 +120,7 @@ class ProgramPlanner {
     #if wasm
     cooperative = compilation;
     #else
-    Thread.create(function() self.work(compilation));
+    Thread.create(() -> self.work(compilation));
     #end
   }
 

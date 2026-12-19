@@ -1,7 +1,7 @@
 import materia.casting.FixtureConstraints;
 import materia.casting.FixtureConstraints.FixtureConstraint;
-import materia.casting.FixtureConstraints.FixtureCoordinate;
 import materia.casting.FixtureConstraints.FixtureConstraintRole;
+import materia.casting.FixtureConstraints.FixtureCoordinate;
 
 class FixtureConstraintTests {
   static var assertions = 0;

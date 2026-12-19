@@ -1,10 +1,10 @@
-import cnckit.controller.RobotInterfaceChannels;
+import TendingCyclePlan.TendingOperation;
 import cnckit.controller.RobotInterface;
+import cnckit.controller.RobotInterfaceChannels;
+import machinekit.robotics.DualArmGripperTool;
+import materia.project.SceneArtifact.SceneArtifactJointTarget;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactMissionWaypoint;
-import materia.project.SceneArtifact.SceneArtifactJointTarget;
-import machinekit.robotics.DualArmGripperTool;
-import TendingCyclePlan.TendingOperation;
 
 /** Unrolled, signal-interlocked tending cycles from the cell's checked reach poses. */
 class TendingMission {

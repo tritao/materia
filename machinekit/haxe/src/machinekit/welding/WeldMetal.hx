@@ -1,11 +1,11 @@
 package machinekit.welding;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /**
  * The weld metal of a weldment. Before any welding there is none, so in the model it is a speck, a 1 mm cube at the

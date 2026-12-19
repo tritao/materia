@@ -11,8 +11,8 @@ import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessTooling;
 import machinekit.pressbrake.planning.BendPrismProfile;
-import machinekit.pressbrake.planning.ConvexPrism;
 import machinekit.pressbrake.planning.CoalPrismQuery;
+import machinekit.pressbrake.planning.ConvexPrism;
 
 /** Bend pieces follow exact FK datums and preserve developed holes through bounded curved mapping. */
 class BendPrismChecks {

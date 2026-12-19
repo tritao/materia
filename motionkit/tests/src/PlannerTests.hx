@@ -76,7 +76,7 @@ class PlannerTests extends MotionKitTestSupport {
       "time-to-distance follows the stages",
       1e-12);
     check(law.timesToDistances([]).length == 0, "time-to-distance accepts an empty batch");
-    throws(function() law.timesToDistances([0.5, Math.NaN]), "time-to-distance rejects non-finite times");
+    throws(() -> law.timesToDistances([0.5, Math.NaN]), "time-to-distance rejects non-finite times");
     var trajectory = path.lower(law, 1e-6);
     near(trajectory.evaluate(1.5).positions[0], 2.25, "native path lowering follows quadratic path");
     trajectory.dispose();
@@ -153,9 +153,9 @@ class PlannerTests extends MotionKitTestSupport {
     check(timed.bindingConstraints.length > 0, "simple path timing reports a binding constraint");
     timed.trajectory.dispose();
 
-    throws(function() new JointPathSamples([0.0, 0.0], [[0.0], [1.0]], [[1.0], [1.0]], [[0.0], [0.0]]),
+    throws(() -> new JointPathSamples([0.0, 0.0], [[0.0], [1.0]], [[1.0], [1.0]], [[0.0], [0.0]]),
       "joint path samples require strictly increasing path positions");
-    throws(function() new PathTimingLimits([0.0], [1.0]), "path timing requires positive joint velocity limits");
+    throws(() -> new PathTimingLimits([0.0], [1.0]), "path timing requires positive joint velocity limits");
   }
 
   /**
@@ -778,7 +778,7 @@ class PlannerTests extends MotionKitTestSupport {
     var diagonal = planned(machine.moveLinear(Pose.xyz(0.03, 0.03, 0.03), Feed.metresPerSecond(0.2), options));
     for (joint in 0...3) check(peakChordAcceleration(diagonal, joint) <= 2.0 + 1e-6,
       "diagonal moveLinear chords stay within per-axis acceleration caps");
-    throws(function() {
+    throws(() -> {
       var outside = machine.moveLinear(Pose.xyz(0.080000001, 0.0, 0.0), Feed.metresPerSecond(0.2), options);
     }, "path limits reject a 1 nm excursion while accepting homing roundoff");
     simulationHarness.dispose();

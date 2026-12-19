@@ -12,10 +12,10 @@ import machinekit.pressbrake.ToolStation;
 import machinekit.pressbrake.ToolingCatalogue;
 import machinekit.pressbrake.planning.BendSequencer;
 import machinekit.pressbrake.planning.BendTimeModel;
+import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.GeometricGripCheck;
 import machinekit.pressbrake.planning.GripperBox;
 import machinekit.pressbrake.planning.PressGeometry;
-import machinekit.pressbrake.planning.CoalPrismQuery;
 
 /** A narrow channel must name the physical punch interference after exhausting both orders. */
 class BendSequenceFailureChecks {

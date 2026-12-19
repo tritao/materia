@@ -22,7 +22,6 @@ import machinekit.component.BomItem;
 import machinekit.component.MachineComponent;
 import machinekit.standard.FlatWasher;
 import machinekit.standard.HexNut;
-import machinekit.standard.MetricScrewSpec;
 import machinekit.standard.PropertyClass;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;

@@ -1,6 +1,5 @@
 package cadkit.parametric.features;
 
-import cadkit.parametric.ParameterKind;
 import cadkit.modeling.Axis;
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
@@ -9,6 +8,7 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
+import cadkit.parametric.ParameterKind;
 
 /** Rigid rotation around an arbitrary axis and pivot. */
 class RotationFeature extends Feature {

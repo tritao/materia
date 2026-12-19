@@ -1,4 +1,7 @@
 import cadkit.modeling.Part;
+import machinekit.component.Bom;
+import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
 import materia.sheet.SheetCut;
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetPartPlacement;
@@ -6,9 +9,6 @@ import materia.sheet.SheetPartRequirement;
 import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectRecord;
 import materia.sheet.SheetStockSpec;
-import machinekit.component.Bom;
-import machinekit.component.ComponentDetail;
-import machinekit.component.MachineComponent;
 import pickingstation.PickingStation;
 import pickingstation.PickingStationConfig;
 import pickingstation.ShelfAssembly;

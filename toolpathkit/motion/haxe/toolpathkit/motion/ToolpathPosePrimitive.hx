@@ -2,11 +2,11 @@ package toolpathkit.motion;
 
 import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
-import motionkit.path.PathPrimitive;
 import motionkit.path.PathPoint;
+import motionkit.path.PathPrimitive;
+import motionkit.path.PoseDerivatives;
 import motionkit.path.PosePrimitive;
 import motionkit.path.PoseWaypoint;
-import motionkit.path.PoseDerivatives;
 
 /** Keeps exact line, arc, helix, or fillet geometry for ProgramCompiler. */
 class ToolpathPosePrimitive implements PosePrimitive implements motionkit.path.PosePositionBound {

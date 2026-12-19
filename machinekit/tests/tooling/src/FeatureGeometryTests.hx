@@ -1,11 +1,11 @@
+import machinekit.structural.CastingCavityCad;
+import machinekit.structural.CastingProfileCad;
+import materia.casting.CastingCavities;
+import materia.casting.CastingEnvelope;
 import materia.casting.CastingFeature;
 import materia.casting.CastingFeatureCodec;
 import materia.casting.CastingPatterns as P;
 import materia.casting.CastingProfiles;
-import materia.casting.CastingCavities;
-import materia.casting.CastingEnvelope;
-import machinekit.structural.CastingCavityCad;
-import machinekit.structural.CastingProfileCad;
 
 class FeatureGeometryTests {
   static var assertions = 0;

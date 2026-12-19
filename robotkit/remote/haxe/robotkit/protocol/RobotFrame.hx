@@ -187,7 +187,7 @@ class RobotFrameStream {
     buffered += bytes.length;
     var frames:Array<RobotFrame> = [];
     while (buffered >= RobotFrame.HEADER_BYTES) {
-      var length = RobotFrame.requiredLengthAt(buffered, function(offset:Int) return byteAt(offset));
+      var length = RobotFrame.requiredLengthAt(buffered, (offset:Int) -> byteAt(offset));
       if (length == 0) break;
       frames.push(RobotFrame.decode(take(length)));
     }

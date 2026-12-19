@@ -2,9 +2,9 @@ package materia.tooling.casting;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.tooling.ToolingDocument;
+import materia.tooling.casting.CoreSupport.SupportHardware;
 import materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord;
 import materia.tooling.panel.PanelAssemblyPlan.PanelPlacement;
-import materia.tooling.casting.CoreSupport.SupportHardware;
 
 typedef MoldBox = materia.casting.Box3;
 

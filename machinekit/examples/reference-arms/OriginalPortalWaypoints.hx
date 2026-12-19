@@ -1,7 +1,7 @@
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.IkTolerance;
+import motionkit.kinematics.Pose3;
 import motionkit.path.PoseMath;
 
 /** Explicit study waypoints in front of the machine; no fixture/axis changes. */

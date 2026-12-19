@@ -1,17 +1,17 @@
 package machinekit.tooling;
 
-import machinekit.component.MachineComponent;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingProfileGeometry;
 import materia.tooling.ToolingEnums.MachiningSide;
-import materia.tooling.panel.PanelPlan;
-import materia.tooling.panel.PanelPlan.PanelOperationKind;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelJoints;
-import materia.casting.CastingProfileGeometry;
+import materia.tooling.panel.PanelPlan;
+import materia.tooling.panel.PanelPlan.PanelOperationKind;
 
 /** Rebuildable exact panel; material is an explicit CAD/BOM material selection. */
 class ToolingPanel extends MachineComponent {

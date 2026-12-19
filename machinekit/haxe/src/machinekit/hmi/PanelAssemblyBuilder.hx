@@ -1,10 +1,9 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
+import machinekit.hmi.PanelPartSource.PanelPartSources;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import machinekit.hmi.PanelPartSource.PanelPartSources;
 
 /**
  * A panel as a MachineAssembly: the plate (and an optional shell) at the origin and every part at its

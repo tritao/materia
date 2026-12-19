@@ -1,11 +1,9 @@
 package machinekit.robotics;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Plane;
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Rotating terminal housing between the sixth module and its tool flange.
  * Smooth, hollow, and tapered to the flange diameter, with a closed mounting

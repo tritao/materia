@@ -1,3 +1,5 @@
+import TrajectoryCore;
+import collisionkit.CollisionDescription;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
@@ -19,9 +21,7 @@ import motionkit.program.MoveTarget;
 import motionkit.robot.CollisionPlannerSpace;
 import motionkit.robot.StructuredJointPathPlanner;
 import robotkit.collision.CollisionClearance;
-import collisionkit.CollisionDescription;
 import robotkit.manipulation.Manipulator;
-import TrajectoryCore;
 
 private class CountingSpace implements motionkit.planner.PlannerSpace {
   public var points = 0;

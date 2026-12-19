@@ -1,14 +1,14 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.MachineComponent;
 import machinekit.component.IncludedInPurchase;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed 4 N m spring-applied shaft brake. The hub and disc rotate with the motor;
  * front, shell and back sectors attach to its mount. Separate sectors keep their convex

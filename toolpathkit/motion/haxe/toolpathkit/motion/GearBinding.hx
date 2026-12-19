@@ -1,8 +1,8 @@
 package toolpathkit.motion;
 
-import robotkit.model.RobotModel;
 import robotkit.execution.GearEvents;
 import robotkit.execution.ProcessChannelDeclaration;
+import robotkit.model.RobotModel;
 
 /** Resolve names and encoder counts from the model. Controller timing is deliberately explicit:
     the driver position loop is a ceiling, not evidence of the owner's actual scheduling frequency.

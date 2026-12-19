@@ -1,8 +1,8 @@
 package app;
 
-import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import cnckit.controller.RobotInterfaceChannels;
 import cnckit.controller.RobotInterfaceAlarm;
+import cnckit.controller.RobotInterfaceChannels;
+import materia.project.SceneArtifact.SceneArtifactMissionStep;
 
 /** Maps a failed mission step and its retained physical state to an operator alarm. */
 class MissionAlarmClassifier {

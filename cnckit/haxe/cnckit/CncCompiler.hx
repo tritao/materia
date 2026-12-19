@@ -4,10 +4,10 @@ import cnckit.CncDiagnostic.CncSeverity;
 import cnckit.interp.CncInterpreter;
 import cnckit.parse.CncLexer;
 import cnckit.printer.PrinterInterpreter;
-import toolpathkit.path.Provenance;
-import toolpathkit.path.ToolpathOp;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.Provenance;
+import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.TravelEnvelope;
@@ -73,7 +73,7 @@ class CncCompiler {
       "CNC_EMPTY",
       new Provenance(1, 1, 0),
       "G-code contains no executable motion or barrier"));
-    diagnostics.sort(function(a, b) {
+    diagnostics.sort((a, b) -> {
       if (a.span.line != b.span.line) return a.span.line - b.span.line;
       return a.span.column - b.span.column;
     });
@@ -101,7 +101,7 @@ class CncCompiler {
       "CNC_EMPTY",
       new Provenance(1, 1, 0),
       "G-code contains no executable motion or barrier"));
-    diagnostics.sort(function(a, b) {
+    diagnostics.sort((a, b) -> {
       if (a.span.line != b.span.line) return a.span.line - b.span.line;
       return a.span.column - b.span.column;
     });

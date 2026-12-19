@@ -2,9 +2,9 @@ package hobber;
 
 import machinekit.hobbing.*;
 
+import machinekit.structural.CastingFeaturePatterns;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns;
-import machinekit.structural.CastingFeaturePatterns;
 
 /** Positive pocket spans between the source ribs and rail beams. Outer bands
  * and drive-web slots are solid; the drive chamber opens directly to the sole.

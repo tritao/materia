@@ -1,27 +1,27 @@
-import haxe.io.Bytes;
+import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import collisionkit.CollisionGeometry;
+import collisionkit.CollisionPose;
+import collisionkit.native.NativeCollisionWorld;
+import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
-import machinekit.robotics.CobotArm;
 import machinekit.control.DigitalSensor;
+import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import cadbridge.AssemblyPhysicalPartView;
-import cadbridge.AssemblySimulationBridge;
-import collisionkit.native.NativeCollisionWorld;
-import collisionkit.CollisionPose;
-import collisionkit.CollisionGeometry;
-import robotkit.manipulation.Manipulator;
 import robotkit.manipulation.IkOptions;
+import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
-import robotkit.spatial.Transform3;
 import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 
 private typedef AccessStation = {

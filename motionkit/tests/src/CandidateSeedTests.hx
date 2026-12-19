@@ -1,13 +1,13 @@
-import motionkit.robot.ManipulatorKinematics;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.IkTolerance;
+import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
+import motionkit.robot.ManipulatorKinematics;
 import robotkit.manipulation.KinematicGroup;
-import robotkit.model.RobotModel;
-import robotkit.model.Link;
+import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
-import robotkit.model.Frame;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
 
 class CandidateSeedTests {
   static var checks = 0;

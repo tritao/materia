@@ -1,9 +1,9 @@
 package humankit.action;
 
+import haxeon.animation.rig.HumanBone;
 import humankit.HumanBody;
 import humankit.HumanLimb;
 import humankit.HumanTargetBox;
-import haxeon.animation.rig.HumanBone;
 
 /**
  * Chooses where a worker stands, how it faces and how it holds its body (crouched or kneeling, leaned, bent at the hips) to
@@ -272,7 +272,7 @@ class StancePlanner {
       depth:Float,
       kneeling:Bool):Float {
     var required = requiredAtFirst;
-    var lean = function(gap:Float) return kneeling ? worker.leanFor(planLimb,
+    var lean = (gap:Float) -> kneeling ? worker.leanFor(planLimb,
       gap, 0.0, depth, bellyBone) : worker.leanFor(planLimb,
       gap,
       depth,

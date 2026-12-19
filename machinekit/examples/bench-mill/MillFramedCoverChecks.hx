@@ -1,5 +1,5 @@
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.AssemblyIntegrity;
+import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 class MillFramedCoverChecks {
   static function check(condition:Bool, message:String):Void {

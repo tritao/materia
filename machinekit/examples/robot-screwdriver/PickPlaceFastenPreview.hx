@@ -1,9 +1,9 @@
 import cadkit.modeling.AssemblyState;
+import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robot.RobotScene;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import haxe.io.Bytes;
 
 /** CAD cell and controller ownership for the two-arm assembly cycle. */
 class PickPlaceFastenPreview {

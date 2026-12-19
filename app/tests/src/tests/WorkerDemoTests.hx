@@ -47,7 +47,7 @@ class WorkerDemoTests {
     if (partObject == null) throw "Part has no simulation body";
     if (partObject.motion != nativekit.sim.MotionType.Dynamic) throw "Placed part is not dynamic";
     var noCarrier = editor.simulation.activeSession().objectCarrier(partObject);
-    worker.onTick = function(_, signals:HumanWorkerSignals) {
+    worker.onTick = (_, signals:HumanWorkerSignals) -> {
       if (signals.zones.indexOf("worker-demo-rack") >= 0) sawRack = true;
       if (sawRack && signals.zones.indexOf("worker-demo-rack") < 0) leftRack = true;
       inRackAtEnd = signals.zones.indexOf("worker-demo-rack") >= 0;
@@ -218,7 +218,7 @@ class WorkerDemoTests {
     var session = editor.simulation.activeSession();
     if (worker == null || part == null || session == null) throw "Reset demo is missing its worker or part";
     var free = session.objectCarrier(part);
-    var partPose = function() return [for (item in editor.simulation.environmentVisualState()) if (item.id
+    var partPose = () -> [for (item in editor.simulation.environmentVisualState()) if (item.id
       == "worker-demo-part") item.position][0];
     var start = partPose();
     var heldFor = 0, ticks = 0;

@@ -1,19 +1,19 @@
-import processkit.testing.FakeModbusServer;
-import nativekit.ffi.NativeKitTypes;
 import haxeon.platform.Runtime;
 import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.interop.TransportInterop;
+import nativekit.ffi.NativeKitTypes;
+import processkit.modbus.ModbusRegister;
 import processkit.modbus.ModbusTcpClient;
 import processkit.modbus.ModbusWelder;
 import processkit.modbus.ModbusWelderMap;
-import processkit.modbus.ModbusRegister;
+import processkit.testing.FakeModbusServer;
 
 class ModbusTcpTests {
   public static function run():Void {
     var runtime = Runtime.start();
     var listener = TransportInterop.listen(36277);
     var accepted:Array<TransportHandle> = [];
-    var subscription = runtime.events.listen(function(event:PlatformEvent) {
+    var subscription = runtime.events.listen((event:PlatformEvent) -> {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue
@@ -48,10 +48,10 @@ class ModbusTcpTests {
     var stage = "writes";
     try {
       var done:Array<Int> = [];
-      client.write(map.leaseAddress, map.leaseMs, function() done.push(1));
-      client.write(map.wire.address, map.wire.encode(8), function() done.push(2));
-      client.write(map.voltage.address, map.voltage.encode(24), function() done.push(3));
-      client.write(map.arcAddress, map.arcMask, function() done.push(4));
+      client.write(map.leaseAddress, map.leaseMs, () -> done.push(1));
+      client.write(map.wire.address, map.wire.encode(8), () -> done.push(2));
+      client.write(map.voltage.address, map.voltage.encode(24), () -> done.push(3));
+      client.write(map.arcAddress, map.arcMask, () -> done.push(4));
       deadline = Sys.time() + 2.0;
       while (done.length < 4 && Sys.time() < deadline) {
         runtime.events.poll();
@@ -65,7 +65,7 @@ class ModbusTcpTests {
       stage = "feedback";
       fake.setRegister(map.statusAddress, map.establishedMask | map.faultMask);
       var feedback:Array<Int> = [];
-      client.read(map.statusAddress, 1, function(values:Array<Int>) feedback.push(values[0]));
+      client.read(map.statusAddress, 1, (values:Array<Int>) -> feedback.push(values[0]));
       deadline = Sys.time() + 2.0;
       while (feedback.length == 0 && Sys.time() < deadline) {
         runtime.events.poll();
@@ -149,7 +149,7 @@ class ModbusTcpTests {
       }
       if (!fake.arc) throw "Explicit restart after supply fault failed";
       stage = "adapter connection drop";
-      client.read(map.current.address, 1, function(_:Array<Int>) {});
+      client.read(map.current.address, 1, (_:Array<Int>) -> {});
       client.poll(Sys.time());
       fake.drop();
       deadline = Sys.time() + 1.1;

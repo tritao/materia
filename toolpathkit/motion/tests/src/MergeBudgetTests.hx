@@ -1,11 +1,11 @@
 import motionkit.math.QuinticPolynomial;
-import motionkit.robot.MergeErrorBudget;
-import motionkit.path.PathPoint;
-import motionkit.path.LineSegment;
 import motionkit.path.ArcSegment;
-import motionkit.path.CircularSegment;
 import motionkit.path.CircularPlane;
+import motionkit.path.CircularSegment;
+import motionkit.path.LineSegment;
+import motionkit.path.PathPoint;
 import motionkit.path.QuinticBlend;
+import motionkit.robot.MergeErrorBudget;
 import toolpathkit.motion.ToolpathPosePrimitive;
 
 class MergeBudgetTests {

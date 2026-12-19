@@ -1,10 +1,10 @@
 package robotkit.skill;
 
+import robotkit.core.RobotSnapshot;
 import robotkit.localization.Localization;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import robotkit.core.RobotSnapshot;
 
 /**
  * Picks a part up with a tool, or sets the held part down. `contact` gives, in the map frame,

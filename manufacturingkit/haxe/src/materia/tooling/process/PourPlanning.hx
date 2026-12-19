@@ -2,11 +2,11 @@ package materia.tooling.process;
 
 import materia.casting.CastingFeatureCodec;
 import materia.casting.CastingRecordCodec;
-import materia.tooling.ToolingValidation;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
-import materia.tooling.process.FillAnalysis.FillReport;
+import materia.tooling.ToolingValidation;
 import materia.tooling.process.FillAnalysis.FillModel;
+import materia.tooling.process.FillAnalysis.FillReport;
 
 enum abstract MixIngredientKind(String) to String {
   var Resin = "resin";

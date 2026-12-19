@@ -3,8 +3,8 @@ package machinekit.motion;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
-import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
+import cadkit.parametric.recording.DocumentBuilder;
 
 /**
  * The square NEMA 23 housing section that vendor models share: straight sides `half` from the axis, a convex fillet of radius

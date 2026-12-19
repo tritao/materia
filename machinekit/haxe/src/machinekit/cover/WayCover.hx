@@ -7,7 +7,6 @@ import machinekit.component.MachineComponent;
 import machinekit.cover.WayCoverPlan.CoverShape;
 import machinekit.cover.WayCoverSection.WayCoverRole;
 import machinekit.design.DesignRequirement;
-import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /**

@@ -94,7 +94,7 @@ class SheetCornerSmoke {
     check(trimmed.wall(2).outline.area() < graph.wall(2).outline.area(), "large gap trims the first flange");
     check(trimmed.wall(3).outline.area() < graph.wall(3).outline.area(), "large gap trims the second flange");
     var verified = trimmed.evaluate(trimmed.folded());
-    diagnosis("sheet.corner-selection", function() {
+    diagnosis("sheet.corner-selection", () -> {
       var invalid = SheetCorner.apply(graph,
         new SheetCornerEdge(2, "removed"),
         second,
@@ -105,13 +105,13 @@ class SheetCornerSmoke {
         8,
         "invalid");
     });
-    diagnosis("sheet.corner-adjacency", function() {
+    diagnosis("sheet.corner-adjacency", () -> {
       var invalid = SheetCorner.apply(graph, first, first, Gap, 0.5, 0, Round, 8, "invalid");
     });
-    diagnosis("sheet.cut-seam-mismatch", function() {
+    diagnosis("sheet.cut-seam-mismatch", () -> {
       var invalid = SheetCorner.apply(graph, first, second, Gap, 5, 0, Round, 8, "insufficient-relief");
     });
-    diagnosis("sheet.duplicate-contour-edit", function() {
+    diagnosis("sheet.duplicate-contour-edit", () -> {
       var invalid = SheetCutGeometry.applyEdits(graph,
         [new SheetContourEdit(2, graph.wall(2).outline), new SheetContourEdit(2, graph.wall(2).outline)],
         []);

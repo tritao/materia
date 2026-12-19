@@ -1,21 +1,21 @@
 package app;
-import RobotKitRuntime;
 import PressBrake;
+import RobotKitRuntime;
+import cadkit.modeling.AssemblyState;
+import cadkit.sheetmetal.BendRule;
+import cadkit.sheetmetal.ManufacturedSheetState;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
-import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.process.ProcessBendRule;
 import machinekit.pressbrake.SimulatedSheet;
-import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.BendOrientation;
+import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
-import cadkit.sheetmetal.ManufacturedSheetState;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import cadkit.modeling.AssemblyState;
-import robotkit.world.RobotWorld;
 import robotkit.core.RobotSnapshot;
 import robotkit.runtime.RobotRuntimeCylinderDriveBlueprint;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+import robotkit.world.RobotWorld;
 class PressBrakeSimulationChecks {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;

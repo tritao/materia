@@ -1,7 +1,7 @@
 package materia.project;
 
-import materia.project.SceneArtifact.SceneArtifactData;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.project.SceneArtifact.SceneArtifactData;
 
 /** Producer-declared source links; IDs are opaque and never inferred from labels. */
 typedef SceneSourceMap = {

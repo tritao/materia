@@ -4,7 +4,6 @@ import CadKit;
 import cadkit.ElementNames;
 import cadkit.Shape;
 import haxe.Json;
-import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
@@ -13,6 +12,7 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.wire.JsonWire;
 
 /**
 	What a face or edge defines for a mate, independent of how it is cut:

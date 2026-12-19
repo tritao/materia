@@ -19,7 +19,9 @@ import kinematicskit.SolverWorkspace;
 import kinematicskit.SwivelTask;
 import kinematicskit.Transform;
 import kinematicskit.Vector3;
+import robotkit.core.JointTarget;
 import robotkit.kinematics.RobotKinematics;
+import robotkit.manipulation.IkOptions.IkMethod;
 import robotkit.model.Frame;
 import robotkit.model.FrameId;
 import robotkit.model.Joint;
@@ -28,9 +30,7 @@ import robotkit.model.LinkId;
 import robotkit.model.RobotModel;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.core.JointTarget;
 import sys.thread.Tls;
-import robotkit.manipulation.IkOptions.IkMethod;
 
 /**
  * The joints that move a tool, solved together: those from `rootLink` to

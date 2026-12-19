@@ -1,10 +1,10 @@
 package machinekit.structural;
 
-import machinekit.standard.SocketHeadCapScrew;
-import machinekit.standard.HexNut;
 import machinekit.standard.FlatWasher;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.standard.HexNut;
+import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 typedef ThroughMountBolt = {
   var screw:SocketHeadCapScrew;

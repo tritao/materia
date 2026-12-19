@@ -14,9 +14,9 @@ import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetSide;
 import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchPoint;
-import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
 
 /** Production sheet-base creation, stock persistence, source edits and workplane semantics. */
 class SheetBaseSmoke {

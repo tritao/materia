@@ -1,14 +1,14 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
+import materia.assembly.AssemblyFrames;
 
 /** 50–7500 W ELM1/ELM2, 220/380 VAC. Face at z=0, housing -Z, separate rotating shaft +Z.
  * Interfaces follow datasheet pp. 3–16; extrusion, rear cover and connector shapes are approximations.

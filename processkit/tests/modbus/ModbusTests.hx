@@ -1,8 +1,8 @@
+import haxe.io.Bytes;
 import processkit.modbus.ModbusFrame;
 import processkit.modbus.ModbusFrameStream;
 import processkit.modbus.ModbusRegister;
 import processkit.modbus.ModbusWelderMap;
-import haxe.io.Bytes;
 
 class ModbusTests {
   static var count = 0;
@@ -19,10 +19,10 @@ class ModbusTests {
     var r = new ModbusRegister(123, 0.01);
     check(r.encode(8.0) == 800);
     check(r.decode(2400) == 24.0);
-    rejects(function() r.encode(-1.0));
-    rejects(function() r.encode(1000));
-    rejects(function() new ModbusRegister(65536));
-    rejects(function() new ModbusRegister(1, 0));
+    rejects(() -> r.encode(-1.0));
+    rejects(() -> r.encode(1000));
+    rejects(() -> new ModbusRegister(65536));
+    rejects(() -> new ModbusRegister(1, 0));
     for (id in [0, 1, 65535]) {
       var pdu = ModbusFrame.writeHolding(123, 800);
       var bytes = new ModbusFrame(id, 1, pdu).encode();
@@ -34,14 +34,14 @@ class ModbusTests {
       check(ModbusFrame.word(frame.pdu, 1) == 123);
       check(ModbusFrame.word(frame.pdu, 3) == 800);
       bytes.set(2, 1);
-      rejects(function() ModbusFrame.decode(bytes));
+      rejects(() -> ModbusFrame.decode(bytes));
     }
     var read = ModbusFrame.readHolding(65535, 1);
     check(ModbusFrame.word(read, 1) == 65535);
-    rejects(function() ModbusFrame.readHolding(65535, 2));
-    rejects(function() ModbusFrame.readHolding(0, 126));
-    rejects(function() ModbusFrame.decode(Bytes.alloc(7)));
-    rejects(function() r.encode(1e30));
+    rejects(() -> ModbusFrame.readHolding(65535, 2));
+    rejects(() -> ModbusFrame.readHolding(0, 126));
+    rejects(() -> ModbusFrame.decode(Bytes.alloc(7)));
+    rejects(() -> r.encode(1e30));
     var map = new ModbusWelderMap(1,
       100,
       1,
@@ -59,7 +59,7 @@ class ModbusTests {
     check(map.wire.encode(8) == 800);
     check(map.current.decode(2400) == 240);
     check(map.leaseMs == 200);
-    rejects(function() new ModbusWelderMap(1,
+    rejects(() -> new ModbusWelderMap(1,
       100,
       1,
       map.wire,
@@ -73,7 +73,7 @@ class ModbusTests {
       map.power,
       103,
       200));
-    rejects(function() new ModbusWelderMap(1,
+    rejects(() -> new ModbusWelderMap(1,
       100,
       1,
       map.wire,
@@ -109,7 +109,7 @@ class ModbusTests {
     bad.set(5, 255);
     var invalidStream = new ModbusFrameStream();
     invalidStream.feed(bad);
-    rejects(function() invalidStream.next());
+    rejects(() -> invalidStream.next());
     check(!processkit.tool.WeldSensor.valid([0, 0, 0, 0, 4, 0]));
     check(!processkit.tool.WeldSensor.valid([0, 0, 0, 0, 5, 0]));
     check(processkit.tool.WeldSensor.valid([0, 0, 0, 0, 2, 0]));

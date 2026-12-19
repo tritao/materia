@@ -2,9 +2,9 @@ package robotkit.serial;
 import RobotKitRuntime;
 import robotkit.device.DeviceBinding;
 import robotkit.runtime.NativeRuntimeEndpoint;
-import robotkit.runtime.RuntimeEndpoint;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
+import robotkit.runtime.RuntimeEndpoint;
 /** Factory for a serial generation-6 endpoint; transport selection stays outside RobotRuntime. */
 class SerialRuntimeEndpoint {
   /**

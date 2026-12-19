@@ -1,8 +1,8 @@
 import cadkit.modeling.AssemblyModel;
-import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
+import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyFrames;
 
 /** A posed excavator mechanism. Coordinates are millimetres in each part's CAD frame. */
 class ProceduralExcavatorAssembly {

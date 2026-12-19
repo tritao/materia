@@ -1,11 +1,11 @@
-import materia.assembly.AssemblyFrames as F;
-import materia.tooling.process.CastabilityAnalysis.CastabilityAction;
-import materia.casting.InsertSpec;
-import materia.casting.InsertAnchorage;
-import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
 import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
 import machinekit.tooling.InsertAnchorGeometry;
+import materia.assembly.AssemblyFrames as F;
+import materia.casting.InsertAnchorage;
+import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
+import materia.casting.InsertSpec;
+import materia.tooling.process.CastabilityAnalysis.CastabilityAction;
 
 /** Synthetic anchor choices exercise rules, not a production fastening pattern. */
 class InsertAnchorTests {

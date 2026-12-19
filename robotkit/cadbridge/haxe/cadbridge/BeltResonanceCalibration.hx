@@ -1,8 +1,6 @@
 package cadbridge;
 
-import std.wire.WireFailure;
 import haxe.crypto.Sha256;
-import std.wire.JsonWire;
 import machinekit.assembly.MachineAssembly;
 import machinekit.transmission.TimingBelt;
 import materia.assembly.BeltCalibration;
@@ -10,6 +8,8 @@ import materia.assembly.BeltCalibration.BeltCalibrations;
 import materia.assembly.BeltCalibration.ResonanceMeasurement;
 import robotkit.model.DriveLoads;
 import robotkit.model.RobotModel;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /** Reviewable, stale-checked update. One measurement identifies one common rigidity correction for an explicit belt group;
  * it cannot identify the individual CoreXY belts. Mass/inertia and mode attribution remain model inputs. */

@@ -17,8 +17,8 @@ class ParameterExpression {
     this.source = source;
     dependencies = [];
     index = 0;
-    lookup = function(name) return new ExpressionValue(0, ParameterKind.Scalar);
-    parse(function(name) {
+    lookup = name -> new ExpressionValue(0, ParameterKind.Scalar);
+    parse(name -> {
       if (dependencies.indexOf(name) < 0) dependencies.push(name);
       return new ExpressionValue(1, ParameterKind.Scalar);
     }, false);

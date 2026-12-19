@@ -1,9 +1,9 @@
 package humankit.action;
 
 import humankit.HumanBody;
-import humankit.job.HumanJob;
 import humankit.HumanLimb;
 import humankit.HumanWalker;
+import humankit.job.HumanJob;
 
 /** Phase of a HumanReachTask's walk-then-reach sequence. */
 enum abstract HumanReachPhase(Int) from Int to Int {

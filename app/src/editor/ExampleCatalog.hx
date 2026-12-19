@@ -1,19 +1,19 @@
 package app.editor;
 
-import app.MateriaProjectRunner;
-import app.GeneratedAssemblyScene;
 import app.ExampleLoadJob;
+import app.GeneratedAssemblyScene;
+import app.MateriaProjectRunner;
 import app.RepositoryFiles;
 #if wasm
 import app.BrowserExamples;
 #end
-import app.ProjectSourceLoader;
 import app.Main.ReferenceEditorApp;
+import app.ProjectSourceLoader;
 import app.SetupScriptRegistry;
 import haxe.Json;
 import haxe.io.Path;
-import sys.io.File;
 import sys.FileSystem;
+import sys.io.File;
 
 enum ExampleKind {
   /** A Materia project manifest, compiled and run by Haxeon. */

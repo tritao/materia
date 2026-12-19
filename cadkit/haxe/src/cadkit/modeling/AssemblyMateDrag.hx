@@ -1,5 +1,6 @@
 package cadkit.modeling;
 
+import cadkit.modeling.AssemblyMateSolver.AssemblyMateSetup;
 import kinematicskit.FrameOrientation;
 import kinematicskit.FrameTask;
 import kinematicskit.KinematicProblem;
@@ -12,7 +13,6 @@ import kinematicskit.Vector3;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import cadkit.modeling.AssemblyMateSolver.AssemblyMateSetup;
 
 /** One update of a mate drag: whether the grabbed point reached its target, and if not how far off it stayed. */
 class AssemblyMateDragResult {

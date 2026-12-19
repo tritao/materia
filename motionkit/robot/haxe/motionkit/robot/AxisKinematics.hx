@@ -3,8 +3,8 @@ package motionkit.robot;
 import motionkit.path.OrientationPolicy;
 
 import motionkit.axis.MotionAxis;
-import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.AffineJointMap;
+import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.Pose3;

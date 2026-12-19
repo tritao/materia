@@ -1,7 +1,7 @@
 package pickingstation;
 
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** One named component occurrence in a virtual picking station. */
 typedef StationInstance = {

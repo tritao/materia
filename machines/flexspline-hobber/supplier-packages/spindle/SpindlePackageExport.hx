@@ -1,7 +1,5 @@
 import machinekit.assembly.PosedParts;
-import machinekit.hobbing.HobArbor;
 import machinekit.hobbing.HobSpindle;
-import machinekit.component.ComponentValues;
 import machinekit.tooling.CastingSectionContours;
 
 /** Writes the hob spindle package from the model: a STEP file per made part in its own

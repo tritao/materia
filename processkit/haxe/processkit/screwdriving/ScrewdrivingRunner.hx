@@ -1,7 +1,7 @@
 package processkit.screwdriving;
 
-import robotkit.tool.ScrewdriverContract;
 import robotkit.spatial.Transform3;
+import robotkit.tool.ScrewdriverContract;
 
 /** A measured result belongs to the fastening, including failed pickup and engagement. */
 typedef TighteningResult = {

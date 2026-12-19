@@ -4,11 +4,11 @@ import app.EditorScene;
 import app.SceneCodec;
 import app.editor.SheetMetalAuthoring;
 import cadkit.sheetmetal.BendDimensions;
-import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetDiagnosis;
-import std.wire.JsonWire;
+import cadkit.sheetmetal.SheetMaterial;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
+import std.wire.JsonWire;
 
 /** Library-to-stock ownership and current scene persistence retain typed sheet-grade data. */
 class SheetMaterialIntegrationTests {
@@ -30,10 +30,10 @@ class SheetMaterialIntegrationTests {
   public static function run():Void {
     var definition = MaterialLibrary.require("mild-steel");
     var stock = SheetMaterial.fromDefinition(definition, 1.5, Math.PI / 3);
-    diagnosis("sheet.no-grain-direction", function() {
+    diagnosis("sheet.no-grain-direction", () -> {
       var invalid = SheetMaterial.fromDefinition(definition, 1.5);
     });
-    diagnosis("sheet.not-sheet-material", function() {
+    diagnosis("sheet.not-sheet-material", () -> {
       var invalid = SheetMaterial.fromDefinition(MaterialLibrary.require("painted"), 1.5);
     });
     near(stock.defaultRadius(), 1.5, "library radius scales with stock thickness");

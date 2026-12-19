@@ -1,23 +1,23 @@
 package motionkit.robot;
 
+import RobotKitRuntime;
+import TrajectoryCore;
 import haxe.Int64;
 import motionkit.AxisTarget;
 import motionkit.Feed;
 import motionkit.MotionOptions;
 import motionkit.axis.MotionAxis;
-import motionkit.path.PathPoint;
 import motionkit.path.GeometricPath;
+import motionkit.path.PathPoint;
 import motionkit.planner.PathPlanningOptions;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.TrajectoryState;
 import motionkit.trajectory.ValidationReport;
-import TrajectoryCore;
 import robotkit.core.Robot;
 import robotkit.core.RobotCommand;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.StopMode;
 import robotkit.runtime.RobotRuntimeError;
-import RobotKitRuntime;
 
 /**
  * Semantic machine-axis view over an ordinary RobotKit robot.

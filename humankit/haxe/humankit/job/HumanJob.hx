@@ -1,7 +1,7 @@
 package humankit.job;
 
-import humankit.action.HumanAction;
 import humankit.HumanBody;
+import humankit.action.HumanAction;
 
 /** Ordered actions for one body. A failed action stops the job. */
 class HumanJob {

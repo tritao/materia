@@ -1,12 +1,12 @@
 package machinekit.pneumatic;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed cylinder rod envelope. Mount at the tip, with the rod extending along -Z. */
 class PneumaticCylinderRod extends MachineComponent {

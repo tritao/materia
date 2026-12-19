@@ -1,13 +1,13 @@
 package machinekit.pneumatic;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.fluid.CylinderSpec;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
+import machinekit.fluid.CylinderSpec;
+import materia.assembly.AssemblyFrames;
 
 /** Double-acting cylinder body. Lengths are mm, pressure is Pa and forces are N.
  * Catalogue bore/rod pairs are reference sizes; envelopes and flow-limited speeds are assumed.

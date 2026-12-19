@@ -9,14 +9,14 @@ import cadkit.modeling.Selection;
 /** An 80 x 50 x 6 plate, four diameter-6 holes, and radius-2 outer corners. */
 class MountingPlate {
   public static function build():Part {
-    return Scope.run(function(scope:Scope) {
-      var sketch = scope.own(BuildSketch.build(function(b) {
+    return Scope.run((scope:Scope) -> {
+      var sketch = scope.own(BuildSketch.build(b -> {
         b.rectangle(80, 50);
         b.circles(3, Locations.grid(2, 2, 60, 30), Subtract);
       }));
-      return BuildPart.build(function(b) {
+      return BuildPart.build(b -> {
         b.extrude(sketch, 6);
-        var corners = b.edges().parallel(Axis.Z()).filter(function(edge) {
+        var corners = b.edges().parallel(Axis.Z()).filter(edge -> {
           return Math.abs(Selection.center(edge).x) > 39;
         });
         try {

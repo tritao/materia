@@ -1,13 +1,8 @@
 package fixtures;
 
+import cadkit.modeling.Part;
 import camkit.CamContour;
 import camkit.CamJob;
-import cadkit.modeling.Part;
-import toolpathkit.tool.Tool;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
-import toolpathkit.path.Provenance;
-import toolpathkit.tool.CutterProfile;
 import oracle.ExactOracle;
 import stockkit.CutMove;
 import stockkit.CutMoves;
@@ -18,6 +13,11 @@ import stockkit.StockPreview;
 import stockkit.StockPreviewUpdate;
 import stockkit.StockPreviewWorker;
 import stockkit.StockTimeline;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.geometry.Point3;
+import toolpathkit.path.Provenance;
+import toolpathkit.tool.CutterProfile;
+import toolpathkit.tool.Tool;
 
 /**
   StockKit core through its Haxe API: moves the exact oracle refuses (ramps,

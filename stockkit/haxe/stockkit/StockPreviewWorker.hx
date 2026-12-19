@@ -28,7 +28,7 @@ class StockPreviewWorker {
     this.coloring = coloring;
     this.chunkTiles = chunkTiles;
     var self = this;
-    Thread.create(function() self.work());
+    Thread.create(() -> self.work());
   }
 
   /** Starts a refresh of what `source` is now, unless one is under way; returns whether it started. */

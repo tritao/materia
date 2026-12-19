@@ -4,12 +4,12 @@ import machinekit.component.ComponentValues;
 import machinekit.standard.FastenerThreads;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingSolid;
-import materia.casting.InsertSpec.InsertBody;
-import materia.casting.InsertSpec.InsertBodyCodec;
 import materia.casting.InsertHole;
 import materia.casting.InsertMaterial;
 import materia.casting.InsertOrigin;
 import materia.casting.InsertSpec;
+import materia.casting.InsertSpec.InsertBody;
+import materia.casting.InsertSpec.InsertBodyCodec;
 
 /** Undimensioned exterior choices belong to the source setup, never the supplier data. */
 typedef SocketExteriorStudy = {

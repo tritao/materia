@@ -2,9 +2,9 @@ package processkit.manipulation;
 
 import robotkit.manipulation.*;
 
-import robotkit.mobile.Pose2;
-import processkit.work.WorkSurface;
 import processkit.path.Toolpath;
+import processkit.work.WorkSurface;
+import robotkit.mobile.Pose2;
 
 /** One planned patch: its own sub-`WorkSurface`, raster `Toolpath`, and the base pose it is reachable from. */
 class WorkPatch {

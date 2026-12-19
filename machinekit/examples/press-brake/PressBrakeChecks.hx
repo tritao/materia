@@ -1,18 +1,18 @@
 import cadkit.modeling.AssemblyModel;
-import machinekit.assembly.MachineAssembly;
-import machinekit.pressbrake.GaugeFinger;
 import cadkit.modeling.AssemblyState;
-import machinekit.pressbrake.planning.PressGeometry;
-import machinekit.pressbrake.planning.PressEnvelope;
-import machinekit.pressbrake.ToolLayout;
-import machinekit.pressbrake.ToolStation;
-import machinekit.pressbrake.ToolRow;
-import machinekit.pressbrake.ToolSegment;
-import machinekit.pressbrake.ToolProfiles;
-import machinekit.pressbrake.ToolingCatalogue;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.process.AirBending;
+import machinekit.assembly.MachineAssembly;
+import machinekit.pressbrake.GaugeFinger;
+import machinekit.pressbrake.ToolLayout;
+import machinekit.pressbrake.ToolProfiles;
+import machinekit.pressbrake.ToolRow;
+import machinekit.pressbrake.ToolSegment;
+import machinekit.pressbrake.ToolStation;
+import machinekit.pressbrake.ToolingCatalogue;
+import machinekit.pressbrake.planning.PressEnvelope;
+import machinekit.pressbrake.planning.PressGeometry;
 
 /** Check the installed press's joint tree, coupled ram and physical tool datums. */
 class PressBrakeChecks {

@@ -3,17 +3,17 @@ package app;
 import toolpathkit.tool.Tool;
 
 
+import cadkit.cache.DiskStore;
+import cadkit.modeling.AssemblyState;
 import haxe.Json;
 import haxe.crypto.Sha256;
 import haxe.io.Bytes;
 import haxe.io.Path as ProjectPath;
-import cadkit.cache.DiskStore;
-import materia.project.LaunchPaths;
-import materia.project.SceneArtifact;
-import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
-import cadkit.modeling.AssemblyState;
+import materia.assembly.AssemblyFrames;
+import materia.project.LaunchPaths;
+import materia.project.SceneArtifact;
 import std.fs.Files;
 import std.fs.Path;
 #if !wasm

@@ -1,9 +1,9 @@
 package cadkit.parametric;
 
-import std.wire.WireFailure;
 import cadkit.Shape;
-import std.wire.JsonWire;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /** Evaluates nested assembly instances from their scoped child instances. */
 class AssemblyMemberEvaluator implements DefinitionEvaluator implements DefinitionConnectorEvaluator {

@@ -43,7 +43,7 @@ class MainWeb {
       #end
       var options = new UiHostOptions();
       options.title = "Materia";
-      options.onFrameRendered = function() {
+      options.onFrameRendered = () -> {
         if (editor != null) editor.projectFrameRendered();
       };
       options.width = width;
@@ -55,7 +55,7 @@ class MainWeb {
       ];
       options.onError = error -> record(error);
       started = true;
-      UiHost.run(function(context) {
+      UiHost.run(context -> {
         var created = new ReferenceEditorApp(context.fonts, null, darkTheme ? Theme.dark() : Theme.light(), null,
           context,
           files: new SceneFileDialogs(context));

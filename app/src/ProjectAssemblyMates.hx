@@ -1,17 +1,17 @@
 package app;
 
-import std.wire.WireFailure;
 import cadkit.modeling.AssemblyMateSolver;
 import cadkit.parametric.GeometricConnectors;
 import cadkit.parametric.GeometricConnectors.GeometricCandidates;
 import cadkit.parametric.GeometricConnectors.GeometricFeatureKind;
-import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMate;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /** A connector the editor added to a generated component (a face captured for a mate). */
 @:wire typedef AssemblyOverlayConnector = {

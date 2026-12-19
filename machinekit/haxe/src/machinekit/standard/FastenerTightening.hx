@@ -2,8 +2,8 @@ package machinekit.standard;
 
 import cadkit.threads.ThreadSpec;
 import machinekit.catalog.Catalog;
-import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.catalog.CatalogMetadata.Conformance;
+import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.standard.PropertyClass.PropertyClasses;
 
 /** Published maximum assembly values, not a joint-specific process program. */

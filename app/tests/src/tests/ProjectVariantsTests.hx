@@ -1,18 +1,18 @@
 package tests;
 
-import app.ProjectVariants;
-import app.ProjectSourceLoader;
 import app.Main.ReferenceEditorApp;
-import app.SceneCodec;
 import app.MateriaProjectRunner;
+import app.ProjectSourceLoader;
+import app.ProjectVariants;
+import app.SceneCodec;
 import app.editor.MissionPanel;
 import haxe.Json;
-import sys.io.File;
-import sys.FileSystem;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.widgets.text.Text;
 import materia.project.SceneArtifact;
+import sys.FileSystem;
+import sys.io.File;
 
 @:access(app.Main.ReferenceEditorApp) class ProjectVariantsTests {
   static function check(ok:Bool, label:String):Void {

@@ -1,13 +1,13 @@
 package robotkit.navigation;
 
+import robotkit.core.RobotSnapshot;
+import robotkit.core.StopMode;
 import robotkit.localization.Localization;
 import robotkit.localization.LocalizationQuality;
 import robotkit.localization.LocalizationState;
 import robotkit.mobile.MobileBase;
 import robotkit.mobile.Pose2;
 import robotkit.mobile.Twist2;
-import robotkit.core.RobotSnapshot;
-import robotkit.core.StopMode;
 
 /** Application-frequency pure-pursuit path follower over localization and MobileBase. */
 class Navigation {

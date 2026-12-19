@@ -1,11 +1,11 @@
-import machinekit.motion.ServoMotor;
-import machinekit.assembly.AssemblyPreview;
-import haxe.io.Bytes;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
+import haxe.io.Bytes;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.motion.ServoMotor;
+import machinekit.robot.RobotScene;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
-import machinekit.robot.RobotScene;
 
 /** Materia project entrypoint for the six-axis robot arm. */
 class RobotArmPreview {

@@ -2,14 +2,14 @@ package cadkit.threads;
 
 import CadKit;
 import cadkit.ElementNames;
-import materia.project.ThreadRenderData;
 import cadkit.Shape;
-import cadkit.modeling.Model;
 import cadkit.modeling.Location;
+import cadkit.modeling.Model;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.threads.ThreadedFace.ThreadStart;
+import materia.project.ThreadRenderData;
 
 /** A named face's visible thread interval and its frame, derived from the current B-rep. */
 class ResolvedThread {

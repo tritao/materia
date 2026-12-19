@@ -1,11 +1,11 @@
 package eoat;
 
-import machinekit.component.Same;
 import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import machinekit.component.Same;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorSet;
 import std.wire.JsonWire;

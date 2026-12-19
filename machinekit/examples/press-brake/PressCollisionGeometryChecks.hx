@@ -18,6 +18,7 @@ import machinekit.pressbrake.ToolStation;
 import machinekit.pressbrake.ToolingCatalogue;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.BendSetup;
+import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.ConvexPrism;
 import machinekit.pressbrake.planning.GaugeEdge;
 import machinekit.pressbrake.planning.PressCollisionBody;
@@ -25,7 +26,6 @@ import machinekit.pressbrake.planning.PressCollisionGeometry;
 import machinekit.pressbrake.planning.PressCollisionOwner;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
-import machinekit.pressbrake.planning.CoalPrismQuery;
 
 /** Independent press-frame material probes verify row placement, relief and evaluated sheet ownership. */
 class PressCollisionGeometryChecks {
@@ -150,13 +150,13 @@ class PressCollisionGeometryChecks {
     var copies = moving[0].pieces();
     var removed = copies.pop();
     check(moving[0].pieces().length == 1, "Body owns its piece array");
-    refusal(function() {
+    refusal(() -> {
       var result = PressCollisionGeometry.tools(geometry, 101);
     });
-    refusal(function() {
+    refusal(() -> {
       var result = PressCollisionGeometry.machineMembers(geometry, 0, -1, 0);
     });
-    refusal(function() {
+    refusal(() -> {
       var result = PressCollisionGeometry.machineMembers(geometry, 0, 0, 121);
     });
 
@@ -208,7 +208,7 @@ class PressCollisionGeometryChecks {
       case _:
     }
     check(absentR, "Optional R hardware is absent when not installed");
-    refusal(function() {
+    refusal(() -> {
       var result = PressCollisionGeometry.machineMembers(withoutR, 0, 0, 1);
     });
     var stock = new SheetMaterial("collision-steel",

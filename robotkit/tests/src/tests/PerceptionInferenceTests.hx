@@ -2,17 +2,17 @@ package tests;
 
 import haxe.Int64;
 import haxe.io.Bytes;
+import robotkit.core.RobotSnapshot;
+import robotkit.core.SensorFrame;
 import robotkit.deployment.SerialDeployment;
 import robotkit.inference.InferenceSession;
-import robotkit.streams.ImageDetectionObservation;
 import robotkit.inference.ObjectDetectorPipeline;
 import robotkit.perception.PerceptionHost;
 import robotkit.perception.PerceptionPipelineRegistry;
-import robotkit.streams.CameraImage;
 import robotkit.recording.ReplayRobot;
 import robotkit.recording.RobotRecording;
-import robotkit.core.RobotSnapshot;
-import robotkit.core.SensorFrame;
+import robotkit.streams.CameraImage;
+import robotkit.streams.ImageDetectionObservation;
 
 class PerceptionInferenceTests {
   static var assertions = 0;
@@ -72,7 +72,7 @@ class PerceptionInferenceTests {
       "duplicate-id",
       "unknown-pipeline",
       "bad-consumer"
-    ]) throws(function() new SerialDeployment(fixture('perception-$name.json')), switch name {
+    ]) throws(() -> new SerialDeployment(fixture('perception-$name.json')), switch name {
       case "unknown-key":
         "unknown perception key";
       case "unknown-option":
@@ -172,7 +172,7 @@ class PerceptionInferenceTests {
       "camera.clock",
       "host.monotonic",
       new CameraImage(8, 4, "jpeg", Bytes.ofString("jpeg")));
-    throws(function() bad.submit(jpeg), "rgb8");
+    throws(() -> bad.submit(jpeg), "rgb8");
     bad.dispose();
 
     var recording = new RobotRecording();

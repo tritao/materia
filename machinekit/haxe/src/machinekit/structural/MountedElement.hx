@@ -1,8 +1,8 @@
 package machinekit.structural;
 
-import machinekit.component.MachineComponent;
-import machinekit.component.Connector;
 import cadkit.threads.ThreadSpec;
+import machinekit.component.Connector;
+import machinekit.component.MachineComponent;
 
 typedef ElementMountBore = {
   var diameter:Float;

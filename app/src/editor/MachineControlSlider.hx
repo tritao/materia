@@ -25,7 +25,7 @@ class MachineControlSlider implements View {
       begin:UiEvent->Void,
       finish:Bool->Void,
       enabled:Bool = true) {
-    slider = new Slider(label, value, minimum, maximum, step, change, enabled: enabled);
+    slider = new Slider(label, value, minimum, maximum, step, change, enabled:);
     this.enabled = enabled;
     this.begin = begin;
     this.finish = finish;

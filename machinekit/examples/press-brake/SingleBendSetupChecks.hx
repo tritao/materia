@@ -9,13 +9,13 @@ import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.CalibrationEntry;
 import cadkit.sheetmetal.process.CalibrationTable;
 import cadkit.sheetmetal.process.ProcessBendRule;
+import machinekit.pressbrake.planning.BackgaugeStroke;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.BendSetup;
+import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.GaugeEdge;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressStrokeCollision;
-import machinekit.pressbrake.planning.CoalPrismQuery;
-import machinekit.pressbrake.planning.BackgaugeStroke;
 
 /** Whole single-bend setup acceptance and named manufacturing refusals. */
 class SingleBendSetupChecks {
@@ -49,7 +49,7 @@ class SingleBendSetupChecks {
     var orientation = new BendOrientation(true, false, -10), edge = new GaugeEdge(bend.wallB, new WallEdge(1));
     var result = planner.plan(sheet, state, bend.id, station, orientation, edge, process);
     var collision = new PressStrokeCollision(geometry, new CoalPrismQuery());
-    var unretracted = diagnosis("press.collision", function() {
+    var unretracted = diagnosis("press.collision", () -> {
       collision.check(sheet, result);
     });
     if (unretracted.elements.indexOf("machine:fingerLeft")
@@ -60,10 +60,10 @@ class SingleBendSetupChecks {
     var withdrawalSamples = withdrawal.withdrawal();
     near(withdrawalSamples[0], result.registration.x, "Withdrawal starts at registered stock");
     near(withdrawalSamples[20], withdrawal.strokeX, "Withdrawal reaches its held stroke coordinate");
-    var overtravel = diagnosis("press.collision-travel", function() {
+    var overtravel = diagnosis("press.collision-travel", () -> {
       collision.check(sheet, result, new BackgaugeStroke(result.registration, 500));
     });
-    var negativeRetract = diagnosis("press.gauge-retract", function() {
+    var negativeRetract = diagnosis("press.gauge-retract", () -> {
       var rejected = new BackgaugeStroke(result.registration, -1);
     });
     var expected = process.predict(stock, tooling, bend.angle, 120);
@@ -102,7 +102,7 @@ class SingleBendSetupChecks {
       }
     }
     var long = fixture(stock, 40, 5000), longBend = long.bends()[0];
-    var tonnage = diagnosis("press.tonnage", function() {
+    var tonnage = diagnosis("press.tonnage", () -> {
       var result = planner.plan(long,
         long.flat(),
         longBend.id,
@@ -112,7 +112,7 @@ class SingleBendSetupChecks {
         process);
     });
     var short = fixture(stock, 4, 100), shortBend = short.bends()[0];
-    var refusal = diagnosis("press.short-flange", function() {
+    var refusal = diagnosis("press.short-flange", () -> {
       var result = planner.plan(short,
         short.flat(),
         shortBend.id,
@@ -124,7 +124,7 @@ class SingleBendSetupChecks {
     if (refusal.elements.indexOf("wall:" + shortBend.wallB)
       < 0) throw "Short flange diagnosis must name the failing wall";
     var wide = fixture(stock, 40, 200), wideBend = wide.bends()[0];
-    var support = diagnosis("press.tool-support", function() {
+    var support = diagnosis("press.tool-support", () -> {
       var result = planner.plan(wide,
         wide.flat(),
         wideBend.id,
@@ -146,7 +146,7 @@ class SingleBendSetupChecks {
       BendRule.Process(new ProcessBendRule(tooling, calibration, "depth-lot")),
       stock.mechanical);
     var deep = fixture(deepStock, 40, 100), deepBend = deep.bends()[0];
-    var travel = diagnosis("press.ram-travel", function() {
+    var travel = diagnosis("press.ram-travel", () -> {
       var result = planner.plan(deep,
         deep.flat(),
         deepBend.id,
@@ -156,7 +156,7 @@ class SingleBendSetupChecks {
         new AirBending(calibration),
         "depth-lot");
     });
-    var folded = diagnosis("press.bend-state", function() {
+    var folded = diagnosis("press.bend-state", () -> {
       var result = planner.plan(sheet, state.set(bend.id, bend.angle), bend.id, station, orientation, edge, process);
     });
     trace("Single bend setup checks passed");

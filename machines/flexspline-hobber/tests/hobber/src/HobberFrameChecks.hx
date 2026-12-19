@@ -6,7 +6,6 @@ import machinekit.assembly.AssemblyIntegrity;
 import machinekit.assembly.PosedParts;
 import machinekit.design.DesignRequirement;
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.MachineKitComponents;
 import machinekit.hobbing.HobSpindle;
 import hobber.HobberFeResults;
 import hobber.HobberCastingPockets;

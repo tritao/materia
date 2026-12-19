@@ -1,12 +1,12 @@
 package machinekit.pressbrake;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Reference tooling clamp. Dimensions are an assumed envelope, with no inferred holding rating. */
 class ToolClamp extends MachineComponent {

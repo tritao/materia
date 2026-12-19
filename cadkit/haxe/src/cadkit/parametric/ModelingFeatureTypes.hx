@@ -1,7 +1,5 @@
 package cadkit.parametric;
 
-import haxe.Json;
-import std.wire.JsonWire;
 import cadkit.modeling.Vector;
 import cadkit.parametric.features.GridFeature;
 import cadkit.parametric.features.HoleFeature;
@@ -15,7 +13,9 @@ import cadkit.parametric.features.ShellFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.WireFeature;
 import cadkit.threads.ThreadSpec;
+import haxe.Json;
 import materia.project.ThreadSpecData;
+import std.wire.JsonWire;
 
 /** Codecs for CadKit's wire, sweep, loft, offset, shell, projection, pattern and hole features. */
 class ModelingFeatureTypes {

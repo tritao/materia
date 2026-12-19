@@ -1,10 +1,10 @@
 package machinekit.assembly;
 
-import machinekit.component.ComponentPort;
-import machinekit.component.PortInterfaces;
 import machinekit.assembly.MachineAssembly.PortRef;
 import machinekit.assembly.MachineAssemblyDescription.PortConnectionRecord;
 import machinekit.assembly.MachineAssemblyDescription.PortExposureRecord;
+import machinekit.component.ComponentPort;
+import machinekit.component.PortInterfaces;
 
 typedef ServiceTrace = {
   var port:PortRef;

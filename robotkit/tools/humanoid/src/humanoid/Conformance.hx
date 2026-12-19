@@ -1,11 +1,11 @@
 package humanoid;
 
 import haxe.Int64;
+import robotkit.core.JointTarget;
 import robotkit.model.RobotModelCodec;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.runtime.SimulationSpace;
-import robotkit.core.JointTarget;
 
 /**
  * Sim-to-sim conformance (robotkit/plans/HUMANOID.md, HU-D5). Replays the

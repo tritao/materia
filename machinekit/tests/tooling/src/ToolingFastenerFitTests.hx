@@ -1,6 +1,6 @@
-import machinekit.standard.SocketHeadCapScrew;
 import machinekit.standard.HexNut;
 import machinekit.standard.PropertyClass;
+import machinekit.standard.SocketHeadCapScrew;
 import machinekit.tooling.ToolingFastenerFit as Fit;
 import materia.assembly.AssemblyFrames as F;
 

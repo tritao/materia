@@ -1,11 +1,11 @@
 package processkit.work;
 
 
-import robotkit.spatial.Vec3;
+import processkit.path.Toolpath;
+import processkit.path.ToolpathPoint;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
-import processkit.path.ToolpathPoint;
-import processkit.path.Toolpath;
+import robotkit.spatial.Vec3;
 
 /**
  * Boustrophedon raster over a `WorkSurface`'s boundary minus its exclusions,
@@ -140,7 +140,7 @@ class RasterToolpathGenerator {
         interval[0],
         interval[1]
       ]);
-    sorted.sort(function(left, right) {
+    sorted.sort((left, right) -> {
       if (left[0] != right[0]) return left[0] < right[0] ? -1 : 1;
       return left[1] < right[1] ? -1 : (left[1] > right[1] ? 1 : 0);
     });

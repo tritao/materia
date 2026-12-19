@@ -1,41 +1,41 @@
-import humankit.Mat4;
 import haxeon.animation.AnimationAsset;
-import humankit.CapsulePlacement;
-import humankit.HumanBodyProxy;
-import humankit.HumanBody;
-import humankit.job.HumanJob;
-import humankit.job.HumanJobSpec;
-import humankit.job.HumanJobBuilder;
-import humankit.HumanCarryPosture;
-import humankit.action.ApproachFor;
-import humankit.action.WalkTo;
-import humankit.action.Reach;
-import humankit.action.ReleaseLimb;
-import humankit.action.Pick;
-import humankit.action.Place;
-import humankit.action.Carry;
-import humankit.action.Press;
-import humankit.action.Wait;
-import humankit.action.PlayClip;
-import humankit.HumanBodyView;
 import haxeon.animation.rig.HumanBone;
-import humankit.HumanHand;
-import humankit.HumanTargetBox;
-import humankit.HumanCapsule;
-import humankit.HumanDescription;
-import humankit.HumanDisplay;
-import humankit.HumanLimb;
-import humankit.action.HumanReachTask;
-import humankit.HumanWalker;
 import haxeon.animation.rig.HumanPose;
-import humankit.quality.Naturalness;
-import humankit.HumanPosture;
-import humankit.HumanCharacter;
 import haxeon.animation.rig.HumanoidRig;
 import haxeon.animation.rig.RigMapping;
-import humankit.facility.FacilityWalk;
-import humankit.facility.FacilityTargets;
+import humankit.CapsulePlacement;
+import humankit.HumanBody;
+import humankit.HumanBodyProxy;
+import humankit.HumanBodyView;
+import humankit.HumanCapsule;
+import humankit.HumanCarryPosture;
+import humankit.HumanCharacter;
+import humankit.HumanDescription;
+import humankit.HumanDisplay;
+import humankit.HumanHand;
+import humankit.HumanLimb;
+import humankit.HumanPosture;
+import humankit.HumanTargetBox;
+import humankit.HumanWalker;
+import humankit.Mat4;
+import humankit.action.ApproachFor;
+import humankit.action.Carry;
+import humankit.action.HumanReachTask;
+import humankit.action.Pick;
+import humankit.action.Place;
+import humankit.action.PlayClip;
+import humankit.action.Press;
+import humankit.action.Reach;
+import humankit.action.ReleaseLimb;
+import humankit.action.Wait;
+import humankit.action.WalkTo;
 import humankit.facility.FacilityJobs;
+import humankit.facility.FacilityTargets;
+import humankit.facility.FacilityWalk;
+import humankit.job.HumanJob;
+import humankit.job.HumanJobBuilder;
+import humankit.job.HumanJobSpec;
+import humankit.quality.Naturalness;
 import materia.automation.facility.Facility;
 import materia.automation.facility.FacilityRouter;
 import materia.automation.facility.Lane;
@@ -439,7 +439,7 @@ class HumanKitTests {
       // Without a held object Place puts the palm on target.
       var hand = withObject ? body.toWorld(human.pose.bonePosition(HumanBone.HandR)) : body.gripPoint(ArmR);
       var target = [hand[0] + (withObject ? 0.08 : 0.02), hand[1], hand[2]];
-      if (withObject) body.setHeldPoint(ArmR, function() {
+      if (withObject) body.setHeldPoint(ArmR, () -> {
         var current = body.toWorld(human.pose.bonePosition(HumanBone.HandR));
         return [current[0] + 0.07, current[1], current[2]];
       });
@@ -820,7 +820,7 @@ class HumanKitTests {
         human.setSpineHinge(0.8);
       }
       human.advance(0.0);
-      var radius = 0.75 * (function() {
+      var radius = 0.75 * (() -> {
         var description = HumanDescription.measure(human.pose, human.height());
         return description.upperArm + description.forearm;
       })();

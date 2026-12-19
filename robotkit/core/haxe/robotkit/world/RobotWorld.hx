@@ -10,8 +10,8 @@ import robotkit.core.RobotStatus;
 import robotkit.core.RobotThreadToken;
 import robotkit.core.StopMode;
 
-import sys.thread.Mutex;
 import nativekit.ffi.NativeKit;
+import sys.thread.Mutex;
 
 /**
  * Owns the logical robot composition for one Materia world.
@@ -67,7 +67,7 @@ class RobotWorld {
     ensureOwner();
     var result:Array<RobotId> = [];
     for (id in robotMap.keys()) result.push(id);
-    result.sort(function(left, right) return Reflect.compare(left, right));
+    result.sort((left, right) -> Reflect.compare(left, right));
     return result;
   }
 
@@ -97,7 +97,7 @@ class RobotWorld {
     ensureOwner();
     if (listener == null) throw "RobotWorld subscription requires a listener";
     observers.push(listener);
-    return new RobotWorldSubscription(function() {
+    return new RobotWorldSubscription(() -> {
       var index = observers.indexOf(listener);
       if (index >= 0) observers.splice(index, 1);
     });

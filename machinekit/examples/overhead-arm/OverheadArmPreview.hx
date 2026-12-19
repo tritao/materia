@@ -1,11 +1,11 @@
+import cadkit.modeling.AssemblyState;
 import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robot.RobotScene;
-import materia.project.SceneArtifact;
-import materia.project.SceneArtifact.SceneArtifactMissionStep;
-import materia.project.SceneArtifact.SceneArtifactJointTarget;
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.AssemblyState;
+import materia.project.SceneArtifact;
+import materia.project.SceneArtifact.SceneArtifactJointTarget;
+import materia.project.SceneArtifact.SceneArtifactMissionStep;
 
 class OverheadArmPreview {
   public static function cell():Bytes {

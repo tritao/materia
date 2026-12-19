@@ -47,8 +47,8 @@ class ConfigInstaller {
     if (phase != 0) throw "The config install has started";
     phase = 1;
     inFlight = true;
-    client.uploadTo("config", filename, text, false, function(_) {
-      client.firmwareRestart(function() {
+    client.uploadTo("config", filename, text, false, _ -> {
+      client.firmwareRestart(() -> {
         inFlight = false;
         phase = 2;
         restartedAt = Math.NEGATIVE_INFINITY;
@@ -72,7 +72,7 @@ class ConfigInstaller {
     }
     asked = now;
     inFlight = true;
-    if (phase == 2) client.serverInfo(function(info) {
+    if (phase == 2) client.serverInfo(info -> {
       inFlight = false;
       var state = Std.string(Reflect.field(info, "klippy_state"));
       if (state == "ready") phase = 3;
@@ -81,7 +81,7 @@ class ConfigInstaller {
         finish(['Klippy did not start ($state): ${why == null ? "no message" : Std.string(why)}']);
       }
     });
-    else client.runningConfig(function(running) {
+    else client.runningConfig(running -> {
       inFlight = false;
       finish(ConfigReadback.compare(expected, running.settings, running.warnings));
     });

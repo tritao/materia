@@ -1,11 +1,11 @@
 package cadkit.modeling;
 
 import CadKit;
-import cadkit.Shape;
 import cadkit.Edge;
 import cadkit.Operation;
 import cadkit.SelectionError;
 import cadkit.SelectionErrorKind;
+import cadkit.Shape;
 
 /** Owns its topology handles. Refinements mutate this selection and release rejects.
  * Terminal values are independent owners. Close selections even after unique()/all().
@@ -123,13 +123,13 @@ class Selection {
   }
 
   public function curve(kind:CadKit.CurveKind):Selection {
-    return filter(function(s) {
+    return filter(s -> {
       return s.kind() == CadKit.ShapeKind.Edge && s.curveKind() == kind;
     });
   }
 
   public function surface(kind:CadKit.SurfaceKind):Selection {
-    return filter(function(s) {
+    return filter(s -> {
       return s.kind() == CadKit.ShapeKind.Face && s.surfaceKind() == kind;
     });
   }
@@ -137,7 +137,7 @@ class Selection {
   /** Parallel linear edges or planar face normals, never a curved shape's midpoint tangent. */
   public function parallel(axis:Axis, tolerance:Float = 0.000001):Selection {
     if (!Math.isFinite(tolerance) || tolerance < 0 || tolerance > 1) throw "invalid angular tolerance";
-    return filter(function(s) {
+    return filter(s -> {
       var direction:Vector;
       if (s.kind() == CadKit.ShapeKind.Edge
         && s.curveKind() == CadKit.CurveKind.Line) direction = Vector.fromNative(s.tangentAt());
@@ -171,7 +171,7 @@ class Selection {
       if (!Math.isFinite(k)) throw "selection sort key must be finite";
       records.push({shape: values[i], key: k, index: i});
     }
-    records.sort(function(a, b) {
+    records.sort((a, b) -> {
       return a.key < b.key ? -1 : (a.key > b.key ? 1 : a.index - b.index);
     });
     values = [];
@@ -180,7 +180,7 @@ class Selection {
   }
 
   public function sortByAxis(axis:Axis):Selection {
-    return sortBy(function(s) {
+    return sortBy(s -> {
       return center(s).subtract(axis.origin).dot(axis.direction);
     });
   }
@@ -195,7 +195,7 @@ class Selection {
     sortByAxis(axis);
     if (values.length == 0) return this;
     var target = center(values[maximum ? values.length - 1 : 0]).subtract(axis.origin).dot(axis.direction);
-    return filter(function(s) {
+    return filter(s -> {
       return Math.abs(center(s).subtract(axis.origin).dot(axis.direction) - target) <= tolerance;
     });
   }

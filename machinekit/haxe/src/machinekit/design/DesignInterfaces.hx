@@ -1,12 +1,12 @@
 package machinekit.design;
 
+import cadkit.modeling.Part;
+import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
-import machinekit.assembly.PosedParts;
-import cadkit.modeling.Part;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import machinekit.design.DesignRequirement.DesignEnvelope;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** +Z enters the material from the drilling face. Drill depth includes the point envelope. */
 typedef BlindThreadInterface = {

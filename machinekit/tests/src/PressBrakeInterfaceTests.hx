@@ -1,10 +1,10 @@
-import processkit.pressbrake.PressBrakeInterface;
-import processkit.pressbrake.PressBrakeInput;
-import processkit.pressbrake.PressBrakeOutputs;
 import processkit.pressbrake.PressBrakeAlarm;
-import processkit.pressbrake.PressBrakePhase;
-import processkit.pressbrake.PressBrakeCommand;
 import processkit.pressbrake.PressBrakeChannels;
+import processkit.pressbrake.PressBrakeCommand;
+import processkit.pressbrake.PressBrakeInput;
+import processkit.pressbrake.PressBrakeInterface;
+import processkit.pressbrake.PressBrakeOutputs;
+import processkit.pressbrake.PressBrakePhase;
 
 /** Controller-image tests independent of flow speeds and simulation backends. */
 class PressBrakeInterfaceTests {

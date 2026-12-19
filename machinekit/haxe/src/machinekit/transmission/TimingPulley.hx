@@ -1,18 +1,18 @@
 package machinekit.transmission;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
+import materia.assembly.AssemblyFrames;
 
 import cadkit.modeling.Vector;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 
 /** Timing belt pulley with an explicit belt family and a simplified tooth outline. The
  * groove is a straight-flank preview, not a belt manufacturer's tooth profile. The pitch line

@@ -1,7 +1,7 @@
 package toolpathkit.motion;
 
-import toolpathkit.motion.ToolpathSourceMap;
 import motionkit.program.MotionProgram;
+import toolpathkit.motion.ToolpathSourceMap;
 
 class ToolpathLoweringResult {
   public final program:Null<MotionProgram>;

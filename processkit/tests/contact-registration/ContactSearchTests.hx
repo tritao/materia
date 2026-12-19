@@ -1,6 +1,6 @@
 import haxe.Int64;
-import processkit.perception.ContactSearch;
 import processkit.ContactSearchRunner;
+import processkit.perception.ContactSearch;
 import processkit.tool.WeldSensor;
 import robotkit.core.SensorFrame;
 import robotkit.spatial.Vec3;

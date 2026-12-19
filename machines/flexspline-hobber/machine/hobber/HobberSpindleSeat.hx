@@ -2,16 +2,10 @@ package hobber;
 
 import machinekit.hobbing.*;
 
-import cadkit.modeling.Part;
-import machinekit.motion.ErobActuatorPart;
 import cadkit.modeling.Vector;
 import cadkit.modeling.Plane;
-import machinekit.assembly.PosedParts;
 import machinekit.component.*;
 import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.component.ManufacturingRoute.MachinedFace;
-import machinekit.structural.GroundStock;
-import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

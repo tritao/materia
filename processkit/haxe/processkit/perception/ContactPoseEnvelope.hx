@@ -1,9 +1,9 @@
 package processkit.perception;
 
 import processkit.perception.ContactRegistration.PlaneContact;
-import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
 
 private class Span {
   public final lo:Float;

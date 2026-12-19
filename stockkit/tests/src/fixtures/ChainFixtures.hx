@@ -2,10 +2,10 @@ package fixtures;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import haxeon.test.Shards.TestGroup;
+import oracle.ExactOracle;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
-import oracle.ExactOracle;
-import haxeon.test.Shards.TestGroup;
 import toolpathkit.tool.CutterProfile;
 
 typedef ChainTool = {

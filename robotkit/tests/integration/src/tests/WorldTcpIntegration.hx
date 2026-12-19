@@ -60,18 +60,18 @@ class WorldTcpIntegration {
     try {
       remote.connect(host, port, runtime.events);
       waitUntil(runtime,
-        function() return remote.status() == RobotStatus.Ready,
+        () -> remote.status() == RobotStatus.Ready,
         "restarted robotd did not become ready");
-      waitUntil(runtime, function() {
+      waitUntil(runtime, () -> {
         var state = remote.snapshot();
         return state.positions.length == 3 && state.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP;
       }, "new host process did not latch the persistent device in emergency-stop");
       world.resetSafety(LOGICAL_ID);
       waitUntil(runtime,
-        function() return remote.snapshot().safety == RobotKitRuntimeConstants.RK_SAFETY_READY,
+        () -> remote.snapshot().safety == RobotKitRuntimeConstants.RK_SAFETY_READY,
         "restarted serial session did not accept an explicit safety reset");
       remote.submit(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, 0.5)], null));
-      waitUntil(runtime, function() {
+      waitUntil(runtime, () -> {
         var state = remote.snapshot();
         return state.positions.length == 3 && state.positions.get(0) == 0.5;
       }, "restarted host sequence did not reach the still-powered device");
@@ -161,7 +161,7 @@ class WorldTcpIntegration {
       simulationHarness.step(Int64.ofInt(1));
       simulationHarness.step(Int64.ofInt(2));
       remote.connect(host, port, runtime.events);
-      waitUntil(runtime, function() return remote.status() == RobotStatus.Ready, "RemoteRobot did not become ready");
+      waitUntil(runtime, () -> remote.status() == RobotStatus.Ready, "RemoteRobot did not become ready");
       var families = remote.streamCapabilities();
       if (families.indexOf("essential") < 0 || families.indexOf("sensor") < 0
         || families.indexOf("camera") < 0) throw "robotd Welcome did not report stream capabilities";
@@ -169,14 +169,14 @@ class WorldTcpIntegration {
       var protocolId = remote.protocolRobotId();
       if (protocolId == null || Int64.compare(protocolId,
         Int64.ofInt(42)) != 0) throw 'expected protocol robot ID 42, got ${Std.string(protocolId)}';
-      waitUntil(runtime, function() {
+      waitUntil(runtime, () -> {
         var capabilities = remote.capabilities();
         return capabilities.jointCount == 3 && capabilities.accepts(robotkit.core.JointTargetMode.Position)
           && capabilities.accepts(robotkit.core.JointTargetMode.Velocity)
           && capabilities.accepts(robotkit.core.JointTargetMode.Effort);
       }, "robotd did not advertise all joint target modes");
 
-      waitUntil(runtime, function() {
+      waitUntil(runtime, () -> {
         var state = world.snapshot().robot(LOGICAL_ID);
         return state != null && state.positions.length > 0;
       }, "remote robot did not publish its initial state");
@@ -205,24 +205,24 @@ class WorldTcpIntegration {
         [0.0, 0.0, 0.0],
         planSegments)));
       waitUntil(runtime,
-        function() return Int64.compare(remote.snapshot().activePlanId, Int64.ofInt(1001)) == 0,
+        () -> Int64.compare(remote.snapshot().activePlanId, Int64.ofInt(1001)) == 0,
         'remote Ruckig plan was not accepted: fault=${remote.fault()} state=${remote.snapshot().sessionState} id=${remote.snapshot().activePlanId} depth=${remote.snapshot().trajectoryQueueDepth} q=${remote.snapshot().positions.get(0)} safety=${remote.snapshot().safety} code=${remote.snapshot().faultCode} seq=${remote.snapshot().sourceSequence} status=${remote.status()}');
       remote.submit(robotkit.core.RobotCommand.Hold);
       waitUntil(runtime,
-        function() return remote.snapshot().sessionState == RobotKitRuntimeConstants.RK_SESSION_HELD,
+        () -> remote.snapshot().sessionState == RobotKitRuntimeConstants.RK_SESSION_HELD,
         'remote HOLD did not pause the native plan: state=${remote.snapshot().sessionState} q=${remote.snapshot().positions.get(0)} fault=${remote.fault()}');
       remote.submit(robotkit.core.RobotCommand.Resume);
       waitUntil(runtime,
-        function() return Math.abs(remote.snapshot().positions.get(0) - target[0]) < 1e-4
+        () -> Math.abs(remote.snapshot().positions.get(0) - target[0]) < 1e-4
         && !remote.snapshot().trajectoryActive,
         "remote Ruckig plan did not resume and complete");
       remote.stop(robotkit.core.StopMode.Emergency);
       waitUntil(runtime,
-        function() return remote.snapshot().safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP,
+        () -> remote.snapshot().safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP,
         "simulated robot did not latch an explicit remote emergency stop");
       world.resetSafety(LOGICAL_ID);
       waitUntil(runtime,
-        function() return remote.snapshot().safety == RobotKitRuntimeConstants.RK_SAFETY_READY,
+        () -> remote.snapshot().safety == RobotKitRuntimeConstants.RK_SAFETY_READY,
         "explicit safety reset did not release the new serial session");
       var deadlineRejected = false;
       try remote.submit(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, 0.9)],
@@ -230,7 +230,7 @@ class WorldTcpIntegration {
       if (!deadlineRejected) throw "remote adapter forwarded an unmapped absolute deadline";
       var behavior = new WorldBehaviorRunner(new HoldJointBehavior(0, 0.5));
       if (behavior.update(remote) != 1) throw "transport-neutral behavior did not submit a remote command";
-      waitUntil(runtime, function() {
+      waitUntil(runtime, () -> {
         var state = world.snapshot().robot(LOGICAL_ID);
         return state != null && state.id == LOGICAL_ID && state.positions.length > 0 && state.positions.get(0) == 0.5;
       }, "translated world command did not update robotd state");
@@ -238,7 +238,7 @@ class WorldTcpIntegration {
       var state = world.snapshot().robot(LOGICAL_ID);
       var position = state == null ? 0.0 : state.positions.get(0);
       waitUntil(runtime,
-        function() return remote.streams().latestFrames().length == (cameraFixture ? 4 : 3),
+        () -> remote.streams().latestFrames().length == (cameraFixture ? 4 : 3),
         "bulk sensor connection did not publish all frames");
       if (state == null
         || state.sensors.length != 2) throw "robotd did not transport simulated encoder, IMU, and LiDAR frames";
@@ -273,7 +273,7 @@ class WorldTcpIntegration {
           || remoteRunner.update(remote) != 0) throw "runner emitted duplicate commands for an unchanged snapshot";
         simulationHarness.step(Int64.ofInt(tick++));
         simulationHarness.step(Int64.ofInt(tick++));
-        waitUntil(runtime, function() {
+        waitUntil(runtime, () -> {
           var value = remote.snapshot();
           if (value.positions.length != 3 || value.positions.get(0) != target) return false;
           for (sensor in value.sensors.toArray()) if (sensor.kind == "joint_encoder"
@@ -327,7 +327,7 @@ class WorldTcpIntegration {
         robotkit.core.JointTarget.effort(2, 2.0)
       ],
         null));
-      waitUntil(runtime, function() {
+      waitUntil(runtime, () -> {
         var state = remote.snapshot();
         return state.positions.length == 3
           && state.positions.get(0) == 0.25 && state.velocities.get(1) > 0.0 && state.efforts.get(2) != 0.0;
@@ -341,7 +341,7 @@ class WorldTcpIntegration {
       var costmap = new Costmap2(grid, 0.25);
       var navigation = new Navigation(mobileBase, localization, 0.2, 0.2, 0.8);
       var navigator = new Navigator(navigation, new AStarPlanner(costmap), costmap);
-      var goTo = new GoTo(navigator, new NavigationGoal(goalPose, "odom", 0.01, 0.05), function(snapshot) {
+      var goTo = new GoTo(navigator, new NavigationGoal(goalPose, "odom", 0.01, 0.05), snapshot -> {
         localization.update(snapshot);
         return new PerceptionSnapshot();
       });
@@ -356,7 +356,7 @@ class WorldTcpIntegration {
           case SkillStatus.Running: true;
           default: false;
         })) throw "RemoteRobot GoTo did not remain active after its first update";
-      waitUntil(runtime, function() {
+      waitUntil(runtime, () -> {
         var state = remote.snapshot();
         return state.velocities.length == 3 && state.velocities.get(0) > 0.0 && state.velocities.get(1) > 0.0;
       }, "GoTo did not send an atomic two-wheel velocity target through robotd");

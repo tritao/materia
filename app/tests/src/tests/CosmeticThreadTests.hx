@@ -372,7 +372,7 @@ import nativekit.scene.Transform;
       check(!scene.presentation.threads.nodesFor("thread")[0].equals(child),
         "appearance edit rebuilds the child's material");
       scene.select("thread");
-      scene.failureInjection = function(point) {
+      scene.failureInjection = point -> {
         if (point == "transaction.before-commit") throw "abort thread deletion";
       };
       var rejected = false;

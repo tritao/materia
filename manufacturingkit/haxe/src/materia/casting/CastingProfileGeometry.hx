@@ -1,8 +1,8 @@
 package materia.casting;
 
 import materia.casting.CastingPrism.CastingPoint2;
-import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfile.CastingCurveKind;
+import materia.casting.CastingProfile.CastingSegment;
 
 /** Exact line/circle predicates. No tessellation and no cutter compensation. */
 class CastingProfileGeometry {

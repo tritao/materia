@@ -1,7 +1,7 @@
 package materia.casting;
 
-import materia.casting.CastingPrism;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingPrism;
 
 /** Disjoint convex envelope pieces for the supported planar body family. */
 class CastingEnvelope {

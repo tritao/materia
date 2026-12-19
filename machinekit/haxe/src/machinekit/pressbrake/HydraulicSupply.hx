@@ -1,13 +1,13 @@
 package machinekit.pressbrake;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import machinekit.fluid.PressureSource;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import machinekit.fluid.PressureSource;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed pressure-regulated hydraulic service, including its tank return.
  * Pressure is gauge Pa. The envelope declares no pump flow or power rating.

@@ -2,8 +2,8 @@ import cadkit.modeling.Axis;
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.SheetDiagnosis;
-import machinekit.pressbrake.planning.ConvexPrism;
 import machinekit.pressbrake.planning.CoalPrismQuery;
+import machinekit.pressbrake.planning.ConvexPrism;
 import machinekit.pressbrake.planning.SheetCollisionQuery;
 
 /** Independent contact, containment and skew-edge fixtures for the CollisionKit convex-prism query. */
@@ -138,20 +138,20 @@ class PrismCollisionChecks {
     var exposed = owned.vertices();
     var removed = exposed.pop();
     check(owned.vertices().length == 8, "Returned vertex arrays cannot change the prism");
-    invalid(function() {
+    invalid(() -> {
       var result = new ConvexPrism("concave",
         [new Vector(0, 0), new Vector(2, 0), new Vector(1, 1), new Vector(2, 2), new Vector(0, 2)],
         Vector.Z());
     });
-    invalid(function() {
+    invalid(() -> {
       var result = new ConvexPrism("nonplanar",
         [new Vector(0, 0), new Vector(2, 0), new Vector(2, 2), new Vector(0, 2, 0.1)],
         Vector.Z());
     });
-    invalid(function() {
+    invalid(() -> {
       var result = new ConvexPrism("flat", [new Vector(0, 0), new Vector(2, 0), new Vector(0, 2)], Vector.X());
     });
-    invalid(function() {
+    invalid(() -> {
       var result = new ConvexPrism("duplicate",
         [new Vector(0, 0), new Vector(2, 0), new Vector(2, 0), new Vector(0, 2)],
         Vector.Z());

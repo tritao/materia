@@ -1,10 +1,10 @@
 package stockkit;
 
 import StockKitNative;
-import stockkit.internal.NativeTool;
-import toolpathkit.tool.Tool;
-import toolpathkit.geometry.PathGeometry;
 import haxe.io.Bytes;
+import stockkit.internal.NativeTool;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.tool.Tool;
 
 /**
   In-process stock on a `StockLattice`, held by StockKit core: a grid of rays

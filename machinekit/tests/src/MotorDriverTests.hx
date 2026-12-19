@@ -1,5 +1,5 @@
-import machinekit.motion.MotorDriver;
 import machinekit.catalog.CatalogMetadata.Conformance;
+import machinekit.motion.MotorDriver;
 
 /** Driver settings survive recipes and reject settings outside their assumed ratings. */
 class MotorDriverTests {

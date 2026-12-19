@@ -1,6 +1,5 @@
 package machinekit.milling;
 
-import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.BoltedFace.ThreadMaterial;
 

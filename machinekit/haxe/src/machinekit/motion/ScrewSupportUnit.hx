@@ -10,8 +10,8 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.motion.ScrewSupportCatalog.ScrewSupportRow;
 import machinekit.motion.ScrewSupportCatalog.ScrewSupportSource;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /**
  * A ball-screw end support with its bearing and hardware: fixed (BK, FK, a preloaded angular-contact pair) or

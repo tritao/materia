@@ -1,16 +1,16 @@
 package machinekit.pneumatic;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.InertiaTensor;
 import cadkit.modeling.Vector;
 import machinekit.catalog.Catalog;
-import machinekit.component.ComponentDetail;
-import machinekit.component.Dimension;
 import machinekit.component.CollisionHullFacet;
-import machinekit.component.MachineComponent;
-import machinekit.component.PortKind;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
+import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
+import machinekit.component.PortKind;
+import materia.assembly.AssemblyFrames;
 
 /** A maker's stock hose, sold by length: its tube sizes and mass per metre. */
 typedef HoseStockRow = {

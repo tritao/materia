@@ -1,11 +1,11 @@
 import cadkit.modeling.AssemblyModel;
+import cadkit.modeling.AssemblyState;
 import camkit.additive.Slicer;
 import camkit.additive.SlicerSettings;
 import camkit.additive.TestParts;
 import cnckit.CncController;
 import cnckit.printer.PrinterFlavour;
 import cnckit.printer.PrinterWriter;
-import cadkit.modeling.AssemblyState;
 import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;

@@ -1,6 +1,6 @@
 import machinekit.assembly.MachineAssembly;
-import machinekit.enclosure.GeneratedEnclosure;
 import machinekit.enclosure.EnclosureRules;
+import machinekit.enclosure.GeneratedEnclosure;
 
 typedef HobberInstalledCell = {
 	assembly:MachineAssembly, shell:GeneratedEnclosure, machine:FlexsplineHobber, report:Dynamic

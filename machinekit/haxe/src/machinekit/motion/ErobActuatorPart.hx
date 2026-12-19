@@ -8,7 +8,6 @@ import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MountingHoles;
 import machinekit.component.MachineComponent;

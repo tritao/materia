@@ -1,9 +1,9 @@
 package app;
 
-import materia.project.SceneArtifact.SceneArtifactPart;
+import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
 import materia.project.MaterialLibrary;
 import materia.project.MeshMassProperties;
-import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
+import materia.project.SceneArtifact.SceneArtifactPart;
 
 /** Portable render and physics preparation; owns no files or native geometry handles. */
 class ProjectScenePreparation {

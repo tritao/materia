@@ -27,7 +27,7 @@ class PlacedPrimitivesSmoke {
   }
 
   public static function run():Void {
-    var document = DocumentBuilder.build(function(builder) {
+    var document = DocumentBuilder.build(builder -> {
       var half = builder.length("plate.halfWidth", 255).derivedBy("block bolt rule");
       var negHalf = builder.expression("plate.negHalfWidth", ParameterKind.Length, "mm", "-plate.halfWidth");
       var plate = builder.boxBetween(60, 386, negHalf, half, 897, 917);
@@ -98,7 +98,7 @@ class PlacedPrimitivesSmoke {
     ringBack.close();
 
     // Union of overlapping boxes in one step.
-    var union = DocumentBuilder.build(function(b) {
+    var union = DocumentBuilder.build(b -> {
       b.output(b.unionAll([
         b.boxBetween(0, 10, 0, 10, 0, 10),
         b.boxBetween(5, 15, 0, 10, 0, 10),

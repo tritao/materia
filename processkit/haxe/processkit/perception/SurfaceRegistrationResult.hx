@@ -2,8 +2,8 @@ package processkit.perception;
 
 import robotkit.perception.*;
 
-import robotkit.spatial.Transform3;
 import processkit.work.WorkSurface;
+import robotkit.spatial.Transform3;
 
 /**
  * Result of `SurfaceRegistration.register`. `correction` is the minimal

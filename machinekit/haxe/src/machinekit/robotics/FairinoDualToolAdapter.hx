@@ -1,13 +1,13 @@
 package machinekit.robotics;
 
-import machinekit.component.MachineComponent;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Purchased complete adapter: connector bodies and leads are not separate BOM purchases.

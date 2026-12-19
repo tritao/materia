@@ -1,8 +1,8 @@
 package machinekit.control;
 
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
 
 /** Robot cabinet with one drive reference per axis and separately wired digital I/O. */
 class RobotController extends ControllerCabinet {

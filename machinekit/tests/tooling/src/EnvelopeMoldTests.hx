@@ -1,11 +1,11 @@
+import machinekit.component.ComponentValues;
+import machinekit.structural.MineralFoundation;
+import machinekit.tooling.CastingMoldCad;
+import machinekit.tooling.ToolingVolume;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlanner;
-import machinekit.tooling.CastingMoldCad;
-import machinekit.tooling.ToolingVolume;
-import machinekit.structural.MineralFoundation;
-import machinekit.component.ComponentValues;
 
 /** The shell bounds size stock; exact source body and filler regions size resin. */
 @:access(materia.tooling.casting.CastingMoldPlanner) class EnvelopeMoldTests {

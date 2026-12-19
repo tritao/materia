@@ -1,10 +1,8 @@
 import hobber.*;
-import cadkit.modeling.AssemblyState;
 import gearkit.*;
 import machinekit.assembly.*;
 import machinekit.assembly.AxisBuilder;
 import machinekit.component.*;
-import machinekit.control.BissMaster;
 import machinekit.design.DesignRequirement;
 import machinekit.motion.*;
 import machinekit.hobbing.*;

@@ -1,10 +1,10 @@
 package materia.casting;
 
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
-import materia.casting.InterfaceRequirement.InterfaceRequirements;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InterfaceRelationship;
 import materia.casting.InterfaceRelationship.InterfaceRelationships;
+import materia.casting.InterfaceRequirement.InterfaceRequirements;
 
 /** Facts copied from the machine assembly, expressed in the casting body's
  * source coordinates. External references remain external; no target geometry,

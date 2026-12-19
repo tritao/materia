@@ -320,7 +320,7 @@ class ScrewHardwareTests {
     try {
       binding.prepare();
       await(binding.ready, "Native hardware binding did not initialize");
-      await(function() {
+      await(() -> {
         try return Int64.compare(frame(runtime).sequence, Int64.ofInt(7)) == 0 catch (_:Dynamic) return false;
       }, "Measured acquisition did not reach the native mission snapshot");
       var acquired = frame(runtime);

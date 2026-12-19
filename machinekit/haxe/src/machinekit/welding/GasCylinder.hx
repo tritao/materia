@@ -1,11 +1,11 @@
 package machinekit.welding;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
+import materia.assembly.AssemblyFrames;
 
 /** Shielding gas cylinder with its regulator: a 50 litre steel bottle 1.2 m tall.
  *

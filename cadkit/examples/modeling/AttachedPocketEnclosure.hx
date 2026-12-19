@@ -22,7 +22,7 @@ class AttachedPocketEnclosure {
   public var finish(default, null):PocketFeature;
 
   public function new() {
-    document = DocumentBuilder.build(function(builder) {
+    document = DocumentBuilder.build(builder -> {
       var width = builder.dimension("enclosure.width", 60);
       var depth = builder.dimension("enclosure.depth", 40);
       var height = builder.dimension("enclosure.height", 30);

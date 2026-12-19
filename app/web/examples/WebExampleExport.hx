@@ -1,12 +1,12 @@
-import app.editor.ExampleCatalog;
 import app.MateriaProjectRunner;
 import app.PreparedProjectCache;
-import haxe.io.Bytes;
-import haxe.crypto.Sha256;
+import app.editor.ExampleCatalog;
 import haxe.Json;
-import sys.io.File;
+import haxe.crypto.Sha256;
+import haxe.io.Bytes;
 import materia.project.AtomicWrite;
 import sys.FileSystem;
+import sys.io.File;
 
 /** Publish the desktop catalog as immutable, independently downloadable example resources. */
 class WebExampleExport {

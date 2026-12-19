@@ -7,11 +7,11 @@ import cadkit.parametric.Element;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.TypedProperty;
 import haxeon.ui.core.View;
-import haxeon.ui.widgets.text.Text;
-import haxeon.ui.widgets.text.MiddleEllipsisText;
-import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.collections.TreeView.TreeRootMetadata;
 import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.text.MiddleEllipsisText;
+import haxeon.ui.widgets.text.Text;
 
 /** Type-centric tree projection from reusable definitions to their instances. */
 class BimTypeTree implements TreeViewModel {
@@ -63,7 +63,7 @@ class BimTypeTree implements TreeViewModel {
 
   private function label(key:String, value:String):View {
     var text = new MiddleEllipsisText(value);
-    var tooltip = new Tooltip(text, new Text(value), fillAnchor: true, showWhen: function() return text.truncated);
+    var tooltip = new Tooltip(text, new Text(value), fillAnchor: true, showWhen: () -> text.truncated);
     return tooltip;
   }
 
@@ -84,7 +84,7 @@ class BimTypeTree implements TreeViewModel {
       if (classification != null && classification.type == TypedProperty.TypeToken
         && classification.tokenDomain == BimSchema.DefinitionClass) result.push(definition);
     }
-    result.sort(function(a, b) return Reflect.compare(a.id.value, b.id.value));
+    result.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
     return result;
   }
 
@@ -96,7 +96,7 @@ class BimTypeTree implements TreeViewModel {
       var instance:InstanceElement = cast element;
       if (instance.definitionId.value == definition.id.value) result.push(instance);
     }
-    result.sort(function(a, b) return Reflect.compare(a.id.value, b.id.value));
+    result.sort((a, b) -> Reflect.compare(a.id.value, b.id.value));
     return result;
   }
 

@@ -74,7 +74,7 @@ class KinematicsTests extends MotionKitTestSupport {
     var configurations = [for (k in 0...64)[for (j in 0...6) 0.3 * Math.sin(0.7 * k + j)]];
     var expected = [for (q in configurations) arm.tcpPose(q).translation];
     var mismatches = [0, 0, 0, 0], done = new sys.thread.Lock();
-    for (t in 0...4) sys.thread.Thread.create(function() {
+    for (t in 0...4) sys.thread.Thread.create(() -> {
       for (round in 0...200) for (k in 0...configurations.length) {
         var reached = arm.tcpPose(configurations[(k + t * 7) % configurations.length]).translation;
         var wanted = expected[(k + t * 7) % configurations.length];
@@ -96,7 +96,7 @@ class KinematicsTests extends MotionKitTestSupport {
       "numeric IK diagnostics stay with their caller-owned context");
     var countDone = new sys.thread.Lock();
     var workerCount = [0];
-    sys.thread.Thread.create(function() {
+    sys.thread.Thread.create(() -> {
       arm.solve(arm.tcpPose(configurations[5]), configurations[5]);
       workerCount[0] = arm.numericSolveCount();
       countDone.release();
@@ -179,9 +179,9 @@ class KinematicsTests extends MotionKitTestSupport {
     near(angular[1], requested[4], "differential IK angular y matches a finite difference", 1e-5);
     near(angular[2], requested[5], "differential IK angular z matches a finite difference", 1e-5);
 
-    throws(function() new Pose3(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0), "MotionKit pose rejects a non-unit quaternion");
-    throws(function() new Twist6(Math.NaN, 0.0, 0.0, 0.0, 0.0, 0.0), "MotionKit twist rejects non-finite components");
-    throws(function() new IkTolerance(0.0, 1e-3), "IK tolerance rejects a non-positive position tolerance");
+    throws(() -> new Pose3(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0), "MotionKit pose rejects a non-unit quaternion");
+    throws(() -> new Twist6(Math.NaN, 0.0, 0.0, 0.0, 0.0, 0.0), "MotionKit twist rejects non-finite components");
+    throws(() -> new IkTolerance(0.0, 1e-3), "IK tolerance rejects a non-positive position tolerance");
   }
 
   public function testExternalOpwIk():Void {
@@ -1197,10 +1197,10 @@ class KinematicsTests extends MotionKitTestSupport {
     check(unreachableExit.diagnostic != null
       && unreachableExit.failedSample == 1 && unreachableExit.candidates.length == 0 && unreachableChecks == 0,
       "an unreachable route retains its ladder diagnostic when an exit check is configured");
-    throws(function() motionkit.robot.LazyCollisionLadder.selectWithChecks(problem,
+    throws(() -> motionkit.robot.LazyCollisionLadder.selectWithChecks(problem,
       q -> ({a: "arm", b: "fixture", distance: 0.0, required: 0.01})),
       "impossible pinned start reports collision blockage");
-    throws(function() motionkit.robot.LazyCollisionLadder.selectWithChecks(problem,
+    throws(() -> motionkit.robot.LazyCollisionLadder.selectWithChecks(problem,
       q -> null,
       8,
       (from, to) -> ({a: "tool", b: "post", distance: 0.0, required: 0.01})),
@@ -1304,7 +1304,7 @@ class KinematicsTests extends MotionKitTestSupport {
     }, 2, null, null, null, preference, null, null, motionWeights, 0.5);
     check(weightedRetry.candidates[1] != weightedRoute.candidates[1] && weightedChecks == 4,
       "weighted collision search retries within the same round bound");
-    throws(function() new motionkit.robot.StructuredJointPathPlanner(fixture.arm,
+    throws(() -> new motionkit.robot.StructuredJointPathPlanner(fixture.arm,
       null,
       null,
       null,
@@ -1315,7 +1315,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [1.0],
       0.0),
       "planner rejects a mismatched motion weight vector");
-    throws(function() new motionkit.robot.StructuredJointPathPlanner(fixture.arm,
+    throws(() -> new motionkit.robot.StructuredJointPathPlanner(fixture.arm,
       null,
       null,
       null,
@@ -1365,7 +1365,7 @@ class KinematicsTests extends MotionKitTestSupport {
       0,
       "collision rerouting retains the geometric task",
       1e-6);
-    throws(function() motionkit.robot.LazyCollisionLadder.selectWithChecks(rerouteProblem, q -> q == blockedEndpoint ? {
+    throws(() -> motionkit.robot.LazyCollisionLadder.selectWithChecks(rerouteProblem, q -> q == blockedEndpoint ? {
       a: "wrist", b: "obstacle", distance: 0.0, required: 0.01
     }
       : null, 1), "collision retry budget is enforced before accepting an unchecked alternate");
@@ -1386,7 +1386,7 @@ class KinematicsTests extends MotionKitTestSupport {
     var filteredRoute = motionkit.robot.StructuredLadder.search(rerouteProblem, null, 0, null, null, [blockedEdge]);
     check(filteredRoute.diagnostic == null && filteredRoute.candidates[1].q != blockedEndpoint,
       "Haxe edge records reach filtered native search");
-    throws(function() motionkit.robot.StructuredLadder.search(rerouteProblem,
+    throws(() -> motionkit.robot.StructuredLadder.search(rerouteProblem,
       null,
       0,
       null,
@@ -1545,7 +1545,7 @@ class KinematicsTests extends MotionKitTestSupport {
       1e-9);
     near(arrivingSection.qPrime[2][0], 0.75, "corner arrival retains its own derivative", 1e-6);
     near(departingSection.qPrime[0][0], -0.75, "corner departure retains its own derivative", 1e-6);
-    throws(function() refiner.refineSection([0.001, 0.04], globalTask),
+    throws(() -> refiner.refineSection([0.001, 0.04], globalTask),
       "section refinement rejects endpoints missing from the selected route");
     var timed = new ToppraPathTiming().time(refinedPath,
       new PathTimingLimits([for (_ in start) 1.0], [for (_ in start) 2.0]));
@@ -1613,11 +1613,11 @@ class KinematicsTests extends MotionKitTestSupport {
       "worker preferences remain independent of caller mutation",
       1e-12);
     solver.preferredPosture = [0.0];
-    throws(function() new motionkit.robot.JointPathPreferences(solver),
+    throws(() -> new motionkit.robot.JointPathPreferences(solver),
       "structured posture preferences reject incomplete joint vectors");
     solver.preferredPosture = start.copy();
     solver.preferredPosture[0] = Math.NaN;
-    throws(function() new motionkit.robot.JointPathPreferences(solver),
+    throws(() -> new motionkit.robot.JointPathPreferences(solver),
       "structured posture preferences reject nonfinite joints");
     solver.preferredPosture = null;
     solver.preferredOrientation = solver.forward(start);
@@ -2314,7 +2314,7 @@ class KinematicsTests extends MotionKitTestSupport {
       fullFiltered.candidates[i].q[j],
       "component packet blocked edges retain the exhaustive alternative route",
       1e-12);
-    throws(function() motionkit.robot.StructuredLadder.search(partitionProblem,
+    throws(() -> motionkit.robot.StructuredLadder.search(partitionProblem,
       null,
       0,
       null,
@@ -2440,7 +2440,7 @@ class KinematicsTests extends MotionKitTestSupport {
       joinedCurves[1].q[0][j],
       "whole-route sections retain a shared selected configuration",
       1e-9);
-    throws(function() mixedPlanner.planSections(mixedSections,
+    throws(() -> mixedPlanner.planSections(mixedSections,
       new PathRequest([0.0, 0.08],
       [rollSolver.forward(policyFrom), rollSolver.forward(policyTo)],
       policyFrom,
@@ -2472,11 +2472,11 @@ class KinematicsTests extends MotionKitTestSupport {
       joinedCurves[0].q[1][1],
       "returned curve mutation cannot change retained selection",
       0);
-    throws(function() retained.plan(mixedSections[0], retainedRequest, false),
+    throws(() -> retained.plan(mixedSections[0], retainedRequest, false),
       "retained execution cannot request a new free start");
     var changedStart = retainedRequest.startQ.copy();
     changedStart[0] += 0.01;
-    throws(function() retained.plan(mixedSections[0],
+    throws(() -> retained.plan(mixedSections[0],
       new PathRequest(retainedRequest.distances,
       retainedRequest.poses,
       changedStart,
@@ -2488,7 +2488,7 @@ class KinematicsTests extends MotionKitTestSupport {
       "retained selection rejects a changed execution start");
     var changedGrid = retainedRequest.distances.copy();
     changedGrid[1] += 0.001;
-    throws(function() retained.plan(mixedSections[0],
+    throws(() -> retained.plan(mixedSections[0],
       new PathRequest(changedGrid,
       retainedRequest.poses,
       retainedRequest.startQ,
@@ -2605,7 +2605,7 @@ class KinematicsTests extends MotionKitTestSupport {
     cornerWorkerPlan.dispose();
     var mixedCurve = mixedPlanner.plan(mixedPath, mixedRequest);
     check(mixedCurve.q.length == 5, "lazy route and refinement accept mixed air/contact margins");
-    throws(function() airInteriorPlanner.plan(mixedPath, mixedRequest),
+    throws(() -> airInteriorPlanner.plan(mixedPath, mixedRequest),
       "lazy route rejects a contact configuration designated as air");
     mixedTrajectory.dispose();
     var excursion = Trajectory.fromSegments([{
@@ -2810,7 +2810,7 @@ class KinematicsTests extends MotionKitTestSupport {
       1e-8);
     var clearSweep = world.closestSweep([0.0], [0.5]);
     if (clearSweep != null) near(clearSweep.distance, 0.48, "closest sweep aggregates clear route distances", 1e-8);
-    throws(function() world.closestSweep([0.0], [0.5], false, Math.POSITIVE_INFINITY),
+    throws(() -> world.closestSweep([0.0], [0.5], false, Math.POSITIVE_INFINITY),
       "closest sweep rejects an infinite sampling step");
     var displacement = world.displacementBounds([0.0], [0.002]);
     near(displacement[world.bodyIndex("tool")],
@@ -2935,8 +2935,8 @@ class KinematicsTests extends MotionKitTestSupport {
     near(knot.accelerationBefore[1], 0, "line/arc refinement retains incoming line curvature", 1e-6);
     var corner = new PoseLine(waypoint(0, 0), waypoint(0, 1), motionkit.path.OrientationPolicy.Fixed, 0.1, 0.1);
     var discontinuous = new motionkit.robot.PosePathRefinement(new motionkit.path.PosePath("task", [line, corner]));
-    throws(function() discontinuous.at(line.length()), "refinement rejects an unblended task-velocity corner");
-    throws(function() joined.at(-0.01), "refinement rejects distance before the authored path");
+    throws(() -> discontinuous.at(line.length()), "refinement rejects an unblended task-velocity corner");
+    throws(() -> joined.at(-0.01), "refinement rejects distance before the authored path");
     var decimalPath = new motionkit.path.PosePath("task",
       [
         new PoseLine(waypoint(0, 0), waypoint(0.1, 0), motionkit.path.OrientationPolicy.Fixed, 0.1, 0.1),
@@ -2945,7 +2945,7 @@ class KinematicsTests extends MotionKitTestSupport {
     var decimalEnd = new motionkit.robot.PosePathRefinement(decimalPath).at(decimalPath.length());
     near(decimalEnd.pose.y, 0.2, "refinement preserves an endpoint after accumulated decimal lengths", 1e-12);
     near(decimalEnd.velocity[1], 1, "endpoint roundoff retains final primitive derivatives", 1e-12);
-    throws(function() new motionkit.robot.PosePathRefinement(decimalPath).at(decimalPath.length() + 1e-6),
+    throws(() -> new motionkit.robot.PosePathRefinement(decimalPath).at(decimalPath.length() + 1e-6),
       "endpoint rounding does not admit an out-of-path request");
     for (count in 3...6) {
       var model = new RobotModel('analytic-cartesian-$count');
@@ -3057,7 +3057,7 @@ class KinematicsTests extends MotionKitTestSupport {
           32,
           [OrientationPolicy.Fixed, OrientationPolicy.Fixed],
           new motionkit.kinematics.PathDriveLimits(acceleration, [0.08, 0.08]));
-        throws(function() planner.plan(airPath, fixedRequest),
+        throws(() -> planner.plan(airPath, fixedRequest),
           "a fixed process feed remains infeasible under the same physical limits");
       }
       var before = group.numericSolveCount();

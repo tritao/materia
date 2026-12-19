@@ -1,9 +1,9 @@
 package camkit;
 
 import cadkit.modeling.Curve;
-import cadkit.modeling.Vector;
-import cadkit.modeling.Sketch;
 import cadkit.modeling.Plane;
+import cadkit.modeling.Sketch;
+import cadkit.modeling.Vector;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
 

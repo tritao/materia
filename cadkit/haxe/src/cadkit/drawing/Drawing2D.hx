@@ -1,10 +1,10 @@
 package cadkit.drawing;
 
+import cadkit.modeling.Vector;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SheetBounds;
-import cadkit.modeling.Vector;
 
 /** Format-independent exact drawing data; exporting never changes the sheet. */
 class Drawing2D {

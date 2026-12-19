@@ -1,14 +1,10 @@
 package cadkit.parametric.features;
 
-import cadkit.parametric.ParameterKind;
 import cadkit.Shape;
-import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
-import cadkit.threads.ThreadedFace.ThreadStart;
-import cadkit.modeling.Location;
 import cadkit.modeling.Axis;
-import cadkit.modeling.Plane;
+import cadkit.modeling.Location;
 import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import cadkit.parametric.EvaluationContext;
@@ -16,9 +12,13 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
+import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.sketch.FaceWorkplane;
+import cadkit.threads.ThreadSpec;
+import cadkit.threads.ThreadedFace.ThreadStart;
+import cadkit.threads.Threads;
 
 /** Face-attached cutting tool for plain, recessed and tapped holes. */
 class HoleFeature extends Feature {

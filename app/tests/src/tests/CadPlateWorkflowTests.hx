@@ -531,7 +531,7 @@ class CadPlateWorkflowTests {
         feature.supportOffset,
         feature.supportFlipped,
         sourceReference.currentShape());
-      scene.cadSession(id).perform(function(owner) {
+      scene.cadSession(id).perform(owner -> {
         var added:ConstrainedSketchFeature = owner.document.add(repairTarget);
         owner.document.recompute();
       });
@@ -610,7 +610,7 @@ class CadPlateWorkflowTests {
       var session = scene.cadSession(id);
       var slot:Null<cadkit.parametric.features.PlaceFeature> = null;
       var sketchIndex = -1;
-      session.perform(function(owner) {
+      session.perform(owner -> {
         var d = owner.document;
         var plate = d.add(cadkit.parametric.features.BlockFeature.corner(60, 40, 10));
         var tool = d.add(cadkit.parametric.features.PlaceFeature
@@ -645,7 +645,7 @@ class CadPlateWorkflowTests {
       step = "load it with the slot across the plate";
       // As a document saved before its support was split would load: the reference stays broken, with its candidates.
       var moving:cadkit.parametric.features.PlaceFeature = cast slot;
-      session.perform(function(owner) {
+      session.perform(owner -> {
         moving.x.set(28);
         try owner.document.recompute() catch (_:Dynamic) {}
       });
@@ -692,7 +692,7 @@ class CadPlateWorkflowTests {
       var session = scene.cadSession(id);
       var slotId = -1;
       var sketchIndex = -1;
-      session.perform(function(owner) {
+      session.perform(owner -> {
         var d = owner.document;
         var plate = d.add(cadkit.parametric.features.BlockFeature.corner(60, 40, 10));
         var tool = d.add(cadkit.parametric.features.PlaceFeature
@@ -773,7 +773,7 @@ class CadPlateWorkflowTests {
       var session = scene.cadSession(id);
       var filletIndex = -1;
       var boxId = -1;
-      session.perform(function(owner) {
+      session.perform(owner -> {
         var d = owner.document;
         var box = d.add(cadkit.parametric.features.BlockFeature.corner(30, 20, 10));
         d.recompute();
@@ -963,8 +963,8 @@ class CadPlateWorkflowTests {
     var transientOptions = new PropertyDescriptorOptions();
     transientOptions.recordHistory = false;
     var transientDescriptor = new PropertyDescriptor("test.transient",
-      "Transient", PropertyType.Float, function() return PropertyValue.Float(0), function(_,
-        _) {}, transientOptions);
+      "Transient", PropertyType.Float, () -> PropertyValue.Float(0), (_,
+      _) -> {}, transientOptions);
     check(!transientDescriptor.recordHistory, "property options preserve transient history policy");
     var model = CadBracketModel.create(0.06, 0.04, 0.03);
     var session = new CadDocumentSession(model);
@@ -974,7 +974,7 @@ class CadPlateWorkflowTests {
       var originalRevision = session.revision;
       check(draft.sketch.isSolved && draft.sketch.degreesOfFreedom == 0,
         "editor opens an isolated draft of a constrained feature");
-      check(draft.edit(function(sketch) {
+      check(draft.edit(sketch -> {
         sketch.replaceConstraint(SketchConstraint.distance("width", "p0", "p1", 61));
       }), "editor draft solves a dimensional change");
       near(feature.dimension("width").value, 60, "draft edits do not change the authored feature before apply");
@@ -985,7 +985,7 @@ class CadPlateWorkflowTests {
         "applying a sketch draft publishes one revision and closes the draft");
 
       var cancelled = session.beginSketchEdit(0);
-      check(cancelled.edit(function(sketch) {
+      check(cancelled.edit(sketch -> {
         sketch.replaceConstraint(SketchConstraint.distance("width", "p0", "p1", 62));
       }), "second draft remains independently solvable");
       cancelled.cancel();
@@ -1293,9 +1293,9 @@ class CadPlateWorkflowTests {
       cadSession.cancelPreview(newerPreview);
       check(cadSession.previewResult == null, "cancelling the current preview releases its snapshot");
 
-      cadSession.document.afterRecompute = function() cadSession.cancelPendingEvaluation();
+      cadSession.document.afterRecompute = () -> cadSession.cancelPendingEvaluation();
       var cancelled = false;
-      try cadSession.perform(function(active) {
+      try cadSession.perform(active -> {
         active.model.setSceneDimensions(dimensions.width + 0.005, dimensions.height, dimensions.depth);
       }) catch (error:EvaluationCancelled) cancelled = true;
       cadSession.document.afterRecompute = null;

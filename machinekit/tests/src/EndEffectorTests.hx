@@ -1,9 +1,9 @@
 import cadkit.InertiaTensor;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import machinekit.assembly.MachineAssembly.AssemblyBomMass;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.assembly.MachineAssembly.AssemblyBomMass;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorFrames;
 import materia.assembly.AssemblyFrames;

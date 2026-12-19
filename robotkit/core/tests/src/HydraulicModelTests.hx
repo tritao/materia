@@ -1,7 +1,7 @@
 import haxe.io.Bytes;
 import robotkit.model.Actuator;
-import robotkit.model.ActuatorDrive.HydraulicDrive;
 import robotkit.model.ActuatorDrive.CylinderDrive;
+import robotkit.model.ActuatorDrive.HydraulicDrive;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
@@ -110,7 +110,7 @@ class HydraulicModelTests {
       var old = Bytes.ofString(StringTools.replace(text,
         '"schemaVersion":' + robotkit.model.RobotModel.CURRENT_VERSION,
         '"schemaVersion":' + version));
-      reject(function() {
+      reject(() -> {
         var invalid = RobotModelCodec.decode(old);
       }, "older RobotModel rejected");
     }
@@ -127,13 +127,13 @@ class HydraulicModelTests {
     diagnosed(wrongHome, "RK_HYDRAULIC_HOME");
     var rotating = model(0, JointType.Revolute);
     diagnosed(rotating, "RK_CYLINDER_JOINT");
-    reject(function() {
+    reject(() -> {
       var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, 0.08, 0, 0.07, 0.0685, "A", "B", 1);
     }, "zero working speed");
-    reject(function() {
+    reject(() -> {
       var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, 0.08, 0.008, 0.07, 0.101, "A", "B", 1);
     }, "change point outside stroke");
-    reject(function() {
+    reject(() -> {
       var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, 0.08, 0.008, 0.07, 0.0685, "A", "A", 1);
     }, "coils need distinct channels");
   }
@@ -141,7 +141,7 @@ class HydraulicModelTests {
     var source = model();
     source.joints[0].passive = true;
     diagnosed(source, "RK_PASSIVE_ACTUATOR");
-    reject(function() {
+    reject(() -> {
       var encoded = RobotModelCodec.encode(source);
     }, "passive joint cannot retain a cylinder actuator");
     source.actuators.truncate(0);

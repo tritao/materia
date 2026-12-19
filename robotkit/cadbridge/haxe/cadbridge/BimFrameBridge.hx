@@ -3,11 +3,11 @@ package cadbridge;
 import bimkit.BimDocument;
 import bimkit.BimSchema;
 import cadkit.parametric.ElementId;
-import robotkit.spatial.Vec3;
+import robotkit.spatial.FrameTransform3;
+import robotkit.spatial.FrameTree3;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
-import robotkit.spatial.FrameTree3;
-import robotkit.spatial.FrameTransform3;
+import robotkit.spatial.Vec3;
 
 /**
  * Registers a BimKit document's spatial aggregation hierarchy

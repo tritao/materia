@@ -1,11 +1,11 @@
 package motionkit.robot;
 
+import RobotKitRuntime;
+import motionkit.robot.HomingDriver.HomingObservation;
+import motionkit.robot.HomingDriver.HomingSwitchObservation;
 import robotkit.core.Robot;
 import robotkit.core.SensorFrame;
 import robotkit.runtime.JointSwitchFrame;
-import motionkit.robot.HomingDriver.HomingObservation;
-import motionkit.robot.HomingDriver.HomingSwitchObservation;
-import RobotKitRuntime;
 
 /** Reads homing observations from the same immutable snapshot as the robot's joint state.
  * Position snapshots use runtime logical coordinates, while switch captures use

@@ -67,7 +67,7 @@ import haxeon.ui.widgets.text.Text;
       var target = path;
       recentCards.push(new Keyed("recent:" + path,
         card(app, StartPath.withoutDirectory(path), IconName.NewFile, [shorten(StartPath.directory(path),
-        34)], null, interactive, function() {
+        34)], null, interactive, () -> {
           app.requestOpenPath(target);
         })));
     }
@@ -80,14 +80,14 @@ import haxeon.ui.widgets.text.Text;
     rows.push(new Keyed("examples-heading", app.sectionHeading("EXAMPLES")));
     var browser = app.startExamples;
     var available = ExampleCatalog.available();
-    rows.push(new Keyed("search", new SearchField(browser.query, function(value) {
+    rows.push(new Keyed("search", new SearchField(browser.query, value -> {
       browser.search(value);
       app.invalidateView();
     }, null, "Search examples...")));
     var filters:Array<Keyed> = [];
     for (category in ExampleBrowser.categories) {
       var chosenCategory = category;
-      var button = new Button(category, null, function() {
+      var button = new Button(category, null, () -> {
         browser.selectCategory(chosenCategory);
         app.invalidateView();
       }, null, browser.category == category ? ButtonVariant.Primary : ButtonVariant.Secondary,
@@ -141,7 +141,7 @@ import haxeon.ui.widgets.text.Text;
         null,
         tokens.textSecondary,
         TextStyleOverride.text(12.0))));
-      if (available.length > 0) rows.push(new Keyed("clear", new Button("Clear filters", null, function() {
+      if (available.length > 0) rows.push(new Keyed("clear", new Button("Clear filters", null, () -> {
         browser.search("");
         browser.selectCategory("All");
         app.invalidateView();
@@ -149,7 +149,7 @@ import haxeon.ui.widgets.text.Text;
     }
 
     var showAtStartup = app.preferences.showStartPage;
-    rows.push(new Keyed("startup", new Checkbox("Show this page at startup", showAtStartup, function(value) {
+    rows.push(new Keyed("startup", new Checkbox("Show this page at startup", showAtStartup, value -> {
       app.preferences.setShowStartPage(value);
       app.invalidateView();
     })));
@@ -215,7 +215,7 @@ import haxeon.ui.widgets.text.Text;
     style.width = LayoutAxis.fixed(width);
     style.height = LayoutAxis.fit();
     style.padding = new Insets(0, 0, 0, 0);
-    var button = new Button(title, style, function() app.requestExample(entry), enabled, ButtonVariant.Secondary, null,
+    var button = new Button(title, style, () -> app.requestExample(entry), enabled, ButtonVariant.Secondary, null,
       null, null, null, null, null, new Column([
         new Keyed("preview", StartExamplePreview.build(family, tokens.accent, Math.max(1.0, width - 24.0))),
         new Keyed("details", new Column(details, detailsStyle))
@@ -258,7 +258,7 @@ import haxeon.ui.widgets.text.Text;
       new Keyed("text", new Text(text, null, tokens.accent, TextStyleOverride.text(13.0)))
     ];
     if (status != null) {
-      var cancel = new Button("Cancel", null, function() app.cancelExampleLoad(), !status.cancelling,
+      var cancel = new Button("Cancel", null, () -> app.cancelExampleLoad(), !status.cancelling,
         ButtonVariant.Secondary);
       items.push(new Keyed("cancel", cancel));
     }

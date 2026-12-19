@@ -1,7 +1,7 @@
 package robotkit.navigation;
 
-import robotkit.mobile.Pose2;
 import robotkit.mobile.PlanarMath;
+import robotkit.mobile.Pose2;
 
 /** Immutable polyline of planar poses expressed in one named frame. */
 class Path {

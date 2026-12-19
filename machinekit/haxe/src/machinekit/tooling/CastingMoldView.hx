@@ -1,7 +1,7 @@
 package machinekit.tooling;
 
-import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.assembly.AssemblyFrames as F;
 import materia.presentation.AssemblyPresentation;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;

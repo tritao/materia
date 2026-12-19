@@ -1,8 +1,8 @@
 package camkit;
 
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.GeometryOffset;
+import toolpathkit.geometry.GeometryTools;
+import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
 
 typedef CamSheetProfileSettings = {

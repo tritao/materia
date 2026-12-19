@@ -1,11 +1,11 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.Point2;
-import cadkit.sheetmetal.SheetDiagnosis;
-import cadkit.sheetmetal.Sheet;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.sheetmetal.Point2;
+import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetDiagnosis;
 
 /** A grip belongs to authored wall material, at wall-local coordinates on one stock face. */
 class SheetGrip {

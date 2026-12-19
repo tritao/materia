@@ -1,17 +1,17 @@
-import motionkit.robot.RevoluteReachBound;
-import motionkit.robot.ManipulatorKinematics;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
+import motionkit.robot.ManipulatorKinematics;
+import motionkit.robot.RevoluteReachBound;
 import robotkit.manipulation.KinematicGroup;
-import robotkit.model.RobotModel;
-import robotkit.model.Link;
+import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
-import robotkit.model.Frame;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
 
 class RevoluteReachBoundTests {
   static var assertions = 0;

@@ -1,6 +1,5 @@
 package cadkit.parametric.features;
 
-import cadkit.parametric.ParameterKind;
 import CadKit;
 import cadkit.Edge;
 import cadkit.Operation;
@@ -9,10 +8,11 @@ import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.Parameter;
+import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
+import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReference;
-import cadkit.parametric.SelectionRecipe;
 
 /** Applies a constant fillet to a source solid or its selected edges. */
 class FilletFeature extends Feature {

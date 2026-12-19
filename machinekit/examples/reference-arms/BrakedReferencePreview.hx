@@ -1,8 +1,8 @@
-import materia.project.SceneArtifact;
-import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyDefinition;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact;
 
 /** Frozen supplier geometry with whole-module inertials and brake-capable drives. */
 class BrakedReferencePreview {

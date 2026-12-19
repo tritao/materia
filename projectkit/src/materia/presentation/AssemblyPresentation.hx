@@ -2,8 +2,8 @@ package materia.presentation;
 
 import std.Observable;
 
-import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoordinate;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 @:wire typedef AssemblyPresentation = {
   @:id(1) var schemaVersion:Int;

@@ -169,19 +169,19 @@ class SheetHemSmoke {
     near(opened.radius * (1 - Math.cos(opened.angle)) + 10 * Math.sin(opened.angle),
       0.2,
       "teardrop supports an explicit tip gap");
-    diagnosis("sheet.invalid-hem", function() {
+    diagnosis("sheet.invalid-hem", () -> {
       var value = HemGeometry.derive(Closed, 10, 1, 1.5, null);
     });
-    diagnosis("sheet.invalid-hem", function() {
+    diagnosis("sheet.invalid-hem", () -> {
       var value = HemGeometry.derive(Open, 10, 0, 1.5, null);
     });
-    diagnosis("sheet.invalid-hem", function() {
+    diagnosis("sheet.invalid-hem", () -> {
       var value = HemGeometry.derive(Teardrop, 10, 2, 1.5, 1);
     });
-    diagnosis("sheet.hem-clearance", function() {
+    diagnosis("sheet.hem-clearance", () -> {
       var value = HemGeometry.derive(Teardrop, 0.1, 0, 1.5, 1);
     });
-    diagnosis("sheet.invalid-angle", function() {
+    diagnosis("sheet.invalid-angle", () -> {
       cadkit.sheetmetal.BendDimensions.validate(1.5, 1, 2 * Math.PI);
     });
     documentCases();

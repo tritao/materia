@@ -138,8 +138,8 @@ class ToolpathProcessTests extends ToolpathTestSupport {
       state.calibrationRevision);
     var motion = new ManipulatorMotion(robot,
       binding.compiler,
-      function(channel) return channel == "spindle.at_speed" ? EventValue.Digital(true) : null,
-      function() return runtime.pollEvents());
+      channel -> channel == "spindle.at_speed" ? EventValue.Digital(true) : null,
+      () -> runtime.pollEvents());
     motion.run(ToolpathTestSupport.cncProgram(cnc,
       "G21 G90 G17\nS12000 M3\nG0 X10 Y10\nF600 G1 X20\nG3 X10 Y20 I-10 J0\nM5\nM2\n"));
     for (tick in 0...3000) {

@@ -21,7 +21,7 @@ class PendantDisplayDriver implements LiveDisplaySource {
 
   /** Makes this driver available to the editor under `PendantDisplaySignals.SOURCE`. */
   public static function register():Void {
-    LiveDisplays.register(PendantDisplaySignals.SOURCE, function(config) return new PendantDisplayDriver(config));
+    LiveDisplays.register(PendantDisplaySignals.SOURCE, config -> new PendantDisplayDriver(config));
   }
 
   public function new(config:LiveDisplayConfig) {

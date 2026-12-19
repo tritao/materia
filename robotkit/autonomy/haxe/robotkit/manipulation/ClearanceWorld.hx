@@ -1,7 +1,7 @@
 package robotkit.manipulation;
 
-import robotkit.manipulation.ClearanceViolation;
 import kinematicskit.ClearanceMotionEnvelope;
+import robotkit.manipulation.ClearanceViolation;
 
 /**
  * What process planning asks of a clearance world (COLLISION.md CL-D12):

@@ -1,11 +1,11 @@
+import MobileBase.MobileBaseLayout;
 import machinekit.power.BatteryPack;
 import machinekit.power.Inverter;
 import machinekit.power.IsolatedDcConverter;
-import machinekit.welding.WeldingPowerSource;
 import machinekit.welding.GasCylinder;
+import machinekit.welding.WeldingPowerSource;
 import machinekit.welding.WireFeeder;
 import materia.assembly.AssemblyFrames;
-import MobileBase.MobileBaseLayout;
 
 /** The same torch arm on a payload platform, with its welding services carried onboard. */
 class MobileWeldingRobot extends MobileBase {

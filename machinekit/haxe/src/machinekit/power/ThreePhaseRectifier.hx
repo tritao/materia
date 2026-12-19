@@ -1,10 +1,10 @@
 package machinekit.power;
 
-import machinekit.motion.PowerSupply;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
+import machinekit.motion.PowerSupply;
 
 /** Assumed three-phase rectifier with a capacitor bus and integrated regenerative shunt.
  * Line voltage is phase-to-phase RMS. The nominal unloaded bus is its peak;

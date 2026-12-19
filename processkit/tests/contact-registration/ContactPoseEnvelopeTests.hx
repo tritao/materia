@@ -1,7 +1,7 @@
 import processkit.perception.ContactPoseEnvelope;
 import processkit.perception.ContactRegistration.PlaneContact;
-import robotkit.spatial.Transform3;
 import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 
 class ContactPoseEnvelopeTests {

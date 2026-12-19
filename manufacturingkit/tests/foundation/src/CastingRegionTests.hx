@@ -1,7 +1,7 @@
+import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingFeature.CastingGeometrySolid;
 import materia.casting.CastingRegion;
 import materia.casting.CastingRegion.CastingRegionCodec as C;
-import materia.casting.CastingFeature.CastingGeometrySolid;
-import materia.assembly.AssemblyFrames as F;
 
 class CastingRegionTests {
   static var assertions = 0;

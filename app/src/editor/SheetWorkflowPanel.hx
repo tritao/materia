@@ -73,7 +73,7 @@ import app.Main.ReferenceEditorApp;
     var operationsChildren:Array<Keyed> = [];
     var planOptions = [for (plan in inventory.record.plans) new SelectOption<String>(plan.id, plan.id, plan.id)];
     planningChildren.push(new Keyed("plan-select",
-      new Select<String>(planOptions, selectedPlanId, function(value) {
+      new Select<String>(planOptions, selectedPlanId, value -> {
         app.sheetPlanSelection = value;
 
       })));
@@ -87,7 +87,7 @@ import app.Main.ReferenceEditorApp;
       + " · " + piece.state + " · measured " + fmt(piece.width) + " × " + fmt(piece.height) + " " + piece.lengthUnit,
       piece.id));
     planningChildren.push(new Keyed("source-select",
-      new Select<String>(pieceOptions, selectedPieceId, function(value) {
+      new Select<String>(pieceOptions, selectedPieceId, value -> {
         app.sheetPieceSelection = value;
 
       })));
@@ -106,7 +106,7 @@ import app.Main.ReferenceEditorApp;
       && selectedPiece.state == "allocated" && selectedPiece.allocationPlanId == selectedPlanId;
     var canComplete = canRelease;
     operationsChildren.push(new Keyed("stock-actions",
-      new Row([new Keyed("register", button(app, "Register sheet", function() {
+      new Row([new Keyed("register", button(app, "Register sheet", () -> {
         var nextId = "sheet-" + (inventory.record.stockPieces.length + 1);
         while (containsPiece(inventory, nextId)) nextId += "-new";
         var sheet = inventory.registerSheet(nextId, selectedPlan.stockSpecId);
@@ -114,11 +114,11 @@ import app.Main.ReferenceEditorApp;
       })), new Keyed("allocate",
         button(app,
         "Allocate",
-        function() inventory.allocate(selectedPieceId, selectedPlanId),
+        () -> inventory.allocate(selectedPieceId, selectedPlanId),
         canAllocate)), new Keyed("release",
         button(app,
         "Release",
-        function() inventory.cancelAllocation(selectedPieceId, selectedPlanId),
+        () -> inventory.cancelAllocation(selectedPieceId, selectedPlanId),
         canRelease))], ReferenceEditorApp.actionRowStyle())));
 
     var validation:Null<SheetPlanValidation> = null;
@@ -136,14 +136,14 @@ import app.Main.ReferenceEditorApp;
       new Text('${placement.id} · (${fmt(placement.x)}, ${fmt(placement.y)}) · ${fmt(placement.width)} × ${fmt(placement.height)} ${selectedPlan.lengthUnit} · ${placement.rotation}°')));
 
     planningChildren.push(new Keyed("planning-actions",
-      new Row([new Keyed("validate", button(app, "Validate", function() {
+      new Row([new Keyed("validate", button(app, "Validate", () -> {
         var result = inventory.preview(selectedPlanId, selectedPieceId);
         app.log(result.valid ? "Sheet plan is valid · area balance " + fmt(result.areaBalanceErrorMm2) + " mm²"
           : "Sheet plan is invalid · " + result.messages.join(" · "));
       })), new Keyed("refresh",
-        button(app, "Refresh references", function() inventory.revalidatePlan(selectedPlanId))), new Keyed("save",
-        button(app, "Save", function() inventory.save())),
-        new Keyed("export", button(app, "Export CSV + SVG", function() {
+        button(app, "Refresh references", () -> inventory.revalidatePlan(selectedPlanId))), new Keyed("save",
+        button(app, "Save", () -> inventory.save())),
+        new Keyed("export", button(app, "Export CSV + SVG", () -> {
       var current = inventory.preview(selectedPlanId, selectedPieceId);
       if (!current.valid) throw "Fix plan validation messages before exporting";
       var stock = inventory.stockSpec(selectedPlan.stockSpecId);
@@ -165,14 +165,14 @@ import app.Main.ReferenceEditorApp;
       app.log("Exported " + prefix + ".csv and .svg");
     }))], ReferenceEditorApp.actionRowStyle())));
     operationsChildren.push(new Keyed("confirm-actions",
-      new Row([new Keyed("confirm", button(app, "Confirm completed cutting", function() {
+      new Row([new Keyed("confirm", button(app, "Confirm completed cutting", () -> {
         var timestamp = Std.string(Date.now().getTime());
         var id = "cut-" + selectedPlanId + "-" + timestamp;
         var execution = inventory.execute(selectedPlanId, selectedPieceId, id, true);
         app.log("Recorded "
           + execution.id + ": " + execution.blanks.length + " blanks, " + execution.remnantPieceIds.length
           + " remnants");
-      }, canComplete)), new Keyed("revalidate-bom", button(app, "Copy finished BOM to log", function() {
+      }, canComplete)), new Keyed("revalidate-bom", button(app, "Copy finished BOM to log", () -> {
       var lines:Array<String> = [];
       for (requirementReference in selectedPlan.requirements) {
         var item = inventory.requirement(requirementReference.id);
@@ -189,8 +189,8 @@ import app.Main.ReferenceEditorApp;
         selectedPlanId,
         "placement:" + placementId + ":x",
         placementId + " X",
-        function(current) return placementValue(current, placementId, "x"),
-        function(current, value) setPlacement(current, placementId, "x", value),
+        current -> placementValue(current, placementId, "x"),
+        (current, value) -> setPlacement(current, placementId, "x", value),
         selectedPlan.lengthUnit,
         0,
         1));
@@ -199,8 +199,8 @@ import app.Main.ReferenceEditorApp;
         selectedPlanId,
         "placement:" + placementId + ":y",
         placementId + " Y",
-        function(current) return placementValue(current, placementId, "y"),
-        function(current, value) setPlacement(current, placementId, "y", value),
+        current -> placementValue(current, placementId, "y"),
+        (current, value) -> setPlacement(current, placementId, "y", value),
         selectedPlan.lengthUnit,
         0,
         1));
@@ -209,8 +209,8 @@ import app.Main.ReferenceEditorApp;
         selectedPlanId,
         "placement:" + placementId + ":width",
         placementId + " blank width",
-        function(current) return placementValue(current, placementId, "width"),
-        function(current, value) setPlacement(current, placementId, "width", value),
+        current -> placementValue(current, placementId, "width"),
+        (current, value) -> setPlacement(current, placementId, "width", value),
         selectedPlan.lengthUnit,
         0.001,
         1));
@@ -219,8 +219,8 @@ import app.Main.ReferenceEditorApp;
         selectedPlanId,
         "placement:" + placementId + ":height",
         placementId + " blank height",
-        function(current) return placementValue(current, placementId, "height"),
-        function(current, value) setPlacement(current, placementId, "height", value),
+        current -> placementValue(current, placementId, "height"),
+        (current, value) -> setPlacement(current, placementId, "height", value),
         selectedPlan.lengthUnit,
         0.001,
         1));
@@ -230,17 +230,17 @@ import app.Main.ReferenceEditorApp;
       rotationOptions.options = [new PropertyOption("0", "0°"), new PropertyOption("90", "90°")];
       properties.push(new PropertyDescriptor("sheet:" + selectedPlanId + ":placement:" + placementId + ":rotation",
         placementId + " rotation",
-        PropertyType.Enum, function() return PropertyValue.Enum(Std.string(placement.rotation)), function(_,
-          value) switch (value) {
-            case PropertyValue.Enum(key):
-              var rotation = Std.parseInt(key);
-              inventory.editPlan(selectedPlanId, function(plan) {
-                for (item in plan.placements) if (item.id == placementId) item.rotation = rotation;
-              });
+        PropertyType.Enum, () -> PropertyValue.Enum(Std.string(placement.rotation)), (_,
+        value) -> switch (value) {
+          case PropertyValue.Enum(key):
+            var rotation = Std.parseInt(key);
+            inventory.editPlan(selectedPlanId, plan -> {
+              for (item in plan.placements) if (item.id == placementId) item.rotation = rotation;
+            });
 
-            default:
-              throw "Rotation requires a supported angle";
-          }, rotationOptions));
+          default:
+            throw "Rotation requires a supported angle";
+        }, rotationOptions));
     }
     for (index in 0...selectedPlan.cuts.length) {
       var cutId = selectedPlan.cuts[index].id, cutIndex = index;
@@ -249,8 +249,8 @@ import app.Main.ReferenceEditorApp;
         selectedPlanId,
         "cut:" + cutId + ":position",
         "Cut " + (index + 1) + " position",
-        function(current) return cutPosition(current, cutId),
-        function(current, value) setCutPosition(current, cutId, value),
+        current -> cutPosition(current, cutId),
+        (current, value) -> setCutPosition(current, cutId, value),
         selectedPlan.lengthUnit,
         0.001,
         1));
@@ -258,9 +258,9 @@ import app.Main.ReferenceEditorApp;
         new Row([
           new Keyed("cut-id", new Text((index + 1) + " · " + cutId)),
           new Keyed("move-up",
-            button(app, "↑", function() moveCut(inventory, selectedPlanId, cutIndex, -1))),
+            button(app, "↑", () -> moveCut(inventory, selectedPlanId, cutIndex, -1))),
           new Keyed("move-down",
-            button(app, "↓", function() moveCut(inventory, selectedPlanId, cutIndex, 1)))
+            button(app, "↓", () -> moveCut(inventory, selectedPlanId, cutIndex, 1)))
         ],
         ReferenceEditorApp.actionRowStyle())));
     }
@@ -312,21 +312,21 @@ import app.Main.ReferenceEditorApp;
         material.name));
       properties.push(new PropertyDescriptor("sheet:" + selectedPlanId + ":requirement:" + requirementId + ":material",
         requirementId + " material", PropertyType.Enum,
-        function() return PropertyValue.Enum(inventory.requirement(requirementId).materialId), function(_,
-          value) switch (value) {
-            case PropertyValue.Enum(key):
-              inventory.editRequirement(requirementId, function(current) current.materialId = key);
-            default:
-              throw "Material requires a selection";
-          }, materialOptions));
+        () -> PropertyValue.Enum(inventory.requirement(requirementId).materialId), (_,
+        value) -> switch (value) {
+          case PropertyValue.Enum(key):
+            inventory.editRequirement(requirementId, current -> current.materialId = key);
+          default:
+            throw "Material requires a selection";
+        }, materialOptions));
     }
     properties.push(planNumber(app,
       inventory,
       selectedPlanId,
       "kerf",
       "Saw kerf",
-      function(current) return current.kerf,
-      function(current, value) current.kerf = value,
+      current -> current.kerf,
+      (current, value) -> current.kerf = value,
       selectedPlan.lengthUnit,
       0.001,
       0.1));
@@ -335,8 +335,8 @@ import app.Main.ReferenceEditorApp;
       selectedPlanId,
       "edgeMargin",
       "Edge margin",
-      function(current) return current.edgeMargin,
-      function(current, value) current.edgeMargin = value,
+      current -> current.edgeMargin,
+      (current, value) -> current.edgeMargin = value,
       selectedPlan.lengthUnit,
       0,
       1));
@@ -367,7 +367,7 @@ import app.Main.ReferenceEditorApp;
       new Keyed("operations-toggle",
         button(app,
         app.sheetOperationsExpanded ? "Hide operations" : "Show operations",
-        function() app.sheetOperationsExpanded = !app.sheetOperationsExpanded))
+        () -> app.sheetOperationsExpanded = !app.sheetOperationsExpanded))
     ];
     if (app.sheetOperationsExpanded) operationsSection.push(new Keyed("operations-content",
       new Column(operationsChildren, sectionStyle())));
@@ -384,7 +384,7 @@ import app.Main.ReferenceEditorApp;
 
   static function button(app:ReferenceEditorApp,
       label:String, action:Void->Void, enabled:Bool = true):Button {
-    var result = new Button(label, null, function() {
+    var result = new Button(label, null, () -> {
       try {
         action();
 
@@ -469,19 +469,19 @@ import app.Main.ReferenceEditorApp;
     options.step = step;
     options.unit = unit;
     return new PropertyDescriptor("sheet:" + planId + ":" + id,
-      label, PropertyType.Float, function() return PropertyValue.Float(read(inventory.plan(planId))), function(_,
-        value) {
-          var number:Float = switch (value) {
-            case PropertyValue.Float(next):
-              next;
-            case PropertyValue.Int(next):
-              next;
-            default:
-              throw label + " requires a number";
-          };
-          inventory.editPlan(planId, function(plan) write(plan, number));
+      label, PropertyType.Float, () -> PropertyValue.Float(read(inventory.plan(planId))), (_,
+      value) -> {
+        var number:Float = switch (value) {
+          case PropertyValue.Float(next):
+            next;
+          case PropertyValue.Int(next):
+            next;
+          default:
+            throw label + " requires a number";
+        };
+        inventory.editPlan(planId, plan -> write(plan, number));
 
-        }, options);
+      }, options);
   }
 
   static function placementValue(plan:SheetCutPlan, id:String, field:String):Float {
@@ -531,21 +531,21 @@ import app.Main.ReferenceEditorApp;
     options.step = step;
     if (unit != "") options.unit = unit;
     return new PropertyDescriptor("sheet:requirement:" + id + ":" + field,
-      label, PropertyType.Float, function() return PropertyValue.Float(requirementValue(inventory.requirement(id),
-      field)), function(_,
-        value) {
-          var number:Float = switch (value) {
-            case PropertyValue.Float(next):
-              next;
-            case PropertyValue.Int(next):
-              next;
-            default:
-              throw label + " requires a number";
-          };
-          if (field == "quantity" && number != Math.ffloor(number)) throw "Quantity must be a whole number";
-          inventory.editRequirement(id, function(item) setRequirementValue(item, field, number));
+      label, PropertyType.Float, () -> PropertyValue.Float(requirementValue(inventory.requirement(id),
+      field)), (_,
+      value) -> {
+        var number:Float = switch (value) {
+          case PropertyValue.Float(next):
+            next;
+          case PropertyValue.Int(next):
+            next;
+          default:
+            throw label + " requires a number";
+        };
+        if (field == "quantity" && number != Math.ffloor(number)) throw "Quantity must be a whole number";
+        inventory.editRequirement(id, item -> setRequirementValue(item, field, number));
 
-        }, options);
+      }, options);
   }
 
   static function requirementValue(item:SheetPartRequirement, field:String):Float return switch field {
@@ -570,7 +570,7 @@ import app.Main.ReferenceEditorApp;
   }
 
   static function moveCut(inventory:SheetInventory,
-      planId:String, index:Int, delta:Int):Void inventory.editPlan(planId, function(plan) {
+      planId:String, index:Int, delta:Int):Void inventory.editPlan(planId, plan -> {
         var target = index + delta;
         if (target < 0 || target >= plan.cuts.length) return;
         var cut = plan.cuts.splice(index, 1)[0];

@@ -1,9 +1,9 @@
 package machinekit.structural;
 
-import materia.casting.InsertHole;
-import materia.assembly.AssemblyFrames as F;
 import machinekit.design.DesignInterfaces;
 import machinekit.design.ThreadedHolePolicy.ThreadedHoleChoice;
+import materia.assembly.AssemblyFrames as F;
+import materia.casting.InsertHole;
 
 /** Recipe patterns regenerate the authoritative DesignInterfaces facet. */
 class InsertHoles {

@@ -1,8 +1,8 @@
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
 import nativekit.sim.JointType;
-import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.MotionType;
+import nativekit.sim.MujocoSimWorld;
 
 /** Runtime smoke for the typed MuJoCo world façade and shared Sim API. */
 class MujocoBindingRuntime {

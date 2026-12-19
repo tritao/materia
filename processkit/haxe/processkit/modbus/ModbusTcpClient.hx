@@ -1,8 +1,8 @@
 package processkit.modbus;
 
 import haxe.io.Bytes;
-import nativekit.ffi.NativeKitTypes;
 import haxeon.platform.interop.TransportInterop;
+import nativekit.ffi.NativeKitTypes;
 
 private class Request {
   public final pdu:Bytes;
@@ -42,7 +42,7 @@ class ModbusTcpClient {
   }
   public function write(address:Int, value:Int, complete:Void->Void):Void {
     var pdu = ModbusFrame.writeHolding(address, value);
-    enqueue(pdu, function(reply:Bytes) {
+    enqueue(pdu, (reply:Bytes) -> {
       if (reply.length != 5) throw "Malformed Modbus write response";
       for (i in 0...5) if (reply.get(i) != pdu.get(i)) throw "Modbus write acknowledgement differs";
       complete();
@@ -50,14 +50,14 @@ class ModbusTcpClient {
   }
   public function writeMultiple(address:Int, values:Array<Int>, complete:Void->Void):Void {
     var pdu = ModbusFrame.writeMultiple(address, values);
-    enqueue(pdu, function(reply:Bytes) {
+    enqueue(pdu, (reply:Bytes) -> {
       if (reply.length != 5 || ModbusFrame.word(reply, 1) != address || ModbusFrame.word(reply,
         3) != values.length) throw "Malformed Modbus multiple-write acknowledgement";
       complete();
     });
   }
   public function read(address:Int, count:Int, complete:Array<Int>->Void):Void {
-    enqueue(ModbusFrame.readHolding(address, count), function(reply:Bytes) {
+    enqueue(ModbusFrame.readHolding(address, count), (reply:Bytes) -> {
       if (reply.length != 2 + count * 2 || reply.get(1) != count * 2) throw "Malformed Modbus read response";
       var values:Array<Int> = [];
       for (i in 0...count) values.push(ModbusFrame.word(reply, 2 + i * 2));

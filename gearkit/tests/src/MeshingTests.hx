@@ -1,6 +1,4 @@
-import gearkit.GearSpec;
 import gearkit.HobCheck;
-import gearkit.Involute;
 import gearkit.MeshingAnalysis;
 import gearkit.MeshingReport;
 import gearkit.StrainWaveInput;

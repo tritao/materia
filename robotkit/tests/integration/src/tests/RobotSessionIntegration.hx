@@ -1,9 +1,9 @@
 package tests;
 
-import haxe.Int64;
-import nativekit.ffi.NativeKit;
 import RobotKitRuntime;
+import haxe.Int64;
 import haxeon.platform.Runtime;
+import nativekit.ffi.NativeKit;
 import robotkit.client.RobotClient;
 
 /** Exercises controller leases, observer fanout, and reconnect sessions. */
@@ -16,7 +16,7 @@ class RobotSessionIntegration {
     try {
       first.connectWithEvents(host, port, runtime.events);
       waitFor(first,
-        function() return first.hasControlLease() && first.latestState != null,
+        () -> first.hasControlLease() && first.latestState != null,
         "device controller did not connect");
       if (safetyOf(first) != RobotKitRuntimeConstants.RK_SAFETY_READY) throw "RKD6 device did not start ready";
       var syncStart = NativeKit.nk_time_now_ns();
@@ -40,16 +40,16 @@ class RobotSessionIntegration {
         null,
         true));
       waitFor(first,
-        function() return first.latestState != null && first.latestState.q.length > 0 && first.latestState.q[0] > 0.05,
+        () -> first.latestState != null && first.latestState.q.length > 0 && first.latestState.q[0] > 0.05,
         'RKD6 plan did not reach minimal device: safety=${safetyOf(first)} '
         + 'position=${positionOf(first)} fault=${first.lastFault}');
       first.close();
       second.connectWithEvents(host, port, runtime.events);
       waitFor(second,
-        function() return second.hasControlLease() && second.latestState != null,
+        () -> second.hasControlLease() && second.latestState != null,
         "device reconnect did not receive control lease");
       waitFor(second,
-        function() return safetyOf(second) == RobotKitRuntimeConstants.RK_SAFETY_FAULT
+        () -> safetyOf(second) == RobotKitRuntimeConstants.RK_SAFETY_FAULT
         || safetyOf(second) == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP,
         "old plan survived controller disconnect");
       Sys.println("robotd RKD6 minimal-device integration passed");
@@ -68,7 +68,7 @@ class RobotSessionIntegration {
     try {
       controller.connectWithEvents(host, port, runtime.events);
       waitFor(controller,
-        function() return controller.hasControlLease() && controller.latestState != null,
+        () -> controller.hasControlLease() && controller.latestState != null,
         "lease test controller did not connect");
       var welcome = controller.welcome;
       if (welcome == null || welcome.leaseTimeoutMs <= 0) throw "robotd did not advertise a control lease timeout";
@@ -78,15 +78,15 @@ class RobotSessionIntegration {
       // client renews while its TCP connection is otherwise idle.
       controller.stop("lease heartbeat test setup", true);
       waitFor(controller,
-        function() return safetyOf(controller) == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP,
+        () -> safetyOf(controller) == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP,
         "lease test could not establish a stopped starting state");
       controller.resetSafety();
       waitFor(controller,
-        function() return safetyOf(controller) == RobotKitRuntimeConstants.RK_SAFETY_READY,
+        () -> safetyOf(controller) == RobotKitRuntimeConstants.RK_SAFETY_READY,
         "lease test controller could not reset safety");
       controller.sendJointTarget(0, 2, 1.0);
       waitFor(controller,
-        function() return velocityOf(controller) == 1.0,
+        () -> velocityOf(controller) == 1.0,
         "lease test velocity command did not reach robotd");
       var activeStart = NativeKit.nk_time_now_ns();
       var activeDuration = Int64.fromFloat(timeoutMs * 1200000.0);
@@ -99,7 +99,7 @@ class RobotSessionIntegration {
 
       // A silent controller must also lose a plan that is still in flight.
       controller.stop("prepare lease plan", false);
-      waitFor(controller, function() {
+      waitFor(controller, () -> {
         var state = controller.latestState;
         return state != null && state.safety == RobotKitRuntimeConstants.RK_SAFETY_READY
           && state.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE && Math.abs(state.dq[0]) < 1e-3;
@@ -110,7 +110,7 @@ class RobotSessionIntegration {
       var anchorSequence = settled.sequence;
       controller.sendJointTargets([for (joint in 0...anchor.length) robotkit.core.JointTarget.position(joint,
         anchor[joint])]);
-      waitFor(controller, function() {
+      waitFor(controller, () -> {
         var state = controller.latestState;
         return state != null && Int64.compare(state.sequence, anchorSequence) > 0
           && state.sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE && Math.abs(state.q[0] - anchor[0]) < 1e-6;
@@ -132,7 +132,7 @@ class RobotSessionIntegration {
         null,
         false));
       waitFor(controller,
-        function() return controller.latestState != null && Int64.compare(controller.latestState.activePlanId,
+        () -> controller.latestState != null && Int64.compare(controller.latestState.activePlanId,
         Int64.ofInt(801)) == 0,
         'lease test plan did not start: fault=${controller.lastFault} id=${controller.latestState == null ? "null" : Std.string(controller.latestState.activePlanId)} safety=${controller.latestState == null ? -1 : controller.latestState.safety} q=${controller.latestState == null ? -1.0 : controller.latestState.q[0]}');
 
@@ -155,10 +155,10 @@ class RobotSessionIntegration {
 
       replacement.connectWithEvents(host, port, runtime.events);
       waitFor(replacement,
-        function() return replacement.hasControlLease() && replacement.latestState != null,
+        () -> replacement.hasControlLease() && replacement.latestState != null,
         "new controller did not receive the expired lease");
       waitFor(replacement,
-        function() return safetyOf(replacement) == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
+        () -> safetyOf(replacement) == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
         && velocityOf(replacement) == 0.0,
         'lease expiry state mismatch: safety=${safetyOf(replacement)} '
         + 'velocity=${velocityOf(replacement)} fault=${replacement.lastFault}');
@@ -167,12 +167,12 @@ class RobotSessionIntegration {
       var stoppedSequence = stoppedState.sequence;
       replacement.sendJointTarget(0, 2, 0.5);
       waitFor(replacement,
-        function() return hasStateAfter(replacement, stoppedSequence)
+        () -> hasStateAfter(replacement, stoppedSequence)
         && safetyOf(replacement) == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP && velocityOf(replacement) == 0.0,
         "new lease owner moved the robot before resetting safety");
       replacement.resetSafety();
       waitFor(replacement,
-        function() return safetyOf(replacement) == RobotKitRuntimeConstants.RK_SAFETY_READY,
+        () -> safetyOf(replacement) == RobotKitRuntimeConstants.RK_SAFETY_READY,
         "new lease owner could not explicitly reset the expired safety stop");
       Sys.println('robotd lease heartbeat and timeout test passed (${timeoutMs}ms)');
     } catch (error:Dynamic) failure = error;
@@ -189,22 +189,22 @@ class RobotSessionIntegration {
     var failure:Dynamic = null;
     try {
       first.connectWithEvents(host, port, runtime.events);
-      waitFor(first, function() return first.isReady(), "local-owner server did not greet client");
+      waitFor(first, () -> first.isReady(), "local-owner server did not greet client");
       if (first.hasControlLease()) throw "remote controller stole local behavior ownership";
       var rejected = false;
       try first.sendJointTarget(0, 2, 1.0) catch (_:Dynamic) rejected = true;
       if (!rejected) throw "remote command was accepted while local behavior owned control";
       observer.connectWithEvents(host, port, runtime.events);
-      waitFor(observer, function() return observer.isReady(), "local observer did not connect");
+      waitFor(observer, () -> observer.isReady(), "local observer did not connect");
       if (observer.hasControlLease()) throw "observer obtained local behavior control";
       var initial = positionOf(observer);
       waitFor(observer,
-        function() return positionOf(observer) != initial,
+        () -> positionOf(observer) != initial,
         "local behavior stopped producing state after denied controller request");
       first.close();
       var afterClose = positionOf(observer);
       waitFor(observer,
-        function() return positionOf(observer) != afterClose,
+        () -> positionOf(observer) != afterClose,
         "denied controller disconnect stopped local behavior");
       Sys.println("robotd local behavior ownership test passed");
     } catch (error:Dynamic) failure = error;
@@ -219,7 +219,7 @@ class RobotSessionIntegration {
     var controller = new RobotClient("controller", "controller", IntegrationCredentials.controller());
     var runtime = Runtime.start();
     var observerState = false;
-    observer.stateListener = function(_) observerState = true;
+    observer.stateListener = _ -> observerState = true;
     var failure:Dynamic = null;
     var stage = "start";
     try {
@@ -229,14 +229,14 @@ class RobotSessionIntegration {
       stage = "observer connect";
       observer.connectWithEvents(host, port, runtime.events);
       stage = "observer ready";
-      waitFor(observer, function() return observer.isReady(), "observer did not become ready");
+      waitFor(observer, () -> observer.isReady(), "observer did not become ready");
       if (observer.hasControlLease()) throw "observer unexpectedly received the control lease";
 
       stage = "controller connect";
       controller.connectWithEvents(host, port, runtime.events);
       stage = "controller ready";
       waitFor(controller,
-        function() return controller.hasControlLease(),
+        () -> controller.hasControlLease(),
         "controller did not receive the control lease");
       if (Int64.compare(sessionOf(observer),
         sessionOf(controller)) == 0) throw "observer and controller reused a session ID";
@@ -264,10 +264,10 @@ class RobotSessionIntegration {
       stage = "controller command";
       controller.sendJointTarget(0, 1, 0.5);
       waitFor(controller,
-        function() return controller.latestState != null
+        () -> controller.latestState != null
         && controller.latestState.q.length > 0 && controller.latestState.q[0] == 0.5,
         "controller command did not reach the runtime");
-      waitFor(observer, function() return observerState, "observer did not receive read-only state fanout");
+      waitFor(observer, () -> observerState, "observer did not receive read-only state fanout");
       controller.submitPlan(new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(802),
         Int64.ofInt(1),
         Int64.ofInt(0),
@@ -278,7 +278,7 @@ class RobotSessionIntegration {
         [new robotkit.execution.TrajectorySegment(Int64.ofInt(0),
         Int64.ofInt(100000000),
         [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0]])]));
-      waitFor(controller, function() return controller.lastFault != null, "rejected plan did not return a fault");
+      waitFor(controller, () -> controller.lastFault != null, "rejected plan did not return a fault");
       var planFault = controller.lastFault;
       if (planFault == null || planFault.code
         != RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE) throw "rejected plan lost its native error code";
@@ -287,7 +287,7 @@ class RobotSessionIntegration {
       stage = "controller disconnect";
       controller.close();
       waitFor(observer,
-        function() return observer.latestState != null
+        () -> observer.latestState != null
         && observer.latestState.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP,
         "controller disconnect did not latch emergency stop");
       var reconnect = new RobotClient("reconnected", "controller", IntegrationCredentials.controller());
@@ -299,7 +299,7 @@ class RobotSessionIntegration {
         // that may arrive in different reads, so wait for both before
         // checking the state the new controller inherited.
         waitFor(reconnect,
-          function() return reconnect.hasControlLease() && reconnect.latestState != null,
+          () -> reconnect.hasControlLease() && reconnect.latestState != null,
           "reconnected controller did not receive the lease and first state");
         if (Int64.compare(oldSession,
           sessionOf(reconnect)) == 0) throw "reconnect reused the old controller session ID";
@@ -309,13 +309,13 @@ class RobotSessionIntegration {
         stage = "reconnect reset";
         reconnect.resetSafety();
         waitFor(reconnect,
-          function() return reconnect.latestState != null
+          () -> reconnect.latestState != null
           && reconnect.latestState.safety == RobotKitRuntimeConstants.RK_SAFETY_READY,
           "new controller could not explicitly reset safety");
         stage = "reconnect command";
         reconnect.sendJointTarget(0, 1, 0.25);
         waitFor(reconnect,
-          function() return reconnect.latestState != null
+          () -> reconnect.latestState != null
           && reconnect.latestState.q.length > 0 && reconnect.latestState.q[0] == 0.25,
           "reconnected controller command did not reach runtime");
         Sys.println('robotd session test passed: observer=${sessionOf(observer)} '

@@ -1,20 +1,20 @@
 package machinekit.transmission;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentParameter;
-import machinekit.component.ComponentParameterType.*;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentValue.*;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ConnectorRole;
-import machinekit.component.Dimension;
-import machinekit.component.MachineComponent;
 import cadkit.parametric.Feature;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.recording.DocumentBuilder;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentParameter;
+import machinekit.component.ComponentParameterType.*;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentValues;
+import machinekit.component.ConnectorRole;
+import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** External involute spur gear, full-depth teeth (addendum and dedendum are adjusted by the
  * profile-shift coefficient), extruded along local +Z from z=0 to z=faceWidth. Backlash is a

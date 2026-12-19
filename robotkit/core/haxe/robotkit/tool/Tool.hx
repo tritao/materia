@@ -1,7 +1,7 @@
 package robotkit.tool;
 
-import robotkit.spatial.Transform3;
 import robotkit.model.CollisionShape;
+import robotkit.spatial.Transform3;
 
 /**
  * A tool mounted at a manipulator's flange. `flangeTTcp` places the tool

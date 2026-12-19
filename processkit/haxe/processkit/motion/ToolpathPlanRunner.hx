@@ -2,16 +2,16 @@ package processkit.motion;
 
 import motionkit.robot.*;
 
-import robotkit.manipulation.IkOptions;
 import motionkit.MotionOptions;
 import motionkit.kinematics.IkTolerance;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
-import robotkit.manipulation.KinematicGroup;
 import processkit.path.Toolpath;
 import robotkit.core.Robot;
+import robotkit.manipulation.IkOptions;
+import robotkit.manipulation.KinematicGroup;
 
 /** Plans joint moves through the authored poses of a toolpath. */
 class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
@@ -56,7 +56,7 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
     var indices = [for (target in manipulator.toJointTargets([for (_ in 0...count) 0.0])) target.joint];
     var motion = new ManipulatorMotion(robot,
       compiler,
-      function(_) return null,
+      _ -> null,
       function() return {events: [], overflow: false},
       indices);
     return new ToolpathPlanRunner(motion,

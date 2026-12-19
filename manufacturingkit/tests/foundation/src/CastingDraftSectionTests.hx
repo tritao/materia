@@ -1,6 +1,6 @@
+import materia.casting.CastingProfileGeometry as G;
 import materia.casting.CastingProfileOffsets as O;
 import materia.casting.CastingProfiles as P;
-import materia.casting.CastingProfileGeometry as G;
 
 class CastingDraftSectionTests {
   static var assertions = 0;

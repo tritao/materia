@@ -1,6 +1,6 @@
 import haxe.io.Bytes;
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
 
 /** The actual enclosed mill support assembly, isolated for visual inspection. */
 class MillBasePreview {

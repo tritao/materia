@@ -1,8 +1,8 @@
 package motionkit.robot;
 
 import motionkit.event.EventValue;
-import robotkit.model.RobotModel;
 import robotkit.execution.GearTerm;
+import robotkit.model.RobotModel;
 
 /** Planning mirror of the runtime event protocol. Process speed channels provide master velocity.
     A process spindle's acceleration envelope must be declared explicitly for torque checks.

@@ -2,7 +2,6 @@ package machinekit.assembly;
 import cadkit.modeling.*;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.standard.SocketHeadCapScrew;
 
 /** Fabricated base, risers, carriage and motor bracket for a standard purchased SFU20 stack. */
 class Sfu20AxisPart extends MachineComponent {

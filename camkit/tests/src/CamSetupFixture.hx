@@ -1,17 +1,17 @@
 import camkit.CamContour;
 
-import toolpathkit.path.MoveKind;
-import toolpathkit.setup.Fixture;
 import camkit.CamJob;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.path.ToolpathOp;
+import toolpathkit.geometry.Point3;
+import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
+import toolpathkit.setup.Fixture;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.SetupStock;
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.tool.ToolLibrary;
 import toolpathkit.tool.Tool;
-import toolpathkit.geometry.Point3;
+import toolpathkit.tool.ToolLibrary;
 
 /** Generated plate and clamp keep-out, independent of external example files. */
 class CamSetupFixture {

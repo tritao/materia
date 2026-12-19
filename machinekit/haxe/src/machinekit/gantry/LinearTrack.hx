@@ -6,7 +6,6 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.gantry.GantryParts.GantryExtrusion;
 import machinekit.gantry.GantryParts.GantryPlate;
 import machinekit.gantry.GantryParts.GantryBoredBracket;
-import machinekit.component.MachineComponent;
 import machinekit.motion.LinearRail;
 import machinekit.motion.LinearRailBlock;
 import machinekit.motion.NemaStepper;

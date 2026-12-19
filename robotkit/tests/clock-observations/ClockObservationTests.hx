@@ -1,9 +1,9 @@
 import haxe.Int64;
-import robotkit.model.RobotModel;
-import robotkit.model.Link;
 import robotkit.model.Joint;
-import robotkit.model.JointType;
 import robotkit.model.JointLimits;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
 import robotkit.runtime.SimulationHarness;

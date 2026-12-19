@@ -1,10 +1,10 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Generic notched retaining nut and washer, assumed dimensions, not a selected bearing locknut.
  * Local Z=0 is the motor-side face; the washer bears at Z=5. */

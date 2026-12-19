@@ -1,17 +1,13 @@
 import haxe.Int64;
 import kinematicskit.LinearAlgebra;
-import robotkit.manipulation.IkOptions;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
 import motionkit.path.OrientationPolicy;
 import motionkit.path.PoseLine;
-import motionkit.path.PosePath;
 import motionkit.path.PoseMath;
+import motionkit.path.PosePath;
 import motionkit.path.PoseWaypoint;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
@@ -21,12 +17,16 @@ import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
 import motionkit.robot.ToolFreedom;
 import motionkit.trajectory.ValidationLimits;
+import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
 
 /** Tool freedom reaches pose IK, differential IK, path search and checked plans. */
 class ToolFreedomTests extends MotionKitTestSupport {

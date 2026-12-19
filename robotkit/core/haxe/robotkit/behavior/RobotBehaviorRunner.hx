@@ -1,8 +1,8 @@
 package robotkit.behavior;
 
 import haxe.Int64;
-import robotkit.runtime.RobotSnapshot;
 import robotkit.core.RobotEvent;
+import robotkit.runtime.RobotSnapshot;
 
 /** Runs one behavior against each new snapshot and returns its live intent. */
 class RobotBehaviorRunner {

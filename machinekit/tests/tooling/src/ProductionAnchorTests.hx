@@ -1,5 +1,5 @@
-import machinekit.tooling.InsertAnchorGeometry;
 import machinekit.structural.CastInsert;
+import machinekit.tooling.InsertAnchorGeometry;
 
 class ProductionAnchorTests {
   static var assertions = 0;

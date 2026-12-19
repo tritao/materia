@@ -1,17 +1,17 @@
 import camkit.CamToolingPanels;
 import camkit.CamToolingPanels.PanelCamSettings;
+import cnckit.CncController;
+import cnckit.CncWriter;
+import materia.tooling.ToolingEnums.MachiningSide;
+import materia.tooling.panel.PanelContours;
+import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelPlan;
 import materia.tooling.panel.PanelStockSpec;
-import materia.tooling.panel.PanelJoints;
-import materia.tooling.panel.PanelContours;
-import materia.tooling.ToolingEnums.MachiningSide;
-import toolpathkit.geometry.Point3;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.tool.Tool;
-import toolpathkit.setup.TravelEnvelope;
+import toolpathkit.geometry.Point3;
 import toolpathkit.setup.Fixture;
-import cnckit.CncWriter;
-import cnckit.CncController;
+import toolpathkit.setup.TravelEnvelope;
+import toolpathkit.tool.Tool;
 
 class CamToolingPanelTests {
   static var assertions = 0;

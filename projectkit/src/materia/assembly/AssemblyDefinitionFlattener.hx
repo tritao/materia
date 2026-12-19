@@ -1,20 +1,20 @@
 package materia.assembly;
 
 import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
+import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyDefinition.AssemblyExposedConnector;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
-import materia.assembly.AssemblyDefinition.AssemblyActuator;
-import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyDefinition.AssemblyMate;
-import materia.assembly.AssemblyDefinition.AssemblySubdefinition;
-import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.AssemblyRootPose;
+import materia.assembly.AssemblyDefinition.AssemblySensor;
+import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyDefinition.AssemblySubdefinition;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.wire.JsonWire;
-import materia.assembly.AssemblyDefinition.AssemblySensor;
 
 private typedef FlatEndpoint = {
   var occurrence:String;

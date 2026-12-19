@@ -2,7 +2,6 @@ import hobber.*;
 import hobber.HobberDrives;
 import machinekit.design.DesignRequirement;
 import machinekit.hobbing.HobSpindle;
-import materia.assembly.AssemblyDefinition.AssemblyJointCoordinate;
 import materia.presentation.AssemblyPresentation;
 
 /**

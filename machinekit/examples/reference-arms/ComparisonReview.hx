@@ -1,16 +1,16 @@
+import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyDefinition;
-import cadbridge.AssemblySimulationBridge;
-import cadbridge.AssemblyPhysicalPartView;
+import motionkit.kinematics.IkTolerance;
+import motionkit.kinematics.Pose3;
+import motionkit.path.PoseMath;
 import robotkit.manipulation.Manipulator;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import motionkit.kinematics.Pose3;
-import motionkit.kinematics.IkTolerance;
-import motionkit.path.PoseMath;
 
 /** Reproducible shared task, geometry/frame checks and portable scene exports. */
 class ComparisonReview {

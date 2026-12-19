@@ -48,7 +48,7 @@ class HobberScenarioSelector {
       selectStyle.height = LayoutAxis.fixed(28);
       selectStyle.padding = new Insets(8, 0, 8, 0);
       var control = new Select<String>([for (choice in choices)
-        new SelectOption<String>(choice.id, choice.label, choice.id)], selected, change, selectStyle, enabled: enabled,
+        new SelectOption<String>(choice.id, choice.label, choice.id)], selected, change, selectStyle, enabled:,
         accessibilityLabel: "Scenario");
       cells.push(new Keyed("selector", help(control, explanation, true)));
     } else {
@@ -80,5 +80,5 @@ class HobberScenarioSelector {
   }
 
   static function help(anchor:View, explanation:String, fillAnchor:Bool = false):Tooltip
-    return new Tooltip(anchor, new Text(explanation), placement: TooltipPlacement.Right, fillAnchor: fillAnchor);
+    return new Tooltip(anchor, new Text(explanation), placement: TooltipPlacement.Right, fillAnchor:);
 }

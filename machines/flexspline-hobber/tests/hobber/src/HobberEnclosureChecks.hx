@@ -1,9 +1,9 @@
-import machinekit.design.DesignRequirement;
-import machinekit.assembly.PosedParts;
-import machinekit.assembly.MachineAssembly;
-import machinekit.enclosure.EnclosureCutPanel;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.design.DesignRequirement;
+import machinekit.enclosure.EnclosureCutPanel;
 
 class HobberEnclosureChecks {
   /**

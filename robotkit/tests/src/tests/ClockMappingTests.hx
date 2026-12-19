@@ -137,11 +137,11 @@ class ClockMappingTests {
     boundOnly.add(new ClockMapping("a", "b", Int64.ofInt(0), 0, Int64.ofInt(3), Int64.ofInt(0), "test"));
     boundOnly.add(new ClockMapping("b", "a", Int64.ofInt(0), 0, Int64.ofInt(3), Int64.ofInt(0), "test"));
     check(boundOnly.map(Int64.ofInt(10), "a", "missing") == null, "cycles do not invent a destination");
-    throws(function() new ClockMapping("a", "a", Int64.ofInt(0), 0, Int64.ofInt(0), Int64.ofInt(0), "test"),
+    throws(() -> new ClockMapping("a", "a", Int64.ofInt(0), 0, Int64.ofInt(0), Int64.ofInt(0), "test"),
       "distinct clocks");
-    throws(function() new ClockMapping("a", "b", Int64.ofInt(0), 0, Int64.ofInt(-1), Int64.ofInt(0), "test"),
+    throws(() -> new ClockMapping("a", "b", Int64.ofInt(0), 0, Int64.ofInt(-1), Int64.ofInt(0), "test"),
       "non-negative bound");
-    throws(function() new ClockMapping("a", "b", Int64.ofInt(0), -1000000000.0, Int64.ofInt(0), Int64.ofInt(0), "test"),
+    throws(() -> new ClockMapping("a", "b", Int64.ofInt(0), -1000000000.0, Int64.ofInt(0), Int64.ofInt(0), "test"),
       "positive rate");
 
     Sys.println('RobotKit clock mapping tests passed ($assertions assertions)');

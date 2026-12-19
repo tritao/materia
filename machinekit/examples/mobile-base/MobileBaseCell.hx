@@ -1,3 +1,5 @@
+import RobotArm.ArmBlock;
+import RobotArm.ArmTable;
 import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
@@ -5,8 +7,6 @@ import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import RobotArm.ArmBlock;
-import RobotArm.ArmTable;
 
 /** A block standing on the floor (z=0), centred on its origin: a wall, shelf, pillar or dock (or the floor slab itself, lowered). */
 class RoomBlock extends MachineComponent {

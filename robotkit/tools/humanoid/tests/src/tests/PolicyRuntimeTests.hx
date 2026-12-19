@@ -68,7 +68,7 @@ class PolicyRuntimeTests {
       gaitTime: 0.2
     });
     if (obs.length != 47) throw 'observation length ${obs.length}';
-    var expect = function(index:Int, value:Float, what:String) {
+    var expect = (index:Int, value:Float, what:String) -> {
       if (!near(obs[index], value, 1e-12)) throw '$what: obs[$index] = ${obs[index]}, expected $value';
     };
     expect(0, 0.25, "gyro x scale");
@@ -105,7 +105,7 @@ class PolicyRuntimeTests {
     var text = sys.io.File.getContent(specPath());
     var spec = PolicySpec.parse(StringTools.replace(text, "\"historyLength\": 1", "\"historyLength\": 3"));
     var builder = new ObservationBuilder(spec);
-    var frame = function(gyro:Float) return builder.build({
+    var frame = (gyro:Float) -> builder.build({
       q: spec.defaultPose,
       dq: [for (_ in 0...12) 0.0],
       angularVelocity: [gyro, 0.0, 0.0],

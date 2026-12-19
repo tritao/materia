@@ -1,9 +1,7 @@
 import cadkit.parametric.HoleSpec.HoleKind;
 import materia.project.ThreadSpecData.ThreadHand;
 import CadKit;
-import cadkit.Shape;
 import cadkit.modeling.Part;
-import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.HoleSpec;
 import cadkit.parametric.features.HolesFeature;
@@ -58,7 +56,7 @@ class HolesFeatureSmoke {
   }
 
   public static function run():Void {
-    var document = DocumentBuilder.build(function(b) {
+    var document = DocumentBuilder.build(b -> {
       var plate = b.boxBetween(0, 100, -60, 0, 0, 20);
       b.output(b.holes(plate, specs()));
     });

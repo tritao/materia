@@ -1,13 +1,13 @@
-import machinekit.robotics.IndustrialArmClass;
-import machinekit.assembly.AssemblyPreview;
+import TrajectoryCore;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import robotkit.manipulation.Manipulator;
-import motionkit.robot.EaikKinematics;
-import motionkit.robot.ManipulatorKinematics;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.robotics.IndustrialArmClass;
 import motionkit.kinematics.SixAxisConfiguration;
 import motionkit.path.PoseMath;
-import TrajectoryCore;
+import motionkit.robot.EaikKinematics;
+import motionkit.robot.ManipulatorKinematics;
+import robotkit.manipulation.Manipulator;
 
 /** Authored mechanisms and production limits; no supplied OPW parameters. */
 class RobotArmAnalyticTests {

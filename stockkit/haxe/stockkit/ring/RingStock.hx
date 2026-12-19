@@ -1,8 +1,8 @@
 package stockkit.ring;
 
 import StockKitNative;
-import stockkit.StockMesh;
 import gearkit.GearSpec;
+import stockkit.StockMesh;
 
 /** Circumferential stock for gear cutting. Millimetres, radians; unlike Cartesian Stock's metres.
     Exact angular interval endpoints at cell-centred (r,z) samples. No angle raster. */

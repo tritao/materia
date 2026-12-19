@@ -1,6 +1,6 @@
+import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 

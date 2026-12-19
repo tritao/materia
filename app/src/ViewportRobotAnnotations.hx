@@ -1,12 +1,12 @@
 package app;
 
-import app.ApplicationSimulation.SimulationRobotVisual;
 import app.ApplicationSimulation.SimulationPoseVisual;
-import robotkit.core.SensorFrame;
-import robotkit.spatial.Transform3;
-import robotkit.kinematics.RobotKinematics;
-import kinematicskit.KinematicState;
+import app.ApplicationSimulation.SimulationRobotVisual;
 import kinematicskit.KinematicSnapshot;
+import kinematicskit.KinematicState;
+import robotkit.core.SensorFrame;
+import robotkit.kinematics.RobotKinematics;
+import robotkit.spatial.Transform3;
 
 typedef ViewportSensorAnnotation = {
   var id:String;

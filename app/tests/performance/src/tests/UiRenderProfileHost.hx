@@ -10,12 +10,12 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.Renderer;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.core.UiFrameMetrics;
-import nativekit.ffi.NativeKitTypes.WindowFlags;
-import nativekit.ffi.NativeKitTypes.GraphicsApi;
-import nativekit.ffi.NativeKitTypes.SurfaceFlags;
-import nativekit.ffi.NativeKitTypes.Result;
-import nativekit.ffi.NativeKitTypes.SurfaceFrameMode;
 import nativekit.ffi.NativeKit;
+import nativekit.ffi.NativeKitTypes.GraphicsApi;
+import nativekit.ffi.NativeKitTypes.Result;
+import nativekit.ffi.NativeKitTypes.SurfaceFlags;
+import nativekit.ffi.NativeKitTypes.SurfaceFrameMode;
+import nativekit.ffi.NativeKitTypes.WindowFlags;
 import sys.io.File;
 
 /** Optional real GPU submission for the otherwise headless editor scenarios. */

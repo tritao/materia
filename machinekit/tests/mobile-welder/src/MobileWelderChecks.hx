@@ -1,10 +1,10 @@
+import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
+import cadkit.modeling.Part;
+import machinekit.assembly.PosedParts;
 import machinekit.power.BatteryPack;
 import machinekit.power.IsolatedDcConverter;
-import machinekit.assembly.PosedParts;
-import cadkit.modeling.Part;
 import materia.project.SceneArtifact;
-import cadbridge.AssemblySimulationBridge;
-import cadbridge.AssemblyPhysicalPartView;
 class MobileWelderChecks {
   static function main():Void run();
   public static function run(checkDefault:Bool = true):Void {

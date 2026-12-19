@@ -1,7 +1,7 @@
+import machinekit.tooling.FormerManufacturing;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.FormerConstruction;
-import machinekit.tooling.FormerManufacturing;
 
 class FormerManufacturingTests {
   static var assertions = 0;

@@ -1,60 +1,24 @@
 package cadkit.parametric;
 
 import CadKit;
-import cadkit.parametric.features.WireFeature;
-import cadkit.parametric.features.PolylineFeature;
-import cadkit.parametric.features.LoftFeature;
-import cadkit.parametric.features.SweepFeature;
-import cadkit.parametric.features.OffsetFeature;
-import cadkit.parametric.features.ShellFeature;
-import cadkit.parametric.features.ProjectFeature;
-import cadkit.parametric.features.GridFeature;
-import cadkit.parametric.features.LinearPatternFeature;
-import cadkit.parametric.features.PolarPatternFeature;
-import cadkit.parametric.features.HoleFeature;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.parametric.features.SketchFeature;
-import cadkit.parametric.features.ConstrainedSketchFeature;
-import std.wire.JsonWire;
-import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchPoint;
-import cadkit.sketch.SketchEntity;
-import cadkit.sketch.SketchConstraint;
-import cadkit.sketch.SolverSettings;
-import haxe.Json;
-import cadkit.parametric.features.BooleanFeature;
-import cadkit.parametric.features.BooleanOperation;
-import cadkit.threads.ThreadSpec;
-import materia.project.ThreadSpecData;
-import cadkit.parametric.features.ImportedShapeFeature;
-import cadkit.parametric.features.ExtrudeFeature;
-import cadkit.parametric.features.PocketFeature;
-import cadkit.parametric.features.FaceFeature;
-import cadkit.parametric.features.FilletFeature;
-import cadkit.parametric.features.ChamferFeature;
-import cadkit.parametric.features.RevolveFeature;
-import cadkit.parametric.features.RotationFeature;
-import cadkit.parametric.features.MirrorFeature;
-import cadkit.parametric.features.DatumSketchFeature;
-import cadkit.parametric.features.LevelExtrudeFeature;
-import cadkit.parametric.features.LevelBoxFeature;
-import cadkit.parametric.features.DefinitionOutputFeature;
-import cadkit.parametric.features.ToolCollectionFeature;
-import cadkit.parametric.DocumentId;
-import cadkit.parametric.ElementId;
-import cadkit.parametric.LevelElement;
-import cadkit.parametric.ReferencePlaneElement;
-import cadkit.parametric.ElementReference;
-import cadkit.parametric.Placement;
 import cadkit.parametric.DefinitionId;
 import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.DefinitionOutput;
-import cadkit.parametric.InstanceElement;
+import cadkit.parametric.DocumentId;
+import cadkit.parametric.ElementId;
 import cadkit.parametric.ElementKind;
-import cadkit.parametric.TypedProperty;
+import cadkit.parametric.ElementReference;
+import cadkit.parametric.InstanceElement;
+import cadkit.parametric.LevelElement;
 import cadkit.parametric.PersistentReference;
+import cadkit.parametric.Placement;
+import cadkit.parametric.ReferencePlaneElement;
 import cadkit.parametric.RelationshipId;
+import cadkit.parametric.TypedProperty;
+import cadkit.parametric.features.BooleanOperation;
+import haxe.Json;
 
 /** Versioned JSON persistence for the Haxeon parametric document layer. */
 class DocumentCodec {
@@ -259,7 +223,7 @@ class DocumentCodec {
         implicitOutput,
         lengthUnit);
       document = targetDocument;
-      var decodeElementReferenceInDocument = function(value:Dynamic) {
+      var decodeElementReferenceInDocument = (value:Dynamic) -> {
         var reference = decodeElementReference(value);
         if (clone
           && sourceDocumentId != null
@@ -267,7 +231,7 @@ class DocumentCodec {
           reference.elementId);
         return reference;
       };
-      var remapDocumentId = function(value:String) {
+      var remapDocumentId = (value:String) -> {
         return clone && sourceDocumentId != null && value == sourceDocumentId ? targetDocument.id.value : value;
       };
       var pendingReferences:Array<Dynamic> = [];

@@ -1,7 +1,7 @@
 package machinekit.structural;
 
-import machinekit.component.ComponentDetail;
 import machinekit.component.CollisionHullFacet;
+import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 
 /** One block of a `BlockBracket`: its corners in the bracket's own frame, millimetres. */

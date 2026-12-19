@@ -1,11 +1,11 @@
 import app.Main.ReferenceEditorApp;
 import app.editor.InspectorPanel;
+import app.editor.ReadScope;
 import haxeon.platform.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.TextLayout;
 import haxeon.ui.core.RenderNode;
-import app.editor.ReadScope;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 

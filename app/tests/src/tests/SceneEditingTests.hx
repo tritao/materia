@@ -128,7 +128,7 @@ import materia.project.MaterialLibrary;
     var scene = new EditorScene();
     try {
       var selectionSignals = 0;
-      scene.onSelectionChanged = function() selectionSignals++;
+      scene.onSelectionChanged = () -> selectionSignals++;
       var content = scene.revision, visual = scene.visualRevision;
       var environment = scene.environmentRevision, selection = scene.selectionRevision;
       check(scene.select("tower") && scene.revision == content && scene.visualRevision > visual
@@ -466,14 +466,14 @@ import materia.project.MaterialLibrary;
     var scene = new EditorScene();
     scene.select("box");
     var moves = 0;
-    scene.onSemanticAction = function(action, data) {
+    scene.onSemanticAction = (action, data) -> {
       if (action == "drag.commit") moves++;
     };
     scene.setPositionXY("box", -1.4, 0.0);
     check(scene.recordMove("box", -1.5, 0.0, -1.4, 0.0) && moves == 1, "committed drag emits one semantic action");
     var edits = 0;
     var context = scene.context();
-    context.onPropertyEdit = function(edit) {
+    context.onPropertyEdit = edit -> {
       if (Reflect.field(edit, "id") != null) edits++;
     };
     var visibility = new PropertyBinding(property(scene.properties(), "visible"), context);
@@ -1420,7 +1420,7 @@ import materia.project.MaterialLibrary;
     FileSystem.createDirectory(directory);
     var app = new ReferenceEditorApp(fonts, directory + "/workspace.json");
     var requests = 0;
-    var host = UiHostContext.detached(fonts, events, function() requests++);
+    var host = UiHostContext.detached(fonts, events, () -> requests++);
     var viewport = new EditorPerspectiveViewport("scene-perspective", app.scene, host);
     app.perspectiveViewport = viewport;
     app.workspace.activate("perspective");
@@ -1535,7 +1535,7 @@ import materia.project.MaterialLibrary;
   static function perspectiveHoverInputWithEvents(events:haxeon.platform.event.EventPump):Void {
     var scene = new EditorScene();
     var frameRequests = 0;
-    var host = UiHostContext.detached(TestPaths.hostFonts(), events, function() {
+    var host = UiHostContext.detached(TestPaths.hostFonts(), events, () -> {
       frameRequests++;
     });
     var viewport = new EditorPerspectiveViewport("hover-test", scene, host);

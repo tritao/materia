@@ -1,9 +1,9 @@
+import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.milling.MillPanel;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

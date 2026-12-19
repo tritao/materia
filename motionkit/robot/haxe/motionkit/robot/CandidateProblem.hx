@@ -4,8 +4,8 @@ import motionkit.kinematics.SixAxisConfiguration;
 
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.Pose3;
-import motionkit.path.PoseMath;
 import motionkit.path.OrientationPolicy;
+import motionkit.path.PoseMath;
 import motionkit.robot.CartesianCandidateSampler.LatticeCandidate;
 import motionkit.robot.ExternalAxisGrid.ExternalAxisRange;
 import robotkit.manipulation.KinematicGroup;

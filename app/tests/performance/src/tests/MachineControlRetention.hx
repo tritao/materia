@@ -1,15 +1,15 @@
 package tests;
 
-import app.Main.ReferenceEditorApp;
 import app.MachineControlModel;
+import app.Main.ReferenceEditorApp;
 import cadkit.modeling.AssemblyModel;
-import materia.assembly.AssemblyFrames;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.assembly.AssemblyFrames;
 import tests.HeadlessEditorProfile.Target;
 
 /** Small kinematic fixture: no source generator, CAD build or simulation worker. */

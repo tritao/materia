@@ -4,8 +4,8 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.Diagnostics;
 import machinekit.assembly.PosedParts;
-import machinekit.structural.FoundationIntegrity;
 import machinekit.component.Solids;
+import machinekit.structural.FoundationIntegrity;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Continuous conservative structural sweeps. Y carries the whole X axis, and

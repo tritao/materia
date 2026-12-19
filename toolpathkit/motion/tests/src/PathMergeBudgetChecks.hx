@@ -1,17 +1,17 @@
-import motionkit.robot.MachineKitRobotCompiler;
-import toolpathkit.motion.ToolpathMotionBinding;
-import toolpathkit.motion.MachineBinding;
-import toolpathkit.motion.ToolpathChannels;
-import motionkit.robot.ProgramCompiler.PendingMotion;
-import motionkit.robot.PathMergeBudget;
-import motionkit.robot.CouplingProjection;
-import motionkit.path.PosePath;
 import motionkit.path.GeometricPath;
 import motionkit.path.LineSegment;
 import motionkit.path.PathPoint;
+import motionkit.path.PosePath;
 import motionkit.planner.JointPathSamples;
-import motionkit.planner.ToppraPathTiming;
 import motionkit.planner.PathTimingLimits;
+import motionkit.planner.ToppraPathTiming;
+import motionkit.robot.CouplingProjection;
+import motionkit.robot.MachineKitRobotCompiler;
+import motionkit.robot.PathMergeBudget;
+import motionkit.robot.ProgramCompiler.PendingMotion;
+import toolpathkit.motion.MachineBinding;
+import toolpathkit.motion.ToolpathChannels;
+import toolpathkit.motion.ToolpathMotionBinding;
 import toolpathkit.motion.ToolpathPosePrimitive;
 
 class PathMergeBudgetChecks {

@@ -1,9 +1,9 @@
 package materia.sheet;
 
+import materia.project.MaterialDef;
+import materia.sheet.SheetPolygon.SheetRemnant;
 import materia.sheet.SheetPolygon.SheetShape;
 import materia.sheet.SheetPolygon.SheetShapePlacement;
-import materia.sheet.SheetPolygon.SheetRemnant;
-import materia.project.MaterialDef;
 
 /** Independent polygon validation for version-2 free-form layouts; no nesting heuristic is trusted here. */
 class SheetFreeLayout {

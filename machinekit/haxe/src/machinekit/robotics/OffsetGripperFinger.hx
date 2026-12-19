@@ -1,13 +1,13 @@
 package machinekit.robotics;
 
 import cadkit.modeling.Part;
-import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentFamily;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentFamily;
+import machinekit.component.MachineComponent;
 import machinekit.component.ManufacturingVariant;
-import machinekit.component.ComponentRecipeSupport;
 import materia.assembly.AssemblyFrames;
 
 /** One functional part family; manufacturing variants own geometry and hardware. */

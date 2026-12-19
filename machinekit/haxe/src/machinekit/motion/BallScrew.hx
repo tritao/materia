@@ -1,8 +1,8 @@
 package machinekit.motion;
 
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
 
 /** Generic SFU1605 screw. Race root and efficiency are assumed reference values.

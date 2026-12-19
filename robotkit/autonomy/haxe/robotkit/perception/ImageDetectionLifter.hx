@@ -3,9 +3,9 @@ package robotkit.perception;
 import robotkit.streams.ImageDetectionObservation;
 
 import haxe.Int64;
+import robotkit.core.SensorFrame;
 import robotkit.mobile.Pose2;
 import robotkit.mobile.Pose3;
-import robotkit.core.SensorFrame;
 import visionkit.CameraModel;
 
 /** Synchronous image-to-planar adapter. Depth is axial camera X in metres. */
@@ -91,7 +91,7 @@ class ImageDetectionLifter implements Perception {
           index++;
           continue;
         }
-        values.sort(function(a, b) return a < b ? -1 : a > b ? 1 : 0);
+        values.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
         var metres = values[Std.int(values.length / 2)];
         point = {x: metres, y: metres * ray.y / ray.x, z: metres * ray.z / ray.x};
         frameId = source.frameId;

@@ -1,14 +1,14 @@
 package machinekit.enclosure;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
-import machinekit.component.MachineComponent;
+import machinekit.component.BomItem;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.BomItem;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 import materia.project.MaterialLibrary;
 
 /** Rectangular panel: width along X, layer stack along Y, height from Z=0. */

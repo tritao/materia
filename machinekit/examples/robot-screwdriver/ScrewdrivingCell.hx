@@ -1,19 +1,19 @@
-import machinekit.assembly.MachineAssembly;
-import machinekit.screwdriving.ArmScrewdrivingTool;
-import machinekit.screwdriving.ScrewdriverBit;
-import machinekit.screwdriving.TighteningController;
-import machinekit.screwdriving.ScrewPresenter;
-import machinekit.screwdriving.FlangeBearingMount;
-import machinekit.standard.DeepGrooveBearing;
-import materia.assembly.AssemblyFrames;
+import RobotArm.ArmBlock;
+import RobotArm.ArmTable;
 import cadkit.modeling.Part;
-import cadkit.modeling.Sketch;
 import cadkit.modeling.Plane;
+import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.pneumatic.VacuumGenerator;
-import RobotArm.ArmTable;
-import RobotArm.ArmBlock;
+import machinekit.screwdriving.ArmScrewdrivingTool;
+import machinekit.screwdriving.FlangeBearingMount;
+import machinekit.screwdriving.ScrewPresenter;
+import machinekit.screwdriving.ScrewdriverBit;
+import machinekit.screwdriving.TighteningController;
+import machinekit.standard.DeepGrooveBearing;
+import materia.assembly.AssemblyFrames;
 /** Equipment cell for the SD3 flange workpiece; screws remain seated until the driving step exists. */
 class ScrewdrivingCell extends MachineAssembly {
   public final work:FlangeBearingMount;

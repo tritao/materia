@@ -2,16 +2,16 @@ package machinekit.gantry;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.component.MachineComponent;
-import machinekit.component.ComponentDetail;
-import machinekit.component.Dimension;
-import machinekit.structural.TSlotExtrusion;
-import machinekit.motion.LeadScrewNut;
-import machinekit.standard.ClearanceFit;
-import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
+import machinekit.component.ComponentDetail;
+import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
+import machinekit.motion.LeadScrewNut;
+import machinekit.standard.ClearanceFit;
+import machinekit.structural.TSlotExtrusion;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Cut extrusion, centred in its cross-section and extending along local +Z. */
 class GantryExtrusion extends MachineComponent {

@@ -2,13 +2,13 @@ package tests.spike;
 
 import haxe.Int64;
 import haxe.io.Bytes;
-import std.wire.MessagePackFrame;
 import materia.sensor.wire.MessageType;
 import materia.sensor.wire.PixelFormat;
 import materia.sensor.wire.SensorWireCodec;
+import robotkit.core.SensorFrame;
 import robotkit.model.RobotModel;
 import robotkit.streams.CameraImage;
-import robotkit.core.SensorFrame;
+import std.wire.MessagePackFrame;
 
 /** Phase 7 prototype: one explicit sensorkit wire to RobotKit conversion point. */
 class SensorkitCameraAdapter {

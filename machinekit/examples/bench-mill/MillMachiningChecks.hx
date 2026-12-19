@@ -1,13 +1,13 @@
-import materia.project.SceneArtifact;
 import cadkit.modeling.AssemblyState;
-import materia.assembly.AssemblyFrames as F;
 import cnckit.CncCompiler;
 import cnckit.CncController;
-import toolpathkit.tool.Tool;
-import toolpathkit.tool.CutterProfile;
+import materia.assembly.AssemblyFrames as F;
+import materia.project.SceneArtifact;
+import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathFrame;
-import toolpathkit.geometry.GeometryTools;
+import toolpathkit.tool.CutterProfile;
+import toolpathkit.tool.Tool;
 
 /** Checks the authored G-code against the actual configured machine and tool datums. */
 class MillMachiningChecks {

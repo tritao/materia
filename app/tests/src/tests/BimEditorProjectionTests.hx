@@ -77,7 +77,7 @@ class BimEditorProjectionTests {
       0)) != null && tree.buildItem(storeyKey) != null,
       "spatial tree nests hosted openings under Walls while keeping containment in the Storey");
     var elementDependencies = new Dependencies();
-    ReactiveRuntime.withTracking(elementDependencies, function() {
+    ReactiveRuntime.withTracking(elementDependencies, () -> {
       tree.rootCount();
       tree.buildItem(BimSpatialTree.ElementPrefix + wall.id.value);
     });
@@ -89,7 +89,7 @@ class BimEditorProjectionTests {
     var membershipDependencies = new Dependencies();
     var membershipDocument = new BimDocument();
     var membershipTree = new BimSpatialTree(membershipDocument);
-    ReactiveRuntime.withTracking(membershipDependencies, function() membershipTree.rootCount());
+    ReactiveRuntime.withTracking(membershipDependencies, () -> membershipTree.rootCount());
     membershipDependencies.markClean();
     membershipDocument.createProject("Tracked Project");
     check(membershipDependencies.dirty, "adding a project invalidates the tree's observable membership read");

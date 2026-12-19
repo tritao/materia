@@ -1,9 +1,9 @@
 package machinekit.tooling;
 
+import machinekit.tooling.InsertAnchorGeometry;
 import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
 import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
 import materia.tooling.casting.MoldCores;
-import machinekit.tooling.InsertAnchorGeometry;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -11,13 +11,13 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
 import machinekit.component.Solids;
-import materia.assembly.AssemblyFrames as F;
-import materia.tooling.casting.CastingMoldPlan;
-import materia.tooling.casting.CastingMoldPlanner;
-import materia.tooling.casting.CastingMoldPlan.MoldBox;
-import materia.tooling.casting.CoreSupport.SupportHardwareKind;
 import machinekit.tooling.SweptRemoval.RemovalMember;
 import machinekit.tooling.SweptRemoval.RemovalReport;
+import materia.assembly.AssemblyFrames as F;
+import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.casting.CastingMoldPlan.MoldBox;
+import materia.tooling.casting.CastingMoldPlanner;
+import materia.tooling.casting.CoreSupport.SupportHardwareKind;
 
 enum abstract DemoldingStepKind(String) to String {
   var ReleaseHardware = "release-hardware";

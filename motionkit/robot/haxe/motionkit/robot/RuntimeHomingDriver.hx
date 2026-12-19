@@ -5,12 +5,12 @@ import motionkit.AxisTarget;
 import motionkit.MotionOptions;
 import motionkit.axis.MotionAxis;
 import motionkit.axis.MotionAxisBlueprint;
+import motionkit.robot.HomingDriver.HomingObservation;
 import robotkit.core.Robot;
 import robotkit.core.RobotCommand;
 import robotkit.core.StopMode;
 import robotkit.execution.ExecutionPlanPurpose;
 import robotkit.runtime.RobotRuntime;
-import motionkit.robot.HomingDriver.HomingObservation;
 
 /** Execute seek/backoff/approach as bounded homing plans and native controlled stops. */
 class RuntimeHomingDriver implements HomingDriver {

@@ -1,28 +1,28 @@
 package tests;
 
-import robotkit.model.RobotModel;
-import robotkit.model.Link;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.Frame;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.manipulation.Manipulator;
-import processkit.manipulation.ReachabilityChecker;
-import processkit.manipulation.WorkPatchPlanner;
-import robotkit.model.CollisionShape;
-import robotkit.collision.CollisionClearance;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
-import robotkit.tool.ToolGeometry;
-import processkit.path.ToolpathPoint;
+import processkit.manipulation.ReachabilityChecker;
+import processkit.manipulation.WorkPatchPlanner;
 import processkit.path.Toolpath;
-import processkit.work.WorkSurface;
-import processkit.work.Polygon2;
+import processkit.path.ToolpathPoint;
 import processkit.work.Point2;
+import processkit.work.Polygon2;
+import processkit.work.WorkSurface;
+import robotkit.collision.CollisionClearance;
+import robotkit.manipulation.Manipulator;
+import robotkit.model.CollisionShape;
+import robotkit.model.Frame;
+import robotkit.model.Joint;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+import robotkit.tool.ToolGeometry;
 
 /** M8 acceptance tests for robotkit.manipulation: ReachabilityChecker, WorkPatchPlanner. */
 class PlacementTests {

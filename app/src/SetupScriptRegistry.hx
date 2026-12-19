@@ -15,7 +15,7 @@ class SetupScriptRegistry {
   }
   static function builtins():Map<String, Void -> SetupScript> {
     var result = new Map<String, Void -> SetupScript>();
-    result.set(TwoRobotSetupScript.REFERENCE, function() return new TwoRobotSetupScript());
+    result.set(TwoRobotSetupScript.REFERENCE, () -> new TwoRobotSetupScript());
     return result;
   }
   public static function references():Array<String> {

@@ -1,19 +1,19 @@
+import cadkit.sheetmetal.BendAttachment;
+import cadkit.sheetmetal.FlangeDepth;
 import cadkit.sheetmetal.Point2;
+import cadkit.sheetmetal.ReliefGeometry;
+import cadkit.sheetmetal.ReliefType;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SegmentDistance;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetChecks;
-import cadkit.sheetmetal.FlangeDepth;
-import cadkit.sheetmetal.BendAttachment;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetCheckKind;
-import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetMaterial;
+import cadkit.sheetmetal.SheetChecks;
 import cadkit.sheetmetal.SheetCutGeometry;
-import cadkit.sheetmetal.ReliefGeometry;
-import cadkit.sheetmetal.ReliefType;
-import cadkit.sheetmetal.WallOutline;
+import cadkit.sheetmetal.SheetDemoParts;
+import cadkit.sheetmetal.SheetDiagnosis;
+import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallEdge;
+import cadkit.sheetmetal.WallOutline;
 
 /** Independent clearance queries and crafted parts exercise every manufacturability finding. */
 class SheetChecksSmoke {

@@ -1,13 +1,13 @@
-import materia.tooling.panel.PanelJoints;
-import materia.tooling.panel.PanelCodec;
-import materia.tooling.panel.PanelContours;
+import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingProfileGeometry;
-import materia.tooling.panel.PanelCoupon;
-import materia.tooling.panel.PanelAssemblyPlan;
 import materia.tooling.ToolingEnums.ContactFace;
 import materia.tooling.ToolingEnums.MachiningSide;
+import materia.tooling.panel.PanelAssemblyPlan;
+import materia.tooling.panel.PanelCodec;
+import materia.tooling.panel.PanelContours;
+import materia.tooling.panel.PanelCoupon;
+import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelPlan.PanelOperationKind;
-import materia.assembly.AssemblyFrames as F;
 
 class PanelTests {
   static var count = 0;

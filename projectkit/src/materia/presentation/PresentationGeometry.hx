@@ -1,9 +1,9 @@
 package materia.presentation;
 
-import materia.project.SceneArtifact.SceneArtifactData;
-import materia.assembly.AssemblyDefinitionCodec;
 import haxe.io.Bytes;
 import haxe.io.BytesBuffer;
+import materia.assembly.AssemblyDefinitionCodec;
+import materia.project.SceneArtifact.SceneArtifactData;
 
 /** A producer and viewer share this fingerprint; presentation records are deliberately excluded. */
 class PresentationGeometry {

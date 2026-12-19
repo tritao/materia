@@ -1,15 +1,15 @@
-import machinekit.assembly.MotorPlate;
-import machinekit.assembly.MachineAssembly;
-import machinekit.motion.NemaStepper;
-import machinekit.component.ComponentValues;
-import machinekit.component.MachineKitComponents;
 import cadkit.modeling.Part;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.MotorPlate;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineKitComponents;
+import machinekit.component.SupplierRecipeLibrary;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
+import machinekit.motion.NemaStepper;
 import materia.assembly.AssemblyFrames;
-import machinekit.component.SupplierRecipeLibrary;
 import sourcing.SourcingPlan;
 
 class MotorMountChecks {

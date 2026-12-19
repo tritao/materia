@@ -4,7 +4,6 @@ import materia.assembly.AssemblyFrames;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.modeling.Footprint;
-import cadkit.modeling.Part;
 import cadkit.modeling.Polygon;
 import cadkit.threads.SurfaceDetail;
 import cadkit.threads.ThreadedFace.ThreadStart;

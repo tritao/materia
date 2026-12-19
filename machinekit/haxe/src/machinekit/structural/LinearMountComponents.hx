@@ -1,7 +1,7 @@
 package machinekit.structural;
 
-import machinekit.component.ComponentRegistry;
 import machinekit.component.ComponentKind;
+import machinekit.component.ComponentRegistry;
 
 /** Shared mount recipes declare their classification beside their registration. */
 class LinearMountComponents {

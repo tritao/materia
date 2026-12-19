@@ -2,10 +2,10 @@ package cadkit.parametric.features;
 
 import CadKit;
 import cadkit.Operation;
-import cadkit.parametric.Feature;
-import cadkit.parametric.FeatureId;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
+import cadkit.parametric.Feature;
+import cadkit.parametric.FeatureId;
 
 class SweepFeature extends Feature {
   public final profile:Feature;

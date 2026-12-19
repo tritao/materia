@@ -5,8 +5,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertSpec.InsertBody;
 import materia.casting.InterfaceRequirement;
 import materia.casting.InterfaceRequirement.InterfaceRequirements;
-import materia.casting.InterfaceStock.InterfaceStocks;
 import materia.casting.InterfaceRequirement.InterfaceRoute;
+import materia.casting.InterfaceStock.InterfaceStocks;
 
 /** Geometry only: a replicated layer is not steel and has no invented material. */
 typedef InsertFinishedSteel = {

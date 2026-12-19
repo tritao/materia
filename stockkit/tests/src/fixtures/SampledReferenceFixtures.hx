@@ -2,11 +2,11 @@ package fixtures;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import oracle.ExactOracle;
+import oracle.SampledReference;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
 import toolpathkit.tool.CutterProfile;
-import oracle.ExactOracle;
-import oracle.SampledReference;
 
 /**
   Checks the sampled reference against closed forms and the exact OCCT

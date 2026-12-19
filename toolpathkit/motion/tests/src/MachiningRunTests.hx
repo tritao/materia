@@ -97,9 +97,9 @@ class MachiningRunTests {
     if (target < 0) throw "CAM pocket needs a restartable cutting path";
     var motion = new ManipulatorMotion(robot,
       robotBinding.compiler,
-      function(channel) return channel == "spindle.at_speed" || StringTools.startsWith(channel,
+      channel -> channel == "spindle.at_speed" || StringTools.startsWith(channel,
       "cnc.tool_change.") ? EventValue.Digital(true) : null,
-      function() return runtime.pollEvents());
+      () -> runtime.pollEvents());
     var run = new MachiningRun(new MachiningRecipe(0.01, 0.0, 0.014), program, motion, binding.channels);
     run.start();
     var tick = 0, heldAt = -1.0;

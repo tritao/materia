@@ -2,8 +2,8 @@ package app;
 
 import NativeKitScene;
 
-import nativekit.scene.GeometryData;
 import haxe.io.Bytes;
+import nativekit.scene.GeometryData;
 
 /** Analytical uncut cup wall/end, combined with the actual cut tooth-band mesh.
     Internal joining faces are omitted; handling offsets never mutate RingStock. */

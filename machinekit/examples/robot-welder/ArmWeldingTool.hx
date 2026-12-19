@@ -1,5 +1,5 @@
-import machinekit.robotics.ArmTool;
 import machinekit.assembly.MachineAssembly;
+import machinekit.robotics.ArmTool;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorPlate;
 import machinekit.robotics.RobotFlange;

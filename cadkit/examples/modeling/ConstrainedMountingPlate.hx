@@ -19,7 +19,7 @@ class ConstrainedMountingPlate {
   public var finish(default, null):FilletFeature;
 
   public function new() {
-    document = DocumentBuilder.build(function(builder) {
+    document = DocumentBuilder.build(builder -> {
       var width = builder.dimension("plate.width", 80), height = builder.dimension("plate.height", 50);
       var clearance = builder.dimension("holes.clearance", 10), radius = builder.dimension("holes.radius", 3);
       var thickness = builder.dimension("plate.thickness", 6), fillet = builder.dimension("fillet.radius", 2);

@@ -1,11 +1,11 @@
-import materia.assembly.AssemblyFrames as F;
+import machinekit.tooling.CastingMoldView;
 import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyFrames as F;
 import materia.presentation.PresentationEvaluator;
 import materia.presentation.PresentationGeometry;
 import materia.presentation.Presentations;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import machinekit.tooling.CastingMoldView;
 
 class CastingMoldViewTests {
   static var assertions = 0;

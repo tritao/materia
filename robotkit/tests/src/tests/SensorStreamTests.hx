@@ -1,10 +1,10 @@
 package tests;
 import haxe.Int64;
-import robotkit.core.SensorFrame;
 import robotkit.core.RobotSnapshot;
+import robotkit.core.SensorFrame;
 import robotkit.streams.CameraImage;
-import robotkit.streams.SensorStreams;
 import robotkit.streams.SensorStreamSample;
+import robotkit.streams.SensorStreams;
 class SensorStreamTests {
   static var assertions:Int;
   static function check(value:Bool):Void {
@@ -48,7 +48,7 @@ class SensorStreamTests {
     check(snapshot.streamSequences.length == 3);
     var streams = new SensorStreams();
     var received = 0;
-    var subscription = streams.subscribe("camera", function(value) {
+    var subscription = streams.subscribe("camera", value -> {
       received++;
       check(value.sourceClockId == "camera.clock" && value.receivedClockId == "host.clock");
       check(Int64.compare(value.sourceTimestampNs, Int64.ofInt(30)) == 0);
@@ -61,7 +61,7 @@ class SensorStreamTests {
     subscription.cancel();
     subscription.cancel();
     var latest = 0;
-    var replay = streams.subscribe("*", function(_) latest++);
+    var replay = streams.subscribe("*", _ -> latest++);
     check(latest == 1);
     replay.cancel();
     streams.clear();

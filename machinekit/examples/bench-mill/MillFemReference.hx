@@ -1,5 +1,5 @@
-import cadkit.modeling.AssemblyState;
 import cadkit.modeling.AssemblyModel;
+import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.milling.MillXYStageLayout;

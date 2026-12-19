@@ -6,8 +6,8 @@ import cadkit.drawing.Svg;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallOutline;
 

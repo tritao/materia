@@ -74,15 +74,15 @@ class SheetStrokeSmoke {
           "loaded inner radius agrees with process");
       }
       var loaded = new SheetState().set(bend.id, process.loadedAngle).set(second.id, second.angle);
-      diagnosis("sheet.invalid-state", function() {
+      diagnosis("sheet.invalid-state", () -> {
         var result = sheet.evaluate(loaded);
       });
       var tooFar = new SheetState().set(bend.id, process.loadedAngle * 1.01).set(second.id, second.angle);
-      diagnosis("sheet.invalid-state", function() {
+      diagnosis("sheet.invalid-state", () -> {
         var result = sheet.evaluateStroke(tooFar, bend.id, process);
       });
       var otherOverbend = new SheetState().set(bend.id, 0).set(second.id, second.angle * 1.01);
-      diagnosis("sheet.invalid-state", function() {
+      diagnosis("sheet.invalid-state", () -> {
         var result = sheet.evaluateStroke(otherOverbend, bend.id, process);
       });
       var actual = new ManufacturedSheetState(otherOverbend).set(bend.id, process.loadedAngle);
@@ -95,15 +95,15 @@ class SheetStrokeSmoke {
       var changedSource = otherOverbend.set(second.id, 0);
       near(actual.angle(second.id), second.angle * 1.01, "manufactured state owns its angle snapshot");
       var fullTurn = new ManufacturedSheetState(flat).set(bend.id, 2 * Math.PI);
-      diagnosis("sheet.invalid-manufactured-angle", function() {
+      diagnosis("sheet.invalid-manufactured-angle", () -> {
         var result = sheet.evaluateManufactured(fullTurn);
       });
       var omitted = new ManufacturedSheetState(new SheetState());
-      diagnosis("sheet.invalid-state", function() {
+      diagnosis("sheet.invalid-state", () -> {
         var result = sheet.evaluateManufactured(omitted);
       });
       var unknown = new ManufacturedSheetState(flat).set(9999, 0);
-      diagnosis("sheet.missing-bend", function() {
+      diagnosis("sheet.missing-bend", () -> {
         var result = sheet.evaluateManufactured(unknown);
       });
       var reversed = new ManufacturedSheetState(flat).set(bend.id, -bend.angle / 2);
@@ -111,7 +111,7 @@ class SheetStrokeSmoke {
         -bend.angle / 2,
         "actual geometry records a bend in the wrong direction");
       var wrongProcess = setup.predict(stock, sign * Math.PI / 3, 100);
-      diagnosis("sheet.stroke-process-mismatch", function() {
+      diagnosis("sheet.stroke-process-mismatch", () -> {
         var result = sheet.evaluateStroke(flat, bend.id, wrongProcess);
       });
       near(sheet.bend(bend.id).angle, sign * Math.PI / 2, "stroke leaves authored target intact");
@@ -122,7 +122,7 @@ class SheetStrokeSmoke {
     var sharpBase = sharp.addWall(WallOutline.rectangle(60, 100));
     var sharpSide = SheetDemoParts.flange(sharp, sharpBase, 1, 40, Math.PI / 2, 0);
     var negativeRadius = new ManufacturedSheetState(sharp.folded()).set(sharp.bends()[0].id, Math.PI * 0.6);
-    diagnosis("sheet.invalid-manufactured-angle", function() {
+    diagnosis("sheet.invalid-manufactured-angle", () -> {
       var result = sharp.evaluateManufactured(negativeRadius);
     });
     return checks;

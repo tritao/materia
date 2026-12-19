@@ -1,13 +1,12 @@
 package machinekit.robotics;
 
-import materia.assembly.AssemblyFrames;
-import cadkit.modeling.Part;
+import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.CollisionHullFacet;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed replaceable contact pad sized for the bearing-block blank. */
 class ParallelGripperFinger extends MachineComponent {

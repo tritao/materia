@@ -1,10 +1,10 @@
-import cadkit.modeling.Part;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
+import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
-import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
 import machinekit.motion.BallNut;
 import machinekit.motion.BallScrewRetainer;
 import machinekit.motion.LeadScrewNut;

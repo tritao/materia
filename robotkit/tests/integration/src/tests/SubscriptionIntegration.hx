@@ -1,7 +1,7 @@
 package tests;
 
-import robotkit.client.RobotClient;
 import haxeon.platform.Runtime;
+import robotkit.client.RobotClient;
 
 /** Two observers request different RKF1 families from one real robotd. */
 class SubscriptionIntegration {
@@ -14,9 +14,9 @@ class SubscriptionIntegration {
     var numericFrames = 0;
     var numericCameras = 0;
     var imageCameras = 0;
-    numeric.sensorListener = function(_) numericFrames++;
-    numeric.cameraListener = function(_) numericCameras++;
-    images.cameraListener = function(_) imageCameras++;
+    numeric.sensorListener = _ -> numericFrames++;
+    numeric.cameraListener = _ -> numericCameras++;
+    images.cameraListener = _ -> imageCameras++;
     var failure:Dynamic = null;
     try {
       numeric.connectWithEvents(host, port, runtime.events);

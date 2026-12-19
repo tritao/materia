@@ -1,7 +1,7 @@
 package motionkit.trajectory;
 
-import TrajectoryCore;
 import MotionKitNative;
+import TrajectoryCore;
 import haxe.Int64;
 
 /** Owns a native piecewise-polynomial joint trajectory. */

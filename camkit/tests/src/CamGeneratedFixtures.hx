@@ -1,12 +1,12 @@
-import camkit.CamContour;
-import camkit.CamJob;
 import cadkit.modeling.Curve;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import toolpathkit.tool.Tool;
+import camkit.CamContour;
+import camkit.CamJob;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.ToolpathOp;
+import toolpathkit.tool.Tool;
 
 /** CAD fixtures authored locally so CamKit tests have no example-project dependency. */
 class CamGeneratedFixtures {

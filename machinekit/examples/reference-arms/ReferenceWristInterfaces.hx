@@ -1,6 +1,6 @@
-import std.wire.WireFailure;
 import haxe.io.Bytes;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.wire.WireFailure;
 
 @:wire typedef WristPin = {
   @:id(1) var number:Int;

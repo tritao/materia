@@ -1,7 +1,6 @@
 package machinekit.hmi;
 
 import CadKit;
-import cadkit.Shape;
 import cadkit.modeling.Footprint;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;

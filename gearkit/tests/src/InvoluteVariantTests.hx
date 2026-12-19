@@ -2,8 +2,6 @@ import gearkit.ConjugateRack;
 import gearkit.GearSpec;
 import gearkit.HobCheck;
 import gearkit.Involute;
-import gearkit.InvoluteProfile;
-import gearkit.Point2;
 import gearkit.StrainWaveInput;
 import gearkit.StrainWavePair;
 import gearkit.TipRelief;

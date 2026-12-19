@@ -1,16 +1,16 @@
 package robotkit.deployment;
 
 import haxe.Json;
-import haxe.io.Path;
 import haxe.crypto.Sha256;
-import visionkit.CameraCalibration;
+import haxe.io.Path;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceLayout;
-import robotkit.model.RobotModel;
-import robotkit.model.RobotModelCodec;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
+import robotkit.model.RobotModel;
+import robotkit.model.RobotModelCodec;
 import robotkit.perception.PerceptionPipelineRegistry;
+import visionkit.CameraCalibration;
 
 /**
  * A canonical semantic robot model plus its physical device configuration: which board it is for

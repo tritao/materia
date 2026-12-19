@@ -2,16 +2,16 @@ import CadKit;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
-import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
-import cadkit.parametric.features.LinearPatternFeature;
-import cadkit.parametric.features.PolarPatternFeature;
-import cadkit.parametric.features.PlaceFeature;
-import cadkit.parametric.features.RotationFeature;
-import cadkit.parametric.features.MirrorFeature;
 import cadkit.parametric.features.FilletFeature;
+import cadkit.parametric.features.LinearPatternFeature;
+import cadkit.parametric.features.MirrorFeature;
+import cadkit.parametric.features.PlaceFeature;
+import cadkit.parametric.features.PolarPatternFeature;
+import cadkit.parametric.features.RotationFeature;
 import cadkit.parametric.features.SketchFeature;
 
 class PatternSmoke {

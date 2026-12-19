@@ -2,11 +2,11 @@ package machinekit.milling;
 
 import machinekit.component.ComponentValues;
 import machinekit.structural.CastInsert;
-import materia.casting.InsertSpec.InsertRole;
-import materia.casting.CastingPatterns;
 import machinekit.structural.CastingFeaturePatterns;
 import machinekit.structural.MineralFoundation;
 import materia.assembly.AssemblyFrames;
+import materia.casting.CastingPatterns;
+import materia.casting.InsertSpec.InsertRole;
 
 /** Mill layout on the shared casting/foundation components. Dimensions are conceptual, in mm.
  * Two chambers and a cross rib retain a front service passage. A steel cap is cast into the roof.

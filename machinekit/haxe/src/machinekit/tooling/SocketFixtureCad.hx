@@ -2,16 +2,16 @@ package machinekit.tooling;
 
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.tooling.casting.InsertFixturePlanner.InsertPlatePlan;
-import materia.tooling.casting.CastingMoldPlan.MoldBox;
-import materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord;
-import materia.tooling.panel.PanelJoints;
 import materia.casting.BoxAlgebra;
-import materia.assembly.AssemblyDefinition;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.Presentations;
+import materia.tooling.casting.CastingMoldPlan.MoldBox;
+import materia.tooling.casting.InsertFixturePlanner.InsertPlatePlan;
+import materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord;
+import materia.tooling.panel.PanelJoints;
 
 /** Coupon review walls around the common source-insert fixture; no socket specification is duplicated here. */
 class SocketFixtureCad {

@@ -3,16 +3,9 @@ package hobber;
 import machinekit.hobbing.*;
 
 import cadkit.modeling.Part;
-import machinekit.motion.ErobActuatorPart;
-import cadkit.modeling.Vector;
-import machinekit.assembly.PosedParts;
 import machinekit.component.*;
 import machinekit.component.BoltedFace.PinnedFace;
-import machinekit.component.ManufacturingRoute.MachinedFace;
-import machinekit.structural.GroundStock;
-import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Shared identity and manufacturing lifecycle for the machine's made parts. Each concrete part has its own recipe;
  * geometry, fastener interfaces and routes belong to it. */

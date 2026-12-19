@@ -1,11 +1,11 @@
 package processkit.work;
 
 
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
 import processkit.path.Toolpath;
 import processkit.path.ToolpathPoint;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
 
 /**
  * Plans one excavator dig cycle (entry -> cut -> curl -> lift -> swing ->

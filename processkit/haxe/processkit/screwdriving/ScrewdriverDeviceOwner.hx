@@ -1,9 +1,9 @@
 package processkit.screwdriving;
 
-import sys.thread.Mutex;
-import sys.thread.Lock;
-import sys.thread.Thread;
 import processkit.screwdriving.ScrewdriverAcquisitionSource.ScrewdriverAcquisition;
+import sys.thread.Lock;
+import sys.thread.Mutex;
+import sys.thread.Thread;
 
 private enum ScrewdriverRequest {
   Program(slot:Int);

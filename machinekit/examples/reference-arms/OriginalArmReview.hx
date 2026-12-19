@@ -1,9 +1,9 @@
+import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
 import materia.assembly.AssemblyDefinition;
 import materia.project.SceneArtifact;
-import cadbridge.AssemblySimulationBridge;
-import cadbridge.AssemblyPhysicalPartView;
-import robotkit.manipulation.Manipulator;
 import robotkit.collision.CollisionSceneBuilder;
+import robotkit.manipulation.Manipulator;
 
 /** Equal-pose hull diagnostics; synthetic travel is not vendor commissioned travel. */
 class OriginalArmReview {

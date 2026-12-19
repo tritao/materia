@@ -1,18 +1,18 @@
 package materia.tooling.casting;
 
 import materia.assembly.AssemblyFrames as F;
-import materia.casting.CastingFeature;
-import materia.casting.CastingRegion;
 import materia.casting.CastingDraftSections;
+import materia.casting.CastingFeature;
 import materia.casting.CastingProfileGeometry;
-import materia.tooling.casting.CastingMoldPlan;
+import materia.casting.CastingRegion;
 import materia.tooling.ToolingDocument;
-import materia.tooling.panel.PanelJoints;
-import materia.tooling.panel.PanelCodec;
-import materia.tooling.panel.PanelContours;
 import materia.tooling.ToolingEnums.MachiningSide;
+import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.MoldVolume;
 import materia.tooling.casting.CastingMoldPlan.MoldVolumeProfile;
+import materia.tooling.panel.PanelCodec;
+import materia.tooling.panel.PanelContours;
+import materia.tooling.panel.PanelJoints;
 
 typedef FormerWithdrawal = {
   var x:Float;

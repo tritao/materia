@@ -1,10 +1,10 @@
 package cadkit.modeling;
 
 import CadKit;
-import cadkit.modeling.Plane;
+import cadkit.Operation;
 import cadkit.Shape;
 import cadkit.ShapeKey;
-import cadkit.Operation;
+import cadkit.modeling.Plane;
 
 class Curve extends Model {
   public function new(shape:Shape, operation:Null<Operation> = null) {

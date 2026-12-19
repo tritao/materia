@@ -1,5 +1,5 @@
-import processkit.calibration.KlipperResonance;
 import materia.assembly.BeltCalibration.ResonanceMeasurement;
+import processkit.calibration.KlipperResonance;
 
 /** Synthetic fixtures use the published Klipper column layout and a known continuous-time oscillator. */
 class ResonanceTests {

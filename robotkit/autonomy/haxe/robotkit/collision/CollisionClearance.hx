@@ -1,25 +1,25 @@
 package robotkit.collision;
 
-import collisionkit.CollisionMargins;
 import collisionkit.CollisionDescription;
-import collisionkit.DescribedObject;
 import collisionkit.CollisionGeometry;
-import robotkit.model.CollisionShape;
-import robotkit.tool.ConvexSolid;
+import collisionkit.CollisionMargins;
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionPose;
 import collisionkit.CollisionViolation;
 import collisionkit.CollisionWorld;
-import robotkit.manipulation.ClearanceChange;
-import robotkit.manipulation.ClearanceScene;
+import collisionkit.DescribedObject;
 import kinematicskit.ClearanceMotionBounds;
 import kinematicskit.ClearanceMotionEnvelope;
+import robotkit.manipulation.ClearanceChange;
+import robotkit.manipulation.ClearanceScene;
 import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.KinematicGroup;
+import robotkit.model.CollisionShape;
 import robotkit.model.LinkId;
 import robotkit.spatial.Transform3;
+import robotkit.tool.ConvexSolid;
 
 private typedef ClearanceWindow = {
   var aName:String;

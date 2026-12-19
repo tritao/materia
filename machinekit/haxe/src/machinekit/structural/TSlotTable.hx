@@ -1,17 +1,17 @@
 package machinekit.structural;
 
+import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
-import machinekit.assembly.AxisBuilder;
+import machinekit.standard.HexNut;
+import machinekit.standard.SocketHeadCapScrew;
+import machinekit.structural.FrameAssembly.CutListLine;
 import machinekit.structural.TSlotTableParts.TableAngle;
+import machinekit.structural.TSlotTableParts.TableExtrusion;
+import machinekit.structural.TSlotTableParts.TableFootPlate;
+import machinekit.structural.TSlotTableParts.TableRearBrace;
 import machinekit.structural.TSlotTableParts.TableSlotNut;
 import machinekit.structural.TSlotTableParts.TableTop;
-import machinekit.structural.TSlotTableParts.TableExtrusion;
-import machinekit.structural.TSlotTableParts.TableRearBrace;
-import machinekit.structural.TSlotTableParts.TableFootPlate;
-import machinekit.standard.SocketHeadCapScrew;
-import machinekit.standard.HexNut;
-import machinekit.structural.FrameAssembly.CutListLine;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

@@ -2,11 +2,11 @@ package processkit.skill;
 
 import robotkit.skill.*;
 
-import robotkit.localization.Localization;
-import robotkit.spatial.Transform3;
 import processkit.tool.WeldFault;
 import processkit.tool.WeldSensor;
 import robotkit.core.RobotSnapshot;
+import robotkit.localization.Localization;
+import robotkit.spatial.Transform3;
 
 /**
  * Welds one seam with the robot's torch. `seam` gives the plan in the map frame, read when the skill starts so it

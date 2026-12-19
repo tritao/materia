@@ -1,13 +1,13 @@
 package machinekit.pressbrake;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import machinekit.fluid.ValveSpec;
-import machinekit.fluid.ValveControlSpec;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
+import machinekit.fluid.ValveControlSpec;
+import machinekit.fluid.ValveSpec;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed 4/3 hydraulic valve block: agreeing coils close every work port.
  * P is the regulated feed, T the tank return, and A/B the cylinder work outlets.

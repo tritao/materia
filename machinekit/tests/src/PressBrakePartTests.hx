@@ -1,5 +1,5 @@
-import machinekit.pressbrake.HydraulicCylinder;
 import machinekit.fluid.CylinderPhaseSpeeds;
+import machinekit.pressbrake.HydraulicCylinder;
 
 /** Cylinder forces and volumes follow explicit dimensions rather than a guessed tonnage. */
 class PressBrakePartTests {
@@ -34,13 +34,13 @@ class PressBrakePartTests {
     body.close();
     rod.close();
     near(cylinder.connector("extension").frame.z, 230, "Retracted rod-tip datum");
-    reject(function() {
+    reject(() -> {
       var invalid = new HydraulicCylinder(100, 100, 100);
     });
-    reject(function() {
+    reject(() -> {
       var invalid = new HydraulicCylinder(160, 100, Math.POSITIVE_INFINITY);
     });
-    reject(function() {
+    reject(() -> {
       var invalid = cylinder.extendForce(-1);
     });
     trace("Press brake part tests passed");
@@ -60,28 +60,28 @@ class PressBrakePartTests {
       "Phase times compose");
     near(new CylinderPhaseSpeeds(100, 80, 8, 70, 0).extensionTime(0, 100), 12.5, "Entire stroke working");
     near(new CylinderPhaseSpeeds(100, 80, 8, 70, 100).extensionTime(0, 100), 1.25, "Entire stroke approaching");
-    reject(function() {
+    reject(() -> {
       var invalid = new CylinderPhaseSpeeds(100, 80, 0, 70, 68.5);
     });
-    reject(function() {
+    reject(() -> {
       var invalid = new CylinderPhaseSpeeds(100, 80, 8, 70, 101);
     });
-    reject(function() {
+    reject(() -> {
       var invalid = new CylinderPhaseSpeeds(100, 80, 8, 70, -1);
     });
-    reject(function() {
+    reject(() -> {
       var invalid = new CylinderPhaseSpeeds(100, Math.POSITIVE_INFINITY, 8, 70, 68.5);
     });
-    reject(function() {
+    reject(() -> {
       var invalid = phases.extensionTime(10, 0);
     });
-    reject(function() {
+    reject(() -> {
       var invalid = phases.returnTime(0, 10);
     });
-    reject(function() {
+    reject(() -> {
       var invalid = phases.extensionTime(0, 101);
     });
-    reject(function() {
+    reject(() -> {
       var invalid = phases.extensionSpeed(Math.NaN);
     });
   }

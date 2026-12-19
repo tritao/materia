@@ -1,6 +1,6 @@
 import nativekit.scene.Scene;
-import nativekit.sim.SimWorldOptions;
 import nativekit.sim.Joint;
+import nativekit.sim.SimWorldOptions;
 
 /** Compile-only smoke for the thin typed Haxeon simulation façade. */
 class SimBindingCompile {

@@ -1,7 +1,7 @@
 package humankit.job;
 
-import humankit.action.HumanAction;
 import humankit.HumanLimb;
+import humankit.action.HumanAction;
 
 typedef HumanJobHold = {
   var action:HumanAction;

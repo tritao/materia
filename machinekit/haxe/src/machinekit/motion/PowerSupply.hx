@@ -1,15 +1,15 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameter;
 import machinekit.component.ComponentParameterType;
-import machinekit.component.ComponentValue;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
 import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue;
+import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** A DC supply with stated output ratings and an assumed rectangular envelope.
  * Current is a DC output rating shared by all outlets. A regenerative rating

@@ -16,16 +16,16 @@ import machinekit.pressbrake.planning.BackgaugeStroke;
 import machinekit.pressbrake.planning.BendOrientation;
 import machinekit.pressbrake.planning.BendSetup;
 import machinekit.pressbrake.planning.BendTimeModel;
+import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.ConvexPrism;
 import machinekit.pressbrake.planning.GaugeEdge;
 import machinekit.pressbrake.planning.GeometricGripCheck;
-import machinekit.pressbrake.planning.GripCheck;
 import machinekit.pressbrake.planning.GripCandidateResult.GripAccepted;
 import machinekit.pressbrake.planning.GripCandidateResult.GripRejected;
+import machinekit.pressbrake.planning.GripCheck;
 import machinekit.pressbrake.planning.GripperBox;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressWallPrismQuery;
-import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.SheetGrip;
 
 /** Whole-patch support and physical gripper clearance through registration, withdrawal and bending. */
@@ -142,7 +142,7 @@ class GripChecks {
     check(!envelope.supported(sheet, new SheetGrip(root.id, new Point2(1, 50), true)),
       "Patch crossing a wall boundary is refused");
     var oversized:GripCheck = new GeometricGripCheck(geometry, new GripperBox(10, 10, 350), new CoalPrismQuery());
-    var interference = diagnosis("press.grip-collision", function() {
+    var interference = diagnosis("press.grip-collision", () -> {
       oversized.check(sheet, setup, new SheetGrip(root.id, new Point2(30, 50), true), withdrawal);
     });
     check(interference.elements.indexOf("machine:ram") >= 0, "Gripper collision names the actual ram body");
@@ -166,7 +166,7 @@ class GripChecks {
     var punctured = sheet.cutHole(root.id, [Segment.arc(new Point2(12, 52), 1, 0, -2 * Math.PI)]);
     check(!envelope.supported(sheet, grip),
       "An off-center hole invalidates the patch despite solid material at its center");
-    var unsupported = diagnosis("press.grip-support", function() {
+    var unsupported = diagnosis("press.grip-support", () -> {
       checker.check(sheet, curvedSetup, grip, withdrawal);
     });
     check(unsupported.elements.indexOf("wall:" + root.id) >= 0, "Unsupported grip names the authored wall");

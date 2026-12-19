@@ -1,10 +1,10 @@
 package robotkit.runtime;
 
-import robotkit.model.LinkId;
-import robotkit.model.JointId;
-import robotkit.model.SensorId;
-import robotkit.model.FrameId;
 import robotkit.model.CollisionApproximation;
+import robotkit.model.FrameId;
+import robotkit.model.JointId;
+import robotkit.model.LinkId;
+import robotkit.model.SensorId;
 
 /** Immutable semantic-ID mapping for one compiled model revision.
  * Sensor indices identify model slots, not SensorKit backend registrations.

@@ -1,11 +1,11 @@
 package machinekit.power;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.motion.ElectricalSource;
+import materia.assembly.AssemblyFrames;
 
 /** Insulated pack enclosure; electrical terminals are isolated from its mounting chassis. */
 class BatteryPack extends MachineComponent implements ElectricalSource {

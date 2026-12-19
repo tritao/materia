@@ -1,18 +1,18 @@
 package camkit;
 
-import materia.tooling.casting.FormerConstruction;
-import materia.casting.CastingSection.CastingSectionContour;
-import materia.casting.CastingSection.CastingSectionBand;
-import materia.casting.CastingProfiles;
 import materia.casting.CastingProfileOffsets;
+import materia.casting.CastingProfiles;
+import materia.casting.CastingSection.CastingSectionBand;
+import materia.casting.CastingSection.CastingSectionContour;
+import materia.tooling.casting.FormerConstruction;
 import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelPlan.PanelOperationKind;
 import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathProgram;
-import toolpathkit.tool.Tool;
-import toolpathkit.tool.CutterProfile;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.SetupStock;
+import toolpathkit.tool.CutterProfile;
+import toolpathkit.tool.Tool;
 
 typedef FormerCamProgram = {
   var id:String;

@@ -1,8 +1,8 @@
-import materia.casting.InterfaceRequirement;
-import materia.casting.InterfaceRequirement.InterfaceRequirements;
+import materia.assembly.AssemblyFrames as F;
 import materia.casting.InterfaceRelationship;
 import materia.casting.InterfaceRelationship.InterfaceRelationships;
-import materia.assembly.AssemblyFrames as F;
+import materia.casting.InterfaceRequirement;
+import materia.casting.InterfaceRequirement.InterfaceRequirements;
 
 /** Synthetic dimensions exercise contracts; none chooses a production replication layer. */
 class FoundationRequirementTests {

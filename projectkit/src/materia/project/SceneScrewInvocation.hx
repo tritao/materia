@@ -1,8 +1,8 @@
 package materia.project;
 
-import std.wire.WireFailure;
-import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
+import materia.project.SceneScrewDefinition.SceneScrew;
+import std.wire.WireFailure;
 
 /** A connection is qualified once; its final pass refers to the preceding snug job. */
 @:wire enum ScrewInvocation {

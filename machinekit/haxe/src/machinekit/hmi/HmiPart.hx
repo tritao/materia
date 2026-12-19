@@ -3,19 +3,17 @@ package machinekit.hmi;
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Footprint;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
-import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentParameter;
-import machinekit.component.PanelBoss;
-import machinekit.component.PanelMountFacet;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
+import machinekit.component.PanelBoss;
+import machinekit.component.PanelMountFacet;
 import machinekit.transmission.ValueBasis;
+import materia.assembly.AssemblyFrames;
 
 /**
  * A bought operator control for a panel. Unlike an assumed catalogue part its numbers may be a maker's drawing or a

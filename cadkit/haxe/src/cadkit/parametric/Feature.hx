@@ -5,8 +5,8 @@ import cadkit.Shape;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.FeatureId;
-import cadkit.parametric.ParametricError;
 import cadkit.parametric.Parameter;
+import cadkit.parametric.ParametricError;
 import cadkit.parametric.TopologyReference;
 import cadkit.parametric.TopologyReferenceUpdate;
 

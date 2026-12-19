@@ -1,13 +1,13 @@
 package materia.tooling.process;
 
-import materia.tooling.casting.MoldCores;
-import materia.tooling.ToolingValidation;
+import materia.casting.BoxAlgebra;
+import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
-import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingIds;
-import materia.casting.BoxAlgebra;
+import materia.tooling.ToolingValidation;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
+import materia.tooling.casting.MoldCores;
 
 typedef FillBoundary = {
   var id:String;

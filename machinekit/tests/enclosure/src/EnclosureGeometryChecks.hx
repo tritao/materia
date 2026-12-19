@@ -1,10 +1,10 @@
-import machinekit.enclosure.EnclosurePanel;
-import machinekit.enclosure.EnclosureFrame;
-import machinekit.component.Bom;
-import cadkit.modeling.Part;
 import cadkit.modeling.Location;
+import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import machinekit.component.Bom;
+import machinekit.enclosure.EnclosureFrame;
+import machinekit.enclosure.EnclosurePanel;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 

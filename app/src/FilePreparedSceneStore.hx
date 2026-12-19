@@ -1,7 +1,7 @@
 package app;
 
-import materia.project.AtomicWrite;
 import haxe.io.Bytes;
+import materia.project.AtomicWrite;
 import sys.FileSystem;
 import sys.io.File;
 

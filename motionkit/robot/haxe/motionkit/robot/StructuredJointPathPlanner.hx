@@ -1,15 +1,15 @@
 package motionkit.robot;
 
 import motionkit.kinematics.PathRequest;
-import motionkit.path.PosePath;
 import motionkit.path.PoseMath;
+import motionkit.path.PosePath;
 import motionkit.planner.JointPathSamples;
 import motionkit.robot.CandidateProblem.CandidateSamplingOptions;
 import motionkit.robot.StructuredLadder.CoarseSearchOptions;
-import robotkit.manipulation.KinematicGroup;
+import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
-import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
+import robotkit.manipulation.KinematicGroup;
 
 /** Native ladder selection followed by analytic geometric refinement.
  * Unsupported families use explicitly diagnosed numeric continuation.

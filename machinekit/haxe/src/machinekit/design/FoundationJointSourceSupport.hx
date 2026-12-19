@@ -1,15 +1,15 @@
 package machinekit.design;
 
+import cadkit.modeling.AssemblyState;
 import machinekit.component.MachineComponent;
-import machinekit.structural.MineralCasting;
-import machinekit.structural.CastInsert;
 import machinekit.standard.SocketHeadCapScrew;
+import machinekit.structural.CastInsert;
+import machinekit.structural.MineralCasting;
+import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.casting.FoundationJointAnalysis;
 import materia.casting.FoundationJointSources;
 import materia.casting.FoundationJointSources.FoundationJointSourceCodec;
-import materia.casting.FoundationJointAnalysis;
-import cadkit.modeling.AssemblyState;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.assembly.AssemblyFrames as F;
 
 /** Copy source components, never infer hole patterns or support dimensions. */
 class FoundationJointSourceSupport {

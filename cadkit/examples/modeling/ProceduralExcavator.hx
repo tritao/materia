@@ -1,11 +1,11 @@
 import CadKit;
+import cadkit.modeling.Curve;
 import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import cadkit.modeling.Curve;
 import sys.FileSystem;
 
 private typedef ExcavatorHole = {
@@ -38,7 +38,7 @@ class ProceduralExcavator {
   static final SIDE_PLANE_NORMAL:Vector = Vector.Y().scale(-1);
 
   public static function build(?progress:String->Void):Array<ExcavatorComponent> {
-    var report = progress == null ? function(message:String) {}
+    var report = progress == null ? (message:String) -> {}
       : progress;
     var result:Array<ExcavatorComponent> = [];
     try {

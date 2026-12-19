@@ -2,8 +2,8 @@ package cadkit.parametric;
 
 import CadKit;
 import cadkit.Edge;
-import cadkit.Face;
 import cadkit.ElementNames;
+import cadkit.Face;
 import cadkit.Shape;
 import cadkit.Vertex;
 import cadkit.parametric.Feature;

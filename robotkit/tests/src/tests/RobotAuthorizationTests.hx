@@ -21,14 +21,14 @@ class RobotAuthorizationTests {
     check(observer.mayObserve && !observer.mayCommand && !observer.mayDeploy);
     check(controller.mayObserve && controller.mayCommand && !controller.mayDeploy);
     check(deployer.mayObserve && !deployer.mayCommand && deployer.mayDeploy);
-    check(refused(function() auth.authenticate("test-observer", "robotkit-test-controller-token-0001")));
-    check(refused(function() auth.authenticate("unknown", "robotkit-test-observer-token-0001")));
-    check(refused(function() auth.authenticate("", "")));
-    check(refused(function() auth.deploymentPath(controller, "bench")));
-    check(refused(function() auth.deploymentPath(observer, "bench")));
-    check(refused(function() auth.deploymentPath(deployer, "../escape")));
+    check(refused(() -> auth.authenticate("test-observer", "robotkit-test-controller-token-0001")));
+    check(refused(() -> auth.authenticate("unknown", "robotkit-test-observer-token-0001")));
+    check(refused(() -> auth.authenticate("", "")));
+    check(refused(() -> auth.deploymentPath(controller, "bench")));
+    check(refused(() -> auth.deploymentPath(observer, "bench")));
+    check(refused(() -> auth.deploymentPath(deployer, "../escape")));
     check(StringTools.endsWith(auth.deploymentPath(deployer, "bench"), "device-deployment/deployment.json"));
-    check(refused(function() new RobotAuthorization(null)));
+    check(refused(() -> new RobotAuthorization(null)));
     return assertions;
   }
 }

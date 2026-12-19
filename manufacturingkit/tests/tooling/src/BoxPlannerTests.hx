@@ -1,14 +1,14 @@
-import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
-import materia.tooling.casting.MoldCores;
-import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
-import materia.assembly.AssemblyFrames as F;
 import haxe.Json;
-import materia.tooling.ToolingDocument;
+import materia.assembly.AssemblyFrames as F;
+import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
 import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDocument;
+import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
 import materia.tooling.casting.CastingMoldPlanner;
-import materia.tooling.panel.PanelCodec;
-import materia.tooling.casting.CoreSupports;
 import materia.tooling.casting.CoreSupport.CoreSupportKind;
+import materia.tooling.casting.CoreSupports;
+import materia.tooling.casting.MoldCores;
+import materia.tooling.panel.PanelCodec;
 
 /** Planning/persistence remain buildable with ProjectKit alone, without native CAD. */
 class BoxPlannerTests {

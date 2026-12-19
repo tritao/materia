@@ -1,8 +1,8 @@
 package humankit;
 
+import haxeon.animation.rig.HumanBone;
 import humankit.action.Carry;
 import humankit.action.Reach;
-import haxeon.animation.rig.HumanBone;
 
 /**
  * Animation and locomotion state shared by every action in a worker's job.

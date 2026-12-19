@@ -1,7 +1,7 @@
 package motionkit.path;
 
-import TrajectoryCore;
 import MotionKitNative;
+import TrajectoryCore;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingLimits;
 import motionkit.trajectory.Trajectory;

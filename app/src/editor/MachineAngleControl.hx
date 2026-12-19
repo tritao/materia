@@ -114,7 +114,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
     semantics.actions = AccessibilityAction.Increment | AccessibilityAction.Decrement | AccessibilityAction.SetValue;
     if (!enabled) semantics.states |= AccessibilityState.Disabled;
     node.semantics = semantics;
-    var emit = function(next:Float) {
+    var emit = (next:Float) -> {
       if (!enabled || !Math.isFinite(next)) return;
       if (minimum != null) next = Math.max(minimum, next);
       if (maximum != null) next = Math.min(maximum, next);
@@ -129,7 +129,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
       var p = bounds.viewportToLayout(event.x, event.y);
       return {x: p.x - bounds.x, y: p.y - bounds.y};
     };
-    var move = function(event:UiEvent) {
+    var move = (event:UiEvent) -> {
       var state:AngleDrag = control.drag, bounds = RenderNode.latest(node).resolved;
       if (!state.active || bounds == null || !enabled) return;
       var p = point(event), fine = event.modifiers.contains(UiModifier.Shift) ? 0.1 : 1.0;

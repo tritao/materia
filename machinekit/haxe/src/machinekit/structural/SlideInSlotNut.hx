@@ -1,15 +1,15 @@
 package machinekit.structural;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyFrames;
 
 /** Dimension-driven end-loaded nut. XY is the bearing plane; ridge top Z=0,
  * shoulders Z=-ridgeHeight and bottom Z=-height. X is across the slot.

@@ -1,17 +1,17 @@
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
 import machinekit.design.DesignRequirement;
 import machinekit.milling.MillFrameLayout;
-import machinekit.milling.MillZAxis;
-import machinekit.milling.MillZAxisLayout;
-import machinekit.milling.MillZAxisIntegrity;
-import machinekit.milling.MillXYStage;
 import machinekit.milling.MillGuidedXYStage;
+import machinekit.milling.MillXYStage;
 import machinekit.milling.MillXYStageIntegrity;
 import machinekit.milling.MillXYStageLayout;
+import machinekit.milling.MillZAxis;
+import machinekit.milling.MillZAxisIntegrity;
+import machinekit.milling.MillZAxisLayout;
 import machinekit.motion.LinearRail;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Mechanical XYZ assembly on the casting.
  * The legacy BenchMill keeps its independent, working motion/control model.

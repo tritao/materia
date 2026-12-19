@@ -1,15 +1,15 @@
 import cadkit.Shape;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import cadkit.modeling.Location;
+import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
-import machinekit.motion.LinearRail;
-import machinekit.motion.LinearRailBlock;
-import machinekit.assembly.MachineAssembly;
+import cadkit.modeling.Vector;
 import machinekit.assembly.AssemblyPreview;
-import machinekit.component.MachineComponent;
+import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import machinekit.motion.LinearRail;
+import machinekit.motion.LinearRailBlock;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 

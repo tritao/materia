@@ -1,14 +1,14 @@
 package toolpathkit.motion;
 
 import haxe.Int64;
-import motionkit.trajectory.ValidationLimits;
-import motionkit.robot.MotionSystemBlueprint;
 import motionkit.robot.AxisKinematics;
-import motionkit.robot.ProgramCompiler;
 import motionkit.robot.CompiledProgram;
+import motionkit.robot.MotionSystemBlueprint;
+import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
-import toolpathkit.path.ToolpathProgram;
+import motionkit.trajectory.ValidationLimits;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.TravelEnvelope;
 
 /** Binds pure CncKit programs to the physical joints of a direct XYZ machine. */

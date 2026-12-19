@@ -1,7 +1,7 @@
 package machinekit.motion;
 
-import machinekit.component.Dimension;
 import cadkit.threads.ThreadSpec;
+import machinekit.component.Dimension;
 
 /** Semantic lead-screw thread. Dimensions are nominal millimetres; this does not validate
  * that a diameter/pitch combination is listed in a particular edition of a thread standard.

@@ -1,11 +1,11 @@
-import machinekit.transmission.GearRack;
-import machinekit.transmission.HelicalPinion;
-import machinekit.component.ComponentValues;
-import machinekit.transmission.ValueBasis;
-import machinekit.transmission.GearRackSpec.GearRackCatalog;
-import machinekit.transmission.RackGeometry;
-import machinekit.component.MachineKitComponents;
 import machinekit.assembly.PosedParts;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineKitComponents;
+import machinekit.transmission.GearRack;
+import machinekit.transmission.GearRackSpec.GearRackCatalog;
+import machinekit.transmission.HelicalPinion;
+import machinekit.transmission.RackGeometry;
+import machinekit.transmission.ValueBasis;
 import materia.assembly.AssemblyFrames as F;
 
 class GearRackChecks {

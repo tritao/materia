@@ -1,10 +1,10 @@
 package robotkit.runtime;
 
 import haxe.Int64;
+import robotkit.core.RobotSnapshot;
 import robotkit.mobile.HolonomicDrive;
 import robotkit.mobile.MobileBase;
 import robotkit.mobile.Pose2;
-import robotkit.core.RobotSnapshot;
 
 /**
  * Ideal rolling-kinematics plant for an omnidirectional-base robot in

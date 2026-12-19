@@ -70,12 +70,12 @@ class RelationshipSmoke {
 
     var hooks = new Document();
     var calls:Array<String> = [];
-    var beforeOne = hooks.addBeforeRecomputeHook(function() calls.push("before-one"));
-    hooks.addBeforeRecomputeHook(function() calls.push("before-two"));
-    var afterOne = hooks.addAfterRecomputeHook(function() calls.push("after-one"));
-    hooks.addAfterRecomputeHook(function() calls.push("after-two"));
-    hooks.beforeRecompute = function() calls.push("legacy-before");
-    hooks.afterRecompute = function() calls.push("legacy-after");
+    var beforeOne = hooks.addBeforeRecomputeHook(() -> calls.push("before-one"));
+    hooks.addBeforeRecomputeHook(() -> calls.push("before-two"));
+    var afterOne = hooks.addAfterRecomputeHook(() -> calls.push("after-one"));
+    hooks.addAfterRecomputeHook(() -> calls.push("after-two"));
+    hooks.beforeRecompute = () -> calls.push("legacy-before");
+    hooks.afterRecompute = () -> calls.push("legacy-after");
     hooks.recompute();
     check(calls.join(",") == "legacy-before,before-one,before-two,legacy-after,after-one,after-two",
       "legacy callbacks compose with ordered before and after hooks");

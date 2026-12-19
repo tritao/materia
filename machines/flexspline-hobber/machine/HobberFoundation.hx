@@ -1,16 +1,12 @@
 import hobber.*;
-import cadkit.modeling.AssemblyState;
 import gearkit.*;
 import machinekit.assembly.*;
-import machinekit.assembly.AxisBuilder;
 import machinekit.component.*;
-import machinekit.control.BissMaster;
 import machinekit.design.DesignRequirement;
 import machinekit.motion.*;
 import machinekit.hobbing.*;
 import machinekit.power.*;
 import materia.assembly.AssemblyFrames as F;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 
 class HobberFoundation extends HobberUnit {

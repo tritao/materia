@@ -3,15 +3,15 @@ package machinekit.tooling;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingInterfaceContext.InterfaceContextSource;
+import materia.casting.InterfaceRelationship.InterfaceRelationships as R;
 import materia.casting.InterfaceRequirement;
 import materia.casting.InterfaceRequirement.InterfaceRequirements;
-import materia.casting.InterfaceRelationship.InterfaceRelationships as R;
-import materia.casting.CastingInterfaceContext.InterfaceContextSource;
-import materia.tooling.casting.CastingToolingInput;
-import materia.tooling.casting.ReplicationJig;
-import materia.tooling.ToolingValidation;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
+import materia.tooling.ToolingValidation;
+import materia.tooling.casting.CastingToolingInput;
+import materia.tooling.casting.ReplicationJig;
 
 private enum ContactTarget {
   RealizedContact(part:Part);

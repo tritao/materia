@@ -1,7 +1,7 @@
 package machinekit.milling;
 
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.Diagnostics;
+import machinekit.assembly.MachineAssembly;
 import machinekit.design.AssemblyDesignChecks;
 import machinekit.design.DesignRequirement;
 import materia.assembly.AssemblyFrames as F;

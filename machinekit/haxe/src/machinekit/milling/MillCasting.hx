@@ -6,15 +6,14 @@ import cadkit.parametric.recording.DocumentBuilder;
 
 import cadkit.parametric.Feature;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.PinnedFace;
 import machinekit.component.BoltedFace.ThreadMaterial.CastIron;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 

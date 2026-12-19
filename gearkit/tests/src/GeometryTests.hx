@@ -1,8 +1,8 @@
 import gearkit.ConjugateRack;
 import gearkit.GearEvaluationRange;
 import gearkit.GearSpec;
-import gearkit.Involute;
 import gearkit.HobDesign;
+import gearkit.Involute;
 import gearkit.Point2;
 
 class GeometryTests {

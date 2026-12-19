@@ -1,9 +1,9 @@
 package machinekit.tooling;
 
-import machinekit.standard.SocketHeadCapScrew;
 import machinekit.standard.HexNut;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Nominal geometric engagement from the actual selected components. This does
  * not establish tightening, strip strength, load capacity or physical evidence.

@@ -1,22 +1,22 @@
+import cadkit.drawing.DrawingEntity;
+import cadkit.drawing.Dxf;
+import cadkit.drawing.Svg;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.drawing.Svg;
-import cadkit.drawing.Dxf;
-import cadkit.drawing.DrawingEntity;
-import machinekit.tooling.ToolingPanel;
-import machinekit.tooling.PanelKit;
-import machinekit.tooling.PanelDrawing;
-import machinekit.tooling.SweptRemoval;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineKitComponents;
+import machinekit.tooling.PanelDrawing;
+import machinekit.tooling.PanelKit;
+import machinekit.tooling.SweptRemoval;
+import machinekit.tooling.ToolingPanel;
 import materia.assembly.AssemblyFrames as F;
-import materia.tooling.ToolingEnums.MachiningSide;
-import materia.tooling.panel.PanelJoints;
-import materia.tooling.panel.PanelContours;
 import materia.casting.CastingProfileGeometry;
+import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.panel.PanelAssemblyPlan;
-import materia.tooling.panel.PanelCoupon;
 import materia.tooling.panel.PanelCodec;
+import materia.tooling.panel.PanelContours;
+import materia.tooling.panel.PanelCoupon;
+import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelPlan.PanelOperationKind;
 
 class PanelNativeTests {

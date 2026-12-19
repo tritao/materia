@@ -1,8 +1,8 @@
 import camkit.CamContour;
 import camkit.CamJob;
-import toolpathkit.tool.Tool;
-import toolpathkit.path.ToolpathOp;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.tool.Tool;
 
 /** Long and short pocket spans exercise ramp and plunge entry. */
 class CamPocketEntryFixture {

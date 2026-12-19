@@ -4,20 +4,20 @@ import haxe.Int64;
 import motionkit.MotionOptions;
 import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
+import motionkit.planner.JointPathSamples;
 import motionkit.program.Blend;
 import motionkit.program.InputPredicate;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
-import motionkit.planner.JointPathSamples;
 import motionkit.robot.CompiledProgram;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.SelectedJointPathPlanner;
 import motionkit.robot.StructuredJointPathPlanner;
-import robotkit.manipulation.KinematicGroup;
-import robotkit.manipulation.ClearanceWorld;
-import processkit.WelderProcessDevice.WelderChannels;
 import processkit.WeldPathProblem.WeldPathPhase;
+import processkit.WelderProcessDevice.WelderChannels;
+import robotkit.manipulation.ClearanceWorld;
+import robotkit.manipulation.KinematicGroup;
 
 /** One engagement program over globally selected weld sections. Construction
  * does not solve, time or submit motion. Compilation reuses the selection. */

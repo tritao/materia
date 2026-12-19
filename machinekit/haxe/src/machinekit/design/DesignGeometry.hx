@@ -1,8 +1,8 @@
 package machinekit.design;
 
 import cadkit.modeling.Part;
-import machinekit.component.Solids;
 import machinekit.assembly.PosedParts;
+import machinekit.component.Solids;
 import machinekit.design.DesignRequirement.DesignEnvelope;
 
 class DesignGeometry {

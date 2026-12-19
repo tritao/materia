@@ -1,24 +1,23 @@
 package tests;
 
 import haxe.Int64;
-import std.wire.MessagePack;
 import robotkit.behavior.WorldBehavior;
 import robotkit.behavior.WorldBehaviorContext;
 import robotkit.behavior.WorldBehaviorRunner;
-import robotkit.streams.ImageDetection;
-import robotkit.streams.ImageDetectionObservation;
+import robotkit.core.RobotEvent;
+import robotkit.core.RobotEventRing;
 import robotkit.protocol.ImageDetectionObservationMsg;
 import robotkit.protocol.RobotMessageType;
 import robotkit.protocol.RobotProtocol;
+import robotkit.recording.McapRecordingReader;
+import robotkit.recording.McapRobotRecording;
 import robotkit.recording.RecordingChannels;
 import robotkit.recording.RecordingRobot;
-import robotkit.recording.McapRobotRecording;
-import robotkit.recording.McapRecordingReader;
-import robotkit.remote.RemoteRobot;
 import robotkit.recording.ReplayRobot;
-import robotkit.core.RobotEvent;
-import robotkit.core.RobotEventRing;
 import robotkit.recording.RobotRecording;
+import robotkit.remote.RemoteRobot;
+import robotkit.streams.ImageDetection;
+import robotkit.streams.ImageDetectionObservation;
 
 private class EventBehavior implements WorldBehavior {
   public var seen:Int = 0;

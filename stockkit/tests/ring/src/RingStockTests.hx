@@ -1,10 +1,10 @@
 import gearkit.GearSpec;
 import gearkit.Involute;
-import stockkit.ring.RingStock;
-import stockkit.ring.RingGrid;
 import stockkit.ring.RingCut;
 import stockkit.ring.RingGearTarget;
+import stockkit.ring.RingGrid;
 import stockkit.ring.RingInterval;
+import stockkit.ring.RingStock;
 
 class RingStockTests {
   static var assertions = 0;

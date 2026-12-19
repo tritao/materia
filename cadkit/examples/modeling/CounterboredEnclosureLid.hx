@@ -2,8 +2,8 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
-import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BlockFeature;
+import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.LinearPatternFeature;
 import cadkit.parametric.recording.DocumentBuilder;
@@ -19,7 +19,7 @@ class CounterboredEnclosureLid {
   private static inline var EDGE_CLEARANCE:Float = 6;
 
   public function new() {
-    document = DocumentBuilder.build(function(builder) {
+    document = DocumentBuilder.build(builder -> {
       var width = builder.dimension("lid.width", 60);
       var depth = builder.dimension("lid.depth", 40);
       var thickness = builder.dimension("lid.thickness", 6);

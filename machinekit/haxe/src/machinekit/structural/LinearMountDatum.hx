@@ -1,8 +1,8 @@
 package machinekit.structural;
 
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Host process, independent of the part's mounting-hole coordinates.
  * A welded pad is never disguised as a cast insert. References name the actual

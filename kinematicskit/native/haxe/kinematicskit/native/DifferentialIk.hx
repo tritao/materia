@@ -1,5 +1,6 @@
 package kinematicskit.native;
 
+import KinematicsKitNative;
 import kinematicskit.AvoidancePair;
 import kinematicskit.AvoidanceRows;
 import kinematicskit.KinematicProblem;
@@ -7,7 +8,6 @@ import kinematicskit.KinematicState;
 import kinematicskit.LinearAlgebra;
 import kinematicskit.SolverWorkspace;
 import kinematicskit.StepLimits;
-import KinematicsKitNative;
 
 /**
  * One differential step: a velocity per layout column (the active DOFs, then

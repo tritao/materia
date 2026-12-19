@@ -1,12 +1,12 @@
+import cadkit.modeling.AssemblyModel;
 import machinekit.assembly.MachineAssembly;
 import machinekit.fluid.CylinderPhaseSpeeds;
+import machinekit.milling.MillPanel;
 import machinekit.pressbrake.HydraulicCylinder;
 import machinekit.pressbrake.HydraulicSupply;
 import machinekit.pressbrake.HydraulicValve;
-import machinekit.milling.MillPanel;
-import cadkit.modeling.AssemblyModel;
-import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyDefinition.AssemblyHydraulicDrive;
+import materia.assembly.AssemblyFrames;
 
 /** Hydraulic service, guide alignment and actual hose routing rebuild the saved drive. */
 class HydraulicPartTests {

@@ -552,14 +552,14 @@ class MachineKitSmoke {
     throws(() -> pulley.create(new ComponentValues().setToken("profile", "UNKNOWN")), "Invalid choice");
     var angleType = new ComponentType("test.angle",
       [new ComponentParameter("angle", ComponentParameterType.Angle, ComponentValue.Number(3))],
-      function(_:ComponentValues) return DeepGrooveBearing.metric("608"));
+      (_:ComponentValues) -> DeepGrooveBearing.metric("608"));
     // Numbers are keyed by their exact 64-bit pattern, so an angle never overflows or rounds into another one.
     var angleKey = machinekit.component.ComponentNumberKey.encode(3);
     check(angleType.key(null).indexOf('angle:${angleKey.length}:$angleKey') >= 0,
       "angle keys are exact 64-bit values: " + angleType.key(null));
     var scalarType = new ComponentType("test.scalar",
       [new ComponentParameter("scalar", ComponentParameterType.Scalar, ComponentValue.Number(3))],
-      function(_:ComponentValues) return DeepGrooveBearing.metric("608"));
+      (_:ComponentValues) -> DeepGrooveBearing.metric("608"));
     check(scalarType.key(null).indexOf('scalar:${angleKey.length}:$angleKey') >= 0,
       "scalar keys are exact 64-bit values: " + scalarType.key(null));
     var screwRecipe = MachineKitComponents.defaultRegistry().byId("machinekit.standard.socket-head-cap-screw");

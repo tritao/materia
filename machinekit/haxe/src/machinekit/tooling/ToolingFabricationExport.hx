@@ -1,25 +1,25 @@
 package machinekit.tooling;
 
-import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
-import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
-import materia.tooling.casting.MoldCores;
 import machinekit.tooling.InsertAnchorGeometry;
+import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
+import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
+import materia.tooling.casting.MoldCores;
 
-import materia.tooling.ToolingCodec;
-import materia.tooling.export.ToolingFabrication;
-import materia.tooling.export.ToolingFabrication.FabricationPlan;
-import materia.tooling.export.FabricationSpec.FabricationSpecs;
-import materia.tooling.casting.CastingMoldPlan;
-import materia.tooling.panel.PanelPlan;
-import materia.tooling.panel.PanelCodec;
-import materia.tooling.panel.PanelContours;
-import materia.casting.CastingProfileGeometry;
 import cadkit.drawing.Drawing2D;
 import cadkit.drawing.DrawingEntity;
-import cadkit.drawing.Svg;
 import cadkit.drawing.Dxf;
+import cadkit.drawing.Svg;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
+import materia.casting.CastingProfileGeometry;
+import materia.tooling.ToolingCodec;
+import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.export.FabricationSpec.FabricationSpecs;
+import materia.tooling.export.ToolingFabrication;
+import materia.tooling.export.ToolingFabrication.FabricationPlan;
+import materia.tooling.panel.PanelCodec;
+import materia.tooling.panel.PanelContours;
+import materia.tooling.panel.PanelPlan;
 
 enum abstract HardwareClassification(String) to String {
   var NonHardware = "non-hardware";

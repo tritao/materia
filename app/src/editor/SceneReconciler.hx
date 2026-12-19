@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.CadDocumentSession;
 import app.EditorScene;
 import app.EditorScene.EditorSceneObject;
 import app.EditorScene.EditorSceneRuntimeObject;
@@ -10,7 +11,6 @@ import nativekit.scene.Geometry;
 import nativekit.scene.Material;
 import nativekit.scene.NodeId;
 import nativekit.scene.Transaction;
-import app.CadDocumentSession;
 
 /** Stages record reconciliation and commits scene, CAD, and selection changes atomically. */
 @:access(app.EditorScene) class SceneReconciler {

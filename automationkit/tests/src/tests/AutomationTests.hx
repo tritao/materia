@@ -130,14 +130,14 @@ class AutomationTests {
         && Math.abs(slotPose.z - 1.2) < 1e-9 && Math.abs(slotPose.yaw - Math.PI / 2) < 1e-9,
         "rack transforms its relative slot into the facility frame");
       equal(lane.centerline.frameId, "map", "lane preserves its facility frame");
-      throws(function() facility.addLane(new Lane("bad-frame",
+      throws(() -> facility.addLane(new Lane("bad-frame",
         inbound.id,
         outbound.id,
         new Path([inbound.pose, outbound.pose], "odom"),
         1.0,
         0.5)),
         "facility rejects a lane whose frame differs from its stations");
-      throws(function() new Rack("bad-rack",
+      throws(() -> new Rack("bad-rack",
         "Bad",
         "main",
         "map",
@@ -150,8 +150,8 @@ class AutomationTests {
       check(Math.abs(topCenter.x - 2.0) < 1e-9
         && Math.abs(topCenter.y - 1.5) < 1e-9 && Math.abs(topCenter.yaw - (Math.PI / 2 + 0.25)) < 1e-9,
         "a surface's centre and turn follow the pose of its owner");
-      throws(function() new Surface(0.0, 0.2, 1.0), "a surface needs a positive width");
-      throws(function() new Surface(0.3, Math.NaN, 1.0), "a surface needs a finite depth");
+      throws(() -> new Surface(0.0, 0.2, 1.0), "a surface needs a positive width");
+      throws(() -> new Surface(0.3, Math.NaN, 1.0), "a surface needs a finite depth");
       var bench = new Station("bench", "Bench", "main", "map", new Pose2(1.0, 0.0), top);
       check(bench.surface == top && outbound.surface == null, "a station keeps the surface it was given, or none");
       var shelf = new Rack("shelf",
@@ -166,9 +166,9 @@ class AutomationTests {
       check(shelf.surface != null && shelfItem != null
         && shelfItem[1] == 0.04 && storedRack.surface == null && plainSlot != null && plainSlot.itemHalfExtents == null,
         "a rack keeps its surface, and its slots keep the size of what they hold, through its defensive copy");
-      throws(function() new RackSlot("S", new RackSlotPose(0, 0, 1), [0.05, 0.04]),
+      throws(() -> new RackSlot("S", new RackSlotPose(0, 0, 1), [0.05, 0.04]),
         "a slot's item extents need x, y, and z");
-      throws(function() new RackSlot("S", new RackSlotPose(0, 0, 1), [0.05, -0.04, 0.03]),
+      throws(() -> new RackSlot("S", new RackSlotPose(0, 0, 1), [0.05, -0.04, 0.03]),
         "a slot's item extents must be positive");
       var router = new FacilityRouter(facility);
       var route = router.route(inbound.id, outbound.id);

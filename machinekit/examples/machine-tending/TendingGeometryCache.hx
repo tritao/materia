@@ -1,5 +1,5 @@
-import haxe.io.Bytes;
 import haxe.crypto.Sha256;
+import haxe.io.Bytes;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import sys.FileSystem;

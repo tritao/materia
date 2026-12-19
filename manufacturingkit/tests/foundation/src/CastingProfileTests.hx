@@ -1,9 +1,9 @@
 import materia.casting.CastingFeature;
+import materia.casting.CastingFeatureCodec;
+import materia.casting.CastingPatterns;
 import materia.casting.CastingProfile;
 import materia.casting.CastingProfileGeometry as G;
 import materia.casting.CastingProfiles as P;
-import materia.casting.CastingFeatureCodec;
-import materia.casting.CastingPatterns;
 
 class CastingProfileTests {
   static var assertions = 0;

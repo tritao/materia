@@ -1,9 +1,9 @@
 import cadkit.modeling.Part;
+import machinekit.tooling.ToolingBlock;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.process.FillAnalysis;
 import materia.tooling.process.OrthogonalSections;
 import materia.tooling.process.OrthogonalSections.SectionAxis;
-import machinekit.tooling.ToolingBlock;
 
 /** Independent BREP checks for the neutral exact event-plane fill calculation. */
 class ProcessNativeTests {

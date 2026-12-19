@@ -1,8 +1,8 @@
-import machinekit.tooling.CastingSectionContours as S;
-import materia.casting.CastingProfileGeometry as G;
-import materia.assembly.AssemblyFrames as F;
 import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
+import machinekit.tooling.CastingSectionContours as S;
+import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingProfileGeometry as G;
 
 class SectionContourTests {
   static var assertions = 0;

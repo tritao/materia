@@ -1,11 +1,11 @@
-import haxe.io.Bytes;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.robot.RobotScene;
-import machinekit.robot.EndEffectorControls;
-import machinekit.welding.WeldingMission;
-import machinekit.welding.WeldMetal;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;
+import haxe.io.Bytes;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.robot.EndEffectorControls;
+import machinekit.robot.RobotScene;
+import machinekit.welding.WeldMetal;
+import machinekit.welding.WeldingMission;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 

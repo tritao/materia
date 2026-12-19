@@ -1,17 +1,17 @@
 package processkit.screwdriving;
 
-import robotkit.model.RobotModel;
-import robotkit.model.LinkId;
-import robotkit.model.FrameId;
-import robotkit.model.JointId;
-import robotkit.model.Frame;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.manipulation.Manipulator;
-import robotkit.manipulation.KinematicGroup;
-import robotkit.kinematics.RobotKinematics;
-import kinematicskit.KinematicState;
 import kinematicskit.KinematicSnapshot;
+import kinematicskit.KinematicState;
+import robotkit.kinematics.RobotKinematics;
+import robotkit.manipulation.KinematicGroup;
+import robotkit.manipulation.Manipulator;
+import robotkit.model.Frame;
+import robotkit.model.FrameId;
+import robotkit.model.Joint;
+import robotkit.model.JointId;
+import robotkit.model.JointType;
+import robotkit.model.LinkId;
+import robotkit.model.RobotModel;
 
 /** The arm plans the free bit position without commanding the process-owned slide or spindle. */
 class ScrewdriverArmKinematics {

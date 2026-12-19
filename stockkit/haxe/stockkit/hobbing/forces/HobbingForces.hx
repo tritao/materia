@@ -1,8 +1,8 @@
 package stockkit.hobbing.forces;
 
-import stockkit.ring.RingStock;
 import stockkit.hobbing.GashPass;
 import stockkit.hobbing.HobbingAxes;
+import stockkit.ring.RingStock;
 
 /** Optional per-pass observer. A COW previous stock plus native interval comparison
     gives removed volume, without copying circle intervals into the managed heap.

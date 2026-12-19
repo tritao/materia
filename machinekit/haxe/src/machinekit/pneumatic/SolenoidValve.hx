@@ -1,13 +1,13 @@
 package machinekit.pneumatic;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import machinekit.fluid.ValveSpec;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
+import machinekit.fluid.ValveSpec;
+import materia.assembly.AssemblyFrames;
 
 /** Reference 5/2 valve. Exhausts are atmospheric; P supplies A or B, never both.
  * A single coil reverses the spring-return state. Double coils select and latch A/B.

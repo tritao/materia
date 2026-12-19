@@ -3,9 +3,9 @@ package machinekit.transmission;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
+import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
-import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 
 /** One uncoupled, unbounded pose copy shared by pose-dependent transmissions in a rebuild. */
 class BeltPoseContext {

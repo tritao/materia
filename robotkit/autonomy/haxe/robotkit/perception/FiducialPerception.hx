@@ -2,12 +2,12 @@ package robotkit.perception;
 
 
 
-import robotkit.localization.FrameTree2;
+import robotkit.core.SensorFrame;
 import robotkit.localization.FrameTransform2;
+import robotkit.localization.FrameTree2;
 import robotkit.mobile.Pose2;
 import robotkit.mobile.Pose3;
 import robotkit.model.RobotModel;
-import robotkit.core.SensorFrame;
 
 /** Maps camera detector fiducials to configured pallet and dock targets. */
 class FiducialPerception implements Perception {

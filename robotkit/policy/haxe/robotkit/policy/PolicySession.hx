@@ -1,11 +1,11 @@
 package robotkit.policy;
 
 import haxe.Int64;
-import robotkit.policy.VelocityReference.CommandRejection;
-import robotkit.policy.VelocityReference.VelocityCommand;
 import robotkit.core.JointTarget;
 import robotkit.core.Robot;
 import robotkit.core.RobotCommand;
+import robotkit.policy.VelocityReference.CommandRejection;
+import robotkit.policy.VelocityReference.VelocityCommand;
 
 /**
  * The execution session of a policy-driven robot. It closes the loop every

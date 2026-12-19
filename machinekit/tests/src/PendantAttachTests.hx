@@ -1,5 +1,5 @@
-import machinekit.operator.PendantDisplaySignals;
 import machinekit.operator.OperatorProfileCodec;
+import machinekit.operator.PendantDisplaySignals;
 import machinekit.pendant.PendantMachine;
 import machinekit.pendant.ReferencePendant;
 import materia.project.SceneArtifact;

@@ -1,15 +1,15 @@
 package materia.casting;
 
-import materia.tooling.casting.CastingToolingInput;
-import materia.tooling.ToolingValidation;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
-import materia.tooling.ToolingDiagnostic.ToolingSeverity;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertHole;
 import materia.casting.InsertHole.HoleExtent;
 import materia.casting.InsertHole.InsertThread;
 import materia.casting.InsertHole.InsertThreadProfile;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
+import materia.tooling.ToolingDiagnostic.ToolingSeverity;
+import materia.tooling.ToolingValidation;
+import materia.tooling.casting.CastingToolingInput;
 
 /** ISO 4162 Type F class 8.8 hardware facts copied from the standard component.
  * The assembly preload is a steel-side sizing limit, never mix capacity. */

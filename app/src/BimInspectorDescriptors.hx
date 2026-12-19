@@ -50,7 +50,7 @@ class BimInspectorDescriptors {
       input:DefinitionInput, ?edit:BimProjectEdit):PropertyDescriptor {
     var options = inputOptions(input, "Instance Inputs");
     return new PropertyDescriptor("instance:" + instance.id.value + ":input:" + input.name,
-      input.name, inputType(input), function() return switch input.kind {
+      input.name, inputType(input), () -> switch input.kind {
         case TypedProperty.TypeBoolean:
           PropertyValue.Bool(instance.resolvedBoolean(input.name));
         case TypedProperty.TypeInteger:
@@ -59,7 +59,7 @@ class BimInspectorDescriptors {
           PropertyValue.Enum(instance.resolvedToken(input.name));
         default:
           PropertyValue.Float(UnitConversion.fromCanonical(instance.resolved(input.name), input.kind, input.unit));
-      }, function(_, value) setInstanceInput(edit, instance, input, value), options);
+      }, (_, value) -> setInstanceInput(edit, instance, input, value), options);
   }
 
   private static function inputOptions(input:DefinitionInput, category:String):PropertyDescriptorOptions {
@@ -88,7 +88,7 @@ class BimInspectorDescriptors {
       input:DefinitionInput, ?edit:BimProjectEdit):PropertyDescriptor {
     var options = inputOptions(input, "Type Inputs");
     return new PropertyDescriptor("definition:" + definition.id.value + ":input:" + input.name,
-      input.name, inputType(input), function() return switch input.kind {
+      input.name, inputType(input), () -> switch input.kind {
         case TypedProperty.TypeBoolean:
           PropertyValue.Bool(cast definition.input(input.name).defaultValue);
         case TypedProperty.TypeInteger:
@@ -99,7 +99,7 @@ class BimInspectorDescriptors {
           PropertyValue.Float(UnitConversion.fromCanonical(definition.input(input.name).defaultValue,
             input.kind,
             input.unit));
-      }, function(_, value) setDefinitionInput(edit, definition, input, value), options);
+      }, (_, value) -> setDefinitionInput(edit, definition, input, value), options);
   }
 
   private static function setInstanceInput(edit:Null<BimProjectEdit>,
@@ -107,7 +107,7 @@ class BimInspectorDescriptors {
       input:DefinitionInput,
       value:PropertyValue):Void {
     var before = instance.typedOverrideValue(input.name);
-    apply(edit, "Set " + input.name, function() writeInstanceInput(instance, input, value), function() {
+    apply(edit, "Set " + input.name, () -> writeInstanceInput(instance, input, value), () -> {
       if (before == null) instance.removeOverride(input.name);
       else if (input.isNumeric()) instance.setOverride(input.name,
         UnitConversion.fromCanonical(before, input.kind, input.unit),
@@ -137,7 +137,7 @@ class BimInspectorDescriptors {
       value:PropertyValue):Void {
     var before = definition.input(input.name).defaultValue;
     var beforeEditedByUser = definition.input(input.name).editedByUser;
-    apply(edit, "Set " + input.name, function() writeDefinitionInput(definition, input, value, true), function() {
+    apply(edit, "Set " + input.name, () -> writeDefinitionInput(definition, input, value, true), () -> {
       if (input.isNumeric()) definition.setDefault(input.name,
         UnitConversion.fromCanonical(before, input.kind, input.unit),
         input.unit);
@@ -174,32 +174,32 @@ class BimInspectorDescriptors {
     options.category = "Identity";
     options.recordHistory = false;
     return new PropertyDescriptor("element:" + element.id.value + ":name",
-      "Name", PropertyType.Text, function() return PropertyValue.Text(element.name), function(_,
-        value) switch (value) {
-          case PropertyValue.Text(next):
-            var before = element.name;
-            apply(edit, "Rename " + before, function() element.rename(next), function() element.rename(before));
-          default:
-            throw "Element name requires text";
-        }, options);
+      "Name", PropertyType.Text, () -> PropertyValue.Text(element.name), (_,
+      value) -> switch (value) {
+        case PropertyValue.Text(next):
+          var before = element.name;
+          apply(edit, "Rename " + before, () -> element.rename(next), () -> element.rename(before));
+        default:
+          throw "Element name requires text";
+      }, options);
   }
 
   private static function elementProperty(element:Element,
       property:TypedProperty, ?edit:BimProjectEdit):PropertyDescriptor {
-    return propertyDescriptor("element:" + element.id.value, property, function(next) {
+    return propertyDescriptor("element:" + element.id.value, property, next -> {
       var before = element.property(property.name);
-      apply(edit, "Set " + property.name, function() element.setProperty(next), function() element.setProperty(before));
+      apply(edit, "Set " + property.name, () -> element.setProperty(next), () -> element.setProperty(before));
     });
   }
 
   private static function definitionProperty(definition:Definition,
       property:TypedProperty, ?edit:BimProjectEdit):PropertyDescriptor {
-    return propertyDescriptor("definition:" + definition.id.value, property, function(next) {
+    return propertyDescriptor("definition:" + definition.id.value, property, next -> {
       var before = definition.property(property.name);
       apply(edit,
         "Set " + property.name,
-        function() definition.setProperty(next),
-        function() definition.setProperty(before));
+        () -> definition.setProperty(next),
+        () -> definition.setProperty(before));
     });
   }
 
@@ -218,14 +218,14 @@ class BimInspectorDescriptors {
     if (editorType == null) {
       options.readOnly = true;
       return new PropertyDescriptor(prefix + ":property:" + schema.name,
-        schema.name, PropertyType.Text, function() return PropertyValue.Text(display(schema)), function(_,
-          _) {}, options);
+        schema.name, PropertyType.Text, () -> PropertyValue.Text(display(schema)), (_,
+        _) -> {}, options);
     }
     return new PropertyDescriptor(prefix + ":property:" + schema.name,
       schema.name,
       editorType,
-      function() return editableValue(schema),
-      function(_, value) write(edited(schema, value)),
+      () -> editableValue(schema),
+      (_, value) -> write(edited(schema, value)),
       options);
   }
 
@@ -303,8 +303,8 @@ class BimInspectorDescriptors {
     options.category = category;
     options.readOnly = true;
     options.recordHistory = false;
-    return new PropertyDescriptor(id, label, PropertyType.Text, function() return PropertyValue.Text(value), function(_,
-        _) {}, options);
+    return new PropertyDescriptor(id, label, PropertyType.Text, () -> PropertyValue.Text(value), (_,
+      _) -> {}, options);
   }
 
   private static function display(property:TypedProperty):String {

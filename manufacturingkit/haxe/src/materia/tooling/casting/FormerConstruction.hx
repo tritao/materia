@@ -2,8 +2,8 @@ package materia.tooling.casting;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingSection.CastingSectionBand;
-import materia.tooling.panel.PanelStockSpec;
 import materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord;
+import materia.tooling.panel.PanelStockSpec;
 
 /** Board choices and cutter dimensions are recipe inputs, never planner defaults.
  * Lengths are mm. A zero taper is the ordinary straight router cutter.

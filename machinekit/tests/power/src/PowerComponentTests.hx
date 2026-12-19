@@ -1,15 +1,15 @@
+import haxe.Int64;
+import machinekit.assembly.MachineAssembly;
+import machinekit.motion.MotorDriver;
+import machinekit.motion.NemaStepper;
+import machinekit.motion.PowerSupply;
 import machinekit.power.BatteryPack;
 import machinekit.power.BatterySimulator;
 import machinekit.power.BatteryStorage;
 import machinekit.power.Inverter;
 import machinekit.power.IsolatedDcConverter;
-import machinekit.motion.MotorDriver;
-import machinekit.motion.NemaStepper;
-import machinekit.motion.PowerSupply;
 import machinekit.robotics.RobotFlange;
-import machinekit.assembly.MachineAssembly;
 import machinekit.welding.WeldingPowerSource;
-import haxe.Int64;
 
 class PowerComponentTests {
   static var checks:Int = 0;

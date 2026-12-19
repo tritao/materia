@@ -1,7 +1,7 @@
 package machinekit.structural;
 
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.Diagnostics;
+import machinekit.assembly.MachineAssembly;
 import materia.assembly.AssemblyFrames as F;
 
 /** Geometry/tolerance checks only. No structural, modal or process adequacy claim. */

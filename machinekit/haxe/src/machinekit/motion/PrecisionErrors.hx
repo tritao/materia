@@ -1,8 +1,8 @@
 package machinekit.motion;
 
+import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
-import machinekit.assembly.MachineAssembly;
 import machinekit.transmission.ValueBasis;
 
 /** A stated error bound, not an injected waveform. Units and interpretation travel with it.

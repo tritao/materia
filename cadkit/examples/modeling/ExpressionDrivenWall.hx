@@ -10,7 +10,7 @@ class ExpressionDrivenWall {
   public var wall(default, null):BlockFeature;
 
   public function new() {
-    document = DocumentBuilder.build(function(builder) {
+    document = DocumentBuilder.build(builder -> {
       builder.length("baseLevel.elevation", 0, "m");
       builder.length("upperLevel.elevation", 3, "m");
       var width = builder.length("wall.width", 4, "m");

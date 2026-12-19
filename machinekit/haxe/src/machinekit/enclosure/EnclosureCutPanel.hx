@@ -1,14 +1,14 @@
 package machinekit.enclosure;
 
 import cadkit.modeling.Vector;
+import machinekit.component.BomItem;
+import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentFacet;
+import machinekit.component.ComponentRecipeSupport as R;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
-import machinekit.component.ComponentRecipeSupport as R;
-import machinekit.component.CollisionHullFacet;
-import machinekit.component.ComponentFacet;
-import machinekit.component.BomItem;
 
 /** One through opening in a panel blank: rectangular interface or round extraction port. */
 class EnclosureCutPanel extends EnclosurePanel {

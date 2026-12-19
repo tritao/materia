@@ -1,7 +1,7 @@
-import haxe.Json;
-import machinekit.motion.LeadshineServo;
-import machinekit.milling.Bt30SpindleMotor;
 import cadkit.modeling.Part;
+import haxe.Json;
+import machinekit.milling.Bt30SpindleMotor;
+import machinekit.motion.LeadshineServo;
 
 /** Export analysis inputs from executable MachineKit models, without a second motor table. */
 class ExportLocalMotors {

@@ -1,8 +1,8 @@
 package machinekit.control;
 
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
 
 /** CNC cabinet with drive references, digital inputs, general outputs and valve coils. */
 class CncController extends ControllerCabinet {

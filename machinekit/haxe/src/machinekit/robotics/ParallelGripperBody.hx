@@ -2,11 +2,11 @@ package machinekit.robotics;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.CollisionHullFacet;
 import machinekit.component.MachineComponent;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;

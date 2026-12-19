@@ -4,16 +4,16 @@ import motionkit.MotionOptions;
 import motionkit.event.EventValue;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.Pose3;
-import motionkit.program.Blend;
 import motionkit.path.OrientationPolicy;
+import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
-import robotkit.manipulation.KinematicGroup;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import robotkit.execution.FiredProcessEvent;
 import robotkit.core.Robot;
+import robotkit.execution.FiredProcessEvent;
+import robotkit.manipulation.KinematicGroup;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Vec3;
 
 /**
  * Picks and places with an arm: a motion program that comes to the contact point along an approach
@@ -98,7 +98,7 @@ class HandlingPlanRunner implements robotkit.skill.HandlingRunner {
     compiler.planningAssumptions = planning.assumptions.copy();
     compiler.angularResolution = ANGULAR_RESOLUTION;
     compiler.planCheck = planning.check();
-    var motion = new ManipulatorMotion(robot, compiler, function(_) return null, eventSource, indices);
+    var motion = new ManipulatorMotion(robot, compiler, _ -> null, eventSource, indices);
     // Arm joint values are relative to the robot's starting pose.
     return new HandlingPlanRunner(motion,
       channel,

@@ -2,12 +2,12 @@ package machinekit.gantry;
 
 import machinekit.assembly.AxisBuilder;
 import machinekit.assembly.MachineAssembly;
-import machinekit.gantry.GantryParts.GantryPlate;
+import machinekit.component.MachineComponent;
 import machinekit.gantry.GantryParts.GantryBoredBracket;
 import machinekit.gantry.GantryParts.GantryIdlerPin;
-import machinekit.component.MachineComponent;
-import machinekit.motion.ServoMotor;
+import machinekit.gantry.GantryParts.GantryPlate;
 import machinekit.motion.Gearbox;
+import machinekit.motion.ServoMotor;
 import machinekit.robotics.RobotFlange;
 import machinekit.standard.DeepGrooveBearing;
 import materia.assembly.AssemblyFrames;

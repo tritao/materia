@@ -2,7 +2,6 @@ package machinekit.cover;
 
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import machinekit.component.PartRecordings;
 import machinekit.component.BoltedFace;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;

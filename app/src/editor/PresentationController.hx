@@ -5,7 +5,6 @@ import std.Observable;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
-import materia.presentation.PresentationCodec;
 import materia.presentation.PresentationEvaluator;
 
 /** Each viewport owns one cursor; changes derive display state and never edit engineering state. */

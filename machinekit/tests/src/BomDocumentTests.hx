@@ -1,6 +1,6 @@
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.MachineComponent;
 import machinekit.component.IncludedInPurchase;
+import machinekit.component.MachineComponent;
 
 private class BomTestPart extends MachineComponent {
   public function new() {

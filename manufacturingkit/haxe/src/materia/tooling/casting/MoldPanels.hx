@@ -4,15 +4,15 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.tooling.ToolingEnums.ContactFace;
 import materia.tooling.ToolingEnums.MachiningSide;
-import materia.tooling.panel.PanelJoints;
-import materia.tooling.panel.PanelJoints.PanelJointKind;
-import materia.tooling.panel.PanelJoints.PanelClosure;
-import materia.tooling.panel.PanelContours;
-import materia.tooling.panel.PanelCodec;
-import materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord;
+import materia.tooling.ToolingRecipe;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.casting.CastingMoldPlan.PenetrationPlan;
-import materia.tooling.ToolingRecipe;
+import materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord;
+import materia.tooling.panel.PanelCodec;
+import materia.tooling.panel.PanelContours;
+import materia.tooling.panel.PanelJoints;
+import materia.tooling.panel.PanelJoints.PanelClosure;
+import materia.tooling.panel.PanelJoints.PanelJointKind;
 
 enum abstract RaisedWalls(String) to String {
   var NorthSouth = "north-south";

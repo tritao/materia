@@ -1,5 +1,7 @@
 package cadkit.modeling;
 
+import cadkit.modeling.AssemblySolve.AssemblySolveOptions;
+import cadkit.modeling.AssemblySolve.AssemblySolveSettings;
 import cadkit.solve.ConstraintDiagnosis;
 import kinematicskit.ClosureTask;
 import kinematicskit.KinematicProblem;
@@ -14,8 +16,6 @@ import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
-import cadkit.modeling.AssemblySolve.AssemblySolveOptions;
-import cadkit.modeling.AssemblySolve.AssemblySolveSettings;
 
 typedef AssemblyMateSolveOptions = AssemblySolveOptions;
 

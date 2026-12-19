@@ -1,9 +1,9 @@
-import std.wire.WireFailure;
 import ReferenceWristInterfaces.WristProfile;
 import ReferenceWristInterfaces.WristUse;
-import materia.project.SceneArtifact;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact;
+import std.wire.WireFailure;
 
 class WristInterfaceChecks {
   static function check(ok:Bool, message:String):Void {

@@ -1,5 +1,3 @@
-import machinekit.assembly.JointFasteners;
-
 /** The joint-derived fasteners of the hobber (BOM_PLAN F1): what the derivation finds and the screws by size. */
 class HobberFastenerChecks {
   /** The derivation's findings, one line each, and then every joint. */

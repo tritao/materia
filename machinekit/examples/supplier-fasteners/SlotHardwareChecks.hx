@@ -1,12 +1,12 @@
-import cadkit.modeling.Vector;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineKitComponents;
 import machinekit.component.SupplierRecipeLibrary;
-import machinekit.structural.SlideInSlotNut;
 import machinekit.structural.DrawingExtrusionProfile;
+import machinekit.structural.SlideInSlotNut;
 import machinekit.structural.TSlotExtrusion;
-import machinekit.assembly.MachineAssembly;
 import sourcing.SourcingPlan;
 
 /** Exact section/envelope intersections. A collision is inconclusive where chamfers

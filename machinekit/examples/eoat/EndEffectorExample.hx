@@ -1,6 +1,5 @@
 package eoat;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.pneumatic.PneumaticManifold;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumGenerator;
@@ -11,6 +10,7 @@ import machinekit.robotics.FrameBar;
 import machinekit.robotics.RobotFlange;
 import machinekit.robotics.ToolChangerMaster;
 import machinekit.robotics.ToolChangerTool;
+import materia.assembly.AssemblyFrames;
 
 /** Two interchangeable generic EOATs sharing one robot-side changer. */
 class EndEffectorExample {

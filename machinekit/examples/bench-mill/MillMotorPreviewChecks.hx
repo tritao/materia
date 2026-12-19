@@ -1,12 +1,12 @@
+import cadkit.modeling.AssemblyState;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.TypedProperty;
 import cadkit.parametric.InstanceElement;
+import cadkit.parametric.TypedProperty;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
 import machinekit.milling.MillSpindleDrivePart;
 import materia.project.SceneArtifact;
-import cadkit.modeling.AssemblyState;
 
 /** Exercise the actual saved-document preview callback, rather than only a recipe factory. */
 class MillMotorPreviewChecks {

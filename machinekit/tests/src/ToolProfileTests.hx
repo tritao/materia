@@ -1,11 +1,11 @@
-import machinekit.pressbrake.DieProfile;
 import machinekit.pressbrake.DieGroove;
-import machinekit.pressbrake.ToolingCatalogue;
-import machinekit.pressbrake.PunchProfile;
+import machinekit.pressbrake.DieProfile;
 import machinekit.pressbrake.PunchKind;
-import machinekit.pressbrake.ToolProfilePrism;
+import machinekit.pressbrake.PunchProfile;
 import machinekit.pressbrake.ToolProfilePoint;
 import machinekit.pressbrake.ToolProfilePolygon;
+import machinekit.pressbrake.ToolProfilePrism;
+import machinekit.pressbrake.ToolingCatalogue;
 
 /** Sections retain the empty relief when decomposed for collision queries. */
 class ToolProfileTests {

@@ -5,7 +5,6 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
-import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.theme.ThemeTokens;
@@ -40,7 +39,7 @@ class ProjectVariantView {
         variant.id));
       var style = new LayoutStyle();
       style.width = LayoutAxis.grow();
-      var select = new Select<String>(options, active ? state.selected : "", function(id) {
+      var select = new Select<String>(options, active ? state.selected : "", id -> {
         if (id != "") controller.select(id);
       }, style, enabled: state.switchAllowed, accessibilityLabel: label);
       rows.push(new Keyed(group + "-label", new Text(label, null, tokens.textSecondary)));

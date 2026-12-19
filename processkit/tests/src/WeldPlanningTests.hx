@@ -927,12 +927,12 @@ class WeldPlanningTests {
   static function testCompiledMotionRejectsAnEntry():Void {
     var probe = {calls: 0};
     var planner = new WeldPathPlanner(new ContinuousBranchFixture(),
-      new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST, null, null, function(planned,
-        start) {
-          probe.calls++;
-          if (planned.entry.joints[0] < 1.0) throw "The compiler rejects this entry branch";
-          return new motionkit.robot.CompiledProgram([], []);
-        });
+      new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST, null, null, (planned,
+      start) -> {
+        probe.calls++;
+        if (planned.entry.joints[0] < 1.0) throw "The compiler rejects this entry branch";
+        return new motionkit.robot.CompiledProgram([], []);
+      });
     var planned = planner.plan(seam(), [0.0]);
     check(probe.calls == 3, "each complete candidate is compiled before it can be accepted");
     check(planned.entry.joints[0] == 1.0, "a compiler rejection tries a different entry before starting the weld");
@@ -965,32 +965,32 @@ class WeldPlanningTests {
     ],
       PARAMETERS);
     var planner = new WeldPathPlanner(new EntryTrajectorySolver(),
-      new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST, clearance, null, function(planned,
-        start) {
-          probe.calls++;
-          // The sampled entry sweep clears, but the compiler's actual entry
-          // passes through the obstacle on the first two entry branches.
-          var q = planned.entry.joints[0] < 1.0 ? 3.0 : 1.0;
-          var trajectory = motionkit.trajectory.Trajectory.generateStateToState([q],
-            [0.0],
-            [0.0],
-            [q + 0.001],
-            [3.0],
-            [2.0],
-            [100.0]);
-          var limits = new motionkit.trajectory.ValidationLimits(1, haxe.Int64.ofInt(1), haxe.Int64.ofInt(1));
-          var plan = motionkit.trajectory.ExecutionPlan.create(trajectory,
-            limits,
-            haxe.Int64.ofInt(1),
-            [q],
-            [0.0],
-            [0.0],
-            [0.01],
-            [0.01],
-            [0.01]);
-          trajectory.dispose();
-          return new motionkit.robot.CompiledProgram([new motionkit.robot.ProgramBlock([plan], [op], null)], []);
-        });
+      new IkTolerance(2e-4, 1e-3, 300, 0.03), [3.0], WRIST, clearance, null, (planned,
+      start) -> {
+        probe.calls++;
+        // The sampled entry sweep clears, but the compiler's actual entry
+        // passes through the obstacle on the first two entry branches.
+        var q = planned.entry.joints[0] < 1.0 ? 3.0 : 1.0;
+        var trajectory = motionkit.trajectory.Trajectory.generateStateToState([q],
+          [0.0],
+          [0.0],
+          [q + 0.001],
+          [3.0],
+          [2.0],
+          [100.0]);
+        var limits = new motionkit.trajectory.ValidationLimits(1, haxe.Int64.ofInt(1), haxe.Int64.ofInt(1));
+        var plan = motionkit.trajectory.ExecutionPlan.create(trajectory,
+          limits,
+          haxe.Int64.ofInt(1),
+          [q],
+          [0.0],
+          [0.0],
+          [0.01],
+          [0.01],
+          [0.01]);
+        trajectory.dispose();
+        return new motionkit.robot.CompiledProgram([new motionkit.robot.ProgramBlock([plan], [op], null)], []);
+      });
     var planned = planner.plan(requested, [0.0]);
     check(probe.calls == 3, 'blocked entry operation $op is checked once, regardless of downstream seam rolls');
     check(planned.entry.joints[0] == 1.0, "a blocked compiled entry advances to a clear entry branch");

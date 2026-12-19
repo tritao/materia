@@ -35,14 +35,14 @@ import haxeon.ui.widgets.text.TextField;
     var session = app.session;
     var simulation = app.simulation;
     var perspectiveViewport = app.perspectiveViewport;
-    var fillStyle = function() return ReferenceEditorApp.fillStyle();
-    var actionRowStyle = function() return ReferenceEditorApp.actionRowStyle();
-    var sectionHeading = function(label:String) return app.sectionHeading(label);
-    var sceneAction = function(commandId:String, label:String, icon:Null<IconName>) return app.sceneAction(commandId,
+    var fillStyle = () -> ReferenceEditorApp.fillStyle();
+    var actionRowStyle = () -> ReferenceEditorApp.actionRowStyle();
+    var sectionHeading = (label:String) -> app.sectionHeading(label);
+    var sceneAction = (commandId:String, label:String, icon:Null<IconName>) -> app.sceneAction(commandId,
       label,
       icon);
-    var textLines = function(lines:Array<String>) return ReferenceEditorApp.textLines(lines);
-    var refreshScriptMaterialization = function(message:String) app.refreshScriptMaterialization(message);
+    var textLines = (lines:Array<String>) -> ReferenceEditorApp.textLines(lines);
+    var refreshScriptMaterialization = (message:String) -> app.refreshScriptMaterialization(message);
     var style = fillStyle();
     style.padding = new Insets(10.0, 10.0, 10.0, 10.0);
     style.background = appearance.theme.tokens.surface;
@@ -52,10 +52,10 @@ import haxeon.ui.widgets.text.TextField;
       var editable = !app.documents.blocked();
       var noun = group.kind.toLowerCase();
       var shown = app.treeModel.visibilityState(groupKey).own;
-      var visibility = new Button(shown ? "Hide " + noun : "Show " + noun, null, function() {
+      var visibility = new Button(shown ? "Hide " + noun : "Show " + noun, null, () -> {
         if (!app.documents.blocked()) app.treeModel.toggleVisibility(groupKey);
       }, editable);
-      var isolate = new Button("Isolate " + noun, null, function() {
+      var isolate = new Button("Isolate " + noun, null, () -> {
         if (!app.documents.blocked()) app.treeModel.isolateSelected();
       }, editable);
       var rows:Array<Keyed> = [
@@ -148,7 +148,7 @@ import haxeon.ui.widgets.text.TextField;
         for (grade in session.customMaterials) if (grade.sheet != null) grades.push(grade);
         var options = [for (grade in grades) new SelectOption<String>(grade.id, grade.name, grade.id)];
         rows.push(new Keyed("sheet-material-select",
-          new Select<String>(options, input.materialId, function(value) {
+          new Select<String>(options, input.materialId, value -> {
             input.materialId = value;
             input.kFactor = "";
 
@@ -156,45 +156,45 @@ import haxeon.ui.widgets.text.TextField;
         entries.push({
           key: "material",
           label: "Sheet material identity",
-          read: function() return input.materialId,
-          write: function(v) input.materialId = v
+          read: () -> input.materialId,
+          write: v -> input.materialId = v
         });
         entries.push({
           key: "thickness",
           label: "Thickness (mm)",
-          read: function() return input.thickness,
-          write: function(v) input.thickness = v
+          read: () -> input.thickness,
+          write: v -> input.thickness = v
         });
         entries.push({
           key: "k",
           label: "ANSI K factor override (blank uses sheet grade)",
-          read: function() return input.kFactor,
-          write: function(v) input.kFactor = v
+          read: () -> input.kFactor,
+          write: v -> input.kFactor = v
         });
         entries.push({
           key: "grain",
           label: "Rolling direction in sketch (deg)",
-          read: function() return input.grainDegrees,
-          write: function(v) input.grainDegrees = v
+          read: () -> input.grainDegrees,
+          write: v -> input.grainDegrees = v
         });
       } else {
         entries.push({
           key: "length",
           label: "Flange straight length (mm)",
-          read: function() return input.length,
-          write: function(v) input.length = v
+          read: () -> input.length,
+          write: v -> input.length = v
         });
         entries.push({
           key: "angle",
           label: "Signed bend angle (deg)",
-          read: function() return input.angleDegrees,
-          write: function(v) input.angleDegrees = v
+          read: () -> input.angleDegrees,
+          write: v -> input.angleDegrees = v
         });
         entries.push({
           key: "radius",
           label: "Inner radius (mm)",
-          read: function() return input.radius,
-          write: function(v) input.radius = v
+          read: () -> input.radius,
+          write: v -> input.radius = v
         });
       }
       for (entry in entries) {
@@ -235,11 +235,11 @@ import haxeon.ui.widgets.text.TextField;
     if (pending != null) {
       rows.push(new Keyed("pending-choice-status", new Text(pending.message)));
       for (candidate in 0...pending.candidates.length) rows.push(new Keyed("pending-choice-" + candidate,
-        new Button("Use " + pending.candidates[candidate], null, function() {
-          app.runSceneEdit("Could not apply the edit", function() app.scene.resolvePendingReferenceChoice(candidate));
+        new Button("Use " + pending.candidates[candidate], null, () -> {
+          app.runSceneEdit("Could not apply the edit", () -> app.scene.resolvePendingReferenceChoice(candidate));
 
         })));
-      rows.push(new Keyed("pending-choice-cancel", new Button("Keep the previous model", null, function() {
+      rows.push(new Keyed("pending-choice-cancel", new Button("Keep the previous model", null, () -> {
         app.scene.cancelPendingReferenceChoice();
 
       })));
@@ -252,17 +252,17 @@ import haxeon.ui.widgets.text.TextField;
       for (candidate in 0...issue.candidates.length) {
         var referenceIndex = issue.index;
         rows.push(new Keyed(key + "-candidate-" + candidate,
-          new Button("Use " + issue.candidates[candidate], null, function() {
+          new Button("Use " + issue.candidates[candidate], null, () -> {
             app.runSceneEdit("Could not repair reference",
-              function() app.scene.repairSelectedReference(referenceIndex, candidate));
+              () -> app.scene.repairSelectedReference(referenceIndex, candidate));
 
           })));
       }
       if (issue.pickable) {
         var pickedIndex = issue.index;
-        rows.push(new Keyed(key + "-picked", new Button("Use the selected " + issue.kind, null, function() {
+        rows.push(new Keyed(key + "-picked", new Button("Use the selected " + issue.kind, null, () -> {
           app.runSceneEdit("Could not repair reference",
-            function() app.scene.repairSelectedReferenceWithPick(pickedIndex));
+            () -> app.scene.repairSelectedReferenceWithPick(pickedIndex));
 
         })));
       }
@@ -336,7 +336,7 @@ import haxeon.ui.widgets.text.TextField;
       rows.push(new Keyed("origin",
         textLines(["Script-owned"].concat(ownership.propertyOrigins(selected.id,
         ["position", "dimensions", "mass", "collisionEnabled", "dynamicBody", "visible"])))));
-      rows.push(new Keyed("revert", new Button("Revert object overrides", null, function() {
+      rows.push(new Keyed("revert", new Button("Revert object overrides", null, () -> {
         if (ownership.revertTarget(selected.id)) refreshScriptMaterialization("Object overrides reverted");
       })));
     }

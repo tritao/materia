@@ -1,8 +1,8 @@
 import CadKit;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.modeling.Plane;
 import cadkit.modeling.Location;
+import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import machinekit.structural.RectTube;
 import machinekit.structural.RectTubeMember;
 import machinekit.welding.WeldSeams;

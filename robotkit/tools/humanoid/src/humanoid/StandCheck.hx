@@ -1,11 +1,11 @@
 package humanoid;
 
 import haxe.Int64;
+import robotkit.core.JointTarget;
 import robotkit.model.RobotModelCodec;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.runtime.SimulationSpace;
-import robotkit.core.JointTarget;
 
 /**
  * Starts an imported humanoid in a pose on a floor and holds that pose with

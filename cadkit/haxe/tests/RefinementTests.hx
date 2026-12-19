@@ -3,8 +3,8 @@ import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.threads.ThreadSpec;
-import cadkit.threads.Threads;
 import cadkit.threads.ThreadedFace.ThreadStart;
+import cadkit.threads.Threads;
 
 class RefinementTests {
   static function check(value:Bool, label:String):Void {

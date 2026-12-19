@@ -1,9 +1,7 @@
 import gearkit.CircularSplineEnvelope;
 import gearkit.GearSpec;
 import gearkit.Involute;
-import gearkit.Point2;
 import gearkit.StrainWavePair;
-import gearkit.SweptSpace;
 import gearkit.ToothPose;
 
 /** TD4: the circular-spline tooth space as the envelope of the swept flexspline tooth. */

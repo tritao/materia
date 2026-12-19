@@ -236,7 +236,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       wrist,
       clearance,
       compiler.perJointMaxJump,
-      function(planned, start) return compileWeld(compiler, wrist, planned, start));
+      (planned, start) -> compileWeld(compiler, wrist, planned, start));
     return new WeldPlanning(compiler, wrist, planner, clearance);
   }
 
@@ -265,7 +265,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     var latest = new LatestReading();
     var motion = new ManipulatorMotion(robot,
       compiler,
-      function(channel) return channel == ARC_ESTABLISHED ? EventValue.Digital(latest.reading().arc) : null,
+      channel -> channel == ARC_ESTABLISHED ? EventValue.Digital(latest.reading().arc) : null,
       eventSource,
       indices);
     return new WeldingPlanRunner(motion, channels, latest, maxRestarts, checked.wrist, clearance);

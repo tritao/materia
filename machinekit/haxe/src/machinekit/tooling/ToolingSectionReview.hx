@@ -1,13 +1,13 @@
 package machinekit.tooling;
 
-import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
-import materia.tooling.casting.MoldCores;
-import materia.tooling.casting.CastingMoldPlan;
-import materia.tooling.ToolingValidation;
+import machinekit.tooling.ToolingSectionDrawing.ToolingSectionSheet;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
+import materia.tooling.ToolingValidation;
+import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
+import materia.tooling.casting.MoldCores;
 import materia.tooling.casting.MoldRegions.MoldVolumeRecords;
-import machinekit.tooling.ToolingSectionDrawing.ToolingSectionSheet;
 
 typedef ToolingSectionRecord = {
   var id:String;

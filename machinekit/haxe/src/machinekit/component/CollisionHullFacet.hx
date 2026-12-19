@@ -207,7 +207,7 @@ class CollisionHullFacet implements ComponentFacet {
   static function convexHullIndices(indices:Array<Int>, vertices:Array<Vector>):Array<Int> {
     var sorted:Array<Int> = [];
     for (index in indices) if (sorted.indexOf(index) < 0) sorted.push(index);
-    sorted.sort(function(left, right) {
+    sorted.sort((left, right) -> {
       var a = vertices[left], b = vertices[right];
       if (a.x < b.x) return -1;
       if (a.x > b.x) return 1;

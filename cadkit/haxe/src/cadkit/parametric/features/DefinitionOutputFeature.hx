@@ -1,9 +1,9 @@
 package cadkit.parametric.features;
 
+import cadkit.parametric.ElementReference;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
-import cadkit.parametric.ElementReference;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.ParametricError;
 

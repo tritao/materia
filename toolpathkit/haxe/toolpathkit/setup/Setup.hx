@@ -1,14 +1,14 @@
 package toolpathkit.setup;
 
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.geometry.Point3;
 import toolpathkit.geometry.GeometryOffset;
-import toolpathkit.path.ToolpathFrame;
+import toolpathkit.geometry.GeometryTools;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
-import toolpathkit.tool.ToolLibrary;
+import toolpathkit.path.ToolpathFrame;
+import toolpathkit.path.ToolpathOp;
 import toolpathkit.tool.CutterProfile;
+import toolpathkit.tool.ToolLibrary;
 
 /** Stock, clearance and clamp checks in the same work coordinates as CAM IR. */
 class Setup {

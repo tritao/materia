@@ -1,16 +1,16 @@
 package cadkit.parametric.features;
 
-import cadkit.parametric.ParameterKind;
 import CadKit;
-import cadkit.Shape;
 import cadkit.Operation;
+import cadkit.Shape;
 import cadkit.modeling.Model;
+import cadkit.parametric.EvaluationContext;
+import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
+import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
-import cadkit.parametric.EvaluationContext;
-import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.SelectionRecipe;
 
 class ShellFeature extends Feature {

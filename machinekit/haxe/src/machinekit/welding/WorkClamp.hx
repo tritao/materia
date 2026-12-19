@@ -1,11 +1,11 @@
 package machinekit.welding;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Magnetic work clamp: the return of the weld circuit. The arc closes through the workpiece
  * and back by the work lead, so a workpiece the clamp is not on cannot be welded.

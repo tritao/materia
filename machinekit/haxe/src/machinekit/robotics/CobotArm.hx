@@ -2,9 +2,9 @@ package machinekit.robotics;
 
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.MachineComponent;
-import machinekit.standard.SocketHeadCapScrew;
 import machinekit.motion.MotorDriver;
 import machinekit.motion.PowerSupply;
+import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 
 /** Offset six-axis arm assembled from source modules and the published class DH

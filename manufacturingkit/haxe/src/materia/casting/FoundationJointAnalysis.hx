@@ -1,10 +1,10 @@
 package materia.casting;
 
-import materia.casting.FoundationJoint;
-import materia.casting.FoundationJointSources;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.casting.FoundationJoint;
 import materia.casting.FoundationJoint.FoundationJointReference;
+import materia.casting.FoundationJointSources;
 import materia.casting.FoundationJointSources.FoundationJointBody;
 import materia.casting.FoundationJointSources.FoundationJointInsert;
 import materia.casting.FoundationJointSources.FoundationJointOccurrence;

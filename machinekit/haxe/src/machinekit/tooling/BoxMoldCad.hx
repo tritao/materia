@@ -10,6 +10,8 @@ import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentValues;
 import machinekit.component.Solids;
 import machinekit.structural.CastInsert;
+import machinekit.tooling.SweptRemoval.RemovalMember;
+import machinekit.tooling.SweptRemoval.RemovalReport;
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.casting.CastingMoldPlan;
@@ -17,8 +19,6 @@ import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.casting.CastingMoldPlanner;
 import materia.tooling.casting.CoreSupport.CoreSupportKind;
 import materia.tooling.casting.CoreSupport.SupportHardwareKind;
-import machinekit.tooling.SweptRemoval.RemovalMember;
-import machinekit.tooling.SweptRemoval.RemovalReport;
 
 typedef BoxMoldReview = {
   var assembly:RemovalReport;

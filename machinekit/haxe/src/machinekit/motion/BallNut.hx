@@ -1,12 +1,10 @@
 package machinekit.motion;
 
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
 import materia.assembly.AssemblyFrames;
 
 /** Generic SFU1605 flanged nut. Dimensions, preload drag and zero reversal clearance are assumed;

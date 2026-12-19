@@ -3,9 +3,9 @@ package app.editor;
 import std.Observable;
 
 import app.EditorScene;
+import app.editor.SelectionReference.PickedFace;
 import cadkit.Shape;
 import cadkit.parametric.TopologyFingerprint;
-import app.editor.SelectionReference.PickedFace;
 
 /** Selection state has its own revision, independent of scene content. */
 @:access(app.EditorScene) class SelectionModel implements Observable {

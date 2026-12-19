@@ -123,10 +123,10 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
     var jobRegister = map.job;
     if (jobRegister != null) values[jobRegister.address - outputStart] = jobRegister.encode(job);
     var sendingSafe = !arc && wire == 0.0;
-    client.writeMultiple(outputStart, values, function() {
+    client.writeMultiple(outputStart, values, () -> {
       offAcknowledged = sendingSafe;
     });
-    client.read(inputStart, inputCount, function(registers:Array<Int>) {
+    client.read(inputStart, inputCount, (registers:Array<Int>) -> {
       var status = registers[map.statusAddress - inputStart];
       var reading:WeldReading = {
         arc: (status & map.establishedMask) != 0,

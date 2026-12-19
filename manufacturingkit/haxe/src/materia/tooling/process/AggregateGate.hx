@@ -1,9 +1,9 @@
 package materia.tooling.process;
 
 import materia.casting.Box3;
-import materia.tooling.ToolingValidation;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
+import materia.tooling.ToolingValidation;
 import materia.tooling.process.CastingProcessSpec.CastabilityLimits;
 
 enum abstract AggregateGapKind(String) to String {

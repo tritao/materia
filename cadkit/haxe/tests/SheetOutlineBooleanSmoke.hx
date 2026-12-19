@@ -1,12 +1,12 @@
 import CadKit;
-import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetSolid;
-import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.WallOutline;
-import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Point2;
+import cadkit.sheetmetal.Segment;
+import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
+import cadkit.sheetmetal.SheetSolid;
+import cadkit.sheetmetal.WallOutline;
 
 /** Exact cut boundaries cover holes, open notches, circular intersections and refused disconnection. */
 class SheetOutlineBooleanSmoke {

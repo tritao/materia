@@ -1,11 +1,10 @@
 package app;
 
-import std.Observable;
-import std.Equatable;
 import app.editor.EqualInputs;
+import std.Equatable;
+import std.Observable;
 
 import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.widgets.controls.Select;
 
 
 import bimkit.BimDocument;
@@ -77,7 +76,7 @@ class BimModelEditor implements Observable {
   static function historyButton(input:BimHistoryInput):View {
     var editor = input.editor;
     var redo = input.redo;
-    return new IconButton(redo ? IconName.Redo : IconName.Undo, redo ? "Redo BIM" : "Undo BIM", function() {
+    return new IconButton(redo ? IconName.Redo : IconName.Undo, redo ? "Redo BIM" : "Undo BIM", () -> {
       if (editor.projectDocument == null) {
         if (redo) editor.model.redo();
         else editor.model.undo();
@@ -110,14 +109,14 @@ class BimModelEditor implements Observable {
     var tree:TreeView;
     if (showingTypes) {
       var selected = selectedTypeKey();
-      tree = new TreeView(typeTree, treeStyle, null, 400, selected, null, function(nodeKey) {
+      tree = new TreeView(typeTree, treeStyle, null, 400, selected, null, nodeKey -> {
         selectedDefinitionId = typeTree.definitionIdForKey(nodeKey);
         var instanceId = typeTree.instanceIdForKey(nodeKey);
         selectedElementId = instanceId;
       });
     } else {
       var selected = selectedSpatialKey();
-      tree = new TreeView(spatialTree, treeStyle, null, 400, selected, null, function(nodeKey) {
+      tree = new TreeView(spatialTree, treeStyle, null, 400, selected, null, nodeKey -> {
         var selectedId = spatialTree.elementIdForKey(nodeKey);
         selectedElementId = selectedId == null ? null : selectedId.value;
         selectedDefinitionId = null;
@@ -150,7 +149,7 @@ class BimModelEditor implements Observable {
   }
 
   private function modeButton(label:String, types:Bool, context:BuildContext):Button {
-    var result = new Button(label, null, function() {
+    var result = new Button(label, null, () -> {
       if (types) showTypeTree();
       else showSpatialTree();
 

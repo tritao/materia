@@ -1,9 +1,9 @@
 package cadkit.cache;
 
 import CadKit;
+import cadkit.Operation;
 import cadkit.Shape;
 import cadkit.ShapeKey;
-import cadkit.Operation;
 import haxe.io.Bytes;
 
 /**

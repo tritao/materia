@@ -31,7 +31,7 @@ class CncTestCompiler {
         new toolpathkit.path.Provenance(1, 1, 0),
         Std.string(error)));
     }
-    diagnostics.sort(function(a, b) {
+    diagnostics.sort((a, b) -> {
       if (a.span.line != b.span.line) return a.span.line - b.span.line;
       return a.span.column - b.span.column;
     });

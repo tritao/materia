@@ -1,23 +1,23 @@
 package machinekit.tooling;
 
-import machinekit.standard.HexFlangeBolt;
-import machinekit.standard.PropertyClass;
-import machinekit.component.MachineComponent;
-import materia.casting.InsertAnchorage;
-import materia.casting.InsertSpec;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import machinekit.structural.CastInsert;
-import machinekit.structural.InsertHoles;
-import machinekit.structural.InsertBodies;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
+import machinekit.component.MachineComponent;
+import machinekit.standard.HexFlangeBolt;
+import machinekit.standard.PropertyClass;
+import machinekit.structural.CastInsert;
 import machinekit.structural.CastingCavityCad;
+import machinekit.structural.InsertBodies;
+import machinekit.structural.InsertHoles;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.casting.InsertAnchorage;
 import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
-import materia.tooling.casting.CastingToolingInput;
-import materia.tooling.ToolingValidation;
+import materia.casting.InsertSpec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
+import materia.tooling.ToolingValidation;
+import materia.tooling.casting.CastingToolingInput;
 
 class InsertAnchorScreenDefect extends haxe.Exception {}
 

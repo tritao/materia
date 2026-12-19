@@ -1,23 +1,23 @@
 package motionkit.robot;
 
+import TrajectoryCore;
 import haxe.Int64;
 import motionkit.Feed;
 import motionkit.MotionOptions;
 import motionkit.axis.MotionAxis;
-import motionkit.path.PathPoint;
-import motionkit.path.GeometricPath;
 import motionkit.path.ArcSegment;
 import motionkit.path.CornerBlender;
+import motionkit.path.GeometricPath;
 import motionkit.path.LineSegment;
+import motionkit.path.PathPoint;
 import motionkit.path.PathPrimitiveKind;
 import motionkit.path.QuinticBlend;
 import motionkit.planner.JointPathSamples;
+import motionkit.planner.PathPlanningOptions;
 import motionkit.planner.PathTimingLimits;
 import motionkit.planner.ToppraPathTiming;
-import motionkit.planner.PathPlanningOptions;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
-import TrajectoryCore;
 
 typedef PathPlanRequest = {
   var path:GeometricPath;

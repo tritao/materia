@@ -5,8 +5,8 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import machinekit.structural.FrameAssembly.StructuralProfile;
 import machinekit.structural.FrameAssembly.SectionBounds;
+import machinekit.structural.FrameAssembly.StructuralProfile;
 
 /** Extrudes an explicit drawing section at any length, retaining line, bulge-arc and circle geometry.
  * Input loops are canonical XY: outer counterclockwise, holes clockwise, no inferred slot dimensions.

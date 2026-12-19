@@ -1,20 +1,20 @@
 package cadkit.parametric;
 
-import std.wire.WireFailure;
-import std.wire.JsonWire;
+import cadkit.parametric.GeometricConnectors.GeometricConnectorError;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.AssemblyExposedConnector;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
+import materia.assembly.AssemblyDefinition.AssemblyMate;
 import materia.assembly.AssemblyDefinition.AssemblySubdefinition;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.assembly.AssemblyDefinition.AssemblyMate;
-import cadkit.parametric.GeometricConnectors.GeometricConnectorError;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 private class AssemblyDocumentScope {
   public final definitions:Array<AssemblyComponentDefinition> = [];

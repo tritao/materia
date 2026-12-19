@@ -1,8 +1,8 @@
 package materia.casting;
 
-import materia.casting.InsertManufacturing.InsertHoleRoute;
 import materia.casting.CastingInput;
 import materia.casting.CastingInput.CastingInputs as I;
+import materia.casting.InsertManufacturing.InsertHoleRoute;
 
 /** Manufacturing error allocations, separate from the numeric hole design limits.
  * In-plane magnitudes refer to the insert XY datum origin; the angular term

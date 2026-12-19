@@ -1,12 +1,9 @@
 import gearkit.CircularSpline;
 import gearkit.ConjugateRack;
 import gearkit.FixedMesh;
-import gearkit.FixedMeshReport;
 import gearkit.GearSpec;
 import gearkit.HobCheck;
-import gearkit.Involute;
 import gearkit.MeshErrors;
-import gearkit.Point2;
 import gearkit.StrainWaveInput;
 import gearkit.StrainWavePair;
 import gearkit.TipRelief;

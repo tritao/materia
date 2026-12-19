@@ -1,9 +1,9 @@
-import materia.project.SceneArtifact;
-import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
-import robotkit.manipulation.Manipulator;
+import cadbridge.AssemblySimulationBridge;
+import materia.project.SceneArtifact;
 import motionkit.planner.JointPathSamples;
 import motionkit.robot.JointCurveClearance;
+import robotkit.manipulation.Manipulator;
 
 /** Continuous synthetic-cycle hull review; no cell or cable qualification. */
 class StraightCurveReview {

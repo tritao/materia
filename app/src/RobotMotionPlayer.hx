@@ -1,9 +1,9 @@
 package app;
 
 import nativekit.sim.SimSession;
-import robotkit.model.RobotModel;
 import robotkit.core.JointTarget;
 import robotkit.core.RobotCommand;
+import robotkit.model.RobotModel;
 import robotkit.world.RobotWorld;
 
 /**

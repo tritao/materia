@@ -5,8 +5,8 @@ import collisionkit.native.NativeCollisionWorld;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 
-import robotkit.collision.CollisionClearance;
 import CollisionFixture;
+import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.ClearanceChange;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;

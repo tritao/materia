@@ -451,7 +451,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
     var retiredStock = stock;
     if (retiredStock != null) {
       if (releases == null) retiredStock.dispose();
-      else releases.push(function() retiredStock.dispose());
+      else releases.push(() -> retiredStock.dispose());
     }
     stock = null;
     if (stockObject != null) project.scene.clearRuntimeGeometry(stockObject);

@@ -1,17 +1,17 @@
 package tests;
 
-import app.CadPlateModel;
-import app.ProjectDocumentSession;
 import app.BimInspectorDescriptors;
+import app.CadPlateModel;
+import app.EditorScene;
+import app.ProjectDocumentSession;
+import app.SceneCodec;
+import haxe.Json;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyValue;
 import sys.FileSystem;
 import sys.io.File;
-import haxe.Json;
-import app.SceneCodec;
-import app.EditorScene;
 
 class ProjectDocumentTests {
   static function check(value:Bool, message:String):Void {
@@ -52,16 +52,16 @@ class ProjectDocumentTests {
     session.sensors.add("imu");
     check(session.scene.createMountingPlate(), "BIM ordering fixture CAD edit applies");
     var createdProject:Null<cadkit.parametric.Element> = null;
-    session.applyBimEdit("Add BIM project", function() {
+    session.applyBimEdit("Add BIM project", () -> {
       if (createdProject == null) createdProject = session.bim.createProject("Project");
       else session.bim.cad.restoreElementInsertion(cast createdProject, 0);
-    }, function() {
+    }, () -> {
       var project:cadkit.parametric.Element = cast createdProject;
       session.bim.cad.removeElement(project.id);
     });
     var bimProject = session.bim.cad.allElements()[0];
     var bimName = BimInspectorDescriptors.forElement(bimProject,
-      function(label, change, undo) session.applyBimEdit(label, change, undo))[2];
+      (label, change, undo) -> session.applyBimEdit(label, change, undo))[2];
     check(new haxeon.ui.properties.PropertyBinding(bimName,
       new CommandContext()).apply(PropertyValue.Text("Renamed Project"))
       .isApplied(), "BIM name edit applies");
@@ -133,14 +133,14 @@ class ProjectDocumentTests {
     var coordinator = new app.ProjectEditCoordinator(document);
     var value = 0;
     var failFirstUndo = false;
-    var steps = [new EditOperation("add one", function() {
+    var steps = [new EditOperation("add one", () -> {
       value += 1;
-    }, function() {
+    }, () -> {
       if (failFirstUndo) throw "injected undo failure";
       value -= 1;
-    }), new EditOperation("add ten", function() {
+    }), new EditOperation("add ten", () -> {
       value += 10;
-    }, function() {
+    }, () -> {
       value -= 10;
     })];
     coordinator.applyCompound("compound", steps);
@@ -155,11 +155,11 @@ class ProjectDocumentTests {
       "compound project undo and redo preserve operation order");
 
     var applyFailed = false;
-    try coordinator.applyCompound("failing compound", [new EditOperation("temporary", function() {
+    try coordinator.applyCompound("failing compound", [new EditOperation("temporary", () -> {
       value += 3;
-    }, function() {
+    }, () -> {
       value -= 3;
-    }), new EditOperation("fail", failProjectApply, function() {})]) catch (_:Dynamic) applyFailed = true;
+    }), new EditOperation("fail", failProjectApply, () -> {})]) catch (_:Dynamic) applyFailed = true;
     check(applyFailed && value == 11 && document.history.undoCount == 1,
       "failed compound apply compensates completed components and records no entry");
   }

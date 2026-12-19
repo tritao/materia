@@ -1,8 +1,8 @@
 package humankit.sim;
 
+import haxeon.animation.rig.HumanPose;
 import humankit.CapsulePlacement;
 import humankit.HumanBodyProxy;
-import haxeon.animation.rig.HumanPose;
 import nativekit.sim.SimActor;
 import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;

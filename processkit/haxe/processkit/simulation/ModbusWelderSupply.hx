@@ -25,7 +25,7 @@ class ModbusWelderSupply implements SimulationWelderSupply {
     this.welder = welder;
     this.clock = clock;
     this.pollOwner = pollOwner;
-    bridge = new WelderRuntimeBinding(runtime, new WelderChannelBinding(channels, welder, welder, function(_:Float) {}),
+    bridge = new WelderRuntimeBinding(runtime, new WelderChannelBinding(channels, welder, welder, (_:Float) -> {}),
       sensorId, "robotkit.simulation");
   }
   public function observe(dt:Float, timestamp:Int64, grounded:Bool):WeldReading {

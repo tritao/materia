@@ -95,7 +95,7 @@ class ProcessRateSchedule {
             < path.length()) throw "A continuous process rate schedule cannot replace internal process transitions";
         }
         scheduled.push(new PathEvent(path.length(), channel, EventValue.Analog(endRate)));
-        scheduled.sort(function(a, b) return a.distance < b.distance ? -1 : a.distance > b.distance ? 1 : 0);
+        scheduled.sort((a, b) -> a.distance < b.distance ? -1 : a.distance > b.distance ? 1 : 0);
         ops[op] = MotionOp.FollowPath(path, frame, feed, scheduled);
       case _:
         throw "A process rate schedule requires a FollowPath operation";

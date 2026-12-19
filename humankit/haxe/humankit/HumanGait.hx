@@ -1,11 +1,11 @@
 package humankit;
 
-import haxeon.animation.rig.HumanBone;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
-import humankit.quality.Naturalness;
+import haxeon.animation.rig.HumanBone;
 import haxeon.animation.rig.HumanPose;
 import haxeon.animation.rig.HumanoidRig;
+import humankit.quality.Naturalness;
 
 /**
  * The natural ground speed of a looping locomotion clip. While a foot is

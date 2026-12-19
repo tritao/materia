@@ -1,4 +1,3 @@
-import cadkit.Shape;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.TimelineModel;

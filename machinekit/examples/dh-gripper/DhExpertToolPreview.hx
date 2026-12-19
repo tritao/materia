@@ -1,16 +1,16 @@
 import cadkit.Shape;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.modeling.Plane;
-import cadkit.modeling.Curve;
-import cadkit.modeling.Sketch;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
+import cadkit.modeling.Curve;
+import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Sketch;
+import cadkit.modeling.Vector;
+import haxe.io.Bytes;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import haxe.io.Bytes;
 
 /** Installed-envelope study. Preserves DH exit constraints; Expert flexible lead dimensions are estimates. */
 class DhExpertToolPreview {

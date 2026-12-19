@@ -2,8 +2,8 @@ package machinekit.robotics;
 
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 
 /** Prototype split collar following the generic terminal housing taper.

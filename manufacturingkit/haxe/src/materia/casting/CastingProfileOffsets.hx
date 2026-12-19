@@ -1,8 +1,8 @@
 package materia.casting;
 
 import materia.casting.CastingPrism.CastingPoint2;
-import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfile.CastingCurveKind;
+import materia.casting.CastingProfile.CastingSegment;
 
 /** Parallel wall sections for draft and core covering. This changes finished geometry; it is not
  * router compensation. A positive distance moves the contour into its interior.

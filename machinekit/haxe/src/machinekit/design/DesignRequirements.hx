@@ -1,7 +1,7 @@
 package machinekit.design;
 
-import std.wire.JsonWire;
 import machinekit.design.DesignRequirement;
+import std.wire.JsonWire;
 
 /** Copies portable data and remaps every reference when nesting an assembly. */
 class DesignRequirements {

@@ -1,13 +1,13 @@
-import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
-import materia.tooling.casting.MoldCores;
-import materia.casting.BoxAlgebra;
-import machinekit.tooling.CastingMoldCad;
-import machinekit.tooling.ToolingVolume;
-import machinekit.tooling.SweptRemoval;
-import machinekit.assembly.PosedParts;
 import cadkit.modeling.Vector;
+import machinekit.assembly.PosedParts;
+import machinekit.tooling.CastingMoldCad;
+import machinekit.tooling.SweptRemoval;
+import machinekit.tooling.ToolingVolume;
+import materia.casting.BoxAlgebra;
 import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
 import materia.tooling.casting.CastingMoldPlanner;
+import materia.tooling.casting.MoldCores;
 import materia.tooling.process.OrthogonalSections.SectionAxis;
 
 /** Real mill acceptance cases; source CAD is an independent reference to the planner. */

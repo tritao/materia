@@ -1,9 +1,9 @@
 import camkit.CamContour;
 import camkit.CamJob;
-import toolpathkit.tool.Tool;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.path.ToolpathOp;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.tool.Tool;
 
 /** Mixed profile and drill job verifies safe travel across tool changes. */
 class CamSafeTravelFixture {

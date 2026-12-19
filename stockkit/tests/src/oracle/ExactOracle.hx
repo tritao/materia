@@ -8,12 +8,12 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import toolpathkit.tool.Tool;
+import stockkit.CutMove;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
-import stockkit.CutMove;
 import toolpathkit.tool.CutterProfile;
+import toolpathkit.tool.Tool;
 
 /**
   Exact reference results built with OCCT booleans through CadKit. Tools point

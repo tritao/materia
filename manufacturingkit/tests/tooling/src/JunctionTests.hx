@@ -1,8 +1,8 @@
-import materia.tooling.process.JunctionThickness;
-import materia.tooling.process.OrthogonalSections;
-import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.casting.BoxAlgebra;
 import materia.tooling.ToolingCodec;
+import materia.tooling.casting.CastingMoldPlan.MoldBox;
+import materia.tooling.process.JunctionThickness;
+import materia.tooling.process.OrthogonalSections;
 
 class JunctionTests {
   static var assertions = 0;

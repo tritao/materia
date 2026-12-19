@@ -1,20 +1,20 @@
+import cadkit.modeling.AssemblyState;
+import cadkit.modeling.Location;
+import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
+import machinekit.component.ComponentDetail;
+import machinekit.structural.LevelingFoot;
+import machinekit.structural.TSlotExtrusion;
 import machinekit.structural.TSlotTable;
 import machinekit.structural.TSlotTableHardware;
 import machinekit.structural.TSlotTableParts.TableAngle;
-import machinekit.structural.TSlotTableParts.TableTop;
 import machinekit.structural.TSlotTableParts.TableSlotNut;
-import machinekit.structural.LevelingFoot;
-import machinekit.structural.TSlotExtrusion;
-import machinekit.component.ComponentDetail;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.assembly.MachineAssembly;
+import machinekit.structural.TSlotTableParts.TableTop;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
-import cadkit.modeling.Location;
-import cadkit.modeling.Plane;
-import cadkit.modeling.AssemblyState;
 
 /** Size-independent construction, hardware fit, machining and preview integration checks. */
 class TendingTableChecks {

@@ -1,9 +1,9 @@
 package cadbridge;
 
-import cadkit.ConvexHullVertices;
-import materia.project.SceneArtifact.SceneArtifactData;
 import cadbridge.AssemblySimulationBridge.AssemblyPhysicalData;
 import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
+import cadkit.ConvexHullVertices;
+import materia.project.SceneArtifact.SceneArtifactData;
 
 /** One physical-part view shared by simulation and future collision planning. */
 class AssemblyPhysicalPartView {

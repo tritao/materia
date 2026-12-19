@@ -1,17 +1,17 @@
-import camkit.CamJob;
-import camkit.CamCastingContours;
-import materia.casting.CastingProfiles;
 import cadkit.modeling.Curve;
 import cadkit.modeling.Part;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import camkit.CamCastingContours;
+import camkit.CamJob;
+import materia.casting.CastingProfiles;
 import stockkit.CutMoves;
 import stockkit.Stock;
 import stockkit.StockLattice;
-import toolpathkit.tool.Tool;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.path.ToolpathOp;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.tool.Tool;
 
 /** Generated plate pocket with a central raised boss. */
 class CamIslandPocketFixture {

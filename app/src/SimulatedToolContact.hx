@@ -1,14 +1,14 @@
 package app;
 
 import haxe.Int64;
+import robotkit.runtime.RobotContact;
+import robotkit.runtime.RobotContactOtherKind;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.Simulation;
 import robotkit.runtime.SimulationStepObserver;
-import robotkit.runtime.RobotContact;
-import robotkit.runtime.RobotContactOtherKind;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
 
 /** Publishes fresh digital contact only when the screwdriver bit's front profile touches CAD. */
 class SimulatedToolContact implements SimulationStepObserver {

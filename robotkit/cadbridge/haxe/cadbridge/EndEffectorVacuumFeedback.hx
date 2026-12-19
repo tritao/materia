@@ -1,7 +1,7 @@
 package cadbridge;
 
-import cadkit.modeling.AssemblyState;
 import cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle;
+import cadkit.modeling.AssemblyState;
 import haxe.Int64;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.robotics.EndEffectorSet;

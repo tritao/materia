@@ -1,11 +1,11 @@
 package materia.tooling.process;
 
 import materia.casting.BoxAlgebra;
-import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingIds;
 import materia.tooling.ToolingValidation;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
+import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.process.FillAnalysis.FillBoundary;
 
 enum abstract SectionAxis(String) to String {

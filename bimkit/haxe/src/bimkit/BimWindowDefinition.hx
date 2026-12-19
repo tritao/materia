@@ -7,9 +7,9 @@ import cadkit.parametric.Document;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.QuantityKind;
 import cadkit.parametric.TypedProperty;
+import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
-import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.PlaceFeature;
 
 /** Factory for an authored reusable window type built from a CadKit feature subgraph. */

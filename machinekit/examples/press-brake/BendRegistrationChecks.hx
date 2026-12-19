@@ -82,10 +82,10 @@ class BendRegistrationChecks {
     var later = BendRegistration.plan(sheet, laterPose, edge, reverse, geometry);
     near(later.x, expected + 20, "Later bend equals first setting plus outside flange difference");
     near(later.r, 40, "Lift follows the folded flange's outside height");
-    diagnosis("press.gauge-edge-miss", function() {
+    diagnosis("press.gauge-edge-miss", () -> {
       var result = BendRegistration.plan(sheet, initial, edge, forward, PressGeometry.of(new PressBrake()));
     });
-    diagnosis("press.gauge-edge-miss", function() {
+    diagnosis("press.gauge-edge-miss", () -> {
       var result = BendRegistration.plan(sheet,
         initial, new GaugeEdge(first.wallA, new WallEdge(0)), forward, geometry);
     });
@@ -96,7 +96,7 @@ class BendRegistrationChecks {
       tooling,
       geometry.station(station.id),
       reverse);
-    diagnosis("press.gauge-travel", function() {
+    diagnosis("press.gauge-travel", () -> {
       var result = BendRegistration.plan(sheet, wrongEnd, edge, reverse, geometry);
     });
     var tapered = shaped(stock,
@@ -110,7 +110,7 @@ class BendRegistrationChecks {
       tooling,
       geometry.station(station.id),
       forward);
-    diagnosis("press.gauge-incompatible", function() {
+    diagnosis("press.gauge-incompatible", () -> {
       var result = BendRegistration.plan(tapered,
         taperedPose,
         new GaugeEdge(taperedBend.wallB, new WallEdge(1)),

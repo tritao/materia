@@ -1,11 +1,11 @@
 package machinekit.robotics;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Dimension;
-import machinekit.component.MachineComponent;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
+import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Simple rectangular robot tooling bar along local +Z. */
 class FrameBar extends MachineComponent {

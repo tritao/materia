@@ -1,6 +1,6 @@
-import haxeon.ui.host.UiHostOptions.WindowIcon;
-import haxeon.ui.host.UiHostOptions.ApplicationIconSet;
 import haxe.io.Bytes;
+import haxeon.ui.host.UiHostOptions.ApplicationIconSet;
+import haxeon.ui.host.UiHostOptions.WindowIcon;
 
 /** Small vector drawing rasterized into the executable at startup. */
 class MateriaIcon {

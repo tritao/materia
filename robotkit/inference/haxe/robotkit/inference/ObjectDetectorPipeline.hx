@@ -29,7 +29,7 @@ private class FrameMeta {
 class ObjectDetectorPipeline implements PerceptionPipeline {
   public static function install():Void {
     PerceptionPipelineRegistry.register("object_detector",
-      function(config, producerId) return new ObjectDetectorPipeline(producerId,
+      (config, producerId) -> new ObjectDetectorPipeline(producerId,
       config.id,
       config.input,
       config.id,
@@ -254,7 +254,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline {
         right - left,
         bottom - top));
     }
-    candidates.sort(function(a, b) return a.score > b.score ? -1 : a.score < b.score ? 1 : 0);
+    candidates.sort((a, b) -> a.score > b.score ? -1 : a.score < b.score ? 1 : 0);
     var accepted:Array<ImageDetection> = [];
     for (candidate in candidates) {
       var suppressed = false;

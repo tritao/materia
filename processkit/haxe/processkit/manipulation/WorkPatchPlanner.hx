@@ -3,20 +3,20 @@ package processkit.manipulation;
 import collisionkit.CollisionDescription;
 import robotkit.manipulation.*;
 
-import robotkit.spatial.Vec3;
+import collisionkit.CollisionWorld;
+import processkit.manipulation.ReachabilityChecker.ReachabilityResult;
+import processkit.work.Point2;
+import processkit.work.Polygon2;
+import processkit.work.Provenance;
+import processkit.work.RasterToolpathGenerator;
+import processkit.work.SourceKind;
+import processkit.work.WorkSurface;
+import robotkit.collision.CollisionClearance;
+import robotkit.mobile.Pose2;
+import robotkit.model.CollisionShape;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
-import robotkit.mobile.Pose2;
-import processkit.work.WorkSurface;
-import processkit.work.Polygon2;
-import processkit.work.Point2;
-import processkit.work.Provenance;
-import processkit.work.SourceKind;
-import processkit.work.RasterToolpathGenerator;
-import robotkit.model.CollisionShape;
-import collisionkit.CollisionWorld;
-import robotkit.collision.CollisionClearance;
-import processkit.manipulation.ReachabilityChecker.ReachabilityResult;
+import robotkit.spatial.Vec3;
 
 /**
  * Splits a `WorkSurface` into axis-aligned column patches (no wider than

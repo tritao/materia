@@ -1,12 +1,12 @@
 package app;
 
-import cadkit.parametric.InstanceElement;
-import cadkit.parametric.ElementId;
+import app.EditorScene.EditorSceneObject;
 import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.ElementId;
+import cadkit.parametric.InstanceElement;
 import machinekit.document.MachineKitRecipes;
 import sys.FileSystem;
 import sys.io.File;
-import app.EditorScene.EditorSceneObject;
 
 /** Focused generated-project persistence check for editable MachineKit recipes. */
 class MachineKitRecipeProjectTests {
@@ -196,7 +196,7 @@ class MachineKitRecipeProjectTests {
       check(beforeObject != null, "bearing appears in the generated scene");
       var beforeObjectValue:EditorSceneObject = cast beforeObject;
       var before = beforeObjectValue.meshSnapshot;
-      session.applyRecipeEdit("Change bearing", function() target.setTypedOverride("designation", "6000"));
+      session.applyRecipeEdit("Change bearing", () -> target.setTypedOverride("designation", "6000"));
       check(target.resolvedToken("designation") == "6000", "app edits the bearing designation");
       var afterObject = session.scene.object("project:bearingB");
       var afterObjectValue:EditorSceneObject = cast afterObject;

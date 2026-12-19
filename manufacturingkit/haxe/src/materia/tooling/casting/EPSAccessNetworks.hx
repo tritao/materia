@@ -1,14 +1,14 @@
 package materia.tooling.casting;
 
+import materia.assembly.AssemblyFrames as F;
 import materia.casting.Box3;
 import materia.casting.BoxAlgebra;
 import materia.casting.CastingFeature;
-import materia.casting.CastingRegion;
 import materia.casting.CastingProfileGeometry as G;
+import materia.casting.CastingRegion;
 import materia.casting.CastingSection.CastingSectionContour;
-import materia.assembly.AssemblyFrames as F;
-import materia.tooling.ToolingDocument;
 import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDocument;
 import materia.tooling.casting.CastingStrategies.ResolvedFeatureStrategy;
 import materia.tooling.casting.CoreSupport.CoreSupportKind;
 

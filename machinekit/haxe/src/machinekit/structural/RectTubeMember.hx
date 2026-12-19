@@ -1,12 +1,12 @@
 package machinekit.structural;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** A cut rectangular tube with end mounting frames; dimensions are in millimetres. */
 class RectTubeMember extends MachineComponent {

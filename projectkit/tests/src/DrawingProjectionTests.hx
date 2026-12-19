@@ -346,7 +346,7 @@ class DrawingProjectionTests {
     check(renamed.callouts.length == 1 && renamed.callouts[0].faceName == renamedThread.faceName
       && [for (line in renamed.lines) if (line.faceName == renamedThread.faceName) line].length == 112,
       "projected symbols and callouts follow the edited named face from the same thread packet");
-    rejects(function() DrawingProjection.project(part, 0.001, {id: "bad", direction: [0, 0, 0], up: [0, 1, 0]}),
+    rejects(() -> DrawingProjection.project(part, 0.001, {id: "bad", direction: [0, 0, 0], up: [0, 1, 0]}),
       "drawing views reject a zero projection direction");
     return assertions;
   }

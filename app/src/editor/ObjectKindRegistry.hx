@@ -155,14 +155,14 @@ class ObjectKindRegistry {
         result.push(scene.bracketProperty(id,
           "wall",
           "Wall thickness",
-          function(model) return model.wallThickness(),
-          function(value) scene.setBracketWallThickness(id, value),
+          model -> model.wallThickness(),
+          value -> scene.setBracketWallThickness(id, value),
           prefix));
         result.push(scene.bracketProperty(id,
           "hole-radius",
           "Hole radius",
-          function(model) return model.holeRadius(),
-          function(value) scene.setBracketHoleRadius(id, value),
+          model -> model.holeRadius(),
+          value -> scene.setBracketHoleRadius(id, value),
           prefix));
       default:
     }

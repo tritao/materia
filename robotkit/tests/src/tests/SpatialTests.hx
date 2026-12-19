@@ -1,12 +1,12 @@
 package tests;
 
 import robotkit.mobile.Pose2;
-import robotkit.spatial.Vec3;
+import robotkit.spatial.FrameTransform3;
+import robotkit.spatial.FrameTree3;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Twist3;
-import robotkit.spatial.FrameTree3;
-import robotkit.spatial.FrameTransform3;
+import robotkit.spatial.Vec3;
 
 /** M1 acceptance tests for robotkit.spatial: Vec3, Quat, Transform3, FrameTree3. */
 class SpatialTests {
@@ -38,7 +38,7 @@ class SpatialTests {
     check(approx(a.dot(a), a.norm() * a.norm(), 1e-9), "Vec3 dot with itself equals squared norm");
     var unit = a.normalized();
     check(approx(unit.norm(), 1.0, 1e-9), "Vec3 normalized has unit length");
-    throws(function() Vec3.zero().normalized(), "Vec3 normalization rejects a zero vector");
+    throws(() -> Vec3.zero().normalized(), "Vec3 normalization rejects a zero vector");
   }
 
   static function testQuatRoundTrips():Void {
@@ -178,8 +178,8 @@ class SpatialTests {
       && roundTrip.rotation.angularDistance(Quat.identity()) < 1e-9,
       "FrameTree3 lookups in opposite directions are inverses");
 
-    throws(function() tree.lookup("wall", "nowhere"), "FrameTree3 rejects an unknown frame");
-    throws(function() tree.add(new FrameTransform3("tcp", "wall", Transform3.identity())),
+    throws(() -> tree.lookup("wall", "nowhere"), "FrameTree3 rejects an unknown frame");
+    throws(() -> tree.add(new FrameTransform3("tcp", "wall", Transform3.identity())),
       "FrameTree3 rejects an edge that would create a cycle");
   }
 

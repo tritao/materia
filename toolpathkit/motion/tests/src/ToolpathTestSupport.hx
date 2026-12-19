@@ -106,8 +106,8 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     var program = cncProgram(cnc, "G21 G90 G17\nS12000 M3\nG0 X10 Y10\nF600 G3 X20 Y20 I0 J10\nM5\nM2\n");
     var motion = new ManipulatorMotion(robot,
       binding.compiler,
-      function(channel) return channel == "spindle.at_speed" ? EventValue.Digital(true) : null,
-      function() return runtime.pollEvents());
+      channel -> channel == "spindle.at_speed" ? EventValue.Digital(true) : null,
+      () -> runtime.pollEvents());
     motion.run(program);
     var afterHome = robot.snapshot();
     check(motion.running,
@@ -172,13 +172,13 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     near(robot.snapshot().positions.get(1), 0.02, "CNC finishes Y", 2e-4);
     if (virtualDevice) for (extra in 0...20) simulationHarness.step();
     var events = motion.firedEvents();
-    check(Lambda.exists(events, function(event) return event.channel == "spindle.speed" && switch event.value {
+    check(Lambda.exists(events, event -> event.channel == "spindle.speed" && switch event.value {
       case ProcessEventValue.Analog(value):
         value == 12000.0;
       case _:
         false;
     }), "CNC spindle start fires");
-    check(Lambda.exists(events, function(event) return event.channel == "spindle.speed" && switch event.value {
+    check(Lambda.exists(events, event -> event.channel == "spindle.speed" && switch event.value {
       case ProcessEventValue.Analog(value):
         value == 0.0;
       case _:

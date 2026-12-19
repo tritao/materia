@@ -1,9 +1,9 @@
 package materia.sheet;
 
-import haxe.crypto.Sha256;
 import haxe.Json;
-import materia.project.MaterialLibrary;
+import haxe.crypto.Sha256;
 import materia.project.MaterialDef;
+import materia.project.MaterialLibrary;
 import materia.units.LengthUnit;
 
 private typedef Rect = {

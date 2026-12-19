@@ -1,6 +1,6 @@
+import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.modeling.AssemblyState;
 
 /** Native checks of the study's continuous mount profiles against real router
  * members. Profiles omit production drilling: overlap is a blocked candidate,

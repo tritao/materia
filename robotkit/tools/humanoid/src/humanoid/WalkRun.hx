@@ -127,7 +127,7 @@ class WalkRun {
     var robot:Robot = writer == null ? simulated : new RecordingRobot(simulated, writer);
 
     var controller = new PolicyController(spec, policy, model);
-    if (scenario.truthObservations) controller.debugTruth = function() {
+    if (scenario.truthObservations) controller.debugTruth = () -> {
       var pose = simulation.robotPose(0), velocity = simulation.robotBaseVelocity(0);
       return {
         down: rotateInverse(pose.rotation, [0.0, 0.0, -1.0]),

@@ -1,26 +1,26 @@
 import CadKit;
 import cadkit.Shape;
-import cadkit.modeling.Vector;
 import cadkit.modeling.Axis;
-import cadkit.modeling.Plane;
+import cadkit.modeling.BuildLine;
+import cadkit.modeling.BuildPart;
+import cadkit.modeling.BuildSketch;
+import cadkit.modeling.Curve;
 import cadkit.modeling.Location;
 import cadkit.modeling.Locations;
-import cadkit.modeling.Curve;
-import cadkit.modeling.Sketch;
 import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Polygon;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Selection;
-import cadkit.modeling.BuildLine;
-import cadkit.modeling.BuildSketch;
-import cadkit.modeling.BuildPart;
-import sys.FileSystem;
-import sys.io.File;
+import cadkit.modeling.Sketch;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.ImportedShapeFeature;
+import cadkit.parametric.features.SketchFeature;
+import sys.FileSystem;
+import sys.io.File;
 
 class ModelingSmoke {
   static function check(value:Bool, message:String):Void {
@@ -87,7 +87,7 @@ class ModelingSmoke {
     near(roundtrip.x, 1);
     near(roundtrip.y, 2);
     near(roundtrip.z, 3);
-    var sketch = BuildSketch.build(function(b) {
+    var sketch = BuildSketch.build(b -> {
       b.rectangle(80, 50);
       b.circles(3, Locations.grid(2, 2, 60, 30), Subtract);
     });
@@ -125,7 +125,7 @@ class ModelingSmoke {
     try sketch.shape.massProperties() catch (_:Dynamic) nonSolidProperties = true;
     check(nonSolidProperties, "mass properties reject shapes without positive volume");
     check(plate.valid() && plate.solidCount() == 1, "plate topology");
-    var selected = plate.edges().parallel(Axis.Z()).filter(function(s) {
+    var selected = plate.edges().parallel(Axis.Z()).filter(s -> {
       return Math.abs(Selection.center(s).x) > 39;
     });
     check(selected.count() == 4, "four corner edges");
@@ -162,7 +162,7 @@ class ModelingSmoke {
     topEdges.close();
     top.close();
     var faces = plate.faces();
-    var groups = faces.groupBy(function(s) {
+    var groups = faces.groupBy(s -> {
       return Selection.center(s).z;
     });
     check(groups.length == 3, "face groups");
@@ -176,7 +176,7 @@ class ModelingSmoke {
     var slot = Sketch.slot(20, 4);
     near(slot.shape.area(), 64 + 4 * Math.PI);
     slot.close();
-    var outline = BuildLine.build(function(b) {
+    var outline = BuildLine.build(b -> {
       b.line(new Vector(0, 0), new Vector(10, 0));
       b.arc(new Vector(10, 0), new Vector(15, 5), new Vector(10, 10));
       b.line(new Vector(10, 10), new Vector(0, 10));
@@ -219,7 +219,7 @@ class ModelingSmoke {
     var result = MountingPlate.build();
     near(result.volume(), rounded.volume());
     result.close();
-    var scoped = Scope.run(function(s:Scope) {
+    var scoped = Scope.run((s:Scope) -> {
       var base = s.own(Part.box(10, 10, 2));
       var tool = s.own(Part.cylinder(1, 2));
       return s.own(base.subtract(tool));
@@ -229,7 +229,7 @@ class ModelingSmoke {
     var temp:Null<Part> = null;
     var failed = false;
     try {
-      Scope.run(function(s:Scope) {
+      Scope.run((s:Scope) -> {
         temp = s.own(Part.box(1, 1, 1));
         if (temp != null) throw "deliberate scope failure";
         return temp;
@@ -238,10 +238,10 @@ class ModelingSmoke {
       failed = true;
     }
     check(failed && temp != null && temp.shape.isClosed(), "scope failure cleanup");
-    var empty = BuildPart.build(function(b) {});
+    var empty = BuildPart.build(b -> {});
     check(empty.isEmpty() && empty.solidCount() == 0, "empty part");
     empty.close();
-    var pattern = BuildPart.build(function(b) {
+    var pattern = BuildPart.build(b -> {
       var seed = Part.cylinder(1, 2);
       try {
         b.pattern(seed, Locations.polar(4, 10));
@@ -275,7 +275,7 @@ class ModelingSmoke {
     var borrowed = Part.box(2, 2, 2);
     var builderFailed = false;
     try {
-      BuildPart.build(function(b) {
+      BuildPart.build(b -> {
         b.add(borrowed);
         var selection = b.edges();
         try {

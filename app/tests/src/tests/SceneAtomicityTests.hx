@@ -43,14 +43,14 @@ class SceneAtomicityTests {
     var oldObjects = scene.items().length;
     var oldNodes = runtimeNodeCount(scene);
     var oldUndo = scene.document.history.undoCount;
-    scene.failureInjection = function(current) {
+    scene.failureInjection = current -> {
       if (current == point) throw 'injected failure at $point';
     };
     var cachePublicationFailure = StringTools.startsWith(point, "publish.");
     if (cachePublicationFailure) {
       check(scene.createRectangle(), 'cache failure keeps the committed edit at ' + point);
     } else {
-      rejects(function() scene.createRectangle(), 'creation fails at ' + point);
+      rejects(() -> scene.createRectangle(), 'creation fails at ' + point);
     }
     scene.failureInjection = null;
 
@@ -86,10 +86,10 @@ class SceneAtomicityTests {
     var oldRed = before.red;
     var oldUndo = scene.document.history.undoCount;
     var oldNativeRevision = runtimeRevision(scene);
-    scene.failureInjection = function(current) {
+    scene.failureInjection = current -> {
       if (current == point) throw 'injected failure at $point';
     };
-    rejects(function() edit(scene), 'existing-object edit fails at ' + point);
+    rejects(() -> edit(scene), 'existing-object edit fails at ' + point);
     scene.failureInjection = null;
 
     var after = scene.object("box");
@@ -108,10 +108,10 @@ class SceneAtomicityTests {
     var oldObjects = scene.items().length;
     var oldNodes = runtimeNodeCount(scene);
     var oldUndo = scene.document.history.undoCount;
-    scene.failureInjection = function(point) {
+    scene.failureInjection = point -> {
       if (point == "prepare.cad-session") throw "injected CAD session preparation failure";
     };
-    rejects(function() scene.createMountingPlate(), "CAD session preparation failure is injected");
+    rejects(() -> scene.createMountingPlate(), "CAD session preparation failure is injected");
     scene.failureInjection = null;
     check(scene.items().length == oldObjects && scene.object("plate-1") == null,
       "failed CAD preparation publishes no object");
@@ -133,9 +133,9 @@ class SceneAtomicityTests {
     ]) creationFailure(point);
     cadPreparationFailure();
 
-    existingObjectFailure("prepare.existing-geometry", function(scene) scene.setDimensions("box", 2.0, 1.2));
-    existingObjectFailure("prepare.existing-material", function(scene) scene.setColour("box", 0.4, 0.5, 0.6));
-    existingObjectFailure("prepare.existing-object", function(scene) scene.setDimensions("box", 2.0, 1.2));
+    existingObjectFailure("prepare.existing-geometry", scene -> scene.setDimensions("box", 2.0, 1.2));
+    existingObjectFailure("prepare.existing-material", scene -> scene.setColour("box", 0.4, 0.5, 0.6));
+    existingObjectFailure("prepare.existing-object", scene -> scene.setDimensions("box", 2.0, 1.2));
   }
 
   public static function main():Int {

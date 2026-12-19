@@ -1,7 +1,7 @@
 import materia.assembly.AssemblyFrames as F;
-import materia.casting.CastingRegion;
 import materia.casting.CastingFeature;
 import materia.casting.CastingPatterns as P;
+import materia.casting.CastingRegion;
 
 class NativeMoldKernelTests {
   static var assertions = 0;

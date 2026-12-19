@@ -1,10 +1,10 @@
 package pickingstation;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Flat sheet shelf with separate supports and a front retaining lip. */
 class ShelfAssembly extends MachineComponent {

@@ -1,7 +1,7 @@
 package robotkit.runtime;
 
-import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeContactPair;
+import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 
 /** Pack exact convex geometry into the existing native hull buffer when primitive slots run out. */
 class SimulationCollisionPacking {

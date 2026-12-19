@@ -3,8 +3,8 @@ package tests;
 import haxeon.ui.core.UiEvent.UiEventPhase;
 
 import app.ApplicationSimulation;
-import app.ProjectDocumentSession;
 import app.ProjectArtifactLoader;
+import app.ProjectDocumentSession;
 import materia.project.SceneArtifact;
 import robotkit.world.RobotWorld;
 

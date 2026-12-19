@@ -1,8 +1,8 @@
 package robotkit.manipulation;
 
-import robotkit.tool.Tool;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionWorld;
+import robotkit.tool.Tool;
 
 /** Mounted tool and an authored map-frame collision scene for work planning. */
 class ToolPlanningContext {

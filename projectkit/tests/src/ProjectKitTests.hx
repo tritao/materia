@@ -1,23 +1,23 @@
-import std.wire.WireFailure;
 import haxe.io.Bytes;
-import std.wire.JsonWire;
+import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyJointStop;
+import materia.assembly.AssemblyDefinition.AssemblyHydraulicDrive;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
-import materia.assembly.AssemblyDefinition.AssemblyHydraulicDrive;
-import materia.assembly.AssemblyDefinitionFlattener;
-import sys.io.File;
-import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyJointStop;
 import materia.project.Appearance.Appearances;
-import materia.project.MaterialLibrary;
 import materia.project.MaterialDef;
+import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact;
 import materia.project.ScrewEntrySearchBounds;
 import materia.units.LengthUnit;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
+import sys.io.File;
 
 class ProjectKitTests {
   static var assertions = 0;
@@ -343,24 +343,24 @@ class ProjectKitTests {
       var invalid = definition();
       var badResponse:AssemblyJointStop = {timeConstantSec: value, dampingRatio: 1.0};
       invalid.joints[0].stop = badResponse;
-      rejects(function() AssemblyDefinitionCodec.encode(invalid), "invalid mechanical stop response");
+      rejects(() -> AssemblyDefinitionCodec.encode(invalid), "invalid mechanical stop response");
     }
     var undamped = definition();
     var noDamping:AssemblyJointStop = {timeConstantSec: 0.001, dampingRatio: 0.0};
     undamped.joints[0].stop = noDamping;
-    rejects(function() AssemblyDefinitionCodec.encode(undamped), "mechanical stop needs positive damping");
+    rejects(() -> AssemblyDefinitionCodec.encode(undamped), "mechanical stop needs positive damping");
     var fixedStop = definition();
     fixedStop.joints[0].type = AssemblyJointType.Fixed;
     fixedStop.joints[0].stop = response;
-    rejects(function() AssemblyDefinitionCodec.encode(fixedStop), "fixed joint cannot have moving end stops");
+    rejects(() -> AssemblyDefinitionCodec.encode(fixedStop), "fixed joint cannot have moving end stops");
     model.joints[0].passive = true;
     var passive = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model));
     check(passive.joints[0].passive == true, "passive ownership round trip");
     model.joints[0].driven = true;
-    rejects(function() AssemblyDefinitionCodec.encode(model), "passive joint cannot be driven");
+    rejects(() -> AssemblyDefinitionCodec.encode(model), "passive joint cannot be driven");
     model.joints[0].driven = false;
     model.joints[0].type = AssemblyJointType.Fixed;
-    rejects(function() AssemblyDefinitionCodec.encode(model), "fixed joint cannot be passive");
+    rejects(() -> AssemblyDefinitionCodec.encode(model), "fixed joint cannot be passive");
     model = definition();
     model.joints[0].role = AssemblyJointRole.Closure;
     check(AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(model)).joints[0].role
@@ -377,21 +377,21 @@ class ProjectKitTests {
     near(restored.jointCoordinates[0].value, 0.25, "state coordinate round trip");
     near(restored.rootPoses[0].pose.z, 3, "state root round trip");
     state.jointCoordinates[0].value = 2;
-    rejects(function() AssemblyDefinitionCodec.encodeState(model, state), "state outside joint limits");
+    rejects(() -> AssemblyDefinitionCodec.encodeState(model, state), "state outside joint limits");
     model.schemaVersion = 99;
-    rejects(function() AssemblyDefinitionCodec.encode(model), "bad definition version");
+    rejects(() -> AssemblyDefinitionCodec.encode(model), "bad definition version");
     model = definition();
     model.lengthUnit = "yards";
-    rejects(function() AssemblyDefinitionCodec.encode(model), "invalid definition unit");
+    rejects(() -> AssemblyDefinitionCodec.encode(model), "invalid definition unit");
     model = definition();
     model.occurrences[1].id = "base";
-    rejects(function() AssemblyDefinitionCodec.encode(model), "duplicate occurrence ID");
+    rejects(() -> AssemblyDefinitionCodec.encode(model), "duplicate occurrence ID");
     model = definition();
     model.joints[0].axis.z = 0;
-    rejects(function() AssemblyDefinitionCodec.encode(model), "zero joint axis");
+    rejects(() -> AssemblyDefinitionCodec.encode(model), "zero joint axis");
     model = definition();
     model.joints[0].limits.lower = 2;
-    rejects(function() AssemblyDefinitionCodec.encode(model), "inverted joint limits");
+    rejects(() -> AssemblyDefinitionCodec.encode(model), "inverted joint limits");
     model = definition();
     model.schemaVersion = AssemblyDefinitionCodec.VERSION;
     model.joints[0].type = AssemblyJointType.Prismatic;
@@ -411,7 +411,7 @@ class ProjectKitTests {
         extendSign: 1.0
       }
     }];
-    rejects(function() AssemblyDefinitionCodec.encode(model),
+    rejects(() -> AssemblyDefinitionCodec.encode(model),
       "a pneumatic block without a pneumatic drive kind is invalid");
   }
 
@@ -526,7 +526,7 @@ class ProjectKitTests {
     var hydraulic = model.actuators[0].hydraulic;
     if (hydraulic == null) throw "Missing hydraulic fixture data";
     change(hydraulic);
-    rejects(function() AssemblyDefinitionCodec.encode(model), message);
+    rejects(() -> AssemblyDefinitionCodec.encode(model), message);
   }
 
   static function hydraulic():Void {
@@ -582,7 +582,7 @@ class ProjectKitTests {
     for (version in [3, 4, 5, 6, 7, 8, 9, 10]) {
       var old = hydraulicDefinition();
       old.schemaVersion = version;
-      rejects(function() AssemblyDefinitionCodec.encode(old), "old assembly definition rejected");
+      rejects(() -> AssemblyDefinitionCodec.encode(old), "old assembly definition rejected");
     }
     rejectHydraulic(h -> h.bore = 100, "hydraulic rod consumes its bore");
     rejectHydraulic(h -> h.workingSpeed = 0, "zero hydraulic working speed");
@@ -594,22 +594,22 @@ class ProjectKitTests {
     rejectHydraulic(h -> h.extendSign = 0, "invalid hydraulic direction");
     var passiveRam = hydraulicDefinition();
     passiveRam.joints[0].passive = true;
-    rejects(function() AssemblyDefinitionCodec.encode(passiveRam), "passive ram cannot have a hydraulic actuator");
+    rejects(() -> AssemblyDefinitionCodec.encode(passiveRam), "passive ram cannot have a hydraulic actuator");
     var rotating = hydraulicDefinition();
     rotating.joints[0].type = AssemblyJointType.Revolute;
-    rejects(function() AssemblyDefinitionCodec.encode(rotating), "hydraulic joint cannot rotate");
+    rejects(() -> AssemblyDefinitionCodec.encode(rotating), "hydraulic joint cannot rotate");
     var wrongKind = hydraulicDefinition();
     wrongKind.actuators[0].drive = "servo";
-    rejects(function() AssemblyDefinitionCodec.encode(wrongKind), "hydraulic data cannot describe an electric drive");
+    rejects(() -> AssemblyDefinitionCodec.encode(wrongKind), "hydraulic data cannot describe an electric drive");
     var untyped = hydraulicDefinition();
     untyped.actuators[0].drive = null;
-    rejects(function() AssemblyDefinitionCodec.encode(untyped), "hydraulic data needs a declared drive kind");
+    rejects(() -> AssemblyDefinitionCodec.encode(untyped), "hydraulic data needs a declared drive kind");
     var shortGuide = hydraulicDefinition();
     shortGuide.joints[0].limits.upper = 99;
-    rejects(function() AssemblyDefinitionCodec.encode(shortGuide), "hydraulic stroke differs from guide travel");
+    rejects(() -> AssemblyDefinitionCodec.encode(shortGuide), "hydraulic stroke differs from guide travel");
     var lowCeiling = hydraulicDefinition();
     lowCeiling.actuators[0].maxRate = 79;
-    rejects(function() AssemblyDefinitionCodec.encode(lowCeiling), "hydraulic phase speed exceeds ceiling");
+    rejects(() -> AssemblyDefinitionCodec.encode(lowCeiling), "hydraulic phase speed exceeds ceiling");
   }
 
   static function sceneData():materia.project.SceneArtifact.SceneArtifactData {
@@ -746,19 +746,19 @@ class ProjectKitTests {
     check(threaded[0].spec.starts == 2 && threaded[0].spec.pitch == 1 && threaded[0].spec.hand == thread.spec.hand,
       "nominal thread facts round trip without a kernel");
     thread.faceIndex = 8;
-    rejects(function() SceneArtifact.encode(data), "thread must reference a base face range");
+    rejects(() -> SceneArtifact.encode(data), "thread must reference a base face range");
     thread.faceIndex = 7;
     thread.direction = [1, 0, 0];
-    rejects(function() SceneArtifact.encode(data), "thread frame must have perpendicular axes");
+    rejects(() -> SceneArtifact.encode(data), "thread frame must have perpendicular axes");
     thread.direction = [0, 0, -1];
     thread.origin[0] = Math.NaN;
-    rejects(function() SceneArtifact.encode(data), "thread frame must be finite");
+    rejects(() -> SceneArtifact.encode(data), "thread frame must be finite");
     thread.origin[0] = 4;
     thread.length = 0;
-    rejects(function() SceneArtifact.encode(data), "thread display interval must be positive");
+    rejects(() -> SceneArtifact.encode(data), "thread display interval must be positive");
     thread.length = 20;
     thread.spec.pitch = 0;
-    rejects(function() SceneArtifact.encode(data), "nominal thread pitch must be positive");
+    rejects(() -> SceneArtifact.encode(data), "nominal thread pitch must be positive");
     thread.spec.pitch = 1;
     // Cosmetic surface details (knurling, a scale) ride beside the threads and are validated the same way.
     var detail:materia.project.SurfaceDetailRenderData = {
@@ -790,13 +790,13 @@ class ProjectKitTests {
       && detailed[0].depth == 0.5 && detailed[0].length == 9 && detailed[0].origin[2] == 17 && detailed[0].surface == 9,
       "surface detail round trips");
     detail.faceIndex = 8;
-    rejects(function() SceneArtifact.encode(data), "a surface detail must reference a base face range");
+    rejects(() -> SceneArtifact.encode(data), "a surface detail must reference a base face range");
     detail.faceIndex = 7;
     detail.count = 1;
-    rejects(function() SceneArtifact.encode(data), "a surface detail needs at least two teeth or divisions");
+    rejects(() -> SceneArtifact.encode(data), "a surface detail needs at least two teeth or divisions");
     detail.count = 120;
     detail.direction = [1, 0, 0];
-    rejects(function() SceneArtifact.encode(data), "a surface detail frame must have perpendicular axes");
+    rejects(() -> SceneArtifact.encode(data), "a surface detail frame must have perpendicular axes");
     detail.direction = [0, 0, 1];
     // A live display on a planar face rides the same way: a size and the source that fills it.
     var display:materia.project.SurfaceDetailRenderData = {
@@ -830,13 +830,13 @@ class ProjectKitTests {
       "a display round trips with its size, source, profile and bindings");
     check(shown[0].channel == "start" && shown[0].round, "a display round trips with its channel and its shape");
     display.source = "";
-    rejects(function() SceneArtifact.encode(data), "a display needs a source");
+    rejects(() -> SceneArtifact.encode(data), "a display needs a source");
     display.source = "pendant-oled";
     display.bindings = [{signal: "axis", joint: ""}];
-    rejects(function() SceneArtifact.encode(data), "a binding needs a joint");
+    rejects(() -> SceneArtifact.encode(data), "a binding needs a joint");
     display.bindings = [{signal: "axis", joint: "selectors/axis/position"}];
     display.width = 0;
-    rejects(function() SceneArtifact.encode(data), "a display needs a positive size");
+    rejects(() -> SceneArtifact.encode(data), "a display needs a positive size");
     data.parts[0].details = new Array<materia.project.SurfaceDetailRenderData>();
     SceneScrewTests.namedFace(data, thread);
     data.parts[0].threads = new Array<materia.project.ThreadRenderData>();
@@ -848,7 +848,7 @@ class ProjectKitTests {
     var project = data.project;
     if (project == null) throw "The fixture has no project settings";
     project.dynamicParts = ["missing"];
-    rejects(function() SceneArtifact.encode(data), "project settings reject unknown dynamic parts");
+    rejects(() -> SceneArtifact.encode(data), "project settings reject unknown dynamic parts");
     data.project = null;
     var moving = SceneArtifact.decode(encoded);
     moving.parts[0].id = "body";
@@ -867,10 +867,10 @@ class ProjectKitTests {
     check(movedProject.motions[0].joint == "hinge" && movedProject.motions[0].keys[1].position == 0.25,
       "published joint motion round trips");
     publishedMotion.motions[0].joint = "missing";
-    rejects(function() SceneArtifact.encode(moving), "project settings reject unknown joints");
+    rejects(() -> SceneArtifact.encode(moving), "project settings reject unknown joints");
     publishedMotion.motions[0].joint = "hinge";
     publishedMotion.motions[0].keys[2].position = 0.3;
-    rejects(function() SceneArtifact.encode(moving), "project settings reject discontinuous loops");
+    rejects(() -> SceneArtifact.encode(moving), "project settings reject discontinuous loops");
     var restored = SceneArtifact.decode(encoded);
     check(restored.parts[0].id == "part", "scene part round trip");
     check(restored.parts[0].physicalMassKg == 2.4 && restored.parts[0].physicalMassDeclared == true
@@ -884,15 +884,15 @@ class ProjectKitTests {
     check(diagnostics != null && diagnostics[0] == "ok", "scene diagnostics round trip");
     var truncated = Bytes.alloc(10);
     truncated.blit(0, encoded, 0, 10);
-    rejects(function() SceneArtifact.decode(truncated), "truncated scene");
+    rejects(() -> SceneArtifact.decode(truncated), "truncated scene");
     var previousVersion = Bytes.alloc(encoded.length);
     previousVersion.blit(0, encoded, 0, encoded.length);
     previousVersion.setInt32(4, SceneArtifact.VERSION - 1);
-    rejects(function() SceneArtifact.decode(previousVersion), "previous scene version is rejected");
+    rejects(() -> SceneArtifact.decode(previousVersion), "previous scene version is rejected");
     var invalidScale = Bytes.alloc(encoded.length);
     invalidScale.blit(0, encoded, 0, encoded.length);
     invalidScale.setDouble(8, -1);
-    rejects(function() SceneArtifact.decode(invalidScale), "invalid scene unit scale");
+    rejects(() -> SceneArtifact.decode(invalidScale), "invalid scene unit scale");
     var borrowed = SceneArtifact.decodeView(encoded);
     check(borrowed.parts[0].vertices.getDouble(24) == restored.parts[0].vertices.getDouble(24),
       "borrowed mesh matches copied decoding");
@@ -947,10 +947,10 @@ class ProjectKitTests {
     rejects(() -> AssemblyDefinitionCodec.validate(nested), "nested views still reject missing joint members");
 
     data.parts.push(data.parts[0]);
-    rejects(function() SceneArtifact.encode(data), "duplicate scene part ID");
+    rejects(() -> SceneArtifact.encode(data), "duplicate scene part ID");
     data.parts.pop();
     data.parts[0].indices.setInt32(0, 99);
-    rejects(function() SceneArtifact.encode(data), "out of range mesh index");
+    rejects(() -> SceneArtifact.encode(data), "out of range mesh index");
     data.parts[0].indices.setInt32(0, 0);
 
   }
@@ -1023,26 +1023,26 @@ class ProjectKitTests {
       "typed digital terminal output round trip");
     near(savedProgram.durationSec, 2, "typed digital duration round trip");
     contacts.push(contacts[0]);
-    rejects(function() SceneArtifact.encode(data), "duplicate hull contact occurrence");
+    rejects(() -> SceneArtifact.encode(data), "duplicate hull contact occurrence");
     contacts.pop();
     contacts[0].occurrence = "absent";
-    rejects(function() SceneArtifact.encode(data), "unknown hull contact occurrence");
+    rejects(() -> SceneArtifact.encode(data), "unknown hull contact occurrence");
     contacts[0].occurrence = "arm";
     surface.frictionDimensions = 2;
-    rejects(function() SceneArtifact.encode(data), "unsupported contact friction dimensions");
+    rejects(() -> SceneArtifact.encode(data), "unsupported contact friction dimensions");
     surface.frictionDimensions = 3;
     surface.contactTimeConstant = -1;
-    rejects(function() SceneArtifact.encode(data), "negative contact compliance");
+    rejects(() -> SceneArtifact.encode(data), "negative contact compliance");
     surface.contactTimeConstant = 0.002;
     digital.events[1].timeSec = 0.05;
-    rejects(function() SceneArtifact.encode(data), "digital events out of order");
+    rejects(() -> SceneArtifact.encode(data), "digital events out of order");
     digital.events[1].timeSec = 2;
-    rejects(function() SceneArtifact.encode(data), "digital terminal event at program end");
+    rejects(() -> SceneArtifact.encode(data), "digital terminal event at program end");
     digital.events[1].timeSec = 0.1;
-    rejects(function() SceneArtifact.encode(data), "digital output assigned twice at one time");
+    rejects(() -> SceneArtifact.encode(data), "digital output assigned twice at one time");
     digital.events[1].timeSec = 1.5;
     motion.program = {axes: ["hinge"], waypoints: [[0.2]], loop: false};
-    rejects(function() SceneArtifact.encode(data), "axis and digital program execution conflict");
+    rejects(() -> SceneArtifact.encode(data), "axis and digital program execution conflict");
     motion.program = null;
     motion.digitalProgram = null;
     var pressAssembly = definition(), frame = AssemblyFrames.identity();
@@ -1084,25 +1084,25 @@ class ProjectKitTests {
     if (pressSaved == null || pressSaved.pressBrake == null) throw "Press controller disappeared";
     near(pressSaved.pressBrake.steps[0].depthTravelMm, 83, "typed press depth round trip");
     press.fingerSwitches[1] = "left";
-    rejects(function() SceneArtifact.encode(data), "press needs independent registration switches");
+    rejects(() -> SceneArtifact.encode(data), "press needs independent registration switches");
     press.fingerSwitches[1] = "right";
     press.depthAxis = "hinge";
-    rejects(function() SceneArtifact.encode(data), "press cannot alias ram and depth ownership");
+    rejects(() -> SceneArtifact.encode(data), "press cannot alias ram and depth ownership");
     press.depthAxis = "depth";
     press.steps[0].depthTravelMm = 78;
-    rejects(function() SceneArtifact.encode(data), "press depth must follow clamp travel");
+    rejects(() -> SceneArtifact.encode(data), "press depth must follow clamp travel");
     press.steps[0].depthTravelMm = 83;
     press.steps[0].gaugeRmm = 1;
-    rejects(function() SceneArtifact.encode(data), "press cannot program an absent R axis");
+    rejects(() -> SceneArtifact.encode(data), "press cannot program an absent R axis");
     press.steps[0].gaugeRmm = 0;
     motion.digitalProgram = digital;
-    rejects(function() SceneArtifact.encode(data), "press cannot share hydraulic output authority");
+    rejects(() -> SceneArtifact.encode(data), "press cannot share hydraulic output authority");
     motion.digitalProgram = null;
     press.controllerId = "absent";
-    rejects(function() SceneArtifact.encode(data), "press cannot name an absent cabinet");
+    rejects(() -> SceneArtifact.encode(data), "press cannot name an absent cabinet");
     press.controllerId = null;
     press.steps[0].gaugeXmm = 290;
-    rejects(function() SceneArtifact.encode(data), "press withdrawal must fit bounded backgauge travel");
+    rejects(() -> SceneArtifact.encode(data), "press withdrawal must fit bounded backgauge travel");
     press.steps[0].gaugeXmm = 150;
     press.controllerId = "press";
     data.controllers = [{
@@ -1118,7 +1118,7 @@ class ProjectKitTests {
       "press controller ownership round trip");
     data.controllers[0].joints = ["hinge", "depth"];
     data.controllers.push({id: "robot", kind: "robot", joints: ["X"], sensors: [], channels: []});
-    rejects(function() SceneArtifact.encode(data), "press cannot drive another cabinet's gauge axis");
+    rejects(() -> SceneArtifact.encode(data), "press cannot drive another cabinet's gauge axis");
   }
 
   static function mobileBase():Void {
@@ -1240,31 +1240,31 @@ class ProjectKitTests {
     var energy = base.energy;
     if (energy == null) throw "The mobile base fixture has no energy profile";
     energy.batteryOccurrence = "missing";
-    rejects(function() SceneArtifact.encode(data), "mobile energy profile with no battery occurrence");
+    rejects(() -> SceneArtifact.encode(data), "mobile energy profile with no battery occurrence");
     energy.batteryOccurrence = "battery";
     energy.dockPositionToleranceMeters = 0;
-    rejects(function() SceneArtifact.encode(data), "mobile energy profile with no physical dock alignment tolerance");
+    rejects(() -> SceneArtifact.encode(data), "mobile energy profile with no physical dock alignment tolerance");
     energy.dockPositionToleranceMeters = 0.015;
     energy.dockHeadingToleranceRadians = Math.PI / 2;
-    rejects(function() SceneArtifact.encode(data), "mobile energy profile with unbounded dock heading tolerance");
+    rejects(() -> SceneArtifact.encode(data), "mobile energy profile with unbounded dock heading tolerance");
     energy.dockHeadingToleranceRadians = 0.02;
     data.mobileBase = base;
     base.rightWheel = "lift";
-    rejects(function() SceneArtifact.encode(data), "mobile base wheel on a sliding joint");
+    rejects(() -> SceneArtifact.encode(data), "mobile base wheel on a sliding joint");
     base.rightWheel = "wheel_l";
-    rejects(function() SceneArtifact.encode(data), "mobile base with one wheel twice");
+    rejects(() -> SceneArtifact.encode(data), "mobile base with one wheel twice");
     base.rightWheel = "missing";
-    rejects(function() SceneArtifact.encode(data), "mobile base wheel outside the assembly");
+    rejects(() -> SceneArtifact.encode(data), "mobile base wheel outside the assembly");
     base.rightWheel = "wheel_r";
     base.trackWidth = 0;
-    rejects(function() SceneArtifact.encode(data), "mobile base without a track");
+    rejects(() -> SceneArtifact.encode(data), "mobile base without a track");
     base.trackWidth = 0.3;
     base.footprintWidth = null;
-    rejects(function() SceneArtifact.encode(data), "mobile base footprint with one side");
+    rejects(() -> SceneArtifact.encode(data), "mobile base footprint with one side");
     base.footprintWidth = 0.44;
     // A robot in a scene of its own: its subtree, where it stands, and where it drives.
     base.robot = "missing";
-    rejects(function() SceneArtifact.encode(data), "mobile base robot subtree without occurrences");
+    rejects(() -> SceneArtifact.encode(data), "mobile base robot subtree without occurrences");
     base.robot = null;
     base.origin = {x: 1.0, y: -0.5, yaw: 0.25};
     var jointStep:materia.project.SceneArtifact.SceneArtifactMissionStep = {
@@ -1286,22 +1286,22 @@ class ProjectKitTests {
     check(restoredTurns[5] == 2, "mission configuration and physical turns round trip");
     var authoredPin:materia.project.SceneArtifact.SceneArtifactArmConfiguration = cast jointStep.configuration;
     authoredPin.turns = [0];
-    rejects(function() SceneArtifact.encode(data), "mission rejects malformed configuration turns");
+    rejects(() -> SceneArtifact.encode(data), "mission rejects malformed configuration turns");
     authoredPin.turns = null;
     authoredPin.shoulder = "left";
-    rejects(function() SceneArtifact.encode(data), "mission rejects an unknown shoulder configuration");
+    rejects(() -> SceneArtifact.encode(data), "mission rejects an unknown shoulder configuration");
     jointStep.configuration = null;
     jointStep.joints.push({joint: "lift", position: 0.03});
-    rejects(function() SceneArtifact.encode(data), "joint mission repeats a joint");
+    rejects(() -> SceneArtifact.encode(data), "joint mission repeats a joint");
     jointStep.joints.pop();
     jointStep.joints[0].joint = "missing";
-    rejects(function() SceneArtifact.encode(data), "joint mission names an unknown joint");
+    rejects(() -> SceneArtifact.encode(data), "joint mission names an unknown joint");
     jointStep.joints[0].joint = "lift";
     jointStep.joints[0].position = Math.NaN;
-    rejects(function() SceneArtifact.encode(data), "joint mission targets a nonfinite position");
+    rejects(() -> SceneArtifact.encode(data), "joint mission targets a nonfinite position");
     jointStep.joints[0].position = 0.02;
     robot.joints[2].limits.upper = 10.0;
-    rejects(function() SceneArtifact.encode(data), "joint mission respects millimetre mechanical limits");
+    rejects(() -> SceneArtifact.encode(data), "joint mission respects millimetre mechanical limits");
     robot.joints[2].limits.upper = null;
     var mission:materia.project.SceneArtifact.SceneArtifactMission = {
       loop: true,
@@ -1319,14 +1319,14 @@ class ProjectKitTests {
       "mobile base origin and mission round trip");
     var secondPose:materia.project.SceneArtifact.SceneArtifactFloorPose = cast mission.steps[1].pose;
     secondPose.y = Math.NaN;
-    rejects(function() SceneArtifact.encode(data), "mission pose that is not finite");
+    rejects(() -> SceneArtifact.encode(data), "mission pose that is not finite");
     secondPose.y = 0.0;
     mission.steps[1].kind = "fly";
-    rejects(function() SceneArtifact.encode(data), "mission step of an unknown kind");
+    rejects(() -> SceneArtifact.encode(data), "mission step of an unknown kind");
     mission.steps[1].kind = "goTo";
     // Picking and placing name connectors of occurrences, and the tool that holds.
     mission.steps.push({kind: "pick", at: {occurrence: "mast", connector: "pin"}, yaw: 0.3, toolYaw: Math.PI / 2});
-    rejects(function() SceneArtifact.encode(data), "picking mission without a suction tool");
+    rejects(() -> SceneArtifact.encode(data), "picking mission without a suction tool");
     data.robotTools = [{
       kind: "suction",
       members: ["chassis"],
@@ -1353,20 +1353,20 @@ class ProjectKitTests {
     check(selectedTool != null && selectedTool.steps[2].tool == "tool/cup2.enable",
       "handling mission can select one of multiple physical tools");
     mission.steps[2].tool = null;
-    rejects(function() SceneArtifact.encode(data), "multi-tool handling step must select a tool");
+    rejects(() -> SceneArtifact.encode(data), "multi-tool handling step must select a tool");
     mission.steps[2].tool = "tool/cup.enable";
     data.robotTools.pop();
     mission.steps[2].toolYaw = Math.NaN;
-    rejects(function() SceneArtifact.encode(data), "handling mission has a finite tool yaw");
+    rejects(() -> SceneArtifact.encode(data), "handling mission has a finite tool yaw");
     mission.steps[2].toolYaw = Math.PI / 2;
     mission.steps[1].toolYaw = 0.0;
-    rejects(function() SceneArtifact.encode(data), "non-handling mission cannot set a tool yaw");
+    rejects(() -> SceneArtifact.encode(data), "non-handling mission cannot set a tool yaw");
     mission.steps[1].toolYaw = null;
     mission.steps.push({kind: "place", at: {occurrence: "mast", connector: "seat"}});
-    rejects(function() SceneArtifact.encode(data), "placing on a connector the occurrence lacks");
+    rejects(() -> SceneArtifact.encode(data), "placing on a connector the occurrence lacks");
     mission.steps.pop();
     data.robotTools[0].contact.connector = "nowhere";
-    rejects(function() SceneArtifact.encode(data), "suction tool touching with a missing connector");
+    rejects(() -> SceneArtifact.encode(data), "suction tool touching with a missing connector");
     data.robotTools[0].contact.connector = "pin";
     data.robotTools.push({
       kind: "suction",
@@ -1374,7 +1374,7 @@ class ProjectKitTests {
       contact: {occurrence: "mast", connector: "pin"},
       channel: "tool/cup.enable"
     });
-    rejects(function() SceneArtifact.encode(data), "two tools on one channel");
+    rejects(() -> SceneArtifact.encode(data), "two tools on one channel");
     data.robotTools.pop();
     mission.steps.pop();
     data.robotTools = null;
@@ -1393,10 +1393,10 @@ class ProjectKitTests {
       && sensed[0].rayCount == 64 && sensed[0].maxRange == 6.0 && sensed[0].updateRate == 10.0,
       "robot sensor round trip");
     data.robotSensors[0].mount.connector = "nowhere";
-    rejects(function() SceneArtifact.encode(data), "sensor mounted on a missing connector");
+    rejects(() -> SceneArtifact.encode(data), "sensor mounted on a missing connector");
     data.robotSensors[0].mount.connector = "pin";
     data.robotSensors[0].rayCount = 361;
-    rejects(function() SceneArtifact.encode(data), "sensor with more rays than a runtime reports");
+    rejects(() -> SceneArtifact.encode(data), "sensor with more rays than a runtime reports");
     data.robotSensors[0].rayCount = 64;
     data.robotSensors.push({
       kind: "lidar",
@@ -1406,7 +1406,7 @@ class ProjectKitTests {
       maxRange: 6.0,
       updateRate: 10.0
     });
-    rejects(function() SceneArtifact.encode(data), "two sensors with one id");
+    rejects(() -> SceneArtifact.encode(data), "two sensors with one id");
     data.robotSensors.pop();
     // A robot zone's field is the union of its boxes, each a centre and three positive half extents.
     robot.sensors = [{
@@ -1423,11 +1423,11 @@ class ProjectKitTests {
       "robot zone round trip keeps every box");
     var zone = robot.sensors[0];
     zone.zoneBoxes = [0, 0, 0, 10, 20];
-    rejects(function() SceneArtifact.encode(data), "robot zone box of fewer than six numbers");
+    rejects(() -> SceneArtifact.encode(data), "robot zone box of fewer than six numbers");
     zone.zoneBoxes = [0, 0, 0, 10, -20, 30];
-    rejects(function() SceneArtifact.encode(data), "robot zone box with a negative half extent");
+    rejects(() -> SceneArtifact.encode(data), "robot zone box with a negative half extent");
     zone.zoneBoxes = null;
-    rejects(function() SceneArtifact.encode(data), "robot zone without boxes");
+    rejects(() -> SceneArtifact.encode(data), "robot zone without boxes");
     robot.sensors = [{
       id: "chassis/presence",
       kind: "presence",
@@ -1436,7 +1436,7 @@ class ProjectKitTests {
       range: 0.02,
       zoneBoxes: [0, 0, 0, 1, 1, 1]
     }];
-    rejects(function() SceneArtifact.encode(data), "presence sensor with zone boxes");
+    rejects(() -> SceneArtifact.encode(data), "presence sensor with zone boxes");
     robot.sensors = [{id: "chassis/presence", kind: "presence", occurrence: "chassis", connector: "pin", range: 0.02}];
     data.controllers = [{
       id: "robotController",
@@ -1462,7 +1462,7 @@ class ProjectKitTests {
       || localInputMission.steps[0].waitFor == null) throw "local sensor wait fixture was not retained";
     var localInputWait = localInputMission.steps[0].waitFor;
     localInputWait.name = "unowned/presence";
-    var unownedInput = refusal(function() SceneArtifact.encode(data));
+    var unownedInput = refusal(() -> SceneArtifact.encode(data));
     check(unownedInput.indexOf("reads no input signal or sensor") >= 0,
       "robot mission cannot wait on an input owned by no signal or sensor");
     data.missions = [mission];
@@ -1470,11 +1470,11 @@ class ProjectKitTests {
     data.signals = null;
     robot.sensors = null;
     data.mobileBase = null;
-    rejects(function() SceneArtifact.encode(data), "driving mission without a mobile base");
+    rejects(() -> SceneArtifact.encode(data), "driving mission without a mobile base");
     data.mobileBase = base;
     data.missions = null;
     data.assemblyDefinition = null;
-    rejects(function() SceneArtifact.encode(data), "mobile base without its robot");
+    rejects(() -> SceneArtifact.encode(data), "mobile base without its robot");
   }
 
   /** Each robot controller runs its own program with its own tools; programs meet only through wired signals. */
@@ -1666,16 +1666,16 @@ class ProjectKitTests {
       "CAD tool changer validates and round trips an explicit handling-tool exchange");
 
     mission.steps[2].tool = "grip-a";
-    rejects(function() SceneArtifact.encode(data), "handling step cannot select a parked physical tool channel");
+    rejects(() -> SceneArtifact.encode(data), "handling step cannot select a parked physical tool channel");
     mission.steps[2].tool = null;
     mission.steps[1].targetToolId = "gripper";
-    rejects(function() SceneArtifact.encode(data), "tool changer cannot exchange to its already-mounted identity");
+    rejects(() -> SceneArtifact.encode(data), "tool changer cannot exchange to its already-mounted identity");
     mission.steps[1].targetToolId = "cup";
     changer.tools[1].identityCode = 1;
-    rejects(function() SceneArtifact.encode(data), "tool changer identity codes are unique");
+    rejects(() -> SceneArtifact.encode(data), "tool changer identity codes are unique");
     changer.tools[1].identityCode = 2;
     data.signals = [];
-    rejects(function() SceneArtifact.encode(data), "tool changer lock command must be wired from the robot controller");
+    rejects(() -> SceneArtifact.encode(data), "tool changer lock command must be wired from the robot controller");
   }
 
   /** A torch tool carries its welder with it, and names only what the assembly has. */
@@ -1767,7 +1767,7 @@ class ProjectKitTests {
       tool.torch = welding;
       change(tool, welding);
       data.robotTools = [tool];
-      rejects(function() SceneArtifact.encode(data), message);
+      rejects(() -> SceneArtifact.encode(data), message);
     }
     bad((tool, w) -> tool.torch = null, "torch without its welder");
     bad((tool, w) -> tool.sensor = null, "torch without its weld sensor");
@@ -1797,7 +1797,7 @@ class ProjectKitTests {
       maxWireSpeedMPerMin: 20.0,
       depositionEfficiency: 0.95
     };
-    rejects(function() SceneArtifact.encode(data), "a second torch");
+    rejects(() -> SceneArtifact.encode(data), "a second torch");
     data.robotTools = [{
       kind: "suction",
       members: ["plate"],
@@ -1805,7 +1805,7 @@ class ProjectKitTests {
       channel: "cup.enable",
       torch: welder()
     }];
-    rejects(function() SceneArtifact.encode(data), "a suction tool with a welder");
+    rejects(() -> SceneArtifact.encode(data), "a suction tool with a welder");
     ContactWorkTests.run(data, torch());
     weldMission(data, torch);
   }
@@ -1902,7 +1902,7 @@ class ProjectKitTests {
       .parse('{"seam":"plate:f3|upright:f7","joint":"fillet","metal":"plate","start":{"position":[0,0,0.01],"rotation":[0.96593,0,0,-0.25882]},'
       + '"stop":{"position":[0.18,0,0.01],"rotation":[0.96593,0,0,-0.25882]},"normals":[[0,0,1],[0,-1,0]],"legSize":0.005,'
       + '"process":{"wireSpeed":8,"voltage":24,"travelSpeed":0.01,"approach":0.05,"startDwell":0.2,"craterDwell":0.3,"burnback":0.1}}');
-    rejects(function() {
+    rejects(() -> {
       @:privateAccess SceneArtifact.decodeMission({steps: [{kind: "weld", weld: legacy}]});
     }, "a weld without a path");
     function first(w:materia.project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact
@@ -1911,52 +1911,52 @@ class ProjectKitTests {
       var weld = seam();
       change(weld);
       data.missions = [mission(weld)];
-      rejects(function() SceneArtifact.encode(data), message);
+      rejects(() -> SceneArtifact.encode(data), message);
     }
-    bad(function(w) {
+    bad(w -> {
       var g = first(w);
       g.faces = [{member: "plate", face: "f3"}];
     }, "weld of a seam with one face");
-    bad(function(w) {
+    bad(w -> {
       var g = first(w);
       g.faces[0].member = "ghost";
     }, "weld of a seam on an occurrence the assembly lacks");
-    bad(function(w) {
+    bad(w -> {
       var g = first(w);
       g.joint = "butt";
     }, "weld of a joint that is not deposited");
-    bad(function(w) {
+    bad(w -> {
       var g = first(w);
       g.kind = "arc";
     }, "weld of a segment that is not a line");
     bad(w -> w.metal = "ghost", "weld metal on an occurrence the assembly lacks");
     bad(w -> w.frame = "ghost", "weld placed by an occurrence the assembly lacks");
     bad(w -> w.path = [], "weld of no path");
-    bad(function(w) {
+    bad(w -> {
       var g = first(w);
       g.stop.position = [0.0, 0.0, 0.01];
     }, "weld of a seam with no length");
-    bad(function(w) {
+    bad(w -> {
       var g = first(w);
       g.start.rotation = [0.0, 0.0, 0.0, 2.0];
     }, "weld whose rotation is not a unit quaternion");
-    bad(function(w) {
+    bad(w -> {
       var g = first(w);
       g.normals = [[0.0, 0.0, 1.0]];
     }, "weld with one face normal");
-    bad(function(w) {
+    bad(w -> {
       var g = first(w);
       g.normals[0] = [0.0, 0.0, 2.0];
     }, "weld with a face normal that is not a unit vector");
-    bad(function(w) {
+    bad(w -> {
       var g = first(w);
       g.normals = [[0.0, 0.0, 1.0], [0.0, 0.0, -1.0]];
     }, "weld between parallel faces");
-    bad(function(w) {
+    bad(w -> {
       var g = first(w);
       g.normals = [[0.0, 0.0, 1.0], [0.0, 0.0, 1.0]];
     }, "weld between the same face twice");
-    bad(function(w) {
+    bad(w -> {
       var g = first(w);
       g.start.rotation = [0.0, 0.0, 0.0, 1.0];
       g.stop.rotation = [0.0, 0.0, 0.0, 1.0];
@@ -1973,23 +1973,23 @@ class ProjectKitTests {
       "a path whose segments do not join");
     bad(w -> w.legSize = 0.0, "weld with no leg");
     bad(w -> w.passes = [], "weld with no passes");
-    bad(function(w) {
+    bad(w -> {
       var pass = w.passes[0];
       pass.offset = [0.0];
     }, "pass with one face offset");
-    bad(function(w) {
+    bad(w -> {
       var pass = w.passes[0];
       pass.offset = [-0.001, 0.0];
     }, "pass inside a face");
-    bad(function(w) {
+    bad(w -> {
       var pass = w.passes[0];
       pass.interpassDwell = Math.NaN;
     }, "nonfinite interpass dwell");
-    bad(function(w) {
+    bad(w -> {
       var pass = w.passes[0];
       pass.weave = {pattern: "unknown", amplitude: 0.001, cyclesPerMetre: 100, edgeDwell: 0.05};
     }, "unknown weave pattern");
-    bad(function(w) {
+    bad(w -> {
       var pass = w.passes[0];
       pass.weave = {pattern: "sine", amplitude: 0.001, cyclesPerMetre: 100, edgeDwell: 1.0};
     }, "edge dwells consume the weave period");
@@ -2010,27 +2010,27 @@ class ProjectKitTests {
       && cap.weave != null && cap.weave.pattern == "triangle" && cap.weave.cyclesPerMetre == 100,
       "pass schedule round trip");
 
-    bad(function(w) {
+    bad(w -> {
       var process = w.passes[0].process;
       process.wireSpeed = 0.0;
     }, "weld with no wire speed");
-    bad(function(w) {
+    bad(w -> {
       var process = w.passes[0].process;
       process.wireSpeed = 25.0;
     }, "weld that asks the feeder for more wire than it can feed");
-    bad(function(w) {
+    bad(w -> {
       var process = w.passes[0].process;
       process.travelSpeed = Math.NaN;
     }, "weld that travels at no number");
-    bad(function(w) {
+    bad(w -> {
       var process = w.passes[0].process;
       process.approach = 0.0;
     }, "weld with no approach");
-    bad(function(w) {
+    bad(w -> {
       var process = w.passes[0].process;
       process.craterDwell = -1.0;
     }, "weld with a negative crater dwell");
-    bad(function(w) {
+    bad(w -> {
       var process = w.passes[0].process;
       process.burnback = 0.0;
     }, "weld with no burnback");
@@ -2042,10 +2042,10 @@ class ProjectKitTests {
       torch(),
       {kind: "suction", members: ["upright"], contact: {occurrence: "upright", connector: "tcp"}, channel: "cup.enable"}
     ];
-    rejects(function() SceneArtifact.encode(data), "a mission that picks and welds");
+    rejects(() -> SceneArtifact.encode(data), "a mission that picks and welds");
     data.missions = [mission(seam())];
     data.robotTools = null;
-    rejects(function() SceneArtifact.encode(data), "weld mission without a torch");
+    rejects(() -> SceneArtifact.encode(data), "weld mission without a torch");
     data.missions = null;
   }
 
@@ -2142,25 +2142,25 @@ class ProjectKitTests {
     check(haxe.Json.stringify(restored.controller).indexOf("microsteps") < 0,
       "machining jobs do not save driver microstepping");
     job.controller = {stepTickHz: 0};
-    rejects(function() SceneArtifact.encode(data), "machining controller with no step rate");
+    rejects(() -> SceneArtifact.encode(data), "machining controller with no step rate");
     Reflect.deleteField(job, "controller");
     var bare = SceneArtifact.decode(SceneArtifact.encode(data)).machining;
     check(bare != null && bare.controller == null, "a job names no controller unless it is given one");
     job.controller = {stepTickHz: 40000};
     job.spindle = "missing";
-    rejects(function() SceneArtifact.encode(data), "machining spindle outside the assembly");
+    rejects(() -> SceneArtifact.encode(data), "machining spindle outside the assembly");
     job.spindle = "spindle";
     job.axes = ["x", "x", "z"];
-    rejects(function() SceneArtifact.encode(data), "repeated machining axis");
+    rejects(() -> SceneArtifact.encode(data), "repeated machining axis");
     job.axes = ["x", "y", "z"];
     job.tools.push(job.tools[0]);
-    rejects(function() SceneArtifact.encode(data), "duplicate machining tool number");
+    rejects(() -> SceneArtifact.encode(data), "duplicate machining tool number");
     job.tools.pop();
     job.loadedTool = 2;
-    rejects(function() SceneArtifact.encode(data), "machining job starting with a tool it lacks");
+    rejects(() -> SceneArtifact.encode(data), "machining job starting with a tool it lacks");
     job.loadedTool = 1;
     job.target = "absent";
-    rejects(function() SceneArtifact.encode(data), "machining target outside the scene");
+    rejects(() -> SceneArtifact.encode(data), "machining target outside the scene");
     job.target = null;
     job.workOffsets = [{number: 55, offset: [0.2, 0.3, 0.4]}];
     job.stockSpacing = 0.001;
@@ -2172,13 +2172,13 @@ class ProjectKitTests {
       && sheet.stockSpacing == 0.001 && sheet.targets[0].id == "door-1" && sheet.targets[0].position[0] == 0.1,
       "sheet machining metadata round trip");
     job.workOffsets.push(job.workOffsets[0]);
-    rejects(function() SceneArtifact.encode(data), "duplicate work offsets");
+    rejects(() -> SceneArtifact.encode(data), "duplicate work offsets");
     job.workOffsets.pop();
     job.stockSpacing = 0;
-    rejects(function() SceneArtifact.encode(data), "zero stock spacing");
+    rejects(() -> SceneArtifact.encode(data), "zero stock spacing");
     job.stockSpacing = 0.0005;
     job.targets[0].stock = "absent";
-    rejects(function() SceneArtifact.encode(data), "target outside declared blanks");
+    rejects(() -> SceneArtifact.encode(data), "target outside declared blanks");
     job.targets[0].stock = "bed";
     job.program = null;
     job.programFile = "programs/cabinet.nc";
@@ -2190,18 +2190,18 @@ class ProjectKitTests {
     sheet = cast SceneArtifact.decode(packet).machining;
     check(materia.project.SceneArtifactProgram.resolve(sheet, p -> program).length == 20000000,
       "20 MB program loads by checked sidecar");
-    rejects(function() materia.project.SceneArtifactProgram.resolve(sheet, p -> Bytes.ofString("changed")),
+    rejects(() -> materia.project.SceneArtifactProgram.resolve(sheet, p -> Bytes.ofString("changed")),
       "changed program digest");
-    rejects(function() materia.project.SceneArtifactProgram.resolve(sheet), "missing program reader");
+    rejects(() -> materia.project.SceneArtifactProgram.resolve(sheet), "missing program reader");
     job.programFile = "../cabinet.nc";
-    rejects(function() SceneArtifact.encode(data), "program path traversal");
+    rejects(() -> SceneArtifact.encode(data), "program path traversal");
     job.programFile = "programs/cabinet.nc";
     job.program = "M2";
-    rejects(function() SceneArtifact.encode(data), "ambiguous program source");
+    rejects(() -> SceneArtifact.encode(data), "ambiguous program source");
     job.programFile = null;
     job.programSha256 = null;
     data.assemblyDefinition = null;
-    rejects(function() SceneArtifact.encode(data), "machining job without its machine");
+    rejects(() -> SceneArtifact.encode(data), "machining job without its machine");
   }
 
 
@@ -2343,46 +2343,46 @@ class ProjectKitTests {
       && shaped.shaping[0].kind == "mzv" && shaped.shaping[0].frequency == 52.5 && shaped.shaping[1].damping == 0.05,
       "input shapers round trip");
     job.shaping = [{axis: "e", kind: "mzv", frequency: 50.0, damping: 0.1}];
-    rejects(function() SceneArtifact.encode(data), "a shaper on a joint that is no print axis");
+    rejects(() -> SceneArtifact.encode(data), "a shaper on a joint that is no print axis");
     job.shaping = [
       {axis: "x", kind: "zv", frequency: 50.0, damping: 0.1},
       {axis: "x", kind: "zv", frequency: 50.0, damping: 0.1}
     ];
-    rejects(function() SceneArtifact.encode(data), "an axis shaped twice");
+    rejects(() -> SceneArtifact.encode(data), "an axis shaped twice");
     job.shaping = [{axis: "x", kind: "wiggle", frequency: 50.0, damping: 0.1}];
-    rejects(function() SceneArtifact.encode(data), "a shaper of unknown kind");
+    rejects(() -> SceneArtifact.encode(data), "a shaper of unknown kind");
     job.shaping = [{axis: "x", kind: "zv", frequency: 0.0, damping: 0.1}];
-    rejects(function() SceneArtifact.encode(data), "a shaper with no frequency");
+    rejects(() -> SceneArtifact.encode(data), "a shaper with no frequency");
     job.shaping = [{axis: "x", kind: "zv", frequency: 50.0, damping: 1.0}];
-    rejects(function() SceneArtifact.encode(data), "a shaper with a damping ratio of one");
+    rejects(() -> SceneArtifact.encode(data), "a shaper with a damping ratio of one");
     job.shaping = null;
     // The job's own rules.
     job.axes = ["x", "y", "e"];
-    rejects(function() SceneArtifact.encode(data), "a print axis that does not slide");
+    rejects(() -> SceneArtifact.encode(data), "a print axis that does not slide");
     job.axes = ["x", "x", "z"];
-    rejects(function() SceneArtifact.encode(data), "a repeated print axis");
+    rejects(() -> SceneArtifact.encode(data), "a repeated print axis");
     job.axes = ["x", "y", "z"];
     job.extruder = "x";
-    rejects(function() SceneArtifact.encode(data), "an extruder that is an axis");
+    rejects(() -> SceneArtifact.encode(data), "an extruder that is an axis");
     job.extruder = "e";
     job.heaters[1] = heater("bed", 0, "bedSensor");
-    rejects(function() SceneArtifact.encode(data), "two heaters on one sensor slot");
+    rejects(() -> SceneArtifact.encode(data), "two heaters on one sensor slot");
     job.heaters[1] = heater("bed", 1, "nowhere");
-    rejects(function() SceneArtifact.encode(data), "a heater mounted on no occurrence");
+    rejects(() -> SceneArtifact.encode(data), "a heater mounted on no occurrence");
     job.heaters[1] = heater("bed", 1, "bedSensor", "fan.part");
-    rejects(function() SceneArtifact.encode(data), "two heaters sharing a channel");
+    rejects(() -> SceneArtifact.encode(data), "two heaters sharing a channel");
     job.heaters[1] = heater("bed", 1, "bedSensor");
     job.heaters[0].kp = Math.NaN;
-    rejects(function() SceneArtifact.encode(data), "a heater with a tuning that is not a number");
+    rejects(() -> SceneArtifact.encode(data), "a heater with a tuning that is not a number");
     job.heaters[0].kp = 0.06;
     job.gearRadius = 0.0;
-    rejects(function() SceneArtifact.encode(data), "an extruder gear with no radius");
+    rejects(() -> SceneArtifact.encode(data), "an extruder gear with no radius");
     job.gearRadius = 3.65e-3;
     job.pressureAdvance = 2.0;
-    rejects(function() SceneArtifact.encode(data), "a pressure advance of seconds");
+    rejects(() -> SceneArtifact.encode(data), "a pressure advance of seconds");
     job.pressureAdvance = 0.04;
     job.heaters = [];
-    rejects(function() SceneArtifact.encode(data), "a print job with no heaters");
+    rejects(() -> SceneArtifact.encode(data), "a print job with no heaters");
     job.heaters = [heater("hotend", 0, "sensor", "fan.part")];
     data.machining = {
       program: "M2\n",
@@ -2394,10 +2394,10 @@ class ProjectKitTests {
       stocks: [],
       controller: {stepTickHz: 40000}
     };
-    rejects(function() SceneArtifact.encode(data), "machining and printing together");
+    rejects(() -> SceneArtifact.encode(data), "machining and printing together");
     data.machining = null;
     data.assemblyDefinition = null;
-    rejects(function() SceneArtifact.encode(data), "a print job without its printer");
+    rejects(() -> SceneArtifact.encode(data), "a print job without its printer");
   }
 
   static function bodies():Void {
@@ -2491,7 +2491,7 @@ class ProjectKitTests {
     near(LengthUnit.metresPerUnit("mm"), 0.001, "millimetres");
     near(LengthUnit.metresPerUnit("in"), 0.0254, "inches");
     check(LengthUnit.fromScale(0.01) == "cm", "scale to centimetres");
-    rejects(function() LengthUnit.metresPerUnit("feet"), "unsupported unit");
+    rejects(() -> LengthUnit.metresPerUnit("feet"), "unsupported unit");
     assembly();
     hydraulic();
     homingDependencies();
@@ -2509,7 +2509,7 @@ class ProjectKitTests {
     bodies();
     check(MaterialLibrary.require("steel-c45").physical.density == 7850, "steel density");
     check(MaterialLibrary.fromSpec("steel C45") == "steel-c45", "material lookup");
-    rejects(function() MaterialLibrary.require("unknown"), "unknown material");
+    rejects(() -> MaterialLibrary.require("unknown"), "unknown material");
     var custom:MaterialDef = {
       id: "custom-bronze",
       name: "Custom bronze",
@@ -2518,7 +2518,7 @@ class ProjectKitTests {
     };
     MaterialLibrary.validateCustom([custom]);
     check(true, "valid custom material");
-    rejects(function() MaterialLibrary.validateCustom([custom, custom]), "duplicate custom material");
+    rejects(() -> MaterialLibrary.validateCustom([custom, custom]), "duplicate custom material");
     var sheetGrades = MaterialLibrary.sheetMaterials();
     check(sheetGrades.length == 2, "specific sheet grades have development defaults");
     check(MaterialLibrary.require("painted").mechanical == null, "visual steel does not infer a structural grade");
@@ -2543,7 +2543,7 @@ class ProjectKitTests {
     near(decodedSheet.kFactorTable[1].k, 0.38, "typed sheet defaults round trip");
     check(decodedSheet.grain, "rolling-direction requirement round trip");
     custom.mechanical = {uts: 200, yield: 300, youngs: 70000};
-    rejects(function() MaterialLibrary.validateCustom([custom]), "yield above UTS rejected");
+    rejects(() -> MaterialLibrary.validateCustom([custom]), "yield above UTS rejected");
     custom.mechanical = null;
     custom.sheet = {
       kFactorTable: [{ratio: 1, k: 0.4}, {ratio: 1, k: 0.4}],
@@ -2551,14 +2551,14 @@ class ProjectKitTests {
       minRadiusRatio: 0.5,
       grain: false
     };
-    rejects(function() MaterialLibrary.validateCustom([custom]), "unordered or duplicate K rows rejected");
+    rejects(() -> MaterialLibrary.validateCustom([custom]), "unordered or duplicate K rows rejected");
     var customSheet = custom.sheet;
     if (customSheet == null) throw "missing custom sheet";
     customSheet.kFactorTable = [{ratio: 0, k: 0.6}];
-    rejects(function() MaterialLibrary.validateCustom([custom]), "K outside ANSI range rejected");
+    rejects(() -> MaterialLibrary.validateCustom([custom]), "K outside ANSI range rejected");
     customSheet.kFactorTable = [{ratio: 0, k: 0.4}];
     customSheet.minRadiusRatio = 2;
-    rejects(function() MaterialLibrary.validateCustom([custom]), "default radius below minimum rejected");
+    rejects(() -> MaterialLibrary.validateCustom([custom]), "default radius below minimum rejected");
     check(Appearances.same(Appearances.neutral(), null), "default appearance");
     check(Appearances.preset("rubber") != null, "appearance preset");
     Sys.println('ProjectKit tests passed ($assertions assertions)');

@@ -1,6 +1,6 @@
 import cadkit.modeling.Part;
-import machinekit.component.ComponentValues;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentValues;
 import machinekit.milling.FlatEndMill;
 import machinekit.milling.MillPowerDrawbarPart;
 

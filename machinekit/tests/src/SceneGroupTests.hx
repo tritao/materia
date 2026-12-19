@@ -3,7 +3,6 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.AssemblySets;
 import machinekit.standard.HexNut;
 import machinekit.standard.DowelPin;
-import materia.assembly.AssemblyFrames as F;
 
 class SceneGroupTests {
   static function expect(value:Bool, message:String):Void {

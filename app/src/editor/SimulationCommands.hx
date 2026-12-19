@@ -3,8 +3,8 @@ package app.editor;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
-import haxeon.ui.core.UiKey;
 import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
 
 /** Transport commands for the shared simulation: play, pause, step, reset, and return to design. */
 @:access(app.Main.ReferenceEditorApp) class SimulationCommands {
@@ -17,7 +17,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
       else app.prepareSimulation(after);
     }
     function play():Void {
-      ensureBuilt(function() try {
+      ensureBuilt(() -> try {
         simulation.start();
         app.log("Simulation running");
         app.enterSimulationMode();
@@ -29,7 +29,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
       simulation.stop();
       app.log("Simulation paused");
     }
-    function transport(action:Void->Void):Void->Void return function() {
+    function transport(action:Void->Void):Void->Void return () -> {
       action();
 
       app.invalidateView();
@@ -38,49 +38,49 @@ import haxeon.ui.core.UiEvent.UiModifier;
       "Simulation: Play",
       transport(play),
       null,
-      function() return available() && !simulation.isRunning()));
+      () -> available() && !simulation.isRunning()));
     app.commands.register(new Command("sim.pause",
       "Simulation: Pause",
       transport(pause),
       null,
-      function() return available() && simulation.isRunning()));
+      () -> available() && simulation.isRunning()));
     app.commands.register(new Command("sim.toggle",
       "Simulation: Play / Pause",
-      transport(function() if (simulation.isRunning()) pause() else play()),
+      transport(() -> if (simulation.isRunning()) pause() else play()),
       new Shortcut(UiKey.F5),
       available,
-      function() return simulation.isRunning()));
-    app.commands.register(new Command("sim.step", "Simulation: Step", transport(function() {
-      ensureBuilt(function() try {
+      () -> simulation.isRunning()));
+    app.commands.register(new Command("sim.step", "Simulation: Step", transport(() -> {
+      ensureBuilt(() -> try {
         simulation.step();
         app.enterSimulationMode();
       } catch (error:Dynamic) {
         app.log("Step rejected: " + Std.string(error));
       });
-    }), new Shortcut(UiKey.F10), function() return available() && !simulation.isRunning()));
-    app.commands.register(new Command("sim.reset", "Simulation: Reset", transport(function() {
+    }), new Shortcut(UiKey.F10), () -> available() && !simulation.isRunning()));
+    app.commands.register(new Command("sim.reset", "Simulation: Reset", transport(() -> {
       app.log(simulation.reset() ? "Shared simulation reset" : "No simulation to reset");
-    }), new Shortcut(UiKey.F5, UiModifier.Shift), function() return available() && simulation.isActive()));
+    }), new Shortcut(UiKey.F5, UiModifier.Shift), () -> available() && simulation.isActive()));
     app.commands.register(new Command("sim.emergency-stop",
       "Simulation: Emergency Stop",
-      transport(function() app.log(simulation.emergencyStop()
+      transport(() -> app.log(simulation.emergencyStop()
       ? "Emergency stop requested for every simulated robot" : "No simulated robots to stop")),
       null,
-      function() return available() && simulation.isActive()));
+      () -> available() && simulation.isActive()));
     app.commands.register(new Command("sim.retry-mission",
-      "Simulation: Reset Fault and Retry Mission", transport(function() app.log(simulation.retryMission()
-      ? "Mission recovery requested" : "No recoverable mission fault")), null, function() {
+      "Simulation: Reset Fault and Retry Mission", transport(() -> app.log(simulation.retryMission()
+      ? "Mission recovery requested" : "No recoverable mission fault")), null, () -> {
         var mission = simulation.missionPlayer();
         return available() && mission != null && mission.failure != null;
       }));
     app.commands.register(new Command("sim.stop",
       "Simulation: Stop and return to Design",
-      transport(function() app.stopSimulation()),
+      transport(() -> app.stopSimulation()),
       null,
-      function() return available() && simulation.isActive()));
+      () -> available() && simulation.isActive()));
     app.commands.register(new Command("sim.rebuild",
       "Simulation: Apply / Rebuild",
-      transport(function() app.prepareSimulation()),
+      transport(() -> app.prepareSimulation()),
       null,
       available));
   }

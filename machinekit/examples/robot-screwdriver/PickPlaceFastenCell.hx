@@ -1,12 +1,12 @@
-import machinekit.control.RobotController;
+import RobotArm.ArmTable;
 import machinekit.control.DigitalSensor;
+import machinekit.control.RobotController;
+import machinekit.pneumatic.AirSupply;
 import machinekit.robotics.DualArmGripperTool;
 import machinekit.robotics.ParallelGripperSpec;
 import machinekit.screwdriving.ScrewdriverBit;
 import machinekit.standard.DeepGrooveBearing;
-import machinekit.pneumatic.AirSupply;
 import materia.assembly.AssemblyFrames;
-import RobotArm.ArmTable;
 
 /** Separate handling and fastening controllers, with fixed tools and sensed tray pockets. */
 class PickPlaceFastenCell extends ScrewdrivingCell {

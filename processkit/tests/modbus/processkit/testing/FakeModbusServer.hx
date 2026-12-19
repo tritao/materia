@@ -1,12 +1,12 @@
 package processkit.testing;
 
-import sys.thread.Mutex;
 import sys.thread.Lock;
+import sys.thread.Mutex;
 import sys.thread.Thread;
 
 import haxe.io.Bytes;
-import nativekit.ffi.NativeKitTypes;
 import haxeon.platform.interop.TransportInterop;
+import nativekit.ffi.NativeKitTypes;
 import processkit.modbus.ModbusFrame;
 import processkit.modbus.ModbusFrameStream;
 import processkit.modbus.ModbusWelderMap;

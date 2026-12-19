@@ -2,8 +2,8 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
-import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BlockFeature;
+import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.MirrorFeature;
 import cadkit.parametric.recording.DocumentBuilder;
@@ -18,7 +18,7 @@ class MirroredMountingBracket {
   public var finish(default, null):BooleanFeature;
 
   public function new() {
-    document = DocumentBuilder.build(function(builder) {
+    document = DocumentBuilder.build(builder -> {
       var halfWidth = builder.dimension("bracket.half-width", 40);
       var depth = builder.dimension("bracket.depth", 30);
       var height = builder.dimension("bracket.height", 8);

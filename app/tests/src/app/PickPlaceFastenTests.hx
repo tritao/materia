@@ -1,9 +1,9 @@
 package app;
 
-import sys.FileSystem;
 import app.ProjectSourceSuite.ProjectSourceCase;
-import robotkit.world.RobotWorld;
 import materia.assembly.AssemblyFrames;
+import robotkit.world.RobotWorld;
+import sys.FileSystem;
 
 /** Exercises both controller programs against the actual free CAD bodies. */
 class PickPlaceFastenTests {

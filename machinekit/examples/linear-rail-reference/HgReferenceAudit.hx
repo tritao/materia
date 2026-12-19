@@ -1,5 +1,5 @@
-import cadkit.Shape;
 import cadkit.PlanarRegion;
+import cadkit.Shape;
 
 /** Extract exact line/arc running sections between holes; never scale another rail. */
 class HgReferenceAudit {

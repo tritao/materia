@@ -1,18 +1,18 @@
 package app;
 
-import haxeon.ui.style.StyleType;
-import haxeon.ui.core.Key;
 import haxeon.ui.core.Component;
+import haxeon.ui.core.Key;
+import haxeon.ui.style.StyleType;
 import std.Observable;
 
-import materia.presentation.AssemblyPresentation;
-import materia.presentation.PresentationEvaluator.PresentationFrame;
-import materia.presentation.PresentationEvaluator.PresentationCursor;
+import app.editor.PresentationController;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import app.editor.PresentationController;
+import materia.presentation.AssemblyPresentation;
+import materia.presentation.PresentationEvaluator.PresentationCursor;
+import materia.presentation.PresentationEvaluator.PresentationFrame;
 
 import haxeon.editor.ViewportLook;
 import haxeon.platform.GraphicsImageRef;
@@ -769,7 +769,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   function render(context:BuildContext):ViewRoot {
     var id = context.rootId("perspective");
     var node = context.createNode(id, LayoutVisualKind.Custom, style);
-    node.onResolved(function(geometry) {
+    node.onResolved(geometry -> {
       // One viewport can be shown in more than one place over time (a dock and an overlay), and a place that keeps its
       // node shows it again without building: the image laid out last is the one paint patches, and it repaints, since
       // what it drew last is from before it was hidden.
@@ -2209,7 +2209,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   function installNavigation(node:RenderNode):Void {
-    node.on(UiEventKind.KeyDown, function(event) {
+    node.on(UiEventKind.KeyDown, event -> {
       if (event.key == UiKey.Escape && offsetOriginal != null) {
         cancelDrag();
         event.releasePointer();
@@ -2217,7 +2217,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         event.stopPropagation();
       }
     });
-    node.on(UiEventKind.PointerDown, function(event:UiEvent) {
+    node.on(UiEventKind.PointerDown, (event:UiEvent) -> {
       if (navigationPointer != null) return;
       if (event.button == 1) {
         if (readOnly) {
@@ -2348,7 +2348,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       event.preventDefault();
       event.stopPropagation();
     });
-    node.on(UiEventKind.PointerMove, function(event:UiEvent) {
+    node.on(UiEventKind.PointerMove, (event:UiEvent) -> {
       cursorInside = true;
       cursorX = event.localX;
       cursorY = event.localY;
@@ -2434,17 +2434,17 @@ class EditorPerspectiveViewport implements View implements Observable {
       event.preventDefault();
       event.stopPropagation();
     });
-    node.on(UiEventKind.HoverEnter, function(event:UiEvent) {
+    node.on(UiEventKind.HoverEnter, (event:UiEvent) -> {
       cursorInside = true;
       cursorX = event.localX;
       cursorY = event.localY;
       if (navigationPointer == null) updateHover(event.localX, event.localY);
     });
-    node.on(UiEventKind.HoverLeave, function(_) {
+    node.on(UiEventKind.HoverLeave, _ -> {
       cursorInside = false;
       if (navigationPointer == null) clearHover();
     });
-    var finish = function(event:UiEvent) {
+    var finish = (event:UiEvent) -> {
       if (navigationPointer == null || event.pointerId != navigationPointer) return;
       var wasOrbiting = orbiting();
       var sketchDrag = sketchRectangleDrag;
@@ -2492,7 +2492,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     };
     node.on(UiEventKind.PointerUp, finish);
     node.on(UiEventKind.PointerCancel, finish);
-    node.on(UiEventKind.Scroll, function(event:UiEvent) {
+    node.on(UiEventKind.Scroll, (event:UiEvent) -> {
       if (readOnly) {
         if (navigationPointer == null) inspectionScroll(event);
         else {
@@ -2534,19 +2534,19 @@ class EditorPerspectiveViewport implements View implements Observable {
       event.preventDefault();
       event.stopPropagation();
     });
-    node.on(UiEventKind.KeyUp, function(event:UiEvent) {
+    node.on(UiEventKind.KeyUp, (event:UiEvent) -> {
       if (!visibilityKey(event)) flyKey(event, false);
     });
-    node.on(UiEventKind.KeyRepeat, function(event:UiEvent) {
+    node.on(UiEventKind.KeyRepeat, (event:UiEvent) -> {
       if (!visibilityKey(event)) flyKey(event, true);
     });
-    node.on(UiEventKind.Blur, function(_) {
+    node.on(UiEventKind.Blur, _ -> {
       clearFlyKeys();
     });
-    node.on(UiEventKind.FocusLost, function(_) {
+    node.on(UiEventKind.FocusLost, _ -> {
       clearFlyKeys();
     });
-    node.on(UiEventKind.KeyDown, function(event:UiEvent) {
+    node.on(UiEventKind.KeyDown, (event:UiEvent) -> {
       if (visibilityKey(event)) return;
       if (flying() && event.key == UiKey.Escape) {
         clearFlyKeys();

@@ -1,8 +1,8 @@
 package motionkit.robot;
 
 import motionkit.kinematics.KinematicsSolver;
-import motionkit.kinematics.SixAxisConfiguration;
 import motionkit.kinematics.Pose3;
+import motionkit.kinematics.SixAxisConfiguration;
 
 /** Verify a physical state using labelled IK, including external-group adapters. */
 class ConfigurationConstraint {

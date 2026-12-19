@@ -1,7 +1,7 @@
 package robotkit.runtime;
 
-import RobotKitSimKit;
 import RobotKitRuntime;
+import RobotKitSimKit;
 import haxe.Int64;
 
 /** Owned, immutable native presentation copied at one simulation revision. */

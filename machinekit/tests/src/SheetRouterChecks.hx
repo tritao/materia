@@ -1,5 +1,5 @@
-import machinekit.assembly.AssemblyPreview;
 import cadkit.modeling.AssemblyState;
+import machinekit.assembly.AssemblyPreview;
 import materia.assembly.AssemblyFrames as F;
 
 /** Geometry and physical assembly acceptance for both full-sheet bed lengths. */

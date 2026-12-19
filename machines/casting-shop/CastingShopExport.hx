@@ -1,16 +1,16 @@
-import materia.tooling.export.ToolingFabrication;
-import materia.tooling.export.ToolingLoads;
-import materia.tooling.ToolingValidation;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
-import materia.tooling.ToolingCodec;
-import materia.tooling.panel.PanelPlan.PanelOperationKind;
+import camkit.CamToolingPanels;
+import cnckit.CncController;
+import cnckit.CncWriter;
 import machinekit.tooling.CastingMoldCad;
 import machinekit.tooling.CastingMoldExport;
 import machinekit.tooling.ToolingFabricationExport;
 import machinekit.tooling.ToolingPackageManifest;
-import camkit.CamToolingPanels;
-import cnckit.CncWriter;
-import cnckit.CncController;
+import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
+import materia.tooling.ToolingValidation;
+import materia.tooling.export.ToolingFabrication;
+import materia.tooling.export.ToolingLoads;
+import materia.tooling.panel.PanelPlan.PanelOperationKind;
 
 /** End-to-end phase 5 package; generation never grants fabrication approval. */
 class CastingShopExport {

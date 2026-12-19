@@ -1,15 +1,15 @@
-import gearkit.GearSpec;
-import gearkit.Involute;
 import gearkit.ConjugateRack;
+import gearkit.GearSpec;
 import gearkit.HobDesign;
-import stockkit.ring.RingGrid;
-import stockkit.ring.RingStock;
+import gearkit.Involute;
+import stockkit.hobbing.GashPass;
 import stockkit.hobbing.HobbingAxes;
 import stockkit.hobbing.HobbingKeyframe;
 import stockkit.hobbing.HobbingMotion;
 import stockkit.hobbing.HobbingSweep;
 import stockkit.hobbing.IdealHobbingJob;
-import stockkit.hobbing.GashPass;
+import stockkit.ring.RingGrid;
+import stockkit.ring.RingStock;
 
 typedef ProfileResult = {depth:Float, facets:Int, oracleRatio:Float};
 typedef FacetSample = {radius:Float, error:Float, source:Int};

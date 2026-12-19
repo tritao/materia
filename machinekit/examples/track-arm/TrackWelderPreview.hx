@@ -1,9 +1,9 @@
+import cadkit.modeling.AssemblyState;
 import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robot.RobotScene;
-import machinekit.welding.WeldingRecipe;
 import machinekit.welding.WeldMetal;
-import cadkit.modeling.AssemblyState;
+import machinekit.welding.WeldingRecipe;
 import materia.project.SceneArtifact;
 
 /** Coordinated process mode: the torch welds farther than twice the arm's reach. */

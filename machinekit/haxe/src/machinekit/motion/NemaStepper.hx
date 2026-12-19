@@ -1,28 +1,26 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ToolSpec;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValue.*;
+import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
+import machinekit.component.ToolSpec;
+import materia.assembly.AssemblyFrames;
 
 import cadkit.modeling.Part;
-import cadkit.threads.Threads;
-import cadkit.threads.ThreadedFace.ThreadStart;
 import cadkit.modeling.Vector;
+import cadkit.threads.ThreadedFace.ThreadStart;
 import machinekit.catalog.Catalog;
-import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.catalog.CatalogMetadata.Conformance;
+import machinekit.catalog.CatalogMetadata.DimensionKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
-import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyDefinition.AssemblyActuator;
 
 /** Stepper motor built from a NEMA mounting interface and a named motor variant.
  * CAD frame: mounting face at z=0, body toward -Z, shaft along +Z.

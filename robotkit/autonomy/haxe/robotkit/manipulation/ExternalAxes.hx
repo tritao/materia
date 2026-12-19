@@ -1,10 +1,10 @@
 package robotkit.manipulation;
 
-import robotkit.model.RobotModel;
-import robotkit.model.LinkId;
+import robotkit.model.Frame;
 import robotkit.model.FrameId;
 import robotkit.model.JointId;
-import robotkit.model.Frame;
+import robotkit.model.LinkId;
+import robotkit.model.RobotModel;
 
 /** External joints come from the include owning the nearest physical tool flange. */
 class ExternalAxes {

@@ -1,14 +1,14 @@
 package materia.tooling.casting;
 
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingInterfaceContext;
 import materia.casting.InterfaceRelationship;
 import materia.casting.InterfaceRelationship.InterfaceRelationships as R;
-import materia.casting.CastingInterfaceContext;
 import materia.casting.InterfaceRequirement;
-import materia.tooling.casting.ReplicationJig;
-import materia.tooling.ToolingValidation;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
+import materia.tooling.ToolingValidation;
+import materia.tooling.casting.ReplicationJig;
 
 private enum ReferenceKind {
   PlaneReference;

@@ -1,8 +1,8 @@
 package machinekit.robotics;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed bearing-supported output flange, carried by the driven link. Its
  * annular skirt clears the installed gearhead. The bearing running clearance is

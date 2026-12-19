@@ -1,17 +1,17 @@
 package machinekit.assembly;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
+import machinekit.component.MachineComponent;
 import machinekit.motion.AxisMotor;
 import machinekit.motion.LeadshineServo;
 import machinekit.motion.MotorFlange;
 import machinekit.motion.NemaStepper;
 import machinekit.standard.SocketHeadCapScrew;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport as P;
+import materia.assembly.AssemblyFrames;
 
 typedef ProfilePlateMount = {
   var systemId:String;

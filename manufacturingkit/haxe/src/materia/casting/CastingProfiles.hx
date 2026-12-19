@@ -1,8 +1,8 @@
 package materia.casting;
 
 import materia.casting.CastingPrism.CastingPoint2;
-import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfile.CastingCurveKind;
+import materia.casting.CastingProfile.CastingSegment;
 
 /** Exact closed profiles, without cutter compensation or tessellation. */
 class CastingProfiles {

@@ -1,9 +1,9 @@
 package processkit;
 
 import haxe.Int64;
-import robotkit.tool.ChannelToolAdapter;
 import robotkit.execution.FiredProcessEvent;
 import robotkit.execution.ProcessEventValue;
+import robotkit.tool.ChannelToolAdapter;
 
 /** Simulation process device driven by ChannelToolAdapter records. */
 class ChannelProcessDevice implements ProcessDevice {

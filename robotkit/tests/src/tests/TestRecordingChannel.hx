@@ -1,12 +1,12 @@
 package tests;
 
-import std.wire.WireFailure;
 import haxe.io.Bytes;
-import std.wire.MessagePack;
+import robotkit.core.RobotId;
 import robotkit.recording.RecordingChannel;
 import robotkit.recording.RobotRecordingEntry;
 import robotkit.recording.RobotRecordingEvent;
-import robotkit.core.RobotId;
+import std.wire.MessagePack;
+import std.wire.WireFailure;
 
 class TestRecordingChannel implements RecordingChannel<TestRecordingPayload> {
   public function new() {}

@@ -1,23 +1,23 @@
-import cadkit.parametric.DocumentCodec;
-import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.sheetmetal.SheetEdgeSelection;
-import cadkit.sheetmetal.HemSpec;
-import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchPoint;
-import cadkit.sketch.SketchEntity;
-import cadkit.sketch.SketchConstraint;
 import CadKit;
 import cadkit.parametric.Document;
+import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.RecomputeError;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.sheetmetal.HemSpec;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetFeature;
-import cadkit.sheetmetal.SheetRipFeature;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
+import cadkit.sheetmetal.SheetEdgeSelection;
+import cadkit.sheetmetal.SheetFeature;
+import cadkit.sheetmetal.SheetRipFeature;
 import cadkit.sheetmetal.SheetSolid;
-import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.WallEdge;
+import cadkit.sheetmetal.WallOutline;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
 
 /** Zero-gap graph seams open a closure and retain its allowance strip. */
 class SheetRipSmoke {

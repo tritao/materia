@@ -4,8 +4,8 @@ import machinekit.component.Solids;
 import machinekit.tooling.CastingFillAnalysis;
 import machinekit.tooling.CastingFillGeometry;
 import machinekit.tooling.ToolingBlock;
-import materia.tooling.process.FillAnalysis;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
+import materia.tooling.process.FillAnalysis;
 
 class FillGeometryNativeTests {
   static var assertions = 0;

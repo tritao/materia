@@ -166,10 +166,10 @@ class ProjectDocumentSession implements Observable {
     if (staleProjectEdits.length == 0) return false;
     var old = staleProjectEdits.copy();
     var oldRecord = staleProjectRecord;
-    return document.apply(new EditOperation("Discard stale project edits", function() {
+    return document.apply(new EditOperation("Discard stale project edits", () -> {
       staleProjectEdits = [];
       staleProjectRecord = null;
-    }, function() {
+    }, () -> {
       staleProjectEdits = old;
       staleProjectRecord = oldRecord;
     }));
@@ -585,8 +585,8 @@ class ProjectDocumentSession implements Observable {
     var ids:Array<String> = [];
     for (occurrence in definition.occurrences) ids.push(occurrence.id);
     target.configureAssemblyOccurrences(ids,
-      function(id) return assemblyPropertiesForOccurrence(id),
-      function(id, point) return beginAssemblyDrag(id, point));
+      id -> assemblyPropertiesForOccurrence(id),
+      (id, point) -> beginAssemblyDrag(id, point));
   }
 
   function installAssemblyRuntime(definition:Null<AssemblyDefinition>,
@@ -722,8 +722,8 @@ class ProjectDocumentSession implements Observable {
       rootPoses: [for (root in authoredBefore.rootPoses) if (root.occurrence != occurrence.id) root]
     };
     document.apply(new EditOperation("Make the mates of " + occurrence.id + " a joint",
-      function() setAssemblyStructure(after, afterDefinition, afterState, initialAfter),
-      function() setAssemblyStructure(overlayBefore, definitionBefore, before, initialBefore)));
+      () -> setAssemblyStructure(after, afterDefinition, afterState, initialAfter),
+      () -> setAssemblyStructure(overlayBefore, definitionBefore, before, initialBefore)));
     return jointId;
   }
 
@@ -808,8 +808,8 @@ class ProjectDocumentSession implements Observable {
     var afterResult = after.mates.length == 0 || state == null || generated == null ? null : after.solve(generated,
       state.record()).result;
     return document.apply(new EditOperation("Remove mate " + id,
-      function() setMates(after, afterResult, null),
-      function() setMates(before, beforeResult, null)));
+      () -> setMates(after, afterResult, null),
+      () -> setMates(before, beforeResult, null)));
   }
 
   /** The feature face `faceIndex` of part `sceneId` offers a mate (from the project's face descriptors), or null. */
@@ -883,10 +883,10 @@ class ProjectDocumentSession implements Observable {
     var afterState = solved.result.converged ? solved.state : beforeState;
     var initialSolved = after.solve(generated, initialBefore == null ? beforeState : initialBefore);
     var initialAfter = initialSolved.result.converged ? initialSolved.state : initialBefore;
-    document.apply(new EditOperation("Add " + kind + " mate", function() {
+    document.apply(new EditOperation("Add " + kind + " mate", () -> {
       setMates(after, solved.result, afterState);
       initialAssemblyState = initialAfter;
-    }, function() {
+    }, () -> {
       setMates(before, beforeResult, beforeState);
       initialAssemblyState = initialBefore;
     }));
@@ -929,7 +929,7 @@ class ProjectDocumentSession implements Observable {
         var identity = element.property("machinekit.occurrence");
         if (element.kind != "instance" || identity == null || identity.value != occurrenceId) continue;
         result = result.concat(BimInspectorDescriptors.forInstanceInputs(cast element,
-          function(label, change, undo) applyRecipeEdit(label, change)));
+          (label, change, undo) -> applyRecipeEdit(label, change)));
         break;
       }
     }
@@ -966,10 +966,10 @@ class ProjectDocumentSession implements Observable {
     var label = mate.kind
       + ": " + mate.first + "." + mate.firstConnector + " ↔ " + mate.second + "." + mate.secondConnector;
     var id = mate.id;
-    return new PropertyDescriptor("assembly-mate:" + id, label, PropertyType.Bool, function() {
+    return new PropertyDescriptor("assembly-mate:" + id, label, PropertyType.Bool, () -> {
       for (current in assemblyMates.mates) if (current.id == id) return PropertyValue.Bool(true);
       return PropertyValue.Bool(false);
-    }, function(_, value) switch (value) {
+    }, (_, value) -> switch (value) {
       case PropertyValue.Bool(keep):
         if (!keep) removeAssemblyMate(id);
       default:
@@ -982,13 +982,13 @@ class ProjectDocumentSession implements Observable {
     options.category = "Assembly";
     options.recordHistory = false;
     return new PropertyDescriptor("assembly-dependent:" + jointId, "Solved by closures",
-      PropertyType.Bool, function() return PropertyValue.Bool(assemblyDependentJoints.exists(jointId)), function(_,
-        value) switch (value) {
-          case PropertyValue.Bool(dependent):
-            setAssemblyJointDependent(jointId, dependent);
-          default:
-            throw "Assembly dependent setting must be boolean";
-        }, options);
+      PropertyType.Bool, () -> PropertyValue.Bool(assemblyDependentJoints.exists(jointId)), (_,
+      value) -> switch (value) {
+        case PropertyValue.Bool(dependent):
+          setAssemblyJointDependent(jointId, dependent);
+        default:
+          throw "Assembly dependent setting must be boolean";
+      }, options);
   }
 
   function assemblyJointProperty(jointId:String,
@@ -1001,7 +1001,7 @@ class ProjectDocumentSession implements Observable {
     options.maximum = limits.upper == null ? null : limits.upper * factor;
     options.readOnly = assemblyDependentJoints.exists(jointId);
     options.recordHistory = false;
-    options.validator = function(_, value) return switch (value) {
+    options.validator = (_, value) -> switch (value) {
       case PropertyValue.Float(number) if (Math.isFinite(number)):
         null;
       case PropertyValue.Int(_):
@@ -1009,11 +1009,11 @@ class ProjectDocumentSession implements Observable {
       default:
         "Joint coordinate must be finite";
     };
-    return new PropertyDescriptor("assembly-joint:" + jointId, jointId, PropertyType.Float, function() {
+    return new PropertyDescriptor("assembly-joint:" + jointId, jointId, PropertyType.Float, () -> {
       var state = assemblyRuntime;
       if (state == null) throw "Assembly state is no longer available";
       return PropertyValue.Float(state.joint(jointId) * factor);
-    }, function(_, value) {
+    }, (_, value) -> {
       var number:Float = switch (value) {
         case PropertyValue.Float(next):
           next;
@@ -1037,8 +1037,8 @@ class ProjectDocumentSession implements Observable {
     var after = evaluateAssemblyJointCoordinate(before, jointId, value);
     if (sameAssemblyState(before, after)) return false;
     return document.apply(new EditOperation("Set joint " + jointId,
-      function() applyAssemblyStateRecord(after),
-      function() applyAssemblyStateRecord(before),
+      () -> applyAssemblyStateRecord(after),
+      () -> applyAssemblyStateRecord(before),
       null,
       null,
       null,
@@ -1053,8 +1053,8 @@ class ProjectDocumentSession implements Observable {
     var before = initialAssemblyState, after = runtime.record();
     if (before != null && sameAssemblyState(before, after)) return false;
     return document.apply(new EditOperation("Save current pose as initial",
-      function() initialAssemblyState = after,
-      function() initialAssemblyState = before));
+      () -> initialAssemblyState = after,
+      () -> initialAssemblyState = before));
   }
 
   public function initialJointCoordinate(id:String, fallback:Float):Float {
@@ -1127,10 +1127,10 @@ class ProjectDocumentSession implements Observable {
     }
     if (!found) next.procedures.push(copy);
     var merged = PresentationEdits.merge(definition, generatedPresentation, next), previous = presentation;
-    document.apply(new EditOperation("Save procedure " + copy.label, function() {
+    document.apply(new EditOperation("Save procedure " + copy.label, () -> {
       authoredPresentation = next;
       presentation = merged;
-    }, function() {
+    }, () -> {
       authoredPresentation = prior;
       presentation = previous;
     }));
@@ -1150,10 +1150,10 @@ class ProjectDocumentSession implements Observable {
       || item.select.subtree != copy.select.subtree) item];
     next.explode.push(copy);
     var merged = PresentationEdits.merge(definition, generatedPresentation, next), previous = presentation;
-    document.apply(new EditOperation("Edit explode offset " + copy.select.occurrence, function() {
+    document.apply(new EditOperation("Edit explode offset " + copy.select.occurrence, () -> {
       authoredPresentation = next;
       presentation = merged;
-    }, function() {
+    }, () -> {
       authoredPresentation = prior;
       presentation = previous;
     }));
@@ -1176,10 +1176,10 @@ class ProjectDocumentSession implements Observable {
     if (!found) next.views.push(copy);
     var merged = PresentationEdits.merge(definition, generatedPresentation, next);
     var previous = presentation;
-    document.apply(new EditOperation("Save presentation view " + copy.label, function() {
+    document.apply(new EditOperation("Save presentation view " + copy.label, () -> {
       authoredPresentation = next;
       presentation = merged;
-    }, function() {
+    }, () -> {
       authoredPresentation = prior;
       presentation = previous;
     }));
@@ -1282,8 +1282,8 @@ class ProjectDocumentSession implements Observable {
     }
     applyAssemblyStateRecord(after);
     document.record(new EditOperation(label,
-      function() applyAssemblyStateRecord(after),
-      function() applyAssemblyStateRecord(before),
+      () -> applyAssemblyStateRecord(after),
+      () -> applyAssemblyStateRecord(before),
       null,
       null,
       null,
@@ -1323,8 +1323,8 @@ class ProjectDocumentSession implements Observable {
     validateAssemblyDependentJoints(projectAssemblyDefinition, afterIds);
     var label = dependent ? "Make joint " + jointId + " dependent" : "Make joint " + jointId + " driven";
     return document.apply(new EditOperation(label,
-      function() applyAssemblyDependentJoints(afterIds),
-      function() applyAssemblyDependentJoints(beforeIds)));
+      () -> applyAssemblyDependentJoints(afterIds),
+      () -> applyAssemblyDependentJoints(beforeIds)));
   }
 
   function evaluateAssemblyJointCoordinate(stateRecord:AssemblyStateRecord,
@@ -1547,14 +1547,14 @@ class ProjectDocumentSession implements Observable {
     if (label == null
       || label.length == 0 || change == null || undo == null) throw "BIM edits require a label, mutation, and inverse";
     var model = bim;
-    var apply = function(action:Void->Void) {
+    var apply = (action:Void->Void) -> {
       try action() catch (error:Dynamic) {
         model.cad.clearHistory();
         throw error;
       }
       model.cad.clearHistory();
     };
-    return edits.apply(label, function() apply(change), function() apply(undo));
+    return edits.apply(label, () -> apply(change), () -> apply(undo));
   }
 
   /** Edit a generated part and rebuild its geometry within the project history. */
@@ -1563,13 +1563,13 @@ class ProjectDocumentSession implements Observable {
     if (recipe == null || projectReference == null) throw "This project has no editable recipe document";
     var first = true;
     try {
-      return edits.apply(label, function() {
+      return edits.apply(label, () -> {
         if (first) {
           change();
           first = false;
         } else if (!recipe.redo()) throw "Recipe redo history is out of sync";
         refreshRecipeScene();
-      }, function() {
+      }, () -> {
         if (!recipe.undo()) throw "Recipe undo history is out of sync";
         refreshRecipeScene();
       });

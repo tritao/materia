@@ -1,9 +1,9 @@
 package pickingstation;
 
-import materia.assembly.AssemblyFrames;
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.InstancePath;
+import machinekit.assembly.MachineAssembly;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyFrames;
 
 /** Composes one rack, its shelves, bins, indicators, frame, and feet. */
 class StorageRack extends MachineAssembly {

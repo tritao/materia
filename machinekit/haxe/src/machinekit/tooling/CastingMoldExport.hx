@@ -1,20 +1,20 @@
 package machinekit.tooling;
 
 import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
-import materia.tooling.casting.MoldCores;
 import materia.tooling.casting.CastingMoldPlanner;
+import materia.tooling.casting.MoldCores;
 
+import cadkit.drawing.Drawing2D;
+import cadkit.drawing.DrawingEntity;
+import cadkit.drawing.Dxf;
+import cadkit.drawing.Svg;
+import cadkit.sheetmetal.Point2;
 import haxe.Json;
-import materia.tooling.casting.CastingMoldPlan;
-import materia.tooling.panel.PanelCodec;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import materia.project.SceneArtifact;
-import cadkit.drawing.Svg;
-import cadkit.drawing.Dxf;
-import cadkit.drawing.Drawing2D;
-import cadkit.drawing.DrawingEntity;
-import cadkit.sheetmetal.Point2;
+import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.panel.PanelCodec;
 
 /** Review outputs only. Existing CadKit writers render the exact panel operations. */
 class CastingMoldExport {

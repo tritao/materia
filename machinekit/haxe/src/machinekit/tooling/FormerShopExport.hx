@@ -1,12 +1,12 @@
 package machinekit.tooling;
 
-import cadkit.modeling.Scope;
 import cadkit.modeling.Model;
+import cadkit.modeling.Scope;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingRegion;
 import materia.tooling.ToolingCodec;
-import materia.tooling.ToolingValidation;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
+import materia.tooling.ToolingValidation;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.FormerConstruction;
 import materia.tooling.casting.MoldRegions;

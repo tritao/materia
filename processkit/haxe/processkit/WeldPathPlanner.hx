@@ -252,7 +252,7 @@ class WeldPathPlanner {
     var segments = requested.segments;
     var segment = segments[index];
     var candidates = ROLLS.copy();
-    candidates.sort(function(x, y) return Reflect.compare(Math.abs(x - previous), Math.abs(y - previous)));
+    candidates.sort((x, y) -> Reflect.compare(Math.abs(x - previous), Math.abs(y - previous)));
     if (index > 0) {
       var continued = WeldCorner.continuationRoll(rolled[index - 1].stop.rotation, segment.start.rotation);
       candidates = [continued].concat([for (roll in candidates) if (Math.abs(roll - continued) > 1e-6) roll]);
@@ -270,7 +270,7 @@ class WeldPathPlanner {
       var label =
         '${segment.name == "" ? 'segment $index' : segment.name} at roll ${Math.round(roll * 180 / Math.PI)} degrees';
       if (index == 0) {
-        var found = enter(requested, turned, start, label, function(chosen, q) {
+        var found = enter(requested, turned, start, label, (chosen, q) -> {
           // A reachable approach can lead into an IK branch that cannot finish the chain. Try each entry against
           // the whole weld; no earlier entry consumes the budget of the configurations that follow it.
           budget = BUDGET;
@@ -413,7 +413,7 @@ class WeldPathPlanner {
         }
         if (discovery && continued == null && goals.length
           == 0) unreachable.push('$label, ${way.name}: no entry IK configuration at ' + where(poses[0]));
-        goals.sort(function(a, b) return Reflect.compare(cost(a, start), cost(b, start)));
+        goals.sort((a, b) -> Reflect.compare(cost(a, start), cost(b, start)));
         for (goal in goals) {
           var air = clearance == null ? null : clearance.sweep(start, goal, false, AIR_STEP);
           if (air != null) {

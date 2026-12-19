@@ -280,7 +280,7 @@ class CoreXyTests extends MotionKitTestSupport {
       [for (joint in model.joints) joint.name]);
     var motion = new ManipulatorMotion(robot,
       compiler,
-      function(_) return null,
+      _ -> null,
       function() return {events: [], overflow: false},
       driven,
       virtual ? [2.5e-5, 2.5e-5] : null);

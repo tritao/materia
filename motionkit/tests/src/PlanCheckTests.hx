@@ -689,7 +689,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       new MotionOptions(), Blend.ExactStop)]);
     var motion = new ManipulatorMotion(robot,
       compiler,
-      function(_) return null,
+      _ -> null,
       function() return {events: [], overflow: false},
       [for (joint in 0...ids.length) joint]);
     var slip = new StepperSlip([for (coupling in model.couplings) new CoupledJoint(ids.indexOf(coupling.follower),

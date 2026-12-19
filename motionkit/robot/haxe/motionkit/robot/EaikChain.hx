@@ -2,14 +2,14 @@ package motionkit.robot;
 
 import MotionKitNative;
 import TrajectoryCore;
+import motionkit.kinematics.Pose3;
 import robotkit.manipulation.KinematicGroup;
 import robotkit.manipulation.Manipulator;
-import robotkit.model.LinkId;
 import robotkit.model.JointType;
+import robotkit.model.LinkId;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import motionkit.kinematics.Pose3;
 
 /** Immutable compiled 6R geometry, independent of recipe or arm dimensions. */
 class EaikChain {

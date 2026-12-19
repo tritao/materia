@@ -1,16 +1,16 @@
-import materia.project.SceneArtifact;
-import materia.assembly.AssemblyFrames;
+import CncRouter.RouterPlate;
+import cadbridge.AssemblyPhysicalPartView;
+import cadkit.parametric.GeometricConnectors;
 import machinekit.assembly.AssemblyPreview;
-import machinekit.robotics.DualArmGripperTool;
-import machinekit.robotics.RobotFlange;
-import robotkit.collision.CollisionClearance;
 import machinekit.assembly.MachineAssembly;
 import machinekit.pneumatic.AirSupply;
-import CncRouter.RouterPlate;
-import cadkit.parametric.GeometricConnectors;
-import cadbridge.AssemblyPhysicalPartView;
-import robotkit.spatial.Vec3;
+import machinekit.robotics.DualArmGripperTool;
+import machinekit.robotics.RobotFlange;
+import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact;
+import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Grasp;
+import robotkit.spatial.Vec3;
 
 /** Current tending fixtures/tool only; never imports or regenerates the generic arm certificate. */
 class FixtureExport {

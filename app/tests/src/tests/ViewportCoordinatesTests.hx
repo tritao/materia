@@ -1,8 +1,7 @@
 package tests;
 
-import app.EditorScene;
 import app.EditorPerspectiveViewport;
-import nativekit.scene.SceneView;
+import app.EditorScene;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutFrame;
@@ -14,6 +13,7 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
+import nativekit.scene.SceneView;
 
 /** Exercise real layout/event coordinates independently of the capped GPU render target. */
 @:access(app.EditorPerspectiveViewport) @:access(tests.SceneEditingTests) class ViewportCoordinatesTests {

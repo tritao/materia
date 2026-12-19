@@ -1,10 +1,10 @@
 package materia.tooling.casting;
 import materia.casting.BoxAlgebra;
 
-import materia.tooling.casting.CastingMoldPlan.MoldVolume;
-import materia.tooling.casting.CastingMoldPlan.MoldBox;
-import materia.casting.CastingProfileGeometry;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingProfileGeometry;
+import materia.tooling.casting.CastingMoldPlan.MoldBox;
+import materia.tooling.casting.CastingMoldPlan.MoldVolume;
 
 /** Conservative occupied boxes for loads/broad-phase checks. Curved profiles use
  * their complete bounds and cuts are deliberately not credited as displaced volume.

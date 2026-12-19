@@ -1,9 +1,9 @@
 package machinekit.screwdriving;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.assembly.FlangeBearingAssembly;
 import machinekit.assembly.FlangeTappedPlate;
 import machinekit.standard.DeepGrooveBearing;
+import materia.assembly.AssemblyFrames;
 
 /** Existing flange bearing block seated on a tapped aluminium fixture plate. */
 class FlangeBearingMount extends FastenedAssembly {

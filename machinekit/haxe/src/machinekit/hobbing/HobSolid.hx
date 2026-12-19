@@ -1,11 +1,11 @@
 package machinekit.hobbing;
 
-import gearkit.Point3;
 import cadkit.modeling.Curve;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.component.Solids;
+import gearkit.Point3;
 import machinekit.assembly.PosedParts;
+import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames as F;
 
 /** Detailed B-rep from the generating cutter, not an ornamental thread texture.

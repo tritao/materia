@@ -1,8 +1,8 @@
 package machinekit.milling;
 
-import machinekit.motion.ServoMotor;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
+import machinekit.motion.ServoMotor;
 
 /** Generic 1.1 kW spindle motor rated at 8000 rpm, limited to 10000 rpm. Ratings, inertia and envelope are assumed.
  * Its drive curve is explicit, so the spindle can use the standard motor/driver binding.

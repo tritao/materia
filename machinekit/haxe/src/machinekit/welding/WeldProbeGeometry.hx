@@ -1,9 +1,9 @@
 package machinekit.welding;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
 import cadkit.modeling.Location;
+import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentDetail;
 import machinekit.welding.WeldSeams.SeamSolid;

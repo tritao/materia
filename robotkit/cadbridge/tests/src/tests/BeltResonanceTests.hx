@@ -1,9 +1,9 @@
 package tests;
 
-import cadbridge.BeltResonanceCalibration;
 import ResonanceTests;
-import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
+import cadbridge.BeltResonanceCalibration;
 import machinekit.assembly.AssemblyPreview;
 import materia.project.SceneArtifact;
 import robotkit.model.DriveLoads;

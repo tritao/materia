@@ -1,17 +1,17 @@
 package machinekit.pressbrake;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.WallOutline;
-import machinekit.component.ComponentDetail;
 import machinekit.component.CollisionHullFacet;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** One standard-length tooling part. Its CAD frame runs from x=0 to x=length along the bed. */
 class ToolSegment extends MachineComponent {

@@ -58,7 +58,7 @@ class StreamTests extends MotionKitTestSupport {
       trajectorykit.validation.ValidationGuarantee.Unchecked),
       new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
     var unsupported = new ReplayRobot("plan-replay", source, description);
-    throws(function() MotionSystem.fromBlueprint(unsupported, blueprint),
+    throws(() -> MotionSystem.fromBlueprint(unsupported, blueprint),
       "MotionSystem rejects a robot without queue and plan capabilities");
     unsupported.close();
     var replay = new ReplayRobot("plan-replay", source, description, capabilities);

@@ -1,12 +1,12 @@
+import haxeon.animation.AnimationAsset;
+import haxeon.animation.rig.HumanoidRig;
 import humankit.HumanBodyProxy;
 import humankit.HumanCharacter;
 import humankit.HumanDescription;
 import humankit.HumanLimb;
 import humankit.HumanTargetBox;
-import haxeon.animation.rig.HumanoidRig;
 import humankit.facility.FacilityJobs;
 import humankit.sim.HumanWorker;
-import haxeon.animation.AnimationAsset;
 import materia.automation.facility.Facility;
 import materia.automation.facility.Lane;
 import materia.automation.facility.Rack;

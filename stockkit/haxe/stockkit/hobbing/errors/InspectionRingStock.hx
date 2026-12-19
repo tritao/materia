@@ -2,8 +2,8 @@ package stockkit.hobbing.errors;
 import gearkit.GearInspection;
 import gearkit.GearRings;
 import stockkit.ring.RingGrid;
-import stockkit.ring.RingStock;
 import stockkit.ring.RingInterval;
+import stockkit.ring.RingStock;
 
 typedef InspectionSlice = {first:Int, last:Int, low:Float, high:Float};
 

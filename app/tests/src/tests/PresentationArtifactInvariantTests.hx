@@ -1,7 +1,7 @@
 package tests;
 
-import materia.assembly.AssemblyDefinitionCodec;
 import haxe.Json;
+import materia.assembly.AssemblyDefinitionCodec;
 
 /** Run the same transport and engineering invariants on any producer artifact. */
 @:access(tests.PresentationRuntimeTests) @:access(app.SceneCollision) class PresentationArtifactInvariantTests {

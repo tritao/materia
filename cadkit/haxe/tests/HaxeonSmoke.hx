@@ -132,7 +132,7 @@ class HaxeonSmoke {
       + faceNormal.get_y() * faceNormal.get_y() + faceNormal.get_z() * faceNormal.get_z() < 0.99) return 6;
     var faceAgain = faces.at(0);
     if (!face.sameAs(faceAgain)) return 7;
-    var upward = faces.first(function(candidate) return candidate.normal().get_z() > 0.99);
+    var upward = faces.first(candidate -> candidate.normal().get_z() > 0.99);
     if (upward == null) return 8;
     face.center();
     face.close();

@@ -2,6 +2,7 @@ package toolpathkit.motion;
 
 import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
+import motionkit.kinematics.Pose3;
 import motionkit.program.Blend;
 import motionkit.program.InputPredicate;
 import motionkit.program.MotionOp;
@@ -9,7 +10,6 @@ import motionkit.program.MotionProgram;
 import motionkit.robot.ManipulatorMotion;
 import motionkit.robot.SessionState;
 import processkit.ProcessPathSlice;
-import motionkit.kinematics.Pose3;
 
 /** Runs a machining program and prepares a safe mid-path continuation. */
 class MachiningRun {

@@ -1,12 +1,12 @@
 package machinekit.design;
 
+import cadkit.modeling.AssemblyState;
 import machinekit.assembly.Diagnostics;
 import machinekit.component.MachineComponent;
-import cadkit.modeling.AssemblyState;
+import materia.assembly.AssemblyFrames as F;
 import materia.casting.FoundationJoint;
 import materia.casting.FoundationJoint.FoundationJoints;
 import materia.casting.FoundationJointAnalysis;
-import materia.assembly.AssemblyFrames as F;
 
 /** Native source resolution followed by the same nominal checks as tooling. */
 class FoundationJointDesignChecks {

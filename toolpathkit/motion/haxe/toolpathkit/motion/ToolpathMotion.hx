@@ -1,9 +1,9 @@
 package toolpathkit.motion;
 
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathProgram;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.path.ToolpathFrame;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
 
 /**
   Entry point for executing authored toolpaths on a bound machine. Moves are

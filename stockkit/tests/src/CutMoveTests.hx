@@ -1,14 +1,14 @@
 import camkit.CamContour;
 
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.path.Provenance;
-import toolpathkit.tool.ToolLibrary;
 import camkit.CamJob;
-import toolpathkit.tool.Tool;
+import stockkit.CutMoves;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.Provenance;
+import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
 import toolpathkit.tool.CutterProfile;
-import stockkit.CutMoves;
+import toolpathkit.tool.Tool;
+import toolpathkit.tool.ToolLibrary;
 
 class CutMoveTests {
   public static function run():Void {

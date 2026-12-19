@@ -1,18 +1,18 @@
 package camkit;
 
-import toolpathkit.path.MoveKind;
 import cadkit.Face;
-import toolpathkit.tool.Tool;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.GeometryOffset;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathProgram;
+import toolpathkit.geometry.GeometryTools;
+import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
 import toolpathkit.path.ArcFitting;
+import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.SpindleDirection;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
+import toolpathkit.tool.Tool;
 import toolpathkit.tool.ToolLibrary;
 
 /** 2.5D toolpath producer. All inputs here are metres and metres/second. */

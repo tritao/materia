@@ -2,11 +2,11 @@ package app.editor;
 
 import std.Observable;
 
-import app.Main.ReferenceEditorApp;
 import app.EditorPerspectiveViewport;
-import haxeon.ui.core.View;
+import app.Main.ReferenceEditorApp;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;

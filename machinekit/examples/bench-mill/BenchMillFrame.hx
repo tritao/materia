@@ -1,8 +1,8 @@
 import machinekit.milling.MillFrame;
 import machinekit.milling.MillFrameLayout;
-import machinekit.milling.MillZAxisLayout;
-import machinekit.milling.MillXYStageLayout;
 import machinekit.milling.MillRailPlacement;
+import machinekit.milling.MillXYStageLayout;
+import machinekit.milling.MillZAxisLayout;
 
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;

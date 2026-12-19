@@ -1,12 +1,12 @@
 package machinekit.structural;
 
-import machinekit.tooling.InsertAnchorGeometry;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
-import materia.casting.CastingPatterns;
-import materia.casting.CastingFeature;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.tooling.InsertAnchorGeometry;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.casting.CastingFeature;
+import materia.casting.CastingPatterns;
 
 typedef CastInsertPlacement = {
   final id:String;

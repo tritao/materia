@@ -1,7 +1,7 @@
 package nativekit.scene;
 
-import nativekit.ffi.NativeKitGpu;
 import NativeKitSceneRender;
+import nativekit.ffi.NativeKitGpu;
 
 /** Owns one asynchronous GPU ID-pass readback. */
 class PickRequest {

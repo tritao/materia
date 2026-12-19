@@ -1,10 +1,10 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
 import machinekit.motion.ErobActuatorData as D;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyFrames;
 
 /**
  * An eRob 110 integrated actuator: fixed `housing` and turning `output` joined by one revolute joint `A` (named by

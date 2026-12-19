@@ -1,10 +1,10 @@
 import machinekit.assembly.MachineAssembly;
-import machinekit.design.DesignRequirement;
 import machinekit.design.AssemblyDesignChecks;
+import machinekit.design.DesignRequirement;
 import machinekit.structural.CastInsert;
-import materia.casting.InterfaceRequirement;
-import materia.casting.InterfaceRelationship;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.InterfaceRelationship;
+import materia.casting.InterfaceRequirement;
 
 /** Synthetic requirements exercise persistence and assembly scope, not mill accuracy choices. */
 class FoundationRelationshipTests {

@@ -2,10 +2,10 @@ package machinekit.assembly;
 
 import cadkit.InertiaTensor;
 import cadkit.modeling.Vector;
-import machinekit.component.Bom;
-import machinekit.component.MassProperties;
 import machinekit.assembly.FlatAssembly.BomEntry;
 import machinekit.assembly.MachineAssembly.MachineAssemblyMassProperties;
+import machinekit.component.Bom;
+import machinekit.component.MassProperties;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

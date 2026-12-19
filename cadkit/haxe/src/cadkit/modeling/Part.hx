@@ -1,12 +1,12 @@
 package cadkit.modeling;
 
 import CadKit;
-import cadkit.modeling.Plane;
-import cadkit.Shape;
-import cadkit.PhysicalProperties;
 import cadkit.Operation;
+import cadkit.PhysicalProperties;
+import cadkit.Shape;
 import cadkit.ShapeKey;
 import cadkit.cache.OpCache;
+import cadkit.modeling.Plane;
 
 /** Solid results may contain zero, one, or several solids. */
 class Part extends Model {

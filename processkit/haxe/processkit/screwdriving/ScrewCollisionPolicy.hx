@@ -2,8 +2,8 @@ package processkit.screwdriving;
 
 import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
-import robotkit.collision.CollisionSceneBuilder;
 import processkit.ToolWorkCollisionPolicy;
+import robotkit.collision.CollisionSceneBuilder;
 
 /** Exact thread, clamp and driver contacts from one named CAD fastening. */
 class ScrewCollisionPolicy {

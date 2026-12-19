@@ -1331,7 +1331,7 @@ typedef CubeRun = {
     var fake = FakeMoonrakerServer.start(runtime, 36292);
     var link = new PrinterLink(runtime.events);
     var seen:Array<MoonrakerStatus> = [];
-    link.onStatus = function(status) {
+    link.onStatus = status -> {
       seen.push(status);
       PrinterMirror.follow(session, status);
     };
@@ -1362,11 +1362,11 @@ typedef CubeRun = {
       check(link.error == null, '$what: ${link.error}');
       check(until(), '$what timed out');
     }
-    pump(function() return link.connected() && link.status != null, "subscribing");
+    pump(() -> link.connected() && link.status != null, "subscribing");
     link.send("printer.gcode", job.source, true);
-    pump(function() return fake.state == "printing", "sending the print");
+    pump(() -> fake.state == "printing", "sending the print");
     check(fake.files.get("printer.gcode") == job.source, "the machine received the program whole");
-    pump(function() return seen[seen.length - 1].state == "printing", "the start of the print is pushed");
+    pump(() -> seen[seen.length - 1].state == "printing", "the start of the print is pushed");
     // The twin follows: one update of the machine and the model stands exactly where the nozzle is, not where the queue ends.
     var unit = 0.001 / session.assemblyUnitMetres();
     function modelAt(id:String):Float {
@@ -1378,7 +1378,7 @@ typedef CubeRun = {
     for (step in 0...40) {
       var before = seen.length;
       fake.advance(0.05);
-      pump(function() return seen.length > before, "update " + step);
+      pump(() -> seen.length > before, "update " + step);
       check(seen.length == before + 1, "one advance of the machine is one update");
       var status = seen[seen.length - 1];
       for (axis in 0...3) worstOff = Math.max(worstOff, Math.abs(modelAt(job.axes[axis]) - fake.position[axis] * unit));
@@ -1392,24 +1392,24 @@ typedef CubeRun = {
     check(fake.position[0] > 40.0 && fake.state == "printing" && modelAt(job.axes[0]) / unit > 10.0,
       "the toolhead went somewhere and the model with it");
     link.pause();
-    pump(function() return fake.state == "paused", "pause");
+    pump(() -> fake.state == "paused", "pause");
     link.resume();
-    pump(function() return fake.state == "printing", "resume");
+    pump(() -> fake.state == "printing", "resume");
     link.cancel();
-    pump(function() return fake.state == "cancelled", "cancel");
-    pump(function() return seen[seen.length - 1].state == "cancelled", "the cancel is mirrored");
+    pump(() -> fake.state == "cancelled", "cancel");
+    pump(() -> seen[seen.length - 1].state == "cancelled", "the cancel is mirrored");
     // A Klipper config goes to the machine and is read back.
     var text =
       "[stepper_x]\nrotation_distance: 40\nmicrosteps: 16\n\n[extruder]\nrotation_distance: 22.93\ngear_ratio: 54:18\n";
     link.installConfig("printer.cfg", text, KlipperConfig.parse(text));
-    pump(function() return link.configMismatches != null, "installing the config");
+    pump(() -> link.configMismatches != null, "installing the config");
     var first = link.configMismatches;
     if (first == null) throw "the install did not finish";
     check(first.length == 0 && fake.configFiles.get("printer.cfg") == text && fake.restarts == 1,
       'Klipper runs the config that was sent ($first)');
     fake.deviations.set("extruder/rotation_distance", "23.5");
     link.installConfig("printer.cfg", text, KlipperConfig.parse(text));
-    pump(function() return link.configMismatches != null, "installing it again");
+    pump(() -> link.configMismatches != null, "installing it again");
     var second = link.configMismatches;
     if (second == null) throw "the second install did not finish";
     check(second.length == 1 && second[0].indexOf("rotation_distance") >= 0,
@@ -4383,7 +4383,7 @@ typedef CubeRun = {
 
   /** The plate fillet on the side away from the arm: its nearest endpoint can have no reachable approach. */
   static function checkFarPlateWeld(root:String):Void {
-    var cell = openWelder(root, "materia.project.json", function(generated) {
+    var cell = openWelder(root, "materia.project.json", generated -> {
       var mission = cast(generated.missions[0], materia.project.SceneArtifact.SceneArtifactMission);
       var singles:Array<{step:materia.project.SceneArtifact.SceneArtifactMissionStep, y:Float}> = [];
       for (step in mission.steps) {
@@ -4394,7 +4394,7 @@ typedef CubeRun = {
         });
       }
       check(singles.length == 2, "the CAD weldment has two plate fillets");
-      singles.sort(function(a, b) return Reflect.compare(a.y, b.y));
+      singles.sort((a, b) -> Reflect.compare(a.y, b.y));
       mission.steps = [singles[0].step];
     }, ApplicationSimulation.MUJOCO);
     var simulation = cell.simulation, mission = cell.mission;
@@ -4424,7 +4424,7 @@ typedef CubeRun = {
   static function checkWholeWeldment(root:String, backend:Int, label:String, example:String = "robot-welder"):Void {
     var onlyStep = example == "gantry-welder" ? Sys.getEnv("GANTRY_WELD_ONLY_STEP") : null;
     var cell = openWelder(root, example == "track-arm" ? "materia.welder.project.json" : "materia.project.json",
-      onlyStep == null ? null : function(generated) {
+      onlyStep == null ? null : generated -> {
         var mission:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
         var index = Std.parseInt(onlyStep);
         if (index == null || index < 0 || index >= mission.steps.length) throw "Invalid gantry weld step filter";
@@ -4671,7 +4671,7 @@ typedef CubeRun = {
    */
   static function checkWeldFollowsWorkpiece(root:String):Void {
     var shiftX = 6.0, shiftY = -4.0, turn = 3.0 * Math.PI / 180.0;
-    var cell = openWelder(root, "materia.seam.project.json", function(generated) {
+    var cell = openWelder(root, "materia.seam.project.json", generated -> {
       var definition = generated.assemblyDefinition;
       if (definition == null) throw "the welding cell has an assembly";
       var table = [for (occurrence in definition.occurrences) if (occurrence.id == "table") occurrence];
@@ -6668,7 +6668,7 @@ typedef CubeRun = {
       stopGate = new sys.thread.Lock();
       var gate = stopGate;
       simulation.playbackMutex.acquire();
-      simulation.playbackCommands.push(function() {
+      simulation.playbackCommands.push(() -> {
         entered.release();
         gate.wait(10.0);
       });

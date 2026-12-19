@@ -1,29 +1,29 @@
 package tests;
 
-import robotkit.manipulation.IkOptions;
-import kinematicskit.FrameOrientation;
 import haxe.Int64;
-import robotkit.model.RobotModel;
-import robotkit.model.Link;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.Frame;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Inertia3;
+import kinematicskit.FrameOrientation;
+import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
 import robotkit.manipulation.PayloadChecker;
-import robotkit.manipulation.RobotPayloadLimit;
 import robotkit.manipulation.ReachLoadBand;
 import robotkit.manipulation.ReachLoadChart;
-import robotkit.tool.Tool;
+import robotkit.manipulation.RobotPayloadLimit;
+import robotkit.model.Frame;
+import robotkit.model.Joint;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.spatial.Inertia3;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
 import robotkit.tool.MassProperties;
-import robotkit.tool.WorkpieceLoad;
 import robotkit.tool.SimulatedSprayer;
+import robotkit.tool.SuctionCapacityChecker;
 import robotkit.tool.SuctionGrip;
 import robotkit.tool.SuctionMotionSample;
-import robotkit.tool.SuctionCapacityChecker;
+import robotkit.tool.Tool;
+import robotkit.tool.WorkpieceLoad;
 
 /** M3 acceptance tests for robotkit.tool: Tool/TCP offsets and simulated capability state. */
 class ToolTests {

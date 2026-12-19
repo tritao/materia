@@ -1,20 +1,20 @@
 package app;
 
-import std.wire.JsonWire;
+import RobotKitRuntime;
 import materia.project.SceneArtifact.SceneArtifactPressBrake;
 import materia.project.SceneArtifact.SceneArtifactPressBrakeStep;
 import nativekit.sim.SimSession;
-import processkit.pressbrake.PressBrakeInterface;
+import processkit.pressbrake.PressBrakeAlarm;
+import processkit.pressbrake.PressBrakeChannels;
+import processkit.pressbrake.PressBrakeCommand;
 import processkit.pressbrake.PressBrakeInput;
+import processkit.pressbrake.PressBrakeInterface;
 import processkit.pressbrake.PressBrakeOutputs;
 import processkit.pressbrake.PressBrakePhase;
-import processkit.pressbrake.PressBrakeCommand;
-import processkit.pressbrake.PressBrakeChannels;
 import processkit.pressbrake.PressBrakeRobotRequest;
-import processkit.pressbrake.PressBrakeAlarm;
 import robotkit.core.RobotSnapshot;
 import robotkit.runtime.RobotRuntimeCylinderDriveBlueprint;
-import RobotKitRuntime;
+import std.wire.JsonWire;
 
 /** Hosts the press PLC on the simulation clock; only this simulation adapter writes ram coils. */
 class PressBrakeControllerPlayer implements SessionMember {

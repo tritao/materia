@@ -2,17 +2,17 @@ package tests;
 
 import app.AppSettings;
 import app.Main.ReferenceEditorApp;
-import haxeon.ui.core.RenderNode;
-import haxeon.ui.core.UiEvent.UiEventKind;
-import haxeon.ui.core.UiKey;
-import haxeon.ui.core.UiEvent.UiModifier;
-import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.theme.Theme;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
+import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
+import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.settings.SettingsPanel;
 import haxeon.ui.settings.ShortcutsPanel;
-import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import haxeon.ui.theme.Theme;
 import sys.FileSystem;
 
 /** The Editor Settings dialog: opening, editing, resetting and closing it in a laid-out editor. */

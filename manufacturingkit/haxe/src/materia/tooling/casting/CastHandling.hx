@@ -1,7 +1,7 @@
 package materia.tooling.casting;
 
-import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
 import materia.casting.BoxAlgebra;
+import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
 
 import materia.assembly.AssemblyFrames as F;
 import materia.tooling.ToolingDocument;

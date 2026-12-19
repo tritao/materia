@@ -1,16 +1,17 @@
 import haxeon.animation.AnimationAsset;
+import haxeon.animation.rig.HumanoidRig;
 import humankit.HumanBodyProxy;
 import humankit.HumanCharacter;
 import humankit.HumanDescription;
-import humankit.job.HumanJob;
-import humankit.job.HumanJobSpec;
-import haxeon.animation.rig.HumanBone;
-import haxeon.animation.rig.HumanoidRig;
+import humankit.action.ApproachFor;
 import humankit.action.Pick;
 import humankit.action.Place;
-import humankit.action.ApproachFor;
 import humankit.action.WalkTo;
 import humankit.facility.FacilityJobs;
+import humankit.job.HumanJob;
+import humankit.job.HumanJobSpec;
+import humankit.sim.HumanWorker;
+import humankit.sim.HumanZone;
 import materia.automation.facility.Facility;
 import materia.automation.facility.Lane;
 import materia.automation.facility.Rack;
@@ -18,18 +19,16 @@ import materia.automation.facility.RackSlot;
 import materia.automation.facility.RackSlotPose;
 import materia.automation.facility.Station;
 import materia.automation.facility.Zone;
-import robotkit.mobile.Footprint;
-import robotkit.mobile.Pose2;
-import robotkit.navigation.Path;
-import humankit.sim.HumanWorker;
-import humankit.sim.HumanZone;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
+import nativekit.sim.SimFrame;
 import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
-import nativekit.sim.SimFrame;
+import robotkit.mobile.Footprint;
+import robotkit.mobile.Pose2;
+import robotkit.navigation.Path;
 
 class HumanSimTests {
   static function main():Void {
@@ -59,7 +58,7 @@ class HumanSimTests {
     var worker = new HumanWorker(session, human, proxy, new SimPose(0.0, 0.0, 0.0));
     worker.addZone(new HumanZone("start", [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]));
     var samples = 0, seenStart = false, leftStart = false;
-    worker.onTick = function(_, signals) {
+    worker.onTick = (_, signals) -> {
       samples++;
       if (signals.zones.indexOf("start") >= 0) seenStart = true;
       if (seenStart && signals.zones.indexOf("start") < 0) leftStart = true;
@@ -164,7 +163,7 @@ class HumanSimTests {
     robot.pushKeyframe(now, [new SimPose(3.0, 0.0, 1.5)]);
     robot.pushKeyframe(now + 0.5, [new SimPose(2.0, 0.0, 1.5)]);
     var previous = Math.POSITIVE_INFINITY;
-    worker.onTick = function(_, signals) {
+    worker.onTick = (_, signals) -> {
       var value = signals.separation.get("arm");
       if (value == null || value > previous + 0.005) throw 'Robot separation did not decrease: $value after $previous';
       var captured = session.capture();

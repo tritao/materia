@@ -1,8 +1,8 @@
 package cadkit.sheetmetal;
 
+import cadkit.sheetmetal.process.ProcessRuleRecord;
 import materia.project.MaterialDef.MaterialKFactorRow;
 import materia.project.MaterialDef.MaterialMechanical;
-import cadkit.sheetmetal.process.ProcessRuleRecord;
 
 /** Typed document payloads; JSON validation ends here before constructing sheet features. */
 @:wire typedef SheetBaseRecord = {

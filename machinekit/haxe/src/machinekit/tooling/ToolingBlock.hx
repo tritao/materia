@@ -1,12 +1,12 @@
 package machinekit.tooling;
 
 import cadkit.modeling.Part;
-import machinekit.component.MachineComponent;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
-import machinekit.component.ComponentDetail;
-import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 
 /** Rebuildable block in stock coordinates [0,w] x [0,d] x [0,h].

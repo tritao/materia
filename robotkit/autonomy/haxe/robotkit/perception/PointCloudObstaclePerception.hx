@@ -2,8 +2,8 @@ package robotkit.perception;
 
 
 
-import robotkit.mobile.Pose2;
 import robotkit.core.SensorFrame;
+import robotkit.mobile.Pose2;
 
 /** Extracts planar obstacle clusters from XYZ point-cloud sensor frames. */
 class PointCloudObstaclePerception implements Perception {

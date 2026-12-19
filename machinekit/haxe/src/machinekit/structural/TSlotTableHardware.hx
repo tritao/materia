@@ -1,7 +1,7 @@
 package machinekit.structural;
 
-import machinekit.standard.SocketHeadCapScrew;
 import machinekit.standard.MetricScrewSpec;
+import machinekit.standard.SocketHeadCapScrew;
 
 /** Nominal dimensional hardware specification, not a supplier SKU or load rating.
  * Nuts are end-loaded rectangular slot plates: insert before closing the frame.

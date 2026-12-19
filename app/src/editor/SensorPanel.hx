@@ -36,36 +36,36 @@ import haxeon.ui.widgets.text.Text;
     var backend = simulation.userBackendName();
     var warnings = simulation.collisionWarnings;
     var editableSensors = sensors.isEditable();
-    var fillStyle = function() return ReferenceEditorApp.fillStyle();
+    var fillStyle = () -> ReferenceEditorApp.fillStyle();
     // The panel is dense with small buttons; give them a little more room than the app-wide defaults.
-    var actionRowStyle = function() {
+    var actionRowStyle = () -> {
       var rowStyle = ReferenceEditorApp.actionRowStyle();
       rowStyle.childGap = 6.0;
       rowStyle.rowGap = 6.0;
       return rowStyle;
     };
-    var actionColumnStyle = function() {
+    var actionColumnStyle = () -> {
       var columnStyle = ReferenceEditorApp.actionColumnStyle();
       columnStyle.childGap = 8.0;
       return columnStyle;
     };
-    var listStyle = function() {
+    var listStyle = () -> {
       var result = new LayoutStyle();
       result.width = LayoutAxis.grow();
       result.childGap = 6.0;
       return result;
     };
-    var sectionHeading = function(label:String) return app.sectionHeading(label);
+    var sectionHeading = (label:String) -> app.sectionHeading(label);
     // A section heading needs air above it to read as the start of a new group.
-    var spacedHeading = function(label:String) {
+    var spacedHeading = (label:String) -> {
       var headingStyle = new LayoutStyle();
       headingStyle.padding = new Insets(0.0, 12.0, 0.0, 0.0);
       return app.sectionHeading(label, headingStyle);
     };
-    var textLines = function(lines:Array<String>) return ReferenceEditorApp.textLines(lines);
-    var log = function(message:String) app.log(message);
-    var documentChanged = function() app.documentChanged();
-    var refreshScriptMaterialization = function(message:String) app.refreshScriptMaterialization(message);
+    var textLines = (lines:Array<String>) -> ReferenceEditorApp.textLines(lines);
+    var log = (message:String) -> app.log(message);
+    var documentChanged = () -> app.documentChanged();
+    var refreshScriptMaterialization = (message:String) -> app.refreshScriptMaterialization(message);
     var style = fillStyle();
     style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
     style.background = appearance.theme.tokens.surface;
@@ -76,7 +76,7 @@ import haxeon.ui.widgets.text.Text;
     worldIds.sort(Reflect.compare);
     var simulatedIds = simulation.simulatedRobotIds();
     for (id in worldIds) {
-      var robotButton = new Button(id, null, function() {
+      var robotButton = new Button(id, null, () -> {
         sensors.selectRobot(id);
         app.invalidateView();
       }, simulatedIds.indexOf(id) >= 0 || sensors.configuredRobotIds().indexOf(id) >= 0, null, id == sensors.robotId);
@@ -86,25 +86,25 @@ import haxeon.ui.widgets.text.Text;
     var rows:Array<Keyed> = [];
     for (index in 0...sensors.model.sensors.length) {
       var sensor = sensors.model.sensors[index];
-      var button = new Button(sensor.name + " · " + sensor.kind, null, function() {
+      var button = new Button(sensor.name + " · " + sensor.kind, null, () -> {
         sensors.select(index);
         app.invalidateView();
       }, null, null, index == sensors.selectedIndex);
       rows.push(new Keyed("sensor:" + sensor.id, button));
     }
-    var addLidar = new Button("LiDAR", null, function() {
+    var addLidar = new Button("LiDAR", null, () -> {
       sensors.add("lidar");
 
     }, ownership == null, null, null, null, IconName.Plus);
-    var addImu = new Button("IMU", null, function() {
+    var addImu = new Button("IMU", null, () -> {
       sensors.add("imu");
 
     }, ownership == null, null, null, null, IconName.Plus);
-    var addCamera = new Button("Camera", null, function() {
+    var addCamera = new Button("Camera", null, () -> {
       sensors.add("camera");
 
     }, ownership == null, null, null, null, IconName.Plus);
-    var removeSensor = new Button("Remove", null, function() {
+    var removeSensor = new Button("Remove", null, () -> {
       sensors.removeSelected();
 
     }, ownership == null, null, null, null, IconName.Trash);
@@ -116,22 +116,22 @@ import haxeon.ui.widgets.text.Text;
     ],
       actionRowStyle());
     var applySimulation = new Button(simulation.appliedRevision == 0 ? "Apply" : "Rebuild", null,
-      function() commands.execute("sim.rebuild"), null, ButtonVariant.Primary);
+      () -> commands.execute("sim.rebuild"), null, ButtonVariant.Primary);
     var runtimeActions = new Column([new Keyed("configuration",
-      new Row([new Keyed("undo", new Button("Undo", null, function() {
+      new Row([new Keyed("undo", new Button("Undo", null, () -> {
         commands.execute("editor.undo");
-      })), new Keyed("redo", new Button("Redo", null, function() {
+      })), new Keyed("redo", new Button("Redo", null, () -> {
       commands.execute("editor.redo");
     })), new Keyed("apply", applySimulation)], actionRowStyle())), new Keyed("playback",
       new Row([
-        new Keyed("run", new Button("Run", null, function() commands.execute("sim.play"))),
-        new Keyed("pause", new Button("Pause", null, function() commands.execute("sim.pause"))),
-        new Keyed("step", new Button("Step", null, function() commands.execute("sim.step"))),
-        new Keyed("reset", new Button("Reset", null, function() commands.execute("sim.reset"))),
-        new Keyed("design", new Button("Stop", null, function() commands.execute("sim.stop")))
+        new Keyed("run", new Button("Run", null, () -> commands.execute("sim.play"))),
+        new Keyed("pause", new Button("Pause", null, () -> commands.execute("sim.pause"))),
+        new Keyed("step", new Button("Step", null, () -> commands.execute("sim.step"))),
+        new Keyed("reset", new Button("Reset", null, () -> commands.execute("sim.reset"))),
+        new Keyed("design", new Button("Stop", null, () -> commands.execute("sim.stop")))
       ],
       actionRowStyle()))], actionColumnStyle());
-    var backendActions = new Row([new Keyed("deterministic", new Button("Test backend", null, function() {
+    var backendActions = new Row([new Keyed("deterministic", new Button("Test backend", null, () -> {
       if (ownership == null) simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
       else try {
         ownership.setOverride(ScriptOwnership.SIMULATION_TARGET,
@@ -141,7 +141,7 @@ import haxeon.ui.widgets.text.Text;
         refreshScriptMaterialization("Physics backend override changed");
       } catch (error:Dynamic) log("Override rejected: " + Std.string(error));
 
-    })), new Keyed("mujoco", new Button("MuJoCo", null, function() {
+    })), new Keyed("mujoco", new Button("MuJoCo", null, () -> {
       if (ownership == null) simulation.setBackend(ApplicationSimulation.MUJOCO);
       else try {
         ownership.setOverride(ScriptOwnership.SIMULATION_TARGET, "backend", "integer", ApplicationSimulation.MUJOCO);
@@ -179,7 +179,7 @@ import haxeon.ui.widgets.text.Text;
     if (ownership != null) {
       var overrideLabel = ownership.overridesEnabled ? "Disable overrides" : "Enable overrides";
       content.insert(4, new Keyed("script-actions", new Column([new Keyed("source",
-        new Row([new Keyed("reload", new Button("Reload script", null, function() {
+        new Row([new Keyed("reload", new Button("Reload script", null, () -> {
           try {
             var result = session.reloadScript();
             simulation.setBackend(result.backend);
@@ -188,14 +188,14 @@ import haxeon.ui.widgets.text.Text;
             log("Script reloaded; Apply/Rebuild restarts simulation");
           } catch (error:Dynamic) log("Script reload rejected; active simulation unchanged: " + Std.string(error));
 
-        })), new Keyed("overrides", new Button(overrideLabel, null, function() {
+        })), new Keyed("overrides", new Button(overrideLabel, null, () -> {
         ownership.setOverridesEnabled(!ownership.overridesEnabled);
         refreshScriptMaterialization(ownership.overridesEnabled ? "Overrides enabled" : "Overrides disabled");
       }))])),
-        new Keyed("revert", new Row([new Keyed("revert-simulation", new Button("Revert simulation", null, function() {
+        new Keyed("revert", new Row([new Keyed("revert-simulation", new Button("Revert simulation", null, () -> {
         if (ownership.revertTarget(ScriptOwnership.SIMULATION_TARGET))
           refreshScriptMaterialization("Simulation settings reverted to script values");
-      })), new Keyed("remove-stale", new Button("Remove stale", null, function() {
+      })), new Keyed("remove-stale", new Button("Remove stale", null, () -> {
         if (ownership.removeStaleOverrides()) refreshScriptMaterialization("Stale overrides removed");
       }))]))])));
       content.insert(5,
@@ -227,19 +227,19 @@ import haxeon.ui.widgets.text.Text;
         }
         content.push(new Keyed("sensor-origin",
           textLines(["Value origins"].concat(ownership.propertyOrigins(sensorTarget, sensorProperties)))));
-        var decreaseRate = new Button("Rate -1 Hz", null, function() {
+        var decreaseRate = new Button("Rate -1 Hz", null, () -> {
           try {
             ownership.setSensorRate(sensors.robotId, selected.id, Math.max(0, selected.updateRate - 1));
             refreshScriptMaterialization("Sensor rate override changed");
           } catch (error:Dynamic) log("Override rejected: " + Std.string(error));
         }, ownership.overridesEnabled);
-        var increaseRate = new Button("Rate +1 Hz", null, function() {
+        var increaseRate = new Button("Rate +1 Hz", null, () -> {
           try {
             ownership.setSensorRate(sensors.robotId, selected.id, selected.updateRate + 1);
             refreshScriptMaterialization("Sensor rate override changed");
           } catch (error:Dynamic) log("Override rejected: " + Std.string(error));
         }, ownership.overridesEnabled);
-        var revertRate = new Button("Revert rate", null, function() {
+        var revertRate = new Button("Revert rate", null, () -> {
           if (ownership.revertSensorRate(sensors.robotId,
             selected.id)) refreshScriptMaterialization("Sensor rate reverted to script value");
         }, ownership.overridesEnabled);
@@ -249,7 +249,7 @@ import haxeon.ui.widgets.text.Text;
           new Keyed("revert", revertRate)
         ]);
         content.push(new Keyed("rate-actions", rateActions));
-        var revertSensor = new Button("Revert selected sensor", null, function() {
+        var revertSensor = new Button("Revert selected sensor", null, () -> {
           if (ownership.revertTarget(sensorTarget)) refreshScriptMaterialization("Sensor overrides reverted");
         }, ownership.overridesEnabled);
         content.push(new Keyed("sensor-revert", revertSensor));

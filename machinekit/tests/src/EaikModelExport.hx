@@ -1,12 +1,12 @@
-import machinekit.assembly.MachineAssembly;
-import machinekit.assembly.AssemblyPreview;
-import machinekit.robotics.CobotArm;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
+import machinekit.robotics.CobotArm;
 import robotkit.manipulation.Manipulator;
+import robotkit.model.JointType;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.model.JointType;
 
 /** Export compiler-derived geometry and independent FK to the native spike. */
 class EaikModelExport {

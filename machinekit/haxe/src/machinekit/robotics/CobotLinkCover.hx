@@ -1,9 +1,9 @@
 package machinekit.robotics;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Vector;
-import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** Separate service lid or its nominal uncompressed NBR gasket. No ingress rating is implied. */
 class CobotLinkCover extends MachineComponent {

@@ -5,9 +5,9 @@ import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;
 import motionkit.robot.AnalyticIk.AnalyticBranch;
 import robotkit.manipulation.KinematicGroup;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
 
 /** Explicit fallback for geometry without a supported analytic family.
  * Numeric branch IDs identify seeds, not persistent geometric branches.

@@ -1,5 +1,5 @@
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
 
 /** Export, motion, navigation and inspection for the installed physical cell. */
 class HobberScenePresentation {

@@ -1,6 +1,5 @@
 package cadkit.parametric.features;
 
-import cadkit.parametric.ParameterKind;
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
@@ -9,6 +8,7 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
+import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 
 /** Centered copies along one arbitrary direction and an optional second axis. */

@@ -1,9 +1,9 @@
 package cadkit.drawing;
 
 import cadkit.drawing.DxfReader.DxfCurve;
+import cadkit.sheetmetal.OutlineGeometry;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.OutlineGeometry;
 import cadkit.sheetmetal.WallOutline;
 
 typedef DxfContour = {id:String, layer:String, operation:String, segments:Array<Segment>, area:Float};

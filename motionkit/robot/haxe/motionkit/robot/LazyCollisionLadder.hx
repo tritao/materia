@@ -1,11 +1,11 @@
 package motionkit.robot;
 
-import motionkit.robot.StructuredLadder.LadderSelection;
+import motionkit.robot.CartesianCandidateSampler.LatticeCandidate;
 import motionkit.robot.StructuredLadder.BlockedLadderEdge;
 import motionkit.robot.StructuredLadder.CoarseSearchOptions;
-import motionkit.robot.CartesianCandidateSampler.LatticeCandidate;
-import robotkit.manipulation.ClearanceWorld;
+import motionkit.robot.StructuredLadder.LadderSelection;
 import robotkit.manipulation.ClearanceViolation;
+import robotkit.manipulation.ClearanceWorld;
 
 /** Check only winning routes and disable colliding sample candidates.
  * Failed sweeps exclude transitions; final sweeps report sampled clearance. */

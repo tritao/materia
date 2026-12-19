@@ -5,8 +5,8 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import tests.HeadlessEditorProfile.Target;
 import materia.project.SceneArtifact.SceneArtifactMission;
+import tests.HeadlessEditorProfile.Target;
 
 /** A grounded box and a digital loopback exercise real mission execution without CAD or motion planning. */
 @:access(app.Main.ReferenceEditorApp)

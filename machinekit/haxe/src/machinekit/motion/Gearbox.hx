@@ -1,13 +1,13 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** A drive-level reduction in an assumed cylindrical housing. Ratio and efficiency are stated
  * unless explicitly marked assumed. Teeth, shaft bearings, backlash and compliance are not modelled.

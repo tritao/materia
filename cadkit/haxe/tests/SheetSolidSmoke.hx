@@ -1,11 +1,11 @@
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
+import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetSolid;
@@ -113,7 +113,7 @@ class SheetSolidSmoke {
   }
   static function sortedNames(shape:Shape):String {
     var names = shape.elementNames(CadKit.ShapeKind.Face).copy();
-    names.sort(function(a:String, b:String) {
+    names.sort((a:String, b:String) -> {
       return Reflect.compare(a, b);
     });
     return names.join("\n");

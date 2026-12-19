@@ -1,15 +1,15 @@
 package machinekit.pressbrake;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
-import machinekit.fluid.CylinderSpec;
-import machinekit.fluid.CylinderControlSpec;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import machinekit.fluid.CylinderControlSpec;
+import machinekit.fluid.CylinderSpec;
+import materia.assembly.AssemblyFrames;
 
 /** Assumed double-acting hydraulic cylinder body. Its guided ram owns the moving rod.
  * Dimensions are mm; pressure is Pa and force is N. Setup owns the flow phase speeds.

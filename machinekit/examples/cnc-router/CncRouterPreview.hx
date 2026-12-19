@@ -1,8 +1,8 @@
-import machinekit.assembly.PosedParts;
-import machinekit.assembly.AssemblyPreview;
-import haxe.io.Bytes;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
+import haxe.io.Bytes;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentDetail;
 import machinekit.motion.LinearRail;
 import machinekit.motion.NemaStepper;

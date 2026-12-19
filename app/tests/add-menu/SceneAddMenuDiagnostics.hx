@@ -49,7 +49,7 @@ class SceneAddMenuDiagnostics {
     var app:Null<ReferenceEditorApp> = null;
     var menuFrames = 0;
     var host:Null<haxeon.ui.host.UiHostContext> = null;
-    options.onFrameRendered = function() {
+    options.onFrameRendered = () -> {
       var editor = app;
       if (editor == null) return;
       var root = editor.ui.root;

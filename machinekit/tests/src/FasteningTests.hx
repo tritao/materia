@@ -117,7 +117,7 @@ class FasteningTests {
         && Math.abs(existing.y - point.y) < 1e-8) duplicate = true;
       if (!duplicate) sorted.push(point);
     }
-    sorted.sort(function(a, b) {
+    sorted.sort((a, b) -> {
       if (a.x < b.x) return -1;
       if (a.x > b.x) return 1;
       if (a.y < b.y) return -1;

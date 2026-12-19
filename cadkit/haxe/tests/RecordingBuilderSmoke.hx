@@ -1,13 +1,13 @@
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
-import cadkit.parametric.Feature;
 import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.Feature;
 import cadkit.parametric.ParametricError;
+import cadkit.parametric.TimelineModel;
 import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.parametric.TimelineModel;
 
 class RecordingBuilderSmoke {
   static function check(value:Bool, message:String):Void {
@@ -20,7 +20,7 @@ class RecordingBuilderSmoke {
 
   public static function run():Void {
     var cube:Null<BlockFeature> = null;
-    var document = DocumentBuilder.build(function(builder) {
+    var document = DocumentBuilder.build(builder -> {
       var size = builder.dimension("cube.size", 5);
       var feature = builder.box(size, size, size);
       cube = feature;
@@ -101,7 +101,7 @@ class RecordingBuilderSmoke {
 
     rejected = false;
     try {
-      DocumentBuilder.build(function(value) {
+      DocumentBuilder.build(value -> {
         value.dimension("unused", 1);
       });
     } catch (error:Dynamic) {
@@ -109,7 +109,7 @@ class RecordingBuilderSmoke {
     }
     check(rejected, "unbound dimension rejection");
 
-    var arbitraryDirection = DocumentBuilder.build(function(value) {
+    var arbitraryDirection = DocumentBuilder.build(value -> {
       var amount = value.dimension("amount", 5);
       var radius = value.dimension("radius", 2);
       var circle = value.circle(radius);
@@ -120,7 +120,7 @@ class RecordingBuilderSmoke {
 
     var failedBuilder:Null<DocumentBuilder> = null;
     try {
-      DocumentBuilder.build(function(value) {
+      DocumentBuilder.build(value -> {
         failedBuilder = value;
         value.unsupported("test operation");
       });
@@ -138,11 +138,11 @@ class RecordingBuilderSmoke {
 
   /** Labels, groups, plain-number dimensions and face ownership through a cut. */
   static function timeline():Void {
-    var document = DocumentBuilder.build(function(builder) {
+    var document = DocumentBuilder.build(builder -> {
       var size = builder.length("block", 10);
       var body = builder.label(builder.box(size, size, size), "Block");
       var cut:Feature = null;
-      builder.group("Holes", function() {
+      builder.group("Holes", () -> {
         var tool = builder.label(builder.translate(builder.label(builder.cylinder(2.0, 12.0), "Drill"), 5, 5, -1),
           "Drill placed");
         cut = builder.label(builder.subtract(body, tool), "Drill the block");

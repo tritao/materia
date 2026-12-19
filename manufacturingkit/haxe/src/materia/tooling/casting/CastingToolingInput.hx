@@ -2,9 +2,9 @@ package materia.tooling.casting;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingPrism;
-import materia.tooling.ToolingEnums.ToolingLengthUnit;
-import materia.casting.InsertSpec.InsertRole;
 import materia.casting.InsertSpec.InsertFinish;
+import materia.casting.InsertSpec.InsertRole;
+import materia.tooling.ToolingEnums.ToolingLengthUnit;
 
 import materia.casting.CastingFeature;
 import materia.casting.InsertHole;

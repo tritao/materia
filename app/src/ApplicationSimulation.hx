@@ -2,38 +2,38 @@ package app;
 
 import std.Observable;
 
+import RobotKitRuntime;
+import app.AssemblyRobot.AssemblyPart;
+import app.CncProgramPlayer.CncJob;
 import haxe.Int64;
-import materia.assembly.AssemblyFrames;
 import humankit.sim.HumanWorker;
 import humankit.sim.HumanWorkerSignals;
+import materia.assembly.AssemblyFrames;
+import motionkit.event.EventValue;
+import nativekit.sim.MotionType;
+import nativekit.sim.SimContactFilter;
+import nativekit.sim.SimContactSurface;
+import nativekit.sim.SimObject;
+import nativekit.sim.SimPose;
+import nativekit.sim.SimSession;
+import nativekit.sim.SimShape;
+import robotkit.core.Robot;
+import robotkit.core.SensorFrame;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulatedPresenceInputAdapter;
 import robotkit.runtime.SimulatedRobotZoneAdapter;
 import robotkit.runtime.Simulation;
-import robotkit.runtime.SimulationSpace;
 import robotkit.runtime.SimulationPresentationSnapshot;
-import robotkit.core.Robot;
+import robotkit.runtime.SimulationSpace;
+import robotkit.simulation.SimulatedRobot;
 import robotkit.world.RobotWorld;
 import robotkit.world.WorldSnapshot;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.core.SensorFrame;
-import nativekit.sim.MotionType;
-import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimShape;
-import nativekit.sim.SimContactFilter;
-import nativekit.sim.SimContactSurface;
-import app.CncProgramPlayer.CncJob;
-import motionkit.event.EventValue;
 import sys.thread.Mutex;
-import app.AssemblyRobot.AssemblyPart;
-import RobotKitRuntime;
 #if !wasm
-import sys.thread.Thread;
 import sys.thread.Lock;
+import sys.thread.Thread;
 #end
 
 typedef SimulationRobotVisual = {
@@ -434,7 +434,7 @@ class ApplicationSimulation implements Observable {
         control.throwIfCancelled();
         control.phase("Building environment");
       }
-      environmentRecords.sort(function(a, b) return Reflect.compare(a.id, b.id));
+      environmentRecords.sort((a, b) -> Reflect.compare(a.id, b.id));
       var hasPneumaticActuator = candidateAssembly != null && hasPneumaticCylinder(candidateAssembly.blueprint);
       if (!hasPneumaticActuator && session != null) for (control in session.controllers) {
         var built = candidateByController.get(control.id);
@@ -1290,7 +1290,7 @@ class ApplicationSimulation implements Observable {
     playbackDone = new Lock();
     playbackActive = true;
     var done = playbackDone;
-    Thread.create(function() {
+    Thread.create(() -> {
       try {
         active.session.stop(); // Transfer the prepared world to the playback owner.
         var previous = -1;
@@ -1578,13 +1578,13 @@ class ApplicationSimulation implements Observable {
     refreshMembers();
     // A mission's programs are planned on worker threads that finish the plan they are on after they are cancelled; the
     // world they plan for goes now, so wait for them (see ProgramPlanner).
-    if (!preparationOnly) release(function() motionkit.robot.ProgramPlanner.shutdown());
+    if (!preparationOnly) release(() -> motionkit.robot.ProgramPlanner.shutdown());
     if (detachedPreparedRobots != null) {
-      for (robot in detachedPreparedRobots) release(function() robot.close());
+      for (robot in detachedPreparedRobots) release(() -> robot.close());
       detachedPreparedRobots = null;
     } else for (id in simulatedIds) {
       var robot = world.detach(id);
-      if (robot != null) release(function() robot.close());
+      if (robot != null) release(() -> robot.close());
     }
     ownedRobots = [];
     simulatedIds.truncate(0);
@@ -1594,7 +1594,7 @@ class ApplicationSimulation implements Observable {
     collisionWarnings = [];
     presentAssemblyPhysics = false;
     var retiredSpace = space, retiredSimulation = simulation;
-    release(function() releaseSpace(retiredSpace, retiredSimulation));
+    release(() -> releaseSpace(retiredSpace, retiredSimulation));
     simulation = null;
     space = null;
     retirementFrame = null;

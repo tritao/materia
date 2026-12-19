@@ -1,14 +1,14 @@
 import materia.assembly.AssemblyFrames as F;
-import materia.casting.CastingSolid;
-import materia.casting.InterfaceRequirement;
-import materia.casting.InterfaceRelationship;
 import materia.casting.CastingInterfaceContext;
+import materia.casting.CastingSolid;
+import materia.casting.InterfaceRelationship;
+import materia.casting.InterfaceRequirement;
+import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
+import materia.tooling.casting.CastingToolingInput;
 import materia.tooling.casting.ReplicationJig;
 import materia.tooling.casting.ReplicationJig.ReplicationJigCodec as Codec;
 import materia.tooling.casting.ReplicationJigs;
-import materia.tooling.casting.CastingToolingInput;
-import materia.tooling.ToolingCodec;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 
 class ReplicationJigTests {
   static var assertions = 0;

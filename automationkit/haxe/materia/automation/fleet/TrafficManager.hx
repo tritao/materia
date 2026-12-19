@@ -1,10 +1,10 @@
 package materia.automation.fleet;
 
+import StringTools;
 import materia.automation.facility.Facility;
 import materia.automation.facility.FacilityRoute;
 import materia.automation.facility.FacilityRouteLeg;
 import materia.automation.facility.FacilityRouter;
-import StringTools;
 
 /** Priority reservations for facility lanes and route intersections. */
 class TrafficManager {

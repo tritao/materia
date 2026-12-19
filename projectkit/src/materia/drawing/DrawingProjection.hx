@@ -147,7 +147,7 @@ private class DrawingOcclusionNode {
     } else {
       triangles = null;
       var splitX = hiX - loX >= hiY - loY;
-      values.sort(function(a, b) {
+      values.sort((a, b) -> {
         var first = splitX ? a.centreX : a.centreY, second = splitX ? b.centreX : b.centreY;
         return first < second ? -1 : first > second ? 1 : 0;
       });
@@ -380,7 +380,7 @@ class DrawingProjection {
           normalY);
         appendHatchIntervals(intervals, parityHits(intersections), offset);
       }
-      intervals.sort(function(a, b) return a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
+      intervals.sort((a, b) -> a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
       var start:Null<Float> = null, end = 0.0;
       for (interval in intervals) {
         if (start == null) {
@@ -426,7 +426,7 @@ class DrawingProjection {
   }
 
   static function parityHits(intersections:Array<Float>):Array<Float> {
-    intersections.sort(function(a, b) return a < b ? -1 : a > b ? 1 : 0);
+    intersections.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
     var unique:Array<Float> = [];
     var groupStart = 0;
     while (groupStart < intersections.length) {
@@ -506,7 +506,7 @@ class DrawingProjection {
         }
       }
     }
-    hidden.sort(function(a, b) return a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
+    hidden.sort((a, b) -> a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
     var cursor = 0.0, activeStart:Null<Float> = null, activeEnd = 0.0;
     for (interval in hidden) {
       if (interval.end <= cursor + 1e-12) continue;
@@ -720,7 +720,7 @@ class DrawingProjection {
 
   static function layoutCallouts(callouts:Array<DrawingCallout>, right:Float, bottom:Float, top:Float):Void {
     if (callouts.length == 0) return;
-    callouts.sort(function(a, b) return Reflect.compare(a.faceName, b.faceName));
+    callouts.sort((a, b) -> Reflect.compare(a.faceName, b.faceName));
     var centre = (bottom + top) / 2;
     var spacing = Math.max(4.0, (top - bottom) / (callouts.length + 1));
     for (index in 0...callouts.length) {

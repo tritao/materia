@@ -1,8 +1,8 @@
+import materia.project.MaterialLibrary;
+import motionkit.robot.PlanCheck;
 import toolpathkit.router.RouterBit;
 import toolpathkit.router.RouterCut;
 import toolpathkit.router.RouterCutResult;
-import materia.project.MaterialLibrary;
-import motionkit.robot.PlanCheck;
 
 /** Qualified-input seam for SR4/SR8; all numeric cutting inputs remain assumptions. */
 class SheetRouterCutting {

@@ -63,59 +63,59 @@ class StockSimulationKind implements ObjectKindProvider {
     timeline.minimum = 0;
     timeline.maximum = session.moveCount();
     timeline.step = 1;
-    timeline.validator = function(_, value) return switch value {
+    timeline.validator = (_, value) -> switch value {
       case PropertyValue.Int(_):
         null;
       default:
         "Timeline position requires a whole number of moves";
     };
     result.push(new PropertyDescriptor(prefix + "stock-timeline", "Moves cut",
-      PropertyType.Int, function() return PropertyValue.Int(scene.stockSimulation(id).position()), function(_,
-        value) switch value {
-          case PropertyValue.Int(position):
-            scene.setStockSimulationPosition(id, position);
-          default:
-            throw "Timeline position requires a whole number of moves";
-        }, timeline));
+      PropertyType.Int, () -> PropertyValue.Int(scene.stockSimulation(id).position()), (_,
+      value) -> switch value {
+        case PropertyValue.Int(position):
+          scene.setStockSimulationPosition(id, position);
+        default:
+          throw "Timeline position requires a whole number of moves";
+      }, timeline));
 
     var colouring = options(false);
     colouring.options = [
       new PropertyOption("operation", "Operation"),
       new PropertyOption("deviation", "Deviation from part")
     ];
-    colouring.validator = function(_, value) return switch value {
+    colouring.validator = (_, value) -> switch value {
       case PropertyValue.Enum("operation" | "deviation"):
         null;
       default:
         "Colour by operation or deviation";
     };
     result.push(new PropertyDescriptor(prefix + "stock-colouring", "Colour by",
-      PropertyType.Enum, function() return PropertyValue.Enum(scene.stockSimulation(id).colorBy), function(_,
-        value) switch value {
-          case PropertyValue.Enum(mode):
-            scene.setStockSimulationColouring(id, mode);
-          default:
-            throw "Colour by operation or deviation";
-        }, colouring));
+      PropertyType.Enum, () -> PropertyValue.Enum(scene.stockSimulation(id).colorBy), (_,
+      value) -> switch value {
+        case PropertyValue.Enum(mode):
+          scene.setStockSimulationColouring(id, mode);
+        default:
+          throw "Colour by operation or deviation";
+      }, colouring));
 
-    result.push(readOnly(prefix + "stock-picked", "Picked surface", function() {
+    result.push(readOnly(prefix + "stock-picked", "Picked surface", () -> {
       var simulation = scene.stockSimulation(id);
       var move = simulation.picked;
       return move == null ? "Click the stock to name the move that cut it" : simulation.describe(move);
     }));
-    result.push(readOnly(prefix + "stock-program", "Program", function() {
+    result.push(readOnly(prefix + "stock-program", "Program", () -> {
       var simulation = scene.stockSimulation(id);
       return '${simulation.moveCount()} moves, ${simulation.gcode.length} G-code lines';
     }));
     result.push(readOnly(prefix + "stock-rapids",
       "Rapids through stock",
-      function() return Std.string(scene.stockSimulation(id).rapidContacts())));
+      () -> Std.string(scene.stockSimulation(id).rapidContacts())));
     result.push(readOnly(prefix + "stock-contact",
       "Shank or holder contact",
-      function() return '${scene.stockSimulation(id).collisions()} moves'));
+      () -> '${scene.stockSimulation(id).collisions()} moves'));
     result.push(readOnly(prefix + "stock-gouge",
       "Deepest gouge",
-      function() return '${Math.round(scene.stockSimulation(id).deepestGouge() * 1e6) / 1000} mm'));
+      () -> '${Math.round(scene.stockSimulation(id).deepestGouge() * 1e6) / 1000} mm'));
     return ScenePropertyProvider.common(scene, id, prefix, result);
   }
 
@@ -132,8 +132,8 @@ class StockSimulationKind implements ObjectKindProvider {
     return new PropertyDescriptor(id,
       label,
       PropertyType.Text,
-      function() return PropertyValue.Text(text()),
-      function(_, _) throw label + " is read-only",
+      () -> PropertyValue.Text(text()),
+      (_, _) -> throw label + " is read-only",
       settings);
   }
 }

@@ -93,18 +93,18 @@ class DeviceBindingTests {
       && options[0].jointIndex == 0 && Math.abs(options[0].stepsPerUnit - channel.stepsPerUnit) < 1e-9,
       "the virtual device gets the same layout");
 
-    fails(function() DeviceBinding.bind(model, new DeviceLayout([]), 20000),
+    fails(() -> DeviceBinding.bind(model, new DeviceLayout([]), 20000),
       "from 1 to 64",
       "an empty layout is refused");
-    fails(function() DeviceBinding.bind(model, new DeviceLayout([new DeviceChannel(0, "ghost")]), 20000),
+    fails(() -> DeviceBinding.bind(model, new DeviceLayout([new DeviceChannel(0, "ghost")]), 20000),
       "does not have",
       "a channel for an unknown actuator is refused");
-    fails(function() DeviceBinding.bind(model,
+    fails(() -> DeviceBinding.bind(model,
       new DeviceLayout([new DeviceChannel(0, "motor"), new DeviceChannel(1, "motor")]),
       20000),
       "from channels 0 and 1",
       "an actuator on two channels is refused");
-    fails(function() DeviceBinding.bind(model, new DeviceLayout([new DeviceChannel(1, "motor")]), 20000),
+    fails(() -> DeviceBinding.bind(model, new DeviceLayout([new DeviceChannel(1, "motor")]), 20000),
       "out of order",
       "channels must be contiguous from zero");
     var second = axisModel();
@@ -113,18 +113,18 @@ class DeviceBindingTests {
     spare.microsteps = 16;
     spare.maxStepRate = 200000;
     second.addActuator(spare);
-    fails(function() DeviceBinding.bind(second, layout, 20000),
+    fails(() -> DeviceBinding.bind(second, layout, 20000),
       "has no channel",
       "a stepper with no channel is refused, never mapped by default");
     var plain = axisModel();
     plain.actuators[0].fullStepsPerRevolution = 0.0;
-    fails(function() DeviceBinding.bind(plain, layout, 20000),
+    fails(() -> DeviceBinding.bind(plain, layout, 20000),
       "not a stepper",
       "a channel on an actuator with no steps is refused");
-    fails(function() DeviceLayout.decode(Bytes.ofString('{"schemaVersion":1,"channels": [{"index": 0, "actuator": "motor", "direction": 2}]}')),
+    fails(() -> DeviceLayout.decode(Bytes.ofString('{"schemaVersion":1,"channels": [{"index": 0, "actuator": "motor", "direction": 2}]}')),
       "direction",
       "a direction other than 1 or -1 is refused");
-    fails(function() DeviceLayout.decode(Bytes.ofString('{"schemaVersion":1,"channels": [{"index": 0, "actuator": "motor", "microsteps": 0}]}')),
+    fails(() -> DeviceLayout.decode(Bytes.ofString('{"schemaVersion":1,"channels": [{"index": 0, "actuator": "motor", "microsteps": 0}]}')),
       "wiring only",
       "channel microsteps are refused");
     var settings = axisModel();
@@ -135,7 +135,7 @@ class DeviceBindingTests {
       "driver settings survive the robot model codec");
     var missingDriver = axisModel();
     missingDriver.actuators[0].microsteps = null;
-    fails(function() DeviceBinding.bind(missingDriver, layout, 40000),
+    fails(() -> DeviceBinding.bind(missingDriver, layout, 40000),
       "requires microsteps",
       "a stepper without driver settings is refused");
     var pulseLimited = ratedAxisModel(null);
@@ -190,7 +190,7 @@ class DeviceBindingTests {
     near(zeroBinding.channels[0].offset, -3 / leadRatio, "shaft zero is expressed in leader coordinates");
     near(zeroBinding.channels[0].ratio, 2 * leadRatio, "direction changes ratio without changing zero");
     dual.actuators[1].transmission = Transmission.SimpleTransmission("right turn", 1, 1);
-    fails(function() DeviceBinding.bind(dual, dualLayout, 40000),
+    fails(() -> DeviceBinding.bind(dual, dualLayout, 40000),
       "equal leader-coordinate offsets",
       "RKD6 refuses guarded drives with different zeros");
     var switched = axisModel();
@@ -205,10 +205,10 @@ class DeviceBindingTests {
     var restoredInputs = DeviceLayout.decode(DeviceLayout.encode(inputLayout));
     check(restoredInputs.inputs[0].switchId == "home" && restoredInputs.inputs[0].pin == "PA0",
       "deployment input wiring round trips");
-    fails(function() DeviceBinding.bind(switched, layout, 20000),
+    fails(() -> DeviceBinding.bind(switched, layout, 20000),
       "no deployment input",
       "a machine switch cannot silently lose its input wiring");
-    fails(function() DeviceBinding.bind(model, inputLayout, 20000),
+    fails(() -> DeviceBinding.bind(model, inputLayout, 20000),
       "one model switch",
       "unknown model switch input is rejected");
     return assertions;

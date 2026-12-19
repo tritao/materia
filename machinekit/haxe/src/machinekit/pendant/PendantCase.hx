@@ -2,9 +2,6 @@ package machinekit.pendant;
 
 import cadkit.modeling.Footprint;
 import cadkit.modeling.FootprintGeometry;
-import cadkit.modeling.Part;
-import cadkit.modeling.RoundedRectangle;
-import cadkit.modeling.Vector;
 import machinekit.component.PanelBoss;
 import machinekit.electrical.BoardEnvelope.EnvelopeHardware;
 import machinekit.electrical.BoardEnvelope.EnvelopeHole;

@@ -1,12 +1,11 @@
 package machinekit.robotics;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
-import machinekit.component.Dimension;
-import machinekit.component.ComponentRecipeSupport;
 import machinekit.motion.ServoMotor;
+import materia.assembly.AssemblyFrames;
 
 /** An arm housing machined for a separate gearbox member. The pocket is a physical dimension;
  * its clearance does not contribute mass a second time when the gearhead is installed.

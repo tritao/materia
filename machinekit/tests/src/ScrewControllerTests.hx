@@ -368,7 +368,7 @@ class ScrewControllerTests {
     var runtime = Runtime.start();
     var listener = TransportInterop.listen(36279);
     var accepted:Array<TransportHandle> = [];
-    var subscription = runtime.events.listen(function(event:PlatformEvent) {
+    var subscription = runtime.events.listen((event:PlatformEvent) -> {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue

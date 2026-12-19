@@ -1,8 +1,8 @@
-import haxe.io.Bytes;
-import materia.project.SceneArtifact;
-import cnckit.controller.RobotInterfaceChannels;
 import cnckit.controller.RobotInterface;
+import cnckit.controller.RobotInterfaceChannels;
+import haxe.io.Bytes;
 import machinekit.robotics.DualArmGripperTool;
+import materia.project.SceneArtifact;
 
 /** The playable four-part machine-tending project. */
 class TendingCell {

@@ -2,9 +2,9 @@ package robotkit.perception;
 
 
 
+import robotkit.core.SensorFrame;
 import robotkit.mobile.Pose2;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
-import robotkit.core.SensorFrame;
 
 /**
  * What a planar LiDAR's scans say about free space. A scan sees past a disk when every ray that would

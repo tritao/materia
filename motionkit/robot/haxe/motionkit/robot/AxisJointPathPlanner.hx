@@ -3,8 +3,8 @@ package motionkit.robot;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.Twist6;
-import motionkit.path.PosePath;
 import motionkit.path.PoseMath;
+import motionkit.path.PosePath;
 import motionkit.planner.JointPathSamples;
 import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 

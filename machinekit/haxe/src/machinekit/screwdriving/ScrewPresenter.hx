@@ -1,8 +1,8 @@
 package machinekit.screwdriving;
 
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
 

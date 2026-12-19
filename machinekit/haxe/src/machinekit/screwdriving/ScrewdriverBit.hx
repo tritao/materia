@@ -1,11 +1,11 @@
 package machinekit.screwdriving;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
 import machinekit.standard.ScrewDrive;
+import materia.assembly.AssemblyFrames;
 
 /** Replaceable bit and vacuum sleeve. The drive states its fit; the preview is its envelope. */
 class ScrewdriverBit extends MachineComponent {

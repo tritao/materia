@@ -1,10 +1,10 @@
 package machinekit.printing;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
+import materia.assembly.AssemblyFrames;
 
 /**
  * The part being printed, where the simulation lays it: a marker the size of a bead at the machine's zero, the bed's

@@ -1,12 +1,12 @@
 package machinekit.welding;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
+import materia.assembly.AssemblyFrames;
 
 /**
  * The swan neck of a robot MIG torch (`WeldingTorch`): the elbow at the bend and the neck, along +Z of its own frame.

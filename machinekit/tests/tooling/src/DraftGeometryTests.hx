@@ -1,11 +1,11 @@
-import materia.casting.CastingPatterns as P;
-import materia.casting.CastingFeature;
-import materia.casting.CastingDraftSections;
-import materia.assembly.AssemblyFrames as F;
-import cadkit.modeling.Part;
 import cadkit.modeling.Model;
-import cadkit.modeling.Vector;
+import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
+import cadkit.modeling.Vector;
+import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingDraftSections;
+import materia.casting.CastingFeature;
+import materia.casting.CastingPatterns as P;
 
 class DraftGeometryTests {
   static var assertions = 0;

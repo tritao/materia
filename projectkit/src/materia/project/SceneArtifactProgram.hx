@@ -1,7 +1,7 @@
 package materia.project;
 
-import haxe.io.Bytes;
 import haxe.crypto.Sha256;
+import haxe.io.Bytes;
 import materia.project.SceneArtifact.SceneArtifactMachining;
 
 /** Program dependencies stay outside the bounded geometry metadata section. */

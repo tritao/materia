@@ -1072,12 +1072,12 @@ class ProgramCompiler {
   };
 
   function finish(pending:PendingMotion, id:Int64):ExecutionPlan {
-    pending.events.sort(function(a, b) return Int64.compare(a.timeNs, b.timeNs));
+    pending.events.sort((a, b) -> Int64.compare(a.timeNs, b.timeNs));
     var profiling = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
     var profileBegan = Sys.time();
     var profileCpu = profiling ? Sys.cpuTime() : 0.0;
     var profileRows:Array<Dynamic> = [];
-    var mark = function(stage:String) {
+    var mark = (stage:String) -> {
       var now = Sys.time();
       if (profiling) {
         var cpu = Sys.cpuTime();
@@ -1109,7 +1109,7 @@ class ProgramCompiler {
       var transforms = TimedMotionTransforms.apply({
         filters: filterSettings(),
         mergeSeconds: budget == null ? 0.0 : budget.seconds,
-        mergeRuns: function(trajectory, share) return mergeRuns(trajectory, share, budget)
+        mergeRuns: (trajectory, share) -> mergeRuns(trajectory, share, budget)
       },
         projection,
         pending,

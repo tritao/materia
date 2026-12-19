@@ -1,13 +1,13 @@
+import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
-import cadkit.parametric.features.SketchFeature;
-import cadkit.parametric.features.GridFeature;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FilletFeature;
+import cadkit.parametric.features.GridFeature;
+import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.modeling.Vector;
 import sys.io.File;
 
 /** Reusable document example: dimensions, hole spacing, thickness and fillets are parameters. */
@@ -20,7 +20,7 @@ class EditableMountingPlate {
   public var finish(default, null):FilletFeature;
 
   public function new() {
-    document = DocumentBuilder.build(function(builder) {
+    document = DocumentBuilder.build(builder -> {
       var width = builder.dimension("plate.width", 80);
       var depth = builder.dimension("plate.depth", 50);
       var holeRadius = builder.dimension("holes.radius", 3);

@@ -214,28 +214,28 @@ private class VisibilityEye implements View {
     node.semantics = new Semantics(AccessibilityRole.Button, label);
     node.semantics.actions = AccessibilityAction.Activate;
     node.semantics.states |= AccessibilityState.Focusable;
-    var activate = function(event:UiEvent) {
+    var activate = (event:UiEvent) -> {
       event.preventDefault();
       event.stopPropagation();
       toggle();
     };
-    node.on(UiEventKind.PointerDown, function(event) {
+    node.on(UiEventKind.PointerDown, event -> {
       if (event.button == 0) {
         context.requestFocus(node.id);
         event.stopPropagation();
       }
     });
-    node.on(UiEventKind.Click, function(event) {
+    node.on(UiEventKind.Click, event -> {
       if (event.button == 0) activate(event);
     });
-    node.on(UiEventKind.Activate, function(event) {
+    node.on(UiEventKind.Activate, event -> {
       if (event.modifiers.isEmpty()) activate(event);
       else event.stopPropagation();
     });
-    node.on(UiEventKind.KeyDown, function(event) {
+    node.on(UiEventKind.KeyDown, event -> {
       if (event.modifiers.isEmpty() && (event.key == UiKey.Space || event.key == UiKey.Enter)) activate(event);
     });
-    node.on(UiEventKind.KeyRepeat, function(event) {
+    node.on(UiEventKind.KeyRepeat, event -> {
       if (event.key == UiKey.Space || event.key == UiKey.Enter) {
         event.preventDefault();
         event.stopPropagation();
@@ -244,7 +244,7 @@ private class VisibilityEye implements View {
     var color = effective ? context.theme.tokens.textPrimary : context.theme.tokens.textSecondary;
     var focused = node.states.contains(haxeon.ui.style.StyleState.Focused);
     var focusColor = context.theme.tokens.focusRing;
-    node.onPaint(function(canvas, _) {
+    node.onPaint((canvas, _) -> {
       if (focused) canvas.strokeTransient(new PathBuilder().roundRect(0.75,
         0.75, 22.5, 22.5, 4).build(), focusColor, 1.5);
       var path = new PathBuilder().moveTo(3, 12).cubicTo(7, 4, 17, 4, 21, 12).cubicTo(17, 20, 7, 20, 3, 12).close();

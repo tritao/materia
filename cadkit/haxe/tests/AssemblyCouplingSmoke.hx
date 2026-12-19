@@ -2,11 +2,10 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.AssemblyDocuments;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
-import haxeon.Equality;
 import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
-import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 

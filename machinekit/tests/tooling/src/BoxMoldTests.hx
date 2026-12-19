@@ -1,17 +1,17 @@
+import machinekit.assembly.MachineAssembly;
+import machinekit.assembly.PosedParts;
+import machinekit.component.ComponentValues;
+import machinekit.tooling.BoxMoldCad;
 import machinekit.tooling.CastingMoldCad;
-import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
-import materia.tooling.casting.MoldCores;
+import machinekit.tooling.ToolingBlock;
+import materia.assembly.AssemblyFrames as F;
 import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
-import materia.tooling.casting.CastingMoldPlanner;
 import materia.tooling.ToolingCodec;
+import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
+import materia.tooling.casting.CastingMoldPlanner;
 import materia.tooling.casting.CoreSupport.CoreSupportKind;
 import materia.tooling.casting.CoreSupports;
-import machinekit.assembly.PosedParts;
-import machinekit.tooling.BoxMoldCad;
-import machinekit.tooling.ToolingBlock;
-import machinekit.assembly.MachineAssembly;
-import machinekit.component.ComponentValues;
-import materia.assembly.AssemblyFrames as F;
+import materia.tooling.casting.MoldCores;
 
 class BoxMoldTests {
   static var assertions = 0;

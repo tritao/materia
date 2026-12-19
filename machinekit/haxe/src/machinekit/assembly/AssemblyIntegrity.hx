@@ -4,6 +4,7 @@ import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import machinekit.assembly.Diagnostics.Diagnostic;
 import machinekit.assembly.PosedParts.PartBox;
 import machinekit.component.MountingFace;
 import machinekit.design.DesignRequirement;
@@ -14,7 +15,6 @@ import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import machinekit.assembly.Diagnostics.Diagnostic;
 
 /** One sampled joint state of a sweep: the bodies' motion from rest, the joint values, and the pairs already reported. */
 typedef SweepSample = {moved:Map<String, AssemblyFrame>, sample:Map<String, Float>, reported:Map<String, Bool>};

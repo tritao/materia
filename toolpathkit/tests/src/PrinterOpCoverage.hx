@@ -1,12 +1,12 @@
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.ArcFitting;
 import toolpathkit.path.PrinterOps;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathFrame;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
-import toolpathkit.path.ArcFitting;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.TravelEnvelope;
 import toolpathkit.tool.ToolLibrary;

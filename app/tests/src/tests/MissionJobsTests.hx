@@ -1,18 +1,18 @@
 package tests;
 
-import app.ProjectJobs;
-import app.ProjectSourceLoader;
 import app.GeneratedAssemblyScene;
 import app.Main.ReferenceEditorApp;
+import app.ProjectJobs;
+import app.ProjectSourceLoader;
 import app.SceneCodec;
 import app.editor.ExampleCatalog;
 import app.editor.MissionPanel;
 import haxe.Json;
-import sys.io.File;
-import sys.FileSystem;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
+import sys.FileSystem;
+import sys.io.File;
 
 @:access(app.Main.ReferenceEditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {
@@ -61,11 +61,11 @@ import haxeon.ui.widgets.text.Text;
       check(requirement.entrypoint == ProjectJobs.entrypoint(root, entry.jobId),
         "loader selects the requested entrypoint");
     }
-    refuses(function() ProjectJobs.selected(root, "missing"));
+    refuses(() -> ProjectJobs.selected(root, "missing"));
     var duplicate:Dynamic = Json.parse(Json.stringify(root));
     var duplicateJobs:Array<Dynamic> = duplicate.jobs;
     duplicateJobs.push(duplicateJobs[0]);
-    refuses(function() ProjectJobs.decode(duplicate));
+    refuses(() -> ProjectJobs.decode(duplicate));
     check(ProjectJobs.decode({}).length == 0, "existing projects need no jobs metadata");
     check(ProjectJobs.entrypoint({defaultEntrypoint: "legacy"}, null) == "legacy", "legacy entrypoints still work");
 

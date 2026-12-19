@@ -55,7 +55,7 @@ class Simulation {
     check(attached.status, "simulation.createInSession");
     owner = attached.out_simulation;
     sessionObserverId = session.addStepObserver(afterStep);
-    sessionResetObserverId = session.addResetObserver(function() {
+    sessionResetObserverId = session.addResetObserver(() -> {
       for (runtime in robots) SimulationEndpoints.beginEpoch(runtime.endpoint);
     });
   }

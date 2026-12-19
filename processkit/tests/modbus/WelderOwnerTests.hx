@@ -22,7 +22,7 @@ class WelderOwnerTests {
     var native = Runtime.start();
     var listener = TransportInterop.listen(36279);
     var accepted:Array<TransportHandle> = [];
-    var subscription = native.events.listen(function(event:PlatformEvent) {
+    var subscription = native.events.listen((event:PlatformEvent) -> {
       switch event {
         case Raw(kind, source, _, _, _, _, data):
           if (kind == EventKind.TransportAccepted && source.rawValue
@@ -66,7 +66,7 @@ class WelderOwnerTests {
       owner.setVoltage(24);
       owner.setWireSpeed(8);
       owner.setArc(true);
-      await(function() return owner.reading().arc, "Owner did not establish arc");
+      await(() -> owner.reading().arc, "Owner did not establish arc");
       // The planning caller does no work for longer than both response timeout and lease.
       Sys.sleep(1.5);
       if (!hardware.arc() || hardware.wire() != 8
@@ -79,7 +79,7 @@ class WelderOwnerTests {
       rejected = false;
       try owner.setArc(true) catch (_:Dynamic) rejected = true;
       if (!rejected) throw "Stop did not invalidate ignition";
-      await(function() return !hardware.arc() && hardware.wire() == 0 && !owner.reading().arc,
+      await(() -> !hardware.arc() && hardware.wire() == 0 && !owner.reading().arc,
         "Stop did not turn the device off");
       owner.reset();
       Sys.sleep(0.2);
@@ -87,14 +87,14 @@ class WelderOwnerTests {
       owner.setVoltage(24);
       owner.setWireSpeed(8);
       owner.setArc(true);
-      await(function() return owner.reading().arc, "Explicit restart failed");
+      await(() -> owner.reading().arc, "Explicit restart failed");
       hardware.supplyFault(true);
-      await(function() return owner.faultDetail() != null && !hardware.arc(), "Supply fault did not inhibit owner");
+      await(() -> owner.faultDetail() != null && !hardware.arc(), "Supply fault did not inhibit owner");
       hardware.supplyFault(false);
       Sys.sleep(0.2);
       if (hardware.arc()) throw "Supply fault clearance replayed ignition";
       if (owner.reading().fault == 0) throw "Fault clearance removed the owner latch without reset";
-      await(function() {
+      await(() -> {
         try {
           owner.reset();
           return true;
@@ -102,10 +102,10 @@ class WelderOwnerTests {
       }, "Explicit reset after healthy supply feedback failed");
       owner.setWireSpeed(8);
       owner.setArc(true);
-      await(function() return owner.reading().arc, "Reset after supply fault failed");
+      await(() -> owner.reading().arc, "Reset after supply fault failed");
       hardware.drop();
-      await(function() return owner.faultDetail() != null, "Link loss did not fault owner");
-      await(function() return !hardware.arc() && hardware.wire() == 0, "Independent device watchdog did not expire");
+      await(() -> owner.faultDetail() != null, "Link loss did not fault owner");
+      await(() -> !hardware.arc() && hardware.wire() == 0, "Independent device watchdog did not expire");
       trace("Welder owner: planner stall, isolated snapshots, stop priority, explicit reset, supply fault and link loss passed");
     } catch (error:Dynamic) failure = Std.string(error);
     owner.close();

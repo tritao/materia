@@ -14,7 +14,7 @@ class SensorStreams {
     var value = new StreamListener(streamId, listener);
     listeners.push(value);
     if (replayLatest) for (sample in latest) if (streamId == "*" || streamId == sample.streamId) listener(sample);
-    return new SensorStreamSubscription(function() listeners.remove(value));
+    return new SensorStreamSubscription(() -> listeners.remove(value));
   }
   public function publish(sample:SensorStreamSample):Void {
     if (sample == null) throw "Stream sample is required";
@@ -36,7 +36,7 @@ class SensorStreams {
   public function latestFrames():Array<SensorFrame> {
     var result:Array<SensorFrame> = [];
     for (sample in latest) if (sample.frame != null) result.push(sample.frame.copy());
-    result.sort(function(a, b) return Reflect.compare(a.sensorId, b.sensorId));
+    result.sort((a, b) -> Reflect.compare(a.sensorId, b.sensorId));
     return result;
   }
   public function sequences():Array<StreamSequence> {
@@ -44,7 +44,7 @@ class SensorStreams {
       sample.kind,
       sample.sequence,
       sample.sourceClockId)];
-    result.sort(function(a, b) return Reflect.compare(a.streamId, b.streamId));
+    result.sort((a, b) -> Reflect.compare(a.streamId, b.streamId));
     return result;
   }
   public function clear():Void {

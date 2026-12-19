@@ -2,8 +2,8 @@ package app.editor;
 
 import app.Main.ReferenceEditorApp;
 import app.MatePickTool;
-import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import haxeon.ui.core.Command;
+import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 
 /** Assembly mate commands: each starts picking two faces for a mate of its kind in the perspective viewport. */
 @:access(app.Main.ReferenceEditorApp) class AssemblyCommands {
@@ -12,7 +12,7 @@ import haxeon.ui.core.Command;
     registerMate(app, "assembly.mate-coaxial", "Mate faces: Coaxial", AssemblyMateKind.Coaxial);
     registerMate(app, "assembly.mate-parallel", "Mate faces: Parallel", AssemblyMateKind.Parallel);
     registerMate(app, "assembly.mate-perpendicular", "Mate faces: Perpendicular", AssemblyMateKind.Perpendicular);
-    app.commands.register(new Command("assembly.convert-to-joint", "Make the mates a joint", function() {
+    app.commands.register(new Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
       var id = app.scene.selectedId;
       if (id == null) return;
       try {
@@ -22,7 +22,7 @@ import haxeon.ui.core.Command;
         app.log("Could not make a joint: " + Std.string(error));
       }
       app.documentChanged();
-    }, null, function() {
+    }, null, () -> {
       var id = app.scene.selectedId;
       if (id == null || !app.canEditObjects()) return false;
       var joint = app.session.assemblyMateJoint(id);
@@ -31,11 +31,11 @@ import haxeon.ui.core.Command;
   }
 
   static function registerMate(app:ReferenceEditorApp, id:String, label:String, kind:AssemblyMateKind):Void {
-    app.commands.register(new Command(id, label, function() {
+    app.commands.register(new Command(id, label, () -> {
       var viewport = app.perspectiveViewport;
       if (viewport == null) return;
       viewport.beginMatePick(new MatePickTool(app.session, kind));
 
-    }, null, function() return app.canEditObjects() && app.perspectiveViewport != null && app.session.canMateFaces()));
+    }, null, () -> app.canEditObjects() && app.perspectiveViewport != null && app.session.canMateFaces()));
   }
 }

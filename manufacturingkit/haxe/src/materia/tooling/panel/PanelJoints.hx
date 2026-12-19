@@ -2,14 +2,14 @@ package materia.tooling.panel;
 
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.casting.CastingPrism.CastingPoint2;
+import materia.casting.CastingProfile.CastingSegment;
 import materia.tooling.ToolingEnums.CoatedFace;
-import materia.tooling.ToolingEnums.StockDirection;
-import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.ToolingEnums.ContactFace;
+import materia.tooling.ToolingEnums.MachiningSide;
+import materia.tooling.ToolingEnums.StockDirection;
 import materia.tooling.panel.PanelPlan.PanelOperation;
 import materia.tooling.panel.PanelPlan.PanelOperationKind;
-import materia.casting.CastingProfile.CastingSegment;
-import materia.casting.CastingPrism.CastingPoint2;
 
 enum abstract PanelJointKind(String) to String {
   var TabSlot = "tab-slot";

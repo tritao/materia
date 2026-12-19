@@ -1,8 +1,8 @@
 package tests;
 
+import app.CadEdgeMode;
 import app.CadGeometryData;
 import app.CadSceneGeometry;
-import app.CadEdgeMode;
 import app.EditorScene;
 import cadkit.modeling.Part;
 import haxe.io.Bytes;

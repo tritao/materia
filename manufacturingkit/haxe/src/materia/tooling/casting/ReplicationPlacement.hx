@@ -2,16 +2,16 @@ package materia.tooling.casting;
 
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.casting.CastingSolid;
 import materia.casting.CastingInterfaceContext;
+import materia.casting.CastingSolid;
 import materia.casting.InterfaceRelationship;
 import materia.casting.InterfaceRelationship.InterfaceRelationships as R;
 import materia.casting.InterfaceRequirement;
 import materia.casting.InterfaceRequirement.InterfaceRequirements;
-import materia.tooling.casting.ReplicationJig;
-import materia.tooling.ToolingValidation;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingDiagnostic.ToolingSeverity;
+import materia.tooling.ToolingValidation;
+import materia.tooling.casting.ReplicationJig;
 import materia.tooling.casting.ReplicationJig.ReplicationMaster;
 
 private typedef V3 = {

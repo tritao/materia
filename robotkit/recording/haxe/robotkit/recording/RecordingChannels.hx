@@ -5,12 +5,12 @@ import robotkit.core.RobotSnapshot;
 
 import haxe.io.Bytes;
 import robotkit.recording.CoreRecordingChannels.CoreCommandChannel;
-import robotkit.recording.CoreRecordingChannels.CoreSnapshotChannel;
-import robotkit.recording.CoreRecordingChannels.CoreSensorChannel;
 import robotkit.recording.CoreRecordingChannels.CoreFaultChannel;
+import robotkit.recording.CoreRecordingChannels.CoreProcessEventChannel;
+import robotkit.recording.CoreRecordingChannels.CoreSensorChannel;
+import robotkit.recording.CoreRecordingChannels.CoreSnapshotChannel;
 import robotkit.recording.CoreRecordingChannels.CoreWorldChannel;
 import robotkit.recording.CoreRecordingChannels.CoreWorldEventChannel;
-import robotkit.recording.CoreRecordingChannels.CoreProcessEventChannel;
 
 class DecodedRecordingPayload {
   public final robotId:RobotId;
@@ -63,7 +63,7 @@ class RecordingChannels {
       || channel.wireClass().length == 0 || channel.schemaData() == null || channel.schemaData().length == 0
       || byName.exists(channel.name())) throw "Invalid or duplicate recording channel";
     var entry = new RegisteredChannel(channel.name(), channel.wireClass(),
-      channel.schemaData(), function(value) return channel.encode(channel.toWire(value)), function(bytes) {
+      channel.schemaData(), value -> channel.encode(channel.toWire(value)), bytes -> {
         var value = channel.decode(bytes);
         return new DecodedRecordingPayload(channel.robotId(value), channel.fromWire(value));
       });

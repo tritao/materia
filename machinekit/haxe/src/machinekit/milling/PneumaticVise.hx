@@ -1,8 +1,8 @@
 package machinekit.milling;
 
 import machinekit.assembly.MachineAssembly;
-import machinekit.pneumatic.PneumaticCylinder;
 import machinekit.component.MachineComponent;
+import machinekit.pneumatic.PneumaticCylinder;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 

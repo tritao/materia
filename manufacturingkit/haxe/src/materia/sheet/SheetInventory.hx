@@ -1,14 +1,13 @@
 package materia.sheet;
 
-import haxe.crypto.Sha256;
 import haxe.Json;
+import haxe.crypto.Sha256;
 import haxe.io.Path as InventoryPath;
-import sys.FileSystem;
 import materia.project.AtomicWrite;
-import sys.io.File;
+import materia.sheet.SheetCutExecution.SheetBlankOutput;
 import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
-import materia.sheet.SheetCutExecution.SheetBlankOutput;
+import sys.io.File;
 
 /** Local, atomic inventory workflow for registering, allocating, previewing and executing cuts. */
 class SheetInventory {
@@ -126,7 +125,7 @@ class SheetInventory {
 
   /** Accept current stock and part revisions as the new basis for a cut plan. */
   public function revalidatePlan(planId:String):Void {
-    editPlan(planId, function(target) {
+    editPlan(planId, target -> {
       var stock = stockSpec(target.stockSpecId);
       target.stockSpecRevision = stock.revision;
       target.stockSpecFingerprint = SheetPlanValidator.stockFingerprint(stock);

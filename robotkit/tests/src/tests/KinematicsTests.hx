@@ -1,27 +1,27 @@
 package tests;
 
-import robotkit.manipulation.IkOptions;
 import haxe.Int64;
-import robotkit.model.RobotModel;
-import robotkit.model.Link;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.Frame;
-import robotkit.model.JointCoupling;
-import robotkit.profile.RobotMobileConfiguration;
-import robotkit.profile.RobotDriveConfiguration;
-import kinematicskit.RootMotion;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
+import kinematicskit.RootMotion;
+import robotkit.core.RobotCommand;
 import robotkit.kinematics.RobotKinematics;
+import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
+import robotkit.model.Frame;
+import robotkit.model.Joint;
+import robotkit.model.JointCoupling;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.profile.RobotDriveConfiguration;
+import robotkit.profile.RobotMobileConfiguration;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
-import robotkit.core.RobotCommand;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
 
 /** M2 acceptance tests for robotkit.manipulation: Manipulator, Jacobian, IK, Manipulator. */
 class KinematicsTests {

@@ -1,7 +1,7 @@
 package stockkit.hobbing.errors;
 import gearkit.Point3;
-import stockkit.hobbing.HobbingPoseOffset;
 import stockkit.hobbing.HobbingAxes;
+import stockkit.hobbing.HobbingPoseOffset;
 
 /** Identified error with provenance. Perturbs tool/work motion before cutting,
     never metrology values after the fact. Dimensions mm/rad/s; phases explicit. */

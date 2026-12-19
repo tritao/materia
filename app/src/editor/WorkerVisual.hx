@@ -2,8 +2,8 @@ package app.editor;
 
 import app.RepositoryFiles;
 import haxeon.animation.AnimationAsset;
-import humankit.HumanCharacter;
 import haxeon.animation.rig.HumanoidRig;
+import humankit.HumanCharacter;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
 

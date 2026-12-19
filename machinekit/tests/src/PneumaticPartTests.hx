@@ -1,15 +1,15 @@
-import machinekit.assembly.MachineAssembly;
-import machinekit.milling.MillPanel;
 import cadkit.modeling.AssemblyModel;
-import materia.assembly.AssemblyFrames;
-import machinekit.pneumatic.PneumaticCylinder;
-import machinekit.pneumatic.AirSupply;
-import machinekit.pneumatic.SolenoidValve;
-import machinekit.pneumatic.RoutedHose;
-import machinekit.component.CollisionHullFacet;
-import machinekit.document.MachineAssemblyDocuments;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import machinekit.assembly.MachineAssembly;
+import machinekit.component.CollisionHullFacet;
+import machinekit.document.MachineAssemblyDocuments;
+import machinekit.milling.MillPanel;
+import machinekit.pneumatic.AirSupply;
+import machinekit.pneumatic.PneumaticCylinder;
+import machinekit.pneumatic.RoutedHose;
+import machinekit.pneumatic.SolenoidValve;
+import materia.assembly.AssemblyFrames;
 
 /** Cylinder areas, valve state and air-service reconstruction before runtime integration. */
 class PneumaticPartTests {

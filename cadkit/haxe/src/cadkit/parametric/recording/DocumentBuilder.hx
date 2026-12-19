@@ -34,7 +34,6 @@ import cadkit.parametric.features.CutAllFeature;
 import cadkit.parametric.features.PolygonFeature;
 import cadkit.parametric.features.HolesFeature;
 import cadkit.parametric.HoleSpec;
-import cadkit.parametric.features.ToolCollectionFeature;
 import cadkit.parametric.features.UnionAllFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
 import cadkit.parametric.features.BoxBetweenFeature;

@@ -1,11 +1,11 @@
 package app;
 
+import app.PreparedProjectPart;
+import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
 import haxe.Json;
 import haxe.crypto.Sha256;
 import haxe.io.Bytes;
 import haxe.io.BytesOutput;
-import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
-import app.PreparedProjectPart;
 
 /** Validated portable binary data shared by cache storage and worker messages. */
 class PreparedSceneCodec {

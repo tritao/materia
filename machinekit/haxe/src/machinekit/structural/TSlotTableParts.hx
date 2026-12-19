@@ -2,15 +2,15 @@ package machinekit.structural;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.threads.Threads;
-import cadkit.threads.ThreadSpec;
-import machinekit.component.ComponentDetail;
-import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
-import machinekit.component.ProcurementIntent;
-import machinekit.component.Procurement;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.threads.ThreadSpec;
+import cadkit.threads.Threads;
+import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
+import machinekit.component.Procurement;
+import machinekit.component.ProcurementIntent;
+import machinekit.component.Solids;
 import machinekit.structural.TSlotTable.TableTopMount;
 
 /** Shared primitives for the generator; all sizes are mm. */

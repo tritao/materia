@@ -4,8 +4,8 @@ import machinekit.assembly.FlatAssembly;
 import machinekit.motion.LeadScrew;
 import machinekit.motion.LeadScrewNut;
 import machinekit.motion.ScrewSupportUnit;
-import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
+import materia.assembly.AssemblyFrames;
 
 /** Axial load path from the nut's physical bore to the actual fixed bearing, not the bending support or full shaft length. */
 class ScrewStretch {

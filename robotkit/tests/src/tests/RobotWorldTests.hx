@@ -1,7 +1,7 @@
 package tests;
 
-import haxeon.Equality;
 import collisionkit.CollisionGeometry;
+import haxeon.Equality;
 
 import RobotKitRuntime;
 import haxe.Int64;
@@ -428,7 +428,7 @@ class RobotWorldTests {
 
     var overflowPath = '/tmp/robotkit-${Sys.getPid()}-overflow.mcap';
     var overflow = new McapRobotRecording(overflowPath, 1, false);
-    throws(function() overflow.recordSnapshot(new RobotSnapshot("overflow",
+    throws(() -> overflow.recordSnapshot(new RobotSnapshot("overflow",
       Int64.ofInt(1),
       Int64.ofInt(1),
       [1.0],
@@ -447,7 +447,7 @@ class RobotWorldTests {
 
     var failurePath = '/tmp/robotkit-${Sys.getPid()}-write-failure';
     sys.FileSystem.createDirectory(failurePath);
-    throws(function() new McapRobotRecording(failurePath, 1024, false),
+    throws(() -> new McapRobotRecording(failurePath, 1024, false),
       "MCAP writer creation reports output open failure synchronously");
     check(!sys.FileSystem.exists(failurePath + ".incomplete"), "failed writer creation removes its incomplete marker");
     sys.FileSystem.deleteDirectory(failurePath);
@@ -589,7 +589,7 @@ class RobotWorldTests {
         check(false, "replay generated command keeps batch form");
     }
     replay.close();
-    throws(function() robotkit.core.JointTarget.copyBatch([
+    throws(() -> robotkit.core.JointTarget.copyBatch([
       robotkit.core.JointTarget.position(0, 0.0),
       robotkit.core.JointTarget.effort(0, 1.0)
     ]),
@@ -620,7 +620,7 @@ class RobotWorldTests {
     var vertices = footprint.vertices();
     vertices.pop();
     equal(footprint.vertices().length, 4, "footprint vertex list is immutable to callers");
-    throws(function() new Footprint([
+    throws(() -> new Footprint([
       new FootprintPoint(0.0, 0.0),
       new FootprintPoint(1.0, 0.0),
       new FootprintPoint(2.0, 0.0)
@@ -706,8 +706,8 @@ class RobotWorldTests {
       case _:
         false;
     }, "Ackermann drive submits steering position and wheel velocity together");
-    throws(function() ackermann.command(new Twist2(0.0, 1.0)), "Ackermann drive rejects a turn-in-place request");
-    throws(function() ackermann.command(new Twist2(1.0, 0.0, 0.1)), "Ackermann drive rejects a lateral command");
+    throws(() -> ackermann.command(new Twist2(0.0, 1.0)), "Ackermann drive rejects a turn-in-place request");
+    throws(() -> ackermann.command(new Twist2(1.0, 0.0, 0.1)), "Ackermann drive rejects a lateral command");
     ackermann.command(Twist2.zero());
     check(switch ackermannRobot.lastCommand {
       case JointTargets(targets, _):
@@ -749,9 +749,9 @@ class RobotWorldTests {
       "holonomic in-place rotation drives every wheel at the same tangential rate");
     check(new robotkit.mobile.HolonomicDrive([0, 1, 2], 0.05, 0.3).supportsInPlaceRotation(),
       "holonomic drive supports in-place rotation");
-    throws(function() new robotkit.mobile.HolonomicDrive([0, 1, 1], 0.05, 0.3),
+    throws(() -> new robotkit.mobile.HolonomicDrive([0, 1, 1], 0.05, 0.3),
       "holonomic drive rejects duplicate wheel joint indices");
-    throws(function() differential.command(new Twist2(0.0, 0.0, 0.1)), "differential drive rejects a lateral command");
+    throws(() -> differential.command(new Twist2(0.0, 0.0, 0.1)), "differential drive rejects a lateral command");
 
     var reversedRobot = new FakeRobot("reversed-base");
     reversedRobot.positions = [0.0, 0.0];
@@ -765,7 +765,7 @@ class RobotWorldTests {
       case _:
         false;
     }, "a reversed wheel gets the negated rate for the same twist");
-    throws(function() new DifferentialDrive(0, 1, 0.2, 0.6, 1, 0), "wheel directions must be 1 or -1");
+    throws(() -> new DifferentialDrive(0, 1, 0.2, 0.6, 1, 0), "wheel directions must be 1 or -1");
     var reversedOdometry = new DifferentialOdometry(0, 1, 0.1, 0.5, null, 1, -1);
     function reversedSample(time:Int, left:Float, right:Float):RobotSnapshot return new RobotSnapshot("odom",
       Int64.ofInt(time),
@@ -977,11 +977,11 @@ class RobotWorldTests {
 
     var mismatched = new FakeRobot("wrong-joint-order");
     mismatched.jointNames = ["right wheel joint", "left wheel joint", "mast lift", "fork tilt", "fork spread"];
-    throws(function() MobileBase.fromBlueprint(mismatched, blueprint),
+    throws(() -> MobileBase.fromBlueprint(mismatched, blueprint),
       "model-driven factory detects a runtime robot with a different joint order");
     var ambiguous = new FakeRobot("ambiguous-joint-description");
     ambiguous.jointNames = ["mast lift", "right wheel joint", "mast lift", "fork tilt", "fork spread"];
-    throws(function() Forks.fromBlueprint(ambiguous, blueprint),
+    throws(() -> Forks.fromBlueprint(ambiguous, blueprint),
       "model-driven fork factory rejects ambiguous duplicate joint names");
 
     profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("missing-left",
@@ -1133,7 +1133,7 @@ class RobotWorldTests {
       "convex points include their shape's rotated and translated pose");
     var old = haxe.Json.parse(encoded.toString());
     Reflect.setField(old, "schemaVersion", 12);
-    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(old))),
+    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(old))),
       "the previous collision schema is rejected without migration");
     for (geometry in [
       CollisionGeometry.Mesh(points, [0, 1, 2]),
@@ -1289,7 +1289,7 @@ class RobotWorldTests {
         false;
     }, "the profile's own record preserves all holonomic wheel IDs and geometry");
     Reflect.setField(mechanicalRecord, "mobileBase", null);
-    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(mechanicalRecord))),
+    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(mechanicalRecord))),
       "a current mechanical model rejects interpretation fields even when null");
 
     equal(RobotRuntimeCompiler.compile(restored, restoredProfile).jointCount,
@@ -1378,14 +1378,14 @@ class RobotWorldTests {
     paired.contactPairs[0].shapeB = 5;
     check(hasDiagnostic(RobotRuntimeCompiler.validate(paired, new robotkit.profile.RobotProfile()), "RK_CONTACT_PAIR"),
       "compiler rejects a contact pair naming a missing shape");
-    throws(function() RobotModelCodec.encode(paired), "codec rejects a contact pair naming a missing shape");
+    throws(() -> RobotModelCodec.encode(paired), "codec rejects a contact pair naming a missing shape");
 
     var servo = robotkit.core.JointTarget.servo(1, 0.3, 0.1, 100.0, 5.0, -2.0);
     var servoCopy = servo.copy();
     check(servoCopy.mode == robotkit.core.JointTargetMode.Servo
       && servoCopy.stiffness == 100.0 && servoCopy.servoVelocity == 0.1 && servoCopy.feedforward == -2.0,
       "servo targets copy their terms");
-    throws(function() robotkit.core.JointTarget.servo(0, 0.0, 0.0, -1.0, 0.0, 0.0),
+    throws(() -> robotkit.core.JointTarget.servo(0, 0.0, 0.0, -1.0, 0.0, 0.0),
       "servo targets reject negative stiffness");
     var servoHarness = new SimulationHarness(0.02);
     var servoRuntime = servoHarness.simulation.addRobot(RobotRuntimeCompiler.compile(restored, restoredProfile));
@@ -1424,12 +1424,12 @@ class RobotWorldTests {
     check(hasDiagnostic(RobotRuntimeCompiler.validate(badShape, new robotkit.profile.RobotProfile()),
       "RK_COLLISION_SHAPE"),
       "compiler rejects a non-positive collision shape size");
-    throws(function() RobotModelCodec.encode(badShape), "codec rejects an invalid collision shape");
+    throws(() -> RobotModelCodec.encode(badShape), "codec rejects an invalid collision shape");
     var unknownShape:Dynamic = haxe.Json.parse(encoded.toString());
     var unknownLinks:Array<Dynamic> = cast Reflect.field(unknownShape, "links");
     var unknownShapes:Array<Dynamic> = cast Reflect.field(unknownLinks[0], "collisionShapes");
     Reflect.setField(unknownShapes[0], "kind", "cone");
-    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(unknownShape))),
+    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(unknownShape))),
       "codec rejects unknown collision shape kinds");
     var floatingDefinition = configuredForkliftModel();
     var floating = floatingDefinition.model;
@@ -1453,25 +1453,25 @@ class RobotWorldTests {
       "a floating base cannot also be a wheeled mobile base");
     var missingFloating:Dynamic = haxe.Json.parse(encoded.toString());
     Reflect.deleteField(missingFloating, "floatingBase");
-    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(missingFloating))),
+    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(missingFloating))),
       "v6 RobotModel requires the floatingBase field");
 
     var oldVersion:Dynamic = haxe.Json.parse(encoded.toString());
     Reflect.setField(oldVersion, "schemaVersion", 5);
-    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(oldVersion))),
+    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(oldVersion))),
       "v6-only RobotModel codec rejects old schemas");
     var legacyDrive:Dynamic = haxe.Json.parse(encoded.toString());
     var legacyJoints:Array<Dynamic> = cast Reflect.field(legacyDrive, "joints");
     Reflect.setField(legacyJoints[0], "drive", {name: "old-drive"});
-    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(legacyDrive))),
+    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(legacyDrive))),
       "v5 codec rejects silently ignored joint-drive records");
 
-    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString('{"schemaVersion":99}')),
+    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString('{"schemaVersion":99}')),
       "future RobotModel schema versions are rejected");
     var brokenReference:Dynamic = haxe.Json.parse(encoded.toString());
     var brokenJoints:Array<Dynamic> = cast Reflect.field(brokenReference, "joints");
     Reflect.setField(brokenJoints[0], "parentLink", "link/missing");
-    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(brokenReference))),
+    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(brokenReference))),
       "RobotModel codec rejects unresolved link references");
   }
 
@@ -1607,9 +1607,9 @@ class RobotWorldTests {
       .model;
     check(zeroEffort.joints[0].limits.effort == null,
       "URDF zero effort remains an unspecified rating, not an unpowered drive");
-    throws(function() robotkit.model.urdf.UrdfLoader.load("<robot name='x'><link name='a'/>"),
+    throws(() -> robotkit.model.urdf.UrdfLoader.load("<robot name='x'><link name='a'/>"),
       "malformed URDF XML is rejected");
-    throws(function() robotkit.model.urdf.UrdfLoader
+    throws(() -> robotkit.model.urdf.UrdfLoader
       .load("<robot><link name='a'/><link name='b'/><joint name='j' type='planar'><parent link='a'/><child link='b'/></joint></robot>"),
       "unsupported joint types are rejected");
   }
@@ -1776,7 +1776,7 @@ class RobotWorldTests {
     var mastAntenna = model.addFrame(new Frame("mast antenna", mast, "mast-antenna"));
     var mastSensor = model.addSensor(new Sensor("mast gnss", "gnss_pose", 10.0, "mast-gnss"));
     mastSensor.frame = mastAntenna;
-    throws(function() GnssPoseLocalization.fromRobotModel(model, "mast-gnss", "gnss/base", "map", "base", 0.0, 0.0),
+    throws(() -> GnssPoseLocalization.fromRobotModel(model, "mast-gnss", "gnss/base", "map", "base", 0.0, 0.0),
       "must be mounted on body link");
 
     // End to end: a receiver publishes through the runtime, and the fix corrects fusion.
@@ -1855,7 +1855,7 @@ class RobotWorldTests {
       && Math.abs(mapped.dockingTargets()[0].approachPose.x - 2.0) < 1e-8
       && mapped.detections()[0].frameId == "fiducial/base",
       "fiducial IDs map to framed pallet and dock targets");
-    throws(function() perception.observe([new SensorFrame("fiducial/front",
+    throws(() -> perception.observe([new SensorFrame("fiducial/front",
       "camera_detections",
       "fiducial/camera",
       Int64.ofInt(2),
@@ -1920,7 +1920,7 @@ class RobotWorldTests {
       && Math.abs(cloudObstacles[0].detection.pose.y - 0.0133333333) < 1e-6
       && cloudObstacles[0].detection.frameId == "depth-camera",
       "point-cloud perception clusters XYZ returns in the source frame");
-    throws(function() new PointCloudObstaclePerception(5.0, 0.15).observe([new SensorFrame("malformed-depth",
+    throws(() -> new PointCloudObstaclePerception(5.0, 0.15).observe([new SensorFrame("malformed-depth",
       "point_cloud",
       "camera",
       Int64.ofInt(1),
@@ -2127,9 +2127,9 @@ class RobotWorldTests {
       && rebased.covariance.xx == 0.04 && rebased.covariance.xy == 0.01 && rebased.covariance.xYaw == 0.002
       && rebased.covariance.yy == 0.09 && rebased.covariance.yYaw == 0.003 && rebased.covariance.yawYaw == 0.01,
       "wheel localization rebase seeds pose and preserves full localization covariance");
-    throws(function() localization.rebase(rebaseObservation, observation(4, 400, 4.5, 4.5, "boot-B")),
+    throws(() -> localization.rebase(rebaseObservation, observation(4, 400, 4.5, 4.5, "boot-B")),
       "wheel localization rebase rejects an observation from another snapshot");
-    throws(function() new PoseCovariance2(-1.0), "pose covariance rejects negative variances");
+    throws(() -> new PoseCovariance2(-1.0), "pose covariance rejects negative variances");
 
     var frames = new FrameTree2();
     frames.add(new FrameTransform2("map", "facility", new Pose2(5.0, 0.0, 0.0)));
@@ -2140,7 +2140,7 @@ class RobotWorldTests {
     var cyclicFrames = new FrameTree2();
     cyclicFrames.add(new FrameTransform2("map", "odom", new Pose2()));
     cyclicFrames.add(new FrameTransform2("odom", "base", new Pose2()));
-    throws(function() cyclicFrames.add(new FrameTransform2("base", "map", new Pose2())),
+    throws(() -> cyclicFrames.add(new FrameTransform2("base", "map", new Pose2())),
       "Frame tree rejects cyclic parent relationships");
 
     var fusionRobot = new FakeRobot("fused-base");
@@ -2321,7 +2321,7 @@ class RobotWorldTests {
         false;
     }
       && trueState.covariance.xx == 0.0, "simulation truth publishes exact quality and zero truth covariance");
-    throws(function() truth.reset(new Pose2(9.0, 9.0, 0.0)), "simulation truth cannot be reset to a fabricated pose");
+    throws(() -> truth.reset(new Pose2(9.0, 9.0, 0.0)), "simulation truth cannot be reset to a fabricated pose");
     simulationHarness.dispose();
   }
 
@@ -2332,7 +2332,7 @@ class RobotWorldTests {
     check(Math.abs(path.length - 1.0) < 1e-9 && Math.abs(path.poseAt(0.5).x - 0.5) < 1e-9,
       "Path owns waypoints and interpolates by arc length");
     equal(path.count(), 2, "Path exposes a stable waypoint count");
-    throws(function() new Path([new Pose2(), new Pose2()], ""), "Path requires an explicit frame ID");
+    throws(() -> new Path([new Pose2(), new Pose2()], ""), "Path requires an explicit frame ID");
 
     var trajectory = new Trajectory([
       new TrajectorySample(0.0, new Pose2(), new Twist2()),
@@ -2343,7 +2343,7 @@ class RobotWorldTests {
     check(Math.abs(trajectory.durationSeconds - 2.0) < 1e-9 && Math.abs(midway.pose.x - 1.0) < 1e-9
       && Math.abs(midway.pose.yaw - 0.5) < 1e-9 && Math.abs(midway.twist.angular - 0.25) < 1e-9,
       "Trajectory interpolates pose and velocity samples");
-    throws(function() new Trajectory([
+    throws(() -> new Trajectory([
       new TrajectorySample(0.0, new Pose2(), Twist2.zero()),
       new TrajectorySample(0.0, new Pose2(), Twist2.zero())
     ]),
@@ -2445,13 +2445,13 @@ class RobotWorldTests {
     var ackermannProfileBase = new MobileBase(new FakeRobot("ackermann-profile"),
       new AckermannDrive(0, 1, 1.0, 0.1, 0.2),
       new MotionLimits(1.0, 1.0));
-    throws(function() Trajectory.fromPath(new Path([new Pose2(), new Pose2(1.0, 0.0, 1.0)], "odom"),
+    throws(() -> Trajectory.fromPath(new Path([new Pose2(), new Pose2(1.0, 0.0, 1.0)], "odom"),
       ackermannProfileBase,
       0.5,
       0.5,
       0.1),
       "Trajectory rejects curvature beyond the authored Ackermann steering range");
-    throws(function() Trajectory.fromPath(new Path([new Pose2(), new Pose2(0.0, 0.0, 1.0), new Pose2(1.0, 0.0, 1.0)],
+    throws(() -> Trajectory.fromPath(new Path([new Pose2(), new Pose2(0.0, 0.0, 1.0), new Pose2(1.0, 0.0, 1.0)],
       "odom"),
       profileBase),
       "Trajectory rejects zero-distance pose changes that require an in-place rotation");
@@ -2481,7 +2481,7 @@ class RobotWorldTests {
     var boundedLoopProjection = loopPath.project(nearLoopStart, 0.0, 0.2);
     check(boundedLoopProjection.distanceAlongPath <= 0.2 && boundedLoopProjection.segmentIndex == 0,
       "bounded path projection stays on the nearby current branch");
-    throws(function() loopPath.project(nearLoopStart, 0.5, 0.4),
+    throws(() -> loopPath.project(nearLoopStart, 0.5, 0.4),
       "bounded path projection rejects an upper bound before its minimum");
 
     var loopRobot = new FakeRobot("nav-loop");
@@ -2512,7 +2512,7 @@ class RobotWorldTests {
     equal(resumedNavigation.progressDistance,
       2.0,
       "Navigation accepts an explicit path distance when resuming mid-route");
-    throws(function() resumedNavigation.follow(loopPath, loopGoal, null, loopPath.length + 0.1),
+    throws(() -> resumedNavigation.follow(loopPath, loopGoal, null, loopPath.length + 0.1),
       "Navigation rejects a resume distance outside its path");
 
     var robot = new FakeRobot("nav-base");
@@ -2800,7 +2800,7 @@ class RobotWorldTests {
         0.0;
     };
     check(zoneSpeed > 0.14 && zoneSpeed <= 0.151, "Navigation brakes before an upcoming lane speed limit");
-    throws(function() zoneNavigation.follow(zonePath, null, [new PathSpeedLimit(1.0, 2.1, 0.2)]),
+    throws(() -> zoneNavigation.follow(zonePath, null, [new PathSpeedLimit(1.0, 2.1, 0.2)]),
       "Navigation rejects speed-limit intervals beyond the path");
 
     navigation.follow(path);
@@ -3240,7 +3240,7 @@ class RobotWorldTests {
     unknownGrid.setCell(2, 0, OccupancyCell.Unknown);
     var unknownCostmap = new Costmap2(unknownGrid, 0.0, true, 0.0, 0.0);
     var unknownPlanner = new AStarPlanner(unknownCostmap);
-    throws(function() unknownPlanner.plan(unknownGrid.cellCenter(0, 0), unknownGrid.cellCenter(4, 0)),
+    throws(() -> unknownPlanner.plan(unknownGrid.cellCenter(0, 0), unknownGrid.cellCenter(4, 0)),
       "A* treats unknown cells as blocked by default");
 
     var dynamicGrid = new OccupancyGrid2(1.0, new Pose2(), 5, 5, "map", OccupancyCell.Free);
@@ -3378,9 +3378,9 @@ class RobotWorldTests {
       else if (reachedFree) escapeIsClean = false;
     }
     check(reachedFree && escapeIsClean, "A* escapes a start in the blocked margin without lethal cells or re-entry");
-    throws(function() marginPlanner.plan(new Pose2(2.1, 2.0), marginGoal),
+    throws(() -> marginPlanner.plan(new Pose2(2.1, 2.0), marginGoal),
       "A* finds no route out of a start surrounded by lethal cells");
-    throws(function() marginPlanner.plan(marginGoal,
+    throws(() -> marginPlanner.plan(marginGoal,
       new Pose2(2.47, 2.0)), "A* still rejects a goal in a blocked cell");
   }
 
@@ -3805,8 +3805,8 @@ class RobotWorldTests {
         false;
     };
 
-    var sustained = new GoTo(navigator, goal, function(_) return perception, 0.35);
-    throws(function() new GoTo(navigator, goal, function(_) return perception, -1.0),
+    var sustained = new GoTo(navigator, goal, _ -> perception, 0.35);
+    throws(() -> new GoTo(navigator, goal, _ -> perception, -1.0),
       "GoTo rejects a negative blocked timeout");
     sustained.start();
     for (_ in 0...3) sustained.update(observation, 0.1);
@@ -3835,7 +3835,7 @@ class RobotWorldTests {
     }, 'GoTo fails with the blocked reason and stops the Navigator after sustained blocking ($sustainedMessage)');
 
     perception = blocked;
-    var recovering = new GoTo(navigator, goal, function(_) return perception, 0.35);
+    var recovering = new GoTo(navigator, goal, _ -> perception, 0.35);
     recovering.start();
     recovering.update(observation, 0.1);
     recovering.update(observation, 0.1);
@@ -4199,14 +4199,14 @@ class RobotWorldTests {
     }, "Forks sends lift, tilt, and spread targets as one atomic batch");
 
     forks.setLoadState(LoadState.carried(new Payload(1200.0, 1.0, 0.8, 0.7, 0.4)));
-    throws(function() forks.raise(1.0), "Forks rejects payloads above the configured mass envelope");
+    throws(() -> forks.raise(1.0), "Forks rejects payloads above the configured mass envelope");
     forks.setLoadState(LoadState.carried(payload));
-    throws(function() forks.raise(2.0), "Forks enforces the configured maximum lift height");
-    throws(function() forks.spreadTo(1.0), "Forks enforces configured axis position limits");
-    throws(function() new Forks(robot,
+    throws(() -> forks.raise(2.0), "Forks enforces the configured maximum lift height");
+    throws(() -> forks.spreadTo(1.0), "Forks enforces configured axis position limits");
+    throws(() -> new Forks(robot,
       new ForkConfig(new ForkAxisConfig("missing-lift", 0.0, 1.0), new LoadLimits(100.0, 100.0, 1.0))),
       "Forks requires configured joint names to exist in the robot description");
-    throws(function() LoadState.detected(null), "detected load state requires a payload value");
+    throws(() -> LoadState.detected(null), "detected load state requires a payload value");
     check(!LoadState.unknown().observed && LoadState.empty().observed,
       "load state distinguishes unknown from confirmed empty");
   }
@@ -4270,7 +4270,7 @@ class RobotWorldTests {
     var authoredMount = perceptionFrames.lookup("base", "laser");
     check(Math.abs(authoredMount.x - 0.2) < 1e-9 && Math.abs(authoredMount.yaw - Math.PI * 0.5) < 1e-9,
       "planar frame tree compiles body sensor mounts from the robot model");
-    throws(function() perceptionFrames.lookup("base", "mast-camera"),
+    throws(() -> perceptionFrames.lookup("base", "mast-camera"),
       "model frame helper omits articulated-link mounts that need joint-state transforms");
     var articulatedBlueprint = RobotRuntimeCompiler.compile(perceptionModel, new robotkit.profile.RobotProfile());
     var articulatedTree = RobotFrameTree2.fromSnapshot(perceptionModel,
@@ -4453,7 +4453,7 @@ class RobotWorldTests {
     check(semantic.pallets()[0].lengthMeters == 1.2 && semantic.dockingTargets()[0].approachPose.x == 3.0,
       "perception values represent pallet and docking targets");
     var sceneTruth:PerceptionSnapshot = semantic;
-    var truthPerception = new GroundTruthPerception(function() return sceneTruth);
+    var truthPerception = new GroundTruthPerception(() -> sceneTruth);
     var truthObservation = truthPerception.observe([]);
     check(truthObservation.pallets()[0].detection.id == "pallet-1"
       && truthObservation.dockingTargets()[0].detection.id == "dock-1",
@@ -4476,9 +4476,9 @@ class RobotWorldTests {
       Int64.ofInt(160),
       "robot-boot",
       "host-clock"));
-    throws(function() new FrameAwarePerception(perception, invalidEstimate, perceptionFrames).observe([lidar]),
+    throws(() -> new FrameAwarePerception(perception, invalidEstimate, perceptionFrames).observe([lidar]),
       "frame-aware perception refuses to project detections from invalid localization");
-    throws(function() new FrameAwarePerception(perception,
+    throws(() -> new FrameAwarePerception(perception,
       new FixedLocalization(mapEstimate), new FrameTree2()).observe([new SensorFrame("unframed-lidar",
       "lidar",
       "unconnected-laser",
@@ -4496,7 +4496,7 @@ class RobotWorldTests {
     var tiltedBase = tiltedModel.addLink(new Link("base", "base"));
     var tiltedMount = tiltedModel.addFrame(new Frame("tilted laser", tiltedBase, "tilted-laser"));
     tiltedMount.rotation = [Math.sin(0.1), 0.0, 0.0, Math.cos(0.1)];
-    throws(function() FrameTree2.fromRobotModel(tiltedModel, "base"),
+    throws(() -> FrameTree2.fromRobotModel(tiltedModel, "base"),
       "planar frame tree rejects authored sensor mounts with roll or pitch");
     sceneTruth = new PerceptionSnapshot([], [obstacles[0]], [], []);
     check(truthPerception.observe([lidar]).obstacles()[0].detection.id == obstacles[0].detection.id
@@ -4519,7 +4519,7 @@ class RobotWorldTests {
     equal(safety.restrictions().length, 2, "safety state owns active restrictions");
     check(safety.speedLimitMetersPerSecond == 0.4 && safety.stoppingEnvelope.distanceMeters == 2.0,
       "safety state exposes current speed limit and stopping envelope");
-    throws(function() new StoppingEnvelope(1.0, 0.0, 0.0), "stopping envelope requires positive deceleration");
+    throws(() -> new StoppingEnvelope(1.0, 0.0, 0.0), "stopping envelope requires positive deceleration");
 
     var battery = new BatteryState("traction-pack",
       0.75,
@@ -4533,7 +4533,7 @@ class RobotWorldTests {
       720.0);
     check(battery.chargeFraction == 0.75 && battery.currentAmps > 0.0 && battery.remainingEnergyWattHours == 720.0,
       "battery state exposes charge, electrical state, and remaining energy");
-    throws(function() new BatteryState("bad-pack", 1.1, 48.0, 0.0, 20.0, Int64.ofInt(0), Int64.ofInt(0), "battery",
+    throws(() -> new BatteryState("bad-pack", 1.1, 48.0, 0.0, 20.0, Int64.ofInt(0), Int64.ofInt(0), "battery",
       "host"),
       "battery state rejects invalid charge fractions");
   }
@@ -4607,7 +4607,7 @@ class RobotWorldTests {
     check(invalid.phase == SafetyPhase.ProtectiveStop
       && base.safetyStopRequired && invalid.speedLimitMetersPerSecond == 0.0,
       "Load envelope violations latch a protective stop in the mobile view");
-    throws(function() base.command(new Twist2(0.1, 0.0), 0.1),
+    throws(() -> base.command(new Twist2(0.1, 0.0), 0.1),
       "MobileBase blocks new motion commands while its load policy requires a stop");
     forks.setLoadState(LoadState.empty());
     var recovered = policy.refresh();
@@ -4670,7 +4670,7 @@ class RobotWorldTests {
     }
     // Scene truth and a deterministic load sensor make pallet interaction
     // repeatable; chassis and fork actuation still advance through SimKit.
-    var groundTruth = new GroundTruthPerception(function() {
+    var groundTruth = new GroundTruthPerception(() -> {
       var palletDetection = detection("pallet-17", "pallet", palletPose);
       var dockDetection = detection("pallet-staging", "dock", palletPose);
       var chargerDetection = detection("charger-1", "charger", chargerPose);
@@ -4682,14 +4682,14 @@ class RobotWorldTests {
     var scene = groundTruth.observe(latestSnapshot.sensors.toArray());
     check(scene.dockingTargets().length == 2 && scene.pallets().length == 1,
       "simulated scene supplies pallet and charger detections");
-    var observeNavigation:RobotSnapshot->PerceptionSnapshot = function(snapshot) {
+    var observeNavigation:RobotSnapshot->PerceptionSnapshot = snapshot -> {
       latestSnapshot = snapshot;
       localization.update(snapshot);
       return groundTruth.observe(snapshot.sensors.toArray());
     };
 
-    var observationHook:RobotSnapshot->Void = function(_) {};
-    var controlHook:Void->Void = function() {};
+    var observationHook:RobotSnapshot->Void = _ -> {};
+    var controlHook:Void->Void = () -> {};
     function runSkill(skill:Skill):SkillStatus {
       var status = runner.start(skill);
       var steps = 0;
@@ -4729,12 +4729,12 @@ class RobotWorldTests {
       0.45,
       0.06,
       0.1);
-    observationHook = function(_) {
+    observationHook = _ -> {
       if (runner.activeSkill() == pick && forks.loadState.payload == payload && !forks.loadState.secured
         && forks.state().lift.position >= 0.49) forks.setLoadState(LoadState.carried(payload));
     };
     var pickStatus = runSkill(pick);
-    observationHook = function(_) {};
+    observationHook = _ -> {};
     check((switch (pickStatus) {
       case SkillStatus.Succeeded: true;
       default: false;
@@ -4758,11 +4758,11 @@ class RobotWorldTests {
     var loadedGoal = new GoTo(loadedNavigator,
       new NavigationGoal(loadedGoalPose, "map", 0.12, 0.12), observeNavigation);
     var maxLoadedCommand = 0.0;
-    controlHook = function() {
+    controlHook = () -> {
       maxLoadedCommand = Math.max(maxLoadedCommand, Math.abs(base.currentCommand().linear));
     };
     var loadedStatus = runSkill(loadedGoal);
-    controlHook = function() {};
+    controlHook = () -> {};
     var loadedEstimate = localization.state();
     check((switch (loadedStatus) {
       case SkillStatus.Succeeded: true;
@@ -4782,7 +4782,7 @@ class RobotWorldTests {
       0.45,
       0.06,
       0.1);
-    observationHook = function(_) {
+    observationHook = _ -> {
       if (runner.activeSkill() == place
         && forks.loadState.secured && forks.state().lift.position <= 0.01) forks.setLoadState(LoadState.empty());
     };
@@ -4879,7 +4879,7 @@ class RobotWorldTests {
     var liveGrid = new OccupancyGrid2(0.1, new Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
     var liveCostmap = new Costmap2(liveGrid, liveFootprint.radius);
     var liveNavigator = new Navigator(navigation, new AStarPlanner(liveCostmap), liveCostmap);
-    var observeLive:RobotSnapshot->PerceptionSnapshot = function(snapshot) {
+    var observeLive:RobotSnapshot->PerceptionSnapshot = snapshot -> {
       localization.update(snapshot);
       return new PerceptionSnapshot();
     };
@@ -4900,7 +4900,7 @@ class RobotWorldTests {
     }) && skillRunner.activeSkill() == pathSkill,
       "SkillRunner starts one robot-local skill and exposes it as active");
     var conflictingSkill = new FollowPath(navigation, path);
-    throws(function() skillRunner.start(conflictingSkill), "SkillRunner rejects a second skill while one is running");
+    throws(() -> skillRunner.start(conflictingSkill), "SkillRunner rejects a second skill while one is running");
     var ticks = 0;
     while (switch liveStatus {
       case Running:
@@ -4986,8 +4986,8 @@ class RobotWorldTests {
       liveSnapshot.receivedClockId);
     var dock = new Dock(liveNavigator, new DockingTarget(dockDetection, dockPose), observeLive);
     var dockStatus = runLive(skillRunner.start(dock),
-      function(snapshot) return skillRunner.update(snapshot, 0.01),
-      function() return false);
+      snapshot -> skillRunner.update(snapshot, 0.01),
+      () -> false);
     var dockEnd = livePose();
     check((switch (dockStatus) {
       case SkillStatus.Succeeded: true;
@@ -5014,7 +5014,7 @@ class RobotWorldTests {
     var payload = new Payload(500.0, 1.2, 0.8, 0.15, 0.6, 0.0, 0.35);
     var pick = new PickPallet(liveNavigator, observeLive, forks, pallet, payload, pickPose, 0.5, 0.1, 0.45, 0.05, 0.1);
     pick.start();
-    var pickStatus = runLive(pick.status(), function(snapshot) return pick.update(snapshot, 0.01), liveApproachReached);
+    var pickStatus = runLive(pick.status(), snapshot -> pick.update(snapshot, 0.01), liveApproachReached);
     var pickEnd = livePose();
     check((switch (pickStatus) {
       case SkillStatus.Running: true;
@@ -5076,7 +5076,7 @@ class RobotWorldTests {
     var place = new PlacePallet(liveNavigator, observeLive, forks, payload, placePose, 0.0, 0.0, 0.35);
     place.start();
     var placeStatus = runLive(place.status(),
-      function(snapshot) return place.update(snapshot, 0.01),
+      snapshot -> place.update(snapshot, 0.01),
       liveApproachReached);
     var placeEnd = livePose();
     check(switch placeStatus {
@@ -5124,7 +5124,7 @@ class RobotWorldTests {
     var charge = new Charge(liveNavigator, new DockingTarget(chargeDetection, chargePose), livePower, 0.8, observeLive);
     charge.start();
     var chargeStatus = runLive(charge.status(),
-      function(snapshot) return charge.update(snapshot, 0.01),
+      snapshot -> charge.update(snapshot, 0.01),
       liveApproachReached);
     var chargeEnd = livePose();
     check((switch (chargeStatus) {
@@ -5184,7 +5184,7 @@ class RobotWorldTests {
       goalReplayCostmap);
     goalReplayLocalization.update(goalReplay.snapshot());
     var goalReplaySkill = new GoTo(goalReplayNavigator,
-      new NavigationGoal(path.goal(), "odom", 0.02, 0.1), function(snapshot) {
+      new NavigationGoal(path.goal(), "odom", 0.02, 0.1), snapshot -> {
         goalReplayLocalization.update(snapshot);
         return new PerceptionSnapshot();
       });
@@ -5211,7 +5211,7 @@ class RobotWorldTests {
     var replayGrid = new OccupancyGrid2(0.1, new Pose2(-5.0, -5.0), 100, 100, "odom", OccupancyCell.Free);
     var replayCostmap = new Costmap2(replayGrid, replayFootprint.radius);
     var replayNavigator = new Navigator(replayNavigation, new AStarPlanner(replayCostmap), replayCostmap);
-    var observeReplay:RobotSnapshot->PerceptionSnapshot = function(snapshot) {
+    var observeReplay:RobotSnapshot->PerceptionSnapshot = snapshot -> {
       replayLocalization.update(snapshot);
       return new PerceptionSnapshot();
     };
@@ -5271,8 +5271,8 @@ class RobotWorldTests {
       replaySnapshot.receivedClockId);
     var replayDock = new Dock(replayNavigator, new DockingTarget(replayDockDetection, replayDockPose), observeReplay);
     var replayDockStatus = runReplay(replaySkillRunner.start(replayDock),
-      function(snapshot) return replaySkillRunner.update(snapshot, 0.01),
-      function() return false);
+      snapshot -> replaySkillRunner.update(snapshot, 0.01),
+      () -> false);
     check((switch (replayDockStatus) {
       case SkillStatus.Succeeded: true;
       default: false;
@@ -5309,7 +5309,7 @@ class RobotWorldTests {
       0.1);
     replayPick.start();
     var replayPickStatus = runReplay(replayPick.status(),
-      function(snapshot) return replayPick.update(snapshot, 0.01),
+      snapshot -> replayPick.update(snapshot, 0.01),
       replayApproachReached);
     check((switch (replayPickStatus) {
       case SkillStatus.Running: true;
@@ -5365,7 +5365,7 @@ class RobotWorldTests {
       0.35);
     replayPlace.start();
     var replayPlaceStatus = runReplay(replayPlace.status(),
-      function(snapshot) return replayPlace.update(snapshot, 0.01),
+      snapshot -> replayPlace.update(snapshot, 0.01),
       replayApproachReached);
     check(switch replayPlaceStatus {
       case Running:
@@ -5414,7 +5414,7 @@ class RobotWorldTests {
       observeReplay);
     replayCharge.start();
     var replayChargeStatus = runReplay(replayCharge.status(),
-      function(snapshot) return replayCharge.update(snapshot, 0.01),
+      snapshot -> replayCharge.update(snapshot, 0.01),
       replayApproachReached);
     check((switch (replayChargeStatus) {
       case SkillStatus.Running: true;
@@ -5749,7 +5749,7 @@ class RobotWorldTests {
       known.close();
       var strict = new McapRecordingReader(variantPath, null, true);
       strict.next();
-      throws(function() strict.next(), "strict reader rejects unknown custom channel");
+      throws(() -> strict.next(), "strict reader rejects unknown custom channel");
       strict.close();
       var customReader = new McapRecordingReader(variantPath, channels);
       customReader.next();
@@ -5829,31 +5829,31 @@ class RobotWorldTests {
       "a published camera image is owned by the frame");
     check(gnssSample.frameId == "external/antenna" && gnssSample.values.get(0) == 48.1 && gnssSample.image == null,
       "a GNSS fix carries its values at the authored antenna mount");
-    throws(function() runtime.publishCameraFrame("sensor/missing",
+    throws(() -> runtime.publishCameraFrame("sensor/missing",
       new CameraImage(1, 1, "jpeg", haxe.io.Bytes.ofString("x")),
       Int64.ofInt(2),
       Int64.ofInt(101)),
       "externally sourced");
-    throws(function() runtime.publishSensorFrame("imu", [0.0, 0.0, 0.0], Int64.ofInt(2), Int64.ofInt(101), "imu"),
+    throws(() -> runtime.publishSensorFrame("imu", [0.0, 0.0, 0.0], Int64.ofInt(2), Int64.ofInt(101), "imu"),
       "externally sourced");
-    throws(function() runtime.publishCameraFrame("sensor/front-camera",
+    throws(() -> runtime.publishCameraFrame("sensor/front-camera",
       new CameraImage(1, 1, "jpeg", haxe.io.Bytes.ofString("x")),
       Int64.ofInt(1),
       Int64.ofInt(101)),
       "stale sequence");
-    throws(function() runtime.publishSensorFrame("sensor/gnss",
+    throws(() -> runtime.publishSensorFrame("sensor/gnss",
       [48.1, 11.5],
       Int64.ofInt(2),
       Int64.ofInt(101),
       "gnss.receiver"),
       "latitude, longitude, and yaw");
-    throws(function() runtime.publishSensorFrame("sensor/front-camera",
+    throws(() -> runtime.publishSensorFrame("sensor/front-camera",
       [],
       Int64.ofInt(2),
       Int64.ofInt(101),
       "camera.boot-3"),
       "requires an image");
-    throws(function() new CameraImage(2, 2, "rgb8", haxe.io.Bytes.alloc(5)), "does not match its dimensions");
+    throws(() -> new CameraImage(2, 2, "rgb8", haxe.io.Bytes.alloc(5)), "does not match its dimensions");
     runtime.publishCameraFrame("sensor/front-camera",
       new CameraImage(1, 1, "jpeg", haxe.io.Bytes.ofString("y")),
       Int64.ofInt(2),
@@ -5917,10 +5917,10 @@ class RobotWorldTests {
     runtime.publishSensorFrame(pressure.id, [10.0], Int64.ofInt(2), Int64.ofInt(5), "robotkit.monotonic");
     equal(adapter.applySnapshot(robot.snapshot()), 2, "later tool sensor frames update the selected tool");
     check(!tool.gripper.isGrasped() && !tool.vacuum.isHolding(), "lost contact and vacuum pressure clear the pickup");
-    throws(function() runtime.publishSensorFrame(contact.id, [0.5], Int64.ofInt(3), Int64.ofInt(6),
+    throws(() -> runtime.publishSensorFrame(contact.id, [0.5], Int64.ofInt(3), Int64.ofInt(6),
       "robotkit.monotonic"),
       "one digital value");
-    throws(function() runtime.publishSensorFrame(pressure.id, [-1.0], Int64.ofInt(3), Int64.ofInt(6),
+    throws(() -> runtime.publishSensorFrame(pressure.id, [-1.0], Int64.ofInt(3), Int64.ofInt(6),
       "robotkit.monotonic"),
       "non-negative kPa");
     selection.select(null, Int64.ofInt(6));
@@ -6003,7 +6003,7 @@ class RobotWorldTests {
       21,
       "camera protocol resolves a valid byte range inside an attachment");
 
-    throws(function() RobotProtocol.cameraFrame(new CameraFrame(Int64.ofInt(42),
+    throws(() -> RobotProtocol.cameraFrame(new CameraFrame(Int64.ofInt(42),
       "camera/bad",
       "camera",
       "camera-frame",
@@ -6026,7 +6026,7 @@ class RobotWorldTests {
       2,
       PixelFormat.RGB8,
       new BufferRef(0, 8, 12));
-    throws(function() RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
+    throws(() -> RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
       MessagePack.encode(outside),
       0,
       [haxe.io.Bytes.alloc(16)])),
@@ -6042,7 +6042,7 @@ class RobotWorldTests {
       2,
       PixelFormat.RGB8,
       new BufferRef(1, 0, 12));
-    throws(function() RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
+    throws(() -> RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
       MessagePack.encode(missing),
       0,
       [haxe.io.Bytes.alloc(12)])),
@@ -6058,7 +6058,7 @@ class RobotWorldTests {
       2,
       PixelFormat.RGB8,
       new BufferRef(0, 0, 11));
-    throws(function() RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
+    throws(() -> RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
       MessagePack.encode(wrongLength),
       0,
       [haxe.io.Bytes.alloc(11)])),
@@ -6175,7 +6175,7 @@ class RobotWorldTests {
       "partial scan distributes rays across configured angular coverage");
     equal(partialScan.values.get(2), 3.0, "partial scan includes its final bearing");
     var perception = LidarObstaclePerception.fromBlueprint(blueprint, "sensor/partial", 0.1);
-    throws(function() LidarObstaclePerception.fromBlueprint(blueprint, "sensor/missing", 0.1),
+    throws(() -> LidarObstaclePerception.fromBlueprint(blueprint, "sensor/missing", 0.1),
       "LiDAR perception rejects unknown authored sensor IDs");
     var observations = perception.observe([partialScan]);
     equal(observations.obstacles().length, 1, "compiled LiDAR settings construct matching perception");
@@ -6662,18 +6662,18 @@ class RobotWorldTests {
       "current robot model preserves the complete brake binding canonically");
     var old:Dynamic = haxe.Json.parse(encoded.toString());
     Reflect.setField(old, "schemaVersion", 11);
-    throws(function() RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(old))),
+    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(old))),
       "previous robot model schema is rejected rather than losing brake data");
     contact.joint = "absent";
     check(RobotRuntimeCompiler.validate(model, profile).length > 0,
       "a contact on another joint cannot admit the braked servo");
-    throws(function() RobotModelCodec.encode(model), "saved brake data rejects a contact on another joint");
+    throws(() -> RobotModelCodec.encode(model), "saved brake data rejects a contact on another joint");
     contact.joint = joint.id;
     model.brakes.push(new robotkit.model.Brake("second",
       joint.id, "second.release", contact.id, 4, 0.05, 0.03, 250, 30));
     check(RobotRuntimeCompiler.validate(model, profile).length > 0,
       "duplicate physical joint and contact ownership are rejected");
-    throws(function() RobotModelCodec.encode(model), "saved brake data rejects duplicate mechanical ownership");
+    throws(() -> RobotModelCodec.encode(model), "saved brake data rejects duplicate mechanical ownership");
   }
 
   static function testDiscreteNativeSensors():Void {
@@ -7136,7 +7136,7 @@ class RobotWorldTests {
   static function testSequenceAndTopology():Void {
     var world = new RobotWorld();
     var events = 0;
-    var subscription = world.subscribe(function(_) events++);
+    var subscription = world.subscribe(_ -> events++);
     var left = new FakeRobot("left");
     var right = new FakeRobot("right");
     equal(world.snapshot().sequence, 0, "new world sequence");
@@ -7185,7 +7185,7 @@ class RobotWorldTests {
     var doneMutex = new Mutex();
     var done = false;
     var rejected = false;
-    Thread.create(function() {
+    Thread.create(() -> {
       try {
         world.robotIds();
       } catch (_:Dynamic) {
@@ -7223,13 +7223,13 @@ class RobotWorldTests {
     equal(Std.string(robot.lastStop), Std.string(StopMode.Emergency), "stop forwarded to selected robot");
     world.resetSafety("arm");
     equal(robot.resetCount, 1, "safety reset acknowledgement forwarded to selected robot");
-    throws(function() world.attach(new FakeRobot("arm")), "duplicate logical ID rejected");
+    throws(() -> world.attach(new FakeRobot("arm")), "duplicate logical ID rejected");
     world.close();
     check(robot.closed, "world closes attached robot it owns");
     equal(robot.listener, null, "world clears listener before close");
     world.close();
     equal(robot.closeCount, 1, "world close is idempotent");
-    throws(function() world.submit("arm", command), "closed world rejects commands");
+    throws(() -> world.submit("arm", command), "closed world rejects commands");
   }
 
   static function testRecordingEventLog():Void {

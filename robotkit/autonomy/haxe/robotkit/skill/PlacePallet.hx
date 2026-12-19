@@ -1,12 +1,12 @@
 package robotkit.skill;
 
+import robotkit.core.RobotSnapshot;
 import robotkit.material.Forks;
 import robotkit.material.Payload;
 import robotkit.mobile.Pose2;
 import robotkit.navigation.NavigationGoal;
 import robotkit.navigation.Navigator;
 import robotkit.perception.PerceptionSnapshot;
-import robotkit.core.RobotSnapshot;
 
 private enum PlaceStage {
   Approach;

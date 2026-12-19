@@ -1,7 +1,7 @@
 package machinekit.screwdriving;
 
-import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 
 /** Custom metering/air control envelope; valve timing and pressure are commissioned process inputs. */

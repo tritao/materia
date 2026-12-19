@@ -12,7 +12,6 @@ import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.collections.TreeView.TreeController;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.semantics.Semantics.AccessibilityState;
-import sys.FileSystem;
 
 /** Repeated builds intentionally recreate TreeView, as the retained Hierarchy dock does. */
 @:access(tests.SceneVisibilityTests) class SceneTreeSelectionTests {
@@ -63,7 +62,7 @@ import sys.FileSystem;
       var controller = trees.get(key);
       if (controller == null) throw 'No tree controller $key';
       shown = controller;
-      var tree = new TreeView(model, style, model.scrollController, 180, null, ["scene"], function(id) {
+      var tree = new TreeView(model, style, model.scrollController, 180, null, ["scene"], id -> {
         callbacks++;
         model.selectKey(id);
       }, treeController: controller, selectedPath: model.selectionPath());

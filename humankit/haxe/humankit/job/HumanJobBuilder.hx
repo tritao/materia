@@ -1,5 +1,8 @@
 package humankit.job;
 
+import humankit.HumanBody;
+import humankit.HumanLimb;
+import humankit.HumanTargetBox;
 import humankit.action.ApproachFor;
 import humankit.action.Pick;
 import humankit.action.Place;
@@ -8,9 +11,6 @@ import humankit.action.Press;
 import humankit.action.ReleaseLimb;
 import humankit.action.Wait;
 import humankit.action.WalkTo;
-import humankit.HumanBody;
-import humankit.HumanLimb;
-import humankit.HumanTargetBox;
 
 /** Resolves a portable job spec into world-space HumanKit actions. */
 class HumanJobBuilder {
@@ -30,9 +30,9 @@ class HumanJobBuilder {
           var via:Null<Array<Array<Float>>> = Reflect.field(step, "via");
           if (id != null) {
             var destination = box(targets, id);
-            if (via == null || via.length == 0) job.add(WalkTo.deferred(function() return stopAt(destination, body),
+            if (via == null || via.length == 0) job.add(WalkTo.deferred(() -> stopAt(destination, body),
               1.0));
-            else job.add(WalkTo.along(via.copy(), 1.0, function() return stopAt(destination, body)));
+            else job.add(WalkTo.along(via.copy(), 1.0, () -> stopAt(destination, body)));
           } else if (via == null || via.length == 0) job.add(new WalkTo(point, 1.0));
           else job.add(WalkTo.along(via.concat([point]), 1.0));
         case "pick":
@@ -66,7 +66,7 @@ class HumanJobBuilder {
           var place = new Place(point, heldHands);
           job.add(place);
           for (hand in heldHands) holds.push({action: place, objectId: heldId, grasp: point.copy(), hand: hand});
-          job.add(WalkTo.deferred(function() {
+          job.add(WalkTo.deferred(() -> {
             var root = body.rootTransform();
             var dx = root[12] - point[0], dy = root[13] - point[1];
             var length = Math.sqrt(dx * dx + dy * dy);
@@ -79,7 +79,7 @@ class HumanJobBuilder {
             return [root[12], point[1] + (dy >= 0 ? 0.8 : -0.8)];
           }, 1.0, Reflect.field(step, "retreat") == "backward"));
           for (hand in heldHands) job.add(new ReleaseLimb(hand, 0.2));
-          job.add(WalkTo.deferred(function() {
+          job.add(WalkTo.deferred(() -> {
             var root = body.rootTransform();
             var dx = root[12] - point[0], dy = root[13] - point[1];
             var candidates = Math.abs(dx) >= Math.abs(dy) ? [[root[12], root[13] + 0.8], [root[12], root[13] - 0.8]] : [
@@ -102,7 +102,7 @@ class HumanJobBuilder {
           if (id != null && Reflect.field(target, "anchor") == "front") {
             var button = box(targets, id);
             var resolved:Null<Array<Float>> = null;
-            var resolve = function() {
+            var resolve = () -> {
               if (resolved == null) resolved = anchor(button, "front", body);
               return resolved;
             };

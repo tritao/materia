@@ -1,5 +1,4 @@
 import hobber.*;
-import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;

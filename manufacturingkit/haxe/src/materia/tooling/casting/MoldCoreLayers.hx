@@ -1,13 +1,13 @@
 package materia.tooling.casting;
 
 import materia.assembly.AssemblyFrames as F;
-import materia.casting.CastingRegion;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfileGeometry as G;
 import materia.casting.CastingProfileOffsets as Offset;
+import materia.casting.CastingRegion;
+import materia.tooling.ToolingRecipe;
 import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
 import materia.tooling.casting.CoreSupport.CoreCutting;
-import materia.tooling.ToolingRecipe;
 
 /** Exact ruled cores, with lining and explicit glue gaps between stock pieces. */
 class MoldCoreLayers {

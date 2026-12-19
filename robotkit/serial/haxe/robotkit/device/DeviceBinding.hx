@@ -4,8 +4,8 @@ import robotkit.model.Actuator;
 import robotkit.model.RobotModel;
 import robotkit.model.RobotModelCodec;
 import robotkit.model.Transmission;
-import robotkit.runtime.VirtualActuatorOptions;
 import robotkit.runtime.StepTicks;
+import robotkit.runtime.VirtualActuatorOptions;
 
 /** One RKD6 channel as the device sees it: a stepper actuator's transmission into a joint, in steps. */
 class BoundChannel {

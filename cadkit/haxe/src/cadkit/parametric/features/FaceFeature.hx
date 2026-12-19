@@ -7,9 +7,9 @@ import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
+import cadkit.parametric.ReferenceState;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyResolver;
-import cadkit.parametric.ReferenceState;
 
 /** Extracts an owning face profile, persisting a fingerprint after first evaluation. */
 class FaceFeature extends Feature {

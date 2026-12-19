@@ -1,5 +1,6 @@
 package cadbridge;
 
+import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
@@ -9,25 +10,24 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import robotkit.model.RobotModel;
-import robotkit.model.Link;
-import robotkit.model.Frame;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.JointLimits;
-import robotkit.model.JointCoupling;
-import robotkit.model.Transmission;
+import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive;
 import robotkit.model.Encoder;
 import robotkit.model.EncoderKind;
-import robotkit.model.Sensor;
 import robotkit.model.Frame;
+import robotkit.model.Frame;
+import robotkit.model.Joint;
+import robotkit.model.JointCoupling;
+import robotkit.model.JointLimits;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.model.Sensor;
 import robotkit.model.TorqueSpeedCurve;
+import robotkit.model.Transmission;
 import robotkit.profile.RobotDriveConfiguration;
 import robotkit.profile.RobotMobileConfiguration;
-import materia.project.SceneArtifact.SceneArtifactMobileBase;
-import cadkit.modeling.AssemblyState;
 
 /**
  * An assembly as one simulated robot. Parts that fixed joints hold together form one rigid body and

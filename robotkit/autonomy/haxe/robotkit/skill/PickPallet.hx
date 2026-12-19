@@ -1,5 +1,6 @@
 package robotkit.skill;
 
+import robotkit.core.RobotSnapshot;
 import robotkit.material.Forks;
 import robotkit.material.LoadState;
 import robotkit.material.Payload;
@@ -8,7 +9,6 @@ import robotkit.navigation.NavigationGoal;
 import robotkit.navigation.Navigator;
 import robotkit.perception.Pallet;
 import robotkit.perception.PerceptionSnapshot;
-import robotkit.core.RobotSnapshot;
 
 private enum PickStage {
   Approach;

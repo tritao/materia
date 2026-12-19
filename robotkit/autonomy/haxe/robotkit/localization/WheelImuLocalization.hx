@@ -1,12 +1,12 @@
 package robotkit.localization;
 
 import haxe.Int64;
+import robotkit.core.RobotSnapshot;
+import robotkit.core.SensorFrame;
 import robotkit.mobile.DifferentialOdometry;
 import robotkit.mobile.MobileBase;
 import robotkit.mobile.Pose2;
 import robotkit.model.RobotModel;
-import robotkit.core.RobotSnapshot;
-import robotkit.core.SensorFrame;
 
 /** Wheel displacement with heading increments corrected by the IMU gyro z rate. */
 class WheelImuLocalization implements Localization {

@@ -2,15 +2,15 @@ package tests.spike;
 
 import haxe.Int64;
 import haxe.io.Bytes;
-import std.wire.MessagePackFrame;
 import materia.sensor.wire.SensorWireCodec;
 import robotkit.inference.InferenceSession;
+import robotkit.inference.ObjectDetectorPipeline;
 import robotkit.model.Frame;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.model.Sensor;
-import robotkit.inference.ObjectDetectorPipeline;
 import robotkit.perception.PerceptionHost;
+import std.wire.MessagePackFrame;
 import sys.io.File;
 
 class SensorkitCameraSpikeTests {
@@ -47,11 +47,11 @@ class SensorkitCameraSpikeTests {
     check(rgb.get(center) > 200 && rgb.get(center + 1) < 40 && rgb.get(center + 2) < 40,
       "rendered triangle did not survive wire conversion");
     ids.remove("50");
-    reject(function() SensorkitCameraAdapter.decode(wire, model, ids));
+    reject(() -> SensorkitCameraAdapter.decode(wire, model, ids));
     ids.set("50", "front_camera");
     var packed = SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(wire).unwrap());
     packed.stride = Int64.ofInt(1);
-    reject(function() SensorkitCameraAdapter.decode(MessagePackFrame.pack(SensorWireCodec.encodePackedFrameMessage(packed)),
+    reject(() -> SensorkitCameraAdapter.decode(MessagePackFrame.pack(SensorWireCodec.encodePackedFrameMessage(packed)),
       model,
       ids));
     var modelPath = prefix + "/inference/tests/fixtures/detector.onnx";

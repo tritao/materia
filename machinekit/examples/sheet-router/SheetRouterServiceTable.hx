@@ -1,6 +1,6 @@
 import cadkit.modeling.Part;
-import machinekit.component.ComponentValues;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentValues;
 
 /** Same plenum envelope; bottom service ports offset from the supporting crossmembers. */
 class SheetRouterServiceTable extends machinekit.routing.VacuumTable {

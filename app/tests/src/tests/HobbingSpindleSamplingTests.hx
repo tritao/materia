@@ -1,8 +1,8 @@
 package tests;
 
 import app.HobbingStock;
-import stockkit.hobbing.HobbingAxes;
 import materia.project.SceneArtifact.SceneArtifactHobbing;
+import stockkit.hobbing.HobbingAxes;
 
 /** A belt may settle before spin-up; actual reversals after spindle readiness remain an error. */
 class HobbingSpindleSamplingTests {

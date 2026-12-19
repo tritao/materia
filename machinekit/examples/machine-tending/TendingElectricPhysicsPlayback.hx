@@ -1,7 +1,6 @@
 import TendingSeatPolicy.TendingSeatOrientation;
 import materia.project.SceneArtifact;
 import robotkit.runtime.*;
-import haxe.Int64;
 
 /** Headless electric playback in the same SimKit/RobotKit world used by Materia. */
 class TendingElectricPhysicsPlayback {

@@ -1,11 +1,11 @@
 package cadkit.parametric.features;
 
 import CadKit;
+import cadkit.parametric.EvaluationContext;
+import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.ParametricError;
-import cadkit.parametric.EvaluationContext;
-import cadkit.parametric.EvaluationResult;
 
 /** Select the sole wire of a profile; holes/multiple regions are intentionally ambiguous. */
 class WireFeature extends Feature {

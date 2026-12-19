@@ -1,19 +1,19 @@
 package camkit;
 
-import materia.tooling.panel.PanelPlan;
-import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfile.CastingCurveKind;
-import materia.tooling.panel.PanelCodec;
-import materia.tooling.panel.PanelContours;
+import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfileGeometry;
 import materia.tooling.ToolingEnums.MachiningSide;
+import materia.tooling.panel.PanelCodec;
+import materia.tooling.panel.PanelContours;
+import materia.tooling.panel.PanelPlan;
 import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathProgram;
-import toolpathkit.tool.Tool;
+import toolpathkit.setup.Fixture;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.SetupStock;
-import toolpathkit.setup.Fixture;
 import toolpathkit.setup.TravelEnvelope;
+import toolpathkit.tool.Tool;
 
 enum abstract PanelTravelSpace(String) to String {
   var MachineCoordinates = "machine";

@@ -1,19 +1,19 @@
 package materia.tooling.casting;
 
 import materia.assembly.AssemblyFrames as F;
-import materia.tooling.ToolingRecipe;
 import materia.tooling.ToolingEnums.MachiningSide;
-import materia.tooling.panel.PanelJoints;
-import materia.tooling.panel.PanelContours;
-import materia.tooling.panel.PanelCodec;
-import materia.tooling.panel.PanelPlan;
-import materia.tooling.panel.PanelAssemblyPlan.PanelPlacement;
-import materia.tooling.casting.CoreSupport;
-import materia.tooling.casting.CoreSupport.CoreSupportKind;
+import materia.tooling.ToolingRecipe;
 import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.casting.CastingMoldPlan.PenetrationPlan;
+import materia.tooling.casting.CoreSupport;
+import materia.tooling.casting.CoreSupport.CoreSupportKind;
 import materia.tooling.casting.CoreSupport.SupportHardware;
+import materia.tooling.panel.PanelAssemblyPlan.PanelPlacement;
+import materia.tooling.panel.PanelCodec;
+import materia.tooling.panel.PanelContours;
+import materia.tooling.panel.PanelJoints;
+import materia.tooling.panel.PanelPlan;
 
 private typedef BridgeRegistration = {
   var receiver:PanelPlan;

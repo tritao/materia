@@ -1,9 +1,9 @@
 package robotkit.localization;
 
+import robotkit.core.RobotSnapshot;
 import robotkit.mobile.PlanarMath;
 import robotkit.mobile.Pose2;
 import robotkit.runtime.Simulation;
-import robotkit.core.RobotSnapshot;
 
 /** Projects an owned Simulation robot base pose into a map-frame estimate. */
 class SimulationTruthLocalization implements Localization {

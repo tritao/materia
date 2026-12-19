@@ -1,13 +1,13 @@
 package humankit.facility;
 
-import humankit.action.ApproachFor;
-import humankit.job.HumanJob;
 import humankit.HumanLimb;
 import humankit.HumanTargetBox;
+import humankit.action.ApproachFor;
 import humankit.action.Pick;
 import humankit.action.Place;
 import humankit.action.ReleaseLimb;
 import humankit.action.WalkTo;
+import humankit.job.HumanJob;
 
 /** A fetch plan resolved into one HumanJob when its delivery is named. */
 class FacilityFetchJob {

@@ -1,10 +1,10 @@
 package machinekit.screwdriving;
 
+import machinekit.assembly.MachineAssembly;
 import machinekit.robotics.ArmTool;
-import machinekit.robotics.RobotFlange;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorPlate;
-import machinekit.assembly.MachineAssembly;
+import machinekit.robotics.RobotFlange;
 
 /** Straight spindle with compliant feed, mounted on the arm's flange adapter. */
 class ArmScrewdrivingTool implements ArmTool {

@@ -1,12 +1,12 @@
 package machinekit.control;
 
-import materia.assembly.AssemblyFrames;
 import cadkit.modeling.Part;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
 
 /** A field switch, presence head or safety area scanner with one digital output terminal. */
 class DigitalSensor extends MachineComponent {

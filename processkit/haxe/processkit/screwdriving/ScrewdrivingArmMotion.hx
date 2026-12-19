@@ -1,11 +1,11 @@
 package processkit.screwdriving;
 
-import motionkit.robot.ManipulatorMotion;
 import motionkit.kinematics.Pose3;
+import motionkit.path.OrientationPolicy;
+import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
-import motionkit.program.Blend;
-import motionkit.path.OrientationPolicy;
+import motionkit.robot.ManipulatorMotion;
 import robotkit.spatial.Transform3;
 
 /** Executes checked position programs with a TCP at the uncompressed bit. */

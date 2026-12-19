@@ -1,11 +1,11 @@
 package motionkit.robot;
 
 import motionkit.kinematics.AffineJointMap;
-import motionkit.kinematics.KinematicsSolver;
-import motionkit.kinematics.Pose3;
 import motionkit.kinematics.IkTolerance;
-import motionkit.kinematics.Twist6;
+import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
+import motionkit.kinematics.Pose3;
+import motionkit.kinematics.Twist6;
 import motionkit.path.OrientationPolicy;
 
 /** Joint-program planning for machines without a Cartesian tool frame. */

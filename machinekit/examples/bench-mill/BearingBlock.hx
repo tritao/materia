@@ -1,9 +1,9 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
+import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
-import machinekit.component.Dimension;
 
 /** Single-setup bearing-block exercise: a 608 seat, two blind fastening recesses and a rounded
  * contour pocket. The stock and target share a bottom-centred frame, in millimetres.

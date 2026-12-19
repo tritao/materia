@@ -1,6 +1,5 @@
 package machinekit.hmi;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 

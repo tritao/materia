@@ -28,8 +28,8 @@ class RecordingRobot implements Robot {
     if (source == null || recording == null) throw "RecordingRobot requires a source robot and recording sink";
     this.source = source;
     this.recording = recording;
-    streamRecording = source.streams().subscribe("*", function(sample) {
-      if (sample.frame != null) record(function() recording.recordSensor(source.id(), sample.frame));
+    streamRecording = source.streams().subscribe("*", sample -> {
+      if (sample.frame != null) record(() -> recording.recordSensor(source.id(), sample.frame));
     });
   }
 
@@ -41,12 +41,12 @@ class RecordingRobot implements Robot {
   public function snapshot():RobotSnapshot {
     captureEvents();
     var observation = source.snapshot();
-    record(function() recording.recordSnapshot(observation));
+    record(() -> recording.recordSnapshot(observation));
     if (observation.faultCode == 0) {
       lastRecordedFaultCode = 0;
     } else if (observation.faultCode != lastRecordedFaultCode) {
       var currentFault = source.fault();
-      if (currentFault != null) record(function() recording.recordFault(currentFault));
+      if (currentFault != null) record(() -> recording.recordFault(currentFault));
       lastRecordedFaultCode = observation.faultCode;
     }
     return observation;
@@ -64,7 +64,7 @@ class RecordingRobot implements Robot {
       available = source.events(lastRecordedEventOrdinal, 256);
       for (event in available) {
         lastRecordedEventOrdinal = RobotEventRing.ordinalOf(event);
-        record(function() recording.recordRobotEvent(source.id(), event));
+        record(() -> recording.recordRobotEvent(source.id(), event));
       }
     } while (available.length == 256);
   }
@@ -72,7 +72,7 @@ class RecordingRobot implements Robot {
 
   public function submit(command:RobotCommand):Void {
     source.submit(command);
-    record(function() recording.recordCommand(command, source.id()));
+    record(() -> recording.recordCommand(command, source.id()));
   }
 
   public function stop(mode:StopMode):Void source.stop(mode);

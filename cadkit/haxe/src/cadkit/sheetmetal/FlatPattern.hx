@@ -2,8 +2,8 @@ package cadkit.sheetmetal;
 
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.FlatDomain.FlatOwner;
 import cadkit.sheetmetal.BendSeam.SeamInterval;
+import cadkit.sheetmetal.FlatDomain.FlatOwner;
 
 /** A fresh exact developed blank. Its X axis follows material grain when grain is authored. */
 class FlatPattern {

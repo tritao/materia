@@ -1,5 +1,6 @@
 package tests;
 
+import materia.project.MaterialDef;
 import materia.sheet.SheetCutExecution;
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetInventory;
@@ -11,7 +12,6 @@ import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
 import materia.sheet.SheetProjectRecord;
 import materia.sheet.SheetStockSpec;
-import materia.project.MaterialDef;
 import sys.FileSystem;
 
 class SheetCuttingTests {
@@ -184,7 +184,7 @@ class SheetCuttingTests {
     var inventory = new SheetInventory(fixture(), null);
     var requirement = inventory.requirement("req-a");
     var partRevision = requirement.partRevision, revision = requirement.revision;
-    inventory.editRequirement("req-a", function(item) {
+    inventory.editRequirement("req-a", item -> {
       item.blankWidth += 0.1;
     });
     var edited = inventory.requirement("req-a");
@@ -208,7 +208,7 @@ class SheetCuttingTests {
       check(preview.valid && SheetProjectCodec.encode(inventory.record) == savedBeforePreview,
         "preview validates without changing inventory");
       var unchanged = SheetProjectCodec.encode(inventory.record);
-      expectThrow(function() inventory.execute("plan-one", "sheet-a", "exec-1", false), "confirmation");
+      expectThrow(() -> inventory.execute("plan-one", "sheet-a", "exec-1", false), "confirmation");
       check(SheetProjectCodec.encode(inventory.record) == unchanged, "unconfirmed cutting leaves inventory unchanged");
       var first:SheetCutExecution = inventory.execute("plan-one", "sheet-a", "exec-1", true);
       check(first.blanks.length == 1 && first.remnantPieceIds.length == 2,
@@ -219,7 +219,7 @@ class SheetCuttingTests {
         "input and outputs persist together");
       var replay = reopened.execute("plan-one", "sheet-a", "exec-1", true);
       check(replay.id == "exec-1" && reopened.record.executions.length == 1, "repeating an execution ID is idempotent");
-      expectThrow(function() reopened.execute("plan-two", "sheet-a", "exec-1", true), "already used");
+      expectThrow(() -> reopened.execute("plan-two", "sheet-a", "exec-1", true), "already used");
 
       var remnantId = "exec-1/remnant/right";
       reopened.allocate(remnantId, "plan-two");
@@ -245,7 +245,7 @@ class SheetCuttingTests {
     changed.registerSheet("sheet-changed", "small-sheet");
     changed.allocate("sheet-changed", "plan-one");
     changed.piece("sheet-changed").width = 9;
-    expectThrow(function() changed.execute("plan-one", "sheet-changed", "exec-changed", true),
+    expectThrow(() -> changed.execute("plan-one", "sheet-changed", "exec-changed", true),
       "changed after it was allocated");
     check(changed.record.executions.length == 0 && changed.piece("sheet-changed").state == "allocated",
       "a changed allocated source is rejected without creating outputs");
@@ -254,7 +254,7 @@ class SheetCuttingTests {
     moved.registerSheet("sheet-moved", "small-sheet", null, null, null, null, null, "rack-a");
     moved.allocate("sheet-moved", "plan-one");
     moved.piece("sheet-moved").location = "rack-b";
-    expectThrow(function() moved.execute("plan-one", "sheet-moved", "exec-moved", true),
+    expectThrow(() -> moved.execute("plan-one", "sheet-moved", "exec-moved", true),
       "changed after it was allocated");
     check(moved.record.executions.length == 0 && moved.piece("sheet-moved").state == "allocated",
       "moving stock after allocation also rejects execution atomically");
@@ -264,7 +264,7 @@ class SheetCuttingTests {
     invalid.allocate("sheet-invalid", "plan-one");
     invalid.plan("plan-one").placements[0].x = -1;
     var before = SheetProjectCodec.encode(invalid.record);
-    expectThrow(function() invalid.execute("plan-one", "sheet-invalid", "exec-invalid", true), "failed validation");
+    expectThrow(() -> invalid.execute("plan-one", "sheet-invalid", "exec-invalid", true), "failed validation");
     check(SheetProjectCodec.encode(invalid.record) == before,
       "failed validation leaves the complete inventory record unchanged");
   }

@@ -4,8 +4,8 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.WallOutline;
-import machinekit.pressbrake.planning.ConvexPrism;
 import machinekit.pressbrake.planning.CoalPrismQuery;
+import machinekit.pressbrake.planning.ConvexPrism;
 import machinekit.pressbrake.planning.SheetPrismProfile;
 
 /** Material decomposition preserves concavity and holes; curved boundaries report their approximation. */

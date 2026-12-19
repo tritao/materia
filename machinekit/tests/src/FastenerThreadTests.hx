@@ -1,9 +1,9 @@
 import cadkit.threads.Threads;
-import machinekit.standard.SocketHeadCapScrew;
-import machinekit.standard.HexBolt;
-import machinekit.standard.HexNut;
 import machinekit.motion.LeadScrew;
 import machinekit.motion.LeadScrewThread;
+import machinekit.standard.HexBolt;
+import machinekit.standard.HexNut;
+import machinekit.standard.SocketHeadCapScrew;
 
 /** Component rebuilds attach nominal threads without changing their B-rep envelopes. */
 class FastenerThreadTests {

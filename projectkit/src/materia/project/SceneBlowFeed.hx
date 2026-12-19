@@ -1,11 +1,11 @@
 package materia.project;
 
-import std.wire.WireFailure;
-import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneScrewDefinition.SceneScrew;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /** One commissioned tube/receiver path; seconds, bar and millimetres are explicit. */
 @:wire typedef SceneBlowFeed = {

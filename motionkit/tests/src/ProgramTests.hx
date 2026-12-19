@@ -50,9 +50,10 @@ import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
 import robotkit.execution.TrajectorySegment;
 
-import MotionKitTestSupport.WristBranchSolver;
-import MotionKitTestSupport.PlanarSolver;
 import MotionKitTestSupport.FaultingArmRobot;
+import MotionKitTestSupport.PlanarSolver;
+import MotionKitTestSupport.WristBranchSolver;
+import TrajectoryCore;
 import processkit.ChannelProcessDevice;
 import processkit.FeedChangePolicy;
 import processkit.ProcessRecipe;
@@ -60,7 +61,6 @@ import processkit.ProcessRun;
 import processkit.ProcessRunState;
 import robotkit.tool.ChannelToolAdapter;
 import robotkit.tool.SimulatedSprayer;
-import TrajectoryCore;
 
 class ProgramTests extends MotionKitTestSupport {
   public function new() {
@@ -484,7 +484,7 @@ class ProgramTests extends MotionKitTestSupport {
     // Executed through the program runner, which streams the long plan to the runtime in chunks.
     var motion = new ManipulatorMotion(robot,
       compiler,
-      function(_) return null,
+      _ -> null,
       function() return {events: [], overflow: false},
       cell.jointIndices());
     motion.run(new MotionProgram([MotionOp.FollowPath(path, "work", 0.05, [])]));
@@ -1120,16 +1120,16 @@ class ProgramTests extends MotionKitTestSupport {
       false,
       "simulated runtime fault",
       robotkit.core.ExecutionCapabilities.unavailable());
-    throws(function() new ManipulatorMotion(unsupported,
+    throws(() -> new ManipulatorMotion(unsupported,
       compiler,
-      function(_) return null,
-      function() return runtime.pollEvents()),
+      _ -> null,
+      () -> runtime.pollEvents()),
       "manipulator requires plan support at construction");
     var ready = false;
     var motion = new ManipulatorMotion(robot,
       compiler,
-      function(_) return EventValue.Digital(ready),
-      function() return runtime.pollEvents());
+      _ -> EventValue.Digital(ready),
+      () -> runtime.pollEvents());
     motion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget([0.1]),
       new MotionOptions(), Blend.ExactStop)]));
     check(!motion.running && motion.failure != null && motion.failure.indexOf("Motion program op 0") >= 0,
@@ -1168,7 +1168,7 @@ class ProgramTests extends MotionKitTestSupport {
     check(!motion.completed && motion.failure != null && motion.failure.indexOf("timed out") >= 0,
       "barrier timeout fails the manipulator program with a diagnostic");
     simulationHarness.step(Int64.ofInt(1000));
-    check(Lambda.exists(motion.firedEvents(), function(event) return switch event.value {
+    check(Lambda.exists(motion.firedEvents(), event -> switch event.value {
       case ProcessEventValue.Digital(enabled):
         !enabled;
       case _:
@@ -1188,8 +1188,8 @@ class ProgramTests extends MotionKitTestSupport {
       [for (joint in fixture.model.joints) joint.name]);
     var pathMotion = new ManipulatorMotion(pathRobot,
       compiler,
-      function(_) return null,
-      function() return pathRuntime.pollEvents());
+      _ -> null,
+      () -> pathRuntime.pollEvents());
     var origin = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
     var destination = origin.copy();
     destination[0] = 0.2;
@@ -1262,7 +1262,7 @@ class ProgramTests extends MotionKitTestSupport {
     independent.dispose();
     check(ProgramPlanner.shutdown() == 0, "the independent worker is drained before fixture teardown");
     pathSimulationHarness.step(Int64.ofInt(pathTick++));
-    check(Lambda.exists(pathMotion.firedEvents(), function(event) return switch event.value {
+    check(Lambda.exists(pathMotion.firedEvents(), event -> switch event.value {
       case ProcessEventValue.Digital(enabled):
         !enabled;
       case _:
@@ -1602,7 +1602,7 @@ class ProgramTests extends MotionKitTestSupport {
     var eventOrderError = MotionProgram.validate([MotionOp.FollowPath(path, "work", 0.1, [events[1], events[0]])]);
     check(eventOrderError != null && eventOrderError.indexOf("sorted") >= 0,
       "program validation rejects unsorted path events");
-    throws(function() new MotionProgram([]), "motion program construction rejects invalid structure");
+    throws(() -> new MotionProgram([]), "motion program construction rejects invalid structure");
   }
 
 }

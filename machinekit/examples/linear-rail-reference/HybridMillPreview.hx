@@ -1,6 +1,6 @@
-import machinekit.motion.LinearRailBlock;
-import machinekit.milling.MillXYStageLayout;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.milling.MillXYStageLayout;
+import machinekit.motion.LinearRailBlock;
 import materia.project.SceneArtifact;
 
 /** Explicit supplier-CAD review build; the ordinary mill remains self contained. */

@@ -4,10 +4,10 @@ import cadkit.drawing.Drawing2D;
 import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.DrawingLayer;
 import cadkit.sheetmetal.Point2;
-import materia.tooling.panel.PanelPlan;
+import materia.casting.CastingProfileGeometry;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelContours;
-import materia.casting.CastingProfileGeometry;
+import materia.tooling.panel.PanelPlan;
 
 /** Rendering stays in MachineKit; existing CadKit SVG/DXF writers consume Drawing2D. */
 class PanelDrawing {

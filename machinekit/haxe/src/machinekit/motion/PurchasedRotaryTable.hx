@@ -1,8 +1,8 @@
 package machinekit.motion;
 
-import materia.assembly.AssemblyFrames;
 import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
+import materia.assembly.AssemblyFrames;
 /** Purchased DD rotary axis with the same mount/work/C contract as a built table. */
 class PurchasedRotaryTable extends MachineAssembly implements PrecisionRotaryAxis {
   public final body:PurchasedRotaryPart;

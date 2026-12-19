@@ -1,11 +1,11 @@
 package robotkit.protocol;
 
-import std.wire.WireFailure;
 import haxe.io.Bytes;
+import robotkit.streams.CameraImage;
 import std.wire.MessagePack;
 import std.wire.WireError;
 import std.wire.WireFailure;
-import robotkit.streams.CameraImage;
+import std.wire.WireFailure;
 
 /** Typed RobotKit message helpers; the frame envelope remains independent. */
 class RobotProtocol {

@@ -56,7 +56,7 @@ class Polygon2 {
         xs.push(a.x + t * (b.x - a.x));
       }
     }
-    xs.sort(function(left, right) return left < right ? -1 : (left > right ? 1 : 0));
+    xs.sort((left, right) -> left < right ? -1 : (left > right ? 1 : 0));
     var intervals:Array<Array<Float>> = [];
     var i = 0;
     while (i + 1 < xs.length) {

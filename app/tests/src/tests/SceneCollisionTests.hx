@@ -8,8 +8,8 @@ import app.SceneCollision;
 import app.SceneCollision.SceneCollisionPair;
 import collisionkit.native.NativeCollisionWorld;
 import haxeon.platform.event.EventPump;
-import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.host.UiHostContext;
+import haxeon.ui.properties.PropertyValue;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
 
@@ -170,7 +170,7 @@ import nativekit.scene.Transform;
     check(pairs.length == 1 && app.collisionSummary != null && app.collisionSummary.indexOf("1 collision") == 0,
       'the editor finds the overlap (${app.collisionSummary})');
     var summaries:Array<Null<String>> = [];
-    var summaryReader = new std.reactive.Effect(function() {
+    var summaryReader = new std.reactive.Effect(() -> {
       summaries.push(app.collisionSummary);
     });
     app.editingCollisions();

@@ -1,8 +1,8 @@
 package robotkit.manipulation;
 
-import robotkit.spatial.Transform3;
-import robotkit.spatial.Quat;
 import kinematicskit.FrameOrientation;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
 
 /** How `KinematicGroup.solve` runs. */
 enum abstract IkMethod(String) to String {

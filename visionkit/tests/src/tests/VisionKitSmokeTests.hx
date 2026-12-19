@@ -1,12 +1,12 @@
 package tests;
 
-import visionkit.VisionKit;
-import visionkit.CameraModel;
-import visionkit.CameraCalibration;
-import visionkit.ImageView;
-import visionkit.UndistortMap;
-import visionkit.MarkerDetector;
 import haxe.io.Bytes;
+import visionkit.CameraCalibration;
+import visionkit.CameraModel;
+import visionkit.ImageView;
+import visionkit.MarkerDetector;
+import visionkit.UndistortMap;
+import visionkit.VisionKit;
 
 class VisionKitSmokeTests {
   static function main():Void {

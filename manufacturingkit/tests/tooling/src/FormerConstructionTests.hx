@@ -1,7 +1,7 @@
+import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingRecipe;
 import materia.tooling.casting.FormerConstruction;
 import materia.tooling.casting.MoldPanels;
-import materia.tooling.ToolingRecipe;
-import materia.tooling.ToolingCodec;
 
 class FormerConstructionTests {
   public static function run(recipe:ToolingRecipe):Void {

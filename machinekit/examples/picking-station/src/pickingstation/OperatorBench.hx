@@ -1,6 +1,5 @@
 package pickingstation;
 
-import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.structural.FrameAssembly;

@@ -1,16 +1,16 @@
-import machinekit.assembly.MachineAssembly;
-import sourcing.SourcingPlan;
-import machinekit.standard.SocketHeadCapScrew;
-import materia.assembly.AssemblyFrames;
 import cadkit.Shape;
 import cadkit.modeling.Part;
-import machinekit.component.SupplierRecipeLibrary;
-import machinekit.component.SupplierCadComponent;
+import machinekit.assembly.MachineAssembly;
 import machinekit.component.ComponentValues;
+import machinekit.component.SupplierCadComponent;
+import machinekit.component.SupplierRecipeLibrary;
+import machinekit.standard.SocketHeadCapScrew;
 import machinekit.structural.DrawingExtrusionProfile;
+import machinekit.structural.FrameAssembly.StructuralProfile;
 import machinekit.structural.ProfileMember;
 import machinekit.structural.TSlotExtrusion;
-import machinekit.structural.FrameAssembly.StructuralProfile;
+import materia.assembly.AssemblyFrames;
+import sourcing.SourcingPlan;
 
 /** Generates generic ISO 4762 geometry from supplier-derived size/class/length mappings.
  * Supplier dimensions remain evidence: discrepancies do not rewrite generic geometry.

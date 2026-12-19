@@ -1,8 +1,8 @@
 package machinekit.assembly;
 
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.assembly.AssemblyFrames as F;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 typedef RackContactLink = {
   var first:String;

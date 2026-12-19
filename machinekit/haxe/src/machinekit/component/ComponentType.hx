@@ -1,7 +1,7 @@
 package machinekit.component;
 
-import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentParameterType.*;
+import machinekit.component.ComponentValue.*;
 import materia.project.MaterialLibrary;
 
 /** Stable recipe for one kind of single part. */

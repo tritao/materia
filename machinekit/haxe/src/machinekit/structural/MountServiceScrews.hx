@@ -2,10 +2,10 @@ package machinekit.structural;
 
 import machinekit.assembly.Diagnostics;
 import machinekit.design.DesignChecks;
-import machinekit.standard.SocketHeadCapScrew;
 import machinekit.standard.PropertyClass;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
+import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** One engagement/counterbore/coaxial selection for all mounted elements. */
 class MountServiceScrews {

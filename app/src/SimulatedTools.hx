@@ -1,20 +1,20 @@
 package app;
 
+import app.AssemblyRobot.AssemblyPart;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import nativekit.sim.SimObject;
-import robotkit.runtime.SimulatedSuctionTool;
-import robotkit.runtime.SimulatedPneumaticGripper;
 import processkit.simulation.SimulatedWelder;
-import robotkit.runtime.Simulation;
-import robotkit.tool.ConvexSolid;
 import processkit.tool.GroundedWork;
+import robotkit.runtime.SimulatedPneumaticGripper;
+import robotkit.runtime.SimulatedSuctionTool;
+import robotkit.runtime.Simulation;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import app.AssemblyRobot.AssemblyPart;
+import robotkit.tool.ConvexSolid;
 
 /** A scene object the simulation owns, by scene id. */
 typedef GripObject = {id:String, object:SimObject};

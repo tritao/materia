@@ -1,19 +1,19 @@
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.path.MoveKind;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.ArcFitting;
+import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ProvenanceKind;
+import toolpathkit.path.ToolpathFrame;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
-import toolpathkit.setup.TravelEnvelope;
-import toolpathkit.tool.ToolLibrary;
-import toolpathkit.tool.Tool;
-import toolpathkit.tool.CutterProfile;
-import toolpathkit.path.ToolpathFrame;
-import toolpathkit.path.ArcFitting;
 import toolpathkit.setup.SetupStock;
+import toolpathkit.setup.TravelEnvelope;
+import toolpathkit.tool.CutterProfile;
+import toolpathkit.tool.Tool;
+import toolpathkit.tool.ToolLibrary;
 
 class ToolpathKitTests {
   static function main():Void {

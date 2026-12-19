@@ -1,15 +1,15 @@
 package machinekit.tooling;
 
 import cadkit.modeling.Part;
-import machinekit.component.MachineComponent;
-import machinekit.component.ComponentType;
-import machinekit.component.ComponentValues;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport as P;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
+import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan.MoldVolume;
 import materia.tooling.casting.MoldRegions.MoldVolumeRecords;
-import materia.tooling.ToolingCodec;
 
 /** Rebuildable exact finished tooling volume, in mold coordinates (mm). */
 class ToolingVolume extends MachineComponent {

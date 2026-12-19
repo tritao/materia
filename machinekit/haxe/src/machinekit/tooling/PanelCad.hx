@@ -2,8 +2,8 @@ package machinekit.tooling;
 
 import cadkit.modeling.Part;
 import cadkit.sheetmetal.Segment;
-import materia.tooling.panel.PanelContours;
 import materia.casting.CastingProfile.CastingSegment;
+import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelPlan.PanelOperation;
 
 /** Exact neutral-to-CadKit conversion shared by solid realization and drawings. */

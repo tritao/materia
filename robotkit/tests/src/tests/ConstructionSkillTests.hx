@@ -2,64 +2,64 @@ package tests;
 
 import motionkit.robot.PlanningLimits;
 
-import haxe.Int64;
-import processkit.motion.SurfacePlanRunner;
-import robotkit.model.RobotModel;
-import robotkit.model.Link;
-import robotkit.model.Joint;
-import robotkit.model.JointType;
-import robotkit.model.JointLimits;
-import robotkit.model.Frame;
-import robotkit.profile.RobotMobileConfiguration;
-import robotkit.profile.RobotDriveConfiguration;
-import robotkit.spatial.Vec3;
-import robotkit.spatial.Quat;
-import robotkit.spatial.Transform3;
-import robotkit.manipulation.Manipulator;
-import robotkit.manipulation.ToolPlanningContext;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
-import robotkit.runtime.SimulationHarness;
-import robotkit.runtime.RobotRuntimeCompiler;
-import robotkit.runtime.HolonomicDrivePlant;
-import robotkit.mobile.MobileBase;
-import robotkit.mobile.Pose2;
-import robotkit.localization.HolonomicOdometryLocalization;
-import robotkit.navigation.Navigation;
-import robotkit.navigation.Navigator;
-import robotkit.navigation.OccupancyGrid2;
-import robotkit.navigation.OccupancyCell;
-import robotkit.navigation.Costmap2;
-import robotkit.navigation.AStarPlanner;
-import robotkit.perception.PerceptionSnapshot;
+import haxe.Int64;
+import processkit.motion.SurfacePlanRunner;
 import processkit.perception.SimulatedSurfaceScanner;
-import robotkit.skill.Skill;
-import robotkit.skill.SkillRunner;
-import robotkit.skill.SkillStatus;
-import processkit.skill.ScanSurface;
-import processkit.skill.RegisterSurface;
 import processkit.skill.FinishSurface;
 import processkit.skill.Paint;
+import processkit.skill.RegisterSurface;
 import processkit.skill.Sand;
-import robotkit.tool.SimulatedSprayer;
-import robotkit.tool.SimulatedSander;
-import robotkit.tool.Tool;
-import robotkit.tool.ToolGeometry;
-import processkit.work.WorkSurface;
-import processkit.work.Polygon2;
+import processkit.skill.ScanSurface;
 import processkit.work.Point2;
-import robotkit.simulation.SimulatedRobot;
-import robotkit.recording.RecordingRobot;
-import robotkit.recording.ReplayRobot;
-import robotkit.recording.McapRobotRecording;
-import robotkit.recording.McapRecordingReader;
-import robotkit.core.RobotDescription;
+import processkit.work.Polygon2;
+import processkit.work.WorkSurface;
 import robotkit.core.RobotCapabilities;
+import robotkit.core.RobotDescription;
 import robotkit.core.RobotSnapshot;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
+import robotkit.localization.HolonomicOdometryLocalization;
+import robotkit.manipulation.Manipulator;
+import robotkit.manipulation.ToolPlanningContext;
+import robotkit.mobile.MobileBase;
+import robotkit.mobile.Pose2;
+import robotkit.model.Frame;
+import robotkit.model.Joint;
+import robotkit.model.JointLimits;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.navigation.AStarPlanner;
+import robotkit.navigation.Costmap2;
+import robotkit.navigation.Navigation;
+import robotkit.navigation.Navigator;
+import robotkit.navigation.OccupancyCell;
+import robotkit.navigation.OccupancyGrid2;
+import robotkit.perception.PerceptionSnapshot;
+import robotkit.profile.RobotDriveConfiguration;
+import robotkit.profile.RobotMobileConfiguration;
+import robotkit.recording.McapRecordingReader;
+import robotkit.recording.McapRobotRecording;
+import robotkit.recording.RecordingRobot;
+import robotkit.recording.ReplayRobot;
+import robotkit.runtime.HolonomicDrivePlant;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.runtime.SimulationHarness;
+import robotkit.simulation.SimulatedRobot;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillRunner;
+import robotkit.skill.SkillStatus;
+import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+import robotkit.tool.SimulatedSander;
+import robotkit.tool.SimulatedSprayer;
+import robotkit.tool.Tool;
+import robotkit.tool.ToolGeometry;
 
 /**
  * M10 acceptance tests: `ScanSurface`, `RegisterSurface`, `Paint`, and
@@ -113,7 +113,7 @@ class ConstructionSkillTests {
     var timestep = 0.02;
     var latestSnapshot:RobotSnapshot = plant.step(Int64.ofInt(tick++));
     localization.update(latestSnapshot);
-    var observe:RobotSnapshot->PerceptionSnapshot = function(snapshot) {
+    var observe:RobotSnapshot->PerceptionSnapshot = snapshot -> {
       latestSnapshot = snapshot;
       localization.update(snapshot);
       return new PerceptionSnapshot();
@@ -147,7 +147,7 @@ class ConstructionSkillTests {
 
     // -- ScanSurface --
     var trueOffset = new Transform3(new Vec3(0.0, 0.0, 0.003), Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), 0.004));
-    var scan = new ScanSurface(function() {
+    var scan = new ScanSurface(() -> {
       return SimulatedSurfaceScanner.scan(design, trueOffset, 0.0015, 0.02, 0.0003, 5, Int64.ofInt(0));
     });
     check((switch (runToCompletion(scan)) {

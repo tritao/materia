@@ -1,18 +1,18 @@
 package machinekit.motion;
 
-import haxe.Json;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.modeling.Vector;
-import materia.assembly.AssemblyFrames;
+import haxe.Json;
 import machinekit.component.Bom;
 import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
-import machinekit.component.ComponentRecipeSupport;
-import machinekit.component.ComponentType;
+import materia.assembly.AssemblyFrames;
 
 /** One radial tapped set-screw hole in a shaft coupling. `z` is the axial location and `angle`
  * is measured in radians from local +X toward +Y. The thread flanks are not modelled. */

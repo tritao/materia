@@ -1,7 +1,7 @@
 package nativekit.sim;
 
-import NativeKitSim;
 import NativeKitScene;
+import NativeKitSim;
 
 /** Owns one body handle. The body remains bound to its scene node. */
 class Body {
