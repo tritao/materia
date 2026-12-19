@@ -99,7 +99,7 @@ The whole machine is defined in two files in
 `GantryPicker.hx` describes the hardware. The gantry itself comes from
 MachineKit's `Gantry`, configured by a `GantrySpec`:
 
-<!-- snippet: machinekit/examples/gantry-picker/GantryPicker.hx#L25-L59 -->
+<!-- snippet: machinekit/examples/gantry-picker/GantryPicker.hx#L25-L60 -->
 ```haxe
   public function new(?headKind:GantryHead = GantryHead.None) {
     var belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
@@ -109,8 +109,7 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
     // beyond its vertical sweep, including the guide's homing overtravel.
     // A rotating carton needs its diagonal reach, preserving the original
     // clearance to the Z switch mount during turns at the home height.
-    super(new GantrySpec(
-      1500,
+    super(new GantrySpec(1500,
       1000,
       500,
       belt,
@@ -129,13 +128,15 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
       200,
       100,
       50,
-      headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2
-    ));
+      headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2), "GPK");
     var flange:RobotFlange = head == null ? cast component("flange") : head.flange;
     tool = new SuctionTool(flange);
+    group("Vacuum grip");
     include("tool", tool);
     var output = connector("toolFlange");
     addMate("tool-mount", "fixed", output.instanceId, output.connectorName, "tool/plate", "robot");
+    exposeConnector("toolContact", "tool/cup", "contact");
+    exposePort("compressedAir", "tool/ejector", "air");
 ```
 
 - `Belt(TimingBeltProfile.GT2, 20, 9)`: every axis uses a GT2 belt on a
