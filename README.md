@@ -87,7 +87,7 @@ For an edit and relaunch loop, run:
 
 ```sh
 ./haxeon/scripts/haxeon run --watch --project app/haxeon.json -- \
-  --project=../cadkit/examples/modeling/materia.project.json
+  --project=cadkit/examples/modeling/materia.project.json
 ```
 
 Haxeon watches the app and its dependency sources, builds after source edits,
@@ -100,7 +100,7 @@ For in-process Haxe code updates, use the development entry point:
 ```sh
 ./haxeon/scripts/haxeon run --watch --live --project app/haxeon.live.json \
   --output build/host/live.hl -- \
-  --project=../cadkit/examples/modeling/materia.project.json
+  --project=cadkit/examples/modeling/materia.project.json
 ```
 
 Compatible function edits patch the running module between event pump steps.
