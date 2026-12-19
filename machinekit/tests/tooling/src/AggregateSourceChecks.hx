@@ -1,3 +1,4 @@
+import machinekit.catalog.RepositoryRoot;
 import machinekit.tooling.CastingMoldCad;
 import machinekit.tooling.CastingWallReview;
 import materia.assembly.AssemblyFrames as F;
@@ -20,7 +21,7 @@ class AggregateSourceChecks {
   }
   static function main():Void {
     var reference:Dynamic = haxe.Json.parse(sys.io.File
-      .getContent("machinekit/tests/tooling/fixtures/foundation-design/aggregate-interface-reference.json"));
+      .getContent(RepositoryRoot.path("machinekit/tests/tooling/fixtures/foundation-design/aggregate-interface-reference.json")));
     check(reference.version == 1, "Functional reference version");
     var frame = MillProject.smallFrame(), poses = frame.solvedPoses();
     vector(F.transformPoint(poses.get("base/casting"), 0, 0, 0), [0, frame.layout.baseCentreY, 0], "Base source frame");
@@ -90,7 +91,7 @@ class AggregateSourceChecks {
       var plan = CastingMoldCad.plan(document, MillMoldSetup.options(frame, kind));
       var limits = CastingShopRecipe.process(document.recipe, "source-aggregate-check").castability;
       var report = CastingWallReview.fromPlan(plan, limits);
-      var dir = "machinekit/tests/tooling/build/aggregate-source-checks/" + document.input.id;
+      var dir = RepositoryRoot.path("machinekit/tests/tooling/build/aggregate-source-checks/" + document.input.id);
       machinekit.tooling.ToolingFiles.directory(dir);
       machinekit.tooling.ToolingProcessExport.writeAggregate(plan, report, dir);
       for (group in report.groups) if (group.status
