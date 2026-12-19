@@ -43,6 +43,7 @@ import machinekit.transmission.TimingPulley;
 import machinekit.transmission.TimingBeltProfile;
 import pickingstation.StorageRack;
 import pickingstation.PickingStationConfig;
+import pickingstation.PickingStationRecipes;
 
 class MachineAssemblyDescriptionTests {
   public static function main():Void {
@@ -55,9 +56,12 @@ class MachineAssemblyDescriptionTests {
     run();
   }
 
-  public static function roundTrip(assembly:MachineAssembly, label:String, massAvailable:Bool = true):Void {
+  /** `registry` rebuilds application recipes kept out of the default registry, such as the picking station's. */
+  public static function roundTrip(assembly:MachineAssembly, label:String, massAvailable:Bool = true,
+      ?registry:machinekit.component.ComponentRegistry):Void {
     var rebuilt:MachineAssembly = Std.isOfType(assembly,
-      EndEffector) ? EndEffector.decode(assembly.encode()) : MachineAssembly.decode(assembly.encode());
+      EndEffector) ? EndEffector.decode(assembly.encode(), registry) : MachineAssembly.decode(assembly.encode(),
+      registry);
     if (JsonWire.encode(assembly.describe()) != JsonWire.encode(rebuilt.describe())) {
       var before = assembly.encode(), after = rebuilt.encode(), offset = 0;
       while (offset < before.length && offset < after.length && before.charAt(offset) == after.charAt(offset)) offset++;
@@ -1433,7 +1437,8 @@ class MachineAssemblyDescriptionTests {
     roundTrip(new FlangeBearingAssembly(DeepGrooveBearing.metric("6204")), "flange bearing");
     roundTrip(new LinearAxis(), "linear axis");
     if (new LinearAxis().massProperties().unaccounted.length != 0) throw "Linear axis has unaccounted rail mass";
-    roundTrip(new StorageRack(PickingStationConfig.defaults()), "storage rack");
+    roundTrip(new StorageRack(PickingStationConfig.defaults()), "storage rack",
+      registry: PickingStationRecipes.registry());
     roundTrip(eoat.SchmalzEndEffectorExample.build(), "Schmalz end effector");
     var eoatSet = eoat.EndEffectorExample.build();
     roundTrip(eoatSet.configuration("short"), "EOAT short configuration");

@@ -67,6 +67,7 @@ import machinekit.motion.PillowBlock;
 import machinekit.motion.ShaftCoupling;
 import machinekit.motion.SteppedShaft;
 import pickingstation.PickingStationConfig;
+import pickingstation.PickingStationRecipes;
 import pickingstation.StorageRack;
 import machinekit.standard.Bushing;
 import machinekit.standard.BearingFit.BearingHousingFit;
@@ -2041,7 +2042,7 @@ class MachineKitSmoke {
   static function pickingFrames():Void {
     var config = PickingStationConfig.defaults();
     var rack = new StorageRack(config), frame = rack.frame;
-    MachineAssemblyDescriptionTests.roundTrip(rack, "storage rack", false);
+    MachineAssemblyDescriptionTests.roundTrip(rack, "storage rack", false, PickingStationRecipes.registry());
     var clearWidth = config.rackWidth - 2 * frame.profile.size;
     var clearDepth = config.rackDepth - 2 * frame.profile.size;
     for (cut in frame.memberCuts()) {
