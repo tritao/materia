@@ -27,6 +27,7 @@ fi
     --profile=portable \
     --library=nativekit_scene_render \
     --interface=NativeKitSceneRender \
+    --depends=NativeKit \
     --depends=NativeKitScene \
     --depends=NativeKitGpu \
     --dependency-hxi="$scenekit_dir/scene/bindings/nativekit-scene.hxi" \

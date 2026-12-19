@@ -5,6 +5,9 @@ import NativeKitSceneRender;
 import NativeKitSceneRenderConstants;
 import haxe.io.Bytes;
 import haxeon.platform.GraphicsImageRef;
+import haxeon.platform.SurfaceFrameStep;
+import nativekit.ffi.NativeKit;
+import nativekit.ffi.NativeKitTypes.GraphicsImage;
 import nativekit.ffi.NativeKitGpu;
 
 /**
@@ -149,57 +152,58 @@ class SceneRenderer {
   }
 
   /**
-	 * Sets how many samples rendered images use and returns the count that will be used.
-	 * One means no multisampling, which is the default. The request is clamped to what the
-	 * GPU can render and resolve and rounded down to a power of two. Picking is never
-	 * multisampled, and the image returned by renderImage() is always single-sample: the
-	 * multisampled result is resolved into it.
-	 */
-  public function setSampleCount(requested:Int):Int {
-    ensureLive();
-    if (requested < 1) throw "Sample count must be at least one";
-    var result = NativeKitSceneRender.nkscene_render_executor_set_sample_count(executor.borrow(), requested);
-    checkScene(result.status, "sceneRenderer.setSampleCount");
-    return result.out_count;
-  }
-
-  /** The largest sample count this GPU can render and resolve for rendered images. */
-  public function maxSampleCount():Int {
-    ensureLive();
-    var result = NativeKitSceneRender.nkscene_render_executor_get_max_sample_count(executor.borrow());
-    checkScene(result.status, "sceneRenderer.maxSampleCount");
-    return result.out_count;
-  }
-
-  /** Renders directly into a retained, backend-neutral GPU image. */
-  public function renderImage(snapshot:SceneSnapshot,
+   * Queues a render of the scene into this renderer's retained GPU image, at `sampleCount` samples clamped to what the
+   * GPU supports, and returns it as a frame step. Submit the step with the next frame of the surface whose GPU renderer
+   * this one borrows, ahead of the work that draws the image (`UiHostContext.submitFrameStep`): it runs on the render
+   * executor, which owns that renderer, and renders the scene as it is now. `renderedImage()` gives what it rendered.
+   */
+  public function renderImageStep(snapshot:SceneSnapshot,
       view:SceneView,
       width:Int,
       height:Int,
+      sampleCount:Int,
       clearRed:Float = 0.025,
       clearGreen:Float = 0.035,
       clearBlue:Float = 0.055,
       clearAlpha:Float = 1.0,
-      ?changes:Null<ChangeSet>):GraphicsImageRef {
+      ?changes:Null<ChangeSet>):SurfaceFrameStep {
     ensureLive();
     if (width <= 0 || height <= 0) throw "Scene image dimensions are invalid";
+    if (sampleCount < 1) throw "Sample count must be at least one";
     prepare(snapshot, view, changes);
-    var rendered = NativeKitSceneRender.nkscene_render_executor_render_image_id(executor.borrow(),
+    var made = NativeKitSceneRender.nkscene_render_executor_render_image_step(executor.borrow(),
       planOwner.borrow(),
       snapshot.nativeHandle(),
       width,
       height,
+      sampleCount,
       clearRed,
       clearGreen,
       clearBlue,
       clearAlpha);
-    if (rendered.status != 0) {
-      var last = NativeKitSceneRender.nkscene_render_executor_get_last_result(executor.borrow());
-      checkScene(last.status, "sceneRenderer.renderImage");
-      checkGpu(last.out_result, "sceneRenderer.renderImage");
+    checkScene(made.status, "sceneRenderer.renderImageStep");
+    return new SurfaceFrameStep(made.out_step);
+  }
+
+  /**
+   * What the image steps last rendered: the image, an owned reference to dispose of, or null before the first; the
+   * sample count it rendered with and the most the GPU supports; and whether steps are still queued, whose image will replace it. Throws when the
+   * latest step's render failed.
+   */
+  public function renderedImage():RenderedSceneImage {
+    ensureLive();
+    var queried = NativeKitSceneRender.nkscene_render_executor_get_image_status(executor.borrow());
+    checkScene(queried.status, "sceneRenderer.renderedImage");
+    var value = queried.out_status;
+    var id = value.get_image_id();
+    var image:Null<GraphicsImageRef> = null;
+    if (id != 0) {
+      // The status holds a reference for its caller: this one takes it over.
+      image = GraphicsImageRef.fromBorrowedId(id, value.get_width(), value.get_height());
+      NativeKit.nk_graphics_image_release_checked(new GraphicsImage(id));
     }
-    checkScene(rendered.status, "sceneRenderer.renderImage");
-    return GraphicsImageRef.fromBorrowedId(rendered.out_image_id, width, height);
+    checkGpu(value.get_result(), "sceneRenderer.renderedImage");
+    return new RenderedSceneImage(image, value.get_sample_count(), value.get_max_sample_count(), value.get_pending() > 0);
   }
 
   function prepare(snapshot:SceneSnapshot, view:SceneView, changes:Null<ChangeSet>):Void {
@@ -335,5 +339,27 @@ class SceneRenderer {
   static function checkGpu(status:GpuStatus, operation:String):Void {
     if (status != GpuStatus.Ok)
       throw '$operation failed with NativeKit GPU status $status: ${NativeKitGpu.nkgpu_last_error()}';
+  }
+}
+
+/** What a `SceneRenderer`'s image steps last rendered. */
+class RenderedSceneImage {
+  /** The image, an owned reference the caller disposes of; null before the first render. */
+  public final image:Null<GraphicsImageRef>;
+
+  /** The sample count it rendered with, after clamping to what the GPU supports. */
+  public final sampleCount:Int;
+
+  /** The largest sample count the GPU can render the image with; 1 until a step has run. */
+  public final maxSampleCount:Int;
+
+  /** Whether steps are still queued: their image will replace this one. */
+  public final pending:Bool;
+
+  public function new(image:Null<GraphicsImageRef>, sampleCount:Int, maxSampleCount:Int, pending:Bool) {
+    this.image = image;
+    this.sampleCount = sampleCount;
+    this.maxSampleCount = maxSampleCount;
+    this.pending = pending;
   }
 }

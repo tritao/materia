@@ -140,7 +140,7 @@ that computes handles and drag proposals; committing the move is the caller's.
 | Identities and nodes | `NodeId`, `SceneNode`; entity ids as `Int64` source values |
 | Resources | `Geometry`/`GeometryData`, `Material`/`MaterialData`, `Image`, `Texture`, `Sampler`, `Camera`, `Light` |
 | View and presentation rules | `SceneView`, `SceneViewPolicy`, `SceneViewFilter`, `VisibilityFilter` (`scenekit/scene_render`) |
-| Planning and GPU execution | `SceneRenderer` (render, `renderImage`, `captureRgba8`), native `RenderPlan`, `NativeKitGpuExecutor` |
+| Planning and GPU execution | `SceneRenderer` (render, `renderImageStep`, `captureRgba8`), native `RenderPlan`, `NativeKitGpuExecutor` |
 | One-owner frame loop | `SceneSession` |
 | Spatial queries and CPU picking | `SpatialIndex` (`pickRayWithView`, `pickRayWithViewEdges`, `queryBounds`) |
 | GPU picking | `SceneRenderer.pickPixel`, `pickPixelAsync`, `PickRequest`, `PickResult` |
@@ -150,9 +150,12 @@ that computes handles and drag proposals; committing the move is the caller's.
 
 The editor keeps one `Scene` for the open project
 (`app/src/EditorScene.hx`). It commits document edits with change sets, hands
-one change set per frame to `SceneRenderer.renderImage`, keeps a
+one change set per frame to `SceneRenderer.renderImageStep`, keeps a
 `SpatialIndex` beside each snapshot, and picks parts, faces and edges with CPU
-ray picks. Selection and hover are the editor's own state, applied each frame
+ray picks. The step goes to `UiHostContext.submitFrameStep`, so the scene
+renders on the render executor, the dedicated render thread where there is
+one, ahead of the UI in the same frame; the viewport paints the newest
+finished image (`SceneRenderer.renderedImage`). Selection and hover are the editor's own state, applied each frame
 as `SelectionSet` and hover tints. During Play, simulated poses reach the
 viewport as view pose overrides. SimKit's scene sync writes dynamic bodies
 back through a transaction instead (see

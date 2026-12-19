@@ -15,7 +15,7 @@ import materia.presentation.PresentationEvaluator.PresentationCursor;
 import materia.presentation.PresentationEvaluator.PresentationFrame;
 
 import haxeon.editor.ViewportLook;
-import haxeon.platform.GraphicsImageRef;
+import haxeon.platform.SurfaceFrameStep;
 import haxeon.ui.Canvas;
 import app.MissionPlayer.MissionOverlay;
 import haxeon.ui.Color;
@@ -656,8 +656,11 @@ class EditorPerspectiveViewport implements View implements Observable {
   var simulationActive:Bool = false;
   /** Samples per pixel the editor asked for, and what the renderer was last given. */
   var sampleCountRequested:Int = 1;
-  @:unobservable var sampleCountApplied:Int = 0;
   @:unobservable var sampleCountEffective:Int = 1;
+  @:unobservable var sampleCountMaximum:Int = 1;
+  /** The scene image the surface shows, by graphics-image id, and whether queued steps may replace it. */
+  @:unobservable var shownImageId:Int = 0;
+  @:unobservable var awaitingImage:Bool = false;
   @:unobservable var renderedSampleCount:Int = 0;
   @:unobservable var runtimeRevision:Int = 0;
   var simulationPoses:Array<SimulationPoseVisual> = [];
@@ -711,13 +714,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** Samples per pixel the last render used. */
   public function sampleCount():Int return sampleCountEffective;
 
-  /** Whether this GPU can render the viewport with `samples` samples per pixel. */
-  public function supportsSamples(samples:Int):Bool {
-    if (samples <= 1) return true;
-    ensureRenderer();
-    var active = renderer;
-    return active != null && active.maxSampleCount() >= samples;
-  }
+  /** Whether this GPU can render the viewport with `samples` samples per pixel, as far as its renders have shown. */
+  public function supportsSamples(samples:Int):Bool return samples <= sampleCountMaximum;
 
   /** Revision key for state that changes the retained viewport presentation. */
   public function presentationKey():String {
@@ -740,7 +738,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** Invalidate only the display list; an unmounted binding needs the owner's ordinary UI rebuild. */
   public function updateRetainedPaint():Bool {
     var nextKey = paintKey();
-    if (submittedPaintKey == nextKey) return true;
+    if (submittedPaintKey == nextKey && !renderedImageArrived()) return true;
     var built = paintNode;
     if (built == null) return false;
     var current = RenderNode.latest(built);
@@ -819,25 +817,19 @@ class EditorPerspectiveViewport implements View implements Observable {
         -1,
         !readOnly ? 0 : Math.max(5, Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom))));
 
-      // Keep the scene image transparent so the UI gradient shows through
-      // wherever the renderer has no geometry.
-      if (sampleCountApplied != sampleCountRequested) {
-        sampleCountEffective = renderer.setSampleCount(sampleCountRequested);
-        sampleCountApplied = sampleCountRequested;
-      }
       lastViewSetupSeconds = Sys.time() - started;
+      // The scene renders on the render executor, ahead of this frame's UI: the step re-renders the image the surface
+      // below shows, so the frame draws what it queued. The image is transparent wherever there is no geometry, so the
+      // gradient shows through.
       var changes = scene.takeRenderChanges();
-      var rendered:GraphicsImageRef;
-      try rendered = renderer.renderImage(scene.renderSnapshot(),
-        view, width, height, 0.0, 0.0, 0.0, 0.0, changes) catch (error:Dynamic) {
+      var step:SurfaceFrameStep;
+      try step = renderer.renderImageStep(scene.renderSnapshot(),
+        view, width, height, sampleCountRequested, 0.0, 0.0, 0.0, 0.0, changes) catch (error:Dynamic) {
           if (changes != null) changes.dispose();
           throw error;
         }
       if (changes != null) changes.dispose();
-      var next = GraphicsSurface.fromImage(rendered);
-      rendered.dispose();
-      if (surface != null) surface.dispose();
-      surface = next;
+      host.submitFrameStep(step);
       renderedRevision = displayRevision;
       renderedCameraRevision = camera.revision;
       renderedLightingRevision = lightingRevision;
@@ -852,6 +844,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       totalRenderSeconds += lastRenderSeconds;
       renderCount++;
     }
+    if (renderer != null) showRenderedImage();
     canvas.fillLinearGradientRect(new Rect(0, 0, geometry.width, geometry.height),
       0.0,
       0.0,
@@ -868,6 +861,41 @@ class EditorPerspectiveViewport implements View implements Observable {
     paintSketchDraft(canvas, geometry.width, geometry.height);
     paintSheetBends(canvas, geometry.width, geometry.height);
     paintOrbitPivot(canvas, geometry.width, geometry.height);
+  }
+
+  /**
+   * Shows the image the scene renderer last rendered. A step renders into the image already shown, so a new image only
+   * arrives with the first render and a new size; while steps are queued, `updateRetainedPaint` watches for it.
+   */
+  function showRenderedImage():Void {
+    var rendered = renderer.renderedImage();
+    sampleCountEffective = rendered.sampleCount;
+    sampleCountMaximum = rendered.maxSampleCount;
+    awaitingImage = rendered.pending;
+    var image = rendered.image;
+    if (image == null) return;
+    var id = image.nativeHandle().rawValue;
+    if (id == shownImageId) {
+      image.dispose();
+      return;
+    }
+    var next = GraphicsSurface.fromImage(image);
+    image.dispose();
+    if (surface != null) surface.dispose();
+    surface = next;
+    shownImageId = id;
+  }
+
+  /** Whether the renderer has an image this viewport does not show yet; queries it only while steps are queued. */
+  function renderedImageArrived():Bool {
+    if (!awaitingImage || renderer == null) return false;
+    var rendered = renderer.renderedImage();
+    awaitingImage = rendered.pending;
+    var image = rendered.image;
+    if (image == null) return false;
+    var arrived = image.nativeHandle().rawValue != shownImageId;
+    image.dispose();
+    return arrived;
   }
 
   function flying():Bool return navigationPointer != null && navigationMode == 8;
@@ -1818,6 +1846,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     clearFlyKeys();
     if (surface != null) surface.dispose();
     surface = null;
+    shownImageId = 0;
+    awaitingImage = false;
     if (renderer != null) renderer.dispose();
     renderer = null;
   }

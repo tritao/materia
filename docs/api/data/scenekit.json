@@ -991,6 +991,47 @@
      ]
     },
     {
+     "name": "RenderedSceneImage",
+     "kind": "class",
+     "file": "scenekit/scene_render/bindings/haxe/nativekit/scene/SceneRenderer.hx",
+     "doc": "What a `SceneRenderer`'s image steps last rendered.",
+     "fields": [
+      {
+       "name": "image",
+       "kind": "var",
+       "signature": ":Null<GraphicsImageRef>",
+       "final": true,
+       "doc": "The image, an owned reference the caller disposes of; null before the first render."
+      },
+      {
+       "name": "sampleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The sample count it rendered with, after clamping to what the GPU supports."
+      },
+      {
+       "name": "maxSampleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The largest sample count the GPU can render the image with; 1 until a step has run."
+      },
+      {
+       "name": "pending",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether steps are still queued: their image will replace this one."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(image:Null<GraphicsImageRef>, sampleCount:Int, maxSampleCount:Int, pending:Bool)"
+      }
+     ]
+    },
+    {
      "name": "Sampler",
      "kind": "class",
      "file": "scenekit/scene/bindings/haxe/nativekit/scene/Sampler.hx",
@@ -1334,22 +1375,16 @@
        "doc": "Which drawn object and face won each pixel of the depth-tested pick pass, as\nuint32 per pixel, rows from the top down: `objects` (0 is background) and\n`faces` (section caps carry NKS_RENDER_CAP_SUBELEMENT_TAG | plane). Both must\nhold width * height * 4 bytes."
       },
       {
-       "name": "setSampleCount",
+       "name": "renderImageStep",
        "kind": "method",
-       "signature": "(requested:Int):Int",
-       "doc": "Sets how many samples rendered images use and returns the count that will be used.\nOne means no multisampling, which is the default. The request is clamped to what the\nGPU can render and resolve and rounded down to a power of two. Picking is never\nmultisampled, and the image returned by renderImage() is always single-sample: the\nmultisampled result is resolved into it."
+       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, sampleCount:Int, clearRed:Float = 0.025, clearGreen:Float = 0.035, clearBlue:Float = 0.055, clearAlpha:Float = 1.0, ?changes:Null<ChangeSet>):SurfaceFrameStep",
+       "doc": "Queues a render of the scene into this renderer's retained GPU image, at `sampleCount` samples clamped to what the\nGPU supports, and returns it as a frame step. Submit the step with the next frame of the surface whose GPU renderer\nthis one borrows, ahead of the work that draws the image (`UiHostContext.submitFrameStep`): it runs on the render\nexecutor, which owns that renderer, and renders the scene as it is now. `renderedImage()` gives what it rendered."
       },
       {
-       "name": "maxSampleCount",
+       "name": "renderedImage",
        "kind": "method",
-       "signature": "():Int",
-       "doc": "The largest sample count this GPU can render and resolve for rendered images."
-      },
-      {
-       "name": "renderImage",
-       "kind": "method",
-       "signature": "(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int, clearRed:Float = 0.025, clearGreen:Float = 0.035, clearBlue:Float = 0.055, clearAlpha:Float = 1.0, ?changes:Null<ChangeSet>):GraphicsImageRef",
-       "doc": "Renders directly into a retained, backend-neutral GPU image."
+       "signature": "():RenderedSceneImage",
+       "doc": "What the image steps last rendered: the image, an owned reference to dispose of, or null before the first; the\nsample count it rendered with and the most the GPU supports; and whether steps are still queued, whose image will replace it. Throws when the\nlatest step's render failed."
       },
       {
        "name": "renderFrame",

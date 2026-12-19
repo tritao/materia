@@ -186,14 +186,34 @@ int main(void) {
     assert(nkscene_render_executor_capture_rgba8(executor, plan, snapshot, 1, 1,
                0.0f, 0.0f, 0.0f, 1.0f, capture_pixel, sizeof(capture_pixel)) ==
            NKS_ERROR_INVALID_ARGUMENT);
-    uint32_t image_id = 123;
-    assert(nkscene_render_executor_render_image_id(executor, plan, snapshot, 0, 1,
-               0.0f, 0.0f, 0.0f, 1.0f, &image_id) == NKS_ERROR_INVALID_ARGUMENT);
-    assert(nkscene_render_executor_render_image_id(executor, plan, snapshot, 1, 1,
+    nk_surface_frame_step image_step = 123;
+    assert(nkscene_render_executor_render_image_step(executor, plan, snapshot, 0, 1, 1,
+               0.0f, 0.0f, 0.0f, 1.0f, &image_step) == NKS_ERROR_INVALID_ARGUMENT);
+    assert(nkscene_render_executor_render_image_step(executor, plan, snapshot, 1, 1, 0,
+               0.0f, 0.0f, 0.0f, 1.0f, &image_step) == NKS_ERROR_INVALID_ARGUMENT);
+    assert(nkscene_render_executor_render_image_step(executor, plan, snapshot, 1, 1, 1,
                0.0f, 0.0f, 0.0f, 1.0f, NULL) == NKS_ERROR_INVALID_ARGUMENT);
-    assert(nkscene_render_executor_render_image_id(executor, plan, snapshot, 1, 1,
-               0.0f, 0.0f, 0.0f, 1.0f, &image_id) == NKS_ERROR_INVALID_ARGUMENT);
-    assert(image_id == 0);
+    assert(nkscene_render_executor_render_image_step(executor, plan, 0, 1, 1, 1,
+               0.0f, 0.0f, 0.0f, 1.0f, &image_step) == NKS_ERROR_INVALID_HANDLE);
+    assert(image_step == 0);
+    /* Frame steps are runtime work: without a NativeKit runtime, none is made. */
+    image_step = 123;
+    assert(nkscene_render_executor_render_image_step(executor, plan, snapshot, 1, 1, 1,
+               0.0f, 0.0f, 0.0f, 1.0f, &image_step) == NKS_ERROR_INVALID_STATE);
+    assert(image_step == 0);
+    nkscene_render_image_status image_status = {0};
+    assert(nkscene_render_executor_get_image_status(executor, &image_status) ==
+           NKS_ERROR_INVALID_ARGUMENT);
+    assert(nkscene_render_executor_get_image_status(executor, NULL) ==
+           NKS_ERROR_INVALID_ARGUMENT);
+    image_status.struct_size = sizeof(image_status);
+    assert(nkscene_render_executor_get_image_status(0, &image_status) ==
+           NKS_ERROR_INVALID_HANDLE);
+    /* Nothing rendered yet, and the refused step left nothing pending. */
+    assert(nkscene_render_executor_get_image_status(executor, &image_status) == NKS_OK);
+    assert(image_status.image_id == 0);
+    assert(image_status.width == 0 && image_status.height == 0);
+    assert(image_status.pending == 0);
     assert(nkscene_render_executor_get_last_result(executor, &last_result) == NKS_OK);
     assert(last_result == NKGPU_ERROR_INVALID_HANDLE);
 

@@ -9819,7 +9819,7 @@
        "name": "gpuRendererId",
        "kind": "var",
        "signature": "(default, null):Int",
-       "doc": "The native renderer the last frame drew with, for an application that makes GPU resources compatible with it; 0 before it."
+       "doc": "The native GPU renderer the UI draws with, for an application whose GPU work shares its device; 0 until it exists.\nIt belongs to the render executor, which may be a thread of its own: use it in frame steps (`submitFrameStep`),\nnot on the UI thread."
       },
       {
        "name": "detached",
@@ -9857,6 +9857,12 @@
        "kind": "method",
        "signature": "():Null<RendererStats>",
        "doc": "The counters of the renderer that draws the application, through its last frame; null before it starts."
+      },
+      {
+       "name": "submitFrameStep",
+       "kind": "method",
+       "signature": "(step:SurfaceFrameStep):Void",
+       "doc": "Queues GPU work for the frame being drawn, to run on the render executor before the UI draws: work whose result\nthe UI shows, such as an image a view paints. Call while the frame builds or paints. The host takes ownership:\nit submits the step with the frame, or disposes of it when the frame is not submitted."
       },
       {
        "name": "requestClose",

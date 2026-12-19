@@ -218,6 +218,30 @@ enum {
 /* Execution state                                                           */
 /* ------------------------------------------------------------------------- */
 
+/** What an executor's render-image steps last produced (nkscene_render_executor_render_image_step). */
+typedef struct nkscene_render_image_status {
+    uint32_t struct_size NK_STRUCT_SIZE;
+    /**
+     * The latest rendered image's nk_graphics_image id, retained for the caller, who releases it;
+     * 0 before the first.
+     */
+    uint32_t image_id;
+    /** The image's size in pixels. */
+    uint32_t width;
+    uint32_t height;
+    /**
+     * The sample count the image rendered with: the step's request, clamped to what the GPU can
+     * render and resolve and rounded down to a power of two. The image itself is single-sample.
+     */
+    uint32_t sample_count;
+    /** The largest sample count this GPU can render the image with; 1 before the first step ran. */
+    uint32_t max_sample_count;
+    /** The latest step's GPU result; NKGPU_OK unless its render failed. */
+    nkgpu_result result;
+    /** Steps queued and not yet run. */
+    uint32_t pending;
+} nkscene_render_image_status;
+
 typedef struct nkscene_render_execution_stats {
     uint32_t struct_size NK_STRUCT_SIZE;
     nkgpu_result result;
@@ -326,15 +350,6 @@ NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_execute(
     nkscene_render_execution_stats *out_stats NK_OUT);
 NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_get_last_result(
     nkscene_render_executor executor, nkgpu_result *out_result NK_OUT);
-/** Sets how many samples offscreen captures render with, and reports in out_count the
- * count that will be used. The request is clamped to what the GPU can render and resolve
- * for the capture formats and rounded down to a power of two; 1 means no multisampling,
- * which is also the default. Pixel picking is never multisampled. */
-NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_set_sample_count(
-    nkscene_render_executor executor, uint32_t requested, uint32_t *out_count NK_OUT);
-/** Reports the largest sample count offscreen captures can use on this GPU. */
-NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_get_max_sample_count(
-    nkscene_render_executor executor, uint32_t *out_count NK_OUT);
 /** Renders into an offscreen RGBA8 target and copies tightly packed pixels. */
 NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_capture_rgba8(
     nkscene_render_executor executor, nkscene_render_plan plan, nkscene_snapshot snapshot,
@@ -360,12 +375,27 @@ NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_capture_surface_id
     nkscene_render_executor executor, nkscene_render_plan plan, nkscene_snapshot snapshot,
     uint32_t width, uint32_t height, uint8_t *objects, uint64_t objects_size, uint8_t *faces,
     uint64_t faces_size);
-/** Renders into a sampled GPU image owned by the executor. The returned handle
- * is borrowed until the executor is destroyed or its target is resized. */
-NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_render_image_id(
+/**
+ * Makes a surface-frame step that renders the plan into a sampled GPU image owned by the
+ * executor, at `sample_count` samples clamped to what the GPU supports. Submit it with the frame
+ * of the surface whose GPU renderer the executor uses, before the work that draws the image: the
+ * step runs on the render executor, which owns that renderer. It renders the plan and snapshot as
+ * they are now: changing the plan afterwards does not change what it draws. Call on the platform
+ * executor.
+ *
+ * A render that fails does not fail the frame: the step reports it through
+ * nkscene_render_executor_get_image_status().
+ */
+NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_render_image_step(
     nkscene_render_executor executor, nkscene_render_plan plan, nkscene_snapshot snapshot,
-    uint32_t width, uint32_t height, float clear_red, float clear_green, float clear_blue,
-    float clear_alpha, uint32_t *out_image_id NK_OUT);
+    uint32_t width, uint32_t height, uint32_t sample_count, float clear_red, float clear_green,
+    float clear_blue, float clear_alpha, nk_surface_frame_step *out_step NK_OUT);
+/**
+ * Reports what the executor's render-image steps last produced. The image is a reference
+ * retained for the caller: release it with nk_graphics_image_release().
+ */
+NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_get_image_status(
+    nkscene_render_executor executor, nkscene_render_image_status *out_status NK_OUT);
 /** Runs the GPU ID pass and resolves one pixel to scene ownership. */
 NKSRENDER_API nkscene_result NKS_CALL nkscene_render_executor_pick_pixel(
     nkscene_render_executor executor, nkscene_render_plan plan, nkscene_snapshot snapshot,

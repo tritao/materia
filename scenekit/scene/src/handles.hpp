@@ -57,6 +57,14 @@ public:
         return slots[handle.slot].value;
     }
 
+    /** Puts `value` behind a live handle, which keeps its identity. Returns false for a stale handle. */
+    bool replace(RuntimeHandle handle, std::shared_ptr<T> value) noexcept {
+        if (!valid(handle) || !value)
+            return false;
+        slots[handle.slot].value = std::move(value);
+        return true;
+    }
+
     std::shared_ptr<T> remove(RuntimeHandle handle) noexcept {
         if (!valid(handle))
             return {};

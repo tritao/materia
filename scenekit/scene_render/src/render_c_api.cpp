@@ -3,6 +3,7 @@
 #include "handles.hpp"
 #include "scene_internal.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cmath>
 #include <cstring>
@@ -11,9 +12,31 @@
 #include <mutex>
 #include <new>
 #include <stdexcept>
+#include <unordered_map>
 #include <vector>
 
 namespace {
+
+/**
+ * An executor's render-image steps: how many are queued, and what the latest one produced. Steps
+ * run on the render executor; the platform executor queues them and reads the results.
+ */
+struct RenderImageSteps {
+    std::mutex mutex;
+    std::uint32_t pending = 0;
+    /** Retained; replaced, and the old reference released, by each step that renders. */
+    nk_graphics_image image{};
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+    std::uint32_t sample_count = 1;
+    std::uint32_t max_sample_count = 1;
+    nkgpu_result result = NKGPU_OK;
+
+    ~RenderImageSteps() {
+        if (image.id)
+            (void)nk_graphics_image_release(image);
+    }
+};
 
 struct RenderRegistry {
     std::mutex mutex;
@@ -21,11 +44,119 @@ struct RenderRegistry {
     nkscene::HandleTable<nkscene::NativeKitGpuExecutor> executors;
     nkscene::HandleTable<nkscene::SceneSpatialIndex> spatial_indices;
     nkscene::HandleTable<nkscene::GpuPickRequest> pick_requests;
+    std::unordered_map<const nkscene::NativeKitGpuExecutor *, std::shared_ptr<RenderImageSteps>>
+        image_steps;
 };
 
 RenderRegistry &registry() {
     static RenderRegistry value;
     return value;
+}
+
+/**
+ * The plan behind `handle`, ready to change. A queued render-image step reads the plan as it was
+ * queued, so while one holds it the handle moves to a copy, which the change then edits. Call with
+ * the registry locked.
+ */
+std::shared_ptr<nkscene::RenderPlan> writable_plan_locked(RenderRegistry &state,
+                                                          nkscene_render_plan handle) {
+    const auto unpacked = nkscene::unpack_handle(handle);
+    auto plan = state.plans.get(unpacked);
+    // The table and `plan` are two references; any more are queued steps.
+    if (plan && plan.use_count() > 2) {
+        auto copy = std::make_shared<nkscene::RenderPlan>(*plan);
+        state.plans.replace(unpacked, copy);
+        plan = std::move(copy);
+    }
+    return plan;
+}
+
+/** The render-image step state of `executor`, made on first use. Call with the registry locked. */
+std::shared_ptr<RenderImageSteps> image_steps_locked(RenderRegistry &state,
+                                                     const nkscene::NativeKitGpuExecutor &executor) {
+    auto &steps = state.image_steps[&executor];
+    if (!steps)
+        steps = std::make_shared<RenderImageSteps>();
+    return steps;
+}
+
+void NKS_CALL release_executor_task(void *) {}
+
+void NKS_CALL delete_executor_box(void *data) {
+    delete static_cast<std::shared_ptr<nkscene::NativeKitGpuExecutor> *>(data);
+}
+
+/**
+ * Drops a reference to an executor. The last one frees its GPU resources, which belong to the
+ * render executor: from another thread that release is queued there. Without a NativeKit runtime
+ * there is no render executor, and it is freed here.
+ */
+void release_executor(std::shared_ptr<nkscene::NativeKitGpuExecutor> executor) {
+    if (!executor || nk_executor_is_current(NK_EXECUTOR_RENDER))
+        return;
+    auto *box = new (std::nothrow) std::shared_ptr<nkscene::NativeKitGpuExecutor>(std::move(executor));
+    if (!box)
+        return;
+    if (nk_dispatch_to_render(release_executor_task, delete_executor_box, box) != NK_OK)
+        delete box;
+}
+
+/**
+ * One queued render of a plan into its executor's image. It holds the executor weakly: a step
+ * never drops the last reference, and one whose executor was destroyed renders nothing.
+ */
+struct RenderImageStep {
+    std::weak_ptr<nkscene::NativeKitGpuExecutor> executor;
+    std::shared_ptr<nkscene::RenderPlan> plan;
+    std::shared_ptr<const nkscene::SceneSnapshot> snapshot;
+    std::shared_ptr<RenderImageSteps> steps;
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+    std::uint32_t sample_count = 1;
+    std::array<float, 4> clear{};
+};
+
+nk_result NKS_CALL run_render_image_step(void *data, const nk_surface_frame_target *) {
+    auto &step = *static_cast<RenderImageStep *>(data);
+    nk_graphics_image image{};
+    std::uint32_t samples = 1;
+    std::uint32_t max_samples = 1;
+    nkgpu_result result = NKGPU_OK;
+    auto executor = step.executor.lock();
+    if (!executor)
+        return NK_OK;
+    {
+        auto &state = registry();
+        std::lock_guard lock(state.mutex);
+        samples = executor->set_sample_count(step.sample_count);
+        max_samples = executor->max_sample_count();
+        std::vector<std::uint8_t> unused;
+        result = executor->capture_rgba8(*step.plan, *step.snapshot, step.width, step.height,
+                                         step.clear, unused, {}, &image);
+    }
+    nk_graphics_image previous{};
+    {
+        std::lock_guard lock(step.steps->mutex);
+        step.steps->result = result;
+        step.steps->max_sample_count = max_samples;
+        if (result == NKGPU_OK && image.id && nk_graphics_image_retain(image) == NK_OK) {
+            previous = step.steps->image;
+            step.steps->image = image;
+            step.steps->width = step.width;
+            step.steps->height = step.height;
+            step.steps->sample_count = samples;
+        }
+    }
+    if (previous.id)
+        (void)nk_graphics_image_release(previous);
+    // The frame goes on without the scene: its failure is the status the caller reads next.
+    return NK_OK;
+}
+
+void NKS_CALL release_render_image_step(void *data) {
+    std::unique_ptr<RenderImageStep> step(static_cast<RenderImageStep *>(data));
+    std::lock_guard lock(step->steps->mutex);
+    --step->steps->pending;
 }
 
 nkscene_result copy_view(const nkscene_render_view *input, nkscene::SceneView &output) {
@@ -344,7 +475,7 @@ nkscene_result NKS_CALL nkscene_render_plan_update(nkscene_render_plan plan_hand
 
     auto &state = registry();
     std::lock_guard lock(state.mutex);
-    const auto plan = state.plans.get(nkscene::unpack_handle(plan_handle));
+    const auto plan = writable_plan_locked(state, plan_handle);
     if (!plan)
         return NKS_ERROR_INVALID_HANDLE;
     const auto update = nkscene::update(*plan, *snapshot, *changes, view);
@@ -383,7 +514,7 @@ nkscene_result NKS_CALL nkscene_render_plan_refresh(nkscene_render_plan plan_han
 
     auto &state = registry();
     std::lock_guard lock(state.mutex);
-    const auto plan = state.plans.get(nkscene::unpack_handle(plan_handle));
+    const auto plan = writable_plan_locked(state, plan_handle);
     if (!plan)
         return NKS_ERROR_INVALID_HANDLE;
     const auto update = nkscene::refresh(*plan, *snapshot, view);
@@ -742,9 +873,15 @@ nkscene_result NKS_CALL nkscene_render_executor_create_from_renderer_id(
 }
 
 void NKS_CALL nkscene_render_executor_destroy(nkscene_render_executor executor) {
-    auto &state = registry();
-    std::lock_guard lock(state.mutex);
-    state.executors.remove(nkscene::unpack_handle(executor));
+    std::shared_ptr<nkscene::NativeKitGpuExecutor> removed;
+    {
+        auto &state = registry();
+        std::lock_guard lock(state.mutex);
+        removed = state.executors.remove(nkscene::unpack_handle(executor));
+        if (removed)
+            state.image_steps.erase(removed.get());
+    }
+    release_executor(std::move(removed));
 }
 
 nkscene_result NKS_CALL nkscene_render_executor_execute(nkscene_render_executor executor_handle,
@@ -791,32 +928,6 @@ nkscene_result NKS_CALL nkscene_render_executor_get_last_result(
     if (!executor)
         return NKS_ERROR_INVALID_HANDLE;
     *out_result = executor->last_result();
-    return NKS_OK;
-}
-
-nkscene_result NKS_CALL nkscene_render_executor_set_sample_count(
-    nkscene_render_executor executor_handle, uint32_t requested, uint32_t *out_count) {
-    if (!out_count)
-        return NKS_ERROR_INVALID_ARGUMENT;
-    auto &state = registry();
-    std::lock_guard lock(state.mutex);
-    const auto executor = state.executors.get(nkscene::unpack_handle(executor_handle));
-    if (!executor)
-        return NKS_ERROR_INVALID_HANDLE;
-    *out_count = executor->set_sample_count(requested);
-    return NKS_OK;
-}
-
-nkscene_result NKS_CALL nkscene_render_executor_get_max_sample_count(
-    nkscene_render_executor executor_handle, uint32_t *out_count) {
-    if (!out_count)
-        return NKS_ERROR_INVALID_ARGUMENT;
-    auto &state = registry();
-    std::lock_guard lock(state.mutex);
-    const auto executor = state.executors.get(nkscene::unpack_handle(executor_handle));
-    if (!executor)
-        return NKS_ERROR_INVALID_HANDLE;
-    *out_count = executor->max_sample_count();
     return NKS_OK;
 }
 
@@ -898,29 +1009,77 @@ nkscene_result NKS_CALL nkscene_render_executor_capture_surface_ids(
     return NKS_OK;
 }
 
-nkscene_result NKS_CALL nkscene_render_executor_render_image_id(
+nkscene_result NKS_CALL nkscene_render_executor_render_image_step(
     nkscene_render_executor executor_handle, nkscene_render_plan plan_handle,
-    nkscene_snapshot snapshot_handle, uint32_t width, uint32_t height, float clear_red,
-    float clear_green, float clear_blue, float clear_alpha, uint32_t *out_image_id) {
-    if (!width || !height || !out_image_id)
+    nkscene_snapshot snapshot_handle, uint32_t width, uint32_t height, uint32_t sample_count,
+    float clear_red, float clear_green, float clear_blue, float clear_alpha,
+    nk_surface_frame_step *out_step) {
+    if (!width || !height || !sample_count || !out_step)
         return NKS_ERROR_INVALID_ARGUMENT;
-    *out_image_id = 0;
+    *out_step = 0;
+    for (const auto component : {clear_red, clear_green, clear_blue, clear_alpha})
+        if (!std::isfinite(component))
+            return NKS_ERROR_INVALID_ARGUMENT;
     const auto snapshot = nkscene::resolve_snapshot_handle(snapshot_handle);
     if (!snapshot)
         return NKS_ERROR_INVALID_HANDLE;
-    auto &state = registry();
-    std::lock_guard lock(state.mutex);
-    const auto executor = state.executors.get(nkscene::unpack_handle(executor_handle));
-    const auto plan = state.plans.get(nkscene::unpack_handle(plan_handle));
-    if (!executor || !plan)
-        return NKS_ERROR_INVALID_HANDLE;
-    std::vector<std::uint8_t> unused;
-    nk_graphics_image image{};
-    const auto result = executor->capture_rgba8(
-        *plan, *snapshot, width, height, {clear_red, clear_green, clear_blue, clear_alpha},
-        unused, {}, &image);
-    *out_image_id = image.id;
-    return result == NKGPU_OK ? NKS_OK : NKS_ERROR_INVALID_ARGUMENT;
+    auto step = std::make_unique<RenderImageStep>();
+    {
+        auto &state = registry();
+        std::lock_guard lock(state.mutex);
+        const auto executor = state.executors.get(nkscene::unpack_handle(executor_handle));
+        step->plan = state.plans.get(nkscene::unpack_handle(plan_handle));
+        if (!executor || !step->plan)
+            return NKS_ERROR_INVALID_HANDLE;
+        step->executor = executor;
+        step->steps = image_steps_locked(state, *executor);
+    }
+    step->snapshot = snapshot;
+    step->width = width;
+    step->height = height;
+    step->sample_count = sample_count;
+    step->clear = {clear_red, clear_green, clear_blue, clear_alpha};
+    auto steps = step->steps;
+    {
+        std::lock_guard lock(steps->mutex);
+        ++steps->pending;
+    }
+    // From here the step's release owns it, and undoes the pending count, on every path.
+    auto *queued = step.release();
+    if (nk_surface_frame_step_create(run_render_image_step, release_render_image_step, queued,
+                                     out_step) != NK_OK) {
+        release_render_image_step(queued);
+        return NKS_ERROR_INVALID_STATE;
+    }
+    return NKS_OK;
+}
+
+nkscene_result NKS_CALL nkscene_render_executor_get_image_status(
+    nkscene_render_executor executor_handle, nkscene_render_image_status *out_status) {
+    if (!out_status || out_status->struct_size < sizeof(nkscene_render_image_status))
+        return NKS_ERROR_INVALID_ARGUMENT;
+    std::shared_ptr<RenderImageSteps> steps;
+    {
+        auto &state = registry();
+        std::lock_guard lock(state.mutex);
+        const auto executor = state.executors.get(nkscene::unpack_handle(executor_handle));
+        if (!executor)
+            return NKS_ERROR_INVALID_HANDLE;
+        steps = image_steps_locked(state, *executor);
+    }
+    std::lock_guard lock(steps->mutex);
+    const auto size = out_status->struct_size;
+    *out_status = {};
+    out_status->struct_size = size;
+    if (steps->image.id && nk_graphics_image_retain(steps->image) == NK_OK)
+        out_status->image_id = steps->image.id;
+    out_status->width = out_status->image_id ? steps->width : 0;
+    out_status->height = out_status->image_id ? steps->height : 0;
+    out_status->sample_count = steps->sample_count;
+    out_status->max_sample_count = steps->max_sample_count;
+    out_status->result = steps->result;
+    out_status->pending = steps->pending;
+    return NKS_OK;
 }
 
 nkscene_result NKS_CALL nkscene_render_executor_pick_pixel(nkscene_render_executor executor_handle,

@@ -3039,8 +3039,12 @@ void NativeKitGpuExecutor::set_renderer(nkgpu_renderer renderer) noexcept {
 }
 
 std::uint32_t NativeKitGpuExecutor::set_sample_count(std::uint32_t requested) {
-    state_->requested_samples = requested == 0 ? 1 : requested;
-    state_->samples_resolved = false;
+    requested = requested == 0 ? 1 : requested;
+    // An unchanged request keeps what the GPU was asked about it; each render-image step repeats it.
+    if (requested != state_->requested_samples) {
+        state_->requested_samples = requested;
+        state_->samples_resolved = false;
+    }
     return resolve_samples(*state_);
 }
 
