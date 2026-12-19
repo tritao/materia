@@ -29,7 +29,8 @@ import haxeon.ui.widgets.text.Text;
     var addButton = new Button("Add", addStyle, () -> {
       app.hierarchyAddVisible = true;
       app.invalidateView();
-    }, null, ButtonVariant.Secondary, null, null, IconName.Plus, IconName.ChevronDown, null, null, null, null, null,
+    }, null, ButtonVariant.Secondary, null, [app.EditorStyles.ToolbarButton], IconName.Plus, IconName.ChevronDown, null,
+      null, null, null, null,
       null, event -> {
       var bounds = app.menuTriggerBounds(event);
       app.hierarchyAddX = Math.max(8.0, Math.min(app.viewportWidth - 228.0, bounds.x));
@@ -71,8 +72,8 @@ import haxeon.ui.widgets.text.Text;
     return new Column(rows.concat([new Keyed("actions",
       new Row([
         new Keyed("add", addButton),
-        new Keyed("duplicate", app.sceneAction("scene.duplicate", "", IconName.Copy)),
-        new Keyed("delete", app.sceneAction("scene.delete", "", IconName.Trash))
+        new Keyed("duplicate", app.sceneAction("scene.duplicate", "", IconName.Copy, [app.EditorStyles.ToolbarButton])),
+        new Keyed("delete", app.sceneAction("scene.delete", "", IconName.Trash, [app.EditorStyles.ToolbarButton]))
       ],
       ReferenceEditorApp.actionRowStyle())), new Keyed("search", new SearchField(search, value -> {
         app.hierarchySearch = value;

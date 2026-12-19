@@ -62,7 +62,7 @@ class HobberScenarioSelector {
         buttonStyle.radiusTopLeft = buttonStyle.radiusTopRight = 4;
         buttonStyle.radiusBottomLeft = buttonStyle.radiusBottomRight = 4;
         var button = new Button(choice.label, buttonStyle, () -> change(id), enabled, ButtonVariant.Navigation,
-          selected == id, [app.EditorStyles.ViewportTool], null, null, null, null,
+          selected == id, [app.EditorStyles.ToolbarButton], null, null, null, null,
           new Text(choice.label, null, enabled && selected == id ? tokens.textPrimary : tokens.textSecondary,
           TextStyleOverride.combine(TextStyleOverride.text(13), TextStyleOverride.paragraph(TextWrap.None))), null,
           null, "Scenario: " + choice.label);

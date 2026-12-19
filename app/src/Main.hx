@@ -35,6 +35,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Insets;
+import haxeon.ui.style.StyleClass;
 import haxeon.ui.Rect;
 import sys.FileSystem;
 import sys.io.File;
@@ -1908,8 +1909,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var more = new Button(compact ? "" : "More", null, () -> {
       toolbarMenuVisible = !toolbarMenuVisible;
       invalidateView();
-    }, null, ButtonVariant.Secondary, toolbarMenuVisible, null, IconName.ChevronDown, null, null, null, null, null,
-      null, "More editor actions");
+    }, null, ButtonVariant.Secondary, toolbarMenuVisible, [EditorStyles.ToolbarButton], IconName.ChevronDown, null,
+      null, null, null, null, null, "More editor actions");
     items.push(new Keyed("more", more));
     return new Row(items, toolbarRowStyle(FILE_BAR_HEIGHT, appearance.toolbar));
   }
@@ -1933,11 +1934,23 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         loading == null ? appearance.theme.tokens.danger : appearance.theme.tokens.textSecondary,
         TextStyleOverride.text(12.0))));
       items.push(new Keyed("space", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1))));
-      var action = new Button(loading == null ? "Dismiss" : loading.cancelling ? "Cancelling…" : "Cancel", null,
-        loading == null ? dismissProjectLoadingFailure : cancelProjectLoading, loading == null || !loading.cancelling,
-        ButtonVariant.Secondary);
+      // A failure dismisses with a close icon; a load in progress keeps its Cancel label. Both are flat, like the bar's.
+      var action = loading == null ? new Button("", null, dismissProjectLoadingFailure, true, ButtonVariant.Secondary,
+        null, [EditorStyles.ToolbarButton], IconName.Close, null, null, null, null, null, null, "Dismiss")
+        : new Button(loading.cancelling ? "Cancelling…" : "Cancel", null, cancelProjectLoading, !loading.cancelling,
+        ButtonVariant.Secondary, null, [EditorStyles.ToolbarButton]);
       items.push(new Keyed("action", action));
-      return new Row(items, toolbarRowStyle(CONTEXT_BAR_HEIGHT, appearance.toolbar));
+      if (loading != null) return new Row(items, toolbarRowStyle(CONTEXT_BAR_HEIGHT, appearance.toolbar));
+      // A failure is an alert, not a toolbar: tinted with the danger colour, with a bar of it along its leading edge.
+      var danger = appearance.theme.tokens.danger;
+      var accentStyle = new LayoutStyle();
+      accentStyle.width = LayoutAxis.fixed(3.0);
+      accentStyle.height = LayoutAxis.grow();
+      accentStyle.background = danger;
+      items.unshift(new Keyed("accent", new Row([], accentStyle)));
+      var alertStyle = toolbarRowStyle(CONTEXT_BAR_HEIGHT, Color.rgba(danger.red, danger.green, danger.blue, 0.10));
+      alertStyle.padding = new Insets(0.0, 0.0, 10.0, 0.0);
+      return new Row(items, alertStyle);
     }
     var items:Array<Keyed> = [
       new Keyed("modes", modeSwitcher(compact)),
@@ -2180,8 +2193,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   function toolbarAction(commandId:String, label:String, icon:IconName, compact:Bool,
       primary:Bool = false):CommandButton {
+    // The toolbars' actions are flat, so the one primary action (Save) is the filled button among them.
     var action = new CommandButton(commandId, commands, variant: primary
-      ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: compact ? "" : label, leadingIcon: icon);
+      ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: compact ? "" : label, leadingIcon: icon,
+      classes: primary ? null : [EditorStyles.ToolbarButton]);
     return action;
   }
 
@@ -2250,9 +2265,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
 
-  function sceneAction(commandId:String, label:String, icon:Null<IconName>):CommandButton {
+  function sceneAction(commandId:String, label:String, icon:Null<IconName>, ?classes:Array<StyleClass>):CommandButton {
     var action = new CommandButton(commandId, commands, variant: commandId == "scene.apply-sketch"
-      ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: label, leadingIcon: icon);
+      ? ButtonVariant.Primary : ButtonVariant.Secondary, displayLabel: label, leadingIcon: icon, classes:);
     return action;
   }
 
@@ -2418,7 +2433,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var padding = 7.0, buttonGap = 4.0, controlGap = 4.0, barInset = 8.0;
     // A tool's label is styled under its button, as Button styles it.
     var toolButtonStyle = context.resolveStyle(new haxeon.ui.style.StyleTarget(Button.Kind, null,
-      [EditorStyles.ViewportTool]), null);
+      [EditorStyles.ToolbarButton]), null);
     var labelStyle = context.resolveStyle(haxeon.ui.widgets.text.Text.roleTarget(haxeon.ui.theme.TextRole.Button), null,
       null, toolButtonStyle);
     var labelTextStyle = labelStyle.textStyle(), labelParagraphStyle = labelStyle.paragraphStyle();
@@ -2457,7 +2472,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     toolStyle.childGap = buttonGap;
 
     var options = new Button(spacing + (tiny ? "" : " m"), toolStyle, null, null, ButtonVariant.Navigation,
-      viewportOptionsVisible, [EditorStyles.ViewportTool], null, IconName.ChevronDown, null, null, null, null, 12.0,
+      viewportOptionsVisible, [EditorStyles.ToolbarButton], null, IconName.ChevronDown, null, null, null, null, 12.0,
       "Grid spacing: " + spacing + " m", event -> {
         if (viewportOptionsVisible) {
           viewportOptionsVisible = false;
@@ -2478,7 +2493,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     if (simulate) {
       var cameraButton = new Button(compact ? "" : "Camera", toolStyle, openInspectionCamera, null,
-        ButtonVariant.Navigation, null, [EditorStyles.ViewportTool], IconName.Inspect, null, null, null, null, null,
+        ButtonVariant.Navigation, null, [EditorStyles.ToolbarButton], IconName.Inspect, null, null, null, null, null,
         null, "Open inspection camera");
       controls.push(new Keyed("inspection-camera", compact
         ? new Tooltip(cameraButton, new Text("Inspection camera"), 0.0, 34.0)
@@ -2494,7 +2509,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var visibilityStyle = toolStyle;
     visibilityStyle.width = LayoutAxis.fixed(triggerWidth);
     var visibility = new Button(visibilityLabel, visibilityStyle, null, null, ButtonVariant.Navigation,
-      visibilityPopupVisible, [EditorStyles.ViewportTool], IconName.Inspect, IconName.ChevronDown, null, null, null,
+      visibilityPopupVisible, [EditorStyles.ToolbarButton], IconName.Inspect, IconName.ChevronDown, null, null, null,
       null, 12.0, "Component visibility", event -> {
         var bounds = menuTriggerBounds(event);
         visibilityPopupX = bounds.x;
@@ -2510,7 +2525,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var edgeMode = new Button(compact ? "" : edgeLabel, toolStyle, () -> {
       scene.setCadEdgeMode(app.CadEdgeModes.next(scene.cadEdgeMode));
       invalidateView();
-    }, null, ButtonVariant.Navigation, null, [EditorStyles.ViewportTool], IconName.Cube, null, null, null, null, null,
+    }, null, ButtonVariant.Navigation, null, [EditorStyles.ToolbarButton], IconName.Cube, null, null, null, null, null,
       12.0, "CAD display: "
       + edgeLabel + ". Cycle Feature edges, All edges, Shaded.");
     controls.push(new Keyed("cad-edge-mode", edgeMode));
@@ -2612,7 +2627,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   function viewportToolbarAction(commandId:String, label:String, icon:IconName, compact:Bool, style:LayoutStyle):View {
     var action = new CommandButton(commandId, commands, null, style, variant: ButtonVariant.Navigation,
-      displayLabel: compact ? "" : label, leadingIcon: icon, classes: [EditorStyles.ViewportTool]);
+      displayLabel: compact ? "" : label, leadingIcon: icon, classes: [EditorStyles.ToolbarButton]);
     return compact ? new Tooltip(action, new Text(label), 0.0, 34.0) : action;
   }
 
@@ -2812,8 +2827,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     logStyle.background = appearance.theme.tokens.surface;
     var logView = new TextField(style: logStyle, label: "Console output",
       textColor: appearance.theme.tokens.textPrimary, multiline: true, document: consoleDocument, readOnly: true,
-      followTail: true);
-    var copyAll = new CommandButton("console.copy-all", commands, displayLabel: "Copy all", leadingIcon: IconName.Copy);
+      followTail: true, classes: [EditorStyles.ConsoleLog]);
+    var copyAll = new CommandButton("console.copy-all", commands, displayLabel: "Copy all", leadingIcon: IconName.Copy,
+      classes: [EditorStyles.ToolbarButton]);
     var headerStyle = new LayoutStyle();
     headerStyle.width = LayoutAxis.grow();
     headerStyle.direction = LayoutDirection.LeftToRight;

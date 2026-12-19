@@ -14,8 +14,14 @@ import haxeon.ui.widgets.controls.Button;
 
 /** The editor's rules, layered over the theme's; they refer to its tokens, so one sheet serves both color schemes. */
 class EditorStyles {
-  /** A flat, square viewport toolbar button: no fill until hovered, pressed or selected. */
-  public static final ViewportTool = new StyleClass("viewport-tool");
+  /**
+   * A flat toolbar button, in the file bar, the viewport's and the panels' toolbars: no fill or outline until hovered,
+   * pressed or selected, so a row of them reads as one strip and the one primary action stands out.
+   */
+  public static final ToolbarButton = new StyleClass("toolbar-button");
+
+  /** The console's log: a sunken text area that the panel around it already frames, so it draws no outline. */
+  public static final ConsoleLog = new StyleClass("console-log");
 
   static var built:Null<StyleSheet> = null;
 
@@ -29,11 +35,11 @@ class EditorStyles {
     // Button labels are a size below the body text.
     sheet.rule(StyleSelector.widget(Button.Kind), [StyleValue.fontSize(13.0)]);
     sheet.rule(select(), [
-      StyleValue.height(LayoutAxis.fixed(30.0)),
+      StyleValue.height(LayoutAxis.fixed(28.0)),
       StyleValue.padding(new Insets(7.0, 5.0, 7.0, 5.0)),
       StyleValue.background(ThemeRules.Clear),
       StyleValue.borderWidth(0.0)
-    ].concat(StyleValue.radiusAll(0.0)));
+    ].concat(StyleValue.radiusAllToken(\ThemeTokens.radiusSmall)));
     background(\ThemeTokens.surfaceHover, StyleState.Hovered);
     background(\ThemeTokens.surfaceRaised, StyleState.Pressed);
     background(\ThemeTokens.selection, StyleState.Selected);
@@ -44,11 +50,15 @@ class EditorStyles {
     ]);
     sheet.rule(select(StyleState.Selected).state(StyleState.Focused),
       [StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection)]);
-    sheet.rule(select(StyleState.Disabled), [StyleValue.background(ThemeRules.Clear)]);
+    sheet.rule(select(StyleState.Disabled), [StyleValue.background(ThemeRules.Clear), StyleValue.borderWidth(0.0)]);
+    sheet.rule(ThemeRules.select(haxeon.ui.widgets.text.TextField.Kind, ConsoleLog), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken),
+      StyleValue.borderWidth(0.0)
+    ]);
     built = sheet;
     return sheet;
   }
 
   static function select(?state:StyleState):StyleSelector
-    return ThemeRules.select(Button.Kind, ViewportTool, state);
+    return ThemeRules.select(Button.Kind, ToolbarButton, state);
 }
