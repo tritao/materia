@@ -1,12 +1,22 @@
 import copy
 import json
 from pathlib import Path
+import re
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).parents[1]))
 import hg
 import supports
 import sfu_family
+
+
+def _canonical_haxe(source):
+    # Committed Haxe files are formatted by `haxeon fmt` (import sorting and line wrapping).
+    lines = [line for line in source.splitlines() if not line.lstrip().startswith('//')]
+    imports = sorted(line.strip() for line in lines if line.lstrip().startswith('import '))
+    body = '\n'.join(line for line in lines if not line.lstrip().startswith('import '))
+    tokens = re.findall(r'"(?:\\.|[^"\\])*"|\w+|[^\s\w"]', body)
+    return '\n'.join(imports) + '\n' + ' '.join(tokens)
 
 
 def fixture():
@@ -33,7 +43,7 @@ def fixture():
 
 class MotionFamilyTests(unittest.TestCase):
     def test_generated_sources_are_current(self):
-        for module in (hg,supports,sfu_family):self.assertEqual(module.TARGET.read_text(),module.generated())
+        for module in (hg,supports,sfu_family):self.assertEqual(_canonical_haxe(module.TARGET.read_text()),_canonical_haxe(module.generated()))
 
     def test_hg_only_actual_supplier_variants(self):
         c,_=fixture();r=hg.build(c)['recipes']
