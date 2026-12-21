@@ -17,7 +17,7 @@ for state in "$app_dir"/tests/depth-precision/*.json; do
   mkdir -p "$out"
   echo "depth-precision: $name"
   if ! xvfb-run -a -s '-screen 0 1600x1000x24' "$repo_dir/haxeon/scripts/haxeon" run \
-    --project "$app_dir/tests/haxeon.depth-capture.json" -- --state="$state" --out="$out" 2>&1 \
+    --project "$app_dir/tests/performance/haxeon.json" -- --depth-capture --state="$state" --out="$out" 2>&1 \
     | tee "$out/run.log" | grep -E '^depth-capture'; then
     echo "depth-precision: $name FAILED (see $out/run.log)" >&2
     failed=1

@@ -15,8 +15,9 @@ class UnifiedHobberTests {
   }
   public static function main():Int {
     try {
-      run();
-      var selection = Sys.args().length > 2 ? " cutting" : "";
+      var args = Sys.args();
+      run(args);
+      var selection = args.length > 2 ? " cutting" : "";
       Sys.println('Unified hobber$selection: $checks checks passed');
       return 0;
     } catch (e:Dynamic) {
@@ -24,12 +25,13 @@ class UnifiedHobberTests {
       return 1;
     }
   }
-  static function run():Void {
+  public static function run(?cliArgs:Array<String>):Void {
+    checks = 0;
     SpindleDriveTests.run();
     HobbingSpindleSamplingTests.run();
     // An artifact produced by the app can be replayed without regenerating unchanged CAD. With no argument this
     // test still builds the machine from source, so both paths exercise the same typed scene and runtime.
-    var args = Sys.args();
+    var args = cliArgs == null ? [] : cliArgs;
     if (args.length > 2 && args[2] != "cutting") throw "Expected optional scenario selection: cutting";
     var cuttingOnly = args.length > 2;
 

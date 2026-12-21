@@ -43,13 +43,15 @@ import std.bytes.Bytes;
 @:access(app.Main) @:access(app.Main.ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class DepthCapture {
   static inline var TIMEOUT_SECONDS = 900.0;
 
-  public static function main():Int {
+  public static function main():Int return run(Sys.args());
+
+  public static function run(cliArgs:Array<String>):Int {
     var statePath:Null<String> = null, out:Null<String> = null, launch:Array<String> = [];
     var focusLimit = DepthPrecision.FOCUS_STEP_PIXELS * 1.01, maxLimit = Math.POSITIVE_INFINITY;
     var presentationCamera = false;
     var probes:Array<Array<Int>> = [];
     var boundsFilters:Array<String> = [];
-    for (arg in Sys.args()) {
+    for (arg in cliArgs) {
       if (StringTools.startsWith(arg, "--state=")) statePath = arg.substr(8);
       else if (StringTools.startsWith(arg, "--out=")) out = arg.substr(6);
       else if (StringTools.startsWith(arg, "--max-focus-step-px=")) focusLimit = Std.parseFloat(arg.substr(20));

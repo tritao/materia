@@ -2,12 +2,31 @@
   "version": 1,
   "nullSafety": "warn",
   "package": {
-    "name": "scene-editing-tests"
+    "name": "app-tests"
   },
   "entry": "tests.AppTests",
   "sourceRoots": [
     "src",
-    "../../processkit/tests/moonraker"
+    "../cad-tests/src",
+    "add-menu",
+    "belt-display",
+    "insets-escape",
+    "machine-groups",
+    "project-loading",
+    "scenario-selector",
+    "selection-reference",
+    "sheet-machining",
+    "tree-hover",
+    "tree-reference",
+    "viewport-annotations",
+    "../../processkit/tests/moonraker",
+    "../../machines/flexspline-hobber/machine",
+    "../../machines/flexspline-hobber/scenes",
+    "../../machines/flexspline-hobber/checks",
+    "../../machines/flexspline-hobber/studies",
+    "../../machinekit/examples/bench-mill",
+    "../../machinekit/examples/cnc-router",
+    "../../machines/casting-shop"
   ],
   "scopeSourceRoots": false,
   "dependencies": {
@@ -16,6 +35,9 @@
     },
     "processkit": {
       "path": "../../processkit"
+    },
+    "robotkit-autonomy": {
+      "path": "../../robotkit/autonomy"
     }
   },
   "target": "host",

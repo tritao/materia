@@ -1,21 +1,21 @@
 package tests;
 
-import app.CadSceneGeometry;
 import app.CadPlateModel;
+import app.CadSceneGeometry;
 import app.EditorScene;
 import app.EditorScene.EditorSceneObject;
 import app.EditorSceneTree;
 import app.SceneCodec;
 import cadkit.Shape;
-import nativekit.scene.Scene;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
+import nativekit.scene.Scene;
 
 class CadSceneSmoke {
-  static function main():Int {
+  public static function main():Int {
     var scene = Scene.create();
     try {
       var geometry = scene.createGeometry();
@@ -46,11 +46,12 @@ class CadSceneSmoke {
       }
       var changedPlate = editor.object(editor.selectedId);
       if (changedPlate == null || changedPlate.cadGraph == null) throw "CAD plate disappeared after recompute";
-      var changed = CadPlateModel.decode(changedPlate.cadGraph);
+      var changedGraph = editor.currentCadGraph(editor.selectedId);
+      var changed = CadPlateModel.decode(changedGraph);
       if (Math.abs(changed.parameters().holeDiameter - 0.016)
         > 0.000000001) throw "CAD recompute lost the edited diameter";
       changed.close();
-      var guarded = CadPlateModel.decode(changedPlate.cadGraph), beforeFailure = guarded.encode(), failed = false;
+      var guarded = CadPlateModel.decode(changedGraph), beforeFailure = guarded.encode(), failed = false;
       try guarded.setMetres(CadPlateModel.HOLE_DIAMETER, 0.0) catch (_:Dynamic) failed = true;
       if (!failed
         || guarded.encode() != beforeFailure) throw "Failed CAD recompute did not retain the last valid graph";
@@ -58,7 +59,7 @@ class CadSceneSmoke {
       if (!editor.document.undo()) throw "CAD parameter edit was not undoable";
       var undonePlate = editor.object(editor.selectedId);
       if (undonePlate == null || undonePlate.cadGraph == null) throw "CAD plate disappeared after undo";
-      var undone = CadPlateModel.decode(undonePlate.cadGraph);
+      var undone = CadPlateModel.decode(editor.currentCadGraph(editor.selectedId));
       if (Math.abs(undone.parameters().holeDiameter - 0.012) > 0.000000001) throw "CAD undo did not restore the graph";
       undone.close();
       if (!editor.document.redo()) throw "CAD parameter edit was not redoable";
@@ -66,7 +67,7 @@ class CadSceneSmoke {
       var restoredPlate:Null<EditorSceneObject> = null;
       for (item in reopened.items()) if (item.kind == "cad-plate") restoredPlate = item;
       if (restoredPlate == null || restoredPlate.cadGraph == null) throw "CAD plate disappeared after reopen";
-      var restored = CadPlateModel.decode(restoredPlate.cadGraph);
+      var restored = CadPlateModel.decode(reopened.currentCadGraph(restoredPlate.id));
       if (Math.abs(restored.parameters().holeDiameter - 0.016)
         > 0.000000001) throw "CAD graph did not survive save/reopen";
       restored.close();

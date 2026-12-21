@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Matched AP9 editor captures; GPU cost is independent of X11 frame pacing.
 
-Builds app/tests/haxeon.presentation-capture.json and runs each capture from its launch plan (or from a plan given
+Builds app/tests/performance/haxeon.json and runs each capture from its launch plan (or from a plan given
 with --launch-plan). Run from any working directory. The diagnostic switches affect only this process, and no project
 is saved.
 """
@@ -63,7 +63,7 @@ def main():
         plan = haxeon_launch.read_launch_plan(options.launch_plan)
     else:
         with (options.output / "build.log").open("w") as log:
-            plan = haxeon_launch.launch_plan(ROOT / "app/tests/haxeon.presentation-capture.json", log=log,
+            plan = haxeon_launch.launch_plan(ROOT / "app/tests/performance/haxeon.json", log=log,
                                              keep=options.output / "launch-plan.json")
     environment = plan.environment()
     environment["NK_SCENE_GPU_TIMING_INTERVAL"] = "1"
@@ -84,7 +84,7 @@ def main():
                     environment["NK_X11_DISABLE_FRAME_SYNC"] = "1" if bypass else "0"
                     environment["NK_SCENE_GPU_TIMINGS"] = str(directory / "gpu-timings.jsonl")
                     (directory / "gpu-timings.jsonl").write_text("")
-                    args = [*plan.command_line(), f"--view={view}", f"--section-mode={mode}", "--section-drag=60", f"--project={ROOT / project}", f"--capture-dir={directory}", f"--capture-seconds={options.seconds}", "--msaa=4", "--reset-workspace", "--perspective", "--width=1800", "--height=900"]
+                    args = [*plan.command_line(), "--presentation-capture", f"--view={view}", f"--section-mode={mode}", "--section-drag=60", f"--project={ROOT / project}", f"--capture-dir={directory}", f"--capture-seconds={options.seconds}", "--msaa=4", "--reset-workspace", "--perspective", "--width=1800", "--height=900"]
                     for attempt in range(4):
                         directory.mkdir(parents=True,exist_ok=True)
                         (directory / "gpu-timings.jsonl").write_text("")

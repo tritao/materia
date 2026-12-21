@@ -39,7 +39,7 @@ assert fixtures(root/'compact-results.log')==fixtures(root/'dense-results.log'),
 PY
 run_heavy --mem 3G --need 1G --label router-sheet-program-build haxeon/scripts/haxeon build --compiler-only --project projectkit/tests/haxeon.json
 run_heavy --mem 3G --need 1G --label router-sheet-preview-build haxeon/scripts/haxeon build --compiler-only --project stockkit/tests/core/haxeon.json --output "$router_output/preview/host/main.hl"
-run_heavy --mem 6G --need 1G --label router-sheet-app-build haxeon/scripts/haxeon build --compiler-only --project app/tests/sheet-machining/haxeon.json
+run_heavy --mem 6G --need 1G --label router-sheet-app-build haxeon/scripts/haxeon build --compiler-only --project app/tests/haxeon.json --output "$router_output/artifact-app/host/main.hl"
 export LD_LIBRARY_PATH="$router_repo/haxeon/out:$router_output/compact:$router_repo/stockkit/tests/build/host/native/stockkit${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
   [[ ! -d "$router_provider" ]] || LD_LIBRARY_PATH+=":$router_provider"
@@ -51,4 +51,4 @@ done
 run_heavy --mem 3G --need 1G --label router-sheet-preview-tests env LD_PRELOAD="$router_output/compact/libstockkit_core.so" \
   haxeon/out/sdk/bin/hl "$router_output/preview/host/main.hl" --only SheetPreviewChecks
 run_heavy --mem 3G --need 1G --label router-sheet-app-tests \
-  haxeon/out/sdk/bin/hl "$router_output/artifact-app/host/main.hl"
+  haxeon/out/sdk/bin/hl "$router_output/artifact-app/host/main.hl" --only SheetMachiningTests

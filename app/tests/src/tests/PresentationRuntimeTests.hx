@@ -35,6 +35,13 @@ import std.wire.JsonWire;
     try action() catch (_:Dynamic) return true;
     return false;
   }
+  public static function runSuite():Void {
+    checks = 0;
+    TestEventRuntime.withEvents(events -> {
+      run(events);
+    });
+    Sys.println('Presentation runtime: $checks checks passed');
+  }
   public static function main():Int {
     try {
       TestEventRuntime.withEvents(events -> {

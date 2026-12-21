@@ -12,11 +12,13 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 @:access(app.Main.ReferenceEditorApp)
 class InspectorResizeTests {
   static function check(value:Bool, message:String):Void if (!value) throw message;
-  public static function main():Int {
+  public static function main():Int return run(Sys.args());
+
+  public static function run(cliArgs:Array<String>):Int {
     var runtime = Runtime.start(), fonts = FontCollection.create();
     fonts.addDefaultFonts();
-    check(Sys.args().length == 1, "Pass a hobber artifact path to exercise the Xbridge inspector");
-    var path = Sys.args()[0];
+    check(cliArgs.length == 1, "Pass a hobber artifact path to exercise the Xbridge inspector");
+    var path = cliArgs[0];
     var app = new ReferenceEditorApp(fonts, "/tmp/materia-inspector-resize-" + Sys.getPid() + ".json",
       null, null, null, null, path);
     app.treeModel.selectKey("project:machine/Xbridge");

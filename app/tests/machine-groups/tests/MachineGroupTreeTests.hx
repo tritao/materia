@@ -99,7 +99,9 @@ class MachineGroupTreeTests {
     }
     scene.dispose();
   }
-  public static function main():Void {
+  public static function run(?reportPath:String):Void {
+    checks = 0;
+    evidence = [];
     verify(new FlexsplineHobber(), "Hobber", "X axis", "railXLeft", "Xbridge");
     var reference = new BenchMill(false, false);
     verify(reference, "Legacy mill", "X axis", "railXFront", "table");
@@ -109,8 +111,12 @@ class MachineGroupTreeTests {
     verify(MillFramePreview.concept(reference, frame), "Framed mill", "XY stage/xyStage/X axis", "xyStage/railXFront",
       "xyStage/table");
     var report = evidence.join("\n") + "\n";
-    if (Sys.args().length > 0) std.fs.Files.writeText(Sys.args()[0], report).unwrap();
+    if (reportPath != null) std.fs.Files.writeText(reportPath, report).unwrap();
     else Sys.println(report);
     Sys.println("Real-machine editor tree: " + checks + " checks passed");
+  }
+  public static function main():Void {
+    var args = Sys.args();
+    run(args.length > 0 ? args[0] : null);
   }
 }

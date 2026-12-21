@@ -1,53 +1,118 @@
 package tests;
 
 import app.MachineKitRecipeProjectTests;
+import std.test.Shards;
 
-/** Default app regression entry point. */
+/** Sharded app regression entry point (`--shard I/N`, `--only A,B*`, `--list`, `--keep-going`). */
 class AppTests {
+  static function checkExit(name:String, action:Void->Int):Void {
+    var code = action();
+    if (code != 0) throw '$name failed with exit code $code';
+  }
+
   static function main():Int {
-    ObjectNameTests.main();
-    ProjectProcessTests.run();
-    SceneVisibilityTests.run();
-    SceneTreeSelectionTests.run();
-    MoldSourceLinkTests.run();
-    ViewportSelectionTests.run();
-    if (ViewportCoordinatesTests.main() != 0) return 1;
-    if (StartPageTests.main() != 0) return 1;
-    if (MissionJobsTests.main() != 0) return 1;
-    SheetMaterialIntegrationTests.run();
-    if (AppPreferencesTests.main() != 0) return 1;
-    if (SceneControlsCardTests.main() != 0) return 1;
-    if (EditorSettingsDialogTests.main() != 0) return 1;
-    ProjectUiFrameTests.run();
-    if (SceneAtomicityTests.main() != 0) return 1;
-    if (ProjectDocumentTests.main() != 0) return 1;
-    if (EditorToolbarLayoutTests.main() != 0) return 1;
-    if (EditorWorkspaceLayoutTests.main() != 0) return 1;
-    if (DocumentPathTests.main() != 0) return 1;
-    if (BimEditorProjectionTests.main() != 0) return 1;
-    if (MachineKitRecipeProjectTests.main() != 0) return 1;
-    if (WorkspaceSaveWorkerTests.main() != 0) return 1;
-    if (SceneEditingTests.main() != 0) return 1;
-    if (ExtrusionLibraryTests.main() != 0) return 1;
-    if (CameraClipRangeTests.main() != 0) return 1;
-    if (StockSimulationTests.main() != 0) return 1;
-    if (RuntimeGeometryTests.main() != 0) return 1;
-    if (CosmeticThreadTests.main() != 0) return 1;
-    if (MachineControlTests.main() != 0) return 1;
-    if (HobbingReportTests.main() != 0) return 1;
-    HobbingHandlingTests.run();
-    SpindleDriveTests.run();
-    HobbingSpindleSamplingTests.run();
-    if (WorkerObjectTests.main() != 0) return 1;
-    if (SceneCollisionTests.main() != 0) return 1;
-    ScriptedSetupTests.run();
-    if (HumanSimulationTests.main() != 0) return 1;
-    if (WorkerDemoTests.main() != 0) return 1;
-    if (WorkerGalleryTests.main() != 0) return 1;
-    SceneDocumentTests.run();
-    if (SketchDraftCodecTests.main() != 0) return 1;
-    if (SketchSceneTests.main() != 0) return 1;
-    if (SketchPanelTests.main() != 0) return 1;
-    return CadPlateWorkflowTests.main();
+    var everything = Shards.run([
+      {name: "ObjectNameTests", run: ObjectNameTests.main},
+      {name: "ProjectProcessTests", run: ProjectProcessTests.run},
+      {name: "SceneVisibilityTests", run: SceneVisibilityTests.run},
+      {name: "SceneTreeSelectionTests", run: SceneTreeSelectionTests.run},
+      {name: "MoldSourceLinkTests", run: MoldSourceLinkTests.run},
+      {name: "ViewportSelectionTests", run: ViewportSelectionTests.run},
+      {
+        name: "ViewportCoordinatesTests",
+        run: () -> checkExit("ViewportCoordinatesTests", ViewportCoordinatesTests.main)
+      },
+      {name: "StartPageTests", run: () -> checkExit("StartPageTests", StartPageTests.main)},
+      {name: "MissionJobsTests", run: () -> checkExit("MissionJobsTests", MissionJobsTests.main)},
+      {name: "SheetMaterialIntegrationTests", run: SheetMaterialIntegrationTests.run},
+      {name: "AppPreferencesTests", run: () -> checkExit("AppPreferencesTests", AppPreferencesTests.main)},
+      {name: "SceneControlsCardTests", run: () -> checkExit("SceneControlsCardTests", SceneControlsCardTests.main)},
+      {
+        name: "EditorSettingsDialogTests",
+        run: () -> checkExit("EditorSettingsDialogTests", EditorSettingsDialogTests.main)
+      },
+      {name: "ProjectUiFrameTests", run: ProjectUiFrameTests.run},
+      {name: "SceneAtomicityTests", run: () -> checkExit("SceneAtomicityTests", SceneAtomicityTests.main)},
+      {name: "ProjectDocumentTests", run: () -> checkExit("ProjectDocumentTests", ProjectDocumentTests.main)},
+      {
+        name: "EditorToolbarLayoutTests",
+        run: () -> checkExit("EditorToolbarLayoutTests", EditorToolbarLayoutTests.main)
+      },
+      {
+        name: "EditorWorkspaceLayoutTests",
+        run: () -> checkExit("EditorWorkspaceLayoutTests", EditorWorkspaceLayoutTests.main)
+      },
+      {name: "DocumentPathTests", run: () -> checkExit("DocumentPathTests", DocumentPathTests.main)},
+      {
+        name: "BimEditorProjectionTests",
+        run: () -> checkExit("BimEditorProjectionTests", BimEditorProjectionTests.main)
+      },
+      {
+        name: "MachineKitRecipeProjectTests",
+        run: () -> checkExit("MachineKitRecipeProjectTests", MachineKitRecipeProjectTests.main)
+      },
+      {
+        name: "WorkspaceSaveWorkerTests",
+        run: () -> checkExit("WorkspaceSaveWorkerTests", WorkspaceSaveWorkerTests.main)
+      },
+      {name: "SceneEditingTests", run: () -> checkExit("SceneEditingTests", SceneEditingTests.main)},
+      {name: "ExtrusionLibraryTests", run: () -> checkExit("ExtrusionLibraryTests", ExtrusionLibraryTests.main)},
+      {name: "CameraClipRangeTests", run: () -> checkExit("CameraClipRangeTests", CameraClipRangeTests.main)},
+      {name: "StockSimulationTests", run: () -> checkExit("StockSimulationTests", StockSimulationTests.main)},
+      {name: "RuntimeGeometryTests", run: () -> checkExit("RuntimeGeometryTests", RuntimeGeometryTests.main)},
+      {name: "CosmeticThreadTests", run: () -> checkExit("CosmeticThreadTests", CosmeticThreadTests.main)},
+      {name: "MachineControlTests", run: () -> checkExit("MachineControlTests", MachineControlTests.main)},
+      {name: "HobbingReportTests", run: () -> checkExit("HobbingReportTests", HobbingReportTests.main)},
+      {name: "HobbingHandlingTests", run: HobbingHandlingTests.run},
+      {name: "SpindleDriveTests", run: SpindleDriveTests.run},
+      {name: "HobbingSpindleSamplingTests", run: HobbingSpindleSamplingTests.run},
+      {name: "WorkerObjectTests", run: () -> checkExit("WorkerObjectTests", WorkerObjectTests.main)},
+      {name: "SceneCollisionTests", run: () -> checkExit("SceneCollisionTests", SceneCollisionTests.main)},
+      {name: "ScriptedSetupTests", run: ScriptedSetupTests.run},
+      {name: "HumanSimulationTests", run: () -> checkExit("HumanSimulationTests", HumanSimulationTests.main)},
+      {name: "WorkerDemoTests", run: () -> checkExit("WorkerDemoTests", WorkerDemoTests.main)},
+      {name: "WorkerGalleryTests", run: () -> checkExit("WorkerGalleryTests", WorkerGalleryTests.main)},
+      {name: "SceneDocumentTests", run: SceneDocumentTests.run},
+      {name: "SketchDraftCodecTests", run: () -> checkExit("SketchDraftCodecTests", SketchDraftCodecTests.main)},
+      {name: "SketchSceneTests", run: () -> checkExit("SketchSceneTests", SketchSceneTests.main)},
+      {name: "SketchPanelTests", run: () -> checkExit("SketchPanelTests", SketchPanelTests.main)},
+      {name: "CadPlateWorkflowTests", run: () -> checkExit("CadPlateWorkflowTests", CadPlateWorkflowTests.main)},
+      {name: "CadSceneSmoke", run: () -> checkExit("CadSceneSmoke", CadSceneSmoke.main)},
+      {name: "CadFeatureEdgeTests", run: CadFeatureEdgeTests.main},
+      {name: "CadRollbackTests", run: CadRollbackTests.run},
+      {name: "CadTimelineEditorTests", run: CadTimelineEditorTests.run},
+      {name: "PendantRollbackTests", run: PendantRollbackTests.run},
+      {name: "PendantStepLinkTests", run: PendantStepLinkTests.run},
+      {name: "PresentationRuntimeTests", run: PresentationRuntimeTests.runSuite},
+      {name: "ProgramErrorMessageTests", run: ProgramErrorMessageTests.main},
+      {name: "ProjectVariantsTests", run: () -> checkExit("ProjectVariantsTests", ProjectVariantsTests.main)},
+      {
+        name: "SupplierHardwareEditorTests",
+        run: () -> checkExit("SupplierHardwareEditorTests", SupplierHardwareEditorTests.main)
+      },
+      {name: "EnclosureRuntimeTests", run: () -> checkExit("EnclosureRuntimeTests", EnclosureRuntimeTests.main)},
+      {
+        name: "HobberLayoutProjectTests",
+        run: () -> checkExit("HobberLayoutProjectTests", HobberLayoutProjectTests.main)
+      },
+      {name: "MachineGroupTreeTests", run: () -> MachineGroupTreeTests.run(), weight: 2.0},
+      {name: "MillMissionTests", run: () -> checkExit("MillMissionTests", MillMissionTests.main)},
+      {name: "UnifiedHobberTests", run: () -> UnifiedHobberTests.run(), weight: 3.0},
+      {name: "BeltDisplayTests", run: () -> checkExit("BeltDisplayTests", BeltDisplayTests.main)},
+      {name: "HobberScenarioTests", run: () -> checkExit("HobberScenarioTests", HobberScenarioTests.main)},
+      {name: "InsetsEscapeTests", run: InsetsEscapeTests.main},
+      {name: "ProjectLoadingTests", run: () -> checkExit("ProjectLoadingTests", ProjectLoadingTests.main), weight: 2.0},
+      {name: "SceneAddMenuDiagnostics", run: () -> checkExit("SceneAddMenuDiagnostics", SceneAddMenuDiagnostics.main)},
+      {name: "SceneTreeHoverTests", run: () -> checkExit("SceneTreeHoverTests", SceneTreeHoverTests.main)},
+      {name: "SceneTreeReferenceTests", run: () -> checkExit("SceneTreeReferenceTests", SceneTreeReferenceTests.main)},
+      {name: "SelectionReferenceTests", run: () -> checkExit("SelectionReferenceTests", SelectionReferenceTests.main)},
+      {name: "SheetMachiningTests", run: SheetMachiningTests.main},
+      {
+        name: "ViewportAnnotationsTests",
+        run: () -> checkExit("ViewportAnnotationsTests", ViewportAnnotationsTests.main)
+      }
+    ]);
+    if (everything) Sys.println("App tests passed");
+    return 0;
   }
 }

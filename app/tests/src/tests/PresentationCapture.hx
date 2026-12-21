@@ -8,8 +8,10 @@ package tests;
     for (value in values) sum += value;
     return sum / values.length;
   }
-  public static function main():Int {
-    var args = Sys.args(), id:Null<String> = null, document:Null<String> = null;
+  public static function main():Int return run(Sys.args());
+
+  public static function run(args:Array<String>):Int {
+    var id:Null<String> = null, document:Null<String> = null;
     var launch:Array<String> = [];
     var explode = 0.0, distanceScale = 1.0, step = 0, dragFrames = 0;
     var dragSamples:Array<Float> = [], dragTick = 0, lastTick = 0.0, lastFrame = -1;

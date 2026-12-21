@@ -9,7 +9,7 @@ class InsetsEscapeTests {
       escaped.push(style.padding);
     }
   }
-  static function main():Void {
+  public static function main():Void {
     retain();
 
     for (round in 0...8) {

@@ -33,7 +33,7 @@ class SheetMachiningTests {
       faceRanges: []
     };
   }
-  static function main():Void {
+  public static function main():Void {
     var f = AssemblyFrames.identity();
     var source = Bytes.ofString("G55\nG0 X10\nM2\n");
     var job:materia.project.SceneArtifact.SceneArtifactMachining = {

@@ -147,6 +147,17 @@ private typedef InputProbe = {
   static var idleMarkMicros = 0.0;
   static var renderHost:Null<UiRenderProfileHost> = null;
   static function main():Int {
+    var args = Sys.args();
+    if (args.length > 0) {
+      var mode = args[0], rest = args.slice(1);
+      if (mode == "--depth-capture") return DepthCapture.run(rest);
+      if (mode == "--presentation-capture") return PresentationCapture.run(rest);
+      if (mode == "--inspector-resize") return InspectorResizeTests.run(rest);
+      if (mode == "--reference-arms") {
+        ReferenceArmsApplicationTests.main();
+        return 0;
+      }
+    }
     try {
       if (Sys.args().length < 2 || Sys.args().length
         > 4)
