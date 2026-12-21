@@ -1,11 +1,11 @@
 package app;
 
-import app.CncProgramPlayer.CncJob;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import nativekit.scene.GeometryData;
 import processkit.session.RobotMotionTrack;
+import toolpathkit.motion.CncJob;
 
 typedef GeneratedAssemblyScene = {
   @:optional var sourceMap:materia.project.SceneSourceMap;

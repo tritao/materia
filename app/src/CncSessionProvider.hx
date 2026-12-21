@@ -10,6 +10,8 @@ import processkit.session.SessionMembers;
 import processkit.session.SessionOrder;
 import processkit.session.SessionProvider;
 import processkit.session.SimulationAssemblyParts;
+import toolpathkit.motion.CncProgramPlayer;
+import toolpathkit.motion.MachiningStock;
 import toolpathkit.motion.ToolpathPlayer;
 
 private typedef PendingCnc = {
@@ -75,13 +77,13 @@ class CncSessionProvider implements SessionProvider {
   public function environmentBuilt(build:SessionBuild):Void {
     var pending = build.get(PENDING), document = build.get(AppSessionProviders.DOCUMENT), tools = build.tools;
     if (pending == null) return;
-    var robot = pending.robot, job = document == null ? null : document.cncJob;
-    if (robot == null || job == null || tools == null) throw "CNC job lost its controller";
+    var robot = pending.robot, job = document == null ? null : document.cncJob, context = build.context;
+    if (robot == null || job == null || tools == null || context == null) throw "CNC job lost its controller";
     var parts = new SimulationAssemblyParts(build.simulation, [robot], tools.objectsByScene(), build.context);
     var player = new CncProgramPlayer(job,
       robot,
       build.simulation,
-      document,
+      context,
       build.session,
       parts,
       pending.input,

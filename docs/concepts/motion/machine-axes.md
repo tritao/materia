@@ -160,7 +160,7 @@ temporarily widened to a stated finite limit, never switched off.
 - **Two Cartesian mappings for one gantry.** Missions plan a gantry through a
   `Manipulator` and IK over its joints (`app/src/MissionPlayer.hx`), while CNC
   plans it through a `MotionSystem` and `AxisKinematics`
-  (`app/src/CncProgramPlayer.hx`). The picker builds a `MotionSystem` only for
+  (`toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx`). The picker builds a `MotionSystem` only for
   homing.
 - **Explicit axis mappings are "deprecated" but used.** `MotionAxisBlueprint`
   marks authored scales and offsets as deprecated

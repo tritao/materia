@@ -1,8 +1,5 @@
-package app;
+package toolpathkit.motion;
 
-import cadkit.modeling.AssemblyState;
-import materia.assembly.AssemblyFrames;
-import nativekit.scene.GeometryData;
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDiagnostic.CncSeverity;
@@ -11,48 +8,43 @@ import cnckit.controller.RobotInterfaceAlarm;
 import cnckit.controller.RobotInterfaceChannels;
 import cnckit.controller.RobotInterfaceInput;
 import cnckit.controller.RobotInterfaceOutputs;
-import processkit.session.AssemblyRobot;
-import processkit.session.SimulationAssemblyParts;
-import robotkit.model.Joint;
-import robotkit.model.Link;
-import robotkit.model.RobotModel;
-import robotkit.device.DeviceBinding;
-import robotkit.model.SteadyLoads;
-import robotkit.simulation.Simulation;
-import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
-import robotkit.execution.ProcessChannelDeclaration;
-import robotkit.execution.ProcessEventValue;
-import toolpathkit.motion.CutterGeometry;
-import toolpathkit.motion.ToolpathPlayer;
-import toolpathkit.path.MoveKind;
-import toolpathkit.path.Provenance;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.ToolpathProgram;
-import toolpathkit.path.ToolpathFrame;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.tool.Tool;
+import materia.assembly.AssemblyFrames;
 import motionkit.axis.MotionAxisBlueprint;
 import motionkit.event.EventValue;
 import motionkit.program.MotionProgram;
 import motionkit.robot.ManipulatorMotion;
-import motionkit.robot.MotionSystemBlueprint;
 import motionkit.robot.MotionSystem;
+import motionkit.robot.MotionSystemBlueprint;
+import motionkit.robot.PlanCheck.PlanCheckOptions;
 import motionkit.robot.PlanCheck;
 import motionkit.robot.PlanningLimits;
-import motionkit.robot.PlanCheck.PlanCheckOptions;
-import motionkit.robot.StepperSlip;
-import robotkit.runtime.EncoderMonitor;
-import nativekit.sim.SimSession;
-import nativekit.sim.SimPose;
-import toolpathkit.motion.MachineBinding;
-import toolpathkit.motion.ToolpathChannels;
-import toolpathkit.motion.ToolpathMotion;
-import toolpathkit.motion.ToolpathMotionBinding;
-import toolpathkit.motion.MachiningContinuation;
-import toolpathkit.motion.MachiningRecipe;
-import toolpathkit.motion.MachiningRun;
 import motionkit.robot.SessionState;
+import motionkit.robot.StepperSlip;
+import nativekit.scene.GeometryData;
+import nativekit.sim.SimPose;
+import nativekit.sim.SimSession;
+import processkit.session.AssemblyRobot;
+import processkit.session.SessionAssemblyPlacement;
+import processkit.session.SessionBuildContext;
+import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
+import processkit.session.SimulationAssemblyParts;
+import robotkit.device.DeviceBinding;
+import robotkit.execution.ProcessChannelDeclaration;
+import robotkit.execution.ProcessEventValue;
+import robotkit.model.Joint;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.model.SteadyLoads;
+import robotkit.runtime.EncoderMonitor;
+import robotkit.simulation.Simulation;
+import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.Point3;
+import toolpathkit.path.MoveKind;
+import toolpathkit.path.Provenance;
+import toolpathkit.path.ToolpathFrame;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.path.ToolpathProgram;
+import toolpathkit.tool.Tool;
 
 /**
  * A project's machining job, as its generator describes it (see SceneArtifactMachining), with
@@ -60,49 +52,6 @@ import toolpathkit.geometry.Point3;
  * coordinates of the spindle's gauge line: the origin of the `spindle` part, whose +Z runs up the
  * spindle axis. Each tool hangs its length below it.
  */
-typedef CncJobStock = {
-  var occurrence:String;
-  var minimum:Array<Float>;
-  var maximum:Array<Float>;
-  var center:Array<Float>;
-  var density:Float;
-  var mesh:{positions:Array<Float>, indices:Array<Int>};
-}
-
-typedef CncJob = {
-  @:optional var setupJoints:Array<materia.project.SceneArtifact.SceneArtifactMachiningSetupJoint>;
-  @:optional var kinematicPreview:Bool;
-  @:optional var mission:materia.project.SceneArtifact.SceneArtifactMachiningMission;
-  @:optional var powerUpSideOffsets:Array<materia.project.SceneArtifact.SceneArtifactPowerUpSideOffset>;
-  @:optional var powerUpOffsets:Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>;
-  var source:String;
-  var axes:Array<String>;
-  var spindle:String;
-  /** Explicit process-channel namespace; independent of the spindle occurrence path. */
-  var channelScope:String;
-  /** G54 in machine coordinates. */
-  var workOffset:Array<Float>;
-  @:optional var workOffsets:Array<{number:Int, offset:Array<Float>}>;
-  @:optional var stockSpacing:Float;
-  @:optional var targets:Array<{id:String, stock:String, positions:Array<Float>, indices:Array<Int>}>;
-  /** The tool table; G43 H numbers are tool numbers. */
-  var tools:Array<Tool>;
-  var loop:Bool;
-  /** All stock occurrences the job may cut, selected by the machine's part-presence input. */
-  var stocks:Array<String>;
-  /** Each stock occurrence's raw geometry and CAD bounds in metres. */
-  var stockSources:Array<CncJobStock>;
-  /** The finished part, a closed mesh in the stock part's frame: the cut stock is compared with it. */
-  @:optional var target:{positions:Array<Float>, indices:Array<Int>};
-  /** The part showing the tool in the spindle; each loaded tool's shape replaces its geometry. */
-  @:optional var toolPart:String;
-  /** The tool in the spindle when the job starts. */
-  @:optional var loadedTool:Int;
-  /** The controller the machine's steppers are nominally wired to; its step rate caps the axes. */
-  @:optional var controller:{stepTickHz:Int};
-  @:optional var controllerId:String;
-}
-
 /**
  * Runs a project's CNC job on its simulated assembly robot: the G-code is compiled against the
  * machine's axes and streamed to the robot runtime as trajectory segments by MotionKit, before each
@@ -136,7 +85,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     return result;
   }
 
-  final project:ProjectDocumentSession;
+  final project:SessionBuildContext;
   final job:CncJob;
   final setupCoordinates:Map<String, {index:Int, initial:Float}> = [];
 
@@ -246,7 +195,7 @@ class CncProgramPlayer extends ToolpathPlayer {
   public function new(job:CncJob,
       robot:AssemblyRobot,
       simulation:Simulation,
-      project:ProjectDocumentSession,
+      project:SessionBuildContext,
       session:SimSession,
       assemblyParts:SimulationAssemblyParts,
       ?cellInput:String->Null<EventValue>,
@@ -254,9 +203,9 @@ class CncProgramPlayer extends ToolpathPlayer {
       interfaceManaged:Bool = false) {
     super(robot, session, job.source, job.loop, check);
     if (job.axes.length != 3) throw "A CNC job needs its X, Y and Z axes";
-    var definition = project.projectAssemblyDefinition, physical = project.projectPhysical;
+    var definition = project.assemblyDefinition(), physical = project.physical();
     if (definition == null || physical == null) throw "A CNC job needs the project's machine";
-    var metresPerUnit = physical.metresPerUnit, state = project.projectAssemblyState;
+    var metresPerUnit = physical.metresPerUnit;
     channels = channelsFor(job);
     this.job = job;
     this.simulation = simulation;
@@ -266,7 +215,8 @@ class CncProgramPlayer extends ToolpathPlayer {
     this.interfaceManaged = interfaceManaged;
     robotInterface = interfaceManaged ? new RobotInterface() : null;
     interfaceAlarmCodeChannel = interfaceManaged ? RobotInterfaceChannels.alarmCodeChannel(job.channelScope) : null;
-    var placement = new AssemblyState(definition, state);
+    var placement = project.placement();
+    if (placement == null) throw "A CNC job needs the machine's saved placement";
     // Robot coordinates start at the placed pose; setup conditions use absolute assembly SI coordinates.
     if (job.setupJoints != null) for (condition in job.setupJoints) {
       var matches = [for (joint in definition.joints) if (joint.id == condition.joint) joint];
@@ -560,10 +510,10 @@ class CncProgramPlayer extends ToolpathPlayer {
 	 */
   static function toolShapeIn(toolPart:String,
       spindle:String,
-      placement:AssemblyState,
-      project:ProjectDocumentSession,
+      placement:SessionAssemblyPlacement,
+      project:SessionBuildContext,
       metresPerUnit:Float):Tool->GeometryData {
-        var definition = project.projectAssemblyDefinition;
+        var definition = project.assemblyDefinition();
         var occurrence = definition == null ? [] : [for (item in definition.occurrences) if (item.id == toolPart) item];
         var center = occurrence.length == 1 ? project.assemblyPreviewCenter(occurrence[0].definition) : null;
         if (center == null) throw 'CNC tool part "$toolPart" is not a part of the machine';
@@ -867,7 +817,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     var selected = stockSources.get(occurrence);
     if (selected == null) throw 'Finished CNC stock "$occurrence" lost its physical definition';
     var geometry = cut.geometry();
-    project.scene.setRuntimeGeometry("project:" + occurrence, geometry);
+    project.runtimeGeometry().setRuntimeGeometry("project:" + occurrence, geometry);
     var finishedMass = cut.stock.volume() * selected.source.density;
     selected.part.setMass(finishedMass);
     var targetMass = cut.target == null ? 0.0 : cut.target.volume() * selected.source.density;
@@ -1042,7 +992,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     spindleTurningSeconds = 0.0;
     for (cut in allStocks) cut.dispose();
     allStocks.splice(0, allStocks.length);
-    for (occurrence in job.stocks) project.scene.clearRuntimeGeometry("project:" + occurrence);
+    for (occurrence in job.stocks) project.runtimeGeometry().clearRuntimeGeometry("project:" + occurrence);
     stock = null;
     activeStock = null;
     activeStockOccurrence = null;
@@ -1060,14 +1010,14 @@ class CncProgramPlayer extends ToolpathPlayer {
     var shape = toolShape, toolId = toolObject;
     if (shape != null && toolId != null && shownTool != loadedTool) {
       var tool = toolsByNumber.get(loadedTool);
-      if (tool != null) project.scene.setRuntimeGeometry(toolId, shape(tool));
+      if (tool != null) project.runtimeGeometry().setRuntimeGeometry(toolId, shape(tool));
       shownTool = loadedTool;
     }
     var cut = stock, id = stockObject;
     if (cut == null || id == null) return;
     var clock = Sys.time();
     var chunks = cut.takePreview();
-    if (chunks != null) project.scene.setRuntimeGeometryParts(id, cut.previewChunks(), chunks);
+    if (chunks != null) project.runtimeGeometry().setRuntimeGeometryParts(id, cut.previewChunks(), chunks);
     var now = session.simulationTime();
     if (cut.hasChanged()
       && (now - stockShownAt >= STOCK_REFRESH || now < stockShownAt) && cut.refreshPreview()) stockShownAt = now;
@@ -1084,8 +1034,8 @@ class CncProgramPlayer extends ToolpathPlayer {
     stock = null;
     activeStock = null;
     activeStockOccurrence = null;
-    for (occurrence in job.stocks) project.scene.clearRuntimeGeometry("project:" + occurrence);
-    if (toolObject != null) project.scene.clearRuntimeGeometry(toolObject);
+    for (occurrence in job.stocks) project.runtimeGeometry().clearRuntimeGeometry("project:" + occurrence);
+    if (toolObject != null) project.runtimeGeometry().clearRuntimeGeometry(toolObject);
     shownTool = -1;
   }
 

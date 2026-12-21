@@ -79,6 +79,7 @@ import robotkit.simulation.SimulationSpace;
 import robotkit.world.RobotWorld;
 import std.Int64;
 import std.bytes.Bytes;
+import toolpathkit.motion.MachiningStock;
 
 /** One printed part, measured: its material, how far the nozzle was from where it was commanded, and what the run cost. */
 typedef PartRun = {
@@ -552,7 +553,7 @@ class ProjectSourceTests {
     // steps that way, so a cold push faults and a retraction does not.
     var deviceModel = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
     deviceModel.switches.truncate(0);
-    var extruder = PrintProgramPlayer.extruderOnDevice(DeviceBinding.bind(deviceModel,
+    var extruder = toolpathkit.motion.PrintProgramPlayer.extruderOnDevice(DeviceBinding.bind(deviceModel,
       robotkit.device.DeviceLayout.forActuators(deviceModel), 40000),
       "e");
     check(extruder.feed == -1, 'the extruder motor steps down as it pushes filament: feed ${extruder.feed}');
@@ -8082,7 +8083,7 @@ class ProjectSourceTests {
     if (job != null) {
       var originalScope = job.channelScope;
       job.channelScope = "other-cabinet/process";
-      check(app.CncProgramPlayer.channelsFor(job).spindleSpeed == "other-cabinet/process/spindle.speed",
+      check(toolpathkit.motion.CncProgramPlayer.channelsFor(job).spindleSpeed == "other-cabinet/process/spindle.speed",
         "CNC process scope is explicit and independent of the spindle part path");
       job.channelScope = originalScope;
     }

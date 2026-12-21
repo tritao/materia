@@ -1,6 +1,5 @@
-package app;
+package toolpathkit.motion;
 
-import cadkit.modeling.AssemblyState;
 import cnckit.CncCompiler;
 import cnckit.CncDiagnostic.CncSeverity;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
@@ -11,6 +10,8 @@ import motionkit.robot.PlanCheck;
 import motionkit.robot.StepperSlip;
 import nativekit.sim.SimSession;
 import processkit.session.AssemblyRobot;
+import processkit.session.SessionAssemblyPlacement;
+import processkit.session.SessionBuildContext;
 import robotkit.device.DeviceBinding;
 import robotkit.runtime.EncoderMonitor;
 import robotkit.simulation.Simulation;
@@ -20,10 +21,6 @@ import robotkit.tool.HeaterSensor.HeaterReading;
 import robotkit.tool.HeaterSensor;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.Point3;
-import toolpathkit.motion.ToolpathChannels;
-import toolpathkit.motion.ToolpathMotion;
-import toolpathkit.motion.ToolpathMotionBinding;
-import toolpathkit.motion.ToolpathPlayer;
 import toolpathkit.path.PrintFeature;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
@@ -108,7 +105,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
   }
 
   final job:SceneArtifactPrinting;
-  final project:ProjectDocumentSession;
+  final project:SessionBuildContext;
   final heaters:VirtualHeaters;
   /** The printer's controller channels: a printer is a machine of its own, in the scene's unscoped namespace. */
   final channels:ToolpathChannels;
@@ -164,11 +161,11 @@ class PrintProgramPlayer extends ToolpathPlayer {
   public function new(job:SceneArtifactPrinting,
       robot:AssemblyRobot,
       simulation:Simulation,
-      project:ProjectDocumentSession,
+      project:SessionBuildContext,
       session:SimSession,
       ?check:PlanCheckOptions) {
     super(robot, session, job.source, false, check);
-    var definition = project.projectAssemblyDefinition, physical = project.projectPhysical;
+    var definition = project.assemblyDefinition(), physical = project.physical();
     var heaters = robot.heaters;
     if (definition == null || physical == null) throw "A print job needs the project's printer";
     if (heaters == null) throw "A print job needs the heaters of the printer's virtual device";
@@ -178,7 +175,8 @@ class PrintProgramPlayer extends ToolpathPlayer {
     channels = new ToolpathChannels("");
     readyAt = session.simulationTime() + SYNC_DELAY;
     var metresPerUnit = physical.metresPerUnit;
-    var placement = new AssemblyState(definition, project.projectAssemblyState);
+    var placement = project.placement();
+    if (placement == null) throw "A print job needs the printer's saved placement";
     var steady = checkOptions.steady;
     // The controller's step tick caps the stepper axes; the planner holds each joint to its own limits.
     var machineModel = DeviceBinding.planningModel(robot.model, job.controller.stepTickHz);
@@ -441,7 +439,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
     if (laid == null || id == null || !showPrint) return;
     var clock = Sys.time();
     var chunks = laid.takePreview();
-    if (chunks != null) project.scene.setRuntimeGeometryParts(id, laid.previewChunks(), chunks);
+    if (chunks != null) project.runtimeGeometry().setRuntimeGeometryParts(id, laid.previewChunks(), chunks);
     var now = session.simulationTime();
     if (laid.hasChanged()
       && (now - stockShownAt >= STOCK_REFRESH || now < stockShownAt) && laid.refreshPreview()) stockShownAt = now;
@@ -456,7 +454,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
       else releases.push(() -> retiredStock.dispose());
     }
     stock = null;
-    if (stockObject != null) project.scene.clearRuntimeGeometry(stockObject);
+    if (stockObject != null) project.runtimeGeometry().clearRuntimeGeometry(stockObject);
   }
 
   /**
@@ -543,7 +541,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
       stock = null;
       stockShownAt = Math.NEGATIVE_INFINITY;
     }
-    if (stockObject != null) project.scene.clearRuntimeGeometry(stockObject);
+    if (stockObject != null) project.runtimeGeometry().clearRuntimeGeometry(stockObject);
     lastHeight = 0.0;
     nozzleDeviation = 0.0;
     heaters.reset();

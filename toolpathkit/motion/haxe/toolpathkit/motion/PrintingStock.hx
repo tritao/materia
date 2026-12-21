@@ -1,4 +1,4 @@
-package app;
+package toolpathkit.motion;
 
 import nativekit.scene.GeometryData;
 import stockkit.CutMotion;

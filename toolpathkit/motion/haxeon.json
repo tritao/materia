@@ -34,7 +34,8 @@
       "path": "../../scenekit"
     },
     "robotkit-core": {"path": "../../robotkit/core"},
-    "simkit": {"path": "../../simkit"}
+    "simkit": {"path": "../../simkit"},
+    "stockkit": {"path": "../../stockkit"}
   },
   "target": "host"
 }

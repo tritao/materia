@@ -90,7 +90,7 @@ here (see FC3).
 - Sweeps support only an axisymmetric tool with its axis along +Z. Tilted sweeps are open as
   `stockkit/TODO.md` Phase 7. DESIGN.md says new motions are new `SweptVolume` kinds, not a new
   stock model.
-- `app/src/MachiningStock.follow` cuts the segment the tool travelled each tick.
+- `toolpathkit.motion.MachiningStock.follow` (toolpathkit/motion) cuts the segment the tool travelled each tick.
   `StockPreviewWorker` remeshes changed tiles off-thread.
 - `sk_stock_add`. There is no connected-component or severed-piece query.
 

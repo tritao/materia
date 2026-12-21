@@ -34,7 +34,7 @@
     "cnckit": ["toolpathkit"],
     "machinekit": ["bimkit", "cadkit", "collisionkit", "gearkit", "kinematicskit", "manufacturingkit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "simkit"],
     "processkit-session": ["cnckit", "collisionkit", "kinematicskit", "motionkit", "processkit", "projectkit", "robotkit", "scenekit", "simkit"],
-    "toolpathkit-motion": ["cnckit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "simkit", "toolpathkit"]
+    "toolpathkit-motion": ["cnckit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "simkit", "stockkit", "toolpathkit"]
   },
   "known_violations": {
     "kits": [],

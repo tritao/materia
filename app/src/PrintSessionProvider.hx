@@ -8,6 +8,7 @@ import processkit.session.SessionController;
 import processkit.session.SessionMembers;
 import processkit.session.SessionOrder;
 import processkit.session.SessionProvider;
+import toolpathkit.motion.PrintProgramPlayer;
 
 /** Runs the project's print job on the robot with the heaters. A bad print program fails the build here. */
 class PrintSessionProvider implements SessionProvider {
@@ -34,10 +35,11 @@ class PrintSessionProvider implements SessionProvider {
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
     var document = build.get(AppSessionProviders.DOCUMENT);
     var job = document == null ? null : document.printJob;
-    if (document == null || job == null || robot.heaters == null) return;
+    var context = build.context;
+    if (document == null || context == null || job == null || robot.heaters == null) return;
     build.claim(controller.robotId, SessionClaimKind.Print);
     build.claim(SessionClaims.CELL, SessionClaimKind.Print);
-    build.add(ID, new PrintProgramPlayer(job, robot, build.simulation, document, build.session), SessionOrder.PRINT);
+    build.add(ID, new PrintProgramPlayer(job, robot, build.simulation, context, build.session), SessionOrder.PRINT);
   }
 
   public function environmentBuilt(build:SessionBuild):Void {}

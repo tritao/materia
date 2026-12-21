@@ -27,6 +27,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationClosure;
+import toolpathkit.motion.PrintProgramPlayer;
 
 /**
  * Builds the project's assembly as one simulated robot: a link per rigid body, with its parts' mass,

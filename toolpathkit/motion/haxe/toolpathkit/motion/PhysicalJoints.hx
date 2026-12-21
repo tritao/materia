@@ -1,4 +1,4 @@
-package app;
+package toolpathkit.motion;
 
 import robotkit.model.JointType;
 import robotkit.model.RobotModel;

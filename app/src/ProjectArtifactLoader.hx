@@ -1,7 +1,5 @@
 package app;
 
-import app.CncProgramPlayer.CncJob;
-import app.CncProgramPlayer.CncJobStock;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyFrames;
@@ -16,6 +14,8 @@ import nativekit.scene.GeometryData;
 import processkit.session.RobotMotionTrack;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
+import toolpathkit.motion.CncJob.CncJobStock;
+import toolpathkit.motion.CncJob;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;
 
