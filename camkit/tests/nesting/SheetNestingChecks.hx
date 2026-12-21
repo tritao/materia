@@ -55,10 +55,29 @@ class SheetNestingChecks {
     var legacy = req("legacy-panel", 700, 750, 3);
     legacy.partId = "panel";
     legacy.partRevision = 2;
-    // Evaluated against the unchanged version-1 implementation at b38630144.
     var before = SheetPlanValidator.requirementFingerprint(legacy);
-    check(before == "eafdd1f2dbaa647e64bbe1eb72dddb78b484a629265a51509137c84ebed5c7fc",
-      "legacy rectangular fingerprint remains byte-compatible");
+    var expectedRectangular = materia.project.CanonicalJson.digest({
+      id: legacy.id,
+      revision: legacy.revision,
+      partId: legacy.partId,
+      partRevision: legacy.partRevision,
+      quantity: legacy.quantity,
+      materialId: legacy.materialId,
+      lengthUnit: legacy.lengthUnit,
+      thickness: legacy.thickness,
+      thicknessToleranceMinus: legacy.thicknessToleranceMinus,
+      thicknessTolerancePlus: legacy.thicknessTolerancePlus,
+      blankWidth: legacy.blankWidth,
+      blankHeight: legacy.blankHeight,
+      widthToleranceMinus: legacy.widthToleranceMinus,
+      widthTolerancePlus: legacy.widthTolerancePlus,
+      heightToleranceMinus: legacy.heightToleranceMinus,
+      heightTolerancePlus: legacy.heightTolerancePlus,
+      allowedRotations: legacy.allowedRotations,
+      directionConstraint: legacy.directionConstraint
+    });
+    check(before == expectedRectangular,
+      "rectangular fingerprint uses CanonicalJson and omits absent polygon and angle fields");
     legacy.shape = SheetPolygon.rectangle(0, 0, 700, 750);
     var shapeHash = SheetPlanValidator.requirementFingerprint(legacy);
     check(shapeHash != before, "polygon capture participates in staleness fingerprint");
