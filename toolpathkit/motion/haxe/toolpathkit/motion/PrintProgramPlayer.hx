@@ -4,6 +4,7 @@ import cnckit.CncCompiler;
 import cnckit.CncDiagnostic.CncSeverity;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
 import motionkit.event.EventValue;
+import motionkit.program.MotionProgram;
 import motionkit.robot.ManipulatorMotion;
 import motionkit.robot.PlanCheck.PlanCheckOptions;
 import motionkit.robot.PlanCheck;
@@ -171,11 +172,11 @@ class PrintProgramPlayer extends ToolpathPlayer {
       project:SessionBuildContext,
       session:SimSession,
       ?check:PlanCheckOptions) {
-    super(robot, session, job.source, false, check);
     var definition = project.assemblyDefinition(), physical = project.physical();
     var heaters = robot.heaters;
     if (definition == null || physical == null) throw "A print job needs the project's printer";
     if (heaters == null) throw "A print job needs the heaters of the printer's virtual device";
+    var resolvedCheck = check == null ? new PlanCheckOptions() : check.copy();
     this.job = job;
     this.project = project;
     this.heaters = heaters;
@@ -184,7 +185,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
     var metresPerUnit = physical.metresPerUnit;
     var placement = project.placement();
     if (placement == null) throw "A print job needs the printer's saved placement";
-    var steady = checkOptions.steady;
+    var steady = resolvedCheck.steady;
     // The controller's step tick caps the stepper axes; the planner holds each joint to its own limits.
     var machineModel = DeviceBinding.planningModel(robot.model, job.controller.stepTickHz);
     var configured = new toolpathkit.motion.PrintingMotionBinding(job,
@@ -207,10 +208,14 @@ class PrintProgramPlayer extends ToolpathPlayer {
     // Every plan is checked against the drives: the plan's joints are all of the machine's, the axes' and the extruder's motors are loaded.
     binding.compiler.planCheck = new PlanCheck(machineModel,
       [for (joint in machineModel.joints) joint.id],
-      checkOptions);
+      resolvedCheck);
     var controller = configured.gcodeController();
     // A program runs from wherever the machine is, so each pass compiles it from there.
-    compileFrom = position -> {
+    function compileProgram(position:Vec3):{
+      compiled:ToolpathProgram,
+      program:MotionProgram,
+      sourceMap:ToolpathSourceMap
+    } {
       var compiled = CncCompiler.compileDetailed(job.source,
         controller,
         position,
@@ -219,18 +224,20 @@ class PrintProgramPlayer extends ToolpathPlayer {
         == CncSeverity.Error) diagnostic.toString()];
       if (errors.length > 0) throw 'The print program: ${errors.join("; ")}';
       var lowered = ToolpathMotion.lower(compiled.program, machine);
-      if (lowered.program
+      var loweredProgram = lowered.program;
+      if (loweredProgram
         == null) throw 'The print program: ${[for (diagnostic in lowered.diagnostics) diagnostic.message].join("; ")}';
-      program = lowered.program;
-      sourceMap = lowered.sourceMap;
-      return compiled.program;
-    };
-    solver = binding.solver;
+      return {
+        compiled: compiled.program,
+        program: loweredProgram,
+        sourceMap: lowered.sourceMap
+      };
+    }
     var joints = machineModel.joints.length;
-    axisJoints = [for (index in 0...joints) index];
-    for (_ in axisJoints) axisTrackingPeak.push(0.0);
+    var localAxisJoints = [for (index in 0...joints) index];
     // Compiling from the starting pose now reports a bad program before the simulation starts.
-    var compiled = compileFrom(new Vec3(start[0], start[1], start[2]));
+    var initialCompiled = compileProgram(new Vec3(start[0], start[1], start[2]));
+    var compiled = initialCompiled.compiled;
     var lines:Array<Int> = [];
     for (op in compiled.ops) switch op {
       case Layer(_, _, provenance):
@@ -239,7 +246,12 @@ class PrintProgramPlayer extends ToolpathPlayer {
     }
     layerLines = lines;
     layerCount = lines.length;
-    var extent = scanProgram(compiled);
+    var scanned = scanProgramData(compiled);
+    heightLines = scanned.heightLines;
+    heights = scanned.heights;
+    featureLines = scanned.featureLines;
+    features = scanned.features;
+    var extent = {low: scanned.low, high: scanned.high};
     extruderIndex = printer.extruderIndex;
     gearRadius = job.gearRadius;
     var shown = job.deposit;
@@ -292,16 +304,25 @@ class PrintProgramPlayer extends ToolpathPlayer {
     for (index in 0...job.axes.length) for (joint in 0...joints) if (machineModel.joints[joint].id
       == job.axes[index]) axisJoint.set(job.axes[index],
       joint);
-    encoders = new EncoderMonitor(robot.model, [for (_ in robot.model.joints) 0.0]);
-    slip = new StepperSlip(robot.robot.description().couplings,
+    var localEncoders = new EncoderMonitor(robot.model, [for (_ in robot.model.joints) 0.0]);
+    var localSlip = new StepperSlip(robot.robot.description().couplings,
       axisJoint,
       (joint, offset) -> simulation.setJointSlip(robotIndex, joint, offset));
-    // The printer starts referenced: there is no homing to run.
-    newHoming = () -> null;
-    homingComplete = true;
     var tolerances = completionTolerances(machineModel, job);
     var frequencies = springFrequencies(machineModel);
-    newMotion = () -> {
+    // The printer starts referenced: there is no homing to run.
+    super(robot, session, job.source, false, check, {solver: binding.solver,
+      axisJoints: localAxisJoints,
+      program: initialCompiled.program,
+      sourceMap: initialCompiled.sourceMap,
+      compileFrom: position -> {
+        var next = compileProgram(position);
+        program = next.program;
+        sourceMap = next.sourceMap;
+        return next.compiled;
+      },
+        newHoming: () -> null,
+        newMotion: () -> {
       var state = robot.runtime.snapshot();
       var currentBinding = new ToolpathMotionBinding(machine,
         binding.blueprint,
@@ -314,13 +335,14 @@ class PrintProgramPlayer extends ToolpathPlayer {
         currentBinding.compiler,
         channel -> input(channel),
         () -> robot.runtime.pollEvents(),
-        axisJoints,
+        localAxisJoints,
         tolerances,
         frequencies);
-      made.slip = slip;
+      made.slip = localSlip;
       return made;
-    };
-    motion = newMotion();
+    },
+      slip: localSlip,
+      encoders: localEncoders});
   }
 
   /**
@@ -401,8 +423,13 @@ class PrintProgramPlayer extends ToolpathPlayer {
 
   override function afterStep(at:{op:Int, distance:Float}, provenance:Null<Provenance>, passFinished:Bool):Void {
     layer = countThrough(layerLines, currentLine);
-    if (newStock == null || extruderIndex < 0) return;
-    if (stock == null) stock = newStock();
+    var makeStock = newStock;
+    if (makeStock == null || extruderIndex < 0) return;
+    var activeStock = stock;
+    if (activeStock == null) {
+      activeStock = makeStock();
+      stock = activeStock;
+    }
     var clock = Sys.time();
     // What the machine did, not what was asked, and not what the controller believes: the axes and the extruder where
     // physics has them (the links), so a belt's stretch or a carriage's swing reaches the deposit.
@@ -436,7 +463,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
           + [for (axis in job.axes) Math.round(snapshot.velocities.get(indexOfJoint(axis)) * 1e3) + " mm/s"].join(" ");
       }
     }
-    stock.follow(new Vec3(pose.x, pose.y, pose.z),
+    activeStock.follow(new Vec3(pose.x, pose.y, pose.z),
       fed,
       heightAt(currentLine),
       session.fixedTimestep(),
@@ -473,14 +500,21 @@ class PrintProgramPlayer extends ToolpathPlayer {
 	 * The program's heights and features by G-code line, and the box its beads lie in (machine coordinates, metres):
 	 * the stock for the print is as big as the print.
 	 */
-  function scanProgram(compiled:ToolpathProgram):{low:Array<Float>, high:Array<Float>} {
+  static function scanProgramData(compiled:ToolpathProgram):{
+    low:Array<Float>,
+    high:Array<Float>,
+    heightLines:Array<Int>,
+    heights:Array<Float>,
+    featureLines:Array<Int>,
+    features:Array<PrintFeature>
+  } {
     var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, 0.0];
     var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, 0.0];
     var depositing = false, width = 0.0, height = 0.0;
-    heightLines = [];
-    heights = [];
-    featureLines = [];
-    features = [];
+    var heightLines:Array<Int> = [];
+    var heights:Array<Float> = [];
+    var featureLines:Array<Int> = [];
+    var features:Array<PrintFeature> = [];
     function include(point:Vec3):Void {
       low[0] = Math.min(low[0], point.x - width / 2.0);
       high[0] = Math.max(high[0], point.x + width / 2.0);
@@ -510,7 +544,14 @@ class PrintProgramPlayer extends ToolpathPlayer {
       low = [0.0, 0.0, 0.0];
       high = [0.001, 0.001, 0.001];
     }
-    return {low: low, high: high};
+    return {
+      low: low,
+      high: high,
+      heightLines: heightLines,
+      heights: heights,
+      featureLines: featureLines,
+      features: features
+    };
   }
 
   /** How many of `lines` (ascending) are at or before `line`. */

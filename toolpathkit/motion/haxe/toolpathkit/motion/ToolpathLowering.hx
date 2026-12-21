@@ -362,7 +362,10 @@ class ToolpathLowering {
     var events:Array<PathEvent> = [];
     for (event in pendingEvents) {
       var eventDistance = 0.0;
-      for (i in 0...geometry.length) if (sourceIndices[i] < event.boundary) eventDistance += geometry[i].length();
+      for (i in 0...geometry.length) {
+        var sourceIndex = sourceIndices == null ? i : sourceIndices[i];
+        if (sourceIndex < event.boundary) eventDistance += geometry[i].length();
+      }
       events.push(new PathEvent(eventDistance, event.channel, event.value));
     }
     var path = new PosePath(machine.frameId, primitives);

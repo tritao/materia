@@ -85,12 +85,36 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   /** Speed of every move, as a fraction of the program's. */
   public var speedOverride(default, null):Float = 1.0;
 
-  function new(robot:AssemblyRobot, session:SimSession, source:String, loop:Bool, check:Null<PlanCheckOptions>) {
+  function new(robot:AssemblyRobot, session:SimSession, source:String, loop:Bool, check:Null<PlanCheckOptions>,
+      setup:{
+        solver:AxisKinematics,
+        axisJoints:Array<Int>,
+        program:MotionProgram,
+        sourceMap:ToolpathSourceMap,
+        compileFrom:Vec3->ToolpathProgram,
+        newMotion:Void->ManipulatorMotion,
+        newHoming:Void->Null<MotionSystem>,
+        slip:StepperSlip,
+        encoders:EncoderMonitor
+      }) {
     this.robot = robot;
     this.session = session;
     this.source = source;
     this.loop = loop;
     checkOptions = check == null ? new PlanCheckOptions() : check.copy();
+    solver = setup.solver;
+    axisJoints = setup.axisJoints;
+    for (_ in axisJoints) axisTrackingPeak.push(0.0);
+    program = setup.program;
+    sourceMap = setup.sourceMap;
+    compileFrom = setup.compileFrom;
+    newMotion = setup.newMotion;
+    newHoming = setup.newHoming;
+    slip = setup.slip;
+    encoders = setup.encoders;
+    homing = newHoming();
+    homingComplete = homing == null;
+    motion = newMotion();
   }
 
   // ---- what a subclass says about its machine ----------------------------------------------------------------------
@@ -227,7 +251,8 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
     var spent = Sys.time() - clock;
     motionSeconds += spent;
     slowestUpdate = Math.max(slowestUpdate, spent);
-    if (motion.failure != null && !stoppedOnPurpose()) fail(failureReason(motion.failure));
+    var motionFailure = motion.failure;
+    if (motionFailure != null && !stoppedOnPurpose()) fail(failureReason(motionFailure));
     var progress = motion.progress();
     var at = originalAt(progress.op, progress.pathDistance);
     var provenance = at.op < 0 ? null : sourceMap.provenanceAt(at.op, at.distance);
@@ -299,7 +324,8 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   public function dispose(?releases:Array<Void->Void>):Void {}
 
   public function beforeReset():Void {
-    if (homing != null && homing.isMoving()) homing.abort();
+    var homeView = homing;
+    if (homeView != null && homeView.isMoving()) homeView.abort();
   }
 
   public function reset():Void {

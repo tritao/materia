@@ -61,18 +61,16 @@ class MachiningRun {
   **/
   public function continuationFrom(opIndex:Int, distance:Float):MachiningContinuation {
     if (opIndex < 0 || opIndex >= program.ops.length) throw "machining restart operation is outside the program";
-    var path:motionkit.path.PosePath = null;
-    var frame = "", feed = 0.0;
-    var sourceEvents:Array<PathEvent> = [];
-    switch program.ops[opIndex] {
+    var extracted = switch program.ops[opIndex] {
       case FollowPath(value, frameId, timing, events):
-        path = value;
-        frame = frameId;
-        feed = timing;
-        sourceEvents = events;
+        {path: value, frame: frameId, feed: timing, sourceEvents: events};
       case _:
         throw "machining restart requires a path operation";
-    }
+    };
+    var path = extracted.path;
+    var frame = extracted.frame;
+    var feed = extracted.feed;
+    var sourceEvents = extracted.sourceEvents;
     if (!Math.isFinite(distance)
       || distance < 0.0 || distance >= path.length()) throw "machining restart distance lies outside the path";
     var start = Math.max(0.0, distance - recipe.restartBackoff);

@@ -16,7 +16,7 @@ import toolpathkit.setup.Setup;
 import toolpathkit.setup.TravelEnvelope;
 import toolpathkit.tool.ToolLibrary;
 class ToolpathMotionTests {
-  static function acceptsBinding(binding:ToolpathMotionBinding):Void {}
+  static function acceptsBinding(binding:Null<ToolpathMotionBinding>):Void {}
   static function pathProgram(ops:Array<ToolpathOp>):ToolpathProgram return new ToolpathProgram(ops,
     new ToolLibrary(),
     [new Setup("1", new Vec3(0, 0, 0))]);

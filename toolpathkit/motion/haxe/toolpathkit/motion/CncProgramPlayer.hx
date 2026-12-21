@@ -95,9 +95,10 @@ class CncProgramPlayer extends ToolpathPlayer {
 
   override public function feed():Void {
     if (failure != null) return;
-    if (job.setupJoints != null) {
+    var setupJoints = job.setupJoints;
+    if (setupJoints != null) {
       var positions = robot.robot.snapshot().positions;
-      for (condition in job.setupJoints) {
+      for (condition in setupJoints) {
         var coordinate = setupCoordinates.get(condition.joint);
         var actual = coordinate == null ? Math.NaN : coordinate.initial + positions.get(coordinate.index);
         if (!Math.isFinite(actual) || Math.abs(actual - condition.position) > condition.tolerance) {
@@ -209,10 +210,10 @@ class CncProgramPlayer extends ToolpathPlayer {
       ?cellInput:String->Null<EventValue>,
       ?check:PlanCheckOptions,
       interfaceManaged:Bool = false) {
-    super(robot, session, job.source, job.loop, check);
     if (job.axes.length != 3) throw "A CNC job needs its X, Y and Z axes";
     var definition = project.assemblyDefinition(), physical = project.physical();
     if (definition == null || physical == null) throw "A CNC job needs the project's machine";
+    var resolvedCheck = check == null ? new PlanCheckOptions() : check.copy();
     var metresPerUnit = physical.metresPerUnit;
     channels = channelsFor(job);
     this.job = job;
@@ -230,7 +231,8 @@ class CncProgramPlayer extends ToolpathPlayer {
     var placement = project.placement();
     if (placement == null) throw "A CNC job needs the machine's saved placement";
     // Robot coordinates start at the placed pose; setup conditions use absolute assembly SI coordinates.
-    if (job.setupJoints != null) for (condition in job.setupJoints) {
+    var jobSetupJoints = job.setupJoints;
+    if (jobSetupJoints != null) for (condition in jobSetupJoints) {
       var matches = [for (joint in definition.joints) if (joint.id == condition.joint) joint];
       var index = -1;
       for (i in 0...robot.model.joints.length) if (Std.string(robot.model.joints[i].id) == condition.joint) index = i;
@@ -239,7 +241,7 @@ class CncProgramPlayer extends ToolpathPlayer {
       setupCoordinates.set(condition.joint, {index: index, initial: placement.joint(condition.joint) * factor});
     }
 
-    var steady = checkOptions.steady;
+    var steady = resolvedCheck.steady;
     // Apply the controller pulse ceiling to stepper planning.
     var machineModel = robot.model;
     var wiring = job.controller;
@@ -331,7 +333,7 @@ class CncProgramPlayer extends ToolpathPlayer {
     // previews retain commanded travel/rate limits without claiming motor-load qualification.
     binding.compiler.planCheck = job.kinematicPreview == true ? null : new PlanCheck(machineModel,
       planned,
-      checkOptions);
+      resolvedCheck);
     var controller = new CncController();
     if (rotary != null) controller.setRotaryAxis(rotary);
     for (tool in job.tools) {
@@ -343,8 +345,14 @@ class CncProgramPlayer extends ToolpathPlayer {
       entry.offset[0],
       entry.offset[1],
       entry.offset[2]);
+    var loadPositionCopy = loadPosition;
     // A program runs from wherever the machine is, so each pass compiles it from there.
-    compileFrom = position -> {
+    function compileProgram(position:Vec3):{
+      compiled:ToolpathProgram,
+      program:MotionProgram,
+      sourceMap:ToolpathSourceMap,
+      kinds:Map<Provenance, MoveKind>
+    } {
       var compiled = CncCompiler.compileDetailed(job.source,
         controller,
         position,
@@ -359,25 +367,29 @@ class CncProgramPlayer extends ToolpathPlayer {
       if (errors.length
         > 0)
         throw 'The machining program from [${position.x}, ${position.y}, ${position.z}] with G54 ${job.workOffset}: ${errors.join("; ")}';
-      checkProgramEnd(compiled.program);
+      checkProgramEndFor(compiled.program, interfaceManaged, loadPositionCopy);
       var protectedProgram = toolpathkit.motion.RapidClearance.apply(compiled.program,
         clearanceStocks,
         rapidDisplacement,
         job.loadedTool == null ? -1 : job.loadedTool);
-      kindBySource = new Map<Provenance, MoveKind>();
+      var kinds = new Map<Provenance, MoveKind>();
       for (op in protectedProgram.ops) switch op {
         case Move(kind, _, _, _, provenance), MachineMove(kind, _, _, _, provenance):
-          kindBySource.set(provenance, kind);
+          kinds.set(provenance, kind);
         case _:
       }
       var lowered = ToolpathMotion.lower(protectedProgram, machine);
-      if (lowered.program
+      var loweredProgram = lowered.program;
+      if (loweredProgram
         == null)
         throw 'The machining program: ${[for (diagnostic in lowered.diagnostics) diagnostic.message].join("; ")}';
-      program = lowered.program;
-      sourceMap = lowered.sourceMap;
-      return compiled.program;
-    };
+      return {
+        compiled: compiled.program,
+        program: loweredProgram,
+        sourceMap: lowered.sourceMap,
+        kinds: kinds
+      };
+    }
     if (interfaceManaged) {
       if (job.controllerId == null
         || cellInput == null) throw "A robot-tended CNC job needs controller ownership and cell signals";
@@ -433,10 +445,9 @@ class CncProgramPlayer extends ToolpathPlayer {
       && sensorId == null) throw 'Process spindle "${job.spindle}" needs its own readiness sensor';
     atSpeedSensorId = sensorId;
     spindleVelocityJoint = sensorJoint;
-    solver = binding.solver;
-    axisJoints = planning.indices;
     // Compiling from the starting pose now reports a bad program before the simulation starts.
-    var compiled = compileFrom(new Vec3(start[0], start[1], start[2]));
+    var initialCompiled = compileProgram(new Vec3(start[0], start[1], start[2]));
+    kindBySource = initialCompiled.kinds;
     parkingComplete = !interfaceManaged;
     if (interfaceManaged) {
       var parkSource = 'G21 G90 G53 G0 X${machineMillimetres(loadPosition[0])} '
@@ -449,7 +460,6 @@ class CncProgramPlayer extends ToolpathPlayer {
         == CncSeverity.Error) diagnostic.toString()];
       if (parkErrors.length > 0) throw 'Machine load-position move: ${parkErrors.join("; ")}';
       var loweredPark = ToolpathMotion.lower(parked.program, machine);
-      if (loweredPark.program == null) throw "Machine load-position move did not lower";
       var parkProgram = loweredPark.program;
       if (parkProgram == null) throw "Machine load-position move did not lower";
       parkingProgram = parkProgram;
@@ -475,26 +485,35 @@ class CncProgramPlayer extends ToolpathPlayer {
     var robotIndex = spindleLink.robotIndex;
     var axisJoint = new Map<String, Int>();
     for (index in 0...job.axes.length) axisJoint.set(job.axes[index], planning.indices[index]);
-    for (_ in axisJoints) axisTrackingPeak.push(0.0);
-    encoders = new EncoderMonitor(robot.model, [for (_ in robot.model.joints) 0.0]);
-    slip = new StepperSlip(robot.robot.description().couplings,
+    var localEncoders = new EncoderMonitor(robot.model, [for (_ in robot.model.joints) 0.0]);
+    var localSlip = new StepperSlip(robot.robot.description().couplings,
       axisJoint,
       (joint, offset) -> simulation.setJointSlip(robotIndex, joint, offset));
-    newHoming = () -> {
+    var readCellInput = cellInput;
+    super(robot, session, job.source, job.loop, check, {solver: binding.solver,
+      axisJoints: planning.indices,
+      program: initialCompiled.program,
+      sourceMap: initialCompiled.sourceMap,
+      compileFrom: position -> {
+        var compiled = compileProgram(position);
+        kindBySource = compiled.kinds;
+        program = compiled.program;
+        sourceMap = compiled.sourceMap;
+        return compiled.compiled;
+      },
+        newHoming: () -> {
       var hasHomes = false;
       for (contact in robot.blueprint.switches) if (contact.role == "home") hasHomes = true;
       if (!hasHomes) return null;
       var view = new MotionSystem(robot.robot,
         new MotionSystemBlueprint(machineModel, robot.blueprint, axes, session.fixedTimestep()));
       view.configureRuntimeHoming(robot.runtime, () -> {
-        slip.rebaseAfterHoming();
-        encoders.reset(robot.runtime.snapshot().q.toArray());
+        localSlip.rebaseAfterHoming();
+        localEncoders.reset(robot.runtime.snapshot().q.toArray());
       }, simulation.homingSides(robotIndex));
       return view;
-    };
-    homing = newHoming();
-    homingComplete = homing == null;
-    newMotion = () -> {
+    },
+      newMotion: () -> {
       var state = robot.runtime.snapshot();
       var currentBinding = new ToolpathMotionBinding(machine,
         binding.blueprint,
@@ -504,8 +523,10 @@ class CncProgramPlayer extends ToolpathPlayer {
       var made = new ManipulatorMotion(robot.robot,
         currentBinding.compiler, channel -> {
           if (channel == channels.spindleAtSpeed) return spindleAtSpeed();
-          if (!StringTools.startsWith(channel,
-            channels.toolChangePrefix)) return cellInput == null ? null : cellInput(channel);
+          if (!StringTools.startsWith(channel, channels.toolChangePrefix)) {
+            var reader = readCellInput;
+            return reader == null ? null : reader(channel);
+          }
           var number = Std.parseInt(channel.substr(channels.toolChangePrefix.length));
           if (number == null
             || !toolsByNumber.exists(number)) throw 'The machining program loads unknown tool $channel';
@@ -523,10 +544,11 @@ class CncProgramPlayer extends ToolpathPlayer {
           new motionkit.robot.PublishedPathClockSettings(binding.blueprint.ownerPeriodSeconds(),
           60,
           0.001));
-      made.slip = slip;
+      made.slip = localSlip;
       return made;
-    };
-    motion = newMotion();
+    },
+      slip: localSlip,
+      encoders: localEncoders});
   }
 
   function spindleAtSpeed():EventValue {
@@ -917,7 +939,8 @@ class CncProgramPlayer extends ToolpathPlayer {
     return false;
   }
 
-  function pneumaticDriveFor(robot:AssemblyRobot, jointId:String):robotkit.runtime.RobotRuntimeCylinderDriveBlueprint {
+  static function pneumaticDriveFor(robot:AssemblyRobot,
+      jointId:String):robotkit.runtime.RobotRuntimeCylinderDriveBlueprint {
     for (drive in robot.blueprint.cylinderDrives) if (drive.isPneumatic()
       && drive.joint >= 0
       && drive.joint < robot.model.joints.length && robot.model.joints[drive.joint].id == jointId) return drive;
@@ -925,15 +948,17 @@ class CncProgramPlayer extends ToolpathPlayer {
   }
 
   /** A robot-tended program must end with a G53 move to the job's declared load position. */
-  function checkProgramEnd(program:ToolpathProgram):Void {
+  static function checkProgramEndFor(program:ToolpathProgram,
+      interfaceManaged:Bool,
+      loadPosition:Array<Float>):Void {
     if (!interfaceManaged) return;
-    var end = finalMachinePosition(program);
+    var end = finalMachinePositionFor(program, interfaceManaged);
     for (axis in 0...3) if (Math.abs(end[axis] - loadPosition[axis]) > 1e-9)
       throw 'Robot-tended CNC program ends at $end, not at its load position $loadPosition';
   }
 
-  function finalMachinePosition(program:ToolpathProgram):Array<Float> {
-    var frame = ToolpathFrame.of(program), result:Array<Float> = null;
+  static function finalMachinePositionFor(program:ToolpathProgram, interfaceManaged:Bool):Array<Float> {
+    var frame = ToolpathFrame.of(program), result:Null<Array<Float>> = null;
     var lastWasMachineMove = false;
     for (op in program.ops) {
       frame.advance(op);
