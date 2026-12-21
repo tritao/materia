@@ -54,6 +54,15 @@ class BeltResonanceTests {
     check(invalidRefused && std.wire.JsonWire.encode(assembly.describe()) == sourceBefore,
       "invalid group data leaves every source transmission unchanged");
     var overlay = proposal.encode();
+    var savedOverlay:materia.assembly.BeltCalibration.BeltCalibrationSet =
+      switch std.wire.JsonWire.decode<materia.assembly.BeltCalibration.BeltCalibrationSet>(overlay) {
+        case Ok(value): value;
+        case Err(error): throw new std.wire.WireFailure(error);
+      };
+    check(savedOverlay.assemblyHash == materia.project.CanonicalJson.digestText(sourceBefore)
+      && savedOverlay.modelHash
+      == materia.project.CanonicalJson.digestText(robotkit.model.RobotModelCodec.encode(robot).toString()),
+      "saved belt calibration hashes assembly and model through CanonicalJson");
     var replay = new CoreXyPrinter();
     BeltResonanceCalibration.applySaved(replay, robot, overlay);
     check(replay.describe().machine.transmissions.filter(t -> t.calibration != null).length == 4,

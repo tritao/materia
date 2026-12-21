@@ -114,11 +114,13 @@ class ScriptedSetupTests {
     check(std.crypto.Sha256.digest(std.bytes.Bytes.ofString("abc")).toHex()
       == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
       "script content hash matches SHA-256 known vector");
-    check(app.ScriptCanonicalJson.encode({b: 1, a: 2}) == app.ScriptCanonicalJson.encode({a: 2, b: 1}),
-      "script content identity ignores object key order");
+    check(materia.project.CanonicalJson.digest({b: 1, a: 2})
+      == materia.project.CanonicalJson.digest({a: 2, b: 1, extra: null}),
+      "script content identity uses CanonicalJson (ignores key order and null fields)");
     var identity:Dynamic = Reflect.field(encoded, "script");
     check(Reflect.field(identity, "packageId") == "materia.examples" && Reflect.field(identity,
-      "sourceSha256") == SetupScriptRegistry.TWO_ROBOT_SOURCE_SHA256 && StringTools.trim(Reflect.field(identity,
+      "sourceSha256") == SetupScriptRegistry.TWO_ROBOT_SOURCE_SHA256 && Reflect.field(identity,
+      "configurationSha256") == ownership.configurationSha256 && StringTools.trim(Reflect.field(identity,
       "configurationSha256")).length == 64,
       "script documents persist package, source, and configuration identities");
     var encodedObjects:Array<Dynamic> = Reflect.field(encoded, "objects");

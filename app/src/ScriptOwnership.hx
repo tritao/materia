@@ -3,8 +3,8 @@ package app;
 import haxe.Json;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
+import materia.project.CanonicalJson;
 import robotkit.runtime.RobotRuntimeCompiler;
-import std.crypto.Sha256;
 
 typedef ScriptMaterialization = {
   var scene:EditorScene;
@@ -226,14 +226,13 @@ class ScriptOwnership {
     };
   }
   static function contentHash(value:ScriptedSetup):String {
-    var normalized:Dynamic = Json.parse(Json.stringify({
+    return CanonicalJson.digest({
       version: value.version,
       sensors: value.sensors.records(),
       objects: value.objects,
       backend: value.backend,
       timestep: value.timestep
-    }));
-    return Sha256.digest(std.bytes.Bytes.ofString(ScriptCanonicalJson.encode(normalized))).toHex();
+    });
   }
   function verifyIdentity(record:ScriptOwnershipRecord):Void {
     var packageIdentity = SetupScriptRegistry.identity(reference);

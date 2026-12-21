@@ -1,10 +1,9 @@
 package materia.sheet;
 
-import haxe.Json;
+import materia.project.CanonicalJson;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import materia.units.LengthUnit;
-import std.crypto.Sha256;
 
 private typedef Rect = {
   var x:Float;
@@ -27,7 +26,7 @@ class SheetPlanValidator {
 
   public static function stockFingerprint(stock:SheetStockSpec):String {
     if (stock == null) return "";
-    return Sha256.digest(std.bytes.Bytes.ofString(Json.stringify({
+    return CanonicalJson.digest({
       id: stock.id,
       revision: stock.revision,
       materialId: stock.materialId,
@@ -37,12 +36,12 @@ class SheetPlanValidator {
       thickness: stock.thickness,
       supplier: stock.supplier,
       supplierCode: stock.supplierCode
-    }))).toHex();
+    });
   }
 
   public static function requirementFingerprint(requirement:SheetPartRequirement):String {
     if (requirement == null) return "";
-    var payload:Dynamic = {
+    return CanonicalJson.digest({
       id: requirement.id,
       revision: requirement.revision,
       partId: requirement.partId,
@@ -60,11 +59,10 @@ class SheetPlanValidator {
       heightToleranceMinus: requirement.heightToleranceMinus,
       heightTolerancePlus: requirement.heightTolerancePlus,
       allowedRotations: requirement.allowedRotations,
-      directionConstraint: requirement.directionConstraint
-    };
-    if (requirement.shape != null) Reflect.setField(payload, "shape", requirement.shape);
-    if (requirement.allowedAngles != null) Reflect.setField(payload, "allowedAngles", requirement.allowedAngles);
-    return Sha256.digest(std.bytes.Bytes.ofString(Json.stringify(payload))).toHex();
+      directionConstraint: requirement.directionConstraint,
+      shape: requirement.shape,
+      allowedAngles: requirement.allowedAngles
+    });
   }
 
   public static function captureRequirements(items:Array<SheetPartRequirement>):Array<SheetRequirementReference> {

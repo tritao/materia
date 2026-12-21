@@ -1,11 +1,10 @@
 package materia.sheet;
 
-import haxe.Json;
 import materia.project.AtomicWrite;
+import materia.project.CanonicalJson;
 import materia.sheet.SheetCutExecution.SheetBlankOutput;
 import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
-import std.crypto.Sha256;
 
 /** Local, atomic inventory workflow for registering, allocating, previewing and executing cuts. */
 class SheetInventory {
@@ -250,26 +249,25 @@ class SheetInventory {
     var requirementFingerprints:Array<String> = [];
     for (item in requirements) requirementFingerprints.push(SheetPlanValidator.requirementFingerprint(item));
     var stableSource = sourceFingerprint(source);
-    return Sha256.digest(std.bytes.Bytes.ofString(Json.stringify({
+    return CanonicalJson.digest({
       plan: plan,
       source: stableSource,
       requirements: requirementFingerprints
-    }))).toHex();
+    });
   }
 
-  static function sourceFingerprint(source:StockPiece):String return Sha256.digest(std.bytes.Bytes
-    .ofString(Json.stringify({
-      id: source.id,
-      stockSpecId: source.stockSpecId,
-      materialId: source.materialId,
-      lengthUnit: source.lengthUnit,
-      width: source.width,
-      height: source.height,
-      thickness: source.thickness,
-      batch: source.batch,
-      location: source.location,
-      parentPieceId: source.parentPieceId,
-      sourceExecutionId: source.sourceExecutionId
-    }))).toHex();
+  static function sourceFingerprint(source:StockPiece):String return CanonicalJson.digest({
+    id: source.id,
+    stockSpecId: source.stockSpecId,
+    materialId: source.materialId,
+    lengthUnit: source.lengthUnit,
+    width: source.width,
+    height: source.height,
+    thickness: source.thickness,
+    batch: source.batch,
+    location: source.location,
+    parentPieceId: source.parentPieceId,
+    sourceExecutionId: source.sourceExecutionId
+  });
 
 }

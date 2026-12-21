@@ -71,6 +71,41 @@ class SheetCuttingTests {
     near(SheetPlanValidator.millimetres(1, "in"), 25.4, "inch conversion uses shared project units");
     near(SheetPlanValidator.millimetres(10, "cm"), 100, "centimetres convert to millimetres");
     var plan = record.plans[0], stock = record.stockSpecs[0], requirement = record.requirements[0];
+    var stockWithNull = {
+      id: stock.id,
+      revision: stock.revision,
+      materialId: stock.materialId,
+      lengthUnit: stock.lengthUnit,
+      width: stock.width,
+      height: stock.height,
+      thickness: stock.thickness,
+      supplier: null,
+      supplierCode: null
+    };
+    check(SheetPlanValidator.stockFingerprint(stock) == materia.project.CanonicalJson.digest(stockWithNull),
+      "stock fingerprint uses CanonicalJson and treats absent and null fields identically");
+    check(SheetPlanValidator.requirementFingerprint(requirement)
+      == materia.project.CanonicalJson.digest({
+        id: requirement.id,
+        revision: requirement.revision,
+        partId: requirement.partId,
+        partRevision: requirement.partRevision,
+        quantity: requirement.quantity,
+        materialId: requirement.materialId,
+        lengthUnit: requirement.lengthUnit,
+        thickness: requirement.thickness,
+        thicknessToleranceMinus: requirement.thicknessToleranceMinus,
+        thicknessTolerancePlus: requirement.thicknessTolerancePlus,
+        blankWidth: requirement.blankWidth,
+        blankHeight: requirement.blankHeight,
+        widthToleranceMinus: requirement.widthToleranceMinus,
+        widthTolerancePlus: requirement.widthTolerancePlus,
+        heightToleranceMinus: requirement.heightToleranceMinus,
+        heightTolerancePlus: requirement.heightTolerancePlus,
+        allowedRotations: requirement.allowedRotations,
+        directionConstraint: requirement.directionConstraint
+      }),
+      "requirement fingerprint uses CanonicalJson");
     var result = SheetPlanValidator.validate(plan, stock, [requirement]);
     check(result.valid, "hand-authored plan validates after unit conversion: " + result.messages.join("; "));
     near(result.sourceAreaMm2, 10000, "source sheet area is normalized to square millimetres");

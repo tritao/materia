@@ -130,17 +130,17 @@
 				],
 				"requirements": [
 					{
-						"fingerprint": "92531622bb97fff047b32c00884490723334a6009fd36a14f04900fb702df5e5",
+						"fingerprint": "876fbd04bbb2d7ee6d887eb4e90f2c8378b185d4d8febb553eb876935b417ebc",
 						"id": "bench-worktop",
 						"revision": 1
 					},
 					{
-						"fingerprint": "5dc934f25571ba308e81c29d07cd20e534312f5cadf59500b4c199a7d69fbe16",
+						"fingerprint": "9dd40987f8f5c47558554da258e3cb5dfff17dbf16026397f9e6dc944445c2b1",
 						"id": "rack-shelf",
 						"revision": 1
 					},
 					{
-						"fingerprint": "769d8eb83c6932aaec6ee94c45c3c5bf8eb125e4369b71180fb7b153a6ad59b4",
+						"fingerprint": "3270e2893ff5415fc58070003b472d7adeea6e0738f8f61a26fcbb8dde6ce2ae",
 						"id": "rack-lip",
 						"revision": 1
 					}
@@ -153,7 +153,7 @@
 				],
 				"revision": 1,
 				"schemaVersion": 1,
-				"stockSpecFingerprint": "a1231f983ab88201a6a9e8e8634dac468840989e63ca9fbd7f5328f34afd5d99",
+				"stockSpecFingerprint": "de1017f975142ca66f79d9a4f13bae0d07bd7d1fc20f886b63f71a78604c17f4",
 				"stockSpecId": "birch-ply-18-2440x1220",
 				"stockSpecRevision": 1
 			}
