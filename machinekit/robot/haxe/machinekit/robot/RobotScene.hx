@@ -59,7 +59,8 @@ class RobotScene {
             nominalPartWidthMm: grip.nominalPartWidthMm,
             maximumPartWidthMm: grip.maximumPartWidthMm,
             fingerLengthMm: grip.fingerLengthMm,
-            fingerPadFrictionCoefficient: grip.fingerPadFrictionCoefficient
+            fingerPadFrictionCoefficient: grip.fingerPadFrictionCoefficient,
+            fingerPadTorsionalFrictionMm: grip.fingerPadTorsionalFrictionMm
           }
         };
         entry;
@@ -108,8 +109,8 @@ class RobotScene {
   }
 
   /**
-	 * The sensors `robot` declares, its members' occurrences under `prefix`: planar scanners and the
-	 * screwdriver's calibrated digital contact input at its TCP.
+	 * The sensors `robot` declares, its members' occurrences under `prefix`: each planar scanner and camera,
+	 * mounted at its scan or optical connector and named after its occurrence.
 	 */
   public static function robotSensors(robot:MachineAssembly, prefix:String):Array<SceneArtifactRobotSensor> {
     var result:Array<SceneArtifactRobotSensor> = [];
@@ -119,9 +120,16 @@ class RobotScene {
         kind: "lidar",
         id: prefix + entry.id,
         mount: {occurrence: prefix + entry.id, connector: scanner.scanConnector},
-        rayCount: scanner.rayCount,
-        maxRange: scanner.maxRangeMeters,
-        updateRate: scanner.rateHz
+        updateRate: scanner.rateHz,
+        lidar: {rayCount: scanner.rayCount, maxRange: scanner.maxRangeMeters}
+      });
+      var camera = machinekit.sensing.CameraFacet.of(entry.component);
+      if (camera != null) result.push({
+        kind: "camera",
+        id: prefix + entry.id,
+        mount: {occurrence: prefix + entry.id, connector: camera.opticalConnector},
+        updateRate: camera.rateHz,
+        camera: camera.model
       });
       var driver = machinekit.screwdriving.ScrewdriverFacet.of(entry.component);
       if (driver != null) result.push({

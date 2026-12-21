@@ -62,6 +62,7 @@ class ParallelGripperBody extends MachineComponent {
       spec.maximumPartWidth(),
       spec.fingerLength,
       spec.fingerPadFrictionCoefficient,
+      spec.fingerPadTorsionalFrictionMm,
       [ParallelGripper.FINGER_LEFT, ParallelGripper.FINGER_RIGHT],
       spec.supportStep));
     addFacet(CollisionHullFacet.fromBoxes(housingCollisionBoxes(spec)));
@@ -74,13 +75,17 @@ class ParallelGripperBody extends MachineComponent {
         ComponentRecipeSupport.length("expectedPartWidth", 60),
         ComponentRecipeSupport.length("fingerLength", 60),
         ComponentRecipeSupport.length("openingTravel", 16),
-        ComponentRecipeSupport.flag("supportStep", false)
+        ComponentRecipeSupport.flag("supportStep", false),
+        ComponentRecipeSupport.optionalLength("fingerDepth"),
+        ComponentRecipeSupport.optionalLength("fingerWidth")
       ],
       v -> new ParallelGripperBody(new ParallelGripperSpec(v.integer("size"),
       v.number("expectedPartWidth"),
       v.number("fingerLength"),
       v.number("openingTravel"),
-      v.boolean("supportStep"))),
+      v.boolean("supportStep"),
+      v.optionalNumber("fingerDepth"),
+      v.optionalNumber("fingerWidth"))),
       true));
   }
 
@@ -92,7 +97,9 @@ class ParallelGripperBody extends MachineComponent {
     spec.expectedPartWidth).setNumber("fingerLength",
     spec.fingerLength).setNumber("openingTravel",
     spec.openingTravel).setBoolean("supportStep",
-    spec.supportStep).setToken("material",
+    spec.supportStep).setNumber("fingerDepth",
+    spec.fingerDepth).setNumber("fingerWidth",
+    spec.fingerWidth).setToken("material",
     materialSpec());
 
   /** The two carriages slide through the front of the housing. Keep their full

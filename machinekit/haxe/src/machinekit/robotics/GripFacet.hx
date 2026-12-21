@@ -22,6 +22,8 @@ class GripFacet implements ComponentFacet {
   public final fingerLengthMm:Float;
   /** Assumed sliding friction coefficient of the replaceable finger pads. */
   public final fingerPadFrictionCoefficient:Float;
+  /** Assumed torsional friction of the pads: friction torque about their normal per newton pressing them, mm. */
+  public final fingerPadTorsionalFrictionMm:Float;
   /** Whether fingers have a physical support toe beneath the fingertip plane. */
   public final supportStep:Bool;
   /** Contact members in the containing gripper assembly, declared by its design. */
@@ -38,6 +40,7 @@ class GripFacet implements ComponentFacet {
       maximumPartWidthMm:Float,
       fingerLengthMm:Float,
       fingerPadFrictionCoefficient:Float,
+      fingerPadTorsionalFrictionMm:Float,
       padMembers:Array<String>,
       supportStep:Bool = false) {
     this.strokeMm = strokeMm;
@@ -51,6 +54,7 @@ class GripFacet implements ComponentFacet {
     this.maximumPartWidthMm = maximumPartWidthMm;
     this.fingerLengthMm = fingerLengthMm;
     this.fingerPadFrictionCoefficient = fingerPadFrictionCoefficient;
+    this.fingerPadTorsionalFrictionMm = fingerPadTorsionalFrictionMm;
     this.supportStep = supportStep;
     if (padMembers == null || padMembers.length == 0) throw "Gripper needs named contact members";
     this.padMembers = padMembers.copy();
@@ -62,8 +66,10 @@ class GripFacet implements ComponentFacet {
     if (graspSensor == null || graspSensor.length == 0 || contactConnector == null
       || contactConnector.length == 0 || !(minimumPartWidthMm > 0) || !(minimumPartWidthMm <= nominalPartWidthMm)
       || !(nominalPartWidthMm <= maximumPartWidthMm) || !(fingerLengthMm > 0) || !(fingerPadFrictionCoefficient > 0)
+      || !(fingerPadTorsionalFrictionMm > 0)
       || !Math.isFinite(minimumPartWidthMm + nominalPartWidthMm + maximumPartWidthMm
-      + fingerLengthMm + fingerPadFrictionCoefficient)) throw "Gripper needs a grasp sensor and contact frame";
+      + fingerLengthMm + fingerPadFrictionCoefficient
+      + fingerPadTorsionalFrictionMm)) throw "Gripper needs a grasp sensor and contact frame";
     component.connector(contactConnector);
   }
 

@@ -154,6 +154,9 @@ class MachineComponent {
   /** Explicit contact assumptions for this part's generated simulation hull. */
   public function simulationContact():Null<materia.project.SceneContactSurface> return null;
 
+  /** Patterns printed on this part's faces for cameras to see. */
+  public function printedPatterns():Array<PrintedPattern> return [];
+
   /** Typed fluid model when this component is a cylinder. */
   public function cylinderSpec():Null<machinekit.fluid.CylinderSpec> return null;
 

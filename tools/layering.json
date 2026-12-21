@@ -17,6 +17,7 @@
     "trajectorykit": [],
     "visionkit": ["spatialkit"],
     "scenekit": ["spatialkit"],
+    "sensorkit": ["scenekit"],
     "collisionkit": ["kinematicskit", "spatialkit"],
     "simkit": ["scenekit", "spatialkit"],
     "animkit": ["scenekit"],
@@ -34,7 +35,7 @@
     "camkit": ["cadkit", "gearkit", "manufacturingkit", "spatialkit", "toolpathkit"],
     "cnckit": ["spatialkit", "toolpathkit"],
     "machinekit": ["bimkit", "cadkit", "collisionkit", "gearkit", "kinematicskit", "manufacturingkit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "simkit", "spatialkit"],
-    "processkit-session": ["cnckit", "collisionkit", "kinematicskit", "motionkit", "processkit", "projectkit", "robotkit", "scenekit", "simkit", "spatialkit"],
+    "processkit-session": ["cnckit", "collisionkit", "kinematicskit", "motionkit", "processkit", "projectkit", "robotkit", "scenekit", "simkit", "spatialkit", "visionkit"],
     "toolpathkit-motion": ["cnckit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "simkit", "spatialkit", "stockkit", "toolpathkit"]
   },
   "known_violations": {

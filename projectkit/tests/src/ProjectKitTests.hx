@@ -750,7 +750,7 @@ class ProjectKitTests {
     }];
     var contactSensor = SceneArtifact.decode(SceneArtifact.encode(data)).robotSensors[0];
     check(contactSensor.kind == "tool_contact" && contactSensor.id == "arm/tool/tip-contact"
-      && contactSensor.mount.occurrence == "base" && contactSensor.rayCount == null && contactSensor.maxRange == null,
+      && contactSensor.mount.occurrence == "base" && contactSensor.lidar == null && contactSensor.camera == null,
       "A mounted digital contact source round trips without LiDAR scan fields");
     data.robotSensors[0].updateRate = 10;
     rejects(() -> SceneArtifact.encode(data), "Digital contact sources cannot carry LiDAR scan settings");
@@ -1424,30 +1424,76 @@ class ProjectKitTests {
       kind: "lidar",
       id: "chassis/scanner",
       mount: {occurrence: "chassis", connector: "pin"},
-      rayCount: 64,
-      maxRange: 6.0,
-      updateRate: 10.0
+      updateRate: 10.0,
+      lidar: {rayCount: 64, maxRange: 6.0}
     }];
     var sensed = SceneArtifact.decode(SceneArtifact.encode(data)).robotSensors;
     if (sensed == null || sensed.length != 1) throw "robot sensor round trip lost data";
+    var sensedLidar = sensed[0].lidar;
     check(sensed[0].id == "chassis/scanner" && sensed[0].mount.connector == "pin"
-      && sensed[0].rayCount == 64 && sensed[0].maxRange == 6.0 && sensed[0].updateRate == 10.0,
+      && sensedLidar != null && sensedLidar.rayCount == 64 && sensedLidar.maxRange == 6.0
+      && sensed[0].updateRate == 10.0 && sensed[0].camera == null,
       "robot sensor round trip");
     data.robotSensors[0].mount.connector = "nowhere";
     rejects(() -> SceneArtifact.encode(data), "sensor mounted on a missing connector");
     data.robotSensors[0].mount.connector = "pin";
-    data.robotSensors[0].rayCount = 361;
+    data.robotSensors[0].lidar = {rayCount: 361, maxRange: 6.0};
     rejects(() -> SceneArtifact.encode(data), "sensor with more rays than a runtime reports");
-    data.robotSensors[0].rayCount = 64;
+    data.robotSensors[0].lidar = {rayCount: 64, maxRange: 6.0};
     data.robotSensors.push({
       kind: "lidar",
       id: "chassis/scanner",
       mount: {occurrence: "chassis", connector: "pin"},
-      rayCount: 64,
-      maxRange: 6.0,
-      updateRate: 10.0
+      updateRate: 10.0,
+      lidar: {rayCount: 64, maxRange: 6.0}
     });
     rejects(() -> SceneArtifact.encode(data), "two sensors with one id");
+    data.robotSensors.pop();
+    // A camera carries its pinhole model, and only a camera does.
+    var cameraModel:materia.project.SceneArtifact.SceneArtifactCameraModel = {
+      width: 640,
+      height: 480,
+      fx: 600,
+      fy: 600,
+      cx: 319.5,
+      cy: 239.5,
+      nearPlane: 0.05,
+      farPlane: 2.0,
+      imageNoise: 0.01,
+      depthNoiseConstant: 0.0005,
+      depthNoiseQuadratic: 0.001,
+      depthQuantization: 0.0001
+    };
+    data.robotSensors.push({
+      kind: "camera",
+      id: "chassis/camera",
+      mount: {occurrence: "chassis", connector: "pin"},
+      updateRate: 5.0,
+      camera: cameraModel
+    });
+    var seen = SceneArtifact.decode(SceneArtifact.encode(data)).robotSensors;
+    var seenCamera = seen == null || seen.length != 2 ? null : seen[1].camera;
+    check(seenCamera != null && seenCamera.fx == 600 && seenCamera.cy == 239.5
+      && seenCamera.depthNoiseQuadratic == 0.001 && seen[1].lidar == null,
+      "camera sensor round trip");
+    data.robotSensors[1].lidar = {rayCount: 64, maxRange: 6.0};
+    rejects(() -> SceneArtifact.encode(data), "camera carrying a lidar model");
+    data.robotSensors[1].lidar = null;
+    data.robotSensors[1].camera = {
+      width: 640,
+      height: 480,
+      fx: 0,
+      fy: 600,
+      cx: 319.5,
+      cy: 239.5,
+      nearPlane: 0.05,
+      farPlane: 2.0,
+      imageNoise: 0,
+      depthNoiseConstant: 0,
+      depthNoiseQuadratic: 0,
+      depthQuantization: 0
+    };
+    rejects(() -> SceneArtifact.encode(data), "camera without a focal length");
     data.robotSensors.pop();
     // A robot zone's field is the union of its boxes, each a centre and three positive half extents.
     robot.sensors = [{

@@ -188,8 +188,14 @@ extern "C" VK_API vk_result vk_marker_detector_create(uint32_t dictionary,
         cv::aruco::DetectorParameters native_params;
         if (params) {
             native_params.minMarkerPerimeterRate = params->min_marker_perimeter_rate;
-            if (params->corner_refinement)
+            if (params->corner_refinement) {
                 native_params.cornerRefinementMethod = cv::aruco::CORNER_REFINE_SUBPIX;
+                // Small labels have only a few pixels per module. The default
+                // 0.3-module window can fit a single pixel and leave corners
+                // biased by over a pixel. Fit the edge across most of a module;
+                // OpenCV still caps the window at cornerRefinementWinSize.
+                native_params.relativeCornerRefinmentWinSize = 0.8f;
+            }
         }
         auto detector = std::make_shared<Detector>(
             cv::aruco::getPredefinedDictionary(code), native_params);
@@ -238,7 +244,21 @@ extern "C" VK_API vk_result vk_marker_detect(vk_marker_detector detector,
         else gray = input;
         std::vector<std::vector<cv::Point2f>> corners;
         std::vector<int> ids;
-        native->native.detectMarkers(gray, corners, ids);
+        // Small marker cells otherwise fall below the detector's pixel-sized
+        // contour and refinement windows. Preserve their subpixel boundaries
+        // on an enlarged working image, then return original pixel coordinates.
+        // At VGA, fourfold sampling keeps refinement from following the
+        // raster staircase of a tilted marker only a few cells wide.
+        const int longest = std::max(gray.cols, gray.rows);
+        const int scale = longest <= 640 ? 4 : longest <= 1280 ? 2 : 1;
+        cv::Mat working;
+        if (scale > 1) cv::resize(gray, working, cv::Size(), scale, scale, cv::INTER_CUBIC);
+        else working = gray;
+        native->native.detectMarkers(working, corners, ids);
+        if (scale > 1) for (auto &marker : corners) for (auto &corner : marker) {
+            corner.x = (corner.x + 0.5f) / scale - 0.5f;
+            corner.y = (corner.y + 0.5f) / scale - 0.5f;
+        }
         std::vector<vk_marker_observation> observations;
         for (size_t i = 0; i < ids.size(); ++i) {
             if (corners[i].size() != 4 || ids[i] < 0) continue;

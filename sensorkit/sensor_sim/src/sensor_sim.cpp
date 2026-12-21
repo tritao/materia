@@ -1,5 +1,6 @@
 #include "nativekit_sensor_sim.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -190,6 +191,155 @@ nkscene_result SceneLidarAdapter::scan(LidarSensor &sensor, const SensorTick &ti
 
     out_scan = sensor.sample(tick, hits);
     return NKS_OK;
+}
+
+SceneRayCameraAdapter::~SceneRayCameraAdapter() {
+    reset();
+}
+
+SceneRayCameraAdapter::SceneRayCameraAdapter(SceneRayCameraAdapter &&other) noexcept
+    : index_(other.index_) {
+    other.index_ = 0;
+}
+
+SceneRayCameraAdapter &SceneRayCameraAdapter::operator=(SceneRayCameraAdapter &&other) noexcept {
+    if (this == &other)
+        return *this;
+    reset();
+    index_ = other.index_;
+    other.index_ = 0;
+    return *this;
+}
+
+nkscene_result SceneRayCameraAdapter::build(nkscene_snapshot snapshot, const nkscene_render_view *view) noexcept {
+    nkscene_render_spatial_index candidate = 0;
+    const auto result = view ? nkscene_render_spatial_index_create_with_view(snapshot, view, &candidate)
+                             : nkscene_render_spatial_index_create(snapshot, &candidate);
+    if (result != NKS_OK)
+        return result;
+    reset();
+    index_ = candidate;
+    return NKS_OK;
+}
+
+void SceneRayCameraAdapter::reset() noexcept {
+    if (index_ != 0) {
+        nkscene_render_spatial_index_destroy(index_);
+        index_ = 0;
+    }
+}
+
+nkscene_result SceneRayCameraAdapter::trace(const PinholeConfig &projection, const Pose &camera_pose,
+                                            std::vector<nkscene_render_surface_sample> &samples,
+                                            std::vector<double> &forward_scale) const {
+    if (!ready())
+        return NKS_ERROR_INVALID_STATE;
+    const auto k = pinhole_intrinsics(projection);
+    const auto count = static_cast<std::size_t>(projection.width) * projection.height;
+    std::vector<nkscene_render_ray> rays(count);
+    forward_scale.assign(count, 1.0);
+    const auto origin = camera_pose.position;
+    // Optical centres may lie on their housing face. Float scene transforms
+    // can place that face a few ulps ahead; start 10 micrometres outside it.
+    constexpr double surface_bias = 1e-5;
+    for (std::uint32_t y = 0; y < projection.height; ++y) {
+        for (std::uint32_t x = 0; x < projection.width; ++x) {
+            // Image right is camera -Y and image down is camera -Z.
+            const Vec3 local{1.0, -(x - k.cx) / k.fx, -(y - k.cy) / k.fy};
+            const auto length = std::sqrt(local.x * local.x + local.y * local.y + local.z * local.z);
+            const auto direction = rotate(camera_pose.orientation, local);
+            const auto index = static_cast<std::size_t>(y) * projection.width + x;
+            // A unit ray's distance times this is the camera-forward distance.
+            forward_scale[index] = 1.0 / length;
+            rays[index] = {{static_cast<float>(origin.x + surface_bias * direction.x / length),
+                            static_cast<float>(origin.y + surface_bias * direction.y / length),
+                            static_cast<float>(origin.z + surface_bias * direction.z / length)},
+                           {static_cast<float>(direction.x / length), static_cast<float>(direction.y / length),
+                            static_cast<float>(direction.z / length)}};
+        }
+    }
+    samples.assign(count, {});
+    const auto status = nkscene_render_spatial_index_sample_rays(index_, rays.data(), rays.size(), samples.data());
+    if (status == NKS_OK)
+        for (auto &sample : samples)
+            if (sample.hit) sample.depth += surface_bias;
+    return status;
+}
+
+nkscene_result SceneRayCameraAdapter::capture(CameraSensor &sensor, const SensorTick &tick,
+                                              const Pose &camera_pose,
+                                              std::optional<CameraFrame> &out_frame) const {
+    out_frame.reset();
+    if (tick.dropped)
+        return NKS_OK;
+    const auto &config = sensor.camera_config();
+    std::vector<nkscene_render_surface_sample> samples;
+    std::vector<double> forward_scale;
+    const auto count = static_cast<std::size_t>(config.projection.width) * config.projection.height;
+    std::vector<std::array<float, 4>> integrated(count);
+    // A colour pixel integrates its footprint. Point sampling aliases small
+    // printed markers and biases the subpixel corners used for calibration.
+    constexpr int side = 4;
+    const auto intrinsics = pinhole_intrinsics(config.projection);
+    for (int row = 0; row < side; ++row) for (int column = 0; column < side; ++column) {
+        auto projection = config.projection;
+        auto shifted = intrinsics;
+        shifted.cx -= (column + 0.5) / side - 0.5;
+        shifted.cy -= (row + 0.5) / side - 0.5;
+        projection.intrinsics = shifted;
+        const auto result = trace(projection, camera_pose, samples, forward_scale);
+        if (result != NKS_OK) return result;
+        for (std::size_t index = 0; index < samples.size(); ++index) {
+            const auto &sample = samples[index];
+            auto &pixel = integrated[index];
+            if (!sample.hit || sample.depth * forward_scale[index] > config.projection.far_plane) {
+                for (std::size_t channel = 0; channel < 4; ++channel)
+                    pixel[channel] += config.clear_color[channel];
+                continue;
+            }
+            const auto &position = sample.world_position;
+            const Vec3 back{camera_pose.position.x - position[0], camera_pose.position.y - position[1],
+                            camera_pose.position.z - position[2]};
+            const auto distance = std::sqrt(back.x * back.x + back.y * back.y + back.z * back.z);
+            const auto incidence = distance > 0.0
+                ? std::max(0.0, (back.x * sample.normal[0] + back.y * sample.normal[1] + back.z * sample.normal[2]) / distance)
+                : 1.0;
+            const auto light = ambient + (1.0f - ambient) * static_cast<float>(incidence);
+            for (std::size_t channel = 0; channel < 3; ++channel)
+                pixel[channel] += sample.albedo[channel] * light;
+            pixel[3] += 1.0f;
+        }
+    }
+    std::vector<std::uint8_t> rgba(count * 4);
+    for (std::size_t index = 0; index < count; ++index)
+        for (std::size_t channel = 0; channel < 4; ++channel)
+            rgba[index * 4 + channel] = static_cast<std::uint8_t>(std::lround(
+                std::clamp(integrated[index][channel] / (side * side), 0.0f, 1.0f) * 255.0f));
+    sensor.apply_post_process_cpu(rgba, tick.header.sequence);
+    out_frame = sensor.sample(tick, rgba);
+    return out_frame ? NKS_OK : NKS_ERROR_INVALID_ARGUMENT;
+}
+
+nkscene_result SceneRayCameraAdapter::capture_depth(DepthSensor &sensor, const SensorTick &tick,
+                                                    const Pose &camera_pose,
+                                                    std::optional<DepthFrame> &out_frame) const {
+    out_frame.reset();
+    if (tick.dropped)
+        return NKS_OK;
+    const auto &projection = sensor.depth_config().projection;
+    std::vector<nkscene_render_surface_sample> samples;
+    std::vector<double> forward_scale;
+    const auto result = trace(projection, camera_pose, samples, forward_scale);
+    if (result != NKS_OK)
+        return result;
+    std::vector<float> meters(samples.size(), projection.far_plane);
+    for (std::size_t index = 0; index < samples.size(); ++index)
+        if (samples[index].hit)
+            meters[index] = static_cast<float>(std::clamp(samples[index].depth * forward_scale[index],
+                static_cast<double>(projection.near_plane), static_cast<double>(projection.far_plane)));
+    sensor.apply_noise_cpu(meters, tick.header.sequence);
+    out_frame = sensor.sample(tick, meters);
+    return out_frame ? NKS_OK : NKS_ERROR_INVALID_ARGUMENT;
 }
 
 } // namespace nksensor::sim

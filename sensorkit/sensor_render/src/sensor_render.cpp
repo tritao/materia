@@ -118,6 +118,9 @@ nkgpu_result SceneCameraAdapter::capture(CameraSensor &sensor, const SensorTick 
                                          const Pose &camera_pose,
                                          std::optional<CameraFrame> &out_frame) {
     out_frame.reset();
+    // The GPU path renders the symmetric projection of fov_y only.
+    if (sensor.camera_config().projection.intrinsics)
+        return NKGPU_ERROR_UNSUPPORTED;
     if (tick.dropped)
         return NKGPU_OK;
 
@@ -174,6 +177,8 @@ nkgpu_result SceneCameraAdapter::capture_depth(
     DepthSensor &sensor, const SensorTick &tick, const nkscene::SceneSnapshot &snapshot,
     const Pose &camera_pose, std::optional<DepthFrame> &out_frame) {
     out_frame.reset();
+    if (sensor.depth_config().projection.intrinsics)
+        return NKGPU_ERROR_UNSUPPORTED;
     if (tick.dropped)
         return NKGPU_OK;
 
@@ -203,6 +208,8 @@ nkgpu_result SceneCameraAdapter::capture_segmentation(
     const nkscene::SceneSnapshot &snapshot, const Pose &camera_pose,
     std::optional<SegmentationFrame> &out_frame) {
     out_frame.reset();
+    if (sensor.segmentation_config().projection.intrinsics)
+        return NKGPU_ERROR_UNSUPPORTED;
     if (tick.dropped)
         return NKGPU_OK;
 

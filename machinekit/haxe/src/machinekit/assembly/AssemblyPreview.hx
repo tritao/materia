@@ -60,6 +60,20 @@ class AssemblyPreview {
       if (surface != null) contacts.push({occurrence: entry.id, surface: surface});
     }
     if (contacts.length > 0) machineMotion.contacts = contacts;
+    var patterns:Array<materia.project.SceneArtifact.SceneArtifactPrintedPattern> = [];
+    for (entry in assembly.components()) for (pattern in entry.component.printedPatterns()) {
+      var frame = pattern.frame;
+      patterns.push({
+        occurrence: entry.id,
+        position: [frame.x, frame.y, frame.z],
+        rotation: [frame.qx, frame.qy, frame.qz, frame.qw],
+        widthMm: pattern.widthMm,
+        heightMm: pattern.heightMm,
+        marker: pattern.marker,
+        board: pattern.board
+      });
+    }
+    if (patterns.length > 0) machineMotion.printedPatterns = patterns;
     var definitionByOccurrence = new Map<String, String>();
     var definition = model.definition(assemblyId);
     var definitions:Map<String, AssemblyComponentDefinition> = [for (item in definition.definitions) item.id => item];

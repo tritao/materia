@@ -2,6 +2,7 @@ package visionkit;
 
 import VisionKitNative;
 import spatialkit.Transform3;
+import std.bytes.Bytes;
 
 /** Synchronous ArUco or AprilTag detector. Call dispose after use. */
 class MarkerDetector {
@@ -20,6 +21,15 @@ class MarkerDetector {
     var created = VisionKitNative.vk_marker_detector_create(dictionary, params);
     if (created.status != VkResult.Ok) throw 'Marker detector creation failed with VisionKit error ${created.status}';
     owner = created.out_detector;
+  }
+
+  /** One marker of `dictionary` as a gray8 square image of `sidePixels`, its one-bit black border included. */
+  public static function image(dictionary:Int, id:Int, sidePixels:Int):Bytes {
+    var result = VisionKitNative.vk_marker_image(dictionary, id, sidePixels, sidePixels * sidePixels);
+    if (result.status != VkResult.Ok) throw 'Marker image failed with VisionKit error ${result.status}';
+    var bytes = Bytes.alloc(sidePixels * sidePixels);
+    for (i in 0...sidePixels * sidePixels) bytes.set(i, result.out_pixels[i]);
+    return bytes;
   }
 
   public function detect(image:ImageView,

@@ -14,4 +14,6 @@ enum ConnectorRole {
   Pitch;
   /** Where wires are attached to a device's terminals; the wires leave along the frame's +Y. */
   Terminal;
+  /** A sensor's measuring frame, such as a camera's optical centre looking along the frame's +X. */
+  Sensing;
 }

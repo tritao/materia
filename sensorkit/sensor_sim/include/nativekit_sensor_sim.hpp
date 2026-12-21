@@ -5,6 +5,7 @@
 #include "nativekit_sim.h"
 
 #include <optional>
+#include <vector>
 
 #if defined(_WIN32)
 #if defined(NKSENSOR_SIM_STATIC)
@@ -79,6 +80,45 @@ public:
                         const Pose &sensor_pose, std::optional<LidarScan> &out_scan) const;
 
 private:
+    nkscene_render_spatial_index index_ = 0;
+};
+
+/**
+ * Ray-traced RGB and depth from a read-only SceneKit spatial index: one ray through each pixel centre of the
+ * sensor's pinhole intrinsics, with no GPU or window. A surface shows its albedo (material colour times its
+ * texture) lit by a light at the camera, as a machine-vision ring light does: Lambertian, plus a fixed ambient
+ * share. Depth is the camera-forward distance; no return and anything beyond the far plane read as the far
+ * plane, as the GPU renderer's background does. Each sensor's CPU noise model is applied to its frame.
+ */
+class NKSENSOR_SIM_API SceneRayCameraAdapter {
+public:
+    /** Share of a surface's albedo it shows when turned edge-on to the light. */
+    static constexpr float ambient = 0.25f;
+
+    SceneRayCameraAdapter() = default;
+    ~SceneRayCameraAdapter();
+
+    SceneRayCameraAdapter(const SceneRayCameraAdapter &) = delete;
+    SceneRayCameraAdapter &operator=(const SceneRayCameraAdapter &) = delete;
+    SceneRayCameraAdapter(SceneRayCameraAdapter &&other) noexcept;
+    SceneRayCameraAdapter &operator=(SceneRayCameraAdapter &&other) noexcept;
+
+    /** Indexes `snapshot`, with the node poses and visibility of `view` when one is given. */
+    nkscene_result build(nkscene_snapshot snapshot, const nkscene_render_view *view = nullptr) noexcept;
+    void reset() noexcept;
+    bool ready() const noexcept { return index_ != 0; }
+
+    /** Camera frames use SceneKit's convention: local +X is forward and +Z is up. */
+    nkscene_result capture(CameraSensor &sensor, const SensorTick &tick, const Pose &camera_pose,
+                           std::optional<CameraFrame> &out_frame) const;
+    nkscene_result capture_depth(DepthSensor &sensor, const SensorTick &tick, const Pose &camera_pose,
+                                 std::optional<DepthFrame> &out_frame) const;
+
+private:
+    nkscene_result trace(const PinholeConfig &projection, const Pose &camera_pose,
+                         std::vector<nkscene_render_surface_sample> &samples,
+                         std::vector<double> &forward_scale) const;
+
     nkscene_render_spatial_index index_ = 0;
 };
 

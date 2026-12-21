@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -180,7 +181,7 @@ Vec3 scale_add(Vec3 origin, Vec3 direction, float distance) noexcept {
 }
 
 bool ray_hits_triangle(const Ray &ray, Vec3 first, Vec3 second, Vec3 third,
-                       float &distance) noexcept {
+                       float &distance, float &out_u, float &out_v) noexcept {
     // The determinant is |e1| |e2| sin(angle) cos(ray to normal) for a unit ray,
     // so compare it with the edge lengths: this rejects degenerate triangles and
     // ones seen edge-on at any scene scale, instead of every triangle smaller
@@ -207,11 +208,86 @@ bool ray_hits_triangle(const Ray &ray, Vec3 first, Vec3 second, Vec3 third,
     if (candidate < 0.0f)
         return false;
     distance = candidate;
+    out_u = barycentric_u;
+    out_v = barycentric_v;
     return true;
+}
+
+bool ray_hits_triangle(const Ray &ray, Vec3 first, Vec3 second, Vec3 third,
+                       float &distance) noexcept {
+    float u = 0.0f, v = 0.0f;
+    return ray_hits_triangle(ray, first, second, third, distance, u, v);
+}
+
+/** The nearest hit on one node with the primitive and barycentrics to interpolate its attributes. */
+struct SurfaceHit {
+    const SceneNode *node = nullptr;
+    const GeometryResource *geometry = nullptr;
+    const LocalTransform *transform = nullptr;
+    std::size_t primitive = 0;
+    float u = 0.0f, v = 0.0f;
+};
+
+/** Texcoord0 of one vertex, if the geometry carries a float2 stream for it. */
+std::optional<std::array<float, 2>> texcoord(const GeometryPayload &payload, std::size_t vertex) noexcept {
+    for (const auto &stream : payload.streams) {
+        if (stream.semantic != VertexSemantic::Texcoord0 || stream.format != VertexFormat::Float32x2 ||
+            vertex >= stream.count)
+            continue;
+        const auto stride = stream.stride == 0 ? sizeof(float) * 2 : stream.stride;
+        if (vertex * stride + sizeof(float) * 2 > stream.data.size())
+            return std::nullopt;
+        std::array<float, 2> value{};
+        std::memcpy(value.data(), stream.data.data() + vertex * stride, sizeof(float) * 2);
+        return value;
+    }
+    return std::nullopt;
+}
+
+/** Nearest texel of an RGBA8 or R8 image at (u, v), repeating, with v down from the image's top row. */
+std::array<float, 4> texel(const ImageResource &image, float u, float v) noexcept {
+    if (image.width == 0 || image.height == 0)
+        return {1.0f, 1.0f, 1.0f, 1.0f};
+    const auto wrap = [](float value) { return value - std::floor(value); };
+    const auto x = std::min(image.width - 1, static_cast<std::uint32_t>(wrap(u) * image.width));
+    const auto y = std::min(image.height - 1, static_cast<std::uint32_t>(wrap(v) * image.height));
+    const auto index = static_cast<std::size_t>(y) * image.width + x;
+    if (image.format == ImageFormat::RGBA8 && (index + 1) * 4 <= image.data.size()) {
+        const auto *p = image.data.data() + index * 4;
+        return {std::to_integer<int>(p[0]) / 255.0f, std::to_integer<int>(p[1]) / 255.0f,
+                std::to_integer<int>(p[2]) / 255.0f, std::to_integer<int>(p[3]) / 255.0f};
+    }
+    if (image.format == ImageFormat::R8 && index < image.data.size()) {
+        const auto value = std::to_integer<int>(image.data[index]) / 255.0f;
+        return {value, value, value, 1.0f};
+    }
+    return {1.0f, 1.0f, 1.0f, 1.0f};
 }
 
 std::uint32_t vertex_index(const GeometryPayload &payload, std::size_t index) noexcept {
     return payload.indexed() ? payload.indices[index] : static_cast<std::uint32_t>(index);
+}
+
+void intersect_triangles(const Ray &ray, const SceneNode &node, const GeometryResource &geometry,
+                         const LocalTransform &transform, float &best_distance, SurfaceHit &hit) noexcept {
+    if (geometry.payload->primitive_type != PrimitiveType::Triangles)
+        return;
+    const auto &vertices = geometry.payload->vertices;
+    const auto primitive_count = geometry.payload->element_count() / 3;
+    for (std::size_t primitive = 0; primitive < primitive_count; ++primitive) {
+        const auto a = static_cast<std::size_t>(vertex_index(*geometry.payload, primitive * 3));
+        const auto b = static_cast<std::size_t>(vertex_index(*geometry.payload, primitive * 3 + 1));
+        const auto c = static_cast<std::size_t>(vertex_index(*geometry.payload, primitive * 3 + 2));
+        if (a >= vertices.size() || b >= vertices.size() || c >= vertices.size())
+            continue;
+        float distance = 0.0f, u = 0.0f, v = 0.0f;
+        if (!ray_hits_triangle(ray, transform_point(transform, vertices[a]), transform_point(transform, vertices[b]),
+                               transform_point(transform, vertices[c]), distance, u, v) ||
+            distance >= best_distance)
+            continue;
+        best_distance = distance;
+        hit = {&node, &geometry, &transform, primitive, u, v};
+    }
 }
 
 void intersect_triangles(const Ray &ray, const SceneNode &node,
@@ -791,6 +867,74 @@ PickResult SceneSpatialIndex::pick_ray_with_edges(const Ray &ray, const SceneVie
         }
     }
     return result;
+}
+
+std::vector<SurfaceSample> SceneSpatialIndex::sample_rays(std::span<const Ray> rays) const {
+    std::vector<SurfaceSample> samples(rays.size());
+    if (!state_)
+        return samples;
+    const auto &snapshot = state_->snapshot;
+    for (std::size_t index = 0; index < rays.size(); ++index) {
+        Ray normalized;
+        if (!normalize_ray(rays[index], normalized))
+            continue;
+        auto best_distance = std::numeric_limits<float>::infinity();
+        SurfaceHit hit;
+        for (const auto node_id : query_ray(rays[index])) {
+            const auto *node = snapshot.find(node_id);
+            if (!node || !node->visible || !node->geometry.valid())
+                continue;
+            const auto *geometry = snapshot.find_geometry(node->geometry);
+            if (!geometry)
+                continue;
+            const auto pose = state_->pose_transforms.find(node_id);
+            const auto &transform = pose == state_->pose_transforms.end() ? node->world_transform.transform
+                                                                          : pose->second;
+            intersect_triangles(normalized, *node, *geometry, transform, best_distance, hit);
+        }
+        if (!hit.node)
+            continue;
+        auto &sample = samples[index];
+        const auto &payload = *hit.geometry->payload;
+        const std::size_t corners[3] = {vertex_index(payload, hit.primitive * 3),
+                                        vertex_index(payload, hit.primitive * 3 + 1),
+                                        vertex_index(payload, hit.primitive * 3 + 2)};
+        const auto a = transform_point(*hit.transform, payload.vertices[corners[0]]);
+        const auto b = transform_point(*hit.transform, payload.vertices[corners[1]]);
+        const auto c = transform_point(*hit.transform, payload.vertices[corners[2]]);
+        auto normal = cross(subtract(b, a), subtract(c, a));
+        const auto length = std::sqrt(dot(normal, normal));
+        if (length > 0.0f)
+            normal = {normal.x / length, normal.y / length, normal.z / length};
+        // Report the side the ray sees.
+        if (dot(normal, normalized.direction) > 0.0f)
+            normal = {-normal.x, -normal.y, -normal.z};
+        sample.hit = true;
+        sample.node = hit.node->node;
+        sample.source = hit.node->source;
+        sample.worldPosition = scale_add(normalized.origin, normalized.direction, best_distance);
+        sample.normal = normal;
+        sample.depth = best_distance;
+        std::array<float, 4> albedo{1.0f, 1.0f, 1.0f, 1.0f};
+        const auto *material = hit.node->material.valid() ? snapshot.find_material(hit.node->material) : nullptr;
+        if (material) {
+            albedo = material->state->base_color;
+            const auto *texture = material->state->base_color_texture.valid()
+                                      ? snapshot.find_texture(material->state->base_color_texture) : nullptr;
+            const auto *image = texture ? snapshot.find_image(texture->image) : nullptr;
+            const auto ta = texcoord(payload, corners[0]), tb = texcoord(payload, corners[1]),
+                       tc = texcoord(payload, corners[2]);
+            if (image && ta && tb && tc) {
+                const auto w = 1.0f - hit.u - hit.v;
+                const auto value = texel(*image, w * (*ta)[0] + hit.u * (*tb)[0] + hit.v * (*tc)[0],
+                                         w * (*ta)[1] + hit.u * (*tb)[1] + hit.v * (*tc)[1]);
+                for (std::size_t channel = 0; channel < 4; ++channel)
+                    albedo[channel] *= value[channel];
+            }
+        }
+        sample.albedo = albedo;
+    }
+    return samples;
 }
 
 std::vector<PickResult> SceneSpatialIndex::pick_rays(std::span<const Ray> rays) const {

@@ -166,6 +166,39 @@ typedef SceneArtifactProjectMotion = {
   /** Feedback-driven access guard, executed before the machine program. */
   @:id(8) @:optional var enclosureGuard:SceneArtifactEnclosureGuard;
   @:id(9) @:optional var cableChains:Array<SceneArtifactCableChainVisual>;
+  /** Patterns printed on parts for cameras to see. */
+  @:id(10) @:optional var printedPatterns:Array<SceneArtifactPrintedPattern>;
+}
+
+/**
+ * A pattern printed on a face of the occurrence `occurrence`, centred at `position` (millimetres) and turned by
+ * `rotation` (x, y, z, w) in the occurrence's frame. Its local +X points into the printed face, away from a
+ * viewer; the image's rightward direction is local -Y and its downward direction local -Z, so it spans
+ * `widthMm` along Y and `heightMm` along Z. Exactly one of `marker` and `board` is set.
+ */
+@:wire typedef SceneArtifactPrintedPattern = {
+  @:id(1) var occurrence:String;
+  @:id(2) var position:Array<Float>;
+  @:id(3) var rotation:Array<Float>;
+  @:id(4) var widthMm:Float;
+  @:id(5) var heightMm:Float;
+  @:id(6) @:optional var marker:SceneArtifactMarkerPattern;
+  @:id(7) @:optional var board:SceneArtifactBoardPattern;
+}
+
+/** One fiducial marker filling the pattern, its black border included. Dictionaries use VisionKit's codes. */
+@:wire typedef SceneArtifactMarkerPattern = {
+  @:id(1) var dictionary:Int;
+  @:id(2) var id:Int;
+}
+
+/** A ChArUco calibration board filling the pattern: `columns` x `rows` squares, markers from `dictionary`. */
+@:wire typedef SceneArtifactBoardPattern = {
+  @:id(1) var columns:Int;
+  @:id(2) var rows:Int;
+  @:id(3) var squareMm:Float;
+  @:id(4) var markerMm:Float;
+  @:id(5) var dictionary:Int;
 }
 
 /** Runtime guard policy; door travel and linear speeds are SI, angles radians. */
@@ -314,19 +347,45 @@ typedef SceneArtifactProjectMotion = {
 }
 
 /**
- * A sensor on the assembly's robot, as its part declares it. A `lidar` scans the
- * horizontal plane of the connector `mount.connector` of the occurrence `mount.occurrence`, `rayCount`
- * rays round the full circle from the connector's +X axis, seeing out to `maxRange` metres and scanning
- * `updateRate` times a second. A `force_torque` sensor reports XYZ newtons and XYZ newton-metres at its
- * named frame. `id` names it in the robot's observations.
+ * A sensor on the assembly's robot, as its part declares it, mounted at the connector `mount.connector` of the
+ * occurrence `mount.occurrence` and sampling `updateRate` times a second; `id` names it in the robot's observations.
+ * Exactly the record of its kind is set: a `lidar` scans the connector's horizontal plane, a `camera` images along
+ * the connector's +X with +Z up in its image (SceneKit's camera convention).
+ * Contact and force/torque inputs report at their named mount without an image or scan model.
  */
 typedef SceneArtifactRobotSensor = {
   var kind:String;
   var id:String;
   var mount:SceneArtifactPlace;
-  @:optional var rayCount:Int;
-  @:optional var maxRange:Float;
   @:optional var updateRate:Float;
+  @:optional var lidar:SceneArtifactLidarModel;
+  @:optional var camera:SceneArtifactCameraModel;
+}
+
+/** `rayCount` rays round the full circle from the connector's +X axis, seeing out to `maxRange` metres. */
+typedef SceneArtifactLidarModel = {
+  var rayCount:Int;
+  var maxRange:Float;
+}
+
+/**
+ * A camera's pinhole model with RGB and depth: pixels with pixel centres at integer coordinates and the origin
+ * at the top left, metres. `imageNoise` is the additive Gaussian image noise in normalized RGB units; depth error
+ * has standard deviation `depthNoiseConstant + depthNoiseQuadratic * z^2` and is quantized to `depthQuantization`.
+ */
+typedef SceneArtifactCameraModel = {
+  var width:Int;
+  var height:Int;
+  var fx:Float;
+  var fy:Float;
+  var cx:Float;
+  var cy:Float;
+  var nearPlane:Float;
+  var farPlane:Float;
+  var imageNoise:Float;
+  var depthNoiseConstant:Float;
+  var depthNoiseQuadratic:Float;
+  var depthQuantization:Float;
 }
 
 /**
@@ -393,6 +452,8 @@ typedef SceneArtifactGripper = {
   var fingerLengthMm:Float;
   /** Assumed sliding coefficient of the physical finger pads. */
   var fingerPadFrictionCoefficient:Float;
+  /** Assumed torsional friction of the pads: friction torque about their normal per newton pressing them, mm. */
+  var fingerPadTorsionalFrictionMm:Float;
 }
 
 /**
@@ -620,6 +681,8 @@ typedef SceneArtifactMissionWait = {
   var timeout:Float;
   /** Earlier output step to repeat after an operator removes the cause and resets the fault. */
   @:optional var retryStep:Int;
+  /** The operator alarm code this wait raises when it times out; absent, a generic wait timeout. */
+  @:optional var alarm:Int;
 }
 
 /** A waypoint is exactly one of a joint target or a robot-root-frame Cartesian pose. */
@@ -658,6 +721,8 @@ typedef SceneArtifactMissionStep = {
    * Parallel jaws roll about the live grasp approach axis; other handling tools roll about world +Z.
    */
   @:optional var toolYaw:Float;
+  /** The grasp an offline study certified this pick with; the player refuses a grasp of its own that differs. */
+  @:optional var grasp:SceneArtifactGrasp;
   @:optional var weld:SceneArtifactWeld;
   @:optional var screw:SceneScrewInvocation.ScrewInvocation;
   @:optional var joints:Array<SceneArtifactJointTarget>;
@@ -673,6 +738,48 @@ typedef SceneArtifactMissionStep = {
   @:optional var tool:String;
   /** Physical changer identity selected by a `changeTool` step. */
   @:optional var targetToolId:String;
+  /** The camera view of a `look` step, or the camera a `solveCamera` step calibrates. */
+  @:optional var look:SceneArtifactLook;
+}
+
+/**
+ * A camera view of a marker target. `camera` is a robot camera's id (its streams are `camera/color` and
+ * `camera/depth`); the target is the markers printed on the occurrences `markers`, all fixed to the occurrence
+ * `target`, in whose frame it registers. A `calibrate` view adds one hand-eye observation of the target; a `measure`
+ * view registers the target through the solved camera extrinsic and measures each of `sites`. A `solveCamera` step
+ * names the camera and the target its calibration views saw, and no markers or sites.
+ */
+typedef SceneArtifactLook = {
+  var camera:String;
+  var target:String;
+  var purpose:String;
+  @:optional var markers:Array<String>;
+  @:optional var sites:Array<SceneArtifactLookSite>;
+}
+
+/**
+ * A place of a viewed target a `measure` view checks: the free part `part` is expected to sit at `at`, or, with no
+ * part, the place must be empty. `regionMm` sizes the volume searched (x, y and z, in the place's frame), standing
+ * on the place and centred over it. Once the target is registered, the place itself follows the registration.
+ */
+typedef SceneArtifactLookSite = {
+  var at:SceneArtifactPlace;
+  var regionMm:Array<Float>;
+  @:optional var part:String;
+}
+
+/**
+ * A gripper's grasp of a part, in the part's frame: the tool contact in metres and the tool's rotation relative
+ * to the part (jaw axis +X, fingers along +Z), before any tool yaw.
+ */
+typedef SceneArtifactGrasp = {
+  var x:Float;
+  var y:Float;
+  var z:Float;
+  var qx:Float;
+  var qy:Float;
+  var qz:Float;
+  var qw:Float;
 }
 
 /** Absolute mechanical joint position, in radians or metres. */
@@ -852,6 +959,8 @@ typedef SceneArtifactMachining = {
   @:optional var loop:Bool;
   @:optional var controller:SceneArtifactController;
   @:optional var controllerId:String;
+  /** Where a robot-tended machine parks for loading, in machine coordinates. */
+  @:optional var loadPosition:Array<Float>;
 }
 
 /**
@@ -958,7 +1067,7 @@ typedef SceneArtifactHeater = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-  public static inline var VERSION:Int = 47;
+  public static inline var VERSION:Int = 48;
   public static inline var MAX_BYTES:Int = 150000000;
   /**
    * Assembly definition and state records grow with the assembly, about 1.8 kB per occurrence (a 2000-part sheet router
@@ -1550,6 +1659,33 @@ class SceneArtifact {
           || value < 0) throw "Machine contact compliance must be finite and non-negative";
       }
     }
+    var patterns = motion.printedPatterns;
+    if (patterns != null) {
+      if (patterns.length > 1000) throw "Printed pattern list is too large";
+      for (pattern in patterns) {
+        if (pattern == null || occurrences.indexOf(pattern.occurrence) < 0)
+          throw "A printed pattern needs a known occurrence";
+        if (pattern.position == null || pattern.position.length != 3 || pattern.rotation == null
+          || pattern.rotation.length != 4) throw "A printed pattern needs a position and a rotation";
+        var norm = 0.0;
+        for (value in pattern.position) if (!finite(value)) throw "A printed pattern's position must be finite";
+        for (value in pattern.rotation) {
+          if (!finite(value)) throw "A printed pattern's rotation must be finite";
+          norm += value * value;
+        }
+        if (Math.abs(norm - 1) > 1e-6) throw "A printed pattern's rotation must be a unit quaternion";
+        if (!finite(pattern.widthMm) || pattern.widthMm <= 0 || !finite(pattern.heightMm)
+          || pattern.heightMm <= 0) throw "A printed pattern needs a positive size";
+        var marker = pattern.marker, board = pattern.board;
+        if ((marker == null) == (board == null)) throw "A printed pattern is exactly one marker or board";
+        if (marker != null && (marker.dictionary < 1 || marker.dictionary > 3
+          || marker.id < 0)) throw "A printed marker needs a VisionKit dictionary and an id";
+        if (board != null && (board.columns < 3 || board.rows < 3 || board.columns > 100 || board.rows > 100
+          || !finite(board.squareMm) || !finite(board.markerMm) || board.markerMm <= 0
+          || board.markerMm >= board.squareMm || board.dictionary < 1 || board.dictionary > 3))
+          throw "A printed board needs 3 to 100 squares a side, markers smaller than its squares and a dictionary";
+      }
+    }
     var press = motion.pressBrake;
     if (press != null) {
       if (motion.digitalProgram != null
@@ -2029,6 +2165,7 @@ class SceneArtifact {
         if (!finite(gripper.minimumPartWidthMm) || !finite(gripper.nominalPartWidthMm)
           || !finite(gripper.maximumPartWidthMm) || !finite(gripper.fingerLengthMm)
           || !finite(gripper.fingerPadFrictionCoefficient) || !(gripper.fingerPadFrictionCoefficient > 0)
+          || !finite(gripper.fingerPadTorsionalFrictionMm) || !(gripper.fingerPadTorsionalFrictionMm > 0)
           || !(gripper.minimumPartWidthMm > 0) || gripper.minimumPartWidthMm > gripper.nominalPartWidthMm
           || gripper.nominalPartWidthMm > gripper.maximumPartWidthMm
           || !(gripper.fingerLengthMm > 0)) fail("has invalid jaw width or finger reach data");
@@ -2093,7 +2230,7 @@ class SceneArtifact {
     var flat = AssemblyDefinitionFlattener.flattenView(cast definition);
     var ids = new Map<String, Bool>();
     for (sensor in sensors) {
-      if (sensor == null || (sensor.kind != "lidar" && sensor.kind != "tool_contact"
+      if (sensor == null || (sensor.kind != "lidar" && sensor.kind != "camera" && sensor.kind != "tool_contact"
         && sensor.kind != "force_torque")) fail('kind "${sensor == null ? null : sensor.kind}" is unknown');
       if (sensor.id == null || sensor.id.length == 0 || ids.exists(sensor.id)) fail("needs an id of its own");
       ids.set(sensor.id, true);
@@ -2105,13 +2242,36 @@ class SceneArtifact {
         == occurrence[0].definition) for (connector in component.connectors) if (connector.name
         == mount.connector) found = true;
       if (!found) fail('"${sensor.id}" has no mount connector "${mount.connector}" on "${mount.occurrence}"');
-      if (sensor.kind == "lidar") {
-        var rays = sensor.rayCount, range = sensor.maxRange, rate = sensor.updateRate;
-        if (rays == null || rays < 2 || rays > 360) fail('"${sensor.id}" needs 2 to 360 rays');
-        if (range == null || !finite(range) || range <= 0
-          || rate == null || !finite(rate) || rate <= 0) fail('"${sensor.id}" needs a positive range and rate');
-      } else if (sensor.rayCount != null || sensor.maxRange != null || sensor.updateRate
-        != null) fail('"${sensor.id}" contact or force/torque source cannot carry LiDAR scan settings');
+      if (sensor.kind == "lidar" || sensor.kind == "camera") {
+        var rate = sensor.updateRate;
+        if (rate == null || !finite(rate) || rate <= 0) fail('"${sensor.id}" needs a positive rate');
+      }
+      var lidar = sensor.lidar, camera = sensor.camera;
+      if ((sensor.kind == "lidar") != (lidar != null)
+        || (sensor.kind == "camera") != (camera != null))
+        fail('"${sensor.id}" needs exactly the model of its kind');
+      if (lidar != null) {
+        if (lidar.rayCount < 2 || lidar.rayCount > 360) fail('"${sensor.id}" needs 2 to 360 rays');
+        if (!finite(lidar.maxRange) || lidar.maxRange <= 0) fail('"${sensor.id}" needs a positive range');
+      }
+      if (camera != null) {
+        if (camera.width < 1 || camera.height < 1 || camera.width > 8192
+          || camera.height > 8192) fail('"${sensor.id}" needs an image of 1 to 8192 pixels a side');
+        if (!finite(camera.fx) || camera.fx <= 0 || !finite(camera.fy) || camera.fy <= 0
+          || !finite(camera.cx) || !finite(camera.cy))
+          fail('"${sensor.id}" needs finite intrinsics with positive focal lengths');
+        if (!finite(camera.nearPlane) || camera.nearPlane <= 0 || !finite(camera.farPlane)
+          || camera.farPlane <= camera.nearPlane)
+          fail('"${sensor.id}" needs a positive near plane before its far plane');
+        for (value in [
+          camera.imageNoise,
+          camera.depthNoiseConstant,
+          camera.depthNoiseQuadratic,
+          camera.depthQuantization
+        ]) if (!finite(value) || value < 0) fail('"${sensor.id}" needs finite, non-negative noise');
+      }
+      if (sensor.kind != "lidar" && sensor.kind != "camera" && sensor.updateRate != null)
+        fail('"${sensor.id}" contact or force/torque source cannot carry scan settings');
     }
   }
 
@@ -2126,6 +2286,14 @@ class SceneArtifact {
       var item = value.string(name);
       return item != null ? item : fail();
     }
+    function number(value:JsonObject, name:String):Float {
+      var item = value.number(name);
+      return item != null ? item : fail();
+    }
+    function integer(value:JsonObject, name:String):Int {
+      var item = number(value, name);
+      return item == Math.ffloor(item) && Math.abs(item) < 2147483648.0 ? Std.int(item) : fail();
+    }
     function optionalNumber(value:JsonObject, name:String):Null<Float> {
       var item = value.field(name);
       if (item == null || item == JsonValue.Null) return null;
@@ -2137,19 +2305,35 @@ class SceneArtifact {
     return [for (rawValue in list) {
       var raw = object(rawValue);
       var mount = object(raw.field("mount"));
-      var rays = optionalNumber(raw, "rayCount"),
-        range = optionalNumber(raw, "maxRange"),
-        rate = optionalNumber(raw,
-          "updateRate");
-      if (rays != null && rays != Math.floor(rays)) fail();
       var sensor:SceneArtifactRobotSensor = {
         kind: text(raw, "kind"),
         id: text(raw, "id"),
-        mount: {occurrence: text(mount, "occurrence"), connector: text(mount, "connector")}
+        mount: {occurrence: text(mount, "occurrence"), connector: text(mount, "connector")},
+        updateRate: optionalNumber(raw, "updateRate")
       };
-      if (rays != null) sensor.rayCount = Std.int(rays);
-      if (range != null) sensor.maxRange = range;
-      if (rate != null) sensor.updateRate = rate;
+      var lidarVal = raw.field("lidar");
+      if (lidarVal != null && lidarVal != JsonValue.Null) {
+        var lidar = object(lidarVal);
+        sensor.lidar = {rayCount: integer(lidar, "rayCount"), maxRange: number(lidar, "maxRange")};
+      }
+      var cameraVal = raw.field("camera");
+      if (cameraVal != null && cameraVal != JsonValue.Null) {
+        var camera = object(cameraVal);
+        sensor.camera = {
+          width: integer(camera, "width"),
+          height: integer(camera, "height"),
+          fx: number(camera, "fx"),
+          fy: number(camera, "fy"),
+          cx: number(camera, "cx"),
+          cy: number(camera, "cy"),
+          nearPlane: number(camera, "nearPlane"),
+          farPlane: number(camera, "farPlane"),
+          imageNoise: number(camera, "imageNoise"),
+          depthNoiseConstant: number(camera, "depthNoiseConstant"),
+          depthNoiseQuadratic: number(camera, "depthNoiseQuadratic"),
+          depthQuantization: number(camera, "depthQuantization")
+        };
+      }
       sensor;
     }];
   }
@@ -2407,7 +2591,8 @@ class SceneArtifact {
           nominalPartWidthMm: number(gripper, "nominalPartWidthMm"),
           maximumPartWidthMm: number(gripper, "maximumPartWidthMm"),
           fingerLengthMm: number(gripper, "fingerLengthMm"),
-          fingerPadFrictionCoefficient: number(gripper, "fingerPadFrictionCoefficient")
+          fingerPadFrictionCoefficient: number(gripper, "fingerPadFrictionCoefficient"),
+          fingerPadTorsionalFrictionMm: number(gripper, "fingerPadTorsionalFrictionMm")
         };
       }
       var driverVal = raw.field("screwdriver");
@@ -2762,6 +2947,13 @@ class SceneArtifact {
         && step.kind != "changeTool") fail('step $index can select a physical tool identity only with changeTool');
       if (step.toolYaw != null
         && step.kind != "pick" && step.kind != "place") fail('step $index can set a tool yaw only for pick or place');
+      var grasp = step.grasp;
+      if (grasp != null) {
+        if (step.kind != "pick") fail('step $index can declare a certified grasp only for pick');
+        var norm = Math.sqrt(grasp.qx * grasp.qx + grasp.qy * grasp.qy + grasp.qz * grasp.qz + grasp.qw * grasp.qw);
+        if (!finite(grasp.x) || !finite(grasp.y) || !finite(grasp.z) || !finite(norm)
+          || Math.abs(norm - 1) > 1e-6) fail('step $index needs a finite grasp with a unit rotation');
+      }
       switch step.kind {
         case "goTo":
           if (data.mobileBase == null) fail('step $index drives, but the assembly has no mobile base');
@@ -2832,6 +3024,8 @@ class SceneArtifact {
               else if (retryCommand.signal.value
                 != true) fail('step $index retryStep must repeat an asserted output request');
             }
+            if (condition.alarm != null
+              && condition.alarm <= 0) fail('step $index alarm must be a positive operator alarm code');
           }
         case "moveVia":
           requiresRobotController(index);
@@ -2953,6 +3147,10 @@ class SceneArtifact {
             flat == null ? [] : [for (item in flat.occurrences) item.id]);
         case "stow":
           welds = true;
+        case "look" | "solveCamera":
+          var look:Null<SceneArtifactLook> = step.look;
+          if (look == null) fail('step $index needs its camera view');
+          else validateLook(step.kind, look, index, data, flat, exists, fail);
         default:
           fail('step $index has unknown kind "${step.kind}"');
       }
@@ -3010,6 +3208,53 @@ class SceneArtifact {
     if (welds
       && screwdriverRegistrations)
       fail("a mission cannot weld and probe with a screwdriver before automatic tool change is commissioned");
+  }
+
+  static function validateLook(kind:String,
+      look:SceneArtifactLook,
+      index:Int,
+      data:SceneArtifactData,
+      flat:Null<AssemblyDefinition>,
+      exists:Null<SceneArtifactPlace>->Bool,
+      fail:String->Void):Void {
+    var cameraId = look.camera, targetId = look.target;
+    var cameras = data.robotSensors == null ? [] : [for (sensor in data.robotSensors) if (sensor.kind == "camera"
+      && sensor.id == cameraId) sensor];
+    if (cameras.length != 1) fail('step $index names no robot camera "$cameraId"');
+    if (flat == null || [for (item in flat.occurrences) if (item.id == targetId) item].length != 1)
+      fail('step $index views no occurrence "$targetId"');
+    var sites = look.sites, markers = look.markers;
+    if (kind == "solveCamera") {
+      if (look.purpose != "solve" || sites != null || markers != null)
+        fail('step $index solves a camera and views nothing');
+      return;
+    }
+    var printed = data.machineMotion == null ? null : data.machineMotion.printedPatterns;
+    if (markers == null || markers.length == 0) {
+      fail('step $index views no markers');
+      return;
+    }
+    for (marker in markers) if (printed == null || [for (pattern in printed) if (pattern.occurrence == marker
+      && pattern.marker != null) pattern].length != 1)
+      fail('step $index views "$marker", which carries no single printed marker');
+    if (look.purpose == "calibrate") {
+      if (sites != null) fail('step $index calibrates and measures no sites');
+    } else if (look.purpose == "measure") {
+      if (sites == null || sites.length == 0) {
+        fail('step $index measures no sites');
+        return;
+      }
+      for (site in sites) {
+        if (!exists(site.at)) fail('step $index measures a place the assembly lacks');
+        var region = site.regionMm;
+        if (region == null || region.length != 3
+          || [for (size in region) if (!finite(size) || size <= 0) size].length > 0)
+          fail('step $index measures a site with no positive search volume');
+        var part = site.part;
+        if (part != null && (flat == null || [for (item in flat.occurrences) if (item.id == part) item].length != 1))
+          fail('step $index expects an unknown part "$part"');
+      }
+    } else fail('step $index has an unknown camera purpose "${look.purpose}"');
   }
 
   static function validateWeld(weld:Null<SceneArtifactWeld>,
@@ -3523,6 +3768,19 @@ class SceneArtifact {
       if (yawValue != null && yawValue != JsonValue.Null) step.yaw = number(raw, "yaw");
       var toolYawValue = raw.field("toolYaw");
       if (toolYawValue != null && toolYawValue != JsonValue.Null) step.toolYaw = number(raw, "toolYaw");
+      var graspValue = raw.field("grasp");
+      if (graspValue != null && graspValue != JsonValue.Null) {
+        var grasp = object(graspValue);
+        step.grasp = {
+          x: number(grasp, "x"),
+          y: number(grasp, "y"),
+          z: number(grasp, "z"),
+          qx: number(grasp, "qx"),
+          qy: number(grasp, "qy"),
+          qz: number(grasp, "qz"),
+          qw: number(grasp, "qw")
+        };
+      }
       var targetsValue = raw.field("joints");
       if (targetsValue != null && targetsValue != JsonValue.Null) {
         var targets = targetsValue.asList();
@@ -3546,6 +3804,45 @@ class SceneArtifact {
       var contactValue = raw.field("contactWork");
       if (contactValue != null && contactValue != JsonValue.Null) step.contactWork =
         SceneContactRegistration.decode(contactValue);
+      var lookValue = raw.field("look");
+      if (lookValue != null && lookValue != JsonValue.Null) {
+        var look = object(lookValue);
+        var camera = look.string("camera"), target = look.string("target"), purpose = look.string("purpose");
+        if (camera == null || target == null || purpose == null) return fail();
+        var view:SceneArtifactLook = {camera: camera, target: target, purpose: purpose};
+        var markersValue = look.field("markers");
+        if (markersValue != null && markersValue != JsonValue.Null) {
+          var markers = markersValue.asList();
+          if (markers == null) return fail();
+          view.markers = [for (marker in markers) {
+            var s = marker.asText();
+            s != null ? s : fail();
+          }];
+        }
+        var sitesValue = look.field("sites");
+        if (sitesValue != null && sitesValue != JsonValue.Null) {
+          var sites = sitesValue.asList();
+          if (sites == null) return fail();
+          view.sites = [for (siteValue in sites) {
+            var site = object(siteValue);
+            var region = site.array("regionMm");
+            if (region == null) return fail();
+            var checked:SceneArtifactLookSite = {at: place(site.field("at")),
+              regionMm: [for (size in region) {
+                var n = size.asNumber();
+                n != null ? n : fail();
+              }]};
+            var partValue = site.field("part");
+            if (partValue != null && partValue != JsonValue.Null) {
+              var part = partValue.asText();
+              if (part == null) return fail();
+              checked.part = part;
+            }
+            checked;
+          }];
+        }
+        step.look = view;
+      }
       var signalValue = raw.field("signal");
       if (signalValue != null && signalValue != JsonValue.Null) {
         var signal = object(signalValue);
@@ -3569,6 +3866,12 @@ class SceneArtifact {
           var retry = number(waitFor, "retryStep");
           if (retry < 0 || retry != Std.int(retry)) return fail();
           wait.retryStep = Std.int(retry);
+        }
+        var alarmValue = waitFor.field("alarm");
+        if (alarmValue != null && alarmValue != JsonValue.Null) {
+          var code = number(waitFor, "alarm");
+          if (code <= 0 || code != Std.int(code)) fail();
+          wait.alarm = Std.int(code);
         }
       }
       var posesValue = raw.field("poses");
@@ -3849,6 +4152,9 @@ class SceneArtifact {
       && !occurrences.exists(machining.toolPart)) fail('tool part "${machining.toolPart}" is not an occurrence');
     if (machining.workOffset == null || machining.workOffset.length != 3 || !finite(machining.workOffset[0])
       || !finite(machining.workOffset[1]) || !finite(machining.workOffset[2])) fail("needs a finite work offset");
+    var load = machining.loadPosition;
+    if (load != null && (load.length != 3 || !finite(load[0]) || !finite(load[1])
+      || !finite(load[2]))) fail("needs a finite three-axis load position");
     var offsets = new Map<Int, Bool>();
     offsets.set(54, true);
     if (machining.workOffsets != null) for (entry in machining.workOffsets) {
@@ -4014,6 +4320,10 @@ class SceneArtifact {
     if (sides != null && sides != JsonValue.Null) machining.powerUpSideOffsets = decodePowerUpSideOffsets(sides);
     var controllerId = decoded.field("controllerId");
     if (controllerId != null && controllerId != JsonValue.Null) machining.controllerId = text(controllerId);
+    var loadPosition = decoded.field("loadPosition");
+    if (loadPosition != null && loadPosition != JsonValue.Null) machining.loadPosition = [
+      for (value in list(loadPosition)) number(value)
+    ];
     return machining;
   }
 

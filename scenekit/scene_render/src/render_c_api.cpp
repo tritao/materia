@@ -778,6 +778,51 @@ nkscene_result NKS_CALL nkscene_render_spatial_index_pick_rays(
     return NKS_OK;
 }
 
+nkscene_result NKS_CALL nkscene_render_spatial_index_sample_rays(
+    nkscene_render_spatial_index index_handle, const nkscene_render_ray *rays,
+    uint64_t ray_count, nkscene_render_surface_sample *out_samples) {
+    if (ray_count != 0 && (!rays || !out_samples))
+        return NKS_ERROR_INVALID_ARGUMENT;
+    if (ray_count > std::numeric_limits<std::size_t>::max() / sizeof(nkscene::SurfaceSample))
+        return NKS_ERROR_INVALID_ARGUMENT;
+    auto &state = registry();
+    std::lock_guard lock(state.mutex);
+    const auto index = state.spatial_indices.get(nkscene::unpack_handle(index_handle));
+    if (!index)
+        return NKS_ERROR_INVALID_HANDLE;
+    try {
+        std::vector<nkscene::Ray> queries;
+        queries.reserve(static_cast<std::size_t>(ray_count));
+        for (uint64_t i = 0; i < ray_count; ++i)
+            queries.push_back(
+                {{rays[i].origin[0], rays[i].origin[1], rays[i].origin[2]},
+                 {rays[i].direction[0], rays[i].direction[1], rays[i].direction[2]}});
+        const auto samples = index->sample_rays(queries);
+        for (uint64_t i = 0; i < ray_count; ++i) {
+            const auto &sample = samples[static_cast<std::size_t>(i)];
+            auto &out = out_samples[i];
+            out = {};
+            out.hit = sample.hit ? 1u : 0u;
+            out.node.value = sample.node.value;
+            out.source.value = sample.source.value;
+            out.world_position[0] = sample.worldPosition.x;
+            out.world_position[1] = sample.worldPosition.y;
+            out.world_position[2] = sample.worldPosition.z;
+            out.normal[0] = sample.normal.x;
+            out.normal[1] = sample.normal.y;
+            out.normal[2] = sample.normal.z;
+            out.depth = sample.depth;
+            for (std::size_t channel = 0; channel < 4; ++channel)
+                out.albedo[channel] = sample.albedo[channel];
+        }
+    } catch (const std::bad_alloc &) {
+        return NKS_ERROR_OUT_OF_MEMORY;
+    } catch (const std::length_error &) {
+        return NKS_ERROR_INVALID_ARGUMENT;
+    }
+    return NKS_OK;
+}
+
 nkscene_result NKS_CALL nkscene_render_executor_create(nkgpu_renderer renderer,
                                                        nkscene_render_executor *out_executor) {
     if (!out_executor)

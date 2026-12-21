@@ -203,6 +203,20 @@ typedef struct nkscene_render_ray {
     float direction[3];
 } nkscene_render_ray;
 
+/** What one ray sees first; `hit` is zero when it sees nothing. `depth` is the distance along the unit ray,
+ * `normal` the facing side's geometric normal, and `albedo` the material's base colour times its base-colour
+ * texture at the interpolated texcoord0 (nearest texel, repeating). */
+typedef struct nkscene_render_surface_sample {
+    uint32_t hit NK_BOOL32;
+    uint32_t reserved;
+    nkscene_node_id node;
+    nkscene_entity_id source;
+    float world_position[3];
+    float normal[3];
+    float depth;
+    float albedo[4];
+} nkscene_render_surface_sample;
+
 typedef struct nkscene_render_spatial_node {
     nkscene_node_id node;
 } nkscene_render_spatial_node;
@@ -330,6 +344,11 @@ NKSRENDER_API nkscene_result NKS_CALL nkscene_render_spatial_index_pick_rays(
     nkscene_render_spatial_index index,
     const nkscene_render_ray *rays NK_IN_ARRAY(ray_count), uint64_t ray_count,
     nkscene_render_pick_result *out_results NK_OUT_ARRAY(ray_count));
+/** Samples the nearest surface and its appearance for a batch of rays against triangle geometry.
+ * `rays` and `out_samples` must each reference `ray_count` elements. */
+NKSRENDER_API nkscene_result NKS_CALL nkscene_render_spatial_index_sample_rays(
+    nkscene_render_spatial_index index, const nkscene_render_ray *rays NK_IN_ARRAY(ray_count),
+    uint64_t ray_count, nkscene_render_surface_sample *out_samples NK_OUT_ARRAY(ray_count));
 
 /* ------------------------------------------------------------------------- */
 /* GPU executor                                                              */

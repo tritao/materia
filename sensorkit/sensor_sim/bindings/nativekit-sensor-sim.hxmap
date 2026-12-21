@@ -1,0 +1,7 @@
+{
+  "interface": "NativeKitSensorSim",
+  "typeNames": {
+    "nkscene_snapshot": "NativeKitScene.nkscene_snapshot",
+    "nkscene_render_view": "NativeKitSceneRender.nkscene_render_view"
+  }
+}

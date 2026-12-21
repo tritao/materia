@@ -26,6 +26,10 @@ class DualArmGripperTool implements ArmTool {
   /** Conservative projected envelopes including the cylinder and routed air lines, in mm. */
   public final envelopeWidthMm:Float;
   public final envelopeDepthMm:Float;
+  /** Whether a depth camera hangs beside the grippers, looking along the approach axis. */
+  public final withCamera:Bool;
+  /** The camera's centre along the plate's +Y: past both grippers' projected envelope by the edge gap. */
+  public final cameraCentreYMm:Float;
 
   public function new(size:Int = 32,
       expectedPartWidth:Float = 60,
@@ -35,7 +39,9 @@ class DualArmGripperTool implements ArmTool {
       ?fingerDepth:Float,
       ?fingerWidth:Float,
       ?adapterThicknessMm:Float,
-      ?secondSpec:ParallelGripperSpec) {
+      ?secondSpec:ParallelGripperSpec,
+      withCamera:Bool = false) {
+    this.withCamera = withCamera;
     spec = new ParallelGripperSpec(size,
       expectedPartWidth,
       fingerLength,
@@ -71,7 +77,12 @@ class DualArmGripperTool implements ArmTool {
     // A sits at -X with its cylinder outward; B sits at +X turned 90°,
     // with its hose branch outward. Union their projected part envelopes.
     envelopeWidthMm = 2 * mountOffsetMm + hoseSideEnvelope - jawAxisMin;
-    envelopeDepthMm = Math.max(sideMax, jawAxisMax) - Math.min(sideMin, jawAxisMin);
+    // The envelope's +Y side holds no cylinder, so it is the narrow one; a camera hangs past it.
+    cameraCentreYMm = Math.max(sideMax, jawAxisMax) + INTER_GRIPPER_CLEARANCE_MM
+      + machinekit.vision.DepthCamera.HOUSING_MM / 2;
+    var positiveY = withCamera ? cameraCentreYMm + machinekit.vision.DepthCamera.HOUSING_MM / 2
+      : Math.max(sideMax, jawAxisMax);
+    envelopeDepthMm = positiveY - Math.min(sideMin, jawAxisMin);
   }
 
   public function expose(arm:MachineAssembly):Void {
@@ -123,6 +134,17 @@ class DualArmGripperTool implements ArmTool {
       result.addCylinder('jaw-cylinder-$name', gripper + "/jaw-left-slide", gripper + "/cylinder", valve);
     }
     result.exposePort("compressedAir", "manifold", "input");
+    if (withCamera) {
+      // The camera hangs on the free tool bolt nearest +Y, its bracket reaching past the grippers.
+      var bolt = plate.connector("toolBolt2").frame.y >= plate.connector("toolBolt4").frame.y
+        ? "toolBolt2" : "toolBolt4";
+      var boltY = plate.connector(bolt).frame.y;
+      if (!(boltY > 0)) throw "Dual gripper camera needs a tool bolt on the plate's +Y side";
+      result.addComponent("cameraBracket", new machinekit.vision.CameraBracket(cameraCentreYMm - boltY));
+      result.addMate("camera-bracket-mount", "fixed", "plate", bolt, "cameraBracket", "mount");
+      result.addComponent("camera", new machinekit.vision.DepthCamera());
+      result.addMate("camera-mount", "fixed", "cameraBracket", "camera", "camera", "mount");
+    }
     result.workingFrame("contactA", "gripperA/body", "tcp", true);
     result.workingFrame("contactB", "gripperB/body", "tcp");
     return result;

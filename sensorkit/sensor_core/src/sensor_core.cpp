@@ -49,7 +49,33 @@ void sanitize(PinholeConfig &config) noexcept {
     if (!std::isfinite(config.far_plane))
         config.far_plane = 1000.0f;
     config.far_plane = std::max(config.near_plane + 1.0e-5f, config.far_plane);
+    if (config.intrinsics) {
+        const auto &k = *config.intrinsics;
+        if (!(std::isfinite(k.fx) && std::isfinite(k.fy) && std::isfinite(k.cx) && std::isfinite(k.cy)) ||
+            !(k.fx > 0.0) || !(k.fy > 0.0))
+            config.intrinsics.reset();
+    }
 }
+
+void sanitize(DepthNoiseConfig &noise) noexcept {
+    for (auto *value : {&noise.stddev_constant, &noise.stddev_quadratic, &noise.quantization})
+        if (!std::isfinite(*value) || *value < 0.0)
+            *value = 0.0;
+    if (!std::isfinite(noise.dropout_probability))
+        noise.dropout_probability = 0.0;
+    noise.dropout_probability = std::clamp(noise.dropout_probability, 0.0, 1.0);
+}
+
+} // namespace
+
+PinholeIntrinsics pinhole_intrinsics(const PinholeConfig &projection) noexcept {
+    if (projection.intrinsics)
+        return *projection.intrinsics;
+    const auto focal = (projection.height * 0.5) / std::tan(projection.fov_y * 0.5);
+    return {focal, focal, (projection.width - 1) * 0.5, (projection.height - 1) * 0.5};
+}
+
+namespace {
 
 template <typename Frame, typename Value>
 Frame make_frame(const SensorTick &tick, const PinholeConfig &projection,
@@ -517,6 +543,33 @@ void CameraSensor::apply_post_process_cpu(std::span<std::uint8_t> rgba8,
 DepthSensor::DepthSensor(SensorConfig config, DepthConfig depth)
     : Sensor(std::move(config)), depth_(depth) {
     sanitize(depth_.projection);
+    sanitize(depth_.noise);
+}
+
+void DepthSensor::apply_noise_cpu(std::span<float> meters, std::uint64_t sequence) const {
+    const auto width = depth_.projection.width, height = depth_.projection.height;
+    if (meters.size() != static_cast<std::size_t>(width) * height || !depth_.noise.enabled())
+        return;
+    const auto &noise = depth_.noise;
+    const auto far_plane = depth_.projection.far_plane, near_plane = depth_.projection.near_plane;
+    for (std::uint32_t y = 0; y < height; ++y) {
+        for (std::uint32_t x = 0; x < width; ++x) {
+            auto &value = meters[static_cast<std::size_t>(y) * width + x];
+            if (!(value < far_plane))
+                continue;
+            if (pixel_random(config().seed, sequence, x, y, 2) < noise.dropout_probability) {
+                value = far_plane;
+                continue;
+            }
+            const double z = value;
+            auto noisy = z + pixel_gaussian(config().seed, sequence, x, y) *
+                                 (noise.stddev_constant + noise.stddev_quadratic * z * z);
+            if (noise.quantization > 0.0)
+                noisy = std::round(noisy / noise.quantization) * noise.quantization;
+            value = static_cast<float>(std::clamp(noisy, static_cast<double>(near_plane),
+                                                  static_cast<double>(far_plane)));
+        }
+    }
 }
 
 std::optional<DepthFrame> DepthSensor::sample(const SensorTick &tick,

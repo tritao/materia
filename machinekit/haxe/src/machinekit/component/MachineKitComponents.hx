@@ -23,6 +23,7 @@ class MachineKitComponents {
     machinekit.printing.PrintingComponents.register(registry);
     machinekit.assembly.AssemblyComponents.register(registry);
     machinekit.control.ControlComponents.register(registry);
+    machinekit.vision.VisionComponents.register(registry);
     machinekit.hmi.HmiComponents.register(registry);
     registry.register(machinekit.pendant.PendantCasePlate.recipeType());
     registry.register(machinekit.structural.LevelingFoot.recipeType());

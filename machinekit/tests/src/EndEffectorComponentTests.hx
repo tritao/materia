@@ -173,6 +173,16 @@ class EndEffectorComponentTests {
       || Math.abs(leftToeMaxZ - (60 + ParallelGripperSpec.FINGER_SUPPORT_STEP_PROJECTION))
       > 1e-9) throw "The mirrored support steps must extend inward beneath the fingertip plane";
     var gripperBody = new ParallelGripperBody(new ParallelGripperSpec(32, 50, 60, 12));
+    var customBody = new ParallelGripperBody(new ParallelGripperSpec(32, 70, 60, 16, false, 46, 6));
+    var customRecipe = customBody.componentType();
+    if (customRecipe == null) throw "Gripper housing needs a saved component recipe";
+    var restoredBody:ParallelGripperBody = cast customRecipe.create(customBody.values());
+    if (restoredBody.spec.fingerWidth != 6 || restoredBody.spec.fingerDepth != 46)
+      throw "Gripper housing reconstruction must preserve the custom contact-pad dimensions";
+    var restoredGrips = [for (facet in restoredBody.facets()) if (Std.isOfType(facet,
+      machinekit.robotics.GripFacet)) cast(facet, machinekit.robotics.GripFacet)];
+    if (restoredGrips.length != 1 || restoredGrips[0].fingerPadTorsionalFrictionMm != 4.5)
+      throw "A saved 6 mm pad must retain its 1.5-times-half-width torsional friction, not the 8 mm default";
     var gripperTool = new ArmGripperTool(32, 50, 60, 12).build(new RobotFlange(50));
     var gripperControls = EndEffectorControls.derive(gripperTool, "tool");
     if (gripperControls.grippers.length != 1 || gripperControls.grippers[0].sensor != "tool/gripper/gripped"

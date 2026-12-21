@@ -224,6 +224,46 @@ VK_API vk_result vk_calibrate(const vk_board_spec *board, uint32_t width, uint32
     double *out_rms VK_OUT,
     vk_calibration_view_result *out_views VK_OUT_ARRAY(view_count));
 
+/** Board pose from detected corners and a known camera model: camera_T_board in Materia frames, as
+ * calibration reports it. The board's +X points into its printed face, away from the viewer; a corner at
+ * OpenCV board point (u, v) is at (0, -u, -v). Needs six corners;
+ * out_rms is the corners' RMS reprojection error in pixels. */
+VK_API vk_result vk_board_pose(const vk_camera_model *model, const vk_board_spec *board,
+    const vk_board_corner *corners VK_IN_ARRAY(count), uint32_t count,
+    vk_pose3 *out_camera_T_board, double *out_rms VK_OUT);
+
+/** Spread of the solved target pose over the views of a hand-eye calibration. */
+typedef struct vk_hand_eye_residual {
+    uint32_t struct_size VK_STRUCT_SIZE;
+    double translation_m;  /* largest distance of a view's base_T_target from their mean */
+    double rotation_rad;   /* largest angle of a view's base_T_target from the first view's */
+} vk_hand_eye_residual;
+
+/** Eye-in-hand calibration (OpenCV, Park and Martin): from flange poses in the robot base and the
+ * target's pose in the camera at the same instants, solves flange_T_camera. Three or more views with
+ * rotations about non-parallel axes are required. */
+VK_API vk_result vk_hand_eye(const vk_pose3 *base_T_flange VK_IN_ARRAY(count),
+    const vk_pose3 *camera_T_target VK_IN_ARRAY(count), uint32_t count,
+    vk_pose3 *out_flange_T_camera, vk_hand_eye_residual *out_residual);
+
+/** Jointly refines the camera mount and one stationary target against every
+ * observed image corner. Per-view PnP poses initialize the fit only. */
+VK_API vk_result vk_refine_hand_eye(const vk_camera_model *model,
+    const vk_pose3 *base_T_flange VK_IN_ARRAY(view_count),
+    const vk_pose3 *camera_T_target VK_IN_ARRAY(view_count), uint32_t view_count,
+    const vk_point3 *object_points VK_IN_ARRAY(point_count),
+    const vk_pixel *image_points VK_IN_ARRAY(point_count),
+    const uint32_t *view_indices VK_IN_ARRAY(point_count), uint32_t point_count,
+    vk_pose3 *out_flange_T_camera, vk_hand_eye_residual *out_residual);
+
+/** Writes one marker as a gray8 square image of side_pixels, its one-bit black border included. */
+VK_API vk_result vk_marker_image(uint32_t dictionary, uint32_t id, uint32_t side_pixels,
+    uint8_t *out_pixels VK_OUT_ARRAY(capacity), uint32_t capacity);
+
+/** Writes a ChArUco or chessboard face as a gray8 image filling width x height without margin. */
+VK_API vk_result vk_board_image(const vk_board_spec *board, uint32_t width, uint32_t height,
+    uint8_t *out_pixels VK_OUT_ARRAY(capacity), uint32_t capacity);
+
 #ifdef __cplusplus
 }
 #endif

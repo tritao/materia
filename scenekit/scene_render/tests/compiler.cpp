@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cassert>
+#include <cstring>
 #include <memory>
 #include <thread>
 #include <vector>
@@ -1322,8 +1323,74 @@ void highlights_preserve_authored_materials() {
     assert(scene->snapshot().find(window)->material == glass);
 }
 
+void surface_samples_carry_normals_and_textured_albedo() {
+    // A unit quad in z = 0 with a 2x2 checker: black top-left and bottom-right, white elsewhere.
+    auto scene = std::make_shared<Scene>();
+    const auto geometry = scene->reserve_geometry_id();
+    auto &geometry_resource = scene->geometry_store().create(geometry);
+    geometry_resource.bounds.valid = true;
+    geometry_resource.bounds.minimum = {0.0f, 0.0f, 0.0f};
+    geometry_resource.bounds.maximum = {1.0f, 1.0f, 0.0f};
+    geometry_resource.edit_payload().vertices = {
+        nkscene::GeometryVertex{{0.0f, 0.0f, 0.0f}}, nkscene::GeometryVertex{{1.0f, 0.0f, 0.0f}},
+        nkscene::GeometryVertex{{1.0f, 1.0f, 0.0f}}, nkscene::GeometryVertex{{0.0f, 1.0f, 0.0f}}};
+    // Texture v runs down the image: the quad's y = 1 edge is the image's top row.
+    const std::array<float, 8> texcoords{0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f};
+    nkscene::GeometryVertexStream texcoord_stream;
+    texcoord_stream.semantic = nkscene::VertexSemantic::Texcoord0;
+    texcoord_stream.format = nkscene::VertexFormat::Float32x2;
+    texcoord_stream.stride = sizeof(float) * 2;
+    texcoord_stream.count = 4;
+    texcoord_stream.data.resize(sizeof(texcoords));
+    std::memcpy(texcoord_stream.data.data(), texcoords.data(), sizeof(texcoords));
+    geometry_resource.edit_payload().streams = {texcoord_stream};
+    geometry_resource.edit_payload().indices = {0, 1, 2, 0, 2, 3};
+    const auto image = scene->reserve_image_id();
+    auto &image_resource = scene->image_store().create(image);
+    image_resource.width = 2;
+    image_resource.height = 2;
+    image_resource.format = nkscene::ImageFormat::R8;
+    image_resource.data = {std::byte{0}, std::byte{255}, std::byte{255}, std::byte{0}};
+    const auto texture = scene->reserve_texture_id();
+    scene->texture_store().create(texture).image = image;
+    const auto material = scene->reserve_material_id();
+    auto &material_resource = scene->material_store().create(material);
+    material_resource.edit_state().base_color = {0.5f, 1.0f, 1.0f, 1.0f};
+    material_resource.edit_state().base_color_texture = texture;
+
+    const auto node = scene->reserve_node_id();
+    Transaction create(scene);
+    create.add_create(node);
+    ChangeSet changes;
+    assert(scene->commit(create, changes) == NKS_OK);
+    create.close();
+    Transaction configure(scene);
+    configure.add_geometry(node, geometry);
+    configure.add_material(node, material);
+    configure.add_source_entity(node, nkscene::EntityId{7});
+    assert(scene->commit(configure, changes) == NKS_OK);
+    configure.close();
+
+    nkscene::SceneSpatialIndex index(scene->snapshot());
+    const std::vector<nkscene::Ray> rays{
+        {{0.25f, 0.75f, 2.0f}, {0.0f, 0.0f, -1.0f}},  // image top-left: black
+        {{0.75f, 0.75f, 2.0f}, {0.0f, 0.0f, -2.0f}},  // image top-right: white, unnormalized ray
+        {{0.25f, 0.25f, -3.0f}, {0.0f, 0.0f, 1.0f}},  // image bottom-left, seen from below: white
+        {{2.0f, 2.0f, 2.0f}, {0.0f, 0.0f, -1.0f}}};   // misses
+    const auto samples = index.sample_rays(rays);
+    assert(samples.size() == 4);
+    assert(samples[0].hit && samples[0].node == node && samples[0].source == nkscene::EntityId{7});
+    assert(samples[0].albedo[0] == 0.0f && samples[0].albedo[1] == 0.0f);
+    assert(samples[0].normal.z == 1.0f && samples[0].depth == 2.0f);
+    assert(samples[1].hit && samples[1].albedo[0] == 0.5f && samples[1].albedo[1] == 1.0f);
+    assert(samples[1].depth == 2.0f && samples[1].worldPosition.x == 0.75f);
+    assert(samples[2].hit && samples[2].albedo[1] == 1.0f && samples[2].normal.z == -1.0f && samples[2].depth == 3.0f);
+    assert(!samples[3].hit);
+}
+
 int main() {
     highlights_preserve_authored_materials();
+    surface_samples_carry_normals_and_textured_albedo();
     shader_sources_cover_backend_matrix();
     geometry_payload_contract_is_validated();
     resource_lifecycle_is_cache_safe();

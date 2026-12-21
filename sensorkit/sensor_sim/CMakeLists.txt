@@ -1,4 +1,4 @@
-add_library(nativekit_sensor_sim ${NK_LIBRARY_TYPE} src/sensor_sim.cpp)
+add_library(nativekit_sensor_sim ${NK_LIBRARY_TYPE} src/sensor_sim.cpp src/sensor_sim_c_api.cpp)
 add_library(NativeKit::sensor_sim ALIAS nativekit_sensor_sim)
 
 target_compile_features(nativekit_sensor_sim PRIVATE cxx_std_20)

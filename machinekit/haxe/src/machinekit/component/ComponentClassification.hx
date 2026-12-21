@@ -101,6 +101,7 @@ class ComponentClassification {
     file(registry, "machinekit.milling.er20-holder", "Tooling and workholding", ComponentKind.Generic);
     file(registry, "machinekit.milling.flat-end-mill", "Tooling and workholding", ComponentKind.Generic);
     file(registry, "machinekit.milling.fixture-adapter", "Tooling and workholding", ComponentKind.MachinePart);
+    file(registry, "machinekit.milling.fixture-block", "Tooling and workholding", ComponentKind.MachinePart);
     // motion
     file(registry, "machinekit.motion.linear-rail", "Linear guides", ComponentKind.Supplier);
     file(registry, "machinekit.motion.linear-rail-block", "Linear guides", ComponentKind.Supplier);
@@ -266,6 +267,11 @@ class ComponentClassification {
     file(registry, "machinekit.transmission.preloaded-pinion-mount", "Gears and racks", ComponentKind.Generic);
     file(registry, "machinekit.transmission.sprocket", "Chains and sprockets", ComponentKind.Generic);
     file(registry, "machinekit.transmission.generic-sprocket", "Chains and sprockets", ComponentKind.Generic);
+    // vision
+    file(registry, "machinekit.vision.fiducial-marker", "Vision and calibration", ComponentKind.Generic);
+    file(registry, "machinekit.vision.calibration-board", "Vision and calibration", ComponentKind.Generic);
+    file(registry, "machinekit.vision.depth-camera", "Vision and calibration", ComponentKind.Generic);
+    file(registry, "machinekit.vision.camera-bracket", "Vision and calibration", ComponentKind.MachinePart);
   }
 
   static function file(registry:ComponentRegistry,

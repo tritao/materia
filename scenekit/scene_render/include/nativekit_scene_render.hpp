@@ -378,6 +378,18 @@ struct Ray {
     Vec3 direction;
 };
 
+/** What a ray sees first: its node, distance along the unit ray, point, the facing side's geometric normal, and
+ * the material's base colour times its base-colour texture at the interpolated texcoord0 (nearest texel). */
+struct SurfaceSample {
+    bool hit = false;
+    NodeId node;
+    EntityId source;
+    Vec3 worldPosition;
+    Vec3 normal;
+    float depth = 0.0f;
+    std::array<float, 4> albedo{0.0f, 0.0f, 0.0f, 0.0f};
+};
+
 class NKSRENDER_API SceneSpatialIndex {
   public:
     explicit SceneSpatialIndex(const SceneSnapshot &snapshot, const SceneView *view = nullptr);
@@ -403,6 +415,8 @@ class NKSRENDER_API SceneSpatialIndex {
     PickResult pick_ray(const Ray &, const SceneView &) const;
     PickResult pick_ray_with_edges(const Ray &, const SceneView &, float angular_tolerance) const;
     std::vector<PickResult> pick_rays(std::span<const Ray>) const;
+    /** Nearest surfaces with their appearance, against triangle geometry; edges and views are not considered. */
+    std::vector<SurfaceSample> sample_rays(std::span<const Ray>) const;
 
   private:
     struct State;

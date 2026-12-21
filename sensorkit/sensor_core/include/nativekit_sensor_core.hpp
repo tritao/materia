@@ -371,13 +371,27 @@ struct CameraPostProcess {
     }
 };
 
+/** Focal lengths and principal point in pixels; pixel centres sit at integer coordinates, origin top left. */
+struct PinholeIntrinsics {
+    double fx = 0.0;
+    double fy = 0.0;
+    double cx = 0.0;
+    double cy = 0.0;
+};
+
 struct PinholeConfig {
     std::uint32_t width = 640;
     std::uint32_t height = 480;
     float fov_y = 1.04719755f;
     float near_plane = 0.01f;
     float far_plane = 1000.0f;
+    /** Explicit intrinsics; without them the camera is centred with square pixels from `fov_y`. The GPU
+     * adapters render only that symmetric projection. */
+    std::optional<PinholeIntrinsics> intrinsics;
 };
+
+/** The intrinsics a projection uses: its explicit ones, or those its vertical field of view implies. */
+NKSENSOR_API PinholeIntrinsics pinhole_intrinsics(const PinholeConfig &projection) noexcept;
 
 struct CameraConfig {
     PinholeConfig projection;
@@ -419,8 +433,23 @@ private:
     CameraConfig camera_;
 };
 
+/** A depth camera's error: Gaussian with standard deviation `stddev_constant + stddev_quadratic * z^2` (z in
+ * metres, as for structured light and stereo), then quantization, and dropped pixels that read no return. */
+struct DepthNoiseConfig {
+    double stddev_constant = 0.0;
+    double stddev_quadratic = 0.0;
+    double quantization = 0.0;
+    double dropout_probability = 0.0;
+
+    bool enabled() const noexcept {
+        return stddev_constant != 0.0 || stddev_quadratic != 0.0 || quantization != 0.0 ||
+               dropout_probability != 0.0;
+    }
+};
+
 struct DepthConfig {
     PinholeConfig projection;
+    DepthNoiseConfig noise;
 };
 
 struct DepthFrame {
@@ -447,6 +476,10 @@ public:
     /** Package backend-produced camera-forward distances as a depth sample. */
     std::optional<DepthFrame> sample(const SensorTick &tick,
                                      std::span<const float> meters);
+
+    /** Apply the seeded depth noise model on the CPU. No return reads as the far plane, as the renderer's
+     * background does. */
+    void apply_noise_cpu(std::span<float> meters, std::uint64_t sequence) const;
 
 private:
     DepthConfig depth_;

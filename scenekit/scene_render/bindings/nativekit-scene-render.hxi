@@ -253,6 +253,16 @@ interface NativeKitSceneRender @target("portable") @library("nativekit_scene_ren
 		out_count: ptr<u64> @out
 	) -> nkscene_result;
 	/**
+	 * Samples the nearest surface and its appearance for a batch of rays against triangle geometry.
+	 * `rays` and `out_samples` must each reference `ray_count` elements.
+	 */
+	extern fn nkscene_render_spatial_index_sample_rays(
+		index: nkscene_render_spatial_index,
+		rays: ptr<const<nkscene_render_ray>> @in_array("ray_count"),
+		ray_count: u64,
+		out_samples: ptr<nkscene_render_surface_sample> @out_array("ray_count")
+	) -> nkscene_result;
+	/**
 	 * Refit an existing no-view index after one transform-only node update.
 	 * Returns NKS_OK with out_updated=0 when a full rebuild is required.
 	 */
@@ -360,6 +370,21 @@ interface NativeKitSceneRender @target("portable") @library("nativekit_scene_ren
 	}
 	struct nkscene_render_spatial_node {
 		node: nkscene_node_id;
+	}
+	/**
+	 * What one ray sees first; `hit` is zero when it sees nothing. `depth` is the distance along the unit ray,
+	 * `normal` the facing side's geometric normal, and `albedo` the material's base colour times its base-colour
+	 * texture at the interpolated texcoord0 (nearest texel, repeating).
+	 */
+	struct nkscene_render_surface_sample {
+		hit: u32;
+		reserved: u32;
+		node: nkscene_node_id;
+		source: nkscene_entity_id;
+		world_position: array<f32, 3>;
+		normal: array<f32, 3>;
+		depth: f32;
+		albedo: array<f32, 4>;
 	}
 	struct nkscene_render_update {
 		struct_size: u32 @struct_size;

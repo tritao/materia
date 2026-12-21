@@ -33,6 +33,11 @@ class ParallelGripperSpec {
   public final fingerDepth:Float;
   public final fingerLength:Float;
   public final fingerPadFrictionCoefficient:Float;
+  /**
+   * The pads' torsional friction, mm: assumed to act over half the pad's width, the narrow side of its contact
+   * patch, so a pad turning about its normal meets its sliding coefficient at that radius.
+   */
+  public final fingerPadTorsionalFrictionMm:Float;
   /** Whether replaceable fingers have inward toes beneath the fingertip plane. */
   public final supportStep:Bool;
   public final ratedGripForce:Float;
@@ -73,6 +78,7 @@ class ParallelGripperSpec {
     this.fingerDepth = actualFingerDepth;
     this.fingerLength = fingerLength;
     this.fingerPadFrictionCoefficient = FINGER_PAD_FRICTION_COEFFICIENT;
+    this.fingerPadTorsionalFrictionMm = FINGER_PAD_FRICTION_COEFFICIENT * actualFingerWidth / 2;
     this.supportStep = supportStep;
     this.cylinderFamily = size == 25 ? "ISO6432" : "ISO15552";
     this.cylinderBore = size;

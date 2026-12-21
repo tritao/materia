@@ -1,9 +1,12 @@
 #include "nativekit_sensor_sim.hpp"
 
 #include "nativekit_scene.h"
+#include "nativekit_sensor_sim.h"
 
 #include <cassert>
 #include <cmath>
+#include <cstring>
+#include <vector>
 
 namespace {
 
@@ -380,11 +383,136 @@ void runtime_dispatches_real_snapshot_adapters() {
 
 } // namespace
 
+void ray_camera_traces_textured_color_and_depth() {
+    // A 2 m square 2 m ahead of the camera, facing it, with a 2x2 checker: black at the image's top left.
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nkscene_geometry_id geometry{};
+    nkscene_material_id material{};
+    nkscene_image_id image{};
+    nkscene_texture_id texture{};
+    assert(nkscene_geometry_create(scene, &geometry) == NKS_OK);
+    assert(nkscene_material_create(scene, &material) == NKS_OK);
+    assert(nkscene_image_create(scene, &image) == NKS_OK);
+    assert(nkscene_texture_create(scene, &texture) == NKS_OK);
+    const float positions[] = {2, 1, 1, 2, -1, 1, 2, -1, -1, 2, 1, -1};
+    const float texcoords[] = {0, 0, 1, 0, 1, 1, 0, 1};
+    const std::uint32_t indices[] = {0, 1, 2, 0, 2, 3};
+    nkscene_vertex_stream streams[2]{};
+    streams[0] = {sizeof(nkscene_vertex_stream), NKS_VERTEX_SEMANTIC_POSITION, NKS_VERTEX_FORMAT_FLOAT32X3, 0, positions, 4};
+    streams[1] = {sizeof(nkscene_vertex_stream), NKS_VERTEX_SEMANTIC_TEXCOORD0, NKS_VERTEX_FORMAT_FLOAT32X2, 0, texcoords, 4};
+    nkscene_geometry_data geometry_data{};
+    geometry_data.struct_size = sizeof(geometry_data);
+    geometry_data.indices = indices;
+    geometry_data.index_count = 6;
+    geometry_data.bounds.valid = 1;
+    geometry_data.bounds.minimum[0] = 2.0f; geometry_data.bounds.minimum[1] = -1.0f; geometry_data.bounds.minimum[2] = -1.0f;
+    geometry_data.bounds.maximum[0] = 2.0f; geometry_data.bounds.maximum[1] = 1.0f; geometry_data.bounds.maximum[2] = 1.0f;
+    geometry_data.streams = streams;
+    geometry_data.stream_count = 2;
+    assert(nkscene_geometry_set_data(scene, geometry, &geometry_data) == NKS_OK);
+    const std::uint8_t checker[] = {0, 255, 255, 0};
+    nkscene_image_data image_data{sizeof(nkscene_image_data), 2, 2, NKS_IMAGE_FORMAT_R8, 1, checker, 4};
+    assert(nkscene_image_set_data(scene, image, &image_data) == NKS_OK);
+    nkscene_texture_data texture_data{sizeof(nkscene_texture_data), image};
+    assert(nkscene_texture_set_data(scene, texture, &texture_data) == NKS_OK);
+    nkscene_material_data material_data{};
+    material_data.struct_size = sizeof(material_data);
+    for (auto &channel : material_data.base_color) channel = 1.0f;
+    material_data.opacity = 1.0f;
+    material_data.flags = NKS_MATERIAL_OPAQUE;
+    material_data.base_color_texture = texture;
+    assert(nkscene_material_set_data(scene, material, &material_data) == NKS_OK);
+    nkscene_transaction transaction = 0;
+    assert(nkscene_transaction_begin(scene, &transaction) == NKS_OK);
+    nkscene_node_id node{};
+    assert(nkscene_tx_create_node(transaction, &node) == NKS_OK);
+    assert(nkscene_tx_set_geometry(transaction, node, geometry) == NKS_OK);
+    assert(nkscene_tx_set_material(transaction, node, material) == NKS_OK);
+    nkscene_change_set changes = 0;
+    assert(nkscene_transaction_commit_with_changes(transaction, &changes) == NKS_OK);
+    nkscene_change_set_destroy(changes);
+    nkscene_snapshot snapshot = 0;
+    assert(nkscene_scene_snapshot(scene, &snapshot) == NKS_OK);
+
+    // 40 x 40 pixels at f = 20 px: the square fills the middle and the corners see nothing.
+    nksensor_ray_camera_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.width = 40; desc.height = 40;
+    desc.fx = 20; desc.fy = 20; desc.cx = 19.5; desc.cy = 19.5;
+    desc.near_plane = 0.05; desc.far_plane = 10;
+    desc.clear_color[0] = 0.2f; desc.clear_color[3] = 1.0f;
+    desc.gain = 1.0f;
+    nksensor_ray_camera camera = 0;
+    assert(nksensor_ray_camera_create(&desc, &camera) == NKSENSOR_OK && camera != 0);
+    std::vector<std::uint8_t> rgb(40 * 40 * 3), depth(40 * 40 * sizeof(float));
+    const nksensor_pose pose{{0, 0, 0}, {0, 0, 0, 1}};
+    assert(nksensor_ray_camera_capture(camera, snapshot, nullptr, &pose, 1, rgb.data(), rgb.size(), depth.data(), depth.size()) ==
+           NKSENSOR_OK);
+    const auto rgb_at = [&](int x, int y, int channel) { return rgb[(y * 40 + x) * 3 + channel]; };
+    const auto depth_at = [&](int x, int y) {
+        float value = 0;
+        std::memcpy(&value, depth.data() + (y * 40 + x) * sizeof(float), sizeof(float));
+        return value;
+    };
+    assert(rgb_at(10, 10, 0) == 0 && rgb_at(29, 29, 1) == 0);         // black cells
+    assert(rgb_at(29, 10, 0) > 200 && rgb_at(10, 29, 2) > 200);      // white cells, lit nearly head-on
+    assert(rgb_at(0, 0, 0) == 51 && rgb_at(0, 0, 1) == 0);           // clear colour where nothing is hit
+    assert(std::abs(depth_at(10, 10) - 2.0f) < 1e-5f && std::abs(depth_at(29, 29) - 2.0f) < 1e-5f);
+    assert(depth_at(0, 0) == 10.0f);                                  // no return reads as the far plane
+    // Depth noise is seeded by the frame: the same sequence repeats, another one differs.
+    desc.depth_stddev_constant = 0.001;
+    nksensor_ray_camera noisy = 0;
+    assert(nksensor_ray_camera_create(&desc, &noisy) == NKSENSOR_OK);
+    std::vector<std::uint8_t> first(depth.size()), again(depth.size()), other(depth.size());
+    assert(nksensor_ray_camera_capture(noisy, snapshot, nullptr, &pose, 7, nullptr, 0, first.data(), first.size()) == NKSENSOR_OK);
+    assert(nksensor_ray_camera_capture(noisy, snapshot, nullptr, &pose, 7, nullptr, 0, again.data(), again.size()) == NKSENSOR_OK);
+    assert(nksensor_ray_camera_capture(noisy, snapshot, nullptr, &pose, 8, nullptr, 0, other.data(), other.size()) == NKSENSOR_OK);
+    assert(first == again && first != other);
+    // The vertical checker edge crosses one quarter of pixel 19's footprint.
+    // Its integrated colour is grey; one centre ray would return black.
+    auto fractional_desc = desc;
+    fractional_desc.cx = 19.25;
+    nksensor_ray_camera fractional = 0;
+    assert(nksensor_ray_camera_create(&fractional_desc, &fractional) == NKSENSOR_OK);
+    assert(nksensor_ray_camera_capture(fractional, snapshot, nullptr, &pose, 1,
+        rgb.data(), rgb.size(), nullptr, 0) == NKSENSOR_OK);
+    assert(rgb_at(19, 10, 0) > 40 && rgb_at(19, 10, 0) < 100);
+    nksensor_ray_camera_destroy(fractional);
+    // A housing face nominally at the optical centre can round just in front
+    // of it. It must not obscure the target, or corrupt its depth.
+    assert(nkscene_transaction_begin(scene, &transaction) == NKS_OK);
+    nkscene_node_id housing{};
+    assert(nkscene_tx_create_node(transaction, &housing) == NKS_OK);
+    assert(nkscene_tx_set_geometry(transaction, housing, geometry) == NKS_OK);
+    assert(nkscene_tx_set_material(transaction, housing, material) == NKS_OK);
+    nkscene_transform housing_pose{};
+    for (int i : {0, 5, 10, 15}) housing_pose.matrix[i] = 1.0f;
+    housing_pose.matrix[12] = -1.9999999f;
+    assert(nkscene_tx_set_transform(transaction, housing, &housing_pose) == NKS_OK);
+    assert(nkscene_transaction_commit_with_changes(transaction, &changes) == NKS_OK);
+    nkscene_change_set_destroy(changes);
+    nkscene_snapshot housing_snapshot = 0;
+    assert(nkscene_scene_snapshot(scene, &housing_snapshot) == NKS_OK);
+    assert(nksensor_ray_camera_capture(camera, housing_snapshot, nullptr, &pose, 1,
+        rgb.data(), rgb.size(), depth.data(), depth.size()) == NKSENSOR_OK);
+    assert(rgb_at(29, 10, 0) > 200);
+    assert(std::abs(depth_at(29, 10) - 2.0f) < 1e-5f);
+    nkscene_snapshot_destroy(housing_snapshot);
+    assert(nksensor_ray_camera_capture(noisy, snapshot, nullptr, &pose, 7, rgb.data(), 5, nullptr, 0) == NKSENSOR_ERROR_INVALID_ARGUMENT);
+    nksensor_ray_camera_destroy(noisy);
+    nksensor_ray_camera_destroy(camera);
+    assert(nksensor_ray_camera_capture(camera, snapshot, nullptr, &pose, 1, nullptr, 0, nullptr, 0) == NKSENSOR_ERROR_INVALID_HANDLE);
+    nkscene_snapshot_destroy(snapshot);
+    nkscene_scene_destroy(scene);
+}
+
 int main() {
     reads_immutable_snapshot_and_estimates_acceleration();
     invalid_and_nonmatching_snapshots_do_not_mutate_history();
     reset_discards_derivative_history();
     scene_lidar_adapter_batch_raycast_returns_local_scan();
     runtime_dispatches_real_snapshot_adapters();
+    ray_camera_traces_textured_color_and_depth();
     return 0;
 }

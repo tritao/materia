@@ -55,6 +55,30 @@ interface VisionKitNative @target("portable") @library("visionkit_core") {
 		out_count: ptr<u32> @out
 	) -> vk_result;
 	/**
+	 * Writes a ChArUco or chessboard face as a gray8 image filling width x height without margin.
+	 */
+	extern fn vk_board_image(
+		board: ptr<const<vk_board_spec>>,
+		width: u32,
+		height: u32,
+		out_pixels: ptr<u8> @out_array("capacity"),
+		capacity: u32
+	) -> vk_result;
+	/**
+	 * Board pose from detected corners and a known camera model: camera_T_board in Materia frames, as
+	 * calibration reports it. The board's +X points into its printed face, away from the viewer; a corner at
+	 * OpenCV board point (u, v) is at (0, -u, -v). Needs six corners;
+	 * out_rms is the corners' RMS reprojection error in pixels.
+	 */
+	extern fn vk_board_pose(
+		model: ptr<const<vk_camera_model>>,
+		board: ptr<const<vk_board_spec>>,
+		corners: ptr<const<vk_board_corner>> @in_array("count"),
+		count: u32,
+		out_camera_T_board: ptr<vk_pose3>,
+		out_rms: ptr<f64> @out
+	) -> vk_result;
+	/**
 	 * Five or more views are required. flags is a bitwise OR of vk_calibration_flags.
 	 * On RMS rejection, out_rms reports the measured value; model and view results
 	 * remain untouched. On coverage rejection, all outputs remain untouched.
@@ -70,6 +94,18 @@ interface VisionKitNative @target("portable") @library("visionkit_core") {
 		out_model: ptr<vk_camera_model>,
 		out_rms: ptr<f64> @out,
 		out_views: ptr<vk_calibration_view_result> @out_array("view_count")
+	) -> vk_result;
+	/**
+	 * Eye-in-hand calibration (OpenCV, Park and Martin): from flange poses in the robot base and the
+	 * target's pose in the camera at the same instants, solves flange_T_camera. Three or more views with
+	 * rotations about non-parallel axes are required.
+	 */
+	extern fn vk_hand_eye(
+		base_T_flange: ptr<const<vk_pose3>> @in_array("count"),
+		camera_T_target: ptr<const<vk_pose3>> @in_array("count"),
+		count: u32,
+		out_flange_T_camera: ptr<vk_pose3>,
+		out_residual: ptr<vk_hand_eye_residual>
 	) -> vk_result;
 	/**
 	 * Returns VK_ERROR_LIMIT if capacity is too small and reports the required count.
@@ -90,6 +126,16 @@ interface VisionKitNative @target("portable") @library("visionkit_core") {
 	) -> vk_result;
 	extern fn vk_marker_detector_destroy(detector: vk_marker_detector) -> void;
 	/**
+	 * Writes one marker as a gray8 square image of side_pixels, its one-bit black border included.
+	 */
+	extern fn vk_marker_image(
+		dictionary: u32,
+		id: u32,
+		side_pixels: u32,
+		out_pixels: ptr<u8> @out_array("capacity"),
+		capacity: u32
+	) -> vk_result;
+	/**
 	 * Current OpenCV worker cap in this VisionKit library instance.
 	 */
 	extern fn vk_opencv_threads() -> u32;
@@ -101,6 +147,22 @@ interface VisionKitNative @target("portable") @library("visionkit_core") {
 		points: ptr<const<vk_point3>> @in_array("count"),
 		count: u32,
 		out_pixels: ptr<vk_pixel> @out_array("count")
+	) -> vk_result;
+	/**
+	 * Jointly refines the camera mount and one stationary target against every
+	 * observed image corner. Per-view PnP poses initialize the fit only.
+	 */
+	extern fn vk_refine_hand_eye(
+		model: ptr<const<vk_camera_model>>,
+		base_T_flange: ptr<const<vk_pose3>> @in_array("view_count"),
+		camera_T_target: ptr<const<vk_pose3>> @in_array("view_count"),
+		view_count: u32,
+		object_points: ptr<const<vk_point3>> @in_array("point_count"),
+		image_points: ptr<const<vk_pixel>> @in_array("point_count"),
+		view_indices: ptr<const<u32>> @in_array("point_count"),
+		point_count: u32,
+		out_flange_T_camera: ptr<vk_pose3>,
+		out_residual: ptr<vk_hand_eye_residual>
 	) -> vk_result;
 	/**
 	 * For IPPE-square, object points are marker top-left, top-right,
@@ -192,6 +254,14 @@ interface VisionKitNative @target("portable") @library("visionkit_core") {
 		p1: f64;
 		p2: f64;
 		k3: f64;
+	}
+	/**
+	 * Spread of the solved target pose over the views of a hand-eye calibration.
+	 */
+	struct vk_hand_eye_residual {
+		struct_size: u32 @struct_size;
+		translation_m: f64;
+		rotation_rad: f64;
 	}
 	/**
 	 * Rows may have padding. stride_bytes must cover a complete pixel row.

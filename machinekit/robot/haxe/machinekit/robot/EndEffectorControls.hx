@@ -36,7 +36,8 @@ typedef GripperContact = {
   nominalPartWidthMm:Float,
   maximumPartWidthMm:Float,
   fingerLengthMm:Float,
-  fingerPadFrictionCoefficient:Float
+  fingerPadFrictionCoefficient:Float,
+  fingerPadTorsionalFrictionMm:Float
 };
 
 /**
@@ -182,7 +183,8 @@ class EndEffectorControls {
           nominalPartWidthMm: grip.nominalPartWidthMm,
           maximumPartWidthMm: grip.maximumPartWidthMm,
           fingerLengthMm: grip.fingerLengthMm,
-          fingerPadFrictionCoefficient: grip.fingerPadFrictionCoefficient
+          fingerPadFrictionCoefficient: grip.fingerPadFrictionCoefficient,
+          fingerPadTorsionalFrictionMm: grip.fingerPadTorsionalFrictionMm
         });
       } else if (Std.isOfType(facet, machinekit.pneumatic.VacuumActuatorFacet)) {
         var actuator:machinekit.pneumatic.VacuumActuatorFacet = cast facet;
