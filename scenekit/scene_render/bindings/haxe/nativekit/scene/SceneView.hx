@@ -17,7 +17,7 @@ class SceneView {
   var sourceMaterialOverrides:Array<nkscene_render_source_material_override> = [];
   var clipPlanes:Array<nkscene_render_clip_plane> = [];
   var poseOverrides:Array<nkscene_render_pose_override> = [];
-  var packedPoses:nkscene_render_pose_overrideBuffer = null;
+  var packedPoses:Null<nkscene_render_pose_overrideBuffer> = null;
 
   public function new() {
     value = new nkscene_render_view();
@@ -224,9 +224,10 @@ class SceneView {
   /** Adds or replaces a runtime world-space pose without changing the scene snapshot. */
   public function setPose(node:NodeId, transform:Transform):SceneView {
     // Materialize only for the incremental editing API, never for bulk publication.
-    if (packedPoses != null) {
+    var packed = packedPoses;
+    if (packed != null) {
       poseOverrides = [];
-      for (index in 0...packedPoses.length) poseOverrides.push(packedPoses.copy(index));
+      for (index in 0...packed.length) poseOverrides.push(packed.copy(index));
       packedPoses = null;
     }
     for (override in poseOverrides) {
@@ -456,7 +457,10 @@ class SceneView {
 
   public function hoverOverrideValues():Array<nkscene_render_material_override> return hoverOverrides.copy();
 
-  public function poseOverrideCount():Int return packedPoses == null ? poseOverrides.length : packedPoses.length;
+  public function poseOverrideCount():Int {
+    var packed = packedPoses;
+    return packed == null ? poseOverrides.length : packed.length;
+  }
 
   public function visibilityOverrideCount():Int return visibilityOverrides.length;
 

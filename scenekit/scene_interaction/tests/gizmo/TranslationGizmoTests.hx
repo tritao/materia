@@ -47,9 +47,10 @@ class TranslationGizmoTests {
           break;
         }
         if (start == null) throw "No pickable rotation ring";
-        var drag = rotation.begin(shape.handle, start.x, start.y, 15);
-        check(drag.update(start.x, start.y) == 0, "Rotation grab jumped");
-        var axis = rotation.basis.axis(shape.handle), ray = rotationView.rayDirection(start.x, start.y);
+        final startPoint = start;
+        var drag = rotation.begin(shape.handle, startPoint.x, startPoint.y, 15);
+        check(drag.update(startPoint.x, startPoint.y) == 0, "Rotation grab jumped");
+        var axis = rotation.basis.axis(shape.handle), ray = rotationView.rayDirection(startPoint.x, startPoint.y);
         var hit = rotationView.eye.add(ray.scale(axis.dot(rotationPivot.sub(rotationView.eye))
           / axis.dot(ray))).sub(rotationPivot);
         for (angle in [45.0, 170.0, 190.0, 270.0, 350.0, 370.0]) {
@@ -64,7 +65,7 @@ class TranslationGizmoTests {
         var last = drag.lastDegrees;
         check(drag.update(Math.NaN, 0) == null && drag.lastDegrees == last, "Invalid rotation replaced valid angle");
         drag.finish();
-        rejects(() -> drag.update(start.x, start.y));
+        rejects(() -> drag.update(startPoint.x, startPoint.y));
       }
       rejects(() -> rotation.begin(AxisX, 400, 300));
       var detached = rotation.shapes();

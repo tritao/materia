@@ -25,20 +25,25 @@ class TranslationDrag {
     this.pivot = pivot;
     this.handle = handle;
     this.snap = snap;
+    var resolvedAxes:Array<Vec3>;
+    var resolvedNormal:Vec3;
     switch handle {
       case AxisX, AxisY, AxisZ:
-        axes = [basis.axis(handle)];
+        resolvedAxes = [basis.axis(handle)];
         var eye = camera.eye.sub(pivot).normalized();
-        normal = eye.sub(axes[0].scale(axes[0].dot(eye))).normalized();
+        resolvedNormal = eye.sub(resolvedAxes[0].scale(resolvedAxes[0].dot(eye))).normalized();
       default:
-        axes = basis.planeAxes(handle);
-        normal = axes[0].cross(axes[1]).normalized();
+        resolvedAxes = basis.planeAxes(handle);
+        resolvedNormal = resolvedAxes[0].cross(resolvedAxes[1]).normalized();
     }
-    var start = intersect(x, y);
+    this.axes = resolvedAxes;
+    this.normal = resolvedNormal;
+    var start = intersectPlane(camera, pivot, resolvedNormal, x, y);
     if (start == null) throw "Unstable translation drag start";
     initial = start;
   }
-  function intersect(x:Float, y:Float):Null<Vec3> {
+  function intersect(x:Float, y:Float):Null<Vec3> return intersectPlane(camera, pivot, normal, x, y);
+  static function intersectPlane(camera:GizmoCamera, pivot:Vec3, normal:Vec3, x:Float, y:Float):Null<Vec3> {
     if (!Math.isFinite(x) || !Math.isFinite(y)) return null;
     try {
       var ray = camera.rayDirection(x, y), denominator = normal.dot(ray);

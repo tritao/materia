@@ -51,11 +51,11 @@ class SceneRenderer {
   public function render(snapshot:SceneSnapshot,
       view:SceneView, ?changes:Null<ChangeSet>):nkscene_render_execution_stats {
     ensureLive();
-    prepare(snapshot, view, changes);
+    var plan = prepare(snapshot, view, changes);
     var snapshotValue = snapshot.nativeHandle();
 
     var executed = NativeKitSceneRender.nkscene_render_executor_execute(executor.borrow(),
-      planOwner.borrow(),
+      plan.borrow(),
       snapshotValue);
     checkScene(executed.status, "sceneRenderer.execute");
     checkGpu(executed.out_stats.get_result(), "sceneRenderer.execute");
@@ -73,10 +73,10 @@ class SceneRenderer {
       clearAlpha:Float = 1.0):Bytes {
     ensureLive();
     if (width <= 0 || height <= 0 || width > Std.int(536870911 / height)) throw "Scene capture dimensions are invalid";
-    prepare(snapshot, view, null);
+    var plan = prepare(snapshot, view, null);
     var pixels = Bytes.alloc(width * height * 4);
     var captured = NativeKitSceneRender.nkscene_render_executor_capture_rgba8(executor.borrow(),
-      planOwner.borrow(),
+      plan.borrow(),
       snapshot.nativeHandle(),
       width,
       height,
@@ -102,10 +102,10 @@ class SceneRenderer {
   public function captureDepth(snapshot:SceneSnapshot, view:SceneView, width:Int, height:Int):Bytes {
     ensureLive();
     if (width <= 0 || height <= 0 || width > Std.int(536870911 / height)) throw "Depth capture dimensions are invalid";
-    prepare(snapshot, view, null);
+    var plan = prepare(snapshot, view, null);
     var depth = Bytes.alloc(width * height * 4);
     var captured = NativeKitSceneRender.nkscene_render_executor_capture_depth(executor.borrow(),
-      planOwner.borrow(),
+      plan.borrow(),
       snapshot.nativeHandle(),
       width,
       height,
@@ -133,9 +133,9 @@ class SceneRenderer {
       || width > Std.int(536870911 / height)) throw "Surface capture dimensions are invalid";
     if (objects.length != width * height * 4
       || faces.length != width * height * 4) throw "Surface capture buffers have the wrong size";
-    prepare(snapshot, view, null);
+    var plan = prepare(snapshot, view, null);
     var captured = NativeKitSceneRender.nkscene_render_executor_capture_surface_ids(executor.borrow(),
-      planOwner.borrow(),
+      plan.borrow(),
       snapshot.nativeHandle(),
       width,
       height,
@@ -170,9 +170,9 @@ class SceneRenderer {
     ensureLive();
     if (width <= 0 || height <= 0) throw "Scene image dimensions are invalid";
     if (sampleCount < 1) throw "Sample count must be at least one";
-    prepare(snapshot, view, changes);
+    var plan = prepare(snapshot, view, changes);
     var made = NativeKitSceneRender.nkscene_render_executor_render_image_step(executor.borrow(),
-      planOwner.borrow(),
+      plan.borrow(),
       snapshot.nativeHandle(),
       width,
       height,
@@ -207,19 +207,21 @@ class SceneRenderer {
       value.get_pending() > 0);
   }
 
-  function prepare(snapshot:SceneSnapshot, view:SceneView, changes:Null<ChangeSet>):Void {
+  function prepare(snapshot:SceneSnapshot, view:SceneView, changes:Null<ChangeSet>):Ownednkscene_render_plan {
     var started = Sys.time();
     var snapshotValue = snapshot.nativeHandle(), viewValue = view.nativeValue();
-    if (planOwner == null) {
+    var plan = planOwner;
+    if (plan == null) {
       var compiled = NativeKitSceneRender.nkscene_render_plan_compile(snapshotValue, viewValue);
       checkScene(compiled.status, "sceneRenderer.compile");
-      planOwner = compiled.out_plan;
+      plan = compiled.out_plan;
+      planOwner = plan;
       lastUpdateValue = null;
     } else if (changes != null) {
       var updated = new nkscene_render_update();
       updated.set_struct_size(nkscene_render_update.byteSize());
       var changeSet = changes.nativeHandle();
-      var updateResult = NativeKitSceneRender.nkscene_render_plan_update(planOwner.borrow(),
+      var updateResult = NativeKitSceneRender.nkscene_render_plan_update(plan.borrow(),
         snapshotValue,
         changeSet,
         viewValue,
@@ -229,7 +231,7 @@ class SceneRenderer {
     } else {
       var refreshed = new nkscene_render_update();
       refreshed.set_struct_size(nkscene_render_update.byteSize());
-      var refreshResult = NativeKitSceneRender.nkscene_render_plan_refresh(planOwner.borrow(),
+      var refreshResult = NativeKitSceneRender.nkscene_render_plan_refresh(plan.borrow(),
         snapshotValue,
         viewValue,
         refreshed);
@@ -237,6 +239,7 @@ class SceneRenderer {
       lastUpdateValue = refreshResult.out_update;
     }
     lastPlanPrepareSeconds = Sys.time() - started;
+    return plan;
   }
 
   /** Renders one owned frame, including its optional incremental change set. */
@@ -254,9 +257,10 @@ class SceneRenderer {
   /** Performs a GPU ID pass and resolves one pixel to scene ownership. */
   public function pickPixel(snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):PickResult {
     ensureLive();
-    if (planOwner == null) throw "sceneRenderer.pickPixel requires a compiled render plan";
+    var plan = planOwner;
+    if (plan == null) throw "sceneRenderer.pickPixel requires a compiled render plan";
     var picked = NativeKitSceneRender.nkscene_render_executor_pick_pixel(executor.borrow(),
-      planOwner.borrow(),
+      plan.borrow(),
       snapshot.nativeHandle(),
       width,
       height,
@@ -274,9 +278,10 @@ class SceneRenderer {
   /** Starts a non-blocking GPU ID pass and pixel readback. */
   public function pickPixelAsync(snapshot:SceneSnapshot, width:Int, height:Int, x:Int, y:Int):PickRequest {
     ensureLive();
-    if (planOwner == null) throw "sceneRenderer.pickPixelAsync requires a compiled render plan";
+    var plan = planOwner;
+    if (plan == null) throw "sceneRenderer.pickPixelAsync requires a compiled render plan";
     var started = NativeKitSceneRender.nkscene_render_executor_pick_pixel_begin(executor.borrow(),
-      planOwner.borrow(),
+      plan.borrow(),
       snapshot.nativeHandle(),
       width,
       height,
@@ -288,10 +293,11 @@ class SceneRenderer {
 
   @:allow(nativekit.scene.PickRequest) function pollPick(request:PickRequest, snapshot:SceneSnapshot):PickPollResult {
     ensureLive();
-    if (planOwner == null) throw "sceneRenderer.pollPick requires a compiled render plan";
+    var plan = planOwner;
+    if (plan == null) throw "sceneRenderer.pollPick requires a compiled render plan";
     var polled = NativeKitSceneRender.nkscene_render_executor_pick_pixel_poll(executor.borrow(),
       request.nativeHandle(),
-      planOwner.borrow(),
+      plan.borrow(),
       snapshot.nativeHandle());
     checkScene(polled.status, "sceneRenderer.pollPick");
     return switch (polled.out_state) {
@@ -313,14 +319,16 @@ class SceneRenderer {
 
   @:allow(nativekit.scene.SceneInteraction) function nativePlan():nkscene_render_plan {
     ensureLive();
-    if (planOwner == null) throw "sceneInteraction requires a compiled render plan";
-    return planOwner.borrow();
+    var plan = planOwner;
+    if (plan == null) throw "sceneInteraction requires a compiled render plan";
+    return plan.borrow();
   }
 
   public function dispose():Void {
     if (disposed) return;
-    if (planOwner != null) {
-      planOwner.close();
+    var plan = planOwner;
+    if (plan != null) {
+      plan.close();
       planOwner = null;
     }
     executor.close();

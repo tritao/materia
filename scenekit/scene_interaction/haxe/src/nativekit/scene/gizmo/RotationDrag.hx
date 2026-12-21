@@ -27,11 +27,12 @@ class RotationDrag {
     this.axis = axis;
     this.handle = handle;
     this.snap = snap;
-    var start = radial(x, y);
+    var start = radialPoint(camera, pivot, axis, x, y);
     if (start == null) throw "Unstable rotation start";
     initial = start;
   }
-  function radial(x:Float, y:Float):Null<Vec3> {
+  function radial(x:Float, y:Float):Null<Vec3> return radialPoint(camera, pivot, axis, x, y);
+  static function radialPoint(camera:GizmoCamera, pivot:Vec3, axis:Vec3, x:Float, y:Float):Null<Vec3> {
     if (!Math.isFinite(x) || !Math.isFinite(y)) return null;
     try {
       var ray = camera.rayDirection(x, y), denominator = axis.dot(ray);

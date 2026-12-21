@@ -6,12 +6,12 @@ class PerspectiveCamera {
   public static inline var FOV_Y:Float = 50.0;
   /** How far the camera may tip towards straight up or down: a hair short of the pole, where the up vector (world Z) would vanish. */
   public static inline var MAX_PITCH:Float = 1.5699;
-  public var targetX(default, null):Float;
-  public var targetY(default, null):Float;
-  public var targetZ(default, null):Float;
-  public var yaw(default, null):Float;
-  public var pitch(default, null):Float;
-  public var distance(default, null):Float;
+  public var targetX(default, null):Float = 0.0;
+  public var targetY(default, null):Float = 0.0;
+  public var targetZ(default, null):Float = 0.0;
+  public var yaw(default, null):Float = 0.0;
+  public var pitch(default, null):Float = 0.0;
+  public var distance(default, null):Float = 1.0;
   public var clipNear(default, null):Float = 0.001;
   public var clipFar(default, null):Float = 100.0;
   public var revision(default, null):Int = 0;

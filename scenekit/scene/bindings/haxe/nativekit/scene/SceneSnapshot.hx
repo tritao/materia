@@ -66,15 +66,20 @@ class SceneSnapshot {
 
   public function childrenOf(parent:NodeId):Array<NodeId> {
     ensureNodeCache();
-    var result = childrenIndex.get(key(parent));
+    var index = childrenIndex;
+    var result = index != null ? index.get(key(parent)) : null;
     return result == null ? [] : result.copy();
   }
 
   /** Returns nodes associated with one source entity. */
   public function nodesForSource(source:Int64):Array<NodeId> {
     ensureLive();
-    if (sourceNodeIndex == null) sourceNodeIndex = new Map();
-    var sourceKey = std.Int64.toStr(source), cached = sourceNodeIndex.get(sourceKey);
+    var index = sourceNodeIndex;
+    if (index == null) {
+      index = new Map();
+      sourceNodeIndex = index;
+    }
+    var sourceKey = std.Int64.toStr(source), cached = index.get(sourceKey);
     if (cached != null) return cached;
 
     var entity = new nkscene_entity_id();
@@ -82,50 +87,58 @@ class SceneSnapshot {
     var countResult = NativeKitScene.nkscene_snapshot_get_source_node_count(owner.borrow(), entity);
     check(countResult.status, "snapshot.sourceNodeCount");
     var result:Array<NodeId> = [];
-    for (index in 0...std.Int64.toInt(countResult.out_count)) {
-      var value = NativeKitScene.nkscene_snapshot_get_source_node(owner.borrow(), entity, index);
+    for (i in 0...std.Int64.toInt(countResult.out_count)) {
+      var value = NativeKitScene.nkscene_snapshot_get_source_node(owner.borrow(), entity, i);
       check(value.status, "snapshot.sourceNode");
       result.push(NodeId.fromNative(value.out_node));
     }
-    sourceNodeIndex.set(sourceKey, result);
+    index.set(sourceKey, result);
     return result;
   }
 
   /** Returns nodes associated with one geometry resource. */
   public function nodesForGeometry(geometry:Geometry):Array<NodeId> {
     ensureLive();
-    if (geometryNodeIndex == null) geometryNodeIndex = new Map();
-    var geometryKey = std.Int64.toStr(geometry.id().get_value()), cached = geometryNodeIndex.get(geometryKey);
+    var index = geometryNodeIndex;
+    if (index == null) {
+      index = new Map();
+      geometryNodeIndex = index;
+    }
+    var geometryKey = std.Int64.toStr(geometry.id().get_value()), cached = index.get(geometryKey);
     if (cached != null) return cached;
 
     var countResult = NativeKitScene.nkscene_snapshot_get_geometry_node_count(owner.borrow(), geometry.id());
     check(countResult.status, "snapshot.geometryNodeCount");
     var result:Array<NodeId> = [];
-    for (index in 0...std.Int64.toInt(countResult.out_count)) {
-      var value = NativeKitScene.nkscene_snapshot_get_geometry_node(owner.borrow(), geometry.id(), index);
+    for (i in 0...std.Int64.toInt(countResult.out_count)) {
+      var value = NativeKitScene.nkscene_snapshot_get_geometry_node(owner.borrow(), geometry.id(), i);
       check(value.status, "snapshot.geometryNode");
       result.push(NodeId.fromNative(value.out_node));
     }
-    geometryNodeIndex.set(geometryKey, result);
+    index.set(geometryKey, result);
     return result;
   }
 
   /** Returns nodes associated with one material resource. */
   public function nodesForMaterial(material:Material):Array<NodeId> {
     ensureLive();
-    if (materialNodeIndex == null) materialNodeIndex = new Map();
-    var materialKey = std.Int64.toStr(material.id().get_value()), cached = materialNodeIndex.get(materialKey);
+    var index = materialNodeIndex;
+    if (index == null) {
+      index = new Map();
+      materialNodeIndex = index;
+    }
+    var materialKey = std.Int64.toStr(material.id().get_value()), cached = index.get(materialKey);
     if (cached != null) return cached;
 
     var countResult = NativeKitScene.nkscene_snapshot_get_material_node_count(owner.borrow(), material.id());
     check(countResult.status, "snapshot.materialNodeCount");
     var result:Array<NodeId> = [];
-    for (index in 0...std.Int64.toInt(countResult.out_count)) {
-      var value = NativeKitScene.nkscene_snapshot_get_material_node(owner.borrow(), material.id(), index);
+    for (i in 0...std.Int64.toInt(countResult.out_count)) {
+      var value = NativeKitScene.nkscene_snapshot_get_material_node(owner.borrow(), material.id(), i);
       check(value.status, "snapshot.materialNode");
       result.push(NodeId.fromNative(value.out_node));
     }
-    materialNodeIndex.set(materialKey, result);
+    index.set(materialKey, result);
     return result;
   }
 
