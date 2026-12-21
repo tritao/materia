@@ -4048,6 +4048,12 @@
        "signature": ":Int"
       },
       {
+       "name": "hints",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>",
+       "doc": "Connect checked guide points first, then bias one sample in four; all collision checks remain active."
+      },
+      {
        "name": "maxIterations",
        "kind": "var",
        "signature": ":Int"
@@ -6279,13 +6285,13 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channel:String, planning:PlanningLimits, approachHeight:Float = DEFAULT_APPROACH_HEIGHT, travelSpeed:Float = 0.3, contactSpeed:Float = 0.08, dwell:Float = 0.4, pressDepth:Float = 0.003, openBeforePick:Bool = false, ?ikTolerance:IkTolerance):HandlingPlanRunner",
+       "signature": "(robot:Robot, manipulator:KinematicGroup, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, channel:String, planning:PlanningLimits, approachHeight:Float = DEFAULT_APPROACH_HEIGHT, travelSpeed:Float = 0.3, contactSpeed:Float = 0.08, dwell:Float = 0.4, pressDepth:Float = 0.003, openBeforePick:Bool = false, ?ikTolerance:IkTolerance, ?openReady:() -> Bool):HandlingPlanRunner",
        "static": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ManipulatorMotion, channel:String, home:Array<Float>, homePose:Transform3, approachHeight:Float, travelSpeed:Float, contactSpeed:Float, dwell:Float, pressDepth:Float, openBeforePick:Bool = false)"
+       "signature": "(motion:ManipulatorMotion, channel:String, home:Array<Float>, homePose:Transform3, approachHeight:Float, travelSpeed:Float, contactSpeed:Float, dwell:Float, pressDepth:Float, openBeforePick:Bool = false, ?openReady:() -> Bool)"
       },
       {
        "name": "run",
@@ -7193,8 +7199,8 @@
       {
        "name": "refine",
        "kind": "method",
-       "signature": "(space:PlannerSpace, path:Array<Array<Float>>, passes:Int = 4):Array<Array<Float>>",
-       "doc": "Improve bends using executed edge time, while certifying every replacement edge."
+       "signature": "(space:PlannerSpace, path:Array<Array<Float>>, passes:Int = 4):Null<Array<Array<Float>>>",
+       "doc": "Improve bends using executed edge time, while certifying every replacement edge. Null when an edge of\n`path` itself is not clear in `space`: a sampled planner route the continuous check refuses is no\ncertificate, and its caller drops that candidate."
       },
       {
        "name": "lowerBound",

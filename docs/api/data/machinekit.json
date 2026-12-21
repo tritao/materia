@@ -3543,6 +3543,13 @@
        "doc": "Gauge pressure at a fluid consumer, traced through its current service wiring to a modelled supply."
       },
       {
+       "name": "fluidSource",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, instanceId:String, portName:String):{pressure:Float, supply:String}",
+       "static": true,
+       "doc": "The supply occurrence that feeds a fluid consumer, and its gauge pressure there."
+      },
+      {
        "name": "checkSensor",
        "kind": "method",
        "signature": "(flat:FlatAssembly, record:AssemblySensor):Void",
@@ -5656,7 +5663,7 @@
       {
        "name": "setTransmissionOverrides",
        "kind": "method",
-       "signature": "(id:String, stiffness:AllowanceEdit = Leave, backlash:AllowanceEdit = Leave, drag:AllowanceEdit = Leave):Void",
+       "signature": "(id:String, stiffness:AllowanceEdit = Leave, backlash:AllowanceEdit = Leave, drag:AllowanceEdit = Leave, dampingRatio:AllowanceEdit = Leave):Void",
        "doc": "Change each stated allowance independently; rebuilding keeps the fields left alone."
       },
       {
@@ -5768,10 +5775,22 @@
        "doc": "A volume presence sensor facing out from an assembly connector."
       },
       {
+       "name": "addPressureSwitch",
+       "kind": "method",
+       "signature": "(id:String, supply:String, setpointPa:Float, hysteresisPa:Float):Void",
+       "doc": "An air or oil pressure switch on `supply`: on at or above `setpointPa`, off again below `setpointPa - hysteresisPa`.\nIts field head is a `pressure` DigitalSensor with the same id, wired to the controller that reads it."
+      },
+      {
        "name": "addRobotZone",
        "kind": "method",
        "signature": "(id:String, connector:String, boxes:Array<RobotZoneBox>):Void",
        "doc": "A safety zone: reports any robot link or carried part inside any of `boxes`, like an area\nscanner's field. The boxes are axis-aligned in the frame of an assembly connector, in millimetres."
+      },
+      {
+       "name": "setSensorRole",
+       "kind": "method",
+       "signature": "(id:String, role:String):Void",
+       "doc": "Names the part sensor `id` plays in a controller's interlock, such as a robot interface's door switch."
       },
       {
        "name": "deriveFasteners",
@@ -11199,6 +11218,12 @@
        "kind": "case",
        "signature": "",
        "doc": "Where wires are attached to a device's terminals; the wires leave along the frame's +Y."
+      },
+      {
+       "name": "Sensing",
+       "kind": "case",
+       "signature": "",
+       "doc": "A sensor's measuring frame, such as a camera's optical centre looking along the frame's +X."
       }
      ]
     },
@@ -11444,6 +11469,28 @@
        "static": true,
        "final": true,
        "doc": "The supplier's own CAD."
+      }
+     ]
+    },
+    {
+     "name": "HoldingContact",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/component/HoldingContact.hx",
+     "doc": "How a surface that locates and clamps loose parts meets them: a hard, critically damped contact. Under a\nclamp's force the simulator's generic soft contact would let a part sink through a jaw before the jaw's\nposition switch trips. Friction stays zero here, so it comes from the part's material.",
+     "fields": [
+      {
+       "name": "TIME_CONSTANT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Assumed hard fixture contact: MuJoCo's 2·dt floor at the 0.25 ms drive substep."
+      },
+      {
+       "name": "surface",
+       "kind": "method",
+       "signature": "():SceneContactSurface",
+       "static": true
       }
      ]
     },
@@ -11715,6 +11762,12 @@
        "kind": "method",
        "signature": "():Null<SceneContactSurface>",
        "doc": "Explicit contact assumptions for this part's generated simulation hull."
+      },
+      {
+       "name": "printedPatterns",
+       "kind": "method",
+       "signature": "():Array<PrintedPattern>",
+       "doc": "Patterns printed on this part's faces for cameras to see."
       },
       {
        "name": "cylinderSpec",
@@ -12936,6 +12989,55 @@
      ]
     },
     {
+     "name": "PrintedPattern",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/component/PrintedPattern.hx",
+     "fields": [
+      {
+       "name": "board",
+       "kind": "var",
+       "signature": ":SceneArtifactBoardPattern",
+       "optional": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "marker",
+       "kind": "var",
+       "signature": ":SceneArtifactMarkerPattern",
+       "optional": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A pattern printed on a part's face, in the part's frame (millimetres): centred at `frame`, whose +X points into\nthe printed face; the image's rightward direction is the frame's -Y and its downward direction -Z. Exactly one\nof `marker` and `board` is set."
+    },
+    {
+     "name": "PrintedPatterns",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/component/PrintedPattern.hx",
+     "fields": [
+      {
+       "name": "onTopFace",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):AssemblyFrame",
+       "static": true,
+       "doc": "The frame of a pattern printed on a face whose outward normal is the part's +Z, centred at (x, y, z) and read\nwith the image's right along +X and its top along +Y, as seen from above."
+      }
+     ]
+    },
+    {
      "name": "Procurement",
      "kind": "enum",
      "file": "machinekit/haxe/src/machinekit/component/Procurement.hx",
@@ -13776,6 +13878,28 @@
        "final": true
       },
       {
+       "name": "WIDTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "The cabinet module's footprint and height, mm."
+      },
+      {
+       "name": "DEPTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HEIGHT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
        "name": "hasGeometry",
        "kind": "method",
        "signature": "():Bool"
@@ -13795,7 +13919,7 @@
      "extends": [
       "MachineComponent"
      ],
-     "doc": "A field switch, presence head or safety area scanner with one digital output terminal.",
+     "doc": "A field switch, presence head, air pressure switch or safety area scanner with one digital output terminal.",
      "fields": [
       {
        "name": "BODY_WIDTH",
@@ -18980,6 +19104,12 @@
        "signature": "(doubleSolenoid:Bool, normallyToA:Bool)"
       },
       {
+       "name": "PressureHeld",
+       "kind": "case",
+       "signature": "(doubleSolenoid:Bool, normallyToA:Bool)",
+       "doc": "Directional valve with cross-piloted 3:1 non-return checks on both cylinder ports."
+      },
+      {
        "name": "ClosedCentre",
        "kind": "case",
        "signature": ""
@@ -24040,6 +24170,74 @@
        "kind": "method",
        "signature": "():Null<Part>",
        "doc": "A simplified solid standing in for the part's mass, at its material's density, when the drawn preview should\nnot decide it (a motor drawn in detail keeps the mass of its body); null uses the preview. The caller owns the\nreturned part."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "FixtureBlock",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/milling/FixtureBlock.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A hardened workholding block, such as a vise jaw, parallel or end stop: centred in X/Y with its bottom at\nZ zero. It locates and clamps stock, so it meets it with a hard holding contact.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Float, depth:Float, height:Float, material:String = \"steel\")"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "simulationContact",
+       "kind": "method",
+       "signature": "():Null<SceneContactSurface>",
+       "doc": "Explicit contact assumptions for this part's generated simulation hull."
       },
       {
        "name": "recipeType",
@@ -29879,25 +30077,25 @@
       {
        "name": "fixedJaw",
        "kind": "var",
-       "signature": ":MillPanel",
+       "signature": ":FixtureBlock",
        "final": true
       },
       {
        "name": "movingJaw",
        "kind": "var",
-       "signature": ":MillPanel",
+       "signature": ":FixtureBlock",
        "final": true
       },
       {
        "name": "parallels",
        "kind": "var",
-       "signature": ":MillPanel",
+       "signature": ":FixtureBlock",
        "final": true
       },
       {
        "name": "endStop",
        "kind": "var",
-       "signature": ":MillPanel",
+       "signature": ":FixtureBlock",
        "final": true
       },
       {
@@ -29924,7 +30122,7 @@
        "kind": "var",
        "signature": ":AssemblyFrame",
        "final": true,
-       "doc": "Release the blank above the parallels, centred in the fully open jaw gap."
+       "doc": "Support the blank on its locating datums before opening the gripper; the moving jaw is still open."
       },
       {
        "name": "openGap",
@@ -44563,6 +44761,13 @@
        "final": true
       },
       {
+       "name": "pilotChecks",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Physical dual pilot-check block; ideal leakage and 3:1 pilot area ratio are assumed."
+      },
+      {
        "name": "bodyHeight",
        "kind": "var",
        "signature": ":Float",
@@ -44571,7 +44776,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(doubleSolenoid:Bool = false, normallyToA:Bool = false)"
+       "signature": "(doubleSolenoid:Bool = false, normallyToA:Bool = false, pilotChecks:Bool = false)"
       },
       {
        "name": "routesToA",
@@ -52599,6 +52804,11 @@
        "signature": ":Float"
       },
       {
+       "name": "fingerPadTorsionalFrictionMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "maximumPartWidthMm",
        "kind": "var",
        "signature": ":Float"
@@ -52649,7 +52859,7 @@
        "kind": "method",
        "signature": "(robot:MachineAssembly, prefix:String):Array<SceneArtifactRobotSensor>",
        "static": true,
-       "doc": "The sensors `robot` declares, its members' occurrences under `prefix`: planar scanners and the\nscrewdriver's calibrated digital contact input at its TCP."
+       "doc": "The sensors `robot` declares, its members' occurrences under `prefix`: each planar scanner and camera,\nmounted at its scan or optical connector and named after its occurrence."
       }
      ]
     },
@@ -54598,9 +54808,23 @@
        "final": true
       },
       {
+       "name": "withCamera",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether a depth camera hangs beside the grippers, looking along the approach axis."
+      },
+      {
+       "name": "cameraCentreYMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The camera's centre along the plate's +Y: past both grippers' projected envelope by the edge gap."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(size:Int = 32, expectedPartWidth:Float = 60, fingerLength:Float = 60, openingTravel:Float = 16, supportStep:Bool = false, ?fingerDepth:Float, ?fingerWidth:Float, ?adapterThicknessMm:Float, ?secondSpec:ParallelGripperSpec)"
+       "signature": "(size:Int = 32, expectedPartWidth:Float = 60, fingerLength:Float = 60, openingTravel:Float = 16, supportStep:Bool = false, ?fingerDepth:Float, ?fingerWidth:Float, ?adapterThicknessMm:Float, ?secondSpec:ParallelGripperSpec, withCamera:Bool = false)"
       },
       {
        "name": "expose",
@@ -55298,6 +55522,13 @@
        "doc": "Assumed sliding friction coefficient of the replaceable finger pads."
       },
       {
+       "name": "fingerPadTorsionalFrictionMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Assumed torsional friction of the pads: friction torque about their normal per newton pressing them, mm."
+      },
+      {
        "name": "supportStep",
        "kind": "var",
        "signature": ":Bool",
@@ -55314,7 +55545,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(strokeMm:Float, forceN:Null<Float>, openPort:String, closePort:String, graspSensor:String, contactConnector:String, minimumPartWidthMm:Float, nominalPartWidthMm:Float, maximumPartWidthMm:Float, fingerLengthMm:Float, fingerPadFrictionCoefficient:Float, padMembers:Array<String>, supportStep:Bool = false)"
+       "signature": "(strokeMm:Float, forceN:Null<Float>, openPort:String, closePort:String, graspSensor:String, contactConnector:String, minimumPartWidthMm:Float, nominalPartWidthMm:Float, maximumPartWidthMm:Float, fingerLengthMm:Float, fingerPadFrictionCoefficient:Float, fingerPadTorsionalFrictionMm:Float, padMembers:Array<String>, supportStep:Bool = false)"
       },
       {
        "name": "check",
@@ -56011,6 +56242,13 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
+      },
+      {
+       "name": "fingerPadTorsionalFrictionMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The pads' torsional friction, mm: assumed to act over half the pad's width, the narrow side of its contact\npatch, so a pad turning about its normal meets its sliding coefficient at that radius."
       },
       {
        "name": "supportStep",
@@ -58555,6 +58793,59 @@
   {
    "name": "machinekit.sensing",
    "types": [
+    {
+     "name": "CameraFacet",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/sensing/CameraFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "A camera with RGB and depth: it images along its connector `opticalConnector`'s +X with +Z up in its image,\nthrough `model`'s pinhole intrinsics and noise, at up to `rateHz` frames a second.",
+     "fields": [
+      {
+       "name": "opticalConnector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":SceneArtifactCameraModel",
+       "final": true
+      },
+      {
+       "name": "rateHz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(opticalConnector:String, model:SceneArtifactCameraModel, rateHz:Float)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<CameraFacet>",
+       "static": true,
+       "doc": "The facet of this kind on `component`, or null."
+      }
+     ]
+    },
     {
      "name": "PlanarScannerFacet",
      "kind": "class",
@@ -70671,6 +70962,343 @@
        "name": "Measured",
        "kind": "case",
        "signature": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "machinekit.vision",
+   "types": [
+    {
+     "name": "CalibrationBoard",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/vision/CalibrationBoard.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A ChArUco calibration board printed on a rigid plate: `columns` x `rows` squares of `squareMm`, with markers of\n`markerMm` from VisionKit dictionary `dictionary`, filling the top face (+Z). The printed image reads with its\nright along +X. Origin at the centre of the plate's underside; `mount` there.",
+     "fields": [
+      {
+       "name": "columns",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "squareMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "markerMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dictionary",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(columns:Int, rows:Int, squareMm:Float, markerMm:Float, dictionary:Int = 1, thicknessMm:Float = 3)"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "printedPatterns",
+       "kind": "method",
+       "signature": "():Array<PrintedPattern>",
+       "doc": "Patterns printed on this part's faces for cameras to see."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "CameraBracket",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/vision/CameraBracket.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "An aluminium post and bar hold the camera `reachMm` along +Y and `standOffMm` along +Z from the mounting bolt.\nThe post starts at `mount`; the camera bolts to the bar's outer face at Z = standOffMm + thicknessMm.",
+     "fields": [
+      {
+       "name": "reachMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "standOffMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(reachMm:Float, widthMm:Float = 20, thicknessMm:Float = 5, standOffMm:Float = 60)"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "DepthCamera",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/vision/DepthCamera.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A compact short-range stereo depth camera with an RGB imager, in the style of an Intel RealSense D405: a\n`HOUSING_MM` square housing `DEPTH_MM` deep. Origin at the centre of its back face, `mount` there; it looks along\n+Z through the `optical` connector on its front face, whose +X is the view axis and +Z the image's up (+Y here).\nDesign values are assumed, not measured: 640 x 480 at f = 400 px (77 by 62 degrees), 0.07 to 0.5 m.",
+     "fields": [
+      {
+       "name": "HOUSING_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "DEPTH_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "MASS_KG",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "model",
+       "kind": "method",
+       "signature": "():SceneArtifactCameraModel",
+       "static": true,
+       "doc": "Assumed pinhole model and noise: depth error grows with the square of range, as stereo matching's does."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "opticalFrame",
+       "kind": "method",
+       "signature": "():AssemblyFrame",
+       "static": true,
+       "doc": "Its optical centre on the front face: +X along the view (CAD +Z), +Z the image's up (CAD +Y)."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "FiducialMarker",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/vision/FiducialMarker.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "A fiducial marker label on a thin plate: the marker, `markerMm` square with its black border, centred on the top\nface (+Z) inside a white margin of one marker cell's width on each side, the quiet zone detectors need. The image\nreads with its right along +X. Origin at the centre of the plate's underside; `mount` there.",
+     "fields": [
+      {
+       "name": "dictionary",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "VisionKit's dictionary codes: 1 ArUco 4x4_50, 2 ArUco 5x5_100, 3 AprilTag 36h11."
+      },
+      {
+       "name": "markerId",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "markerMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(dictionary:Int, markerId:Int, markerMm:Float, thicknessMm:Float = 1.0)"
+      },
+      {
+       "name": "sideMm",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Side of the plate: the marker and its quiet zone."
+      },
+      {
+       "name": "cells",
+       "kind": "method",
+       "signature": "(dictionary:Int):Int",
+       "static": true,
+       "doc": "A dictionary's marker side in cells, its border included."
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      },
+      {
+       "name": "printedPatterns",
+       "kind": "method",
+       "signature": "():Array<PrintedPattern>",
+       "doc": "Patterns printed on this part's faces for cameras to see."
+      },
+      {
+       "name": "recipeType",
+       "kind": "method",
+       "signature": "():ComponentType",
+       "static": true
+      },
+      {
+       "name": "componentType",
+       "kind": "method",
+       "signature": "():Null<ComponentType>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "():ComponentValues",
+       "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "VisionComponents",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/vision/VisionComponents.hx",
+     "doc": "The vision package's component recipes.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Void",
+       "static": true
       }
      ]
     }

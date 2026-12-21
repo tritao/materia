@@ -1076,6 +1076,11 @@
        "signature": ":Float"
       },
       {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
        "name": "workingSpeed",
        "kind": "var",
        "signature": ":Float"
@@ -1676,6 +1681,12 @@
        "signature": ":Float"
       },
       {
+       "name": "loadHolding",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "optional": true
+      },
+      {
        "name": "normallyToA",
        "kind": "var",
        "signature": ":Bool"
@@ -1699,6 +1710,11 @@
        "name": "stroke",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":String"
       }
      ],
      "doc": "Cylinder dimensions and speed use the assembly length unit; gauge pressure is Pa."
@@ -1786,6 +1802,12 @@
        "name": "range",
        "kind": "var",
        "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":Null<String>",
        "optional": true
       },
       {
@@ -3895,6 +3917,12 @@
        "signature": ":String"
       },
       {
+       "name": "machining",
+       "kind": "var",
+       "signature": ":Null<MaterialMachining>",
+       "optional": true
+      },
+      {
        "name": "mechanical",
        "kind": "var",
        "signature": ":Null<MaterialMechanical>",
@@ -3958,7 +3986,8 @@
        "name": "all",
        "kind": "method",
        "signature": "():Array<MaterialDef>",
-       "static": true
+       "static": true,
+       "doc": "Friction values are assumed handbook figures for dry contact against steel (steel and aluminium 0.6, cast\niron 0.4, copper alloys and plastics 0.35, wood 0.45, polyurethane 0.8, rubber 1.0), not measured lots."
       },
       {
        "name": "sheetMaterials",
@@ -3979,6 +4008,20 @@
        "static": true
       },
       {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(id:String, custom:Null<Array<MaterialDef>>):MaterialDef",
+       "static": true,
+       "doc": "A project's own material, or else a built-in one."
+      },
+      {
+       "name": "frictionOf",
+       "kind": "method",
+       "signature": "(item:MaterialDef):Float",
+       "static": true,
+       "doc": "Dry static friction coefficient against steel, defaulting to 0.5 when unset on legacy custom materials."
+      },
+      {
        "name": "specs",
        "kind": "method",
        "signature": "():Array<String>",
@@ -3989,6 +4032,13 @@
        "kind": "method",
        "signature": "(items:Array<MaterialDef>):Void",
        "static": true
+      },
+      {
+       "name": "validateMachiningProperties",
+       "kind": "method",
+       "signature": "(item:MaterialDef):Void",
+       "static": true,
+       "doc": "Validate optional cutting data without assigning defaults."
       },
       {
        "name": "validateSheetProperties",
@@ -4010,6 +4060,19 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "MaterialMachining",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/MaterialDef.hx",
+     "fields": [
+      {
+       "name": "specificCuttingForce",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Cutting data for machining the material."
     },
     {
      "name": "MaterialMechanical",
@@ -4049,6 +4112,12 @@
        "name": "density",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "friction",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
       },
       {
        "name": "propertiesAssumed",
@@ -4461,6 +4530,39 @@
      ]
     },
     {
+     "name": "SceneArtifactBoardPattern",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "fields": [
+      {
+       "name": "columns",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "dictionary",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "markerMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "squareMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A ChArUco calibration board filling the pattern: `columns` x `rows` squares, markers from `dictionary`."
+    },
+    {
      "name": "SceneArtifactCableChainVisual",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
@@ -4512,6 +4614,74 @@
       }
      ],
      "doc": "Chain dimensions are in assembly units; ends name actual member connectors."
+    },
+    {
+     "name": "SceneArtifactCameraModel",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "fields": [
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthNoiseConstant",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthNoiseQuadratic",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthQuantization",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "farPlane",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "imageNoise",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nearPlane",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "A camera's pinhole model with RGB and depth: pixels with pixel centres at integer coordinates and the origin\nat the top left, metres. `imageNoise` is the additive Gaussian image noise in normalized RGB units; depth error\nhas standard deviation `depthNoiseConstant + depthNoiseQuadratic * z^2` and is quantized to `depthQuantization`."
     },
     {
      "name": "SceneArtifactCellController",
@@ -4868,6 +5038,49 @@
      "doc": "A pose on the floor: x and y in metres and the heading `yaw` in radians about +Z."
     },
     {
+     "name": "SceneArtifactGrasp",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "fields": [
+      {
+       "name": "qw",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "qx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "qy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "qz",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A gripper's grasp of a part, in the part's frame: the tool contact in metres and the tool's rotation relative\nto the part (jaw axis +X, fingers along +Z), before any tool yaw."
+    },
+    {
      "name": "SceneArtifactGripper",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
@@ -4884,6 +5097,11 @@
       },
       {
        "name": "fingerPadFrictionCoefficient",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fingerPadTorsionalFrictionMm",
        "kind": "var",
        "signature": ":Float"
       },
@@ -5280,6 +5498,83 @@
      "doc": "Absolute mechanical joint position, in radians or metres."
     },
     {
+     "name": "SceneArtifactLidarModel",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "fields": [
+      {
+       "name": "maxRange",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rayCount",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "`rayCount` rays round the full circle from the connector's +X axis, seeing out to `maxRange` metres."
+    },
+    {
+     "name": "SceneArtifactLook",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "fields": [
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "markers",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "optional": true
+      },
+      {
+       "name": "purpose",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sites",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactLookSite>",
+       "optional": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A camera view of a marker target. `camera` is a robot camera's id (its streams are `camera/color` and\n`camera/depth`); the target is the markers printed on the occurrences `markers`, all fixed to the occurrence\n`target`, in whose frame it registers. A `calibrate` view adds one hand-eye observation of the target; a `measure`\nview registers the target through the solved camera extrinsic and measures each of `sites`. A `solveCamera` step\nnames the camera and the target its calibration views saw, and no markers or sites."
+    },
+    {
+     "name": "SceneArtifactLookSite",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "fields": [
+      {
+       "name": "at",
+       "kind": "var",
+       "signature": ":SceneArtifactPlace"
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "regionMm",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ],
+     "doc": "A place of a viewed target a `measure` view checks: the free part `part` is expected to sit at `at`, or, with no\npart, the place must be empty. `regionMm` sizes the volume searched (x, y and z, in the place's frame), standing\non the place and centred over it. Once the target is registered, the place itself follows the registration."
+    },
+    {
      "name": "SceneArtifactMachineMotion",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
@@ -5323,6 +5618,12 @@
        "name": "pressBrake",
        "kind": "var",
        "signature": ":SceneArtifactPressBrake",
+       "optional": true
+      },
+      {
+       "name": "printedPatterns",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPrintedPattern>",
        "optional": true
       },
       {
@@ -5370,6 +5671,12 @@
        "name": "kinematicPreview",
        "kind": "var",
        "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "loadPosition",
+       "kind": "var",
+       "signature": ":Array<Float>",
        "optional": true
       },
       {
@@ -5533,6 +5840,24 @@
      "doc": "Geometric setup condition, in metres for translation and radians for rotation."
     },
     {
+     "name": "SceneArtifactMarkerPattern",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "fields": [
+      {
+       "name": "dictionary",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "One fiducial marker filling the pattern, its black border included. Dictionaries use VisionKit's codes."
+    },
+    {
      "name": "SceneArtifactMission",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
@@ -5646,6 +5971,12 @@
        "optional": true
       },
       {
+       "name": "grasp",
+       "kind": "var",
+       "signature": ":SceneArtifactGrasp",
+       "optional": true
+      },
+      {
        "name": "joints",
        "kind": "var",
        "signature": ":Array<SceneArtifactJointTarget>",
@@ -5655,6 +5986,12 @@
        "name": "kind",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "look",
+       "kind": "var",
+       "signature": ":SceneArtifactLook",
+       "optional": true
       },
       {
        "name": "pose",
@@ -5730,6 +6067,12 @@
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
+      {
+       "name": "alarm",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
       {
        "name": "name",
        "kind": "var",
@@ -6300,6 +6643,51 @@
      "doc": "Press travel and gauge setup use millimetres; axis planning converts to SI once."
     },
     {
+     "name": "SceneArtifactPrintedPattern",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/project/SceneArtifact.hx",
+     "fields": [
+      {
+       "name": "board",
+       "kind": "var",
+       "signature": ":SceneArtifactBoardPattern",
+       "optional": true
+      },
+      {
+       "name": "heightMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "marker",
+       "kind": "var",
+       "signature": ":SceneArtifactMarkerPattern",
+       "optional": true
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "position",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "widthMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A pattern printed on a face of the occurrence `occurrence`, centred at `position` (millimetres) and turned by\n`rotation` (x, y, z, w) in the occurrence's frame. Its local +X points into the printed face, away from a\nviewer; the image's rightward direction is local -Y and its downward direction local -Z, so it spans\n`widthMm` along Y and `heightMm` along Z. Exactly one of `marker` and `board` is set."
+    },
+    {
      "name": "SceneArtifactPrinting",
      "kind": "typedef",
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
@@ -6486,6 +6874,12 @@
      "file": "projectkit/src/materia/project/SceneArtifact.hx",
      "fields": [
       {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":SceneArtifactCameraModel",
+       "optional": true
+      },
+      {
        "name": "id",
        "kind": "var",
        "signature": ":String"
@@ -6496,9 +6890,9 @@
        "signature": ":String"
       },
       {
-       "name": "maxRange",
+       "name": "lidar",
        "kind": "var",
-       "signature": ":Float",
+       "signature": ":SceneArtifactLidarModel",
        "optional": true
       },
       {
@@ -6507,19 +6901,13 @@
        "signature": ":SceneArtifactPlace"
       },
       {
-       "name": "rayCount",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
        "name": "updateRate",
        "kind": "var",
        "signature": ":Float",
        "optional": true
       }
      ],
-     "doc": "A sensor on the assembly's robot, as its part declares it. A `lidar` scans the\nhorizontal plane of the connector `mount.connector` of the occurrence `mount.occurrence`, `rayCount`\nrays round the full circle from the connector's +X axis, seeing out to `maxRange` metres and scanning\n`updateRate` times a second. A `force_torque` sensor reports XYZ newtons and XYZ newton-metres at its\nnamed frame. `id` names it in the robot's observations."
+     "doc": "A sensor on the assembly's robot, as its part declares it, mounted at the connector `mount.connector` of the\noccurrence `mount.occurrence` and sampling `updateRate` times a second; `id` names it in the robot's observations.\nExactly the record of its kind is set: a `lidar` scans the connector's horizontal plane, a `camera` images along\nthe connector's +X with +Z up in its image (SceneKit's camera convention).\nContact and force/torque inputs report at their named mount without an image or scan model."
     },
     {
      "name": "SceneArtifactRobotTool",

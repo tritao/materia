@@ -963,6 +963,12 @@
        "final": true
       },
       {
+       "name": "missedGrasp",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "The pick finished its motion but the tool never confirmed holding the part."
+      },
+      {
        "name": "pick",
        "kind": "method",
        "signature": "(runner:HandlingRunner, localization:Localization, grasp:() -> Vec3, ?graspSensor:String, holdThreshold:Float = 40.0, ?orientation:() -> Quat, ?approach:() -> Vec3):HandlePart",
@@ -2355,6 +2361,192 @@
        "name": "new",
        "kind": "method",
        "signature": "(link:Int, name:String, shape:CollisionShape, group:Int = -1, ?member:String)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "robotkit.control",
+   "types": [
+    {
+     "name": "CellSignalBus",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/control/CellSignalBus.hx",
+     "doc": "The digital wiring of a cell's controller cabinets. Each tick `feed` samples every source output and\npublishes it as the receiving controller's input, so a change reaches the other cabinet on the next\ncontroller tick, never within the tick that made it. Writes go only through the controller that owns\nthe output.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(wires:Array<CellSignalWire>, simulationTime:() -> Float, readOutput:(String, String) -> Bool, publishInput:(String, String, Bool, std.Int64, std.Int64) -> Void, ?writeOutput:(String, String, Bool) -> Void)",
+       "doc": "`readOutput(controller, name)` reads a source output; `publishInput(controller, name, on, sequence, stampNs)`\ndelivers it; `writeOutput(controller, name, on)`, when given, writes an owned output."
+      },
+      {
+       "name": "input",
+       "kind": "method",
+       "signature": "(controller:String, channel:String):Null<Bool>",
+       "doc": "The value `controller` sees on `channel` (the wire name or its receiving port), or null when unwired."
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(controller:String, name:String, value:Bool):Void",
+       "doc": "Writes output `name` of `controller`; another cabinet's output is refused."
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Samples every source output and publishes it to its receiving controller."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Clear wire values while runtime adapters retain their last external sensor samples."
+      }
+     ]
+    },
+    {
+     "name": "CellSignalWire",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/control/CellSignalBus.hx",
+     "doc": "One digital wire between two controller cabinets: `name` is the source output, `toPort` the receiving input.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fromController",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toController",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, fromController:String, toController:String, toPort:String)"
+      }
+     ]
+    },
+    {
+     "name": "DoubleSolenoidDriver",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/control/DoubleSolenoidDriver.hx",
+     "doc": "The controller's driver for a double-solenoid valve: a commanded spool side becomes coil outputs.\nEnergizing one coil shifts the spool, which stays latched when both coils are off. A `pulseNs` driver\nenergizes the coil for that long and lets the latch hold (a gripper); a zero-pulse driver holds the\ncoil while the side is commanded (a door or vise the PLC drives through its stroke). A safety stop\nde-energizes both coils without moving the spool, and readiness afterwards does not shift it by itself.",
+     "fields": [
+      {
+       "name": "coilA",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "coilB",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pulseNs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(coilA:String, coilB:String, pulseNs:Int = 0)"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(runtime:RobotRuntime, toA:Null<Bool>, nowNs:std.Int64):Void",
+       "doc": "Drives the coils for `toA` (true: side A, false: side B, null: neither commanded) at owner time `nowNs`."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "(runtime:RobotRuntime):Void",
+       "doc": "Both coils off and nothing commanded: the valve's de-energized, latched state."
+      }
+     ]
+    },
+    {
+     "name": "PneumaticGripperController",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/control/PneumaticGripperController.hx",
+     "doc": "The controller logic of a pneumatic parallel gripper: its logical close command becomes short\npulses on the jaw cylinder's double-solenoid valve, which latches between them.",
+     "fields": [
+      {
+       "name": "VALVE_PULSE_NS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "doc": "Coil pulse that shifts the latched spool."
+      },
+      {
+       "name": "runtime",
+       "kind": "var",
+       "signature": ":RobotRuntime",
+       "final": true
+      },
+      {
+       "name": "commandChannel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, commandChannel:String, graspSensor:String)"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(nowNs:std.Int64):Void",
+       "doc": "Follow the logical command at owner time `nowNs`."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The valve de-energized and latched where it is, nothing commanded."
+      }
+     ]
+    },
+    {
+     "name": "PneumaticGripperFeedback",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/control/PneumaticGripperFeedback.hx",
+     "doc": "Read-only opening confirmation for a cylinder and its coupled parallel jaw.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(blueprint:RobotRuntimeBlueprint, graspSensor:String)"
+      },
+      {
+       "name": "isOpen",
+       "kind": "method",
+       "signature": "(state:RobotSnapshot, command:ProcessEventValue):Bool",
+       "doc": "Both observed jaws must be settled at their opening stops with opening commanded."
       }
      ]
     }
@@ -7752,6 +7944,55 @@
      ]
     },
     {
+     "name": "CameraIntrinsics",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/model/Sensor.hx",
+     "doc": "A camera's nominal pinhole model: pixels, with pixel centres at integer coordinates and the origin top left.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Int, height:Int, fx:Float, fy:Float, cx:Float, cy:Float)"
+      }
+     ]
+    },
+    {
      "name": "CollisionApproximation",
      "kind": "abstract",
      "file": "robotkit/core/haxe/robotkit/model/CollisionApproximation.hx",
@@ -7951,6 +8192,13 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The occurrence of the fluid supply that feeds this cylinder's valve; its live pressure scales the forces."
       },
       {
        "name": "channelA",
@@ -8517,7 +8765,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(bore:Float, rod:Float, stroke:Float, pressurePa:Float, approachSpeed:Float, workingSpeed:Float, returnSpeed:Float, changePoint:Float, channelA:String, channelB:String, extendSign:Float, retractedPosition:Float = 0.0)"
+       "signature": "(bore:Float, rod:Float, stroke:Float, pressurePa:Float, supply:String, approachSpeed:Float, workingSpeed:Float, returnSpeed:Float, changePoint:Float, channelA:String, channelB:String, extendSign:Float, retractedPosition:Float = 0.0)"
       },
       {
        "name": "extensionSpeed",
@@ -8602,6 +8850,12 @@
        "name": "stroke",
        "kind": "var",
        "signature": ":Float"
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "optional": true
       },
       {
        "name": "workingSpeed",
@@ -9257,9 +9511,16 @@
      "doc": "Pressure effort with a spring-return or latched directional valve.",
      "fields": [
       {
+       "name": "loadHolding",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Declared cross-piloted load checks, not a rigid position lock."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(bore:Float, rod:Float, stroke:Float, ratedSpeed:Float, pressurePa:Float, channelA:String, channelB:Null<String>, normallyToA:Bool, extendSign:Float)"
+       "signature": "(bore:Float, rod:Float, stroke:Float, ratedSpeed:Float, pressurePa:Float, supply:String, channelA:String, channelB:Null<String>, normallyToA:Bool, extendSign:Float, loadHolding:Bool = false)"
       },
       {
        "name": "limitTimeConstant",
@@ -9518,8 +9779,8 @@
       {
        "name": "coupledLimits",
        "kind": "method",
-       "signature": "(id:JointId, ?steady:SteadyLoads, motorSpaceBounds:Bool = false):JointLimits",
-       "doc": "Joint `id`'s limits, tightened by every joint that moves with it through couplings and by\nthe actuators that drive them, in `id`'s units. A lead screw's speed limit caps the axis it\nturns with; a motor caps it at its rate through the ratios. For a sliding joint driven by\nactuators, acceleration is also capped at their summed force, through each coupling's\nefficiency, over the mass the joint carries plus every coupled joint's turning inertia (rotor\narmature included) seen through the ratio. Gravity and friction are left out. A missing limit is null; zero is a stopped joint. With `steady` loads, the force left for acceleration is what the motors give\nless their drag, the axis's rail friction and its weight (see `SteadyLoads`).\n\nA follower that sums several leaders (a CoreXY motor) binds each leader inside a box: the axis's\nspeed is limited to the follower's limit over the sum of the ratios' magnitudes (through chains,\n`couplingWeight`), so every combination of moves within the per-axis limits stays inside it.\n`motorSpaceBounds` returns the single-axis velocity and jerk envelopes instead: callers must enforce\nthe coupled motor rows in their planner and retain follower limits in the runtime. Acceleration\nstill uses the load-sharing envelope below, with torque checked against the complete drive model.\nEach axis likewise gets only its share of such a motor's force, in proportion to its ratio."
+       "signature": "(id:JointId, ?steady:SteadyLoads, motorSpaceBounds:Bool = false, ?accelerationSpeed:Float):JointLimits",
+       "doc": "When `accelerationSpeed` is supplied, a constant acceleration envelope must fit\nevery motor's torque curve over [0, accelerationSpeed], rather than its zero-speed peak.\nThe speed is in this axis's units; coupled motor speed sums use the same box as velocity caps."
       },
       {
        "name": "materializeLimits",
@@ -9635,10 +9896,22 @@
        "doc": "A `zone_input`'s boxes in its frame: six numbers per box, its centre and half extents, in metres."
       },
       {
+       "name": "role",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The part this sensor plays in its controller's interlock, such as a CNC robot interface's door switch."
+      },
+      {
        "name": "joint",
        "kind": "var",
        "signature": ":Null<String>",
        "doc": "Joint read by a native switch or speed sensor."
+      },
+      {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The fluid supply a `pressure_input` watches: on at or above `windowLower` Pa, off again below\n`windowLower - hysteresis`."
       },
       {
        "name": "windowLower",
@@ -9678,6 +9951,12 @@
        "name": "noiseSeed",
        "kind": "var",
        "signature": ":Int"
+      },
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":Null<CameraIntrinsics>",
+       "doc": "A `camera`'s nominal image size and intrinsics; its frame looks along +X with +Z up."
       },
       {
        "name": "new",
@@ -9991,6 +10270,12 @@
        "kind": "method",
        "signature": "(speed:Float):Float",
        "doc": "Torque available at `speed`, in either direction."
+      },
+      {
+       "name": "minimumTorque",
+       "kind": "method",
+       "signature": "(upToSpeed:Float):Float",
+       "doc": "Least torque over the entire speed interval [0, upToSpeed], including interior dips."
       },
       {
        "name": "peakTorque",
@@ -11133,6 +11418,69 @@
    "name": "robotkit.perception",
    "types": [
     {
+     "name": "BoxTop",
+     "kind": "typedef",
+     "file": "robotkit/autonomy/haxe/robotkit/perception/BoxTopMeasurement.hx",
+     "fields": [
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "planeRms",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A box's top face measured in a region's frame: centre and yaw about the region's +Z, height and support."
+    },
+    {
+     "name": "BoxTopMeasurement",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/perception/BoxTopMeasurement.hx",
+     "doc": "Measures a rectangular part's top face from one depth image, inside a search region (an oriented box): the depth\npoints above the region's floor, a plane fitted through the highest ones, and the face's outline from those\npoints' extent along their principal axes. The outline's midpoint gives the centre, robust to the face being\nsampled unevenly; yaw is reported in (-pi/2, pi/2] about the region's +Z, measured from its +X to the long axis.",
+     "fields": [
+      {
+       "name": "measure",
+       "kind": "method",
+       "signature": "(depth:Bytes, width:Int, height:Int, k:PinholeCameraIntrinsics, regionTCamera:Transform3, halfExtents:Vec3, floorClearance:Float, faceBand:Float, minimumPoints:Int, farPlane:Float):Null<BoxTop>",
+       "static": true,
+       "doc": "`depth` holds float32 camera-forward metres, row-major top row first, for a camera with intrinsics `k`\n(pixels) posed by `regionTCamera` in the region's frame (camera +X forward, +Y left, +Z up). Points count when\nthey lie within `halfExtents` of the region's origin and more than `floorClearance` above its floor\n(z = -halfExtents.z); the face is the band within `faceBand` below the highest of them. Returns null with\nfewer than `minimumPoints` on the face."
+      }
+     ]
+    },
+    {
      "name": "DepthCameraObstaclePerception",
      "kind": "class",
      "file": "robotkit/autonomy/haxe/robotkit/perception/DepthCameraObstaclePerception.hx",
@@ -11861,6 +12209,79 @@
        "doc": "Bearing of ray `index` in the sensor frame, as the simulated sensor lays its rays out."
       }
      ]
+    },
+    {
+     "name": "MarkerCorners",
+     "kind": "typedef",
+     "file": "robotkit/autonomy/haxe/robotkit/perception/MarkerLayoutRegistration.hx",
+     "fields": [
+      {
+       "name": "corners",
+       "kind": "var",
+       "signature": ":Array<Vec3>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "One marker fixed to a rigid target: its four corners in the target's frame (metres), in VisionKit's order\n(top-left, top-right, bottom-right, bottom-left as the marker's image reads)."
+    },
+    {
+     "name": "MarkerLayoutRegistration",
+     "kind": "class",
+     "file": "robotkit/autonomy/haxe/robotkit/perception/MarkerLayoutRegistration.hx",
+     "doc": "Registers a rigid target that carries several markers from one camera image: every visible corner of every\nknown marker enters one PnP solve, so the pose is far better conditioned than any single marker's.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(model:CameraModel, layout:Array<MarkerCorners>, observed:Array<MarkerObservation>, minimumMarkers:Int):Null<MarkerRegistration>",
+       "static": true,
+       "doc": "The target's pose, or null when fewer than `minimumMarkers` of its markers are seen."
+      },
+      {
+       "name": "squareCorners",
+       "kind": "method",
+       "signature": "(id:Int, face:Transform3, size:Float):MarkerCorners",
+       "static": true,
+       "doc": "The corners of a square marker of side `size` centred at `centre` of a target frame, printed on a face whose\nframe is `face` (as a printed pattern's: +X into the face, image right along -Y, image down along -Z)."
+      }
+     ]
+    },
+    {
+     "name": "MarkerRegistration",
+     "kind": "typedef",
+     "file": "robotkit/autonomy/haxe/robotkit/perception/MarkerLayoutRegistration.hx",
+     "fields": [
+      {
+       "name": "cameraTTarget",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "imagePoints",
+       "kind": "var",
+       "signature": ":Array<{x:Float, y:Float}>"
+      },
+      {
+       "name": "markers",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "objectPoints",
+       "kind": "var",
+       "signature": ":Array<{x:Float, y:Float, z:Float}>"
+      },
+      {
+       "name": "rmsPixels",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A registered target: its pose in the camera, the markers used and the RMS reprojection error in pixels."
     },
     {
      "name": "Obstacle",
@@ -17588,6 +18009,12 @@
        "signature": ""
       },
       {
+       "name": "PressureHeld",
+       "kind": "case",
+       "signature": "",
+       "doc": "Pressure effort with ideal cross-piloted 3:1 load checks."
+      },
+      {
        "name": "FlowLimited",
        "kind": "case",
        "signature": ""
@@ -19184,6 +19611,20 @@
        "final": true
       },
       {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The supply occurrence whose live pressure scales this drive's forces."
+      },
+      {
+       "name": "ratedPressure",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The pressure the forces are derived at, Pa."
+      },
+      {
        "name": "normallyToA",
        "kind": "var",
        "signature": ":Bool",
@@ -19248,6 +19689,12 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
+      },
+      {
+       "name": "isPneumatic",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Pneumatic pressure effort, including declared pressure-retaining checks."
       },
       {
        "name": "new",
@@ -19957,6 +20404,20 @@
        "doc": "A `zone_input`'s boxes about its mount, six numbers each (centre, half extents) in metres, or null."
       },
       {
+       "name": "supply",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "A `pressure_input`'s fluid supply occurrence; it switches on at `windowLower` Pa with `hysteresis`."
+      },
+      {
+       "name": "camera",
+       "kind": "var",
+       "signature": ":Null<CameraIntrinsics>",
+       "final": true,
+       "doc": "A `camera`'s nominal intrinsics, when its model declares them; it looks along its mount's +X with +Z up."
+      },
+      {
        "name": "external",
        "kind": "var",
        "signature": "(get, never):Bool"
@@ -19964,7 +20425,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, kind:String, frameId:String, linkId:String, link:Int, position:Array<Float>, rotation:Array<Float>, updateRate:Float = 0.0, rayCount:Int = 8, maxRange:Float = 10.0, noiseStddev:Float = 0.0, noiseSeed:Int = 1, startAngleRadians:Float = 0.0, fieldOfViewRadians:Float = Math.PI * 2.0, joint:Int = -1, windowLower:Float = 0.0, windowUpper:Float = 0.0, hysteresis:Float = 0.0, ?zoneBoxes:Array<Float>)"
+       "signature": "(id:String, kind:String, frameId:String, linkId:String, link:Int, position:Array<Float>, rotation:Array<Float>, updateRate:Float = 0.0, rayCount:Int = 8, maxRange:Float = 10.0, noiseStddev:Float = 0.0, noiseSeed:Int = 1, startAngleRadians:Float = 0.0, fieldOfViewRadians:Float = Math.PI * 2.0, joint:Int = -1, windowLower:Float = 0.0, windowUpper:Float = 0.0, hysteresis:Float = 0.0, ?zoneBoxes:Array<Float>, ?supply:String, ?camera:CameraIntrinsics)"
       },
       {
        "name": "isExternalKind",
@@ -21201,6 +21662,27 @@
      ]
     },
     {
+     "name": "ControllerTickObserver",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/ControllerTickObserver.hx",
+     "implements": [
+      "SimulationStepObserver"
+     ],
+     "doc": "Runs controller logic once per simulation tick, after physics, with the tick's source time.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tick:(std.Int64) -> Void)"
+      },
+      {
+       "name": "afterSimulationStep",
+       "kind": "method",
+       "signature": "(sourceTimestampNs:std.Int64):Void"
+      }
+     ]
+    },
+    {
      "name": "DifferentialDrivePlant",
      "kind": "class",
      "file": "robotkit/sim/haxe/robotkit/simulation/DifferentialDrivePlant.hx",
@@ -21663,6 +22145,82 @@
      ]
     },
     {
+     "name": "SimulatedFluidSupplies",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedFluidSupplies.hx",
+     "implements": [
+      "SimulationStepObserver"
+     ],
+     "doc": "The live upstream pressure of a cell's simulated air and oil supplies. Ordinary cylinder force follows that\npressure; explicitly declared pilot checks can retain charged port pressure on supply loss until piloted open,\nand every pressure input reads its supply through its switch's setpoint and hysteresis after each physics tick.\nA session reset restores every supply to its rated pressure; resetting one robot does not, since the supply is outside it.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(simulation:Simulation, session:SimSession, robots:Array<{blueprint:RobotRuntimeBlueprint, runtime:RobotRuntime}>)",
+       "doc": "`robots` are the simulation's robots by index; supplies are named by the occurrence ids the drives carry."
+      },
+      {
+       "name": "supplies",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "pressure",
+       "kind": "method",
+       "signature": "(supply:String):Float"
+      },
+      {
+       "name": "setPressure",
+       "kind": "method",
+       "signature": "(supply:String, pressurePa:Float):Void",
+       "doc": "Sets a supply's gauge pressure, Pa: zero for a lost supply, its rated pressure when restored."
+      },
+      {
+       "name": "afterSimulationStep",
+       "kind": "method",
+       "signature": "(sourceTimestampNs:std.Int64):Void"
+      }
+     ]
+    },
+    {
+     "name": "SimulatedGripperContacts",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedGripperContacts.hx",
+     "doc": "What a simulated parallel gripper holds: free objects both jaws touch while the jaw switch confirms\na grip. It only observes the physics; the jaws are driven by their controller through the cylinder's\nvalve, and a held part is never attached kinematically.",
+     "fields": [
+      {
+       "name": "runtime",
+       "kind": "var",
+       "signature": ":RobotRuntime",
+       "final": true
+      },
+      {
+       "name": "graspSensor",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "contactLinks",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "Jaw links derived from the cylinder joint and its mirrored follower."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, graspSensor:String)"
+      },
+      {
+       "name": "grippedObjects",
+       "kind": "method",
+       "signature": "(contacts:Array<RobotContact>):Array<Int>",
+       "doc": "Free objects supported by both jaws with confirmed width feedback, without a kinematic attachment."
+      }
+     ]
+    },
+    {
      "name": "SimulatedHomingSides",
      "kind": "class",
      "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedHomingSides.hx",
@@ -21701,82 +22259,6 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Attempt to release every held side, including after a controller fault."
-      }
-     ]
-    },
-    {
-     "name": "SimulatedPneumaticGripper",
-     "kind": "class",
-     "file": "robotkit/sim/haxe/robotkit/simulation/SimulatedPneumaticGripper.hx",
-     "implements": [
-      "SimulationStepObserver"
-     ],
-     "doc": "Bridges the logical gripper command to short pulses on the bound cylinder's\ntwo digital valve coils. The physical jaws, workpiece contact and joint switch\nremain in the simulation. Contact observations report the free workpiece\nbetween both jaws; they never attach it kinematically.",
-     "fields": [
-      {
-       "name": "VALVE_PULSE_NS",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true
-      },
-      {
-       "name": "runtime",
-       "kind": "var",
-       "signature": ":RobotRuntime",
-       "final": true
-      },
-      {
-       "name": "commandChannel",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "extendChannel",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "retractChannel",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "graspSensor",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "contactLinks",
-       "kind": "var",
-       "signature": ":Array<Int>",
-       "final": true,
-       "doc": "Jaw links derived from the cylinder joint and its mirrored follower."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, commandChannel:String, graspSensor:String)"
-      },
-      {
-       "name": "grippedObjects",
-       "kind": "method",
-       "signature": "(contacts:Array<RobotContact>):Array<Int>",
-       "doc": "Free objects supported by both jaws with confirmed width feedback, without a kinematic attachment."
-      },
-      {
-       "name": "afterSimulationStep",
-       "kind": "method",
-       "signature": "(sourceTimestampNs:std.Int64):Void"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Reset both outputs to the double valve's de-energized, latched state."
       }
      ]
     },
@@ -21827,9 +22309,15 @@
      "doc": "Samples a controller's `zone_input` sensors after each physics tick, like a safety area scanner:\na zone is occupied while a link of another robot, or a part one of them carries, comes within\n`margin` of any of its boxes. The links are their collision hulls and a carried part its simulated shape.\nThe zone's own machine and parts lying free (the stock in the vise) never occupy it.",
      "fields": [
       {
+       "name": "intruders",
+       "kind": "var",
+       "signature": "(default, null):Array<Array<String>>",
+       "doc": "What occupied each zone at the last tick: `robot R link L` or `object N`, empty while it is clear."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, robotIndex:Int, mechanisms:Array<RobotZoneMechanism>, objects:Array<SimObject>, margin:Float, makeWorld:() -> CollisionWorld)"
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, blueprint:RobotRuntimeBlueprint, robotIndex:Int, mechanisms:Array<RobotZoneMechanism>, objects:Array<SimObject>, margin:Float, makeWorld:() -> CollisionWorld, ?grippers:Array<SimulatedGripperContacts>)"
       },
       {
        "name": "afterSimulationStep",
@@ -22140,6 +22628,12 @@
        "name": "setJointSlip",
        "kind": "method",
        "signature": "(robotIndex:Int, joint:Int, offset:Float):Void"
+      },
+      {
+       "name": "setCylinderPressureRatio",
+       "kind": "method",
+       "signature": "(robotIndex:Int, drive:Int, ratio:Float):Void",
+       "doc": "Sets upstream cylinder pressure over its rating. Declared load checks can retain port pressure; robot resets retain the cell's supply pressure."
       },
       {
        "name": "setSquaringHold",
@@ -22851,6 +23345,13 @@
        "signature": ":Int",
        "final": true,
        "doc": "Backend selected when this space was created; sensor contracts use it to reject unsupported observations."
+      },
+      {
+       "name": "STATIC_FRICTION_ITERATIONS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "doc": "Most no-slip friction passes per MuJoCo contact solve, in every MuJoCo world. Soft-contact friction creeps\nunder any tangential load, even far below its limit (a clamped blank crept 0.87 mm under a 120 N cutting\nload), so the no-slip pass makes static friction hold. The pass stops once its residual meets MuJoCo's\ntolerance, so the cap costs time only where it is needed. A small scene converges in a few passes, but the\nmachine tending cell's coupled contacts (pads, vise, trays and resting blanks) did not in 10: a gripped\nblank swung up to 61 mrad about the jaw axis during transport and was seated 124 mrad off. With 100,\nMuJoCo's own default solver budget, it holds and seats within 0.25 mrad."
       },
       {
        "name": "create",

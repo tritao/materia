@@ -172,6 +172,12 @@
        "optional": true
       },
       {
+       "name": "loadPosition",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
        "name": "loadedTool",
        "kind": "var",
        "signature": ":Int",
@@ -1914,6 +1920,12 @@
        "doc": "Whether the machine is stopped by a feed hold."
       },
       {
+       "name": "robotId",
+       "kind": "method",
+       "signature": "():RobotId",
+       "doc": "The machine robot this player drives."
+      },
+      {
        "name": "hold",
        "kind": "method",
        "signature": "():Void",
@@ -3289,14 +3301,21 @@
        "doc": "The tool's shape; null when only its diameter is known."
       },
       {
+       "name": "flutes",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Cutting edges around the tool; zero when unknown."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(number:Int, length:Float, diameter:Float, ?cutter:CutterProfile, ?fluteLength:Float, ?stickOut:Float, ?nominalDiameter:Float)"
+       "signature": "(number:Int, length:Float, diameter:Float, ?cutter:CutterProfile, ?fluteLength:Float, ?stickOut:Float, ?nominalDiameter:Float, flutes:Int = 0)"
       },
       {
        "name": "shaped",
        "kind": "method",
-       "signature": "(number:Int, length:Float, cutter:CutterProfile):Tool",
+       "signature": "(number:Int, length:Float, cutter:CutterProfile, flutes:Int = 0):Tool",
        "static": true,
        "doc": "A tool whose diameter comes from its shape."
       },

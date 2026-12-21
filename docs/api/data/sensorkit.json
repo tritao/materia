@@ -1,0 +1,136 @@
+{
+ "kit": "sensorkit",
+ "packages": [
+  {
+   "name": "nativekit.sensor",
+   "types": [
+    {
+     "name": "RayCamera",
+     "kind": "class",
+     "file": "sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
+     "doc": "SensorKit's ray-traced RGB and depth camera over a SceneKit snapshot, headless. The pose follows SceneKit's\ncamera convention: local +X forward, +Z up. Call dispose after use.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":RayCameraSpec",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:RayCameraSpec)"
+      },
+      {
+       "name": "capture",
+       "kind": "method",
+       "signature": "(snapshot:SceneSnapshot, view:Null<SceneView>, position:Array<Float>, orientation:Array<Float>, sequence:Int):RayCameraFrame",
+       "doc": "Traces `snapshot` from the camera's world pose (quaternion x, y, z, w), with the node poses and visibility of\n`view` when it is given; `sequence` seeds the noise."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "RayCameraFrame",
+     "kind": "typedef",
+     "file": "sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
+     "fields": [
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Bytes"
+      },
+      {
+       "name": "rgb",
+       "kind": "var",
+       "signature": ":Bytes"
+      }
+     ],
+     "doc": "One traced frame: RGB8 rows top first, and float32 camera-forward metres (no return reads as the far plane)."
+    },
+    {
+     "name": "RayCameraSpec",
+     "kind": "typedef",
+     "file": "sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
+     "fields": [
+      {
+       "name": "cx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "depthNoiseConstant",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "depthNoiseQuadratic",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "depthQuantization",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "farPlane",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fx",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "fy",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "imageNoise",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "nearPlane",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "A camera's pinhole model and noise: pixels with pixel centres at integer coordinates, metres."
+    }
+   ]
+  }
+ ]
+}

@@ -279,6 +279,12 @@
        "doc": "Ball paths from `CamSurface.project`: each reached from safe Z, coming down rapid to its `above` plus the approach\nclearance over its start and feeding the rest."
       },
       {
+       "name": "endAt",
+       "kind": "method",
+       "signature": "(machinePosition:Vec3):CamJob",
+       "doc": "Ends the program with the spindle stopped at `machinePosition`, the\ncontrolled point in machine coordinates (G53): first straight up to its\nheight, then across. A robot-tended machine parks there for loading."
+      },
+      {
        "name": "finish",
        "kind": "method",
        "signature": "(?setup:Setup):ToolpathProgram"
@@ -1502,6 +1508,21 @@
        "name": "copy",
        "kind": "method",
        "signature": "():HobbingSettings"
+      }
+     ]
+    },
+    {
+     "name": "MillingForces",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/MillingForces.hx",
+     "doc": "Cutting forces of milling, estimated from the chip section each tooth removes.",
+     "fields": [
+      {
+       "name": "peakToothForce",
+       "kind": "method",
+       "signature": "(specificCuttingForce:Float, tool:Tool, feed:Float, spindleRpm:Float, depth:Float):Float",
+       "static": true,
+       "doc": "The peak tangential force of one tooth taking the full depth of cut, in newtons:\nFc = kc · ap · fz, with kc the material's specific cutting force in N/mm², ap the depth of cut\nand fz the feed per tooth, both in mm. A tooth never removes a thicker chip than fz, so this\nbounds the tangential force of every tooth in a pass at that depth."
       }
      ]
     },

@@ -774,6 +774,12 @@
        "doc": "Moves the object at rest while stopped; the pose becomes its reset pose."
       },
       {
+       "name": "pushForNextTick",
+       "kind": "method",
+       "signature": "(force:Array<Float>, torque:Array<Float>):Void",
+       "doc": "Push this object for the next tick only; see `SimSession.pushObject`."
+      },
+      {
        "name": "setPoseForNextTick",
        "kind": "method",
        "signature": "(pose:Transform3):Void",
@@ -1008,6 +1014,12 @@
        "kind": "method",
        "signature": "(object:SimObject):nksim_body",
        "doc": "The physics body of this session's explicitly identified environment object."
+      },
+      {
+       "name": "pushObject",
+       "kind": "method",
+       "signature": "(object:SimObject, force:Array<Float>, torque:Array<Float>):Void",
+       "doc": "Push a dynamic object for the next tick only: a world-frame force and torque at its centre of\nmass, in newtons and newton-metres, on top of contacts and gravity. Repeat each tick to hold a load."
       },
       {
        "name": "objectCarrier",

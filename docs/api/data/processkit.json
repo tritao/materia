@@ -8679,8 +8679,14 @@
      "implements": [
       "SessionMember"
      ],
-     "doc": "Carries cabinet outputs to the other controller on the next simulation tick.",
+     "doc": "The session's cell signal bus: sampled before every tick, reset with the session.",
      "fields": [
+      {
+       "name": "bus",
+       "kind": "var",
+       "signature": ":CellSignalBus",
+       "final": true
+      },
       {
        "name": "new",
        "kind": "method",
@@ -8695,12 +8701,6 @@
        "name": "inputFor",
        "kind": "method",
        "signature": "(controller:String):(String) -> Null<EventValue>"
-      },
-      {
-       "name": "writeSignal",
-       "kind": "method",
-       "signature": "(name:String, value:Bool):Void",
-       "doc": "Writes a declared digital wire at its source controller's process-output boundary."
       },
       {
        "name": "outputFor",
@@ -8771,109 +8771,81 @@
      "doc": "A scene object the simulation owns, by scene id."
     },
     {
+     "name": "HandlingToolKinematics",
+     "kind": "typedef",
+     "file": "processkit/session/haxe/processkit/session/MissionHandling.hx",
+     "fields": [
+      {
+       "name": "link",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "tip",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      }
+     ],
+     "doc": "Where a handling tool's contact sits: on which robot link, and the tip frame on it."
+    },
+    {
+     "name": "LookSkill",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/MissionPerception.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Triggers the camera, waits for the colour and depth pair, then calibrates or measures from it.",
+     "fields": [
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<PerceptionFailure>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(perception:MissionPerception, view:SceneArtifactLook)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(_snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
+      }
+     ]
+    },
+    {
      "name": "MissionAlarmClassifier",
      "kind": "class",
      "file": "processkit/session/haxe/processkit/session/MissionAlarmClassifier.hx",
      "doc": "Maps a failed mission step and its retained physical state to an operator alarm.",
      "fields": [
       {
-       "name": "fromInterfaceAlarm",
-       "kind": "method",
-       "signature": "(alarm:RobotInterfaceAlarm, partPresent:Bool):MissionAlarmCode",
-       "static": true,
-       "doc": "Convert the CNC PLC's discrete fault code into the alarm shown for the failed mission."
-      },
-      {
        "name": "classify",
        "kind": "method",
-       "signature": "(step:SceneArtifactMissionStep, message:String, emergencyStopped:Bool):MissionAlarmCode",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "MissionAlarmCode",
-     "kind": "abstract",
-     "file": "processkit/session/haxe/processkit/session/MissionAlarmCode.hx",
-     "underlying": "Int",
-     "doc": "Stable application alarms raised by a failed robot tending mission.",
-     "fields": [
-      {
-       "name": "EmptyInfeed",
-       "kind": "var",
-       "signature": ":MissionAlarmCode",
+       "signature": "(step:SceneArtifactMissionStep, missedGrasp:Bool, emergencyStopped:Bool, ?look:PerceptionFailure):RobotCellAlarm",
        "static": true,
-       "final": true
-      },
-      {
-       "name": "MissedGrasp",
-       "kind": "var",
-       "signature": ":MissionAlarmCode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "PartDropped",
-       "kind": "var",
-       "signature": ":MissionAlarmCode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "ClampWithoutPart",
-       "kind": "var",
-       "signature": ":MissionAlarmCode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "DoorJam",
-       "kind": "var",
-       "signature": ":MissionAlarmCode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "CncAlarm",
-       "kind": "var",
-       "signature": ":MissionAlarmCode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "EmergencyStop",
-       "kind": "var",
-       "signature": ":MissionAlarmCode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "RecoveryTimeout",
-       "kind": "var",
-       "signature": ":MissionAlarmCode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "MotionFailure",
-       "kind": "var",
-       "signature": ":MissionAlarmCode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "ViseFailure",
-       "kind": "var",
-       "signature": ":MissionAlarmCode",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "FasteningFailure",
-       "kind": "var",
-       "signature": ":MissionAlarmCode",
-       "static": true,
-       "final": true
+       "doc": "A stopped robot is an emergency stop whatever it was doing; a timed-out wait raises the alarm its\nauthor named for it; a pick whose tool never confirmed the part is a missed grasp; a look that found no part\nwhere one belongs is an empty infeed, one that found a part where none may be an occupied outfeed, and any other\nfailed look a vision failure; anything else failed to move."
       }
      ]
     },
@@ -8896,6 +8868,55 @@
      "doc": "What a mission needs from the kits that model the cell: its collision capture and the contact\nregistration sequence of a weld-seam work frame. The application supplies both."
     },
     {
+     "name": "MissionCellSignals",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/MissionCellSignals.hx",
+     "doc": "A mission robot's view of the cell's wires: the outputs it owns (all switched off together when the mission\nstops), the inputs wired to it from other cabinets, its own field sensors, and the machine alarm a CNC reports.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(robot:AssemblyRobot, ?wiredInput:(String) -> Null<EventValue>, ?output:(String, Bool) -> Void)"
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(name:String, value:Bool):Void",
+       "doc": "Writes an output the robot's cabinet owns."
+      },
+      {
+       "name": "wired",
+       "kind": "method",
+       "signature": "(name:String):Null<EventValue>",
+       "doc": "A wire from another cabinet, or null when none carries `name`."
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(name:String):Null<EventValue>",
+       "doc": "A wire from another cabinet first, then this robot's own field sensors."
+      },
+      {
+       "name": "deenergize",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Switches off every output the mission energized."
+      },
+      {
+       "name": "machineAlarmed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a CNC wired to this robot reports an alarm."
+      },
+      {
+       "name": "machineAlarm",
+       "kind": "method",
+       "signature": "():Null<{alarm:RobotCellAlarm, name:String}>",
+       "doc": "The CNC's alarm as the robot's cell alarm, read from its four alarm-code wires, or null when it reports none. A code\nthat names no alarm is a CNC alarm."
+      }
+     ]
+    },
+    {
      "name": "MissionContactSelection",
      "kind": "class",
      "file": "processkit/session/haxe/processkit/session/MissionCellServices.hx",
@@ -8911,6 +8932,217 @@
        "kind": "method",
        "signature": "(nominalRootWork:Transform3):ContactRegistrationSequence",
        "doc": "The registration sequence around the nominal root-to-work frame."
+      }
+     ]
+    },
+    {
+     "name": "MissionEnergyTransfer",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/MissionEnergyTransfer.hx",
+     "doc": "A mobile welder's trips to its charging dock. Before a weld it reserves the seam's energy and both navigation legs;\nwhen the pack cannot cover them it stows the torch, drives to the CAD dock, charges to that reserve and returns to\nthe station, re-anchoring odometry to the map before the weld resumes. The weld step itself is left to the mission.",
+     "fields": [
+      {
+       "name": "dockTrips",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "chargedWattHours",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "chargeSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(power:MissionPower, project:SessionBuildContext, ownTools:Array<SceneArtifactRobotTool>, robot:AssemblyRobot, navigator:Null<Navigator>, localization:Localization, wheels:Null<WheelOdometryLocalization>, timestep:Float, stow:() -> Skill, observe:(RobotSnapshot) -> PerceptionSnapshot, registered:(String) -> Bool)",
+       "doc": "`stow` plans the torch's clearance-checked stow; `registered` says whether a work frame was contact-registered."
+      },
+      {
+       "name": "active",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a trip is under way."
+      },
+      {
+       "name": "phase",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stops a trip through the runtime, which still answers until the session resets."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(mission:SceneArtifactMission, stepIndex:Int, fail:(String) -> Void):Bool",
+       "doc": "Before weld step `stepIndex`, reserves its energy and both legs, and starts a trip when the pack cannot cover them.\nReturns true when it started a trip or failed (`fail` names why); false when the weld may run."
+      },
+      {
+       "name": "advance",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, mission:SceneArtifactMission, stepIndex:Int, fail:(String) -> Void):Void",
+       "doc": "Advances the trip one tick; `stepIndex` is the weld it serves."
+      }
+     ]
+    },
+    {
+     "name": "MissionHandling",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/MissionHandling.hx",
+     "doc": "A mission robot's handling tools: suction cups or physical grippers on logical channels, each planning its arm moves,\nand what each one carries. A gripper's grasp is planned from the part's faces; each jaw keeps its own workpiece and\nthe tool-to-part transform measured when it picked it up, so a part that slipped is set down where it belongs.",
+     "fields": [
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Map<String, SceneArtifactRobotTool>",
+       "final": true,
+       "doc": "Handling tool definitions, planning contexts and physical contacts, keyed by their logical channel."
+      },
+      {
+       "name": "grippers",
+       "kind": "var",
+       "signature": ":Map<String, SceneArtifactRobotTool>",
+       "final": true
+      },
+      {
+       "name": "kinematics",
+       "kind": "var",
+       "signature": ":Map<String, HandlingToolKinematics>",
+       "final": true
+      },
+      {
+       "name": "heldParts",
+       "kind": "var",
+       "signature": ":Map<String, SceneArtifactPlace>",
+       "final": true,
+       "doc": "The part each channel picked, and whether it carries it now."
+      },
+      {
+       "name": "carrying",
+       "kind": "var",
+       "signature": ":Map<String, Bool>",
+       "final": true
+      },
+      {
+       "name": "heldToolRotations",
+       "kind": "var",
+       "signature": ":Map<String, Quat>",
+       "final": true
+      },
+      {
+       "name": "perception",
+       "kind": "var",
+       "signature": ":Null<MissionPerception>",
+       "doc": "What the robot's cameras measured: picks take measured parts, places a registered target's real places."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(definitions:Array<SceneArtifactRobotTool>, robot:AssemblyRobot, simulation:Simulation, robotIndex:Int, project:SessionBuildContext, assembly:Null<AssemblyDefinition>, metres:Float, assemblyParts:SimulationAssemblyParts, localization:Localization, toolArm:(SceneArtifactRobotTool) -> Manipulator, acceleration:Float)",
+       "doc": "`definitions` are the robot's suction and gripper tools (never both kinds); `toolArm` makes the arm that works a\ntool, and `acceleration` caps its joints where their drives give no limit."
+      },
+      {
+       "name": "refreshRunners",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Plans every tool's arm moves afresh, from where the arm is now."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Nothing picked, nothing carried, every runner fresh: as at the start."
+      },
+      {
+       "name": "channelFor",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):String",
+       "doc": "The tool channel a pick or place step uses: its own, or the only one there is."
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, configuration:Null<SixAxisConfiguration>):HandlePart",
+       "doc": "The skill that picks `step.at`, with arm moves pinned to `configuration`."
+      },
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, configuration:Null<SixAxisConfiguration>):HandlePart",
+       "doc": "The skill that sets the held part down on `step.at`."
+      },
+      {
+       "name": "finished",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Void",
+       "doc": "A pick or place step finished: its channel now carries its part, or nothing."
+      },
+      {
+       "name": "dropped",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot, releasing:Null<String>):Null<String>",
+       "doc": "The first carrying channel whose grasp sensor opened, except `releasing`, or null."
+      },
+      {
+       "name": "holdCarriedGrips",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Keeps every carrying gripper's valve closed, after a stop de-energized it."
+      },
+      {
+       "name": "regrasp",
+       "kind": "method",
+       "signature": "(snapshot:RobotSnapshot):Bool",
+       "doc": "After an operator reseated a dropped part: when every carrying gripper confirms its grasp, takes the live grasp as\nthe held transform and returns true."
+      },
+      {
+       "name": "carriers",
+       "kind": "method",
+       "signature": "():Map<String, String>",
+       "doc": "Each carried part's occurrence and the robot link carrying it."
+      },
+      {
+       "name": "partFrame",
+       "kind": "method",
+       "signature": "(occurrence:String):AssemblyFrame",
+       "doc": "A CAD occurrence's live origin in metres, resolved across controller owners and free bodies."
+      },
+      {
+       "name": "liveConnectorFrame",
+       "kind": "method",
+       "signature": "(at:SceneArtifactPlace):AssemblyFrame",
+       "doc": "The named station follows its actual carrier; only connector translations need CAD-unit conversion."
+      },
+      {
+       "name": "designFrame",
+       "kind": "method",
+       "signature": "(occurrence:String):AssemblyFrame",
+       "doc": "An occurrence's frame as the assembly places it, never as a camera measured it: design geometry."
+      },
+      {
+       "name": "partBounds",
+       "kind": "method",
+       "signature": "(occurrence:String):{maximum:Array<Float>, minimum:Array<Float>}",
+       "doc": "A part's design extent in its own frame, metres: the box its collision pieces span."
+      },
+      {
+       "name": "connectorFrame",
+       "kind": "method",
+       "signature": "(at:SceneArtifactPlace):AssemblyFrame",
+       "doc": "The connector named by `at`, in its occurrence's frame and CAD units."
       }
      ]
     },
@@ -8951,6 +9183,127 @@
       }
      ],
      "doc": "What a view of the running mission draws, all in the map frame and metres: the route being followed,\nthe costmap it plans on (with the obstacles the lidar adds to it), the pose the wheel odometry\nbelieves, and what the safety guard is doing."
+    },
+    {
+     "name": "MissionPerception",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/MissionPerception.hx",
+     "doc": "What the robot's cameras have seen. A `calibrate` look adds a hand-eye view; `solveCamera` solves the camera's\nmount on its link from them; a `measure` look registers a marker target through that solved mount and measures\nthe part at each site from depth. Handling then picks a measured part where it was measured and sets parts down\non a registered target's places where the target really is. Design geometry (the target's own layout, its places\nand a part's size) comes from the assembly; where things are comes only from the camera.",
+     "fields": [
+      {
+       "name": "COLOR",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "A depth camera's colour stream, `rgb8`."
+      },
+      {
+       "name": "DEPTH",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "A depth camera's depth stream, `depth32f` camera-forward metres."
+      },
+      {
+       "name": "FRAME_TIMEOUT_SECONDS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "How long a triggered frame may take to arrive."
+      },
+      {
+       "name": "CALIBRATION_SPREAD_M",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Every calibration view must agree on the target within these, or the solve is refused."
+      },
+      {
+       "name": "CALIBRATION_SPREAD_RAD",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MINIMUM_MARKERS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "A registration needs this many of its target's markers and must reproject within this."
+      },
+      {
+       "name": "REGISTRATION_RMS_PIXELS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MINIMUM_FACE_POINTS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "A part's face must show this many depth points."
+      },
+      {
+       "name": "trigger",
+       "kind": "var",
+       "signature": ":Null<(String) -> Void>"
+      },
+      {
+       "name": "targets",
+       "kind": "var",
+       "signature": ":Map<String, {qw:Float, qx:Float, qy:Float, qz:Float, x:Float, y:Float, z:Float}>",
+       "final": true,
+       "doc": "The most recent registration of each target, in the world."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(robot:AssemblyRobot, linkPose:(Int) -> Transform3, partFrame:(String) -> AssemblyFrame, connectorFrame:(SceneArtifactPlace) -> AssemblyFrame, partBounds:(String) -> {maximum:Array<Float>, minimum:Array<Float>}, metres:Float, patterns:Array<SceneArtifactPrintedPattern>)"
+      },
+      {
+       "name": "extrinsic",
+       "kind": "method",
+       "signature": "(camera:String):Null<Transform3>",
+       "doc": "The camera's solved mount on its link, or null before calibration."
+      },
+      {
+       "name": "measuredPart",
+       "kind": "method",
+       "signature": "(occurrence:String):Null<AssemblyFrame>",
+       "doc": "A part's measured world frame, or null when no look measured it since it was last moved."
+      },
+      {
+       "name": "registeredPlace",
+       "kind": "method",
+       "signature": "(at:SceneArtifactPlace):Null<AssemblyFrame>",
+       "doc": "A place's world frame as its registered target sets it, or null when no look registered it."
+      },
+      {
+       "name": "forget",
+       "kind": "method",
+       "signature": "(occurrence:String):Void",
+       "doc": "Handling moved the part: what the camera saw of it no longer holds."
+      },
+      {
+       "name": "look",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Skill"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
     },
     {
      "name": "MissionPlayer",
@@ -9124,7 +9477,7 @@
       {
        "name": "alarmCode",
        "kind": "var",
-       "signature": "(default, null):Null<MissionAlarmCode>",
+       "signature": "(default, null):Null<RobotCellAlarm>",
        "doc": "Stable alarm code for the operator panel and recovery decision."
       },
       {
@@ -9139,25 +9492,38 @@
        "signature": "(default, null):Float"
       },
       {
+       "name": "handling",
+       "kind": "var",
+       "signature": ":MissionHandling",
+       "final": true,
+       "doc": "The robot's handling tools and what they carry."
+      },
+      {
+       "name": "perception",
+       "kind": "var",
+       "signature": ":MissionPerception",
+       "final": true,
+       "doc": "What the robot's cameras have seen and how they are calibrated."
+      },
+      {
+       "name": "welding",
+       "kind": "var",
+       "signature": ":Null<MissionWelding>",
+       "final": true,
+       "doc": "The robot's welding torch, when the mission welds."
+      },
+      {
        "name": "depositedWeldHulls",
        "kind": "var",
        "signature": ":() -> Array<{name:String, vertices:Array<Float>}>",
        "doc": "Runtime weld metal in world coordinates, read before each pass is planned."
       },
       {
-       "name": "energyDockTrips",
+       "name": "energy",
        "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "energyChargedWattHours",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "energyChargeSeconds",
-       "kind": "var",
-       "signature": "(default, null):Float"
+       "signature": ":Null<MissionEnergyTransfer>",
+       "final": true,
+       "doc": "A mobile welder's dock trips, when the robot has a battery model."
       },
       {
        "name": "failedRobot",
@@ -9234,7 +9600,7 @@
        "name": "beforeReset",
        "kind": "method",
        "signature": "():Void",
-       "doc": "The session is about to be reset, and its robots' runtimes still answer: stop what is running through\nthem (a cancel after the reset would stop the fresh runtime, or find it unready)."
+       "doc": "The step that was running stops through the robot's runtime, which still answers until the session resets."
       },
       {
        "name": "reset",
@@ -9272,6 +9638,12 @@
        "doc": "Controller pulses are timed in feed(), never on render-frame presentation."
       },
       {
+       "name": "emergencyStopped",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "An accepted operator stop prevents planning before the runtime's next observation."
+      },
+      {
        "name": "retryFailedStep",
        "kind": "method",
        "signature": "():Bool",
@@ -9300,6 +9672,25 @@
        "kind": "method",
        "signature": "():String",
        "doc": "The current energy-transfer phase, for the mission view and bounded execution diagnostics."
+      },
+      {
+       "name": "contactNavigationTolerances",
+       "kind": "method",
+       "signature": "(contact:Null<SceneContactWork>):Array<Float>",
+       "static": true,
+       "doc": "A station approach precedes touch registration. Spend at most half of its\ndeclared translation/heading envelope on base parking error so probing\nretains clearance and reach margin for the actual part displacement."
+      },
+      {
+       "name": "toolContact",
+       "kind": "method",
+       "signature": "(channel:String):Vec3",
+       "doc": "Where a tool's contact is now, in metres: a handling tool's or the torch's."
+      },
+      {
+       "name": "floorPose",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Pose2",
+       "static": true
       }
      ]
     },
@@ -9485,6 +9876,128 @@
        "kind": "method",
        "signature": "(build:SessionBuild):Void",
        "doc": "After the robots' zone monitors: the tools, programs and people that act on the whole cell."
+      }
+     ]
+    },
+    {
+     "name": "MissionWelding",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/MissionWelding.hx",
+     "doc": "A mission robot's welding torch: each pass planned clear of the cell by a fresh welding runner, touch registration of\nwork that is not where it was designed, the clearance-checked stow, and the work frames registered at this station.\nWelds are planned clear of everything the simulation collides with except the weld metal, which is the bead.",
+     "fields": [
+      {
+       "name": "runner",
+       "kind": "var",
+       "signature": "(default, null):WeldingPlanRunner",
+       "doc": "The runner of the pass running now, or of the last one."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool, mission:SceneArtifactMission, robot:AssemblyRobot, arm:Manipulator, kinematics:HandlingToolKinematics, acceleration:Float, localization:Localization, wheels:Null<WheelOdometryLocalization>, assemblyParts:SimulationAssemblyParts, services:MissionCellServices, scene:(Manipulator, Array<String>) -> CollisionSceneBuilder)",
+       "doc": "`tool` is the robot's torch, worked by `arm` with its contact at `kinematics`; `scene` describes the cell's collision\nbodies for an arm, without the occurrences it is given."
+      },
+      {
+       "name": "members",
+       "kind": "method",
+       "signature": "(mission:SceneArtifactMission):Array<String>",
+       "static": true,
+       "doc": "The occurrences a mission welds or registers: its seams' and contact work's faces."
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Plans afresh from where the arm is now."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "No registered work, a fresh runner: as at the start."
+      },
+      {
+       "name": "leaveStation",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "A new station: work registered at the last one no longer holds."
+      },
+      {
+       "name": "workRegistered",
+       "kind": "method",
+       "signature": "(frame:String):Bool"
+      },
+      {
+       "name": "registration",
+       "kind": "method",
+       "signature": "(job:SceneContactWork):ContactRegistrationRunner",
+       "doc": "The skill that touch-registers `job`'s work and anchors its measured frame in the map."
+      },
+      {
+       "name": "acceptMapFrame",
+       "kind": "method",
+       "signature": "(frame:String, world:Transform3):Void"
+      },
+      {
+       "name": "pass",
+       "kind": "method",
+       "signature": "(weld:SceneArtifactWeld, pass:SceneArtifactWeldPass, ?configuration:SixAxisConfiguration):Skill",
+       "doc": "The skill that welds one pass of `weld`, with the arm pinned to `configuration`."
+      },
+      {
+       "name": "stow",
+       "kind": "method",
+       "signature": "():Skill",
+       "doc": "Plans the stow from measured joints against the live work and deposited bead geometry."
+      },
+      {
+       "name": "clearanceViolation",
+       "kind": "method",
+       "signature": "(contact:Bool):Null<ClearanceViolation>",
+       "doc": "The first pair of bodies closer than a weld is planned to keep them with the arm where it is now, or null. With\n`contact` the torch is where it works, and may come as close as the contact margin."
+      },
+      {
+       "name": "planReport",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The last weld planned: how long it took, and how the torch comes in."
+      },
+      {
+       "name": "restarts",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "How many times the arc was lost and the weld restarted, in the weld running or last run."
+      }
+     ]
+    },
+    {
+     "name": "PerceptionFailure",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/MissionPerception.hx",
+     "doc": "A failed look: what went wrong, and whether a part was expected but missing.",
+     "fields": [
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "missingPart",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "unexpectedPart",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(message:String, missingPart:Bool = false, unexpectedPart:Bool = false)"
       }
      ]
     },
@@ -11056,8 +11569,15 @@
       {
        "name": "grippers",
        "kind": "var",
-       "signature": ":Array<SimulatedPneumaticGripper>",
+       "signature": ":Array<SimulatedGripperContacts>",
        "final": true
+      },
+      {
+       "name": "gripperControllers",
+       "kind": "var",
+       "signature": ":Array<PneumaticGripperController>",
+       "final": true,
+       "doc": "The grippers' controller logic, reset with the session like the valves it drives."
       },
       {
        "name": "welders",
@@ -11096,7 +11616,7 @@
       {
        "name": "addGripper",
        "kind": "method",
-       "signature": "(gripper:SimulatedPneumaticGripper):SimulatedPneumaticGripper"
+       "signature": "(gripper:SimulatedGripperContacts, controller:PneumaticGripperController):Void"
       },
       {
        "name": "addWelder",
@@ -11419,6 +11939,52 @@
        "name": "get",
        "kind": "method",
        "signature": "(id:String):SimulationAssemblyPart"
+      }
+     ]
+    },
+    {
+     "name": "SolveCameraSkill",
+     "kind": "class",
+     "file": "processkit/session/haxe/processkit/session/MissionPerception.hx",
+     "implements": [
+      "Skill"
+     ],
+     "doc": "Solves a camera's mount from its calibration views, at once.",
+     "fields": [
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<PerceptionFailure>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(perception:MissionPerception, view:SceneArtifactLook)"
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(_snapshot:RobotSnapshot, _durationSeconds:Float):SkillStatus"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "status",
+       "kind": "method",
+       "signature": "():SkillStatus"
+      },
+      {
+       "name": "result",
+       "kind": "method",
+       "signature": "():Null<SkillResult>"
       }
      ]
     },

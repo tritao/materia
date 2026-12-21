@@ -389,6 +389,124 @@
    "name": "cnckit.controller",
    "types": [
     {
+     "name": "RobotCellAlarm",
+     "kind": "abstract",
+     "file": "cnckit/haxe/cnckit/controller/RobotCellAlarm.hx",
+     "underlying": "Int",
+     "doc": "The stable alarm a robot-tended cell shows its operator when a mission step fails.",
+     "fields": [
+      {
+       "name": "EmptyInfeed",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MissedGrasp",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PartDropped",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ClampWithoutPart",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DoorJam",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "CncAlarm",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "EmergencyStop",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RecoveryTimeout",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MotionFailure",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ViseFailure",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "OutfeedOccupied",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WaitTimeout",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true,
+       "doc": "A mission wait whose author named no alarm timed out."
+      },
+      {
+       "name": "AirPressureLow",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true,
+       "doc": "The machine's air supply fell below its pressure switch setpoint."
+      },
+      {
+       "name": "VisionFailure",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true,
+       "doc": "A camera step could not see, register its target or calibrate."
+      },
+      {
+       "name": "FasteningFailure",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "static": true,
+       "final": true,
+       "doc": "A required fastening exhausted its qualified recovery attempts."
+      }
+     ]
+    },
+    {
      "name": "RobotInterface",
      "kind": "class",
      "file": "cnckit/haxe/cnckit/controller/RobotInterface.hx",
@@ -403,7 +521,21 @@
        "doc": "Internal PLC timeout; the robot mission waits one extra signal round trip before its own deadline."
       },
       {
+       "name": "DEFAULT_CLEAR_TIMEOUT_SECONDS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "How long a door-close request waits for the robot to leave its zone. It bounds the robot's exit route, which\nmay pass the vise and the opening, not a mechanism's travel, so it is longer than the request timeout."
+      },
+      {
        "name": "requestTimeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearTimeoutSeconds",
        "kind": "var",
        "signature": ":Float",
        "final": true
@@ -411,7 +543,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(requestTimeoutSeconds:Float = DEFAULT_REQUEST_TIMEOUT_SECONDS)"
+       "signature": "(requestTimeoutSeconds:Float = DEFAULT_REQUEST_TIMEOUT_SECONDS, clearTimeoutSeconds:Float = DEFAULT_CLEAR_TIMEOUT_SECONDS)"
       },
       {
        "name": "update",
@@ -526,6 +658,29 @@
        "static": true,
        "final": true,
        "doc": "The machine's robot zone was entered while the door closed or the machine cut."
+      },
+      {
+       "name": "AirPressureLow",
+       "kind": "var",
+       "signature": ":RobotInterfaceAlarm",
+       "static": true,
+       "final": true,
+       "doc": "The machine's air supply fell below its pressure switch setpoint: the vise and door have no force."
+      }
+     ]
+    },
+    {
+     "name": "RobotInterfaceAlarms",
+     "kind": "class",
+     "file": "cnckit/haxe/cnckit/controller/RobotInterfaceAlarm.hx",
+     "doc": "Reading PLC alarm codes back (Haxeon's enum abstracts declare values only).",
+     "fields": [
+      {
+       "name": "known",
+       "kind": "method",
+       "signature": "(code:Int):Bool",
+       "static": true,
+       "doc": "Whether `code` names an alarm, as read back from the PLC's alarm-code outputs."
       }
      ]
     },
@@ -668,6 +823,130 @@
      ]
     },
     {
+     "name": "RobotInterfaceClient",
+     "kind": "class",
+     "file": "cnckit/haxe/cnckit/controller/RobotInterfaceClient.hx",
+     "doc": "The robot side of the CNC `RobotInterface`: which reply confirms each request, how long to wait for\nit, and which cell alarm stands for a reply that never comes or a machine-side interlock alarm.",
+     "fields": [
+      {
+       "name": "CONFIRM_TIMEOUT_SECONDS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "The robot waits one controller round trip beyond the PLC's own request timeout, so the PLC alarms first."
+      },
+      {
+       "name": "openDoor",
+       "kind": "method",
+       "signature": "():RobotInterfaceExchange",
+       "static": true
+      },
+      {
+       "name": "closeDoor",
+       "kind": "method",
+       "signature": "():RobotInterfaceExchange",
+       "static": true,
+       "doc": "The close request may be asserted before the robot leaves; the door moves once the zone is clear."
+      },
+      {
+       "name": "unclamp",
+       "kind": "method",
+       "signature": "():RobotInterfaceExchange",
+       "static": true
+      },
+      {
+       "name": "clamp",
+       "kind": "method",
+       "signature": "():RobotInterfaceExchange",
+       "static": true,
+       "doc": "A clamp is confirmed by the closed jaw and by the part the jaw closed on."
+      },
+      {
+       "name": "startCycle",
+       "kind": "method",
+       "signature": "():RobotInterfaceExchange",
+       "static": true
+      },
+      {
+       "name": "cycleFinished",
+       "kind": "method",
+       "signature": "(cycleSeconds:Float):Array<RobotInterfaceExchange>",
+       "static": true,
+       "doc": "The end of a cut the robot started: the cycle completes within `cycleSeconds`, then the machine is ready."
+      },
+      {
+       "name": "alarmFor",
+       "kind": "method",
+       "signature": "(alarm:RobotInterfaceAlarm, partPresent:Bool):RobotCellAlarm",
+       "static": true,
+       "doc": "The cell alarm for a machine-side interlock alarm; `partPresent` tells a missing part from a failed actuator."
+      }
+     ]
+    },
+    {
+     "name": "RobotInterfaceConfirm",
+     "kind": "class",
+     "file": "cnckit/haxe/cnckit/controller/RobotInterfaceClient.hx",
+     "doc": "A reply the robot waits for after a request, and the alarm its absence raises.",
+     "fields": [
+      {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "alarm",
+       "kind": "var",
+       "signature": ":RobotCellAlarm",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(channel:String, value:Bool, alarm:RobotCellAlarm)"
+      }
+     ]
+    },
+    {
+     "name": "RobotInterfaceExchange",
+     "kind": "class",
+     "file": "cnckit/haxe/cnckit/controller/RobotInterfaceClient.hx",
+     "doc": "One robot request of the machine: assert `request`, wait for every confirm within\n`timeoutSeconds`, release the request. A pure wait has no request.",
+     "fields": [
+      {
+       "name": "request",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "confirms",
+       "kind": "var",
+       "signature": ":Array<RobotInterfaceConfirm>",
+       "final": true
+      },
+      {
+       "name": "timeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(request:Null<String>, confirms:Array<RobotInterfaceConfirm>, timeoutSeconds:Float)"
+      }
+     ]
+    },
+    {
      "name": "RobotInterfaceInput",
      "kind": "class",
      "file": "cnckit/haxe/cnckit/controller/RobotInterfaceInput.hx",
@@ -770,9 +1049,16 @@
        "final": true
       },
       {
+       "name": "airPressureOk",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The machine's air pressure switch: the supply holds enough pressure for the vise and door."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(requestDoorOpen:Bool, requestDoorClose:Bool, requestClamp:Bool, requestUnclamp:Bool, cycleStart:Bool, clear:Bool, faultReset:Bool, doorOpen:Bool, doorClosed:Bool, clamped:Bool, unclamped:Bool, partPresent:Bool, spindleStopped:Bool, axesAtLoad:Bool, cycleComplete:Bool, toolChangeRequired:Bool)"
+       "signature": "(requestDoorOpen:Bool, requestDoorClose:Bool, requestClamp:Bool, requestUnclamp:Bool, cycleStart:Bool, clear:Bool, faultReset:Bool, doorOpen:Bool, doorClosed:Bool, clamped:Bool, unclamped:Bool, partPresent:Bool, spindleStopped:Bool, axesAtLoad:Bool, cycleComplete:Bool, toolChangeRequired:Bool, airPressureOk:Bool = true)"
       }
      ]
     },
@@ -876,6 +1162,64 @@
        "name": "new",
        "kind": "method",
        "signature": "(ready:Bool, doorOpen:Bool, doorClosed:Bool, clamped:Bool, unclamped:Bool, partPresent:Bool, inCycle:Bool, cycleComplete:Bool, alarm:RobotInterfaceAlarm, doorCoilA:Bool, doorCoilB:Bool, viseCoilA:Bool, viseCoilB:Bool, startCycle:Bool, holdCycle:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "RobotInterfaceRole",
+     "kind": "abstract",
+     "file": "cnckit/haxe/cnckit/controller/RobotInterfaceRole.hx",
+     "underlying": "String",
+     "doc": "The interlock role of a field sensor a robot-tended CNC machine wires to its controller. The door and\nvise drives are the cylinders on the joints their switches observe.",
+     "fields": [
+      {
+       "name": "DoorOpen",
+       "kind": "var",
+       "signature": ":RobotInterfaceRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DoorClosed",
+       "kind": "var",
+       "signature": ":RobotInterfaceRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ViseOpen",
+       "kind": "var",
+       "signature": ":RobotInterfaceRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ViseClamped",
+       "kind": "var",
+       "signature": ":RobotInterfaceRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PartPresent",
+       "kind": "var",
+       "signature": ":RobotInterfaceRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "RobotZone",
+       "kind": "var",
+       "signature": ":RobotInterfaceRole",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "AirPressureOk",
+       "kind": "var",
+       "signature": ":RobotInterfaceRole",
+       "static": true,
+       "final": true
       }
      ]
     }

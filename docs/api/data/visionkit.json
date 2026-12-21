@@ -5,6 +5,119 @@
    "name": "visionkit",
    "types": [
     {
+     "name": "BoardCorner",
+     "kind": "typedef",
+     "file": "visionkit/haxe/visionkit/BoardSpec.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One detected board corner: its row-major inner-corner index and pixel."
+    },
+    {
+     "name": "BoardSpec",
+     "kind": "class",
+     "file": "visionkit/haxe/visionkit/BoardSpec.hx",
+     "doc": "A calibration board. Chessboard dimensions count inner corners; ChArUco dimensions count squares, with\nmarkers from `dictionary` (`MarkerDetector` dictionary codes). Metres.",
+     "fields": [
+      {
+       "name": "CHESSBOARD",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "CHARUCO",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "columns",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "squareSize",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "markerSize",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dictionary",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:Int, columns:Int, rows:Int, squareSize:Float, markerSize:Float = 0, dictionary:Int = 1)"
+      },
+      {
+       "name": "native",
+       "kind": "method",
+       "signature": "():vk_board_spec"
+      },
+      {
+       "name": "cornerCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Inner corners: one fewer than squares along each side for ChArUco."
+      },
+      {
+       "name": "image",
+       "kind": "method",
+       "signature": "(width:Int, height:Int):Bytes",
+       "doc": "The board's printed face as gray8 pixels filling `width` x `height`, without margin."
+      },
+      {
+       "name": "detect",
+       "kind": "method",
+       "signature": "(image:ImageView):Array<BoardCorner>",
+       "doc": "The board's corners found in `image`."
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "(model:CameraModel, corners:Array<BoardCorner>):{cameraTBoard:Transform3, rms:Float}",
+       "doc": "camera_T_board from detected corners and a known camera model. The board's +X points into its printed\nface; the corner at board point (u, v) of the printed image is at (0, -u, -v)."
+      }
+     ]
+    },
+    {
      "name": "CameraCalibration",
      "kind": "class",
      "file": "visionkit/haxe/visionkit/CameraCalibration.hx",
@@ -180,6 +293,51 @@
      ]
     },
     {
+     "name": "HandEye",
+     "kind": "class",
+     "file": "visionkit/haxe/visionkit/HandEye.hx",
+     "doc": "Hand-eye calibration (OpenCV, Park and Martin).",
+     "fields": [
+      {
+       "name": "solve",
+       "kind": "method",
+       "signature": "(baseTFlange:Array<Transform3>, cameraTTarget:Array<Transform3>):HandEyeSolution",
+       "static": true,
+       "doc": "Solves flange_T_camera from the flange's pose in the robot base and the target's pose in the camera,\ntaken at the same instants. Needs three or more views with rotations about non-parallel axes."
+      },
+      {
+       "name": "refine",
+       "kind": "method",
+       "signature": "(model:CameraModel, baseTFlange:Array<Transform3>, cameraTTarget:Array<Transform3>, objectPoints:Array<{x:Float, y:Float, z:Float}>, pixels:Array<{x:Float, y:Float}>, viewIndices:Array<Int>):HandEyeSolution",
+       "static": true,
+       "doc": "Refines the mount and one stationary target directly against image corners."
+      }
+     ]
+    },
+    {
+     "name": "HandEyeSolution",
+     "kind": "typedef",
+     "file": "visionkit/haxe/visionkit/HandEye.hx",
+     "fields": [
+      {
+       "name": "flangeTCamera",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "rotationSpread",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "translationSpread",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "An eye-in-hand calibration: the camera's pose on the flange and how well the views agree with it."
+    },
+    {
      "name": "ImageView",
      "kind": "class",
      "file": "visionkit/haxe/visionkit/ImageView.hx",
@@ -258,6 +416,13 @@
        "name": "new",
        "kind": "method",
        "signature": "(dictionary:Int, minPerimeterRate:Float = 0.03, refineCorners:Bool = true)"
+      },
+      {
+       "name": "image",
+       "kind": "method",
+       "signature": "(dictionary:Int, id:Int, sidePixels:Int):Bytes",
+       "static": true,
+       "doc": "One marker of `dictionary` as a gray8 square image of `sidePixels`, its one-bit black border included."
       },
       {
        "name": "detect",
