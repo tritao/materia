@@ -1,5 +1,5 @@
 import cadkit.modeling.AssemblyState;
-import haxe.Json;
+import cadkit.parametric.DocumentCodec;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
@@ -115,12 +115,15 @@ class AssemblyNestingSmoke {
     AssemblyDefinitionCodec.validateState(unjoined, groupPose);
     if (Math.abs(new AssemblyState(unjoined, groupPose).worldPose("module/body").x - 200)
       > 1e-9) throw "Saved subassembly root pose did not reach its flattened member";
-    var legacy:Dynamic = Json.parse(Json.stringify(handBuilt));
+    var legacy:Dynamic = DocumentCodec.parseJson(std.json.Json.print(DocumentCodec.toJsonValue(handBuilt)));
     Reflect.setField(legacy, "schemaVersion", 1);
-    reject(() -> AssemblyDefinitionCodec.decode(Json.stringify(legacy)), "old JSON assembly definition");
-    var oldState:Dynamic = Json.parse(Json.stringify(saved));
+    reject(() -> AssemblyDefinitionCodec.decode(std.json.Json.print(DocumentCodec.toJsonValue(legacy))),
+      "old JSON assembly definition");
+    var oldState:Dynamic = DocumentCodec.parseJson(std.json.Json.print(DocumentCodec.toJsonValue(saved)));
     Reflect.setField(oldState, "schemaVersion", 1);
-    reject(() -> AssemblyDefinitionCodec.decodeState(restored, Json.stringify(oldState)), "old JSON assembly state");
+    reject(() -> AssemblyDefinitionCodec.decodeState(restored,
+      std.json.Json.print(DocumentCodec.toJsonValue(oldState))),
+      "old JSON assembly state");
     nested.assemblies[0].exposedConnectors[0].connector = "missing";
     reject(() -> AssemblyDefinitionCodec.validate(nested), "missing connector");
     nested.assemblies[0].exposedConnectors[0].connector = "base";

@@ -3,7 +3,6 @@ package cadkit.parametric;
 import CadKit;
 import cadkit.ElementNames;
 import cadkit.Shape;
-import haxe.Json;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
@@ -213,7 +212,7 @@ class GeometricConnectors {
       flip: geometric.flip,
       fingerprint: DocumentCodec.encodeFingerprint(geometric.fingerprint)
     };
-    return Json.stringify(record);
+    return std.json.Json.print(DocumentCodec.toJsonValue(record));
   }
 
   /** The geometric connector behind an assembly connector, or null when it is not one (no reference, or another application's). */
@@ -221,7 +220,7 @@ class GeometricConnectors {
     var text = connector.reference;
     if (text == null) return null;
     var record:Dynamic = null;
-    try record = Json.parse(text) catch (_:Dynamic) {}
+    try record = DocumentCodec.parseJson(text) catch (_:Dynamic) {}
     if (record == null || Reflect.field(record, "format") != REFERENCE_FORMAT) return null;
     var kind = Reflect.field(record, "kind") == "edge" ? CadKit.ShapeKind.Edge : CadKit.ShapeKind.Face;
     var feature:String = Reflect.field(record, "feature");
@@ -293,7 +292,7 @@ class GeometricConnectors {
           signed:feature.signed, fingerprint:DocumentCodec.encodeFingerprint(candidate.fingerprint)
       };
     }];
-    return Json.stringify(records);
+    return std.json.Json.print(DocumentCodec.toJsonValue(records));
   }
 
   /** Typed planar faces from the saved descriptors produced by `describeFaces`. */
@@ -534,7 +533,7 @@ class GeometricConnectors {
   }
 
   static function parseDescriptors(text:String):Array<GeometricCandidate> {
-    var records:Array<Dynamic> = Json.parse(text);
+    var records:Array<Dynamic> = DocumentCodec.parseJson(text);
     return [for (record in records) {
       var origin:Array<Float> = Reflect.field(record, "origin"),
         direction:Array<Float> = Reflect.field(record,

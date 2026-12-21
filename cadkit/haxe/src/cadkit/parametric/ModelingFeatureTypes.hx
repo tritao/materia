@@ -13,7 +13,6 @@ import cadkit.parametric.features.ShellFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.WireFeature;
 import cadkit.threads.ThreadSpec;
-import haxe.Json;
 import materia.project.ThreadSpecData;
 import std.wire.JsonWire;
 
@@ -251,7 +250,8 @@ private class HoleCodec extends ModelingCodec {
       mode: value.mode, x: value.x.value, y: value.y.value, diameter: value.diameter.value, depth: value.depth.value,
       recessDiameter: value.recessDiameter.value, recessDepth: value.recessDepth.value,
       includedAngle: value.includedAngle.value,
-      thread: value.thread == null ? null : Json.parse(JsonWire.encode((cast value.thread: ThreadSpec).data())),
+      thread: value.thread == null ? null
+        : DocumentCodec.parseJson(JsonWire.encode((cast value.thread: ThreadSpec).data())),
       threadDepth: value.threadDepth.value
     };
   }
@@ -260,7 +260,7 @@ private class HoleCodec extends ModelingCodec {
     if (!Reflect.hasField(data, "thread")) throw new ParametricError("document field is missing: thread");
     var rawThread:Dynamic = Reflect.field(data, "thread");
     var thread:Null<ThreadSpecData> = rawThread == null
-      ? null : switch JsonWire.decode<ThreadSpecData>(Json.stringify(rawThread)) {
+      ? null : switch JsonWire.decode<ThreadSpecData>(DocumentCodec.wireText(rawThread)) {
         case Ok(value): value;
         case Err(error): throw new ParametricError('document field is invalid: thread ($error)');
       }

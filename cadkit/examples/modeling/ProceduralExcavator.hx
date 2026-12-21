@@ -495,7 +495,7 @@ class ProceduralExcavator {
     var output = Sys.args().length == 0 ? "procedural-excavator" : Sys.args()[0];
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var components = build();
-    var metrics:Array<Dynamic> = [];
+    var metrics:Array<std.json.JsonValue> = [];
     try {
       for (component in components) {
         var shape = component.part.shape;
@@ -503,18 +503,30 @@ class ProceduralExcavator {
         var bounds = shape.bounds();
         var minimum = bounds.get_min();
         var maximum = bounds.get_max();
-        metrics.push({
-          name: component.name,
-          solids: component.part.solidCount(),
-          faces: shape.subshapeCount(CadKit.ShapeKind.Face),
-          edges: shape.subshapeCount(CadKit.ShapeKind.Edge),
-          volume: physical.volume,
-          surfaceArea: physical.surfaceArea,
-          bounds: [minimum.get_x(), minimum.get_y(), minimum.get_z(), maximum.get_x(), maximum.get_y(), maximum.get_z()]
-        });
+        metrics.push(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("name", std.json.JsonValue.Text(component.name)),
+          new std.json.JsonField("solids", std.json.JsonValue.Integer(std.Int64.ofInt(component.part.solidCount()))),
+          new std.json.JsonField("faces",
+            std.json.JsonValue.Integer(std.Int64.ofInt(shape.subshapeCount(CadKit.ShapeKind.Face)))),
+          new std.json.JsonField("edges",
+            std.json.JsonValue.Integer(std.Int64.ofInt(shape.subshapeCount(CadKit.ShapeKind.Edge)))),
+          new std.json.JsonField("volume", std.json.JsonValue.Number(physical.volume)),
+          new std.json.JsonField("surfaceArea", std.json.JsonValue.Number(physical.surfaceArea)),
+          new std.json.JsonField("bounds", std.json.JsonValue.List([
+            std.json.JsonValue.Number(minimum.get_x()),
+            std.json.JsonValue.Number(minimum.get_y()),
+            std.json.JsonValue.Number(minimum.get_z()),
+            std.json.JsonValue.Number(maximum.get_x()),
+            std.json.JsonValue.Number(maximum.get_y()),
+            std.json.JsonValue.Number(maximum.get_z())
+          ]))
+        ])));
         component.part.exportStep(output + "/" + component.name + ".step");
       }
-      Sys.println(haxe.Json.stringify({componentCount: components.length, components: metrics}, null, "  "));
+      Sys.println(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("componentCount", std.json.JsonValue.Integer(std.Int64.ofInt(components.length))),
+        new std.json.JsonField("components", std.json.JsonValue.List(metrics))
+      ])), "  "));
     } catch (error:Dynamic) {
       for (component in components) component.close();
       throw error;

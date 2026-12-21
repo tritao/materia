@@ -56,10 +56,11 @@ class DimensionInput {
     if (source == "")
       return failure("type a value");
     var name:Null<String> = null;
-    var assignment = ~/^([A-Za-z_][A-Za-z0-9_.]*)\s*=\s*(.*)$/;
-    if (assignment.match(source)) {
-      name = assignment.matched(1);
-      source = StringTools.trim(assignment.matched(2));
+    var assignment = std.regex.Regex.compile("^([A-Za-z_][A-Za-z0-9_.]*)\\s*=\\s*(.*)$").unwrap().find(source);
+    if (assignment != null) {
+      name = assignment.group(1);
+      var rhs = assignment.group(2);
+      source = rhs == null ? "" : StringTools.trim(rhs);
       if (source == "")
         return failure("type a value after " + name + " =");
     }

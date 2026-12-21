@@ -227,8 +227,14 @@ class AssemblyDocuments {
         if (includePath != null) occurrence.includePath = includePath;
         if (visible != null) occurrence.visible = visible == "true";
         if (groupPath != null) occurrence.groupPath = groupPath;
-        if (kinds != null) occurrence.selectionKinds =
-          [for (kind in (haxe.Json.parse(kinds):Array<Dynamic>)) Std.string(kind)];
+        if (kinds != null) {
+          var parsedKinds = std.json.Json.parse(kinds).unwrap().asList();
+          if (parsedKinds == null) throw "expected selectionKinds array";
+          occurrence.selectionKinds = [for (kind in parsedKinds) {
+            var text = kind.asText();
+            text == null ? std.json.Json.print(kind) : text;
+          }];
+        }
         if (includeFolder != null) occurrence.includeFolder = includeFolder == "true";
         scope.occurrences.push(occurrence);
         byElement.set(element.id.value, {scope: scopeName, id: occurrence.id});
@@ -428,7 +434,8 @@ class AssemblyDocuments {
       if (occurrence.visible != null) put(element, "visible", occurrence.visible ? "true" : "false");
       if (occurrence.groupPath != null) put(element, "groupPath", occurrence.groupPath);
       if (occurrence.selectionKinds != null) put(element, "selectionKinds",
-        haxe.Json.stringify(occurrence.selectionKinds));
+        std.json.Json.print(std.json.JsonValue.List([for (kind in occurrence.selectionKinds)
+        std.json.JsonValue.Text(kind)])));
       if (occurrence.includeFolder != null) put(element, "includeFolder", occurrence.includeFolder ? "true" : "false");
       members.set(occurrence.id, element);
     }

@@ -86,7 +86,7 @@ class TypedProperty {
       String) || Std.isOfType(value, Bool) || Std.isOfType(value,
       Int) || Std.isOfType(value,
       Float)) return value == other.value;
-    return haxe.Json.stringify(value) == haxe.Json.stringify(other.value);
+    return materia.project.CanonicalJson.write(value) == materia.project.CanonicalJson.write(other.value);
   }
 
   private static function dynamicEquals(first:Dynamic, second:Dynamic):Bool {
@@ -94,7 +94,7 @@ class TypedProperty {
       || Std.isOfType(first,
       Int) || Std.isOfType(first,
       Float)) return first == second;
-    return haxe.Json.stringify(first) == haxe.Json.stringify(second);
+    return materia.project.CanonicalJson.write(first) == materia.project.CanonicalJson.write(second);
   }
 
   private static function placementEquals(first:Placement, second:Placement):Bool {

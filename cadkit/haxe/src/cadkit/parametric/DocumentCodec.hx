@@ -18,14 +18,67 @@ import cadkit.parametric.ReferencePlaneElement;
 import cadkit.parametric.RelationshipId;
 import cadkit.parametric.TypedProperty;
 import cadkit.parametric.features.BooleanOperation;
-import haxe.Json;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Versioned JSON persistence for the Haxeon parametric document layer. */
 class DocumentCodec {
   public static inline var FORMAT:String = "cadkit.document";
   public static inline var VERSION:Int = 19;
 
-  public static function encode(document:Document):String return Json.stringify(record(document));
+  public static function encode(document:Document):String return Json.print(toJsonValue(record(document)));
+
+  public static function parseJson(text:String):Dynamic return fromJson(Json.parse(text).unwrap());
+
+  /** Serialize a decoded JSON wire envelope in `JsonWire`'s required `format`, `version`, `value` key order. */
+  public static function wireText(raw:Dynamic):String {
+    if (Std.isOfType(raw, JsonValue)) return Json.print(cast raw);
+    return Json.print(toJsonValue(raw));
+  }
+
+  public static function toJsonValue(value:Dynamic):JsonValue {
+    if (value == null) return JsonValue.Null;
+    if (Std.isOfType(value, JsonValue)) return cast value;
+    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
+    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if (Std.isOfType(value, Float)) return JsonValue.Number(cast value);
+    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
+    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+      toJsonValue(item)]);
+    var keys = Reflect.fields(value);
+    if (keys.length == 3 && Reflect.hasField(value, "format") && Reflect.hasField(value, "version")
+      && Reflect.hasField(value, "value")) {
+      return JsonValue.Object(JsonObject.of([
+        new JsonField("format", toJsonValue(Reflect.field(value, "format"))),
+        new JsonField("version", toJsonValue(Reflect.field(value, "version"))),
+        new JsonField("value", toJsonValue(Reflect.field(value, "value")))
+      ]));
+    }
+    return JsonValue.Object(JsonObject.of([for (key in keys)
+      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
+  }
+
+  public static function fromJson(value:JsonValue):Dynamic return switch value {
+    case Null:
+      null;
+    case Bool(b):
+      b;
+    case Integer(v):
+      v >= -2147483648 && v <= 2147483647 ? v.toInt() : v.toFloat();
+    case Number(v):
+      v;
+    case Text(s):
+      s;
+    case List(items):
+      [for (item in items) fromJson(item)];
+    case Object(obj):
+      var result:Dynamic = {};
+      for (entry in obj) Reflect.setField(result, entry.name, fromJson(entry.value));
+      result;
+  };
 
   /**
    * `document` as the JSON value `encode` writes. Its identity is `materia.project.CanonicalJson.digest` of this value,
@@ -200,7 +253,7 @@ class DocumentCodec {
 
   /** The recipes of a document's definitions evaluated through the registry (not subgraphs), so a host can provide them before decoding. */
   public static function definitionRecipes(text:String):Array<String> {
-    var root:Dynamic = Json.parse(text);
+    var root:Dynamic = parseJson(text);
     var records:Array<Dynamic> = cast requiredField(root, "definitions");
     var recipes:Array<String> = [];
     for (record in records) {
@@ -215,7 +268,7 @@ class DocumentCodec {
     AssemblyMemberEvaluator.register();
     var document:Null<Document> = null;
     try {
-      var root:Dynamic = Json.parse(text);
+      var root:Dynamic = parseJson(text);
       if (stringField(root, "format") != FORMAT) throw new ParametricError("unsupported document format");
       var version = intField(root, "version");
       if (version != VERSION) throw new ParametricError('schema v$version is unsupported; expected v$VERSION');

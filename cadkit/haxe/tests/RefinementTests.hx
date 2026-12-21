@@ -47,7 +47,9 @@ class RefinementTests {
     var again = refined.refined();
     invariant(refined, again);
     check(again.shape.subshapeCount(Edge) == refined.shape.subshapeCount(Edge), "Idempotent edge count");
-    check(haxe.Json.stringify(again.shape.elementNames(Face)) == haxe.Json.stringify(names),
+    check(std.json.Json.print(std.json.JsonValue.List([for (name in again.shape.elementNames(Face))
+      std.json.JsonValue.Text(name)])) == std.json.Json.print(std.json.JsonValue.List([for (name in names)
+      std.json.JsonValue.Text(name)])),
       "Stable repeated face names");
     var path = "/tmp/cadkit-refinement-roundtrip.step";
     refined.exportStep(path);

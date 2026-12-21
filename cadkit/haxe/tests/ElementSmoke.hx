@@ -24,7 +24,7 @@ import cadkit.parametric.features.DefinitionOutputFeature;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.LevelExtrudeFeature;
 import cadkit.parametric.features.SketchFeature;
-import haxe.Json;
+import std.json.Json;
 
 private class FailingElementFeature extends Feature {
   public function new() super();
@@ -193,22 +193,23 @@ class ElementSmoke {
     check(cloned.id.value != persisted.id.value && cloned.elementAt(0).id.value == persistedElement.id.value,
       "cloning assigns a document identity distinct from opening");
 
-    var unsupportedVersion:Dynamic = Json.parse(encoded);
+    var unsupportedVersion:Dynamic = DocumentCodec.parseJson(encoded);
     Reflect.setField(unsupportedVersion, "version", 99);
     failed = false;
-    try DocumentCodec.decode(Json.stringify(unsupportedVersion)) catch (error:Dynamic) failed = true;
+    try DocumentCodec.decode(Json.print(DocumentCodec.toJsonValue(unsupportedVersion))) catch (error:Dynamic) failed =
+      true;
     check(failed, "unsupported document versions are rejected");
-    var duplicateIds:Dynamic = Json.parse(encoded);
+    var duplicateIds:Dynamic = DocumentCodec.parseJson(encoded);
     var duplicateRecords:Array<Dynamic> = cast Reflect.field(duplicateIds, "elements");
     duplicateRecords.push({id: persistedElement.id.value, name: "Duplicate", output: persistedBox.id.toInt()});
     failed = false;
-    try DocumentCodec.decode(Json.stringify(duplicateIds)) catch (error:Dynamic) failed = true;
+    try DocumentCodec.decode(Json.print(DocumentCodec.toJsonValue(duplicateIds))) catch (error:Dynamic) failed = true;
     check(failed, "duplicate persisted element IDs are rejected");
-    var dangling:Dynamic = Json.parse(encoded);
+    var dangling:Dynamic = DocumentCodec.parseJson(encoded);
     var danglingRecords:Array<Dynamic> = cast Reflect.field(dangling, "elements");
     Reflect.setField(danglingRecords[0], "output", 9999);
     failed = false;
-    try DocumentCodec.decode(Json.stringify(dangling)) catch (error:Dynamic) failed = true;
+    try DocumentCodec.decode(Json.print(DocumentCodec.toJsonValue(dangling))) catch (error:Dynamic) failed = true;
     check(failed, "dangling persisted element outputs are rejected");
 
     cloned.close();
@@ -562,7 +563,8 @@ class ElementSmoke {
     var origin = instance.connector("mount").location.plane.origin;
     check(origin.x == 22 && origin.z == 12, "connector follows edited defaults, placement, and reparenting");
     var saved = DocumentCodec.encode(doc);
-    check(Reflect.field(Json.parse(saved), "version") == DocumentCodec.VERSION, "typed format version is current");
+    check(Json.parse(saved).unwrap().asObject().int("version") == DocumentCodec.VERSION,
+      "typed format version is current");
     var loaded = DocumentCodec.decode(saved);
     var loadedInstance:cadkit.parametric.InstanceElement = cast loaded.element(instance.id);
     check(loadedInstance.resolvedToken("detail") == "envelope"

@@ -199,8 +199,8 @@ class GeometricConnectorSmoke {
       edge.close();
       check(fingerprint.midpoint && Math.abs(fingerprint.x - middle.get_x()) < 1e-9,
         'edge $index is anchored at its midpoint');
-      var saved = DocumentCodec.decodeFingerprint(haxe.Json
-        .parse(haxe.Json.stringify(DocumentCodec.encodeFingerprint(fingerprint))),
+      var saved = DocumentCodec.decodeFingerprint(DocumentCodec.parseJson(std.json.Json
+        .print(DocumentCodec.toJsonValue(DocumentCodec.encodeFingerprint(fingerprint)))),
         CadKit.ShapeKind.Edge);
       check(saved.midpoint, 'edge $index keeps its anchor through a save');
       for (candidate in [saved]) {

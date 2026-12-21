@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import CadKit;
+import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureCodec;
 import cadkit.parametric.FeatureCodecContext;
@@ -19,7 +20,6 @@ import cadkit.sheetmetal.SheetFeatureRecord.SheetRipRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetSavedBendRule;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetStockRecord;
 import cadkit.sheetmetal.process.ProcessBendRule;
-import haxe.Json;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
@@ -46,9 +46,9 @@ class SheetFeatureTypes {
     return source;
   }
 
-  public static function wire(data:Dynamic):String return Json.stringify(data);
+  public static function wire(data:Dynamic):String return DocumentCodec.wireText(data);
 
-  public static function payload(encoded:String):Dynamic return Json.parse(encoded);
+  public static function payload(encoded:String):Dynamic return DocumentCodec.parseJson(encoded);
 
   public static function encodeFace(face:TopologyFingerprint):SheetFaceRecord {
     if (face.kind != CadKit.ShapeKind.Face || face.surfaceKind != CadKit.SurfaceKind.Plane)
@@ -391,12 +391,12 @@ private class SheetHolesCodec extends SheetCodec {
     var drilled = Std.downcast(feature, SheetHolesFeature);
     if (drilled == null) throw new ParametricError("sheet-holes has the wrong feature class");
     var specs:Array<cadkit.parametric.HoleSpec> = drilled.holes;
-    return {source: context.featureId(drilled.source), holes: Json.parse(JsonWire.encode(specs))};
+    return {source: context.featureId(drilled.source), holes: DocumentCodec.parseJson(JsonWire.encode(specs))};
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
     var specs:Array<cadkit.parametric.HoleSpec> =
-      switch JsonWire.decode<Array<cadkit.parametric.HoleSpec>>(Json.stringify(Reflect.field(data, "holes"))) {
+      switch JsonWire.decode<Array<cadkit.parametric.HoleSpec>>(DocumentCodec.wireText(Reflect.field(data, "holes"))) {
         case Ok(value): value;
         case Err(error): throw new WireFailure(error);
       };

@@ -1,8 +1,7 @@
 package cadkit.parametric;
 
-import std.wire.WireFailure;
-import haxe.Json;
 import std.wire.JsonWire;
+import std.wire.WireFailure;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.features.BlockFeature;
@@ -271,14 +270,15 @@ private class HolesCodec extends CoreCodec {
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var drilled:HolesFeature = cast feature;
     var specs:Array<HoleSpec> = drilled.holes;
-    return {source: context.featureId(drilled.source), holes: Json.parse(JsonWire.encode(specs))};
+    return {source: context.featureId(drilled.source), holes: DocumentCodec.parseJson(JsonWire.encode(specs))};
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
-    var specs:Array<HoleSpec> = switch JsonWire.decode<Array<HoleSpec>>(Json.stringify(Reflect.field(data, "holes"))) {
-      case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
-    };
+    var specs:Array<HoleSpec> = switch JsonWire.decode<Array<HoleSpec>>(DocumentCodec.wireText(Reflect.field(data,
+      "holes"))) {
+        case Ok(value): value;
+        case Err(error): throw new WireFailure(error);
+      };
     return new HolesFeature(context.feature(Std.int(context.number(data, "source"))), specs);
   }
 }
@@ -322,7 +322,7 @@ private class FaceDetailCodec extends CoreCodec {
       case Thread(spec, start, length, offset):
         {
           kind: "thread",
-          thread: Json.parse(JsonWire.encode(spec.data())),
+          thread: DocumentCodec.parseJson(JsonWire.encode(spec.data())),
           start: start == AxisMinimum ? "minimum" : "maximum",
           length: length,
           offset: offset
@@ -354,7 +354,7 @@ private class FaceDetailCodec extends CoreCodec {
       case "thread":
         var length:Null<Float> = Reflect.field(d, "length");
         var data:materia.project.ThreadSpecData =
-          switch JsonWire.decode<materia.project.ThreadSpecData>(Json.stringify(Reflect.field(d, "thread"))) {
+          switch JsonWire.decode<materia.project.ThreadSpecData>(DocumentCodec.wireText(Reflect.field(d, "thread"))) {
             case Ok(value): value;
             case Err(error): throw new WireFailure(error);
           };

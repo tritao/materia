@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "compat": ["haxe"],
   "package": {"name": "cadkit-holes-feature"},
   "entry": "HolesFeatureSmoke",
   "sourceRoots": [".", "../../examples/modeling"],
