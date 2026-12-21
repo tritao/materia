@@ -484,6 +484,7 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
     std::uint64_t committed_through_ns, const rk_robot_runtime_blueprint &blueprint) {
     now_ns_ = std::max(now_ns_, owner_now_ns);
     if (counter_batch_ || counter_state_pending_) return RK_ERROR_INVALID_STATE;
+    if (stop_failed_ || transport_->failed()) return RK_ERROR_SAFETY_STOPPED;
     if (!clock_.may_commit()) return RK_ERROR_INVALID_STATE;
     if (base_time_ns == 0 && plan.replace_after_plan_id == 0 &&
         status_.executing_plan_id == 0 &&
@@ -824,12 +825,26 @@ rk_result Rkd6Endpoint::apply(const rk_robot_command &command) {
         case RK_COMMAND_NONE: return RK_OK;
         default: return RK_ERROR_UNSUPPORTED;
     }
-    if (!send_record(kind, {})) return RK_ERROR_BACKEND;
-    if (kind >= 10 && kind <= 13) {
+    const bool is_stop = kind >= 10 && kind <= 12;
+    if (is_stop) {
         if (control_sequence_ && !counter_batch_) control_accepted_ = false;
         homing_stop_pending_ = false;
         pending_.clear(); sent_.clear(); sent_events_.clear();
         chunk_timings_.clear(); plan_tags_.clear();
+        qualification_prefix_.reset(); qualification_rows_.clear();
+        next_commit_ = 0; committed_until_ticks_ = 0; epoch_set_ = false;
+    }
+    if (!send_record(kind, {})) {
+        if (is_stop) stop_failed_ = true;
+        return RK_ERROR_BACKEND;
+    }
+    if (kind == 13) {
+        if (control_sequence_ && !counter_batch_) control_accepted_ = false;
+        homing_stop_pending_ = false;
+        stop_failed_ = false;
+        pending_.clear(); sent_.clear(); sent_events_.clear();
+        chunk_timings_.clear(); plan_tags_.clear();
+        qualification_prefix_.reset(); qualification_rows_.clear();
         next_commit_ = 0; committed_until_ticks_ = 0; epoch_set_ = false;
     }
     return RK_OK;
@@ -873,7 +888,10 @@ void Rkd6Endpoint::poll_frames(std::uint64_t owner_now_ns) {
                 }
             }
         } else if (decoded.kind == 14) {
-            if (device_wire6::decode(decoded.payload, status_)) {
+            device_wire6::QueueStatus6 decoded_status{};
+            if (device_wire6::decode(decoded.payload, decoded_status) &&
+                decoded_status.remaining_segments <= ack_.segment_capacity) {
+                status_ = decoded_status;
                 has_status_ = true;
                 status_at_ns_ = transport_->received_at_ns() ? transport_->received_at_ns() : owner_now_ns;
                 while (!qualification_rows_.empty() &&
@@ -932,6 +950,7 @@ void Rkd6Endpoint::poll_frames(std::uint64_t owner_now_ns) {
                     i * device_wire6::InputState6::SIZE, device_wire6::InputState6::SIZE), inputs_[i]);
             if (counter_state_pending_ && state_header_.accepted_sequence >= counter_state_sequence_)
                 counter_state_pending_ = false;
+            last_state_at_ns_ = transport_->received_at_ns() ? transport_->received_at_ns() : owner_now_ns;
             has_state_ = true;
         } else if (decoded.kind == 17) {
             device_wire6::Sensor6Header header{};
@@ -1024,7 +1043,7 @@ void Rkd6Endpoint::send_due_commit() {
 }
 
 void Rkd6Endpoint::pump_queue() {
-    if (homing_stop_pending_ || !clock_.may_commit()) return;
+    if (homing_stop_pending_ || stop_failed_ || transport_->failed() || !clock_.may_commit()) return;
     const auto occupied = std::count_if(sent_.begin(), sent_.end(), [&](const auto &row) {
         return row.header.t0_ticks + row.header.duration_ticks >= status_.path_clock_ticks;
     });
@@ -1049,6 +1068,7 @@ rk_result Rkd6Endpoint::sample(std::uint64_t timestamp_ns, rk_robot_state &state
         clock_.note_sync_request(timestamp_ns);
     }
     poll_frames(timestamp_ns);
+    if (stop_failed_ || transport_->failed()) return RK_ERROR_BACKEND;
     pump_queue();
     if (!has_state_) return RK_ERROR_STALE_STATE;
     // A control acknowledgement precedes its state frame. Keep reporting the last
@@ -1056,6 +1076,8 @@ rk_result Rkd6Endpoint::sample(std::uint64_t timestamp_ns, rk_robot_state &state
     // Its original source timestamp is retained; a missing confirming frame times out.
     if (counter_state_pending_ && now_ns_ - std::min(now_ns_, control_sent_ns_) >= control_timeout_ns_)
         return RK_ERROR_BACKEND;
+    if (now_ns_ - std::min(now_ns_, last_state_at_ns_) >= control_timeout_ns_)
+        return RK_ERROR_STALE_STATE;
     state.struct_size = sizeof(state);
     state.joint_count = joint_count_;
     state.source_timestamp_ns = static_cast<std::uint64_t>(
@@ -1088,7 +1110,8 @@ rk_result Rkd6Endpoint::sample(std::uint64_t timestamp_ns, rk_robot_state &state
         value_cursor += header.value_count;
     }
     reconstruct_feedback(state);
-    state.trajectory_queue_depth = ack_.segment_capacity - status_.remaining_segments;
+    state.trajectory_queue_depth = status_.remaining_segments <= ack_.segment_capacity
+        ? ack_.segment_capacity - status_.remaining_segments : 0;
     // Motion is still to come while segments wait to be sent, or were sent
     // and end after the device's path clock: the device reports its own
     // queue only, so a queue it has not received or started yet counts too.

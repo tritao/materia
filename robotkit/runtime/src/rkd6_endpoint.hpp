@@ -46,6 +46,8 @@ public:
     virtual std::uint64_t received_at_ns() const noexcept { return 0; }
     /** Bytes handed to the transport and not yet on the line, when it can tell. */
     virtual std::optional<std::size_t> queued_output_bytes() const noexcept { return std::nullopt; }
+    /** True once the transport has observed a fatal disconnect or I/O error (EOF, EIO, ENXIO). */
+    virtual bool failed() const noexcept { return false; }
 };
 
 struct DeviceInputObservation6 {
@@ -197,7 +199,9 @@ private:
     std::uint64_t counter_state_sequence_ = 0;
     bool counter_state_pending_ = false;
     bool homing_stop_pending_ = false;
+    bool stop_failed_ = false;
     bool has_state_ = false;
+    std::uint64_t last_state_at_ns_ = 0;
     std::array<device_wire6::Sensor6Header, RK_MAX_SENSORS> sensor_headers_{};
     std::array<std::array<float, RK_MAX_SENSOR_VALUES>, RK_MAX_SENSORS> sensor_values_{};
     std::array<std::uint64_t, RK_MAX_SENSORS> sensor_received_ns_{};

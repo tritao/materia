@@ -228,6 +228,7 @@ impl<const CAP: usize> DeviceEvents<CAP> {
     }
 
     pub fn hold<B: Board>(&mut self, board: &mut B) {
+        if self.stopped { return; }
         self.held = true;
         for i in 0..self.channel_count {
             if self.has_fired[i] && self.fired_policy[i] != 0 {
@@ -238,6 +239,7 @@ impl<const CAP: usize> DeviceEvents<CAP> {
     }
 
     pub fn resume<B: Board>(&mut self, board: &mut B) {
+        if self.stopped || !self.held { return; }
         for i in 0..self.channel_count {
             if self.has_fired[i] && self.fired_policy[i] == 2 {
                 self.fired[i].apply(i, board);
@@ -260,6 +262,8 @@ impl<const CAP: usize> DeviceEvents<CAP> {
         self.events.fill(None);
         self.len = 0;
         self.next = 0;
+        self.held = false;
+        self.has_fired.fill(false);
         self.stopped = true;
     }
 

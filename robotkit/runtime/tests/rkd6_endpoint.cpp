@@ -31,7 +31,10 @@ public:
     /** What the device reports it has received, when not everything sent; see `received_bytes`. */
     std::optional<std::uint64_t> reported_received;
     unsigned line_baud = 921'600;
+    bool fail_next_send = false;
+    bool transport_failed = false;
     unsigned baud() const noexcept override { return line_baud; }
+    bool failed() const noexcept override { return transport_failed; }
     template<class T> void push(std::uint8_t kind, const T &value) {
         std::vector<std::uint8_t> payload(T::SIZE);
         if constexpr (std::is_same_v<T, device_wire6::QueueStatus6>) {
@@ -46,6 +49,8 @@ public:
         incoming.push_back(std::move(frame));
     }
     bool send(std::span<const std::uint8_t> frame) override {
+        if (fail_next_send) { fail_next_send = false; return false; }
+        if (transport_failed) return false;
         device_frame6::Frame decoded{};
         assert(device_frame6::decode(frame, decoded));
         received_bytes += frame.size();
@@ -508,4 +513,60 @@ int main() {
     assert(std::string(endpoint->fault_reason()) == "clock_sync_lost");
     assert(endpoint->submit_device_plan(plan, 0, 200'200'000, 20'000'000,
         blueprint) == RK_ERROR_INVALID_STATE);
+
+    // 1. Silent device: once State6 ages past link_loss_timeout_ns (500 ms), sample() returns RK_ERROR_STALE_STATE.
+    {
+        auto link = std::make_unique<MockLink>();
+        auto *mock = link.get();
+        mock->controller.fill(7);
+        auto ep = Rkd6Endpoint::attach(std::move(link), blueprint, mock->controller,
+            101, 1e-6, 500'000, 100'000);
+        assert(ep);
+        rk_robot_state st{};
+        assert(ep->sample(0, st) == RK_OK);
+        // Oversized remaining_segments must not underflow trajectory_queue_depth.
+        device_wire6::QueueStatus6 bad_status{};
+        bad_status.remaining_segments = 999;
+        mock->push(14, bad_status);
+        assert(ep->sample(100'000'000, st) == RK_OK);
+        assert(st.trajectory_queue_depth <= 4);
+        assert(ep->sample(499'999'999, st) == RK_OK);
+        assert(ep->sample(500'000'000, st) == RK_ERROR_STALE_STATE);
+        // Fatal transport failure (e.g. EOF / EIO) fails immediately even before timeout.
+        mock->transport_failed = true;
+        assert(ep->sample(500'000'001, st) == RK_ERROR_BACKEND);
+    }
+
+    // 2. Failed STOP / ABORT / ESTOP must clear pending_ and never continue streaming segments.
+    for (rk_command_kind stop_kind : {RK_COMMAND_ABORT, RK_COMMAND_STOP, RK_COMMAND_EMERGENCY_STOP}) {
+        auto link = std::make_unique<MockLink>();
+        auto *mock = link.get();
+        mock->controller.fill(7);
+        mock->line_baud = 115'200;
+        auto ep = Rkd6Endpoint::attach(std::move(link), blueprint, mock->controller,
+            102, 1e-6, 500'000, 100'000);
+        assert(ep);
+        rk_robot_state st{};
+        for (const std::uint64_t t : {0ull, 200'000ull, 100'000'000ull, 100'200'000ull})
+            assert(ep->sample(t, st) == RK_OK);
+        // Hold segments in pending_ by reporting 0 received bytes.
+        mock->reported_received = 0;
+        device_wire6::QueueStatus6 qs{};
+        qs.remaining_segments = 4;
+        mock->push(14, qs);
+        assert(ep->submit_device_plan(plan, 0, 100'300'000, 20'000'000, blueprint) == RK_OK);
+        assert(ep->sample(100'310'000, st) == RK_OK);
+        assert(mock->segment_frames == 0);
+        // Fail the stop frame transmission.
+        mock->fail_next_send = true;
+        rk_robot_command cmd{};
+        cmd.kind = stop_kind;
+        assert(ep->apply(cmd) == RK_ERROR_BACKEND);
+        // Even after backlog clears, pump_queue() must not stream any pending segments and sample() must fail.
+        mock->reported_received = mock->received_bytes;
+        mock->push(14, qs);
+        assert(ep->sample(175'000'000, st) == RK_ERROR_BACKEND);
+        assert(mock->segment_frames == 0);
+        assert(ep->submit_device_plan(plan, 0, 175'100'000, 20'000'000, blueprint) == RK_ERROR_SAFETY_STOPPED);
+    }
 }

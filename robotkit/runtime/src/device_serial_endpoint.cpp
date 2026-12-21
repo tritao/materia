@@ -41,20 +41,26 @@ public:
         if (::ioctl(fd_, TIOCOUTQ, &bytes) != 0 || bytes < 0) return std::nullopt;
         return static_cast<std::size_t>(bytes);
     }
+    bool failed() const noexcept override { return failed_; }
     bool send(std::span<const std::uint8_t> frame) override {
+        if (failed_) return false;
         while (!frame.empty()) {
             const auto n = ::write(fd_, frame.data(), frame.size());
             if (n > 0) { frame = frame.subspan(static_cast<std::size_t>(n)); continue; }
             if (n < 0 && errno == EINTR) continue;
             if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
                 pollfd poller{fd_, POLLOUT, 0};
-                if (::poll(&poller, 1, 1000) > 0) continue;
+                if (::poll(&poller, 1, 1000) > 0 && !(poller.revents & (POLLERR | POLLHUP | POLLNVAL))) continue;
+                if (poller.revents & (POLLERR | POLLHUP | POLLNVAL)) failed_ = true;
+                return false;
             }
+            failed_ = true;
             return false;
         }
         return true;
     }
     bool receive(std::vector<std::uint8_t> &frame) override {
+        if (failed_) return false;
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(1);
         while (true) {
             while (buffer_.size() >= device_frame6::HEADER_SIZE) {
@@ -80,18 +86,27 @@ public:
             const auto n = ::read(fd_, bytes, sizeof(bytes));
             if (n > 0) { buffer_.insert(buffer_.end(), bytes, bytes + n); continue; }
             if (n < 0 && errno == EINTR) continue;
+            if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) {
+                failed_ = true;
+                return false;
+            }
             if (!initial_) return false;
             const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
                 deadline - std::chrono::steady_clock::now()).count();
             if (remaining <= 0) return false;
             pollfd poller{fd_, POLLIN, 0};
             if (::poll(&poller, 1, static_cast<int>(remaining)) <= 0) return false;
+            if (poller.revents & (POLLERR | POLLHUP | POLLNVAL)) {
+                failed_ = true;
+                return false;
+            }
         }
     }
 private:
     int fd_;
     unsigned baud_;
     bool initial_ = true;
+    bool failed_ = false;
     std::vector<std::uint8_t> buffer_;
 };
 } // namespace

@@ -591,8 +591,11 @@ impl VirtualDevice {
                 true
             }
             9 => {
-                self.core.as_mut().unwrap().resume();
-                self.events.as_mut().unwrap().resume(&mut self.board);
+                let core = self.core.as_mut().unwrap();
+                core.resume();
+                if core.stop_reason().is_none() {
+                    self.events.as_mut().unwrap().resume(&mut self.board);
+                }
                 true
             }
             10 => {
@@ -1394,6 +1397,47 @@ mod tests {
         assert_eq!(d.core.as_ref().unwrap().stop_reason(), Some(StopReason::Stop));
         assert!(d.advance(110_000_000)); // Past 100 ms extended lease -> LinkLost safes clamp.
         assert_eq!(d.core.as_ref().unwrap().stop_reason(), Some(StopReason::LinkLost));
+        assert_eq!(d.board.digital(0), Some(false));
+    }
+    #[test]
+    fn resume_frame_cannot_reenergize_outputs_after_emergency_stop() {
+        let controller = [7; 16];
+        let mut d = VirtualDevice::new(1_000_000, 40_000, 0, 0, 1,
+            [1_000.0; ACTUATORS], controller, 1).unwrap();
+        let mut begin = begin_for(controller);
+        begin.channel_count = 1;
+        begin.channel_kind[0] = 1;
+        begin.channel_id[..8].copy_from_slice(b"spindle\0");
+        assert_eq!(ack_to(&mut d, &begin).0.status, 1);
+
+        let queue = QueueBegin6 { queue_revision: 1, replace_after_ticks: 0,
+            expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1 };
+        let mut q = [0; QueueBegin6::SIZE]; queue.encode(&mut q).unwrap();
+        assert!(send::<QueueBegin6>(&mut d, 5, &q));
+        let header = Segment6Header { queue_revision: 1, plan_id: 1, t0_ticks: 0,
+            duration_ticks: 1_000_000, degree: 0, actuator_count: 1, ends_at_rest: 1, purpose: 0 };
+        let row = Segment6Coefficients { actuator: 0, base_steps: 0, c0: 0.0, c1: 0.0, c2: 0.0,
+            c3: 0.0, c4: 0.0, c5: 0.0 };
+        let mut segment = vec![0; Segment6Header::SIZE + Segment6Coefficients::SIZE];
+        header.encode(&mut segment[..Segment6Header::SIZE]).unwrap();
+        row.encode(&mut segment[Segment6Header::SIZE..]).unwrap();
+        assert!(send::<Segment6Header>(&mut d, 6, &segment));
+        let event = Event6 { queue_revision: 1, plan_id: 1, path_ticks: 0, channel: 0,
+            kind: 1, hold_policy: 2, digital: 1, analog: 0.0, argument: 0.0, command: [0; 48] };
+        let mut body = [0; Event6::SIZE]; event.encode(&mut body).unwrap();
+        assert!(send::<Event6>(&mut d, 16, &body));
+        let mut commit = [0; Commit6::SIZE];
+        Commit6 { through_ticks: 1_000_000 }.encode(&mut commit).unwrap();
+        assert!(send::<Commit6>(&mut d, 7, &commit));
+
+        assert!(d.advance(10_000_000));
+        assert_eq!(d.board.digital(0), Some(true));
+        // Emergency stop must turn spindle off, and a subsequent Resume frame must not re-energize it.
+        assert!(send::<SessionBegin6>(&mut d, 12, &[]));
+        assert_eq!(d.board.digital(0), Some(false));
+        assert!(send::<SessionBegin6>(&mut d, 9, &[]));
+        assert_eq!(d.board.digital(0), Some(false));
+        assert!(d.advance(20_000_000));
         assert_eq!(d.board.digital(0), Some(false));
     }
     #[test]

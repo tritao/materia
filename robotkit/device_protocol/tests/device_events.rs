@@ -141,3 +141,32 @@ fn repeated_explicit_stop_safes_independently_reactivated_outputs() {
     events.command_stop(&mut board,StopReason::Stop);
     assert_eq!(board.digital(0),Some(false));
 }
+
+#[test]
+fn resume_cannot_reenergize_after_stop_fault_or_estop() {
+    for reason in [StopReason::Stop, StopReason::Abort, StopReason::LinkLost,
+                   StopReason::ProcessFault, StopReason::EmergencyStop] {
+        for held_first in [false, true] {
+            let mut board = VirtualBoard::<1, 32>::new(1_000_000, 0, 0, [1.0]);
+            let mut events = DeviceEvents::<4>::new(&session());
+            events.queue_begin(1, 0, 0).unwrap();
+            events.push(digital_event(1, 100, true)).unwrap();
+            events.commit(200);
+            events.tick(100, &mut board);
+            assert_eq!(board.digital(0), Some(true));
+            if held_first {
+                events.hold(&mut board);
+                assert_eq!(board.digital(0), Some(false));
+            }
+            events.stop(&mut board, reason);
+            assert_eq!(board.digital(0), Some(false));
+            // Neither a stray Resume nor a Hold+Resume while stopped may re-energize the output.
+            events.resume(&mut board);
+            assert_eq!(board.digital(0), Some(false), "{reason:?} held_first={held_first}");
+            assert!(!events.requires_link());
+            events.hold(&mut board);
+            events.resume(&mut board);
+            assert_eq!(board.digital(0), Some(false), "{reason:?} after hold+resume");
+        }
+    }
+}
