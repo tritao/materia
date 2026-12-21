@@ -3396,7 +3396,7 @@ class KinematicsTests extends MotionKitTestSupport {
     var counted = motionkit.kinematics.SixAxisConfiguration.of("EAIK",
       0,
       [-2 * Math.PI - 0.1, -Math.PI, Math.PI, 2 * Math.PI + 0.1, 0, 4 * Math.PI + 0.2]);
-    check(haxe.Json.stringify(counted.turns) == "[-1,0,1,1,0,2]",
+    check("[" + counted.turns.join(",") + "]" == "[-1,0,1,1,0,2]",
       "physical turn counts use the half-open principal interval");
     check(new motionkit.kinematics.SixAxisConfiguration("front", "up", "no-flip").accepts(counted),
       "geometric pins leave physical turns free");

@@ -187,13 +187,15 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     }
     path.clearanceProof = proof;
     if (Sys.getEnv("PROCESS_PATH_PROFILE")
-      == "1") Sys.println("PROCESS_PATH_GEOMETRY_CLEARANCE " + haxe.Json.stringify({
-        seconds: Sys.time() - began,
-        spans: path.s.length - 1,
-        queries: proof.queries,
-        loweringTolerance: tolerance,
-        maximumBodyDelta: proof.maximumDelta
-      }));
+      == "1") Sys.println("PROCESS_PATH_GEOMETRY_CLEARANCE "
+      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
+        new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(path.s.length - 1))),
+        new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
+        new std.json.JsonField("loweringTolerance", std.json.JsonValue.List([for (value in tolerance)
+          std.json.JsonValue.Number(value)])),
+        new std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
+      ]))));
     return true;
   }
   public function proveMotion(trajectory:motionkit.trajectory.Trajectory,
@@ -409,14 +411,15 @@ class StructuredJointPathPlanner implements JointPathPlanner {
                 true,
                 cast proof.failure);
             curve.clearanceProof = proof;
-            if (profile) Sys.println("PROCESS_PATH_GEOMETRY_CLEARANCE " + haxe.Json.stringify({
-              section: section,
-              seconds: Sys.time() - proofBegan,
-              spans: curve.s.length - 1,
-              queries: proof.queries,
-              loweringTolerance: 1e-6,
-              maximumBodyDelta: proof.maximumDelta
-            }));
+            if (profile) Sys.println("PROCESS_PATH_GEOMETRY_CLEARANCE "
+              + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+                new std.json.JsonField("section", std.json.JsonValue.Integer(std.Int64.ofInt(section))),
+                new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - proofBegan)),
+                new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(curve.s.length - 1))),
+                new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
+                new std.json.JsonField("loweringTolerance", std.json.JsonValue.Number(1e-6)),
+                new std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
+              ]))));
           } else for (i in 0...curve.q.length) {
             var sample = base + i, failure = world.violation(curve.q[i], contactAt(curve.q[i]));
             if (failure != null) return new motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, false,
@@ -450,15 +453,15 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     if (profile) {
       var candidates = 0;
       for (layer in problem.samples) candidates += layer.candidates.length;
-      Sys.println("PROCESS_PATH_PROFILE " + haxe.Json.stringify({
-        family: problem.family,
-        samples: problem.samples.length,
-        candidates: candidates,
-        buildSeconds: buildSeconds,
-        searchAndChecksSeconds: searchAndChecksSeconds,
-        refinementSeconds: refinementSeconds,
-        refinementAttempts: refinementAttempts
-      }));
+      Sys.println("PROCESS_PATH_PROFILE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("family", std.json.JsonValue.Text(problem.family)),
+        new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(problem.samples.length))),
+        new std.json.JsonField("candidates", std.json.JsonValue.Integer(std.Int64.ofInt(candidates))),
+        new std.json.JsonField("buildSeconds", std.json.JsonValue.Number(buildSeconds)),
+        new std.json.JsonField("searchAndChecksSeconds", std.json.JsonValue.Number(searchAndChecksSeconds)),
+        new std.json.JsonField("refinementSeconds", std.json.JsonValue.Number(refinementSeconds)),
+        new std.json.JsonField("refinementAttempts", std.json.JsonValue.Integer(std.Int64.ofInt(refinementAttempts)))
+      ]))));
     }
     selectionCost = selected.cost;
     return refined;

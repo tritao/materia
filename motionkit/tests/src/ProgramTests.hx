@@ -1,6 +1,13 @@
 import MotionKitTestSupport.SaggingArmRobot;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
 import std.Equality;
+import std.fs.Files;
 import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import motionkit.MotionOptions;
 import motionkit.event.ChannelKind;
 import motionkit.event.EventValue;
@@ -512,7 +519,7 @@ class ProgramTests extends MotionKitTestSupport {
           pose.qz,
           pose.qw);
         var path:PosePath;
-        var fixtureDescription:Dynamic = null;
+        var fixtureDescription:JsonValue = JsonValue.Null;
         if (curve == null) path = new PosePath("work",
           [new PoseLine(new PoseWaypoint(pose, 0.005, 0.02),
           new PoseWaypoint(goal, 0.005, 0.02),
@@ -527,14 +534,14 @@ class ProgramTests extends MotionKitTestSupport {
             curve.placement.ySign,
             curve.placement.origin[2]);
           path = fixture.path;
-          fixtureDescription = {
-            placement: curve.placement.describe(),
-            geometry: RouterContourFixture.describe(fixture.authored),
-            arcs: fixture.arcs,
-            blends: fixture.blends,
-            entryDistanceM: curve.placement.entry == "rapid-x" ? 0.3 : 0,
-            planeZ: curve.placement.origin[2]
-          };
+          fixtureDescription = PublishedSourceExport.obj([
+            new JsonField("placement", curve.placement.describe()),
+            new JsonField("geometry", PublishedSourceExport.describeGeometry(fixture.authored)),
+            new JsonField("arcs", JsonValue.Integer(Int64.ofInt(fixture.arcs))),
+            new JsonField("blends", JsonValue.Integer(Int64.ofInt(fixture.blends))),
+            new JsonField("entryDistanceM", JsonValue.Number(curve.placement.entry == "rapid-x" ? 0.3 : 0.0)),
+            new JsonField("planeZ", JsonValue.Number(curve.placement.origin[2]))
+          ]);
         }
         var program = new MotionProgram([
           MotionOp.FollowPath(path,
@@ -543,7 +550,7 @@ class ProgramTests extends MotionKitTestSupport {
             [new PathEvent(0, "flow.enabled", EventValue.Digital(true), 0, HoldPolicy.RestoreOnResume)]),
           MotionOp.SetOutput("flow.enabled", EventValue.Digital(false))
         ]);
-        var exported:Array<Dynamic> = [];
+        var exported:Array<JsonValue> = [];
         if (exportDirectory
           != null) robot.publicationObserver = value -> exported.push(PublishedSourceExport.capture(value));
         if (starvation) {
@@ -597,53 +604,81 @@ class ProgramTests extends MotionKitTestSupport {
             blueprint.runtime.revision,
             blueprint.runtime.calibrationRevision);
           var actuators = binding == null ? [] : binding.virtualActuators();
-          var report = {
-            schema: "motionkit-published-source-v2",
-            shaped: shaped,
-            fixture: fixtureDescription,
-            linkCount: bound.linkCount,
-            frameCount: bound.frameCount,
-            collisionApproximation: bound.collisionApproximation,
-            links: [for (link in bound.links) {
-              mass: link.mass, centerOfMass: link.centerOfMass, inertiaTensor: link.inertiaTensor
-            }],
-            ownerPeriodNs: Int64.toStr(blueprint.runtime.ownerPeriodNs),
-            maximumPathPlanSeconds: compiler.maximumPathPlanSeconds,
-            sourceCycleSeconds: (tick - programStartTick) * 0.001,
-            binding: binding == null ? "Native host Cartesian executor; no actuator/device binding claimed"
-              : "DeviceBinding.bind(referenced model, DeviceLayout.forActuators(model), 40000)",
-            switchScope: "excluded after completed homing; referenced motion only",
-            joints: [for (joint in bound.joints) {
-              joint: joint.joint, type: joint.type,
-              parentLink: joint.parentLink, childLink: joint.childLink, parentFramePosition: joint.parentFramePosition,
-              parentFrameRotation: joint.parentFrameRotation, childFramePosition: joint.childFramePosition,
-              childFrameRotation: joint.childFrameRotation, axis: joint.axis, servoStiffness: joint.servoStiffness,
-              servoDamping: joint.servoDamping, reflectedInertia: joint.reflectedInertia, lower: joint.lowerLimit,
-              upper: joint.upperLimit, velocity: joint.maxRate, acceleration: joint.maxAcceleration, jerk: joint.maxJerk
-            }],
-            couplings: [for (coupling in bound.couplings) {
-              leader: coupling.leader, follower: coupling.follower, ratio: coupling.ratio, offset: coupling.offset
-            }],
-            actuators: [for (actuator in actuators) {
-              id: actuator.id, joint: actuator.jointIndex,
-              ratio: actuator.ratio, offset: actuator.offset, stepsPerUnit: actuator.stepsPerUnit,
-              minStepTicks: actuator.minStepTicks, directionSetupTicks: actuator.directionSetupTicks,
-              skewBound: actuator.skewBound, feedbackJoint: actuator.feedbackJointIndex,
-              feedbackRatio: actuator.feedbackRatio, feedbackOffset: actuator.feedbackOffset
-            }],
-            channels: [{id: "flow.enabled", kind: 1, safeDigital: 0}],
-            plans: exported
-          };
-          sys.FileSystem.createDirectory(exportDirectory);
+          var sourceCycleSeconds = (tick - programStartTick) * 0.001;
+          var report = PublishedSourceExport.obj([
+            new JsonField("schema", JsonValue.Text("motionkit-published-source-v2")),
+            new JsonField("shaped", JsonValue.Bool(shaped)),
+            new JsonField("fixture", fixtureDescription),
+            new JsonField("linkCount", JsonValue.Integer(Int64.ofInt(bound.linkCount))),
+            new JsonField("frameCount", JsonValue.Integer(Int64.ofInt(bound.frameCount))),
+            new JsonField("collisionApproximation", JsonValue.Integer(Int64.ofInt(bound.collisionApproximation))),
+            new JsonField("links", JsonValue.List([for (link in bound.links) PublishedSourceExport.obj([
+              new JsonField("mass", JsonValue.Number(link.mass)),
+              new JsonField("centerOfMass", PublishedSourceExport.floats(link.centerOfMass)),
+              new JsonField("inertiaTensor", PublishedSourceExport.floats(link.inertiaTensor))
+            ])])),
+            new JsonField("ownerPeriodNs", JsonValue.Text(Int64.toStr(blueprint.runtime.ownerPeriodNs))),
+            new JsonField("maximumPathPlanSeconds", JsonValue.Number(compiler.maximumPathPlanSeconds)),
+            new JsonField("sourceCycleSeconds", JsonValue.Number(sourceCycleSeconds)),
+            new JsonField("binding", JsonValue.Text(binding == null
+              ? "Native host Cartesian executor; no actuator/device binding claimed"
+              : "DeviceBinding.bind(referenced model, DeviceLayout.forActuators(model), 40000)")),
+            new JsonField("switchScope", JsonValue.Text("excluded after completed homing; referenced motion only")),
+            new JsonField("joints", JsonValue.List([for (joint in bound.joints) PublishedSourceExport.obj([
+              new JsonField("joint", JsonValue.Integer(Int64.ofInt(joint.joint))),
+              new JsonField("type", JsonValue.Integer(Int64.ofInt(joint.type))),
+              new JsonField("parentLink", JsonValue.Integer(Int64.ofInt(joint.parentLink))),
+              new JsonField("childLink", JsonValue.Integer(Int64.ofInt(joint.childLink))),
+              new JsonField("parentFramePosition", PublishedSourceExport.floats(joint.parentFramePosition)),
+              new JsonField("parentFrameRotation", PublishedSourceExport.floats(joint.parentFrameRotation)),
+              new JsonField("childFramePosition", PublishedSourceExport.floats(joint.childFramePosition)),
+              new JsonField("childFrameRotation", PublishedSourceExport.floats(joint.childFrameRotation)),
+              new JsonField("axis", PublishedSourceExport.floats(joint.axis)),
+              new JsonField("servoStiffness", JsonValue.Number(joint.servoStiffness)),
+              new JsonField("servoDamping", JsonValue.Number(joint.servoDamping)),
+              new JsonField("reflectedInertia", JsonValue.Number(joint.reflectedInertia)),
+              new JsonField("lower", JsonValue.Number(joint.lowerLimit)),
+              new JsonField("upper", JsonValue.Number(joint.upperLimit)),
+              new JsonField("velocity", PublishedSourceExport.nullableFloat(joint.maxRate)),
+              new JsonField("acceleration", PublishedSourceExport.nullableFloat(joint.maxAcceleration)),
+              new JsonField("jerk", PublishedSourceExport.nullableFloat(joint.maxJerk))
+            ])])),
+            new JsonField("couplings", JsonValue.List([for (coupling in bound.couplings) PublishedSourceExport.obj([
+              new JsonField("leader", JsonValue.Integer(Int64.ofInt(coupling.leader))),
+              new JsonField("follower", JsonValue.Integer(Int64.ofInt(coupling.follower))),
+              new JsonField("ratio", JsonValue.Number(coupling.ratio)),
+              new JsonField("offset", JsonValue.Number(coupling.offset))
+            ])])),
+            new JsonField("actuators", JsonValue.List([for (actuator in actuators) PublishedSourceExport.obj([
+              new JsonField("id", JsonValue.Text(actuator.id)),
+              new JsonField("joint", JsonValue.Integer(Int64.ofInt(actuator.jointIndex))),
+              new JsonField("ratio", JsonValue.Number(actuator.ratio)),
+              new JsonField("offset", JsonValue.Number(actuator.offset)),
+              new JsonField("stepsPerUnit", JsonValue.Number(actuator.stepsPerUnit)),
+              new JsonField("minStepTicks", JsonValue.Integer(Int64.ofInt(actuator.minStepTicks))),
+              new JsonField("directionSetupTicks", JsonValue.Integer(Int64.ofInt(actuator.directionSetupTicks))),
+              new JsonField("skewBound", JsonValue.Number(actuator.skewBound)),
+              new JsonField("feedbackJoint", JsonValue.Integer(Int64.ofInt(actuator.feedbackJointIndex))),
+              new JsonField("feedbackRatio", JsonValue.Number(actuator.feedbackRatio)),
+              new JsonField("feedbackOffset", JsonValue.Number(actuator.feedbackOffset))
+            ])])),
+            new JsonField("channels", JsonValue.List([PublishedSourceExport.obj([
+              new JsonField("id", JsonValue.Text("flow.enabled")),
+              new JsonField("kind", JsonValue.Integer(Int64.ofInt(1))),
+              new JsonField("safeDigital", JsonValue.Integer(Int64.ofInt(0)))
+            ])])),
+            new JsonField("plans", JsonValue.List(exported))
+          ]);
+          Files.createDirectory(exportDirectory).unwrap();
           var destination = exportDirectory + "/source-" + (shaped ? "shaped" : "unshaped") + ".json";
-          var payload = haxe.Json.stringify(report, null, "  ") + "\n";
-          sys.io.File.saveContent(destination, payload);
-          Sys.println("PUBLISHED_SOURCE_EXPORT " + haxe.Json.stringify({
-            path: destination,
-            sha256: haxe.crypto.Sha256.encode(payload),
-            plans: exported.length,
-            cycleSeconds: report.sourceCycleSeconds
-          }));
+          var payload = Json.print(report, "  ") + "\n";
+          Files.writeText(destination, payload).unwrap();
+          Sys.println("PUBLISHED_SOURCE_EXPORT " + Json.print(PublishedSourceExport.obj([
+            new JsonField("path", JsonValue.Text(destination)),
+            new JsonField("sha256", JsonValue.Text(Sha256.digest(Bytes.ofString(payload)).toHex())),
+            new JsonField("plans", JsonValue.Integer(Int64.ofInt(exported.length))),
+            new JsonField("cycleSeconds", JsonValue.Number(sourceCycleSeconds))
+          ])));
           check(motion.shutdownPlanning() == 0, "exported source retires its planning worker");
           harness.dispose();
           continue;
@@ -743,12 +778,12 @@ class ProgramTests extends MotionKitTestSupport {
           if (heldSource == null) throw "Endpoint fixture lost its physical Held source";
           emptyEndpointSuffix = heldSource.plan.endsAtRest && Int64.compare(heldSource.timeNs,
             Trajectory.nanoseconds(heldSource.plan.durationSeconds)) == 0;
-          Sys.println("PROGRAM_ENDPOINT_HELD " + haxe.Json.stringify({
-            shaped: shaped,
-            emptySuffix: emptyEndpointSuffix,
-            distance: motion.progress().pathDistance,
-            length: path.length()
-          }));
+          Sys.println("PROGRAM_ENDPOINT_HELD " + Json.print(PublishedSourceExport.obj([
+            new JsonField("shaped", JsonValue.Bool(shaped)),
+            new JsonField("emptySuffix", JsonValue.Bool(emptyEndpointSuffix)),
+            new JsonField("distance", JsonValue.Number(motion.progress().pathDistance)),
+            new JsonField("length", JsonValue.Number(path.length()))
+          ])));
         }
         var heldTick = tick;
         var heldPositions = robot.snapshot().setpointPositions.toArray();
@@ -810,34 +845,38 @@ class ProgramTests extends MotionKitTestSupport {
         // endpoint hold. It must not restore the earlier active-path latch.
         check(terminalEvents == 1 && restores == (emptyEndpointSuffix ? 0 : 1),
           'resumed program retains terminal/process ownership: endpoint=$endpoint scheduled=$terminalEvents restores=$restores');
-        Sys.println("PROGRAM_PATH_CONTROL " + haxe.Json.stringify({
-          shaped: shaped,
-          endpoint: endpoint,
-          rapidRequests: rapidRequests,
-          movingOverride: movingOverride,
-          shapingOwner: shaped ? (nativeShaper == null ? "joint-zv" : "scalar-" + nativeShaper) : "none",
-          curved: curve != null,
-          curveConfigSha256: curve == null ? null : curve.configSha256,
-          requestOffsetMs: requestOffsetMs,
-          requestOnArc: requestOnArc,
-          requestAnchorMs: requestAnchorMs,
-          requestAnchorPosition: requestAnchorPosition,
-          postOverrideMs: postOverrideTicks,
-          terminalPosition: [goal.x, goal.y, goal.z],
-          fixture: fixtureDescription,
-          requestPhase: requestPhase,
-          resumeFeedOverride: resumeFeed,
-          starvation: starvation,
-          hostUpdateSeconds: hostTicks * 0.001,
-          publicationSeconds: compiler.maximumPathPlanSeconds,
-          overrideRequestWallSeconds: overrideRequestWallSeconds,
-          holdRequestWallSeconds: holdRequestWallSeconds,
-          timeToHeldSeconds: starvation ? null : (heldTick - requestTick) * 0.001,
-          starvationProgramToHeldSeconds: starvation ? (heldTick - programStartTick) * 0.001 : null,
-          completionChecked: true,
-          cycleSeconds: (tick - programStartTick) * 0.001,
-          ownerPeriodSeconds: 0.001
-        }));
+        Sys.println("PROGRAM_PATH_CONTROL " + Json.print(PublishedSourceExport.obj([
+          new JsonField("shaped", JsonValue.Bool(shaped)),
+          new JsonField("endpoint", JsonValue.Bool(endpoint)),
+          new JsonField("rapidRequests", JsonValue.Bool(rapidRequests)),
+          new JsonField("movingOverride", JsonValue.Bool(movingOverride)),
+          new JsonField("shapingOwner",
+            JsonValue.Text(shaped ? (nativeShaper == null ? "joint-zv" : "scalar-" + nativeShaper) : "none")),
+          new JsonField("curved", JsonValue.Bool(curve != null)),
+          new JsonField("curveConfigSha256",
+            curve == null ? JsonValue.Null : JsonValue.Text(curve.configSha256)),
+          new JsonField("requestOffsetMs", JsonValue.Integer(Int64.ofInt(requestOffsetMs))),
+          new JsonField("requestOnArc", JsonValue.Bool(requestOnArc)),
+          new JsonField("requestAnchorMs", JsonValue.Integer(Int64.ofInt(requestAnchorMs))),
+          new JsonField("requestAnchorPosition", PublishedSourceExport.floats(requestAnchorPosition)),
+          new JsonField("postOverrideMs", JsonValue.Integer(Int64.ofInt(postOverrideTicks))),
+          new JsonField("terminalPosition", PublishedSourceExport.floats([goal.x, goal.y, goal.z])),
+          new JsonField("fixture", fixtureDescription),
+          new JsonField("requestPhase", JsonValue.Integer(Int64.ofInt(requestPhase))),
+          new JsonField("resumeFeedOverride", JsonValue.Number(resumeFeed)),
+          new JsonField("starvation", JsonValue.Bool(starvation)),
+          new JsonField("hostUpdateSeconds", JsonValue.Number(hostTicks * 0.001)),
+          new JsonField("publicationSeconds", JsonValue.Number(compiler.maximumPathPlanSeconds)),
+          new JsonField("overrideRequestWallSeconds", JsonValue.Number(overrideRequestWallSeconds)),
+          new JsonField("holdRequestWallSeconds", JsonValue.Number(holdRequestWallSeconds)),
+          new JsonField("timeToHeldSeconds",
+            starvation ? JsonValue.Null : JsonValue.Number((heldTick - requestTick) * 0.001)),
+          new JsonField("starvationProgramToHeldSeconds",
+            starvation ? JsonValue.Number((heldTick - programStartTick) * 0.001) : JsonValue.Null),
+          new JsonField("completionChecked", JsonValue.Bool(true)),
+          new JsonField("cycleSeconds", JsonValue.Number((tick - programStartTick) * 0.001)),
+          new JsonField("ownerPeriodSeconds", JsonValue.Number(0.001))
+        ])));
         check(motion.shutdownPlanning() == 0, "path-control worker retires before simulation teardown");
       } catch (error:Dynamic) {
         motion.shutdownPlanning();
@@ -2515,31 +2554,90 @@ private class PublicationObservingRobot extends SimulatedRobot {
 
 /** Exact diagnostic capture of the accepted executor publication boundary. */
 private class PublishedSourceExport {
-  public static function capture(plan:robotkit.execution.ExecutionPlanSubmission):Dynamic {
+  public static function obj(fields:Array<JsonField>):JsonValue return JsonValue.Object(JsonObject.of(fields));
+
+  public static function floats(values:Array<Float>):JsonValue return JsonValue.List([for (value in values)
+    JsonValue.Number(value)]);
+
+  public static function nullableFloat(value:Null<Float>):JsonValue return value == null
+    ? JsonValue.Null : JsonValue.Number(value);
+
+  public static function describeGeometry(path:motionkit.path.GeometricPath):JsonValue {
+    return JsonValue.List([for (piece in path.primitives) switch piece.kind() {
+      case Line:
+        var a = piece.pointAt(0), b = piece.pointAt(piece.length());
+        obj([
+          new JsonField("kind", JsonValue.Text("line")),
+          new JsonField("start", floats([a.x, a.y])),
+          new JsonField("end", floats([b.x, b.y]))
+        ]);
+      case Arc:
+        var arc:motionkit.path.ArcSegment = cast piece;
+        obj([
+          new JsonField("kind", JsonValue.Text("arc")),
+          new JsonField("center", floats([arc.center.x, arc.center.y])),
+          new JsonField("radius", JsonValue.Number(arc.radius)),
+          new JsonField("startAngle", JsonValue.Number(arc.startAngle)),
+          new JsonField("sweepAngle", JsonValue.Number(arc.sweepAngle))
+        ]);
+      default:
+        throw "Router authored export requires lines and XY arcs";
+    }]);
+  }
+
+  public static function capture(plan:robotkit.execution.ExecutionPlanSubmission):JsonValue {
     var clock = plan.pathClock;
     if (clock == null || clock.restartFromHeld || Int64.compare(plan.replaceAfterPlanId,
       Int64.ofInt(0)) != 0) throw "Nominal source export needs an ordinary published-clock window";
-    return {planId: Int64.toStr(plan.planId),
-      modelRevision: Int64.toStr(plan.modelRevision), calibrationRevision: Int64.toStr(plan.calibrationRevision),
-      endsAtRest: plan.endsAtRest, startPosition: plan.startPosition.toArray(),
-      startVelocity: plan.startVelocity.toArray(), startAcceleration: plan.startAcceleration.toArray(),
-      positionTolerances: plan.positionTolerances.toArray(), velocityTolerances: plan.velocityTolerances.toArray(),
-      accelerationTolerances: plan.accelerationTolerances.toArray(), clock: {
-        widthPeriods: clock.widthPeriods,
-        primaryDurationNs: Int64.toStr(clock.primaryDurationNs),
-        margin: clock.derivativeMargin
-      }, segments: [for (segment in plan.segments) {
-        startNs: Int64.toStr(segment.timeFromStartNs),
-        durationNs: Int64.toStr(segment.durationNs), coefficients: segment.coefficients
-      }], events: [for (event in plan.events) {timeNs: Int64.toStr(event.timeNs),
-      channel: event.channel, holdPolicy: Type.enumIndex(event.holdPolicy), value: switch event.value {
+    return obj([new JsonField("planId", JsonValue.Text(Int64.toStr(plan.planId))),
+      new JsonField("modelRevision", JsonValue.Text(Int64.toStr(plan.modelRevision))),
+      new JsonField("calibrationRevision", JsonValue.Text(Int64.toStr(plan.calibrationRevision))),
+      new JsonField("endsAtRest", JsonValue.Bool(plan.endsAtRest)),
+      new JsonField("startPosition", floats(plan.startPosition.toArray())),
+      new JsonField("startVelocity", floats(plan.startVelocity.toArray())),
+      new JsonField("startAcceleration", floats(plan.startAcceleration.toArray())),
+      new JsonField("positionTolerances", floats(plan.positionTolerances.toArray())),
+      new JsonField("velocityTolerances", floats(plan.velocityTolerances.toArray())),
+      new JsonField("accelerationTolerances", floats(plan.accelerationTolerances.toArray())),
+      new JsonField("clock", obj([
+        new JsonField("widthPeriods", JsonValue.Integer(Int64.ofInt(clock.widthPeriods))),
+        new JsonField("primaryDurationNs", JsonValue.Text(Int64.toStr(clock.primaryDurationNs))),
+        new JsonField("margin", JsonValue.Number(clock.derivativeMargin))
+      ])),
+      new JsonField("segments", JsonValue.List([for (segment in plan.segments) obj([
+        new JsonField("startNs", JsonValue.Text(Int64.toStr(segment.timeFromStartNs))),
+        new JsonField("durationNs", JsonValue.Text(Int64.toStr(segment.durationNs))),
+        new JsonField("coefficients", JsonValue.List([for (row in segment.coefficients) floats(row)]))
+      ])])),
+      new JsonField("events", JsonValue.List([for (event in plan.events)
+      obj([new JsonField("timeNs", JsonValue.Text(Int64.toStr(event.timeNs))),
+      new JsonField("channel", JsonValue.Text(event.channel)),
+      new JsonField("holdPolicy", JsonValue.Integer(Int64.ofInt(Type.enumIndex(event.holdPolicy)))),
+      new JsonField("value", switch event.value {
         case Digital(value):
-          {kind: 1, digital: value ? 1 : 0, analog: 0.0, command: "", argument: 0.0};
+          obj([
+            new JsonField("kind", JsonValue.Integer(Int64.ofInt(1))),
+            new JsonField("digital", JsonValue.Integer(Int64.ofInt(value ? 1 : 0))),
+            new JsonField("analog", JsonValue.Number(0.0)),
+            new JsonField("command", JsonValue.Text("")),
+            new JsonField("argument", JsonValue.Number(0.0))
+          ]);
         case Analog(value):
-          {kind: 2, digital: 0, analog: value, command: "", argument: 0.0};
+          obj([
+            new JsonField("kind", JsonValue.Integer(Int64.ofInt(2))),
+            new JsonField("digital", JsonValue.Integer(Int64.ofInt(0))),
+            new JsonField("analog", JsonValue.Number(value)),
+            new JsonField("command", JsonValue.Text("")),
+            new JsonField("argument", JsonValue.Number(0.0))
+          ]);
         case Process(command, argument):
-          {kind: 3, digital: 0, analog: 0.0, command: command, argument: argument};
-      }
-    }]};
+          obj([
+            new JsonField("kind", JsonValue.Integer(Int64.ofInt(3))),
+            new JsonField("digital", JsonValue.Integer(Int64.ofInt(0))),
+            new JsonField("analog", JsonValue.Number(0.0)),
+            new JsonField("command", JsonValue.Text(command)),
+            new JsonField("argument", JsonValue.Number(argument))
+          ]);
+      })])]))]);
   }
 }

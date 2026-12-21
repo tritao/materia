@@ -22,11 +22,12 @@ class PathMergeBudget {
     var profiling = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
     var wall = profiling ? Sys.time() : 0.0, cpu = profiling ? Sys.cpuTime() : 0.0;
     budget = calculate(solver, timing, path, curve, seconds, projection);
-    if (profiling) Sys.println("PROCESS_PATH_STAGE " + haxe.Json.stringify({
-      stage: "geometry_merge_budget",
-      seconds: Sys.time() - wall,
-      cpuSeconds: Sys.cpuTime() - cpu
-    }));
+    if (profiling) Sys.println("PROCESS_PATH_STAGE "
+      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("stage", std.json.JsonValue.Text("geometry_merge_budget")),
+        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - wall)),
+        new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(Sys.cpuTime() - cpu))
+      ]))));
   }
 
   public static function derive(solver:AxisKinematics,

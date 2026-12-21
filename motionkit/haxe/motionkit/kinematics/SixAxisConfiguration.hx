@@ -59,6 +59,6 @@ class SixAxisConfiguration {
 
   public function label():String {
     var text = shoulder + "/" + elbow + "/" + wrist;
-    return turns == null ? text : text + " turns=" + haxe.Json.stringify(turns);
+    return turns == null ? text : text + " turns=[" + turns.join(",") + "]";
   }
 }

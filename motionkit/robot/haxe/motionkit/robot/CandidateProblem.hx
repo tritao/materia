@@ -80,14 +80,18 @@ class CandidateProblem {
       && fallback == null ? new SerialCandidateSampler(group) : null;
     var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1", began = profile ? Sys.time() : 0.0, lastReport = began;
     var queriesBefore = profile ? group.numericSolveCount() : 0, totalCandidates = 0;
-    if (profile) Sys.println("PROCESS_PATH_BUILD_START " + haxe.Json.stringify({
-      family: family,
-      diagnostic: diagnostic,
-      samples: request.poses.length,
-      externalAxes: externalJoints.length,
-      pinnedStart: pinnedStart,
-      configuration: settings.configuration == null ? null : cast(settings.configuration, SixAxisConfiguration).label()
-    }));
+    if (profile) Sys.println("PROCESS_PATH_BUILD_START "
+      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("family", std.json.JsonValue.Text(family)),
+        new std.json.JsonField("diagnostic", std.json.JsonValue.Text(diagnostic)),
+        new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(request.poses.length))),
+        new std.json.JsonField("externalAxes", std.json.JsonValue.Integer(std.Int64.ofInt(externalJoints.length))),
+        new std.json.JsonField("pinnedStart", std.json.JsonValue.Bool(pinnedStart)),
+        new std.json.JsonField("configuration",
+          settings.configuration == null
+          ? std.json.JsonValue.Null : std.json.JsonValue.Text(cast(settings.configuration,
+          SixAxisConfiguration).label()))
+      ]))));
     samples = [];
     var initialPose = backend.forward(planningStart);
     var neighbours = [planningStart.copy()];
@@ -225,14 +229,16 @@ class CandidateProblem {
         totalCandidates += candidates.length;
         var now = Sys.time();
         if (now - lastReport >= 1.0 || index == request.poses.length - 1) {
-          Sys.println("PROCESS_PATH_BUILD_PROGRESS " + haxe.Json.stringify({
-            family: family,
-            completedSamples: index + 1,
-            samples: request.poses.length,
-            candidates: totalCandidates,
-            numericIkSolves: group.numericSolveCount() - queriesBefore,
-            seconds: now - began
-          }));
+          Sys.println("PROCESS_PATH_BUILD_PROGRESS "
+            + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+              new std.json.JsonField("family", std.json.JsonValue.Text(family)),
+              new std.json.JsonField("completedSamples", std.json.JsonValue.Integer(std.Int64.ofInt(index + 1))),
+              new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(request.poses.length))),
+              new std.json.JsonField("candidates", std.json.JsonValue.Integer(std.Int64.ofInt(totalCandidates))),
+              new std.json.JsonField("numericIkSolves",
+                std.json.JsonValue.Integer(std.Int64.ofInt(group.numericSolveCount() - queriesBefore))),
+              new std.json.JsonField("seconds", std.json.JsonValue.Number(now - began))
+            ]))));
           lastReport = now;
         }
       }

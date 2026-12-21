@@ -137,22 +137,79 @@ class SelectedJointPathPlanner implements JointPathPlanner {
     throw "No retained selected curve matches the execution task, grid and start" + (mismatches.length
       == 0 ? " (authored geometry differs)" : ": " + mismatches.join("; "));
   }
-  static function geometryOf(path:PosePath):String return haxe.Json.stringify({
-    frame: path.frameId,
-    primitives: [for (primitive in path.primitives) geometryPrimitive(primitive)]
-  });
-  static function geometryPrimitive(primitive:motionkit.path.PosePrimitive):Dynamic {
+  static function geometryOf(path:PosePath):String return std.json.Json
+    .print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("frame", std.json.JsonValue.Text(path.frameId)),
+      new std.json.JsonField("primitives",
+        std.json.JsonValue.List([for (primitive in path.primitives) geometryPrimitive(primitive)]))
+    ])));
+  static function poseJson(p:motionkit.kinematics.Pose3):std.json.JsonValue
+    return std.json.JsonValue.List([
+      std.json.JsonValue.Number(p.x),
+      std.json.JsonValue.Number(p.y),
+      std.json.JsonValue.Number(p.z),
+      std.json.JsonValue.Number(p.qx),
+      std.json.JsonValue.Number(p.qy),
+      std.json.JsonValue.Number(p.qz),
+      std.json.JsonValue.Number(p.qw)
+    ]);
+  static function waypointJson(w:motionkit.path.PoseWaypoint):std.json.JsonValue
+    return std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("pose", poseJson(w.pose)),
+      new std.json.JsonField("positionTolerance", std.json.JsonValue.Number(w.positionTolerance)),
+      new std.json.JsonField("orientationTolerance", std.json.JsonValue.Number(w.orientationTolerance))
+    ]));
+  static function geometryPrimitive(primitive:motionkit.path.PosePrimitive):std.json.JsonValue {
     if (Std.isOfType(primitive, motionkit.path.PoseSlice)) {
       var slice = cast(primitive, motionkit.path.PoseSlice);
-      return {type: "slice", from: slice.from, to: slice.to, source: geometryPrimitive(slice.source)};
+      return std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("type", std.json.JsonValue.Text("slice")),
+        new std.json.JsonField("from", std.json.JsonValue.Number(slice.from)),
+        new std.json.JsonField("to", std.json.JsonValue.Number(slice.to)),
+        new std.json.JsonField("source", geometryPrimitive(slice.source))
+      ]));
     }
-    return {
-      type: Std.isOfType(primitive,
-        motionkit.path.PoseLine) ? "line" : Std.isOfType(primitive, motionkit.path.PoseArc)
-        ? "arc" : Std.isOfType(primitive,
-        motionkit.path.PoseWeave) ? "weave" : throw "Selected curve reuse requires a known pose primitive",
-      data: primitive
-    };
+    if (Std.isOfType(primitive, motionkit.path.PoseLine)) {
+      var line = cast(primitive, motionkit.path.PoseLine);
+      return std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("type", std.json.JsonValue.Text("line")),
+        new std.json.JsonField("start", waypointJson(line.start)),
+        new std.json.JsonField("end", waypointJson(line.end)),
+        new std.json.JsonField("policy", std.json.JsonValue.Text(Std.string(line.policy))),
+        new std.json.JsonField("rotationWeight", std.json.JsonValue.Number(line.rotationWeight)),
+        new std.json.JsonField("feed", std.json.JsonValue.Number(line.feed))
+      ]));
+    }
+    if (Std.isOfType(primitive, motionkit.path.PoseArc)) {
+      var arc = cast(primitive, motionkit.path.PoseArc);
+      return std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("type", std.json.JsonValue.Text("arc")),
+        new std.json.JsonField("start", waypointJson(arc.start)),
+        new std.json.JsonField("via", waypointJson(arc.via)),
+        new std.json.JsonField("end", waypointJson(arc.end)),
+        new std.json.JsonField("policy", std.json.JsonValue.Text(Std.string(arc.policy))),
+        new std.json.JsonField("feed", std.json.JsonValue.Number(arc.feed)),
+        new std.json.JsonField("radius", std.json.JsonValue.Number(arc.radius))
+      ]));
+    }
+    if (Std.isOfType(primitive, motionkit.path.PoseWeave)) {
+      var weave = cast(primitive, motionkit.path.PoseWeave);
+      return @:privateAccess std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("type", std.json.JsonValue.Text("weave")),
+        new std.json.JsonField("base", geometryPrimitive(weave.base)),
+        new std.json.JsonField("from", std.json.JsonValue.Number(weave.from)),
+        new std.json.JsonField("to", std.json.JsonValue.Number(weave.to)),
+        new std.json.JsonField("offset", std.json.JsonValue.Number(weave.offset)),
+        new std.json.JsonField("pattern", std.json.JsonValue.Text(Std.string(weave.profile.pattern))),
+        new std.json.JsonField("amplitude", std.json.JsonValue.Number(weave.profile.amplitude)),
+        new std.json.JsonField("period", std.json.JsonValue.Number(weave.profile.period)),
+        new std.json.JsonField("hold", std.json.JsonValue.Number(weave.profile.hold)),
+        new std.json.JsonField("total", std.json.JsonValue.Number(weave.total)),
+        new std.json.JsonField("taper", std.json.JsonValue.Number(weave.taper)),
+        new std.json.JsonField("phase", std.json.JsonValue.Number(weave.phase))
+      ]));
+    }
+    throw "Selected curve reuse requires a known pose primitive";
   }
   static function snapshot(task:RefinementTarget):RefinementTarget {
     return new RefinementTarget(task.pose, task.freedom, task.velocity, task.acceleration, task.accelerationBefore);

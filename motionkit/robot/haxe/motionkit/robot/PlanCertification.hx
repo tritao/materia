@@ -142,14 +142,18 @@ class PlanCertification {
         shaped ? context.shapingDeviation : 0.0);
       if (taskProof != null) completedPlan.report.setTaskSpaceBound(taskProof.positionBound,
         taskProof.positionTolerance);
-      if (profiling && pending.path != null) Sys.println("PROCESS_PATH_TASK_CERTIFICATE " + haxe.Json.stringify({
-        op: pending.opIndex,
-        certified: taskProof != null,
-        audited: auditTask && taskProof != null,
-        queries: taskProof == null ? 0 : taskProof.queries,
-        positionBound: taskProof == null ? null : taskProof.positionBound,
-        orientationBound: taskProof == null ? null : taskProof.orientationBound
-      }));
+      if (profiling && pending.path != null) Sys.println("PROCESS_PATH_TASK_CERTIFICATE "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
+          new std.json.JsonField("certified", std.json.JsonValue.Bool(taskProof != null)),
+          new std.json.JsonField("audited", std.json.JsonValue.Bool(auditTask && taskProof != null)),
+          new std.json.JsonField("queries",
+            std.json.JsonValue.Integer(Int64.ofInt(taskProof == null ? 0 : taskProof.queries))),
+          new std.json.JsonField("positionBound",
+            taskProof == null ? std.json.JsonValue.Null : std.json.JsonValue.Number(taskProof.positionBound)),
+          new std.json.JsonField("orientationBound",
+            taskProof == null ? std.json.JsonValue.Null : std.json.JsonValue.Number(taskProof.orientationBound))
+        ]))));
       mark("taskSpaceCheck");
       recordClearance(completedPlan, pending, timedMotion);
       mark("clearanceReport");
@@ -172,21 +176,26 @@ class PlanCertification {
         var velocity = report.checks[TrajectoryCoreConstants.MK_CHECK_VELOCITY];
         var acceleration = report.checks[TrajectoryCoreConstants.MK_CHECK_ACCELERATION];
         var jerk = report.checks[TrajectoryCoreConstants.MK_CHECK_JERK];
-        Sys.println("MOTION_DERIVATIVE_REPORT " + haxe.Json.stringify({
-          caseName: Sys.getEnv("MOTIONKIT_MEASURE_CASE"),
-          op: pending.opIndex,
-          planId: Int64.toStr(id),
-          durationSeconds: completedPlan.durationSeconds,
-          path: pending.path != null,
-          velocity: velocity.value,
-          acceleration: acceleration.value,
-          axisJerk: Math.isFinite(jerk.value) ? jerk.value : null,
-          unboundedJerk: !Math.isFinite(jerk.value),
-          jerkStatus: jerk.status,
-          jerkJoint: jerk.joint,
-          jerkTimeSeconds: jerk.timeSeconds,
-          discontinuousDerivative: Math.isFinite(jerk.value) ? null : jerk.derivativeOrder
-        }));
+        var measureCase = Sys.getEnv("MOTIONKIT_MEASURE_CASE");
+        Sys.println("MOTION_DERIVATIVE_REPORT " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("caseName",
+            measureCase == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(measureCase)),
+          new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(pending.opIndex))),
+          new std.json.JsonField("planId", std.json.JsonValue.Text(Int64.toStr(id))),
+          new std.json.JsonField("durationSeconds", std.json.JsonValue.Number(completedPlan.durationSeconds)),
+          new std.json.JsonField("path", std.json.JsonValue.Bool(pending.path != null)),
+          new std.json.JsonField("velocity", std.json.JsonValue.Number(velocity.value)),
+          new std.json.JsonField("acceleration", std.json.JsonValue.Number(acceleration.value)),
+          new std.json.JsonField("axisJerk",
+            Math.isFinite(jerk.value) ? std.json.JsonValue.Number(jerk.value) : std.json.JsonValue.Null),
+          new std.json.JsonField("unboundedJerk", std.json.JsonValue.Bool(!Math.isFinite(jerk.value))),
+          new std.json.JsonField("jerkStatus", std.json.JsonValue.Integer(Int64.ofInt(jerk.status))),
+          new std.json.JsonField("jerkJoint", std.json.JsonValue.Integer(Int64.ofInt(jerk.joint))),
+          new std.json.JsonField("jerkTimeSeconds", std.json.JsonValue.Number(jerk.timeSeconds)),
+          new std.json.JsonField("discontinuousDerivative",
+            Math.isFinite(jerk.value)
+            ? std.json.JsonValue.Null : std.json.JsonValue.Integer(Int64.ofInt(jerk.derivativeOrder)))
+        ]))));
       }
       var capture = pending.retainContext;
       if (capture != null || pending.path == null) {
@@ -390,14 +399,16 @@ class PlanCertification {
       worstTime,
       tolerance,
       Trajectory.nanoseconds(plan.durationSeconds / timeSteps));
-    if (certificate != null) Sys.println("PROCESS_PATH_TASK_AUDIT " + haxe.Json.stringify({
-      op: index,
-      samples: checkDistances.length + timeSteps + 1,
-      positionError: worst,
-      positionBound: certificate.positionBound,
-      orientationError: worstOrientation,
-      orientationBound: certificate.orientationBound
-    }));
+    if (certificate != null) Sys.println("PROCESS_PATH_TASK_AUDIT "
+      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(index))),
+        new std.json.JsonField("samples",
+          std.json.JsonValue.Integer(Int64.ofInt(checkDistances.length + timeSteps + 1))),
+        new std.json.JsonField("positionError", std.json.JsonValue.Number(worst)),
+        new std.json.JsonField("positionBound", std.json.JsonValue.Number(certificate.positionBound)),
+        new std.json.JsonField("orientationError", std.json.JsonValue.Number(worstOrientation)),
+        new std.json.JsonField("orientationBound", std.json.JsonValue.Number(certificate.orientationBound))
+      ]))));
     if (failure != null) throw failure;
   }
 

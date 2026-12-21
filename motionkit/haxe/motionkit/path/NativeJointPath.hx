@@ -41,11 +41,12 @@ class NativeJointPath {
     var created = MotionKitNative.mk_path_create(native);
     check(created.status, "path.create");
     owner = created.out_path;
-    if (profile) Sys.println("PROCESS_PATH_STAGE " + haxe.Json.stringify({
-      stage: "haxe_native_path_transfer",
-      seconds: Sys.time() - began,
-      cpuSeconds: Sys.cpuTime() - cpuBegan
-    }));
+    if (profile) Sys.println("PROCESS_PATH_STAGE "
+      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("stage", std.json.JsonValue.Text("haxe_native_path_transfer")),
+        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
+        new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(Sys.cpuTime() - cpuBegan))
+      ]))));
   }
 
   /** Independent ownership of the immutable geometry, including across workers. */

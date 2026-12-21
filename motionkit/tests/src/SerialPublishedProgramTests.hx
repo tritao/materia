@@ -227,20 +227,21 @@ import RobotKitRuntime;
       }
       check(restores == 1 && terminal == 1, "serial restart restores once and consumes the terminal event once");
       Sys.println((overrideDuringRestart
-        ? "SERIAL_PENDING_OVERRIDE " : "SERIAL_PUBLISHED_PROGRAM ") + haxe.Json.stringify({
-          shaped: shaped,
-          driftPpm: drift,
-          baud: device.baud,
-          oneWayNs: 2000000,
-          ownerNs: 1000000,
-          publicationSeconds: 1,
-          cycleSeconds: (tick - began) * 0.001,
-          resumeSeconds: (tick - resumed) * 0.001,
-          steadyXVelocity: x1 - x0,
-          expectedSteadyXVelocity: expected,
-          restores: restores,
-          terminal: terminal
-        }));
+        ? "SERIAL_PENDING_OVERRIDE " : "SERIAL_PUBLISHED_PROGRAM ")
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("shaped", std.json.JsonValue.Bool(shaped)),
+          new std.json.JsonField("driftPpm", std.json.JsonValue.Number(drift)),
+          new std.json.JsonField("baud", std.json.JsonValue.Integer(Int64.ofInt(device.baud))),
+          new std.json.JsonField("oneWayNs", std.json.JsonValue.Integer(Int64.ofInt(2000000))),
+          new std.json.JsonField("ownerNs", std.json.JsonValue.Integer(Int64.ofInt(1000000))),
+          new std.json.JsonField("publicationSeconds", std.json.JsonValue.Integer(Int64.ofInt(1))),
+          new std.json.JsonField("cycleSeconds", std.json.JsonValue.Number((tick - began) * 0.001)),
+          new std.json.JsonField("resumeSeconds", std.json.JsonValue.Number((tick - resumed) * 0.001)),
+          new std.json.JsonField("steadyXVelocity", std.json.JsonValue.Number(x1 - x0)),
+          new std.json.JsonField("expectedSteadyXVelocity", std.json.JsonValue.Number(expected)),
+          new std.json.JsonField("restores", std.json.JsonValue.Integer(Int64.ofInt(restores))),
+          new std.json.JsonField("terminal", std.json.JsonValue.Integer(Int64.ofInt(terminal)))
+        ]))));
       check(motion.shutdownPlanning() == 0, "serial runner retires its planning worker");
     } catch (error:Dynamic) {
       motion.shutdownPlanning();
@@ -413,16 +414,16 @@ import RobotKitRuntime;
         "rapid normal-planner restart retains the executor override");
       near(robot.snapshot().setpointPositions.get(0), 0.04, "rapid restart reaches X", 2e-6);
       near(robot.snapshot().setpointPositions.get(1), 0.01, "rapid restart reaches Y", 2e-6);
-      Sys.println("SERIAL_PUBLISHED_RAPID " + haxe.Json.stringify({
-        cycleSeconds: (tick - began) * 0.001,
-        ownerNs: 1000000,
-        oneWayNs: 2000000,
-        baud: device.baud,
-        feedOverride: motion.speedOverride,
-        originalSourceSeconds: originalSeconds,
-        publishedSourceSeconds: sourceSeconds,
-        addedSourceSeconds: sourceSeconds - originalSeconds
-      }));
+      Sys.println("SERIAL_PUBLISHED_RAPID " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("cycleSeconds", std.json.JsonValue.Number((tick - began) * 0.001)),
+        new std.json.JsonField("ownerNs", std.json.JsonValue.Integer(Int64.ofInt(1000000))),
+        new std.json.JsonField("oneWayNs", std.json.JsonValue.Integer(Int64.ofInt(2000000))),
+        new std.json.JsonField("baud", std.json.JsonValue.Integer(Int64.ofInt(device.baud))),
+        new std.json.JsonField("feedOverride", std.json.JsonValue.Number(motion.speedOverride)),
+        new std.json.JsonField("originalSourceSeconds", std.json.JsonValue.Number(originalSeconds)),
+        new std.json.JsonField("publishedSourceSeconds", std.json.JsonValue.Number(sourceSeconds)),
+        new std.json.JsonField("addedSourceSeconds", std.json.JsonValue.Number(sourceSeconds - originalSeconds))
+      ]))));
       check(motion.shutdownPlanning() == 0, "rapid planning worker retires");
     } catch (error:Dynamic) {
       motion.shutdownPlanning();

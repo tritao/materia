@@ -6,6 +6,11 @@ import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import std.Int64;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
+import std.fs.Files;
+import std.json.Json;
+import std.json.JsonObject;
 
 /** Setpoint/runtime latency fixture, not a structural or selected-drive model.
  * FE error remains the separate frozen-mode screen on the canonical panel.
@@ -24,17 +29,20 @@ class RouterControlFixture {
   public final placement:RouterControlPlacement;
 
   public function new(configPath:String) {
-    var contents = sys.io.File.getContent(configPath), raw:Dynamic = haxe.Json.parse(contents);
-    configSha256 = haxe.crypto.Sha256.encode(contents);
+    var contents = Files.readText(configPath).unwrap();
+    var raw = Json.parse(contents).unwrap().asObject();
+    if (raw == null) throw "Curved runner configuration must be a JSON object";
+    configSha256 = Sha256.digest(Bytes.ofString(contents)).toHex();
     placement = new RouterControlPlacement(Sys.getEnv("MOTIONKIT_PATH_CONTROL_PLACEMENT"));
-    if (Reflect.field(raw, "backend") != "affine" || Reflect.field(raw, "entry") != "rapid-x" || Reflect.field(raw,
-      "control") != null) throw "Curved runner requires a nominal affine rapid-entry configuration";
+    var control = raw.field("control");
+    if (raw.string("backend") != "affine" || raw.string("entry") != "rapid-x" || (control != null
+      && control != std.json.JsonValue.Null)) throw "Curved runner requires a nominal affine rapid-entry configuration";
     jerkSource = text(raw, "jerkSource");
     jerks = [number(raw, "jerkX"), number(raw, "jerkY"), number(raw, "jerkZ")];
     driveSource = text(raw, "driveSource");
     driveJerks = [number(raw, "driveJerkX"), number(raw, "driveJerkY"), number(raw, "driveJerkZ")];
     for (value in driveJerks) if (value <= 0) throw "Curved runner needs explicit positive drive jerk assumptions";
-    var shape:Dynamic = Reflect.field(raw, "shaping"), clock:Dynamic = Reflect.field(raw, "clockAdmission");
+    var shape = raw.object("shaping"), clock = raw.object("clockAdmission");
     shapeKind = text(shape, "kind");
     frequencyHz = number(shape, "frequencyHz");
     dampingRatio = number(shape, "dampingRatio");
@@ -84,17 +92,15 @@ class RouterControlFixture {
       + "; unit-ratio RKD6 binary32 c2 quantum at A<=3 m/s2; full endpoint arithmetic remains certified; computed/unmeasured fixture")]);
   }
 
-  static function number(raw:Dynamic, name:String):Float {
-    var v:Dynamic = raw == null ? null : Reflect.field(raw, name);
-    if (!Std.isOfType(v, Float) && !Std.isOfType(v, Int)) throw 'Missing numeric curved runner field $name';
-    var value:Float = v;
+  static function number(raw:Null<JsonObject>, name:String):Float {
+    var value = raw == null ? null : raw.number(name);
+    if (value == null) throw 'Missing numeric curved runner field $name';
     if (!Math.isFinite(value)) throw 'Non-finite curved runner field $name';
     return value;
   }
-  static function text(raw:Dynamic, name:String):String {
-    var v:Dynamic = raw == null ? null : Reflect.field(raw, name);
-    if (!Std.isOfType(v, String)) throw 'Missing text curved runner field $name';
-    var value:String = v;
+  static function text(raw:Null<JsonObject>, name:String):String {
+    var value = raw == null ? null : raw.string(name);
+    if (value == null) throw 'Missing text curved runner field $name';
     if (StringTools.trim(value).length == 0) throw 'Empty curved runner field $name';
     return value;
   }

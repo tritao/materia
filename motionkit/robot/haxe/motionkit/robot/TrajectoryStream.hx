@@ -662,13 +662,14 @@ class TrajectoryStream {
       // IDs name submitted chunks, not ExecutionPlan.planId, and may already
       // name an appended successor before the next owner tick selects it.
       if (requireOwnedPublication && chunkStart == null && queuedStart == null) {
-        if (profile) Sys.println("PATH_REPLACEMENT " + haxe.Json.stringify({
-          reason: "unowned-tag",
-          tag: Int64.toStr(observation.trajectoryTag),
-          clock: Int64.toStr(observation.trajectoryTimeNs),
-          committed: Int64.toStr(observation.committedUntilNs),
-          duration: executing.duration()
-        }));
+        if (profile) Sys.println("PATH_REPLACEMENT "
+          + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("reason", std.json.JsonValue.Text("unowned-tag")),
+            new std.json.JsonField("tag", std.json.JsonValue.Text(Int64.toStr(observation.trajectoryTag))),
+            new std.json.JsonField("clock", std.json.JsonValue.Text(Int64.toStr(observation.trajectoryTimeNs))),
+            new std.json.JsonField("committed", std.json.JsonValue.Text(Int64.toStr(observation.committedUntilNs))),
+            new std.json.JsonField("duration", std.json.JsonValue.Number(executing.duration()))
+          ]))));
         return null;
       }
       var localNs = Int64.ofInt(0);
@@ -685,15 +686,16 @@ class TrajectoryStream {
       if (sourceUntilNs != null && Int64.compare(anchorNs, sourceUntilNs) >= 0) return null;
       var sourceNs = Int64.sub(anchorNs, startNs);
       var localSeconds = Int64.toFloat(sourceNs) * 1e-9;
-      if (profile) Sys.println("PATH_REPLACEMENT " + haxe.Json.stringify({
-        reason: "source-anchor",
-        tag: Int64.toStr(observation.trajectoryTag),
-        clock: Int64.toStr(observation.trajectoryTimeNs),
-        committed: Int64.toStr(observation.committedUntilNs),
-        anchor: Int64.toStr(anchorNs),
-        local: localSeconds,
-        duration: executing.duration()
-      }));
+      if (profile) Sys.println("PATH_REPLACEMENT "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("reason", std.json.JsonValue.Text("source-anchor")),
+          new std.json.JsonField("tag", std.json.JsonValue.Text(Int64.toStr(observation.trajectoryTag))),
+          new std.json.JsonField("clock", std.json.JsonValue.Text(Int64.toStr(observation.trajectoryTimeNs))),
+          new std.json.JsonField("committed", std.json.JsonValue.Text(Int64.toStr(observation.committedUntilNs))),
+          new std.json.JsonField("anchor", std.json.JsonValue.Text(Int64.toStr(anchorNs))),
+          new std.json.JsonField("local", std.json.JsonValue.Number(localSeconds)),
+          new std.json.JsonField("duration", std.json.JsonValue.Number(executing.duration()))
+        ]))));
       // Any interior executor tick owns a source state. Reserving another
       // complete owner period at the publication tail skips a valid anchor
       // and delays requests just before a window boundary by one tick.

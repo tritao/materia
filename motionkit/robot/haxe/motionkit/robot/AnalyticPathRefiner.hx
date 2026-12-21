@@ -264,14 +264,15 @@ class AnalyticPathRefiner {
       controlGradient.push(g);
     }
     var controlDrives = new motionkit.kinematics.PathDriveLimits(drives.acceleration, controlFeed, controlGradient);
-    if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_REFINEMENT_SEED " + haxe.Json.stringify({
-      first: seededFirst,
-      last: seededLast,
-      marginFloor: seededMargin,
-      coordinates: d,
-      controlKnots: n,
-      exactKnots: fullDistances.length
-    }));
+    if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_REFINEMENT_SEED "
+      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("first", std.json.JsonValue.Integer(std.Int64.ofInt(seededFirst))),
+        new std.json.JsonField("last", std.json.JsonValue.Integer(std.Int64.ofInt(seededLast))),
+        new std.json.JsonField("marginFloor", std.json.JsonValue.Number(seededMargin)),
+        new std.json.JsonField("coordinates", std.json.JsonValue.Integer(std.Int64.ofInt(d))),
+        new std.json.JsonField("controlKnots", std.json.JsonValue.Integer(std.Int64.ofInt(n))),
+        new std.json.JsonField("exactKnots", std.json.JsonValue.Integer(std.Int64.ofInt(fullDistances.length)))
+      ]))));
     function install(curves:Array<RedundancyCurve>):Void {
       external = curves.slice(0, prescribedJoints.length);
       if (orientation) {

@@ -121,12 +121,14 @@ class JointCurveClearance implements JointPathClearanceProof {
         world.auditDisplacement(q, actual, [for (value in tolerance) 1.01 * value], envelope));
       samples++;
     }
-    Sys.println("PROCESS_PATH_CLEARANCE_AUDIT " + haxe.Json.stringify({
-      samples: samples,
-      maximumJointError: worstError,
-      maximumHullBoundRatio: worstRatio,
-      loweringTolerance: tolerance
-    }));
+    Sys.println("PROCESS_PATH_CLEARANCE_AUDIT "
+      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(samples))),
+        new std.json.JsonField("maximumJointError", std.json.JsonValue.Number(worstError)),
+        new std.json.JsonField("maximumHullBoundRatio", std.json.JsonValue.Number(worstRatio)),
+        new std.json.JsonField("loweringTolerance",
+          std.json.JsonValue.List([for (t in tolerance) std.json.JsonValue.Number(t)]))
+      ]))));
   }
   function piece(control:Array<Array<Float>>, depth:Int):Bool {
     var predicate:(Pose3, Float) -> Bool = cast guard;

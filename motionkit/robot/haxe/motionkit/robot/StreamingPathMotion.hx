@@ -99,7 +99,10 @@ class StreamingPathMotion {
     var mark = (stage:String) -> {
       if (profiling) {
         var now = Sys.cpuTime();
-        Sys.println("PROCESS_PATH_STAGE " + haxe.Json.stringify({stage: stage, cpuSeconds: now - began}));
+        Sys.println("PROCESS_PATH_STAGE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("stage", std.json.JsonValue.Text(stage)),
+          new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(now - began))
+        ]))));
         began = now;
       }
     };

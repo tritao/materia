@@ -234,14 +234,16 @@ class StructuredLadder {
       coordinates,
       costs,
       exclusions);
-    if (profiling) Sys.println("PROCESS_PATH_LADDER_PROFILE " + haxe.Json.stringify({
-      samples: samples.length,
-      candidates: originals.length,
-      packetBytes: originals.length * packetCandidateBytes(problem),
-      packingSeconds: packingSeconds,
-      stateCostSeconds: costSeconds,
-      nativeCallSeconds: Sys.time() - nativeStarted
-    }));
+    if (profiling) Sys.println("PROCESS_PATH_LADDER_PROFILE "
+      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(samples.length))),
+        new std.json.JsonField("candidates", std.json.JsonValue.Integer(std.Int64.ofInt(originals.length))),
+        new std.json.JsonField("packetBytes",
+          std.json.JsonValue.Integer(std.Int64.ofInt(originals.length * packetCandidateBytes(problem)))),
+        new std.json.JsonField("packingSeconds", std.json.JsonValue.Number(packingSeconds)),
+        new std.json.JsonField("stateCostSeconds", std.json.JsonValue.Number(costSeconds)),
+        new std.json.JsonField("nativeCallSeconds", std.json.JsonValue.Number(Sys.time() - nativeStarted))
+      ]))));
     if (result.status == TrajectoryCoreConstants.MK_ERROR_GENERATION) {
       var report = result.out_result;
       return new LadderSelection([],

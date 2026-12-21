@@ -998,15 +998,15 @@ class SessionTests extends MotionKitTestSupport {
     }
     check(holdOnsetTicks > 0 && holdOnsetTicks <= 10,
       "focused published HOLD changes the observed source clock within 10 owner ticks");
-    Sys.println("PUBLISHED_CLOCK_STREAM " + haxe.Json.stringify({
-      ownerPeriodSeconds: 0.001,
-      widthPeriods: 60,
-      overrideEffectBoundSeconds: overrideEffectTicks * 0.001,
-      holdOnsetBoundSeconds: holdOnsetTicks * 0.001,
-      timeToHeldSeconds: heldTicks * 0.001,
-      dispatchIncluded: false,
-      exhaustiveWindowPhases: false
-    }));
+    Sys.println("PUBLISHED_CLOCK_STREAM " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("ownerPeriodSeconds", std.json.JsonValue.Number(0.001)),
+      new std.json.JsonField("widthPeriods", std.json.JsonValue.Integer(Int64.ofInt(60))),
+      new std.json.JsonField("overrideEffectBoundSeconds", std.json.JsonValue.Number(overrideEffectTicks * 0.001)),
+      new std.json.JsonField("holdOnsetBoundSeconds", std.json.JsonValue.Number(holdOnsetTicks * 0.001)),
+      new std.json.JsonField("timeToHeldSeconds", std.json.JsonValue.Number(heldTicks * 0.001)),
+      new std.json.JsonField("dispatchIncluded", std.json.JsonValue.Bool(false)),
+      new std.json.JsonField("exhaustiveWindowPhases", std.json.JsonValue.Bool(false))
+    ]))));
     check(runtime.snapshot().sessionState == RobotKitRuntimeConstants.RK_SESSION_HELD,
       "normal plan executor reaches Held using its published stop");
     var held = runtime.snapshot().trajectoryTimeNs;

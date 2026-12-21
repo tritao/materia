@@ -80,7 +80,7 @@ class NumericBranchIk implements AnalyticIk {
       // Holding a cell can collapse neighbour seeds that differed only in
       // external coordinates. Solve each exact resulting seed once, preserving
       // its first original index and every distinct internal configuration.
-      var key = haxe.Json.stringify(q), bucket = attempted.get(key), repeated = false;
+      var key = [for (v in q) Std.string(v)].join(","), bucket = attempted.get(key), repeated = false;
       if (bucket != null) for (previous in bucket) {
         var same = true;
         for (j in 0...q.length) if (previous[j] != q[j]) same = false;
