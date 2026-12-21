@@ -4,6 +4,8 @@ package nativekit.scene;
 /** Testable orbit camera state shared by perspective input and rendering. */
 class PerspectiveCamera {
   public static inline var FOV_Y:Float = 50.0;
+  /** How far the camera may tip towards straight up or down: a hair short of the pole, where the up vector (world Z) would vanish. */
+  public static inline var MAX_PITCH:Float = 1.5699;
   public var targetX(default, null):Float;
   public var targetY(default, null):Float;
   public var targetZ(default, null):Float;
@@ -13,6 +15,12 @@ class PerspectiveCamera {
   public var clipNear(default, null):Float = 0.001;
   public var clipFar(default, null):Float = 100.0;
   public var revision(default, null):Int = 0;
+  /** Parallel projection: the same framing (`distance` still sets the visible height), but no foreshortening. */
+  public var orthographic(default, null):Bool = false;
+  var fromState:Array<Float> = [];
+  var toState:Array<Float> = [];
+  var startTime:Float = 0.0;
+  var duration:Float = 0.0;
 
   public function new() reset();
 
@@ -121,7 +129,7 @@ class PerspectiveCamera {
 
   public function orbit(deltaX:Float, deltaY:Float):Void {
     yaw -= deltaX * 0.008;
-    pitch = clamp(pitch + deltaY * 0.008, -1.48, 1.48);
+    pitch = clamp(pitch + deltaY * 0.008, -MAX_PITCH, MAX_PITCH);
     revision++;
   }
 
@@ -181,12 +189,82 @@ class PerspectiveCamera {
   /** Set a standard camera angle without changing the current focus or zoom. */
   public function setAngle(nextYaw:Float, nextPitch:Float):Void {
     yaw = nextYaw;
-    pitch = clamp(nextPitch, -1.48, 1.48);
+    pitch = clamp(nextPitch, -MAX_PITCH, MAX_PITCH);
+    revision++;
+  }
+
+  /**
+   * Looks along a direction (the way the camera faces) without changing the focus or the zoom: the view of a workplane is a look along
+   * its negative normal. The camera keeps world Z up, so a direction straight along Z is looked at from a hair off it.
+   */
+  public function lookAlong(forwardX:Float, forwardY:Float, forwardZ:Float):Void {
+    var length = Math.sqrt(forwardX * forwardX + forwardY * forwardY + forwardZ * forwardZ);
+    if (length < 1e-12) return;
+    var fx = forwardX / length, fy = forwardY / length, fz = forwardZ / length;
+    // The eye is the target plus the distance along (cos p cos y, cos p sin y, sin p): the opposite of forward.
+    var horizontal = Math.sqrt(fx * fx + fy * fy);
+    if (horizontal > 1e-9) yaw = Math.atan2(-fy, -fx);
+    pitch = clamp(Math.asin(Math.max(-1.0, Math.min(1.0, -fz))), -MAX_PITCH, MAX_PITCH);
+    revision++;
+  }
+
+  /** The focus, angles and distance as [targetX, targetY, targetZ, yaw, pitch, distance]. */
+  public function state():Array<Float> return [targetX, targetY, targetZ, yaw, pitch, distance];
+
+  /** Sets the focus, angles and distance from a `state()` list. */
+  public function restore(value:Array<Float>):Void {
+    targetX = value[0];
+    targetY = value[1];
+    targetZ = value[2];
+    yaw = value[3];
+    pitch = clamp(value[4], -MAX_PITCH, MAX_PITCH);
+    distance = value[5];
+    resetClipRange();
+    revision++;
+  }
+
+  /** Moves to `goal` (a `state()` list) over `seconds`, starting at `now`; `advance` does the moving. The yaw takes the short way round. */
+  public function transitionTo(goal:Array<Float>, seconds:Float, now:Float):Void {
+    if (seconds <= 0.0) {
+      restore(goal);
+      duration = 0.0;
+      return;
+    }
+    fromState = state();
+    toState = goal.copy();
+    var turn = toState[3] - fromState[3];
+    while (turn > Math.PI) turn -= 2.0 * Math.PI;
+    while (turn < -Math.PI) turn += 2.0 * Math.PI;
+    toState[3] = fromState[3] + turn;
+    startTime = now;
+    duration = seconds;
+  }
+
+  /** Whether a transition is under way. */
+  public function animating():Bool return duration > 0.0;
+
+  /** Steps the transition to time `now` (ease in and out); true while it still has further to go. */
+  public function advance(now:Float):Bool {
+    if (duration <= 0.0) return false;
+    var t = Math.max(0.0, Math.min(1.0, (now - startTime) / duration));
+    var eased = t * t * (3.0 - 2.0 * t);
+    var mixed = [for (index in 0...6) fromState[index] + (toState[index] - fromState[index]) * eased];
+    restore(mixed);
+    if (t >= 1.0) {
+      duration = 0.0;
+      return false;
+    }
+    return true;
+  }
+
+  public function setOrthographic(value:Bool):Void {
+    if (orthographic == value) return;
+    orthographic = value;
     revision++;
   }
 
   public function angleLabel():String {
-    if (Math.abs(pitch - 1.48) < 0.02) return "Top";
+    if (Math.abs(pitch - 1.48) < 0.02 || pitch > 1.56) return "Top";
     if (Math.abs(pitch) < 0.02 && Math.abs(yaw + Math.PI / 2) < 0.02) return "Front";
     if (Math.abs(pitch) < 0.02 && Math.abs(yaw) < 0.02) return "Right";
     return "Perspective";
@@ -289,7 +367,26 @@ class PerspectiveCamera {
     var far = farOverride > near ? farOverride : clipFar;
     var fov = fovYOverride > 0.0 ? clamp(fovYOverride, 1.0, 170.0) : FOV_Y;
     var scale = 1.0 / Math.tan(fov * Math.PI / 360.0);
-    var projection = [
+    // The orthographic view shows the height the perspective one shows at the focus, so switching keeps the framing.
+    var half = distance * Math.tan(fov * Math.PI / 360.0);
+    var projection = orthographic ? [
+      1.0 / (half * Math.max(0.01, aspect)),
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0 / half,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      2.0 / (near - far),
+      0.0,
+      0.0,
+      0.0,
+      (far + near) / (near - far),
+      1.0
+    ] : [
       scale / Math.max(0.01, aspect),
       0.0,
       0.0,
@@ -342,6 +439,17 @@ class PerspectiveCamera {
     var scale = Math.tan(FOV_Y * Math.PI / 360.0);
     var screenX = (2.0 * x / width - 1.0) * scale * width / height;
     var screenY = (1.0 - 2.0 * y / height) * scale;
+    if (orthographic) {
+      // Parallel rays: the pixel moves the origin across the view plane instead of tilting the direction.
+      var half = distance * scale;
+      var offsetX = (2.0 * x / width - 1.0) * half * width / height, offsetY = (1.0 - 2.0 * y / height) * half;
+      return new PerspectiveRay(eye[0] + right[0] * offsetX + up[0] * offsetY,
+        eye[1] + right[1] * offsetX + up[1] * offsetY,
+        eye[2] + right[2] * offsetX + up[2] * offsetY,
+        forward[0],
+        forward[1],
+        forward[2]);
+    }
     var direction = normalize([
       forward[0] + right[0] * screenX + up[0] * screenY,
       forward[1] + right[1] * screenX + up[1] * screenY,
