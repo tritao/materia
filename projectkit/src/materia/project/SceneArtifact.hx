@@ -1005,14 +1005,14 @@ class SceneArtifact {
       threads:Bytes,
       details:Bytes
     }> = [];
-    var assemblyDefinition = data.assemblyDefinition
-      == null ? Bytes.alloc(0) : text(AssemblyDefinitionCodec.encode(data.assemblyDefinition));
-    var assemblyState = data.assemblyState
-      == null ? Bytes.alloc(0) : text(AssemblyDefinitionCodec.encodeState(data.assemblyDefinition,
+    var assemblyDef = data.assemblyDefinition;
+    var assemblyDefinition = assemblyDef
+      == null ? Bytes.alloc(0) : text(AssemblyDefinitionCodec.encode(assemblyDef));
+    var assemblyState = data.assemblyState == null
+      || assemblyDef == null ? Bytes.alloc(0) : text(AssemblyDefinitionCodec.encodeState(assemblyDef,
       data.assemblyState));
     var presentation = data.presentation == null
-      ? Bytes.alloc(0) : text(PresentationCodec.encode(data.assemblyDefinition,
-      data.presentation));
+      || assemblyDef == null ? Bytes.alloc(0) : text(PresentationCodec.encode(assemblyDef, data.presentation));
     if (presentation.length > 2000000) throw "Scene artifact presentation is too large";
     var recipeDocument = data.recipeDocument == null ? Bytes.alloc(0) : text(data.recipeDocument);
     var recipeDiagnostics = data.recipeDiagnostics
@@ -1771,7 +1771,8 @@ class SceneArtifact {
     if (flat.actuators != null) for (actuator in flat.actuators) {
       var cabinet = owners.get(actuator.joint), channels = cabinet == null ? null : outputs.get(cabinet);
       function requireChannel(channel:String):Void {
-        if (channels == null || channels.indexOf(channel)
+        var available = channels;
+        if (available == null || available.indexOf(channel)
           < 0) throw 'Scene artifact actuator "${actuator.id}" has no output "$channel" on its joint owner';
       }
       var pneumatic = actuator.pneumatic;
@@ -1833,11 +1834,11 @@ class SceneArtifact {
     }
     function names(value:Null<JsonValue>):Array<String> {
       var list = value == null ? null : value.asList();
-      if (list == null) fail();
+      if (list == null) return fail();
       return [for (item in list) name(item)];
     }
     var list = raw.asList();
-    if (list == null) fail();
+    if (list == null) return fail();
     return [for (itemValue in list) {
       var item = object(itemValue);
       {
@@ -1865,7 +1866,7 @@ class SceneArtifact {
       return {controller: name(obj.field("controller")), port: name(obj.field("port"))};
     }
     var list = raw.asList();
-    if (list == null) fail();
+    if (list == null) return fail();
     return [for (itemValue in list) {
       var item = object(itemValue);
       {
@@ -2132,7 +2133,7 @@ class SceneArtifact {
       return num != null ? num : fail();
     }
     var list = decoded.asList();
-    if (list == null) fail();
+    if (list == null) return fail();
     return [for (rawValue in list) {
       var raw = object(rawValue);
       var mount = object(raw.field("mount"));
@@ -2371,7 +2372,7 @@ class SceneArtifact {
     }
     function members(value:JsonObject, name:String):Array<String> {
       var raw = value.array(name);
-      if (raw == null) fail();
+      if (raw == null) return fail();
       return [for (item in raw) {
         var s = item.asText();
         s != null ? s : fail();
@@ -2382,7 +2383,7 @@ class SceneArtifact {
       return item != null ? item : fail();
     }
     var list = decoded.asList();
-    if (list == null) fail();
+    if (list == null) return fail();
     return [for (rawValue in list) {
       var raw = object(rawValue);
       var contact = object(raw.field("contact"));
@@ -2432,7 +2433,7 @@ class SceneArtifact {
       if (welderVal != null && welderVal != JsonValue.Null) {
         var welder = object(welderVal);
         var work = welder.array("groundedWork");
-        if (work == null) fail();
+        if (work == null) return fail();
         tool.torch = {wireSpeedChannel: text(welder, "wireSpeedChannel"),
           voltageChannel: text(welder, "voltageChannel"),
           groundedWork: [for (id in work) {
@@ -2587,8 +2588,12 @@ class SceneArtifact {
   }
 
   static function validateMission(mission:SceneArtifactMission, data:SceneArtifactData):Void {
-    materia.project.SceneScrewFeeder.SceneScrewFeeders.validate(mission.screwFeeders, mission, data);
-    materia.project.SceneBlowFeed.SceneBlowFeeds.validate(mission.blowFeeds, mission, data);
+    if (mission.screwFeeders != null) materia.project.SceneScrewFeeder.SceneScrewFeeders.validate(mission.screwFeeders,
+      mission,
+      data);
+    if (mission.blowFeeds != null) materia.project.SceneBlowFeed.SceneBlowFeeds.validate(mission.blowFeeds,
+      mission,
+      data);
     function fail(detail:String):Void throw 'Scene artifact mission $detail';
     // A program works only with its own controller's tools.
     var ownedTools = data.robotTools
@@ -2603,8 +2608,9 @@ class SceneArtifact {
     if (mission.controllerId != null && data.controllers != null) for (controller in data.controllers) if (controller.id
       == mission.controllerId) missionController = controller;
     function requiresRobotController(index:Int):Void {
-      if (mission.controllerId == null || missionController == null
-        || missionController.kind != "robot") fail('step $index needs a robot mission controller');
+      var mc = missionController;
+      if (mission.controllerId == null || mc == null
+        || mc.kind != "robot") fail('step $index needs a robot mission controller');
     }
     function hasSignal(name:String, output:Bool):Bool {
       if (data.signals == null || mission.controllerId == null) return false;
@@ -2615,20 +2621,25 @@ class SceneArtifact {
     function hasInput(name:String):Bool {
       // A wait can observe either a local field sensor or a signal routed from
       // another controller. Both are inputs owned by this controller.
-      return (missionController != null && missionController.sensors.indexOf(name) >= 0) || hasSignal(name, false);
+      var mc = missionController;
+      return (mc != null && mc.sensors.indexOf(name) >= 0) || hasSignal(name, false);
     }
     function hasDigitalInput(name:String):Bool {
-      if (missionController != null && missionController.sensors.indexOf(name) >= 0 && flat != null
-        && flat.sensors != null) for (sensor in flat.sensors) if (sensor.id == name && (sensor.kind == "presence"
-        || sensor.kind == "joint_switch" || sensor.kind == "at_speed" || sensor.kind == "brake_released")) return true;
+      var mc = missionController;
+      var flatDef = flat;
+      var sensors = flatDef == null ? null : flatDef.sensors;
+      if (mc != null && mc.sensors.indexOf(name) >= 0 && sensors != null) for (sensor in sensors) if (sensor.id == name
+        && (sensor.kind == "presence" || sensor.kind == "joint_switch" || sensor.kind == "at_speed"
+        || sensor.kind == "brake_released")) return true;
       return hasSignal(name, false);
     }
     /** Whether `place` names an existing connector of an existing occurrence. */
     function exists(place:Null<SceneArtifactPlace>):Bool {
-      if (place == null || flat == null) return false;
-      var occurrence = [for (item in flat.occurrences) if (item.id == place.occurrence) item];
+      var flatDef = flat;
+      if (place == null || flatDef == null) return false;
+      var occurrence = [for (item in flatDef.occurrences) if (item.id == place.occurrence) item];
       if (occurrence.length != 1) return false;
-      for (component in flat.definitions) if (component.id
+      for (component in flatDef.definitions) if (component.id
         == occurrence[0].definition) for (connector in component.connectors) if (connector.name
         == place.connector) return true;
       return false;
@@ -2705,8 +2716,10 @@ class SceneArtifact {
         fail("tool changer initial identity does not name one of its physical tools");
     }
     function changerToolById(id:Null<String>):Null<SceneArtifactToolChangerTool> {
-      if (changer == null || id == null || changer.tools == null) return null;
-      for (tool in changer.tools) if (tool != null && tool.id == id) return tool;
+      var activeChanger = changer;
+      var tools = activeChanger == null ? null : activeChanger.tools;
+      if (id == null || tools == null) return null;
+      for (tool in tools) if (tool != null && tool.id == id) return tool;
       return null;
     }
     function changerRobotTool(id:Null<String>):Null<SceneArtifactRobotTool> {
@@ -2735,12 +2748,14 @@ class SceneArtifact {
           || (pin.wrist != "no-flip" && pin.wrist != "flip")) fail('step $index has an invalid arm configuration');
         if (pin.turns != null && pin.turns.length != 6) fail('step $index configuration turns need six arm joints');
       }
-      if (step.timeoutSeconds != null && (!finite(step.timeoutSeconds) || step.timeoutSeconds <= 0
-        || step.timeoutSeconds > 3600)) fail('step $index needs a finite timeout between 0 and 3600 seconds');
-      if (step.approachDistance != null && step.kind != "pick"
+      var timeoutSeconds = step.timeoutSeconds;
+      if (timeoutSeconds != null && (!finite(timeoutSeconds) || timeoutSeconds <= 0
+        || timeoutSeconds > 3600)) fail('step $index needs a finite timeout between 0 and 3600 seconds');
+      var approachDistance = step.approachDistance;
+      if (approachDistance != null && step.kind != "pick"
         && step.kind != "place") fail('step $index can set a handling approach only for pick or place');
-      if (step.approachDistance != null && (!finite(step.approachDistance) || step.approachDistance <= 0
-        || step.approachDistance > 1)) fail('step $index needs a finite handling approach between 0 and 1 metre');
+      if (approachDistance != null && (!finite(approachDistance) || approachDistance <= 0
+        || approachDistance > 1)) fail('step $index needs a finite handling approach between 0 and 1 metre');
       if (step.tool != null
         && step.kind != "pick" && step.kind != "place") fail('step $index can select a tool only for pick or place');
       if (step.targetToolId != null
@@ -2770,10 +2785,14 @@ class SceneArtifact {
           }
         case "moveJoints":
           if (!exists(step.at)) fail('step $index names no connector of an occurrence in the assembly');
-          if (step.joints == null || step.joints.length == 0
-            || step.joints.length > 64) fail('step $index needs between one and 64 joint targets');
+          var stepJoints = step.joints;
+          if (stepJoints == null || stepJoints.length == 0
+            || stepJoints.length > 64) {
+            fail('step $index needs between one and 64 joint targets');
+            continue;
+          }
           var seen = new Map<String, Bool>();
-          for (target in step.joints) {
+          for (target in stepJoints) {
             if (target == null || !finite(target.position)
               || seen.exists(target.joint)) fail('step $index has an invalid or repeated joint target');
             seen.set(target.joint, true);
@@ -2817,10 +2836,14 @@ class SceneArtifact {
         case "moveVia":
           requiresRobotController(index);
           if (!exists(step.at)) fail('step $index names no connector of an occurrence in the assembly');
-          if (step.poses == null || step.poses.length == 0
-            || step.poses.length > 64) fail('step $index needs between one and 64 via-points');
+          var stepPoses = step.poses;
+          if (stepPoses == null || stepPoses.length == 0
+            || stepPoses.length > 64) {
+            fail('step $index needs between one and 64 via-points');
+            continue;
+          }
           var jointSpace:Null<Bool> = null;
-          for (waypoint in step.poses) {
+          for (waypoint in stepPoses) {
             if (waypoint == null || (waypoint.joints == null) == (waypoint.pose == null)) {
               fail('step $index via-points need exactly one joint or pose target');
               continue;
@@ -2832,7 +2855,10 @@ class SceneArtifact {
             if (usesJoints) {
               var targets = waypoint.joints;
               if (targets == null || targets.length == 0
-                || targets.length > 64) fail('step $index joint via-point needs between one and 64 targets');
+                || targets.length > 64) {
+                fail('step $index joint via-point needs between one and 64 targets');
+                continue;
+              }
               var seen = new Map<String, Bool>();
               for (target in targets) {
                 if (target == null || target.joint == null || !finite(target.position)
@@ -3150,7 +3176,7 @@ class SceneArtifact {
     }
     function numbers(value:Null<JsonValue>, count:Int):Array<Float> {
       var list = value == null ? null : value.asList();
-      if (list == null || list.length != count) fail();
+      if (list == null || list.length != count) return fail();
       return [for (item in list) {
         var n = item.asNumber();
         n != null ? n : fail();
@@ -3179,7 +3205,7 @@ class SceneArtifact {
       var item = object(itemValue);
       var kind = item.string("kind"), seam = item.string("seam"), joint = item.string("joint");
       var normals = item.array("normals");
-      if (kind == null || seam == null || joint == null || normals == null) fail();
+      if (kind == null || seam == null || joint == null || normals == null) return fail();
       return {
         kind: kind,
         seam: seam,
@@ -3192,19 +3218,19 @@ class SceneArtifact {
     }
     var raw = object(rawValue);
     var metal = raw.string("metal"), path = raw.array("path"), passes = raw.array("passes");
-    if (metal == null || passes == null || raw.has("process")) fail();
-    if (path == null) fail();
+    if (metal == null || passes == null || raw.has("process")) return fail();
+    if (path == null) return fail();
     var segments:Array<SceneArtifactWeldSegment> = [for (item in path) segment(item)];
     var frameValue = raw.field("frame");
     var frame:Null<String> = null;
     if (frameValue != null && frameValue != JsonValue.Null) {
       frame = frameValue.asText();
-      if (frame == null) fail();
+      if (frame == null) return fail();
     }
     var decodedPasses:Array<SceneArtifactWeldPass> = [for (itemValue in passes) {
       var item = object(itemValue);
       var name = item.string("name"), process = item.object("process");
-      if (name == null || process == null) fail();
+      if (name == null || process == null) return fail();
       var pass:SceneArtifactWeldPass = {
         name: name,
         offset: numbers(item.field("offset"), 2),
@@ -3223,7 +3249,7 @@ class SceneArtifact {
       if (weaveValue != null && weaveValue != JsonValue.Null) {
         var weave = object(weaveValue);
         var pattern = weave.string("pattern");
-        if (pattern == null) fail();
+        if (pattern == null) return fail();
         pass.weave = {
           pattern: pattern,
           amplitude: number(weave, "amplitude"),
@@ -3309,22 +3335,23 @@ class SceneArtifact {
   static function decodeScrewEntrySearch(rawValue:JsonValue):SceneArtifactScrewEntrySearch {
     function fail():Dynamic throw "Scene artifact screw entry-search profile is invalid";
     var raw = rawValue.asObject();
-    if (raw == null) fail();
+    if (raw == null) return fail();
+    var obj = raw;
     function number(name:String):Float {
-      var value = raw.number(name);
+      var value = obj.number(name);
       return value != null ? value : fail();
     }
     function vector(name:String):Array<Float> {
-      var value = raw.array(name);
-      if (value == null || value.length != 6) fail();
+      var value = obj.array(name);
+      if (value == null || value.length != 6) return fail();
       return [for (component in value) {
         var n = component.asNumber();
         n != null ? n : fail();
       }];
     }
-    var sensor = raw.string("sensor");
-    var samples = raw.int("confirmationSamples");
-    if (sensor == null || samples == null) fail();
+    var sensor = obj.string("sensor");
+    var samples = obj.int("confirmationSamples");
+    if (sensor == null || samples == null) return fail();
     return {
       sensor: sensor,
       maximumAgeSeconds: number("maximumAgeSeconds"),
@@ -3357,20 +3384,20 @@ class SceneArtifact {
   static function decodeScrewEngagement(rawValue:JsonValue):SceneArtifactScrewEngagement {
     function fail():Dynamic throw "Scene artifact screw engagement is invalid";
     var raw = rawValue.asObject();
-    if (raw == null) fail();
+    if (raw == null) return fail();
     var mode = raw.string("mode");
-    if (mode == null) fail();
+    if (mode == null) return fail();
     var result:SceneArtifactScrewEngagement = {mode: mode};
     var maximumAxialForce = raw.field("maximumAxialForceN");
     if (maximumAxialForce != null && maximumAxialForce != JsonValue.Null) {
       var n = maximumAxialForce.asNumber();
-      if (n == null) fail();
+      if (n == null) return fail();
       result.maximumAxialForceN = n;
     }
     var stiffness = raw.field("threadStiffnessNPerM");
     if (stiffness != null && stiffness != JsonValue.Null) {
       var n = stiffness.asNumber();
-      if (n == null) fail();
+      if (n == null) return fail();
       result.threadStiffnessNPerM = n;
     }
     return result;
@@ -3393,12 +3420,12 @@ class SceneArtifact {
     var raw = object(rawValue);
     var identity = raw.array("identityInputs");
     var tools = raw.array("tools");
-    if (identity == null || tools == null) fail();
+    if (identity == null || tools == null) return fail();
     var initial = raw.string("initialToolId");
     var output = raw.string("lockOutput");
     var locked = raw.string("lockedInput");
     var age = raw.number("maximumObservationAgeSeconds");
-    if (initial == null || output == null || locked == null || age == null) fail();
+    if (initial == null || output == null || locked == null || age == null) return fail();
     return {master: place(raw.field("master")),
       lockOutput: output,
       lockedInput: locked,
@@ -3410,7 +3437,7 @@ class SceneArtifact {
         var id = item.string("id"), channel = item.string("channel");
         var occurrence = item.string("occurrence"), connector = item.string("connector");
         var code = item.int("identityCode");
-        if (id == null || channel == null || occurrence == null || connector == null || code == null) fail();
+        if (id == null || channel == null || occurrence == null || connector == null || code == null) return fail();
         {
           id:id,
             channel:channel,
@@ -3435,7 +3462,7 @@ class SceneArtifact {
     function place(value:Null<JsonValue>):SceneArtifactPlace {
       var obj = object(value);
       var occurrence = obj.string("occurrence"), connector = obj.string("connector");
-      if (occurrence == null || connector == null) fail();
+      if (occurrence == null || connector == null) return fail();
       return {occurrence: occurrence, connector: connector};
     }
     function bool(value:JsonObject, name:String):Bool {
@@ -3445,7 +3472,7 @@ class SceneArtifact {
     function missionPose(value:Null<JsonValue>):SceneArtifactTorchPose {
       var obj = object(value);
       var position = obj.array("position"), rotation = obj.array("rotation");
-      if (position == null || position.length != 3 || rotation == null || rotation.length != 4) fail();
+      if (position == null || position.length != 3 || rotation == null || rotation.length != 4) return fail();
       return {position: [for (item in position) {
         var n = item.asNumber();
         n != null ? n : fail();
@@ -3457,11 +3484,11 @@ class SceneArtifact {
     }
     var decoded = object(decodedValue);
     var steps = decoded.array("steps");
-    if (steps == null) fail();
+    if (steps == null) return fail();
     var mission:SceneArtifactMission = {steps: [for (rawValue in steps) {
       var raw = object(rawValue);
       var kind = raw.string("kind");
-      if (kind == null) fail();
+      if (kind == null) return fail();
       var step:SceneArtifactMissionStep = {kind: kind};
       var configurationValue = raw.field("configuration");
       if (configurationValue != null && configurationValue != JsonValue.Null) {
@@ -3469,12 +3496,12 @@ class SceneArtifact {
         var shoulder = configuration.string("shoulder"),
           elbow = configuration.string("elbow"),
           wrist = configuration.string("wrist");
-        if (shoulder == null || elbow == null || wrist == null) fail();
+        if (shoulder == null || elbow == null || wrist == null) return fail();
         var pin:SceneArtifactArmConfiguration = {shoulder: shoulder, elbow: elbow, wrist: wrist};
         var turnsValue = configuration.field("turns");
         if (turnsValue != null && turnsValue != JsonValue.Null) {
           var turns = turnsValue.asList();
-          if (turns == null) fail();
+          if (turns == null) return fail();
           pin.turns = [for (turn in turns) {
             switch turn {
               case Integer(v) if (v >= -2147483648 && v <= 2147483647): v.toInt();
@@ -3499,11 +3526,11 @@ class SceneArtifact {
       var targetsValue = raw.field("joints");
       if (targetsValue != null && targetsValue != JsonValue.Null) {
         var targets = targetsValue.asList();
-        if (targets == null) fail();
+        if (targets == null) return fail();
         step.joints = [for (targetValue in targets) {
           var target = object(targetValue);
           var joint = target.string("joint");
-          if (joint == null) fail();
+          if (joint == null) return fail();
           {
             joint:joint, position:number(target, "position")
           };
@@ -3523,14 +3550,14 @@ class SceneArtifact {
       if (signalValue != null && signalValue != JsonValue.Null) {
         var signal = object(signalValue);
         var name = signal.string("name");
-        if (name == null) fail();
+        if (name == null) return fail();
         step.signal = {name: name, value: bool(signal, "value")};
       }
       var waitForValue = raw.field("waitFor");
       if (waitForValue != null && waitForValue != JsonValue.Null) {
         var waitFor = object(waitForValue);
         var name = waitFor.string("name");
-        if (name == null) fail();
+        if (name == null) return fail();
         var wait:SceneArtifactMissionWait = {
           name: name,
           value: bool(waitFor, "value"),
@@ -3540,25 +3567,25 @@ class SceneArtifact {
         var retryValue = waitFor.field("retryStep");
         if (retryValue != null && retryValue != JsonValue.Null) {
           var retry = number(waitFor, "retryStep");
-          if (retry < 0 || retry != Std.int(retry)) fail();
+          if (retry < 0 || retry != Std.int(retry)) return fail();
           wait.retryStep = Std.int(retry);
         }
       }
       var posesValue = raw.field("poses");
       if (posesValue != null && posesValue != JsonValue.Null) {
         var poses = posesValue.asList();
-        if (poses == null) fail();
+        if (poses == null) return fail();
         step.poses = [for (waypointValue in poses) {
           var waypoint = object(waypointValue);
           var result:SceneArtifactMissionWaypoint = {};
           var waypointJointsValue = waypoint.field("joints");
           if (waypointJointsValue != null && waypointJointsValue != JsonValue.Null) {
             var waypointJoints = waypointJointsValue.asList();
-            if (waypointJoints == null) fail();
+            if (waypointJoints == null) return fail();
             result.joints = [for (targetValue in waypointJoints) {
               var target = object(targetValue);
               var joint = target.string("joint");
-              if (joint == null) fail();
+              if (joint == null) return fail();
               {
                 joint:joint, position:number(target, "position")
               };
@@ -3619,7 +3646,10 @@ class SceneArtifact {
 
   static function validateMobileBase(base:SceneArtifactMobileBase, definition:Null<AssemblyDefinition>):Void {
     function fail(detail:String):Void throw 'Scene artifact mobile base $detail';
-    if (definition == null) fail("needs the robot's assembly definition");
+    if (definition == null) {
+      fail("needs the robot's assembly definition");
+      return;
+    }
     var flat = AssemblyDefinitionFlattener.flattenView(definition);
     var prefix = base.robot == null ? "" : base.robot + "/";
     if (base.robot != null && [for (item in flat.occurrences) if (StringTools.startsWith(item.id,
@@ -3800,8 +3830,9 @@ class SceneArtifact {
     if (machining.kinematicPreview == true) for (axis in machining.axes) {
       var limit:materia.assembly.AssemblyDefinition.AssemblyJointLimits = [for (j in definition.joints) if (j.id
         == axis) j.limits][0];
-      if (limit.velocity == null || limit.acceleration == null
-        || !finite(limit.velocity) || !finite(limit.acceleration) || limit.velocity <= 0 || limit.acceleration
+      var velocity = limit.velocity, acceleration = limit.acceleration;
+      if (velocity == null || acceleration == null
+        || !finite(velocity) || !finite(acceleration) || velocity <= 0 || acceleration
         <= 0) fail("kinematic preview requires explicit positive velocity and acceleration bounds");
     }
     if (!occurrences.exists(machining.spindle)) fail('spindle "${machining.spindle}" is not an occurrence');
@@ -3826,8 +3857,9 @@ class SceneArtifact {
       for (value in entry.offset) if (!finite(value)) fail("has a non-finite work offset");
       offsets.set(entry.number, true);
     }
-    if (machining.stockSpacing != null
-      && (!finite(machining.stockSpacing) || machining.stockSpacing <= 0)) fail("needs positive finite stock spacing");
+    var stockSpacing = machining.stockSpacing;
+    if (stockSpacing != null
+      && (!finite(stockSpacing) || stockSpacing <= 0)) fail("needs positive finite stock spacing");
     var targetIds = new Map<String, Bool>();
     if (machining.targets != null) {
       if (machining.target != null) fail("cannot combine legacy target and per-part targets");
@@ -3992,31 +4024,34 @@ class SceneArtifact {
       || part.vertices == null || part.vertices.length != part.vertexCount * 24
       || part.normals == null || part.normals.length != part.vertexCount * 24 || part.indices == null
       || part.indices.length != part.indexCount * 4) throw 'Scene artifact part "${part.id}" has invalid mesh streams';
-    if (part.edgeSegments != null) {
-      if (part.edgeSegments.length % 48 != 0
-        || part.edgeSegments.length > MAX_BYTES) throw 'Scene artifact part "${part.id}" has invalid edge segments';
-      for (offset in 0...Std.int(part.edgeSegments.length / 8)) if (!finite(part.edgeSegments.getDouble(offset
+    var edgeSegments = part.edgeSegments;
+    if (edgeSegments != null) {
+      if (edgeSegments.length % 48 != 0
+        || edgeSegments.length > MAX_BYTES) throw 'Scene artifact part "${part.id}" has invalid edge segments';
+      for (offset in 0...Std.int(edgeSegments.length / 8)) if (!finite(edgeSegments.getDouble(offset
         * 8))) throw 'Scene artifact part "${part.id}" has a non-finite edge endpoint';
     }
-    if ((requireEdgeIds && part.edgeSegments != null && part.edgeSegments.length > 0 && part.edgeIds == null)
-      || (part.edgeIds != null && (part.edgeSegments == null || part.edgeIds.length != Std.int(part.edgeSegments.length
+    if ((requireEdgeIds && edgeSegments != null && edgeSegments.length > 0 && part.edgeIds == null)
+      || (part.edgeIds != null && (edgeSegments == null || part.edgeIds.length != Std.int(edgeSegments.length
       / 48) * 4))) throw 'Scene artifact part "${part.id}" has inconsistent edge identities';
     for (color in [part.red, part.green, part.blue]) if (!finite(color)
       || color < 0.0 || color > 1.0) throw 'Scene artifact part "${part.id}" has an invalid color';
     var appearance = part.appearance;
-    if (part.materialId != null && MaterialLibrary.get(part.materialId) == null && (part.materialDensity == null
-      || part.materialSpec == null)) throw 'Scene artifact part "${part.id}" needs resolved custom material properties';
-    if (part.materialId != null
-      && (StringTools.trim(part.materialId).length == 0 || Bytes.ofString(part.materialId).length
+    var materialId = part.materialId, materialDensity = part.materialDensity, materialSpec = part.materialSpec;
+    if (materialId != null && MaterialLibrary.get(materialId) == null && (materialDensity == null
+      || materialSpec == null)) throw 'Scene artifact part "${part.id}" needs resolved custom material properties';
+    if (materialId != null
+      && (StringTools.trim(materialId).length == 0 || Bytes.ofString(materialId).length
       > 4096)) throw 'Scene artifact part "${part.id}" has an invalid material ID';
-    if (part.materialDensity != null && (!finite(part.materialDensity)
-      || part.materialDensity <= 0)) throw 'Scene artifact part "${part.id}" has an invalid density';
-    if (part.materialSpec != null
-      && (StringTools.trim(part.materialSpec).length == 0 || Bytes.ofString(part.materialSpec).length
+    if (materialDensity != null && (!finite(materialDensity)
+      || materialDensity <= 0)) throw 'Scene artifact part "${part.id}" has an invalid density';
+    if (materialSpec != null
+      && (StringTools.trim(materialSpec).length == 0 || Bytes.ofString(materialSpec).length
       > 4096)) throw 'Scene artifact part "${part.id}" has an invalid material specification';
-    if (part.volume != null && (!finite(part.volume) || part.volume <= 0) || part.centerOfMass != null
-      && part.centerOfMass.length != 3 || part.inertia != null && part.inertia.length != 9 || part.physicalMassKg
-      != null && (!finite(part.physicalMassKg) || part.physicalMassKg < 0) || part.physicalInertiaKgM2 != null
+    var volume = part.volume, physicalMassKg = part.physicalMassKg;
+    if (volume != null && (!finite(volume) || volume <= 0) || part.centerOfMass != null
+      && part.centerOfMass.length != 3 || part.inertia != null && part.inertia.length != 9 || physicalMassKg
+      != null && (!finite(physicalMassKg) || physicalMassKg < 0) || part.physicalInertiaKgM2 != null
       && part.physicalInertiaKgM2.length != 9) throw 'Scene artifact part "${part.id}" has invalid mass properties';
     if (part.centerOfMass != null) for (coordinate in part.centerOfMass) if (!finite(coordinate))
       throw 'Scene artifact part "${part.id}" has invalid centre of mass';

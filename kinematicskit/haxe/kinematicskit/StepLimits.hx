@@ -71,7 +71,7 @@ class StepLimits {
       var vLow = -speed, vHigh = speed;
       var accel = acceleration != null ? acceleration[column] : 0.0;
       if (!(accel >= 0.0)) throw "Step acceleration limits must be non-negative";
-      var previous:Array<Float> = previousVelocity;
+      var previous = previousVelocity;
       if (previous != null) {
         var before = previous[column];
         if (!Math.isFinite(before)) throw "Step previous velocities must be finite";
@@ -80,7 +80,7 @@ class StepLimits {
         if (accel == 0.0) accel = Math.POSITIVE_INFINITY;
         // Braking: one step of travel (or ramp) plus a full brake fits in the distance to the stop.
         var safeLow = vLow, safeHigh = vHigh;
-        if (ramped) {
+        if (ramped && previous != null) {
           safeHigh = Math.min(vHigh, rampedBrakingSpeed(accel, dt, before, above));
           safeLow = Math.max(vLow, -rampedBrakingSpeed(accel, dt, -before, below));
         } else {
@@ -105,7 +105,7 @@ class StepLimits {
       if (low > 0.0) low = 0.0;
       if (high < 0.0) high = 0.0;
       // Ramped, the step's travel is (before + v)·dt/2: bound v·dt so that travel stays in range.
-      if (ramped) {
+      if (ramped && previous != null) {
         var drift = previous[column] * dt;
         low = 2.0 * low - drift;
         high = 2.0 * high - drift;

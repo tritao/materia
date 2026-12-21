@@ -84,8 +84,8 @@ class GeometricPath implements MotionPath {
     search to the cells near the point, so a query costs about the same however long the path is.
   **/
   public function distanceTo(point:PathPoint):Float {
-    if (grid == null) buildGrid();
     var cells = grid;
+    if (cells == null) cells = buildGrid();
     var ix = Math.floor(point.x / CELL), iy = Math.floor(point.y / CELL), iz = Math.floor(point.z / CELL);
     // How far the point is from the faces of its own cell: after `ring` rings the visited block reaches that
     // much plus `ring` cells beyond the point in every direction.
@@ -113,7 +113,7 @@ class GeometricPath implements MotionPath {
 
   static function cellKey(x:Int, y:Int, z:Int):Int return x * 73856093 + y * 19349663 + z * 83492791;
 
-  function buildGrid():Void {
+  function buildGrid():Map<Int, Array<Int>> {
     var cells = new Map<Int, Array<Int>>();
     for (index in 0...primitives.length) {
       var primitive = primitives[index], length = primitive.length();
@@ -150,6 +150,7 @@ class GeometricPath implements MotionPath {
       }
     }
     grid = cells;
+    return cells;
   }
 
   static function distanceToPrimitive(primitive:PathPrimitive, point:PathPoint):Float {

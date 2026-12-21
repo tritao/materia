@@ -38,7 +38,6 @@ class LevenbergMarquardt {
     if (maxIterations <= 0 || !(initialDamping > 0.0)
       || !Math.isFinite(initialDamping) || !(rankTolerance > 0.0) || !(translationScale > 0.0)
       || !Math.isFinite(translationScale)) throw "Levenberg-Marquardt settings must be finite and positive";
-    var model = problem.model;
     var work = workspace == null ? new SolverWorkspace() : workspace;
     work.prepare(problem);
     var rows = problem.rowCount();
@@ -49,7 +48,7 @@ class LevenbergMarquardt {
     var scales = work.scales, residual = work.residual, jacobian = work.jacobian, scaled = work.scaled;
     var normal = work.normal, rhs = work.rhs, delta = work.delta, accepted = work.accepted, step = work.step;
     for (j in 0...count) scales[j] = DampedLeastSquares.columnScale(problem, j, translationScale);
-    var snapshot = work.snapshot;
+    var snapshot = work.preparedSnapshot();
 
     var state = seed.copy();
     problem.evaluate(state, snapshot, residual, jacobian);

@@ -75,7 +75,7 @@ class SceneContactRegistration {
       {
         member:text(face.field("member")),
           face:text(face.field("face")),
-          target:(target:Bool),
+          target:target == true,
           normal:vector(face.field("normal")),
           centre:vector(face.field("centre")),
           chords:[for (edge in array(face.field("chords")))[for (point in array(edge)) vector(point)]]

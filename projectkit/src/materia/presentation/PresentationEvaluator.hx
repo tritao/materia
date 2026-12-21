@@ -144,7 +144,8 @@ class PresentationEvaluator {
             }
           }
         }
-        var nested = library.get(member.assembly);
+        var assemblyId = member.assembly;
+        var nested = assemblyId == null ? null : library.get(assemblyId);
         if (nested == null) throw "Missing presentation assembly scope";
         scopes(nested.occurrences, id + "/", initial);
       }

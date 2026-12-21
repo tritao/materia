@@ -42,9 +42,9 @@ class LookAtTask implements KinematicTask {
     FlatTransform.write(offset == null ? Transform3.identity() : Transform3.checked(offset, "Look-at task offset"),
       offsetFlat,
       0);
-    setTarget(target);
     this.tolerance = tolerance;
     this.name = name == null ? model.bodyIds[body] : name;
+    setTarget(target);
   }
 
   public static function atFrame(model:KinematicModel,

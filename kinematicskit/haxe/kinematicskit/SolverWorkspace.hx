@@ -24,6 +24,12 @@ class SolverWorkspace {
 
   public function new() {}
 
+  public function preparedSnapshot():KinematicSnapshot {
+    var value = snapshot;
+    if (value == null) throw "SolverWorkspace has not been prepared";
+    return value;
+  }
+
   public function prepare(problem:KinematicProblem):Void {
     if (snapshot == null || snapshot.model != problem.model) snapshot = new KinematicSnapshot(problem.model);
     var rows = problem.rowCount(), width = problem.layout().width;

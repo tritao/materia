@@ -12,41 +12,43 @@ class NativeJointPath {
   final owner:Ownedmk_path_handle;
   var disposed:Bool = false;
 
-  public function new(samples:JointPathSamples, ?nativeOwner:Ownedmk_path_handle) {
+  public function new(samples:Null<JointPathSamples>, ?nativeOwner:Ownedmk_path_handle) {
     if (nativeOwner != null) {
       owner = nativeOwner;
-      return;
-    }
-    if (samples.jointCount > TrajectoryCoreConstants.MK_MAX_JOINTS) throw "Native joint path exceeds the joint limit";
-    var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
-    var began = profile ? Sys.time() : 0.0;
-    var cpuBegan = profile ? Sys.cpuTime() : 0.0;
-    var native:Array<mk_path_sample> = [];
-    for (index in 0...samples.s.length) {
-      var sample = new mk_path_sample();
-      sample.set_struct_size(mk_path_sample.byteSize());
-      sample.set_s(samples.s[index]);
-      sample.set_joint_count(samples.jointCount);
-      var piece = index < samples.pieces.length ? samples.pieces[index] : null;
-      sample.set_piece_id(piece == null ? 0 : piece.id);
-      sample.set_angular_rate(piece == null ? 0.0 : piece.angularRate);
-      for (joint in 0...samples.jointCount) {
-        sample.set_position(joint, samples.q[index][joint]);
-        sample.set_first(joint, samples.qPrime[index][joint]);
-        sample.set_second(joint, samples.qDoublePrime[index][joint]);
-        sample.set_second_before(joint, samples.qDoublePrimeBefore[index][joint]);
+    } else {
+      if (samples == null) throw "Native joint path requires samples";
+      if (samples.jointCount
+        > TrajectoryCoreConstants.MK_MAX_JOINTS) throw "Native joint path exceeds the joint limit";
+      var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
+      var began = profile ? Sys.time() : 0.0;
+      var cpuBegan = profile ? Sys.cpuTime() : 0.0;
+      var native:Array<mk_path_sample> = [];
+      for (index in 0...samples.s.length) {
+        var sample = new mk_path_sample();
+        sample.set_struct_size(mk_path_sample.byteSize());
+        sample.set_s(samples.s[index]);
+        sample.set_joint_count(samples.jointCount);
+        var piece = index < samples.pieces.length ? samples.pieces[index] : null;
+        sample.set_piece_id(piece == null ? 0 : piece.id);
+        sample.set_angular_rate(piece == null ? 0.0 : piece.angularRate);
+        for (joint in 0...samples.jointCount) {
+          sample.set_position(joint, samples.q[index][joint]);
+          sample.set_first(joint, samples.qPrime[index][joint]);
+          sample.set_second(joint, samples.qDoublePrime[index][joint]);
+          sample.set_second_before(joint, samples.qDoublePrimeBefore[index][joint]);
+        }
+        native.push(sample);
       }
-      native.push(sample);
+      var created = MotionKitNative.mk_path_create(native);
+      check(created.status, "path.create");
+      owner = created.out_path;
+      if (profile) Sys.println("PROCESS_PATH_STAGE "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("stage", std.json.JsonValue.Text("haxe_native_path_transfer")),
+          new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
+          new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(Sys.cpuTime() - cpuBegan))
+        ]))));
     }
-    var created = MotionKitNative.mk_path_create(native);
-    check(created.status, "path.create");
-    owner = created.out_path;
-    if (profile) Sys.println("PROCESS_PATH_STAGE "
-      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-        new std.json.JsonField("stage", std.json.JsonValue.Text("haxe_native_path_transfer")),
-        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
-        new std.json.JsonField("cpuSeconds", std.json.JsonValue.Number(Sys.cpuTime() - cpuBegan))
-      ]))));
   }
 
   /** Independent ownership of the immutable geometry, including across workers. */

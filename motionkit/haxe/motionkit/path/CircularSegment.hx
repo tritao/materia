@@ -29,8 +29,8 @@ class CircularSegment implements PathPrimitive {
     this.plane = plane;
     this.axialRise = axialRise;
     segmentLength = Math.sqrt(Math.pow(radius * sweepAngle, 2) + axialRise * axialRise);
-    start = atFraction(0.0);
-    end = atFraction(1.0);
+    start = pointAtFraction(center, plane, radius, startAngle, sweepAngle, axialRise, 0.0);
+    end = pointAtFraction(center, plane, radius, startAngle, sweepAngle, axialRise, 1.0);
   }
 
   public function length():Float return segmentLength;
@@ -93,13 +93,29 @@ class CircularSegment implements PathPrimitive {
     return best;
   }
 
-  function atFraction(fraction:Float):PathPoint {
+  function atFraction(fraction:Float):PathPoint return pointAtFraction(center,
+    plane,
+    radius,
+    startAngle,
+    sweepAngle,
+    axialRise,
+    fraction);
+
+  static function pointAtFraction(center:PathPoint,
+      plane:CircularPlane,
+      radius:Float,
+      startAngle:Float,
+      sweepAngle:Float,
+      axialRise:Float,
+      fraction:Float):PathPoint {
     var angle = startAngle + sweepAngle * fraction;
-    var delta = axes(radius * Math.cos(angle), radius * Math.sin(angle), axialRise * fraction);
+    var delta = planeAxes(plane, radius * Math.cos(angle), radius * Math.sin(angle), axialRise * fraction);
     return new PathPoint(center.x + delta[0], center.y + delta[1], center.z + delta[2]);
   }
 
-  function axes(u:Float, v:Float, axial:Float):Array<Float> return switch plane {
+  function axes(u:Float, v:Float, axial:Float):Array<Float> return planeAxes(plane, u, v, axial);
+
+  static function planeAxes(plane:CircularPlane, u:Float, v:Float, axial:Float):Array<Float> return switch plane {
     case XY:
       [u, v, axial];
     case XZ:

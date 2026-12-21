@@ -43,13 +43,16 @@ class ShaperImpulses {
     if (sources == null || sources.length == 0 || constantJoints != null
       && constantJoints.length != sources.length) throw "Coordinated shaping needs one activity flag per joint";
     var reference = 0.0;
-    for (joint in 0...sources.length) if (sources[joint] != null
-      && (constantJoints == null || !constantJoints[joint])) reference = Math.max(reference,
-      sources[joint].meanDelay());
+    for (joint in 0...sources.length) {
+      var source = sources[joint];
+      if (source != null
+        && (constantJoints == null || !constantJoints[joint])) reference = Math.max(reference, source.meanDelay());
+    }
     var impulses:Array<ShaperImpulses> = [], tail = 0.0;
     for (joint in 0...sources.length) {
       var stationary = constantJoints != null && constantJoints[joint];
-      var own = sources[joint] == null ? delay(0.0) : sources[joint];
+      var source = sources[joint];
+      var own = source == null ? delay(0.0) : source;
       var lined = stationary ? delay(0.0) : own.later(reference - own.meanDelay());
       impulses.push(lined);
       tail = Math.max(tail, lined.tail());

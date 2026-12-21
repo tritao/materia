@@ -36,7 +36,7 @@ class DampedLeastSquares {
     var rows = problem.rowCount();
     var layout = problem.layout();
     var width = layout.width;
-    var snapshot = work.snapshot;
+    var snapshot = work.preparedSnapshot();
     var state = seed.copy();
     problem.clamp(state.q);
     for (iteration in 0...maxIterations) {

@@ -86,8 +86,9 @@ class DifferentialIk {
     if (qp.width != width) throw 'Differential IK QP has ${qp.width} variables, the problem ${width}';
     var work = workspace == null ? new SolverWorkspace() : workspace;
     work.prepare(problem);
+    var snapshot = work.preparedSnapshot();
     var rows = problem.rowCount();
-    problem.evaluate(state, work.snapshot, work.residual, work.jacobian);
+    problem.evaluate(state, snapshot, work.residual, work.jacobian);
     var jacobian = work.jacobian.slice(0, rows * width);
     var residual = [for (row in 0...rows) gain * work.residual[row]];
     var lower = [for (_ in 0...width) 0.0], upper = [for (_ in 0...width) 0.0];
@@ -95,7 +96,7 @@ class DifferentialIk {
     var delta:Null<Array<Float>> = null;
     var status = -1, iterations = 0;
     var avoidRows = avoidance == null || avoidance.length == 0 ? null : AvoidanceRows.build(layout,
-      work.snapshot,
+      snapshot,
       avoidance,
       xi,
       dt);

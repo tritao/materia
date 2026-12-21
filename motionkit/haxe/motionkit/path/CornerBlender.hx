@@ -310,8 +310,9 @@ class CornerBlender {
           arc.sweepAngle - direction * (startCuts[i] + endCuts[i]) / arc.radius));
       } else primitives.push(primitive);
       sourcePrimitiveIndices.push(i);
-      if (blends[i] != null) {
-        primitives.push(blends[i]);
+      var blend = blends[i];
+      if (blend != null) {
+        primitives.push(blend);
         sourcePrimitiveIndices.push(i + 1);
       }
     }

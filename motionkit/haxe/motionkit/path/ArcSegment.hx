@@ -20,8 +20,8 @@ class ArcSegment implements PathPrimitive {
     this.radius = radius;
     this.startAngle = startAngle;
     this.sweepAngle = sweepAngle;
-    this.start = pointAtAngle(startAngle);
-    this.end = pointAtAngle(startAngle + sweepAngle);
+    this.start = pointOnArc(this.center, radius, startAngle);
+    this.end = pointOnArc(this.center, radius, startAngle + sweepAngle);
     arcLength = Math.abs(sweepAngle) * radius;
   }
 
@@ -50,7 +50,10 @@ class ArcSegment implements PathPrimitive {
     return sweepAngle < 0.0 ? -1.0 / radius : 1.0 / radius;
   }
 
-  function pointAtAngle(angle:Float):PathPoint return new PathPoint(center.x + radius * Math.cos(angle),
+  function pointAtAngle(angle:Float):PathPoint return pointOnArc(center, radius, angle);
+
+  static function pointOnArc(center:PathPoint, radius:Float, angle:Float):PathPoint return new PathPoint(center.x
+    + radius * Math.cos(angle),
     center.y + radius * Math.sin(angle),
     center.z);
 }

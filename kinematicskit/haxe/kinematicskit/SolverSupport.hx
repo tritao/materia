@@ -72,7 +72,7 @@ class SolverSupport {
       iterations:Int,
       rankTolerance:Float,
       useScales:Bool):KinematicSolution {
-    var snapshot = workspace.snapshot;
+    var snapshot = workspace.preparedSnapshot();
     problem.evaluate(state, snapshot, workspace.residual, workspace.jacobian);
     var rows = problem.rowCount();
     var width = problem.layout().width;

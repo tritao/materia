@@ -143,8 +143,10 @@ class SceneScrewDefinition {
     if (screw.delivery == null) fail("delivery arrangement is missing");
     switch screw.delivery {
       case Presented:
-        if (!named(screw.presenter) || occurrences.indexOf(screw.presenter) < 0 || !named(screw.presentSensor)
-          || !validFrame(screw.pickup)) fail("presented delivery needs its actual presenter, sensor and pickup frame");
+        var presenter = screw.presenter, presentSensor = screw.presentSensor, pickup = screw.pickup;
+        if (presenter == null || !named(presenter) || occurrences.indexOf(presenter) < 0 || presentSensor == null
+          || !named(presentSensor) || pickup == null
+          || !validFrame(pickup)) fail("presented delivery needs its actual presenter, sensor and pickup frame");
       case BlowFeed(feeder):
         if (!named(feeder) || screw.presenter != null || screw.presentSensor != null
           || screw.pickup != null) fail("blow delivery needs a named feeder and no presenter/pickup fields");

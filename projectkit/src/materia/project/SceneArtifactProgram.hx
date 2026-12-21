@@ -20,8 +20,9 @@ class SceneArtifactProgram {
       for (i in 0...path.length) if (path.charCodeAt(i) < 32) throw "Invalid relative machining program path";
       for (segment in path.split("/")) if (segment == ""
         || segment == "." || segment == "..") throw "Invalid relative machining program path";
-      if (job.programSha256 == null
-        || !std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(job.programSha256))
+      var sha = job.programSha256;
+      if (sha == null
+        || !std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(sha))
         throw "External machining program needs its SHA-256";
     } else if (job.programSha256 != null) throw "Inline program cannot declare an external digest";
   }
@@ -41,7 +42,9 @@ class SceneArtifactProgram {
     validate(job);
     if (job.program != null) return job.program;
     if (read == null) throw "No reader for external machining program";
-    var bytes = read(job.programFile);
+    var programFile = job.programFile;
+    if (programFile == null) throw "Missing machining program file";
+    var bytes = read(programFile);
     if (bytes == null || bytes.length > MAX_BYTES) throw "Machining program is missing or too large";
     if (digest(bytes) != job.programSha256) throw "Machining program SHA-256 mismatch";
     return bytes.toString();

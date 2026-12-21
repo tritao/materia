@@ -74,7 +74,6 @@ class FrameTask implements KinematicTask {
     FlatTransform.write(offset == null ? Transform3.identity() : Transform3.checked(offset, "Frame task offset"),
       offsetFlat,
       0);
-    setTarget(target);
     this.positionAxes = positionAxes;
     this.orientation = orientation == null ? FrameOrientation.Full : normalizedAxis(orientation);
     this.positionTolerance = positionTolerance;
@@ -88,6 +87,7 @@ class FrameTask implements KinematicTask {
       case Free:
         0;
     };
+    setTarget(target);
   }
 
   /** A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point). */

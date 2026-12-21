@@ -247,25 +247,25 @@ private class SimpleTimingProfile {
       cruiseDistance = span.length;
       cruiseTime = span.length / startSpeed;
       duration = cruiseTime;
-      return;
+    } else {
+      acceleration = chosenAcceleration;
+      var accelToLimit = (span.speedLimit * span.speedLimit - startSpeed * startSpeed) / (2.0 * acceleration);
+      var decelFromLimit = (span.speedLimit * span.speedLimit - endSpeed * endSpeed) / (2.0 * acceleration);
+      var chosenPeak = span.speedLimit;
+      if (accelToLimit + decelFromLimit > span.length)
+        // Reachability leaves the faster end speed attainable; this keeps rounding from losing it.
+        chosenPeak = Math.max(Math.max(startSpeed, endSpeed),
+          Math.sqrt(Math.max(0.0,
+          (2.0 * acceleration * span.length + startSpeed * startSpeed + endSpeed * endSpeed) * 0.5)));
+      peakSpeed = chosenPeak;
+      accelerationTime = Math.max(0.0, (peakSpeed - startSpeed) / acceleration);
+      decelerationTime = Math.max(0.0, (peakSpeed - endSpeed) / acceleration);
+      accelerationDistance = (startSpeed + peakSpeed) * accelerationTime * 0.5;
+      var decelerationDistance = (endSpeed + peakSpeed) * decelerationTime * 0.5;
+      cruiseDistance = Math.max(0.0, span.length - accelerationDistance - decelerationDistance);
+      cruiseTime = cruiseDistance <= SimplePathTiming.EPSILON ? 0.0 : cruiseDistance / peakSpeed;
+      duration = accelerationTime + cruiseTime + decelerationTime;
     }
-    acceleration = chosenAcceleration;
-    var accelToLimit = (span.speedLimit * span.speedLimit - startSpeed * startSpeed) / (2.0 * acceleration);
-    var decelFromLimit = (span.speedLimit * span.speedLimit - endSpeed * endSpeed) / (2.0 * acceleration);
-    var chosenPeak = span.speedLimit;
-    if (accelToLimit + decelFromLimit > span.length)
-      // Reachability leaves the faster end speed attainable; this keeps rounding from losing it.
-      chosenPeak = Math.max(Math.max(startSpeed, endSpeed),
-        Math.sqrt(Math.max(0.0,
-        (2.0 * acceleration * span.length + startSpeed * startSpeed + endSpeed * endSpeed) * 0.5)));
-    peakSpeed = chosenPeak;
-    accelerationTime = Math.max(0.0, (peakSpeed - startSpeed) / acceleration);
-    decelerationTime = Math.max(0.0, (peakSpeed - endSpeed) / acceleration);
-    accelerationDistance = (startSpeed + peakSpeed) * accelerationTime * 0.5;
-    var decelerationDistance = (endSpeed + peakSpeed) * decelerationTime * 0.5;
-    cruiseDistance = Math.max(0.0, span.length - accelerationDistance - decelerationDistance);
-    cruiseTime = cruiseDistance <= SimplePathTiming.EPSILON ? 0.0 : cruiseDistance / peakSpeed;
-    duration = accelerationTime + cruiseTime + decelerationTime;
   }
 
   public function distanceAt(time:Float):Float {

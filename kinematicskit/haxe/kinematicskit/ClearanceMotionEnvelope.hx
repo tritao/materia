@@ -60,19 +60,26 @@ class ClearanceMotionEnvelope {
       travel.push(Math.max(Math.abs(lo), Math.abs(hi)));
       gains.push(gain);
     }
-    hulls = [for (i in 0...bodies.length) hull(bodies[i], corners[i])];
+    hulls = [for (i in 0...bodies.length) hull(m, n, travel, gains, bodies[i], corners[i])];
     var f = flangeFrame,
-      flange = point(m.frameBody[f],
+      flange = point(m,
+        n,
+        travel,
+        gains,
+        m.frameBody[f],
         norm(m.frameOffset,
         7 * f) + Math.sqrt(tcpOffset.x * tcpOffset.x + tcpOffset.y * tcpOffset.y + tcpOffset.z * tcpOffset.z));
     tip = flange.coefficients;
     var flangeLink = m.frameBody[f], reach = flange.reach;
-    tipAngular = angular(flangeLink);
+    tipAngular = angular(m, n, gains, flangeLink);
     taylorAngles = tipAngular.copy();
-    tipPrismatic = prismatic(flangeLink);
+    tipPrismatic = prismatic(m, n, gains, flangeLink);
     if (workFrame >= 0) {
-      var w = workFrame, link = m.frameBody[w], work = point(link, norm(m.frameOffset, 7 * w)), angles = angular(link);
-      var workPrismatic = prismatic(link);
+      var w = workFrame,
+        link = m.frameBody[w],
+        work = point(m, n, travel, gains, link, norm(m.frameOffset, 7 * w)),
+        angles = angular(m, n, gains, link);
+      var workPrismatic = prismatic(m, n, gains, link);
       for (i in 0...n) {
         tip[i] += work.coefficients[i] + angles[i] * (flange.reach + work.reach);
         tipAngular[i] += angles[i];
@@ -92,9 +99,17 @@ class ClearanceMotionEnvelope {
   static function crossLength(a:Vec3, b:Vec3):Float return a.cross(b).length();
   static function norm(v:Array<Float>,
       i:Int):Float return Math.sqrt(v[i] * v[i] + v[i + 1] * v[i + 1] + v[i + 2] * v[i + 2]);
-  function point(link:Int, radius:Float):{coefficients:Array<Float>, reach:Float} {
+  static function point(m:KinematicModel,
+      count:Int,
+      travel:Array<Float>,
+      gains:Array<Array<Float>>,
+      link:Int,
+      radius:Float):{
+        coefficients:Array<Float>,
+        reach:Float
+      } {
     if (!Math.isFinite(radius) || radius < 0) throw "Invalid clearance envelope radius";
-    var m = model, body = link, coefficients = [for (_ in 0...count) 0.0];
+    var body = link, coefficients = [for (_ in 0...count) 0.0];
     if (body < 0 || body >= m.bodyCount()) throw "Clearance envelope link is outside the model";
     while (m.bodyParentJoint[body] >= 0) {
       var j = m.bodyParentJoint[body];
@@ -115,13 +130,18 @@ class ClearanceMotionEnvelope {
   /** For a hull rigidly attached below its first rotary joint, rotation
    * moves each point by its perpendicular lever arm. Axial shaft length
    * contributes no lever. Upstream joints retain the full reach bound. */
-  function hull(link:Int, corners:Array<Float>):Array<Float> {
+  static function hull(m:KinematicModel,
+      count:Int,
+      travel:Array<Float>,
+      gains:Array<Array<Float>>,
+      link:Int,
+      corners:Array<Float>):Array<Float> {
     var points = [for (i in 0...Std.int(corners.length / 3)) new Vec3(corners[3 * i],
       corners[3 * i + 1],
       corners[3 * i + 2])],
       radius = 0.0;
     for (p in points) radius = Math.max(radius, length(p));
-    var result = point(link, radius).coefficients, m = model, body = link;
+    var result = point(m, count, travel, gains, link, radius).coefficients, body = link;
     while (m.bodyParentJoint[body] >= 0) {
       var j = m.bodyParentJoint[body], at = 7 * j;
       radius += norm(m.jointJointTChild, at);
@@ -145,8 +165,8 @@ class ClearanceMotionEnvelope {
     }
     return result;
   }
-  function angular(link:Int):Array<Float> {
-    var m = model, body = link, result = [for (_ in 0...count) 0.0];
+  static function angular(m:KinematicModel, count:Int, gains:Array<Array<Float>>, link:Int):Array<Float> {
+    var body = link, result = [for (_ in 0...count) 0.0];
     while (m.bodyParentJoint[body] >= 0) {
       var j = m.bodyParentJoint[body];
       if (m.jointKind[j] == JointKind.Revolute) for (i in 0...result.length) result[i] += gains[j][i];
@@ -154,8 +174,8 @@ class ClearanceMotionEnvelope {
     }
     return result;
   }
-  function prismatic(link:Int):Array<Float> {
-    var m = model, body = link, result = [for (_ in 0...count) 0.0];
+  static function prismatic(m:KinematicModel, count:Int, gains:Array<Array<Float>>, link:Int):Array<Float> {
+    var body = link, result = [for (_ in 0...count) 0.0];
     while (m.bodyParentJoint[body] >= 0) {
       var j = m.bodyParentJoint[body];
       if (m.jointKind[j] == JointKind.Prismatic) for (i in 0...result.length) result[i] += gains[j][i];

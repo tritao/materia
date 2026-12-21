@@ -35,8 +35,10 @@ class SceneBlowFeeds {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
-    var inputs = Json.parse(source).unwrap().field("value").asList();
-    var outputs = Json.parse(JsonWire.encode(result)).unwrap().field("value").asList();
+    var inputField = Json.parse(source).unwrap().field("value");
+    var outputField = Json.parse(JsonWire.encode(result)).unwrap().field("value");
+    var inputs = inputField == null ? null : inputField.asList();
+    var outputs = outputField == null ? null : outputField.asList();
     if (inputs == null || outputs == null) throw "Blow feed wire envelope missing value list";
     for (i in 0...result.length) SceneWireJson.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
     return result;

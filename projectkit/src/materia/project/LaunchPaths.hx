@@ -34,7 +34,7 @@ class LaunchPaths {
   }
 
   /** `path` as an absolute, normalised path, taking a relative one from the start directory. A path that does not exist still resolves. */
-  public static function resolve(path:String):String {
+  public static function resolve(path:Null<String>):String {
     if (path == null || path == "") return "";
     var absolute = Path.of(path).isAbsolute() ? path : Path.of(invokedFrom()).join(path).toString();
     var result = normalize(absolute);
@@ -43,7 +43,7 @@ class LaunchPaths {
   }
 
   /** The real path of `path` when it exists, else what `resolve` gives: never null, so a message about a missing file can name it. */
-  public static function existing(path:String):String {
+  public static function existing(path:Null<String>):String {
     var resolved = resolve(path);
     if (resolved == "" || !Files.metadata(resolved).isOk()) return resolved;
     return Files.canonical(resolved).unwrap().toString();

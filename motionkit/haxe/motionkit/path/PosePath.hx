@@ -93,9 +93,10 @@ class PosePath implements MotionPath {
     var result = new PosePath(frameId, primitives.slice(first, last));
     result.withRestBoundaries([for (index in restBoundaries) if (index > first && index < last) index - first]);
     if (authoredGeometry != null) result.withAuthoredGeometry(authoredGeometry, blendTolerance, geometryDeviationBound);
-    if (drive != null) {
+    var currentDrive = drive;
+    if (currentDrive != null) {
       var from = startOf(first), to = ends[last - 1];
-      var driven = drive.slice(from, to);
+      var driven = currentDrive.slice(from, to);
       // The slice spans the pieces' lengths as summed from zero; keep the path's own.
       if (driven
         != null) result.drive = Math.abs(driven.pathLength - result.length()) <= 1e-9

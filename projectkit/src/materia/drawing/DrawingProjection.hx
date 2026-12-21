@@ -260,9 +260,13 @@ class DrawingProjection {
         }
       }
     }
-    for (key in sectionFaceEdgeCounts.keys()) if (sectionFaceEdgeCounts.get(key) % 2 == 1 && !sectionKeys.exists(key)) {
-      sectionKeys.set(key, true);
-      sectionLines.push(sectionFaceEdges.get(key));
+    for (key in sectionFaceEdgeCounts.keys()) {
+      var count = sectionFaceEdgeCounts.get(key);
+      var edge = sectionFaceEdges.get(key);
+      if (count != null && count % 2 == 1 && !sectionKeys.exists(key) && edge != null) {
+        sectionKeys.set(key, true);
+        sectionLines.push(edge);
+      }
     }
     var occlusion = occlusionTriangles.length == 0 ? null : new DrawingOcclusionNode(occlusionTriangles);
     var edgeLines:Array<DrawingLine> = [];

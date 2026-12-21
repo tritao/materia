@@ -146,11 +146,12 @@ class AssemblyDefinitionCodec {
         && (joint.driven == true || joint.role != AssemblyJointRole.Tree || !hasCoordinate(joint.type)))
         || (closureOnlyType(joint.type) && joint.role != AssemblyJointRole.Closure) || !validLimits(joint.limits,
         joint.defaultValue)) throw "Assembly definition has an invalid joint";
-      if (joint.stop != null) {
+      var stop = joint.stop;
+      if (stop != null) {
         if (joint.role != AssemblyJointRole.Tree || !hasCoordinate(joint.type)
           || joint.limits.lower == null || joint.limits.upper == null || joint.limits.lower
           >= joint.limits.upper) throw 'Assembly joint "${joint.id}" needs bounded tree travel for its end stops';
-        validateStop(joint.stop, joint.id);
+        validateStop(stop, joint.id);
       }
       var bias = joint.biasForce;
       if (bias != null && (!Math.isFinite(bias) || joint.role != AssemblyJointRole.Tree || !hasCoordinate(joint.type)))
@@ -215,8 +216,9 @@ class AssemblyDefinitionCodec {
           return {lower: joint.limits.lower - overtravel, upper: joint.limits.upper + overtravel};
         });
       }
-      var targetJoint:KinematicJoint = movable.get(coupling.target);
-      if (targetJoint.driven
+      var targetJoint = movable.get(coupling.target);
+      if (targetJoint != null
+        && targetJoint.driven
         == true) throw 'Assembly joint "${coupling.target}" is driven by a coupling, so it cannot also be an input';
       names.set(coupling.id, true);
       targets.set(coupling.target, true);
@@ -311,11 +313,12 @@ class AssemblyDefinitionCodec {
           || sensor.windowUpper != null))) throw 'Assembly sensor "${sensor.id}" has an invalid joint window';
       } else {
         var member = sensor.occurrence == null ? null : occurrences.get(sensor.occurrence);
+        var connectorName = sensor.connector;
         var zone = sensor.kind == "robot_zone";
         if (sensor.joint != null || sensor.windowLower != null || sensor.windowUpper != null
-          || sensor.hysteresis != null || member == null || !validText(sensor.connector)
+          || sensor.hysteresis != null || member == null || connectorName == null || !validText(connectorName)
           || !hasConnector(definitions.get(member.definition),
-          sensor.connector)) throw 'Assembly sensor "${sensor.id}" has an invalid volume connector';
+          connectorName)) throw 'Assembly sensor "${sensor.id}" has an invalid volume connector';
         if (zone ? sensor.range != null
           || !validZoneBoxes(sensor.zoneBoxes) : sensor.range == null || !(sensor.range > 0)
           || !Math.isFinite(sensor.range))
@@ -328,8 +331,9 @@ class AssemblyDefinitionCodec {
     for (contact in switches) {
       if (contact == null) throw "Assembly has a null switch";
       var part = occurrences.get(contact.part), trigger = occurrences.get(contact.trigger);
+      var driveJoint = contact.driveJoint;
       if (!validText(contact.id) || switchIds.exists(contact.id) || movable.get(contact.joint) == null
-        || (contact.driveJoint != null && (!validText(contact.driveJoint) || movable.get(contact.driveJoint) == null))
+        || (driveJoint != null && (!validText(driveJoint) || movable.get(driveJoint) == null))
         || part == null || trigger == null || part.id == trigger.id || !hasConnector(definitions.get(part.definition),
         contact.connector) || !hasConnector(definitions.get(trigger.definition),
         contact.triggerConnector) || (contact.role != "home"

@@ -84,30 +84,30 @@ class PathTimeLaw {
     return new PathTimeLaw(stages);
   }
 
-  public function new(stages:Array<PathTimeStage>, ?nativeOwner:Ownedmk_time_law_handle) {
+  public function new(stages:Null<Array<PathTimeStage>>, ?nativeOwner:Ownedmk_time_law_handle) {
     if (nativeOwner != null) {
       owner = nativeOwner;
-      return;
+    } else {
+      if (stages == null || stages.length == 0) throw "Time law needs stages";
+      var native:Array<mk_time_stage> = [];
+      for (stage in stages) {
+        var value = new mk_time_stage();
+        value.set_struct_size(mk_time_stage.byteSize());
+        value.set_start_ns(stage.startNs);
+        value.set_duration_ns(stage.durationNs);
+        value.set_start_s(stage.startDistance);
+        value.set_speed(stage.speed);
+        value.set_acceleration(stage.acceleration);
+        value.set_jerk(stage.jerk);
+        value.set_snap(stage.snap);
+        value.set_crackle(stage.crackle);
+        native.push(value);
+      }
+      var created = MotionKitNative.mk_time_law_create(native);
+      if (created.status
+        != TrajectoryCoreConstants.MK_OK) throw 'timeLaw.create failed with MotionKit error ${created.status}';
+      owner = created.out_law;
     }
-    if (stages == null || stages.length == 0) throw "Time law needs stages";
-    var native:Array<mk_time_stage> = [];
-    for (stage in stages) {
-      var value = new mk_time_stage();
-      value.set_struct_size(mk_time_stage.byteSize());
-      value.set_start_ns(stage.startNs);
-      value.set_duration_ns(stage.durationNs);
-      value.set_start_s(stage.startDistance);
-      value.set_speed(stage.speed);
-      value.set_acceleration(stage.acceleration);
-      value.set_jerk(stage.jerk);
-      value.set_snap(stage.snap);
-      value.set_crackle(stage.crackle);
-      native.push(value);
-    }
-    var created = MotionKitNative.mk_time_law_create(native);
-    if (created.status
-      != TrajectoryCoreConstants.MK_OK) throw 'timeLaw.create failed with MotionKit error ${created.status}';
-    owner = created.out_law;
   }
 
   public function bindingConstraints():Array<BindingConstraint> {

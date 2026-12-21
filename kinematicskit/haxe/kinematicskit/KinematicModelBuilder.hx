@@ -173,6 +173,7 @@ class KinematicModelBuilder {
       var stack = [body];
       while (stack.length > 0) {
         var current = stack.shift();
+        if (current == null) continue;
         bodyOrder.push(current);
         for (joint in children[current]) {
           jointOrder.push(joint);

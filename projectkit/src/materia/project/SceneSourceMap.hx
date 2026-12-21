@@ -165,7 +165,8 @@ class SceneSourceMaps {
       text(feature.label);
       if (sources.exists(feature.id)) throw "Duplicate scene source: " + feature.id;
       sources.set(feature.id, true);
-      var part = parts.get(occurrences.get(feature.occurrence));
+      var defId = occurrences.get(feature.occurrence);
+      var part = defId == null ? null : parts.get(defId);
       if (part == null) throw "Unknown scene source occurrence: " + feature.occurrence;
       if (feature.whole && feature.faces.length > 0) throw "Whole source surface cannot also name faces";
       var faces = [for (range in part.faceRanges) range.faceIndex => true], seen = new Map<Int, Bool>();

@@ -40,7 +40,7 @@ class PrioritizedSolver {
     var layout = problem.layout();
     var width = layout.width;
     var dofCount = layout.dofs.length;
-    var snapshot = work.snapshot;
+    var snapshot = work.preparedSnapshot();
     var state = seed.copy();
     problem.clamp(state.q);
     var hard = problem.hardRows();
