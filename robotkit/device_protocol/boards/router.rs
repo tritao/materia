@@ -140,6 +140,11 @@ impl SafeOutputs {
         brake_release: false,
         feed_iwdg: false,
     };
+    /// All physical outputs inhibited while keeping the supervisor watchdog refreshed.
+    pub const SAFE_IDLE: Self = Self {
+        feed_iwdg: true,
+        ..Self::OFF
+    };
 }
 /// 1 kHz supervisor; fault latches across healthy samples. Only explicit manual
 /// reset at rest may re-arm. Hardware IWDG still resets a CPU which never calls tick.
@@ -156,6 +161,15 @@ impl RouterGuard {
             fault: None,
         }
     }
+    fn inspect_liveness(&self, now: u64) -> Option<RouterStop> {
+        if now < self.last_tick {
+            return Some(RouterStop::Clock);
+        }
+        if now - self.last_tick >= 20_000 {
+            return Some(RouterStop::Watchdog);
+        }
+        None
+    }
     fn inspect<const A: usize>(
         &self,
         now: u64,
@@ -163,11 +177,11 @@ impl RouterGuard {
         lease_until: u64,
         axes: &[Feedback; A],
     ) -> Option<RouterStop> {
-        if now < self.last_tick || feedback_at > now {
-            return Some(RouterStop::Clock);
+        if let Some(f) = self.inspect_liveness(now) {
+            return Some(f);
         }
-        if now - self.last_tick >= 20_000 {
-            return Some(RouterStop::Watchdog);
+        if feedback_at > now {
+            return Some(RouterStop::Clock);
         }
         if now >= lease_until {
             return Some(RouterStop::Lease);
@@ -216,25 +230,35 @@ impl RouterGuard {
         lease_until: u64,
         axes: &[Feedback; A],
     ) -> SafeOutputs {
-        if self.fault.is_none() {
+        // Clock monotonicity and watchdog interval apply in every state (disarmed, armed, or faulted)
+        // and escalate any non-fatal fault so a stalled or corrupted supervisor stops feeding IWDG.
+        if let Some(fatal) = self.inspect_liveness(now) {
+            if !matches!(self.fault, Some(RouterStop::Clock | RouterStop::Watchdog)) {
+                self.fault = Some(fatal);
+            }
+        }
+        // Never move `last_tick` backwards on a corrupted clock reading.
+        if now >= self.last_tick {
+            self.last_tick = now;
+        }
+        if self.armed && self.fault.is_none() {
             self.fault = self.inspect(now, feedback_at, lease_until, axes);
         }
-        self.last_tick = now;
-        if self.fault.is_some() {
-            return SafeOutputs::OFF;
-        }
-        if !self.armed {
-            return SafeOutputs {
-                feed_iwdg: true,
-                ..SafeOutputs::OFF
-            };
-        }
-        // Process outputs remain separately gated; this is permission, not a run request.
-        SafeOutputs {
-            enables: true,
-            step_dma: true,
-            feed_iwdg: true,
-            ..SafeOutputs::OFF
+        match self.fault {
+            Some(RouterStop::Watchdog | RouterStop::Clock) => SafeOutputs::OFF,
+            // Ordinary latched faults inhibit every physical output while keeping IWDG refreshed
+            // so the supervisor stays alive to report diagnostics and accept a safe manual reset.
+            Some(_) => SafeOutputs::SAFE_IDLE,
+            None if !self.armed => SafeOutputs::SAFE_IDLE,
+            None => {
+                // Process outputs remain separately gated; this is permission, not a run request.
+                SafeOutputs {
+                    enables: true,
+                    step_dma: true,
+                    feed_iwdg: true,
+                    ..SafeOutputs::OFF
+                }
+            }
         }
     }
     pub fn fault(&self) -> Option<RouterStop> {
@@ -349,15 +373,15 @@ mod tests {
     #[test]
     fn router_reset_required() {
         let mut g = RouterGuard::new(0);
-        assert_eq!(
-            g.tick(1, 1, 100, &feedback()),
-            SafeOutputs {
-                feed_iwdg: true,
-                ..SafeOutputs::OFF
-            }
-        );
-        assert!(!g.reset(2, 2, 100, &feedback(), false, true));
-        assert!(!g.reset(2, 2, 100, &feedback(), true, false));
+        // At boot before any lease arrives, disarmed ticks keep outputs off and feed IWDG without latching Lease.
+        assert_eq!(g.tick(1, 0, 0, &feedback()), SafeOutputs::SAFE_IDLE);
+        assert_eq!(g.fault(), None);
+        assert_eq!(g.tick(1_000, 1_000, 0, &feedback()), SafeOutputs::SAFE_IDLE);
+        assert_eq!(g.fault(), None);
+        assert!(!g.reset(2_000, 2_000, 100_000, &feedback(), false, true));
+        assert!(!g.reset(2_000, 2_000, 100_000, &feedback(), true, false));
+        assert!(g.reset(2_000, 2_000, 100_000, &feedback(), true, true));
+        assert!(g.tick(3_000, 3_000, 100_000, &feedback()).enables);
     }
     #[test]
     fn router_following_error_both_signs() {
@@ -365,7 +389,7 @@ mod tests {
             let mut g = armed();
             let mut a = feedback();
             a[2].encoder_counts += delta;
-            assert_eq!(g.tick(1000, 1000, 100_000, &a), SafeOutputs::OFF);
+            assert_eq!(g.tick(1000, 1000, 100_000, &a), SafeOutputs::SAFE_IDLE);
             assert_eq!(g.fault(), Some(RouterStop::FollowingError(2)));
         }
     }
@@ -386,7 +410,7 @@ mod tests {
             let mut g = armed();
             let mut a = feedback();
             a[i].alarm = true;
-            assert_eq!(g.tick(1000, 1000, 100_000, &a), SafeOutputs::OFF);
+            assert_eq!(g.tick(1000, 1000, 100_000, &a), SafeOutputs::SAFE_IDLE);
             assert_eq!(g.fault(), Some(RouterStop::DriveAlarm(i)));
         }
     }
@@ -395,15 +419,15 @@ mod tests {
         let mut g = armed();
         let mut a = feedback();
         a[0].ready = false;
-        assert_eq!(g.tick(1000, 1000, 100_000, &a), SafeOutputs::OFF);
+        assert_eq!(g.tick(1000, 1000, 100_000, &a), SafeOutputs::SAFE_IDLE);
     }
     #[test]
     fn router_lease_and_feedback_age() {
         let mut g = armed();
-        assert_eq!(g.tick(1000, 1000, 1000, &feedback()), SafeOutputs::OFF);
+        assert_eq!(g.tick(1000, 1000, 1000, &feedback()), SafeOutputs::SAFE_IDLE);
         assert_eq!(g.fault(), Some(RouterStop::Lease));
         let mut g = armed();
-        g.tick(2001, 0, 100_000, &feedback());
+        assert_eq!(g.tick(2001, 0, 100_000, &feedback()), SafeOutputs::SAFE_IDLE);
         assert_eq!(g.fault(), Some(RouterStop::FeedbackStale));
     }
     #[test]
@@ -424,13 +448,35 @@ mod tests {
     #[test]
     fn router_clock_and_bad_ratio() {
         let mut g = armed();
-        g.tick(1000, 1001, 100_000, &feedback());
+        assert_eq!(g.tick(1000, 1001, 100_000, &feedback()), SafeOutputs::OFF);
         assert_eq!(g.fault(), Some(RouterStop::Clock));
         let mut g = armed();
         let mut a = feedback();
         a[1].counts_per_step_den = 0;
-        g.tick(1000, 1000, 100_000, &a);
+        assert_eq!(g.tick(1000, 1000, 100_000, &a), SafeOutputs::SAFE_IDLE);
         assert_eq!(g.fault(), Some(RouterStop::Configuration));
+    }
+    #[test]
+    fn router_backward_clock_cannot_rewind_last_tick_or_reset() {
+        let mut g = armed();
+        assert!(g.tick(5_000, 5_000, 100_000, &feedback()).enables);
+        // Backward clock latches Clock with feed_iwdg=false and does not move last_tick backwards.
+        assert_eq!(g.tick(3_000, 3_000, 100_000, &feedback()), SafeOutputs::OFF);
+        assert_eq!(g.fault(), Some(RouterStop::Clock));
+        // Attempting reset at a timestamp earlier than the pre-fault monotonic high-water mark fails.
+        assert!(!g.reset(4_000, 4_000, 100_000, &feedback(), true, true));
+        assert!(g.reset(5_000, 5_000, 100_000, &feedback(), true, true));
+    }
+    #[test]
+    fn router_fault_escalates_to_watchdog_if_supervisor_stalls() {
+        let mut g = armed();
+        let mut a = feedback();
+        a[0].alarm = true;
+        assert_eq!(g.tick(1_000, 1_000, 100_000, &a), SafeOutputs::SAFE_IDLE);
+        assert_eq!(g.fault(), Some(RouterStop::DriveAlarm(0)));
+        // If the supervisor stalls for >= 20 ms while faulted, it escalates to Watchdog and stops feeding IWDG.
+        assert_eq!(g.tick(21_000, 21_000, 100_000, &a), SafeOutputs::OFF);
+        assert_eq!(g.fault(), Some(RouterStop::Watchdog));
     }
     #[test]
     fn router_fault_cannot_reset_while_present() {
@@ -439,6 +485,6 @@ mod tests {
         a[1].alarm = true;
         g.tick(1000, 1000, 100_000, &a);
         assert!(!g.reset(2000, 2000, 100_000, &a, true, true));
-        assert_eq!(g.tick(2001, 2001, 100_000, &feedback()), SafeOutputs::OFF);
+        assert_eq!(g.tick(2001, 2001, 100_000, &feedback()), SafeOutputs::SAFE_IDLE);
     }
 }

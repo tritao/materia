@@ -47,6 +47,8 @@ pub fn apply_guard(
 ) {
     if !output.enables || !output.step_dma {
         force_safe(p);
+    } else if !output.spindle_run || output.spindle_dac == 0 {
+        p.DAC1.dhr12r1().write(|w| unsafe { w.bits(0) });
     }
     if output.feed_iwdg {
         p.IWDG.kr().write(|w| unsafe { w.bits(0xaaaa) });
