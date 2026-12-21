@@ -483,28 +483,49 @@ class NativeKinematicsTests {
         gain,
         lambda).velocity;
       qp.dispose();
-      var request = {
-        mjcf: Mjcf.write(model),
-        q: q,
-        dt: dt,
-        damping: lambda * lambda,
-        site: "flange",
-        target_position: [nearby.x, nearby.y, nearby.z],
-        target_wxyz: [nearby.qw, nearby.qx, nearby.qy, nearby.qz],
-        position_cost: 1.0,
-        orientation_cost: c.orientation ? 1.0 : 0.0,
-        gain: gain,
-        posture_cost: 0.05,
-        posture_target: posture,
-        velocity_limits: c.velocity,
-        joint_names: [for (i in 0...7) 'a$i']
-      };
+      var request = std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("mjcf", std.json.JsonValue.Text(Mjcf.write(model))),
+        new std.json.JsonField("q", std.json.JsonValue.List([for (v in q) std.json.JsonValue.Number(v)])),
+        new std.json.JsonField("dt", std.json.JsonValue.Number(dt)),
+        new std.json.JsonField("damping", std.json.JsonValue.Number(lambda * lambda)),
+        new std.json.JsonField("site", std.json.JsonValue.Text("flange")),
+        new std.json.JsonField("target_position",
+          std.json.JsonValue.List([
+            std.json.JsonValue.Number(nearby.x),
+            std.json.JsonValue.Number(nearby.y),
+            std.json.JsonValue.Number(nearby.z)
+          ])),
+        new std.json.JsonField("target_wxyz",
+          std.json.JsonValue.List([
+            std.json.JsonValue.Number(nearby.qw),
+            std.json.JsonValue.Number(nearby.qx),
+            std.json.JsonValue.Number(nearby.qy),
+            std.json.JsonValue.Number(nearby.qz)
+          ])),
+        new std.json.JsonField("position_cost", std.json.JsonValue.Number(1.0)),
+        new std.json.JsonField("orientation_cost", std.json.JsonValue.Number(c.orientation ? 1.0 : 0.0)),
+        new std.json.JsonField("gain", std.json.JsonValue.Number(gain)),
+        new std.json.JsonField("posture_cost", std.json.JsonValue.Number(0.05)),
+        new std.json.JsonField("posture_target",
+          std.json.JsonValue.List([for (v in posture) std.json.JsonValue.Number(v)])),
+        new std.json.JsonField("velocity_limits",
+          std.json.JsonValue.List([for (v in c.velocity) std.json.JsonValue.Number(v)])),
+        new std.json.JsonField("joint_names",
+          std.json.JsonValue.List([for (i in 0...7) std.json.JsonValue.Text('a$i')]))
+      ]));
       std.fs.Files.createDirectory(dir).unwrap();
-      std.fs.Files.writeText('$dir/request.json', haxe.Json.stringify(request)).unwrap();
+      std.fs.Files.writeText('$dir/request.json', std.json.Json.print(request)).unwrap();
       var exit = Sys.command(python, [script, '$dir/request.json', '$dir/answer.json']);
       check(exit == 0, 'the mink oracle ran for the ${c.name}');
-      var answer:Dynamic = haxe.Json.parse(std.fs.Files.readText('$dir/answer.json').unwrap());
-      var theirs:Array<Float> = Reflect.field(answer, "velocity");
+      var answer = std.json.Json.parse(std.fs.Files.readText('$dir/answer.json').unwrap()).unwrap().asObject();
+      if (answer == null) throw "mink oracle answer must be a JSON object";
+      var rawVelocity = answer.array("velocity");
+      if (rawVelocity == null) throw "mink oracle answer missing velocity";
+      var theirs = [for (v in rawVelocity) {
+        var n = v.asNumber();
+        if (n == null) throw "mink oracle velocity must be numeric";
+        n;
+      }];
       var worst = 0.0, size = 0.0;
       for (i in 0...7) {
         worst = Math.max(worst, Math.abs(ours[i] - theirs[i]));
