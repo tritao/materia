@@ -3711,8 +3711,512 @@ void joint_far_from_the_origin_matches_single_precision_poses() {
     nkscene_scene_destroy(scene);
 }
 
+double contact_normal_force(const nksim_contact &contact) {
+    return -(contact.force_on_body_a[0] * contact.normal[0] +
+             contact.force_on_body_a[1] * contact.normal[1] +
+             contact.force_on_body_a[2] * contact.normal[2]);
+}
+
+/** How far a resting 2 kg block creeps under a 5 N sideways push for 0.5 s, its friction limit
+ * being 19.6 N, and the normal force its floor contacts report. */
+std::pair<double, double> creep_below_friction_limit(uint32_t noslip_iterations, int push_ticks = 50) {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    const auto floor_node = make_node_xyz(scene, 0.0, 0.0, 0.0);
+    const auto block_node = make_node_xyz(scene, 0.0, 0.0, 0.2);
+    nksim_world_desc world_desc{};
+    world_desc.struct_size = sizeof(world_desc);
+    world_desc.scene = scene;
+    world_desc.fixed_timestep = 0.01;
+    world_desc.physics_substeps = 4;
+    world_desc.gravity[2] = -9.81;
+    world_desc.noslip_iterations = noslip_iterations;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+    const auto shape = make_box(world);
+    make_body(world, floor_node, NKSIM_MOTION_STATIC, 0.0, shape);
+    const auto block = make_body(world, block_node, NKSIM_MOTION_DYNAMIC, 2.0, shape);
+    step_world(world, 50);
+    nksim_body_state state{};
+    state.struct_size = sizeof(state);
+    assert(nksim_body_get_state(world, block, &state) == NKSIM_OK);
+    const double start = state.position[0];
+    uint32_t count = 0;
+    assert(nksim_world_get_contacts(world, nullptr, 0, &count) == NKSIM_OK);
+    std::vector<nksim_contact> contacts(count);
+    for (auto &contact : contacts) contact.struct_size = sizeof(contact);
+    assert(nksim_world_get_contacts(world, contacts.data(), count, &count) == NKSIM_OK);
+    double normal = 0.0;
+    for (const auto &contact : contacts) if (contact.active) normal += contact_normal_force(contact);
+    for (int tick = 0; tick < push_ticks; ++tick) {
+        const std::array<nksim_body_force, 1> push{body_force(block, {5.0, 0.0, 0.0}, {0.0, 0.0, 0.0})};
+        assert(nksim_world_apply_forces(world, push.data(), 1) == NKSIM_OK);
+        step_world(world, 1);
+    }
+    assert(nksim_body_get_state(world, block, &state) == NKSIM_OK);
+    const double creep = state.position[0] - start;
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+    return {creep, normal};
+}
+
+/** How far (radians) a resting block turns under a torque about the contact normal well below its friction limit. */
+struct TwistWorld {
+    uint32_t substeps = 4;
+    uint32_t integrator = 0;
+    double contact_time_constant = 0.0;
+    double friction = 0.0;
+};
+
+double twist_below_friction_limit(uint32_t noslip_iterations, bool convex, TwistWorld setup = {}, int twist_ticks = 50) {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    const auto floor_node = make_node_xyz(scene, 0.0, 0.0, 0.0);
+    const auto block_node = make_node_xyz(scene, 0.0, 0.0, 0.2);
+    nksim_world_desc world_desc{};
+    world_desc.struct_size = sizeof(world_desc);
+    world_desc.scene = scene;
+    world_desc.fixed_timestep = 0.01;
+    world_desc.physics_substeps = setup.substeps;
+    world_desc.integrator = setup.integrator;
+    world_desc.gravity[2] = -9.81;
+    world_desc.noslip_iterations = noslip_iterations;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+    nksim_shape shape = 0;
+    if (convex) {
+        double vertices[24];
+        for (int corner = 0; corner < 8; ++corner)
+            for (int axis = 0; axis < 3; ++axis) vertices[corner * 3 + axis] = (corner >> axis & 1) ? 0.1 : -0.1;
+        assert(nksim_shape_create_convex(world, vertices, 24, &shape) == NKSIM_OK);
+    } else shape = make_box(world);
+    if (setup.contact_time_constant > 0.0 || setup.friction > 0.0) {
+        nksim_surface surface{};
+        surface.struct_size = sizeof(surface);
+        surface.friction_dimensions = 3;
+        surface.friction[0] = setup.friction;
+        surface.contact_time_constant = setup.contact_time_constant;
+        surface.contact_damping_ratio = setup.contact_time_constant > 0.0 ? 1.0 : 0.0;
+        assert(nksim_shape_set_surface(world, shape, &surface) == NKSIM_OK);
+    }
+    make_body(world, floor_node, NKSIM_MOTION_STATIC, 0.0, shape);
+    const auto block = make_body(world, block_node, NKSIM_MOTION_DYNAMIC, 2.0, shape);
+    step_world(world, 50);
+    nksim_body_state state{};
+    state.struct_size = sizeof(state);
+    assert(nksim_body_get_state(world, block, &state) == NKSIM_OK);
+    const auto yaw = [](const nksim_body_state &value) {
+        const auto *q = value.rotation;
+        return std::atan2(2.0 * (q[3] * q[2] + q[0] * q[1]), 1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]));
+    };
+    const double start = yaw(state);
+    // About 0.5 N m against a friction torque near mu * m * g * 0.13 m = 2.6 N m.
+    for (int tick = 0; tick < twist_ticks; ++tick) {
+        const std::array<nksim_body_force, 1> twist{body_force(block, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.5})};
+        assert(nksim_world_apply_forces(world, twist.data(), 1) == NKSIM_OK);
+        step_world(world, 1);
+    }
+    assert(nksim_body_get_state(world, block, &state) == NKSIM_OK);
+    const double twist = std::abs(yaw(state) - start);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+    return twist;
+}
+
+/**
+ * A block pinched between two pads with its weight hanging on their friction, as a gripper holds a part: how far it turns
+ * (radians) about the pinch axis under `torque`, and how far it sinks (m). Pads are convex hulls of boxes.
+ */
+std::pair<double, double> pinch_twist(uint32_t noslip_iterations, double torque, int ticks = 50,
+                                      bool mixed_surfaces = false, bool environment_pairs = false,
+                                      double unrelated_mass = 0.0, bool changing_load = false) {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    const double half = 0.03, overlap = 0.0002;
+    const auto left_node = make_node_xyz(scene, -(half + 0.005 - overlap), 0.0, 0.5);
+    const auto right_node = make_node_xyz(scene, half + 0.005 - overlap, 0.0, 0.5);
+    const auto block_node = make_node_xyz(scene, 0.0, 0.0, 0.5);
+    nksim_world_desc world_desc{};
+    world_desc.struct_size = sizeof(world_desc);
+    world_desc.scene = scene;
+    world_desc.fixed_timestep = 0.01;
+    world_desc.physics_substeps = 40;
+    world_desc.integrator = NKSIM_INTEGRATOR_IMPLICIT_FAST;
+    world_desc.gravity[2] = -9.81;
+    world_desc.noslip_iterations = noslip_iterations;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+    const auto hull = [&](double hx, double hy, double hz) {
+        double vertices[24];
+        for (int corner = 0; corner < 8; ++corner) {
+            vertices[corner * 3] = (corner & 1) ? hx : -hx;
+            vertices[corner * 3 + 1] = (corner & 2) ? hy : -hy;
+            vertices[corner * 3 + 2] = (corner & 4) ? hz : -hz;
+        }
+        nksim_shape shape = 0;
+        assert(nksim_shape_create_convex(world, vertices, 24, &shape) == NKSIM_OK);
+        nksim_surface surface{};
+        surface.struct_size = sizeof(surface);
+        const bool pad = hx < half;
+        surface.friction_dimensions = mixed_surfaces && pad ? 4 : 3;
+        surface.friction[0] = mixed_surfaces && !pad ? 0.1 : 1.5;
+        if (mixed_surfaces && pad) surface.friction[1] = 0.01;
+        if (environment_pairs && !pad) surface.contact_filter = NKSIM_CONTACT_PAIRS_AND_ENVIRONMENT;
+        surface.contact_time_constant = 0.0005;
+        surface.contact_damping_ratio = 1.0;
+        assert(nksim_shape_set_surface(world, shape, &surface) == NKSIM_OK);
+        return shape;
+    };
+    make_body(world, left_node, NKSIM_MOTION_STATIC, 0.0, hull(0.005, 0.02, 0.01));
+    make_body(world, right_node, NKSIM_MOTION_STATIC, 0.0, hull(0.005, 0.02, 0.01));
+    nksim_body block = 0;
+    if (changing_load) {
+        nksim_body_desc desc{};
+        desc.struct_size = sizeof(desc);
+        desc.node = block_node;
+        desc.motion_type = NKSIM_MOTION_DYNAMIC;
+        desc.mass = 0.2;
+        desc.shape = hull(half, 0.02, 0.015);
+        desc.collision_layer = desc.collision_mask = 1;
+        desc.has_inertial_properties = 1;
+        desc.inertia_tensor[0] = desc.mass * (0.04 * 0.04 + 0.03 * 0.03) / 12.0;
+        desc.inertia_tensor[4] = desc.mass * (0.06 * 0.06 + 0.03 * 0.03) / 12.0;
+        desc.inertia_tensor[8] = desc.mass * (0.06 * 0.06 + 0.04 * 0.04) / 12.0;
+        assert(nksim_body_create(world, &desc, &block) == NKSIM_OK);
+    } else {
+        block = make_body(world, block_node, NKSIM_MOTION_DYNAMIC, 0.2, hull(half, 0.02, 0.015));
+    }
+    // Far away, unsupported and never in contact: it changes only the solver's global inertia scale.
+    if (unrelated_mass > 0.0)
+        make_body(world, make_node_xyz(scene, 10.0, 10.0, 10.0), NKSIM_MOTION_DYNAMIC,
+            unrelated_mass, hull(0.1, 0.1, 0.1));
+    step_world(world, 50);
+    nksim_body_state state{};
+    state.struct_size = sizeof(state);
+    assert(nksim_body_get_state(world, block, &state) == NKSIM_OK);
+    const auto roll = [](const nksim_body_state &value) {
+        const auto *q = value.rotation;
+        return std::atan2(2.0 * (q[3] * q[0] + q[1] * q[2]), 1.0 - 2.0 * (q[0] * q[0] + q[1] * q[1]));
+    };
+    const double start = roll(state), height = state.position[2], initial_y = state.position[1];
+    double drift = 0.0;
+    for (int tick = 0; tick < ticks; ++tick) {
+        // Rotate the supported weight from one pad tangent to the other, like carrying a part to a camera view.
+        const double angle = 1.5707963267948966 * std::min(1.0, tick / 50.0);
+        const std::array<double, 3> load = changing_load
+            ? std::array<double, 3>{0.0, -0.2 * 9.81 * std::sin(angle), 0.2 * 9.81 * (1.0 - std::cos(angle))}
+            : std::array<double, 3>{0.0, 0.0, 0.0};
+        const std::array<nksim_body_force, 1> twist{body_force(block, load, {torque, 0.0, 0.0})};
+        assert(nksim_world_apply_forces(world, twist.data(), 1) == NKSIM_OK);
+        step_world(world, 1);
+        if (changing_load) {
+            assert(nksim_body_get_state(world, block, &state) == NKSIM_OK);
+            drift = std::max(drift, std::hypot(state.position[1] - initial_y, state.position[2] - height));
+        }
+    }
+    assert(nksim_body_get_state(world, block, &state) == NKSIM_OK);
+    const auto result = std::make_pair(std::abs(roll(state) - start), changing_load ? drift : height - state.position[2]);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+    return result;
+}
+
+void noslip_holds_a_resting_block_against_twist() {
+    // A block pinched between two pads and twisted about the pinch axis below its friction limit turns several
+    // times further under soft friction than under the no-slip pass.
+    const auto soft_pinch = pinch_twist(0, 0.05), held_pinch = pinch_twist(10, 0.05);
+    assert(held_pinch.first < 1e-3 && held_pinch.first < soft_pinch.first / 3.0);
+    // A face resting on a face resists turning about its normal through the spread of its contact points. The
+    // box primitive and its convex hull must both hold under the no-slip pass.
+    for (const bool convex : {false, true}) {
+        const auto soft = twist_below_friction_limit(0, convex), held = twist_below_friction_limit(10, convex);
+        assert(held < 1e-3 && held < soft / 5.0);
+    }
+    // The tending cell's settings: 0.25 ms substeps, implicit integration, a 0.5 ms contact and pad friction.
+    const TwistWorld settings[] = {{40, 0, 0.0, 0.0}, {40, NKSIM_INTEGRATOR_IMPLICIT_FAST, 0.0, 0.0},
+        {40, NKSIM_INTEGRATOR_IMPLICIT_FAST, 0.0005, 0.0}, {40, NKSIM_INTEGRATOR_IMPLICIT_FAST, 0.0005, 1.5},
+        {4, 0, 0.0005, 0.0}};
+    for (const auto &setup : settings) {
+        const auto soft = twist_below_friction_limit(0, true, setup), held = twist_below_friction_limit(10, true, setup);
+        assert(held < 1e-3 && held < soft / 5.0);
+    }
+}
+
+void noslip_holds_static_friction_below_its_limit() {
+    // Soft friction creeps at a steady rate under a push below the friction limit; the no-slip pass
+    // leaves the contact's small elastic give and a creep two orders of magnitude slower.
+    const auto soft_short = creep_below_friction_limit(0, 50), soft_long = creep_below_friction_limit(0, 200);
+    const auto held_short = creep_below_friction_limit(10, 50), held_long = creep_below_friction_limit(10, 200);
+    assert(soft_short.first > 1e-4);
+    assert(held_short.first < soft_short.first / 10.0);
+    assert(held_long.first - held_short.first < (soft_long.first - soft_short.first) / 50.0);
+    // The floor carries the block's weight through its contacts' normal forces.
+    for (const auto &run : {soft_short, held_short})
+        assert(std::abs(run.second - 2.0 * 9.81) < 2.0 * 9.81 * 0.05);
+}
+
+void environment_pairs_preserve_both_contact_surfaces() {
+    // A machining blank uses pairs to avoid its cutter, but must still inherit its pads' friction and torsion.
+    const auto layered = pinch_twist(100, 0.05, 50, true, false);
+    const auto paired = pinch_twist(100, 0.05, 50, true, true);
+    assert(layered.first < 1e-3);
+    assert(std::abs(paired.first - layered.first) < 1e-7);
+    assert(std::abs(paired.second - layered.second) < 1e-7);
+}
+
+void noslip_holding_does_not_depend_on_unrelated_inertia() {
+    // The final synthetic mass stresses solver normalization, not a cell design.
+    for (const double mass : {0.0, 1000.0, 10000.0, 1e12}) {
+        const auto held = pinch_twist(100, 0.05, 200, true, true, mass, true);
+        // Micrometre holding accuracy must not disappear because an unrelated mechanism joins the cell.
+        assert(held.second < 1e-6);
+    }
+}
+
+// A free blank in a rotating pinch: the pad normals turn, unlike a twist about the pinch axis.
+void noslip_carries_a_blank_through_a_circle() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.scene = scene;
+    desc.fixed_timestep = 0.01;
+    desc.physics_substeps = 56;
+    desc.integrator = NKSIM_INTEGRATOR_IMPLICIT_FAST;
+    desc.gravity[2] = -9.81;
+    desc.noslip_iterations = 100;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    constexpr double radius = 0.2, base_z = 0.4, overlap = 0.0002;
+    const auto shape = [&](double hx, double hy, double hz, bool pad) {
+        double vertices[24];
+        for (int corner = 0; corner < 8; ++corner) {
+            vertices[3*corner] = (corner & 1) ? hx : -hx;
+            vertices[3*corner+1] = (corner & 2) ? hy : -hy;
+            vertices[3*corner+2] = (corner & 4) ? hz : -hz;
+        }
+        nksim_shape hull = 0;
+        assert(nksim_shape_create_convex(world, vertices, 24, &hull) == NKSIM_OK);
+        nksim_surface surface{};
+        surface.struct_size = sizeof(surface);
+        surface.friction_dimensions = pad ? 4 : 3;
+        surface.friction[0] = pad ? 1.5 : 0.1;
+        surface.friction[1] = pad ? 0.0045 : 0.0;
+        surface.contact_time_constant = 0.0005;
+        surface.contact_damping_ratio = 1.0;
+        if (!pad) surface.contact_filter = NKSIM_CONTACT_PAIRS_AND_ENVIRONMENT;
+        assert(nksim_shape_set_surface(world, hull, &surface) == NKSIM_OK);
+        return hull;
+    };
+    const auto left = make_body(world, make_node_xyz(scene, -0.035+overlap, 0, base_z+radius),
+        NKSIM_MOTION_DYNAMIC, 0.1, shape(0.005, 0.02, 0.01, true));
+    const auto right = make_body(world, make_node_xyz(scene, 0.035-overlap, 0, base_z+radius),
+        NKSIM_MOTION_DYNAMIC, 0.1, shape(0.005, 0.02, 0.01, true));
+    const auto ground = make_box_body(world, make_node_xyz(scene, 0, 0, base_z),
+        NKSIM_MOTION_STATIC, 0, 0.001, 0.001, 0.001);
+    const auto rotor = make_box_body(world, make_node_xyz(scene, 0, 0, base_z),
+        NKSIM_MOTION_DYNAMIC, 1, 0.001, 0.001, 0.001);
+    nksim_joint motor = 0;
+    nksim_joint_desc hinge{};
+    hinge.struct_size = sizeof(hinge);
+    hinge.type = NKSIM_JOINT_REVOLUTE;
+    hinge.body_a = ground; hinge.body_b = rotor;
+    hinge.axis_a[1] = 1; hinge.lower_limit = -12; hinge.upper_limit = 12; hinge.max_force = 100;
+    assert(nksim_joint_create(world, &hinge, &motor) == NKSIM_OK);
+    nksim_joint slides[2]{};
+    for (int side = 0; side < 2; ++side) {
+        nksim_joint_desc guide{};
+        guide.struct_size = sizeof(guide); guide.type = NKSIM_JOINT_PRISMATIC;
+        guide.body_a = rotor; guide.body_b = side ? right : left;
+        guide.anchor_a[0] = (side ? 1 : -1)*(0.035-overlap);
+        guide.anchor_a[2] = radius; guide.axis_a[0] = 1;
+        guide.lower_limit = -0.005; guide.upper_limit = 0.005; guide.max_force = 500;
+        assert(nksim_joint_create(world, &guide, &slides[side]) == NKSIM_OK);
+    }
+    nksim_joint_coupling_desc coupling{};
+    coupling.struct_size = sizeof(coupling); coupling.leader = slides[0]; coupling.follower = slides[1]; coupling.ratio = -1;
+    assert(nksim_joint_couple(world, &coupling) == NKSIM_OK);
+    nksim_body_desc blank_desc{};
+    blank_desc.struct_size = sizeof(blank_desc);
+    blank_desc.node = make_node_xyz(scene, 0, 0, base_z+radius);
+    blank_desc.motion_type = NKSIM_MOTION_DYNAMIC;
+    blank_desc.mass = 0.2;
+    blank_desc.shape = shape(0.03, 0.02, 0.015, false);
+    blank_desc.collision_layer = blank_desc.collision_mask = 1;
+    blank_desc.has_inertial_properties = 1;
+    blank_desc.inertia_tensor[0] = 0.2*(0.04*0.04+0.03*0.03)/12;
+    blank_desc.inertia_tensor[4] = 0.2*(0.06*0.06+0.03*0.03)/12;
+    blank_desc.inertia_tensor[8] = 0.2*(0.06*0.06+0.04*0.04)/12;
+    nksim_body blank = 0;
+    assert(nksim_body_create(world, &blank_desc, &blank) == NKSIM_OK);
+    nksim_joint_target close{};
+    close.struct_size = sizeof(close); close.joint = slides[0]; close.mode = NKSIM_JOINT_TARGET_EFFORT;
+    close.target = 482; close.max_force = 500;
+    nksim_joint_target command{};
+    command.struct_size = sizeof(command); command.joint = motor; command.mode = NKSIM_JOINT_TARGET_SERVO;
+    command.stiffness = 10000; command.damping = 2*std::sqrt(10000*0.4*radius*radius); command.max_force = 100;
+    assert(nksim_world_set_joint_targets(world, &close, 1) == NKSIM_OK);
+    assert(nksim_world_set_joint_targets(world, &command, 1) == NKSIM_OK);
+    step_world(world, 50);
+    const auto initial = body_state_of(world, blank);
+    const double initial_angle = joint_state_of(world, motor).position;
+    const double local_x = std::cos(initial_angle)*initial.position[0] - std::sin(initial_angle)*(initial.position[2]-base_z);
+    const double local_z = std::sin(initial_angle)*initial.position[0] + std::cos(initial_angle)*(initial.position[2]-base_z);
+    const double pi = std::acos(-1.0), corner_radius = std::sqrt(0.03*0.03+0.02*0.02+0.015*0.015);
+    double worst_corner = 0, least_pad_force = 1e30;
+    for (int tick = 0; tick < 350; ++tick) {
+        // Smoothly reach 3 rad/s, carry for two seconds, then stop: 7.5 rad total.
+        const double time = std::min(3.0, (tick+1)*0.01);
+        if (time < 0.5) {
+            command.velocity = 1.5*(1-std::cos(2*pi*time));
+            command.target = 1.5*(time-std::sin(2*pi*time)/(2*pi));
+        } else if (time < 2.5) {
+            command.velocity = 3; command.target = 0.75+3*(time-0.5);
+        } else {
+            const double u = time-2.5;
+            command.velocity = 1.5*(1+std::cos(2*pi*u));
+            command.target = 6.75+1.5*(u+std::sin(2*pi*u)/(2*pi));
+        }
+        assert(nksim_world_set_joint_targets(world, &command, 1) == NKSIM_OK);
+        step_world(world, 1);
+        const double angle = joint_state_of(world, motor).position;
+        const auto part = body_state_of(world, blank);
+        const double dx = part.position[0] - (local_x*std::cos(angle)+local_z*std::sin(angle));
+        const double dy = part.position[1]-initial.position[1];
+        const double dz = part.position[2] - (base_z-local_x*std::sin(angle)+local_z*std::cos(angle));
+        const double sh = std::sin((angle-initial_angle)/2), ch = std::cos((angle-initial_angle)/2);
+        const double expected[4] = {ch*initial.rotation[0]+sh*initial.rotation[2], ch*initial.rotation[1]+sh*initial.rotation[3],
+            ch*initial.rotation[2]-sh*initial.rotation[0], ch*initial.rotation[3]-sh*initial.rotation[1]};
+        double dot = 0;
+        for (int axis=0; axis<4; ++axis) dot += part.rotation[axis]*expected[axis];
+        const double turn = 2*std::acos(std::min(1.0,std::abs(dot)));
+        worst_corner = std::max(worst_corner, std::sqrt(dx*dx+dy*dy+dz*dz)+corner_radius*turn);
+        nksim_contact contacts[32]{}; uint32_t count = 0; double force[2]{};
+        for (auto &c : contacts) c.struct_size = sizeof(c);
+        assert(nksim_world_get_contacts(world, contacts, 32, &count) == NKSIM_OK);
+        for (uint32_t i=0; i<count && i<32; ++i) if (contacts[i].active) for (int side=0; side<2; ++side) {
+            const auto pad = side ? right : left;
+            if ((contacts[i].body_a==pad && contacts[i].body_b==blank) ||
+                (contacts[i].body_b==pad && contacts[i].body_a==blank)) force[side] += contact_normal_force(contacts[i]);
+        }
+        least_pad_force = std::min(least_pad_force,std::min(force[0],force[1]));
+    }
+    std::printf("circular pinch: corner drift %.9g mm, least pad force %.9g N\n",worst_corner*1000,least_pad_force);
+    assert(least_pad_force > 0);
+    assert(worst_corner < 0.0005); // The same 0.5 mm corner-drift budget as the tending carry.
+    // A real free body must still slip under a tangential load above both pads' Coulomb capacity.
+    const double before_y = body_state_of(world, blank).position[1];
+    for (int tick=0; tick<10; ++tick) {
+        const auto load = body_force(blank, {0, 1000, 0}, {});
+        assert(nksim_world_apply_forces(world, &load, 1) == NKSIM_OK);
+        step_world(world, 1);
+    }
+    assert(body_state_of(world, blank).position[1]-before_y > 0.01);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+}
+
+struct SplitSupportRun { double creep, normal, height; };
+
+SplitSupportRun split_support_run(int pieces, bool stepped=false) {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    auto floor_node = make_node_xyz(scene, 0, 0, 0);
+    auto block_node = make_node_xyz(scene, 0, 0, 0.2);
+    nksim_world_desc world_desc{};
+    world_desc.struct_size = sizeof(world_desc);
+    world_desc.scene = scene;
+    world_desc.fixed_timestep = 0.01;
+    world_desc.physics_substeps = 4;
+    world_desc.gravity[2] = -9.81;
+    world_desc.noslip_iterations = 100;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&world_desc, &world) == NKSIM_OK);
+    nksim_surface surface{};
+    surface.struct_size = sizeof(surface);
+    surface.friction_dimensions = 3;
+    surface.friction[0] = 1;
+    surface.contact_time_constant = 0.0001;
+    surface.contact_damping_ratio = 1;
+    auto floor = make_box(world);
+    assert(nksim_shape_set_surface(world, floor, &surface) == NKSIM_OK);
+    make_body(world, floor_node, NKSIM_MOTION_STATIC, 0, floor);
+    double half[] = {0.1 / pieces, 0.1, 0.1};
+    nksim_shape bar = 0;
+    assert(nksim_shape_create_box(world, half, &bar) == NKSIM_OK);
+    assert(nksim_shape_set_surface(world, bar, &surface) == NKSIM_OK);
+    nksim_shape shape = bar;
+    if (pieces > 1) {
+        std::vector<nksim_shape> children(pieces, bar);
+        std::vector<nksim_shape_pose> poses(pieces);
+        for (int i=0;i<pieces;++i) {
+            poses[i].position[0] = -0.1 + (2*i+1)*half[0];
+            poses[i].position[2] = stepped && (i % 2) ? 1e-6 : 0;
+            poses[i].rotation[3] = 1;
+        }
+        assert(nksim_shape_create_compound(world, children.data(), poses.data(), pieces, &shape) == NKSIM_OK);
+    }
+    nksim_body_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.node = block_node;
+    desc.motion_type = NKSIM_MOTION_DYNAMIC;
+    desc.mass = 2;
+    desc.shape = shape;
+    desc.collision_layer = desc.collision_mask = 1;
+    desc.has_inertial_properties = 1;
+    desc.inertia_tensor[0] = desc.inertia_tensor[4] = desc.inertia_tensor[8] = 2*(0.2*0.2+0.2*0.2)/12;
+    nksim_body block = 0;
+    assert(nksim_body_create(world, &desc, &block) == NKSIM_OK);
+    step_world(world, 50);
+    nksim_body_state state{};
+    state.struct_size = sizeof(state);
+    assert(nksim_body_get_state(world, block, &state) == NKSIM_OK);
+    double start = state.position[0];
+    uint32_t count = 0;
+    assert(nksim_world_get_contacts(world, nullptr, 0, &count) == NKSIM_OK);
+    std::vector<nksim_contact> contacts(count);
+    for(auto &c:contacts)c.struct_size=sizeof(c);
+    assert(nksim_world_get_contacts(world, contacts.data(), count, &count) == NKSIM_OK);
+    double normal = 0;
+    for(const auto &c:contacts)if(c.active)normal+=contact_normal_force(c);
+    for(int i=0;i<50;++i) {
+        auto force=body_force(block,{5,0,0},{0,0,0});
+        assert(nksim_world_apply_forces(world,&force,1)==NKSIM_OK);
+        step_world(world,1);
+    }
+    assert(nksim_body_get_state(world, block, &state) == NKSIM_OK);
+    SplitSupportRun result{state.position[0]-start,normal,state.position[2]};
+    std::printf("Support pieces=%d contacts=%u drift=%.12g normal=%.12g height=%.12g\n",pieces,count,result.creep,result.normal,result.height);
+    std::fflush(stdout);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+    return result;
+}
+
+void mesh_splits_preserve_contact_support_and_static_friction() {
+    const auto whole=split_support_run(1), split=split_support_run(95);
+    // A micron-height step prevents coplanar reduction. All 380 contacts must
+    // survive arena growth, including their solver rows and warm start.
+    const auto stepped=split_support_run(95, true);
+    assert(std::abs(stepped.normal-19.62)<.05*19.62);
+    assert(std::abs(stepped.creep)<1e-5);
+    assert(std::abs(stepped.height-.2)<1e-5);
+    for(const auto &run:{whole,split}) {
+        assert(std::abs(run.creep)<1e-5);
+        assert(std::abs(run.normal-2*9.81)<2*9.81*.05);
+    }
+    assert(std::abs(split.creep-whole.creep)<1e-5);
+    assert(std::abs(split.height-whole.height)<1e-5);
+}
+
 int main() {
+    mesh_splits_preserve_contact_support_and_static_friction();
+    noslip_carries_a_blank_through_a_circle();
     unstable_dynamics_reject_the_tick();
+    noslip_holding_does_not_depend_on_unrelated_inertia();
+    environment_pairs_preserve_both_contact_surfaces();
+    noslip_holds_static_friction_below_its_limit();
+    noslip_holds_a_resting_block_against_twist();
     pressure_limited_speed_source_carries_load_and_stalls_at_capacity();
     spring_applied_brake_holds_without_a_motor_target();
     joint_limit_softness_reaches_the_backend();

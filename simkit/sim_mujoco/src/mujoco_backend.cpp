@@ -2,6 +2,7 @@
 
 #include "PhysicsBackend.hpp"
 #include "internal.hpp"
+#include "planar_contact_manifold.hpp"
 #include "servo_feedforward.hpp"
 
 #include <mujoco/mujoco.h>
@@ -413,9 +414,12 @@ public:
         if (desc.friction_impedance_ratio != 0.0)
             spec->option.impratio = desc.friction_impedance_ratio;
         spec->option.noslip_iterations = static_cast<int>(desc.noslip_iterations);
+        base_noslip_tolerance = desc.solver_tolerance != 0.0 ? desc.solver_tolerance : holding_cost_tolerance;
         if (desc.solver_tolerance != 0.0) {
             spec->option.tolerance = desc.solver_tolerance;
             spec->option.noslip_tolerance = desc.solver_tolerance;
+        } else if (desc.noslip_iterations > 0) {
+            spec->option.noslip_tolerance = holding_cost_tolerance;
         }
         return rebuild();
     }
@@ -621,7 +625,7 @@ public:
         mj_setConst(model, data);
         std::copy(qpos.begin(), qpos.end(), data->qpos);
         std::copy(qvel.begin(), qvel.end(), data->qvel);
-        mj_forward(model, data);
+        forward_with_contact_bias();
         derived_stale = true;
         return NKSIM_OK;
     }
@@ -676,7 +680,7 @@ public:
         mj_setConst(model, data);
         std::copy(qpos.begin(), qpos.end(), data->qpos);
         std::copy(qvel.begin(), qvel.end(), data->qvel);
-        mj_forward(model, data);
+        forward_with_contact_bias();
         record.desc.motion_type = motion_type;
         mark_geoms(id);
         return NKSIM_OK;
@@ -1053,6 +1057,149 @@ public:
         return NKSIM_OK;
     }
 
+    static constexpr double holding_cost_tolerance = 1e-12;
+
+    void resolve_noslip_tolerance() {
+        // No-slip scales improvement by 1/(meaninertia*nv), even for an
+        // isolated contact island. Undo that scale in the stopping tolerance:
+        // unrelated bodies must not make a holding contact stop converging.
+        const double scale = model->stat.meaninertia * std::max(1.0, static_cast<double>(model->nv));
+        model->opt.noslip_tolerance = base_noslip_tolerance / std::max(mjMINVAL, scale);
+    }
+
+    bool uses_stiction_bias() const {
+        return model->opt.noslip_iterations > 0 &&
+            (model->opt.integrator == mjINT_EULER || model->opt.integrator == mjINT_IMPLICITFAST ||
+             model->opt.integrator == mjINT_IMPLICIT);
+    }
+
+    void grow_contact_arena(std::size_t required) {
+        // mj_copyData requires equal arena sizes. Transfer the public integration
+        // state instead, including inputs and warm start; retry before advancing.
+        // This backend does not enable MuJoCo sleeping or attach a thread pool.
+        std::vector<mjtNum> state(mj_stateSize(model, mjSTATE_INTEGRATION));
+        mj_getState(model, data, state.data(), mjSTATE_INTEGRATION);
+        const auto previous_size = model->narena;
+        std::size_t capacity = previous_size;
+        while (capacity < required) {
+            if (capacity > std::numeric_limits<std::size_t>::max() / 2)
+                throw std::bad_alloc();
+            capacity *= 2;
+        }
+        model->narena = capacity;
+        auto *replacement = mj_makeData(model);
+        if (!replacement) { model->narena = previous_size; throw std::bad_alloc(); }
+        mj_setState(model, replacement, state.data(), mjSTATE_INTEGRATION);
+        std::copy(std::begin(data->warning), std::end(data->warning), replacement->warning);
+        mj_deleteData(data);
+        data = replacement;
+    }
+
+    void prepare_contact_step() {
+        for (;;) {
+            const auto prev_contact_warn = data->warning[mjWARN_CONTACTFULL];
+            const auto prev_cnstr_warn = data->warning[mjWARN_CNSTRFULL];
+            // Step1 only prepares position/velocity. Defer its dual matrix until
+            // redundant coplanar rows are removed; all solves retain no-slip.
+            const auto iterations = model->opt.noslip_iterations;
+            model->opt.noslip_iterations = 0;
+            try { mj_step1(model, data); }
+            catch (...) { model->opt.noslip_iterations = iterations; throw; }
+            model->opt.noslip_iterations = iterations;
+            if (data->warning[mjWARN_CONTACTFULL].number != prev_contact_warn.number ||
+                data->warning[mjWARN_CNSTRFULL].number != prev_cnstr_warn.number) {
+                grow_contact_arena(2 * data->narena);
+                data->warning[mjWARN_CONTACTFULL] = prev_contact_warn;
+                data->warning[mjWARN_CNSTRFULL] = prev_cnstr_warn;
+                continue;
+            }
+            const bool reduced = nksim_mujoco::detail::reduce_coplanar_contacts(model, data);
+            if (reduced) { mj_makeConstraint(model, data); mj_island(model, data); }
+            if (data->warning[mjWARN_CNSTRFULL].number != prev_cnstr_warn.number) {
+                grow_contact_arena(2 * data->narena);
+                data->warning[mjWARN_CONTACTFULL] = prev_contact_warn;
+                data->warning[mjWARN_CNSTRFULL] = prev_cnstr_warn;
+                continue;
+            }
+            // Y and its transpose are at most rows*nv, AR at most rows*rows.
+            // Include value/index arrays, solver scratch and both primal/dual
+            // workspaces. This sizes storage, without changing contact physics.
+            const std::size_t rows = data->nefc, nv = model->nv;
+            const long double entries = static_cast<long double>(rows) * rows +
+                3.L * rows * nv + static_cast<long double>(nv) * nv + 64.L * (rows + nv);
+            const long double required = data->parena +
+                2.L * entries * (sizeof(mjtNum) + sizeof(int)) + 1024 * 1024;
+            if (required > std::numeric_limits<std::size_t>::max()) throw std::bad_alloc();
+            if (required > data->narena) {
+                grow_contact_arena(static_cast<std::size_t>(required));
+                data->warning[mjWARN_CONTACTFULL] = prev_contact_warn;
+                data->warning[mjWARN_CNSTRFULL] = prev_cnstr_warn;
+                continue;
+            }
+            mj_projectConstraint(model, data);
+            if (data->warning[mjWARN_CNSTRFULL].number != prev_cnstr_warn.number) {
+                grow_contact_arena(2 * data->narena);
+                data->warning[mjWARN_CONTACTFULL] = prev_contact_warn;
+                data->warning[mjWARN_CNSTRFULL] = prev_cnstr_warn;
+                continue;
+            }
+            if (reduced) mj_fwdVelocity(model, data);
+            return;
+        }
+    }
+
+    void correct_stiction_acceleration_bias() {
+        if (!model->nv) return;
+        stiction_position_jacobian.resize(3 * model->nv);
+        stiction_rotation_jacobian.resize(3 * model->nv);
+        // The contact reference damps J*v but omits Jdot*v. A sticking
+        // material point on a rotating link needs that acceleration even at
+        // zero relative velocity; otherwise holding requires continuous creep.
+        for (int index = 0; index < data->ncon; ++index) {
+            const auto &contact = data->contact[index];
+            if (contact.dim < 3 || contact.efc_address < 0 || contact.geom[0] < 0 || contact.geom[1] < 0)
+                continue;
+            mjtNum linear[3]{}, angular[3]{};
+            for (int side = 0; side < 2; ++side) {
+                const int body = model->geom_bodyid[contact.geom[side]];
+                if (body == 0) continue;
+                mj_jacDot(model, data, stiction_position_jacobian.data(), stiction_rotation_jacobian.data(),
+                    contact.pos, body);
+                const double sign = side == 0 ? -1.0 : 1.0;
+                for (int axis = 0; axis < 3; ++axis) {
+                    linear[axis] += sign * mju_dot(stiction_position_jacobian.data() + axis * model->nv,
+                        data->qvel, model->nv);
+                    angular[axis] += sign * mju_dot(stiction_rotation_jacobian.data() + axis * model->nv,
+                        data->qvel, model->nv);
+                }
+            }
+            const mjtNum bias[5] = {mju_dot3(contact.frame + 3, linear), mju_dot3(contact.frame + 6, linear),
+                mju_dot3(contact.frame, angular), mju_dot3(contact.frame + 3, angular),
+                mju_dot3(contact.frame + 6, angular)};
+            for (int axis = 0; axis < contact.dim - 1; ++axis) {
+                const int row = contact.efc_address;
+                if (model->opt.cone == mjCONE_ELLIPTIC) {
+                    data->efc_aref[row + 1 + axis] -= bias[axis];
+                } else {
+                    // Each pyramid edge is normal +/- mu*tangent. Leave the
+                    // normal reference alone and correct the opposing pair.
+                    data->efc_aref[row + 2 * axis] -= contact.friction[axis] * bias[axis];
+                    data->efc_aref[row + 2 * axis + 1] += contact.friction[axis] * bias[axis];
+                }
+            }
+        }
+    }
+
+    void forward_with_contact_bias() {
+        if (model->opt.noslip_iterations > 0) resolve_noslip_tolerance();
+        if (!uses_stiction_bias()) { mj_forward(model, data); return; }
+        prepare_contact_step();
+        correct_stiction_acceleration_bias();
+        // Refresh dynamics and sensors without advancing integration or
+        // rebuilding the raw per-piece contact matrix.
+        mj_forwardSkip(model, data, mjSTAGE_VEL, 0);
+    }
+
     nksim_result step(double dt, std::uint32_t substeps) override {
         if (!model || !data || !std::isfinite(dt) || dt <= 0.0 || substeps == 0)
             return NKSIM_ERROR_INVALID_ARGUMENT;
@@ -1064,6 +1211,8 @@ public:
         if (std::isfinite(coupling_interval) && model->opt.integrator == mjINT_EULER)
             model->opt.integrator = mjINT_IMPLICITFAST;
         model->opt.timestep = dt / static_cast<double>(substeps);
+        if (model->opt.noslip_iterations > 0)
+            resolve_noslip_tolerance();
         // Topology owns the physical response; only the integration floor changes here.
         for (const auto &response : coupling_responses) {
             model->eq_solref[2 * response.equality] =
@@ -1092,7 +1241,15 @@ public:
                     static_cast<double>(substeps - index) * model->opt.timestep);
             apply_joint_targets();
             if (!update_position_stiffness()) return NKSIM_ERROR_BACKEND;
-            mj_step(model, data);
+            if (uses_stiction_bias()) {
+                // These integrators support split stepping; RK4 keeps its
+                // own intermediate forward-dynamics evaluations.
+                prepare_contact_step();
+                correct_stiction_acceleration_bias();
+                mj_step2(model, data);
+            } else {
+                mj_step(model, data);
+            }
             // MuJoCo can auto-reset an unstable state and return finite values.
             // Treat that as a failed tick instead of presenting a fresh fling.
             if (failed_dynamics()) return NKSIM_ERROR_BACKEND;
@@ -1107,7 +1264,7 @@ public:
         // Refresh them so snapshots contain pose and velocity at the same time,
         // and so read_contacts() sees contacts recomputed from the final,
         // exact kinematic placement above rather than the last substep's.
-        mj_forward(model, data);
+        forward_with_contact_bias();
         if (failed_dynamics()) return NKSIM_ERROR_BACKEND;
         derived_stale = false;
         std::fill(data->xfrc_applied, data->xfrc_applied + model->nbody * 6, 0.0);
@@ -1635,6 +1792,7 @@ private:
             }
         }
         derived_stale = false;
+        if (model->opt.noslip_iterations > 0) resolve_noslip_tolerance();
         rebuild_servo_coordinates();
         apply_joint_targets();
         // A topology rebuild is not a physics tick. The authored joint-zero
@@ -2025,7 +2183,7 @@ private:
             return bodies.at(body).name + "_part_" + std::to_string(part);
         };
         const auto add_pair = [&](std::uint64_t body_a, std::size_t part_a, std::uint64_t body_b,
-                                  std::size_t part_b, const nksim::BackendShapePart &surface) {
+                                  std::size_t part_b, const nksim::BackendShapePart &surface, bool inherit_surfaces = false) {
             auto *pair = mjs_addPair(spec, nullptr);
             if (!pair) return NKSIM_ERROR_OUT_OF_MEMORY;
             mjs_setString(pair->geomname1, geom_name(body_a, part_a).c_str());
@@ -2038,6 +2196,21 @@ private:
             if (surface.friction[2] > 0.0) pair->friction[3] = pair->friction[4] = surface.friction[2];
             if (surface.contact_time_constant > 0.0) pair->solref[0] = surface.contact_time_constant;
             if (surface.contact_damping_ratio > 0.0) pair->solref[1] = surface.contact_damping_ratio;
+            if (inherit_surfaces) {
+                // Automatically generated environment pairs change filtering only. Resolve the actual geom
+                // defaults and combine both surfaces as ordinary equal-priority MuJoCo contacts do.
+                const auto *first = mjs_asGeom(mjs_findElement(spec, mjOBJ_GEOM, geom_name(body_a, part_a).c_str()));
+                const auto *second = mjs_asGeom(mjs_findElement(spec, mjOBJ_GEOM, geom_name(body_b, part_b).c_str()));
+                if (!first || !second) return NKSIM_ERROR_INVALID_STATE;
+                pair->condim = std::max(first->condim, second->condim);
+                pair->friction[0] = pair->friction[1] = std::max(first->friction[0], second->friction[0]);
+                pair->friction[2] = std::max(first->friction[1], second->friction[1]);
+                pair->friction[3] = pair->friction[4] = std::max(first->friction[2], second->friction[2]);
+                for (int axis = 0; axis < mjNREF; ++axis)
+                    pair->solref[axis] = (first->solref[axis] + second->solref[axis]) * 0.5;
+                for (int axis = 0; axis < mjNIMP; ++axis)
+                    pair->solimp[axis] = (first->solimp[axis] + second->solimp[axis]) * 0.5;
+            }
             const auto &a = bodies.at(body_a).desc.shape_parts[part_a];
             const auto &b = bodies.at(body_b).desc.shape_parts[part_b];
             pair->margin = std::max(a.margin, b.margin);
@@ -2080,7 +2253,7 @@ private:
                          other_part < other_body.shape_parts.size(); ++other_part) {
                         if (other_body.shape_parts[other_part].contact_filter != NKSIM_CONTACT_LAYERS)
                             continue;
-                        const auto result = add_pair(body_id, part, other, other_part, parts[part]);
+                        const auto result = add_pair(body_id, part, other, other_part, parts[part], true);
                         if (result != NKSIM_OK) return result;
                     }
                 }
@@ -2506,7 +2679,7 @@ private:
     /** Brings derived quantities (positions, contacts, bias forces) up to date with queued state writes. */
     void refresh_derived() {
         if (!derived_stale || !model || !data) return;
-        mj_forward(model, data);
+        forward_with_contact_bias();
         derived_stale = false;
     }
 
@@ -2846,6 +3019,8 @@ private:
     std::unique_ptr<ServoCoordinateMap> servo_coordinates, velocity_coordinates;
     bool servo_coordinates_dirty = true;
     std::vector<mjtNum> servo_accelerations, servo_qacc, servo_mass_effort, servo_effort, servo_limits;
+    std::vector<mjtNum> stiction_position_jacobian, stiction_rotation_jacobian;
+    double base_noslip_tolerance = holding_cost_tolerance;
     std::vector<nksim::BackendClosure> closures;
     std::unordered_map<std::uint64_t, mjsBody *> rebuild_bodies;
     std::unordered_map<std::uint64_t, BodyRecord> saved_bodies;

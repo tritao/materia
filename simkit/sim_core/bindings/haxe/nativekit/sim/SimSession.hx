@@ -366,6 +366,26 @@ class SimSession {
       "session.setObjectPoseForNextTick");
   }
 
+  /**
+   * Push a dynamic object for the next tick only: a world-frame force and torque at its centre of
+   * mass, in newtons and newton-metres, on top of contacts and gravity. Repeat each tick to hold a load.
+   */
+  public function pushObject(object:SimObject, force:Array<Float>, torque:Array<Float>):Void {
+    ensureLive();
+    if (force == null || torque == null || force.length != 3
+      || torque.length != 3) throw "An object push needs a force and a torque of three components";
+    var found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
+    SimWorld.check(found.status, "session.objectBodyForPush");
+    var push = new nksim_body_force();
+    push.set_struct_size(nksim_body_force.byteSize());
+    push.set_body(found.out_body);
+    for (axis in 0...3) {
+      push.set_force(axis, force[axis]);
+      push.set_torque(axis, torque[axis]);
+    }
+    SimWorld.check(NativeKitSim.nksim_session_submit_forces(owner.borrow(), [push]), "session.pushObject");
+  }
+
   /** Zero means the object is free. */
   public function objectCarrier(object:SimObject):nksim_body {
     ensureLive();

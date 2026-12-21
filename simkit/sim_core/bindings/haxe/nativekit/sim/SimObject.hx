@@ -29,6 +29,9 @@ class SimObject {
     handle, SimPoseNative.toNative(pose)),
     "object.teleport");
 
+  /** Push this object for the next tick only; see `SimSession.pushObject`. */
+  public function pushForNextTick(force:Array<Float>, torque:Array<Float>):Void session.pushObject(this, force, torque);
+
   /** Places a free dynamic object on the next physics tick and clears its velocity. */
   public function setPoseForNextTick(pose:Transform3):Void session.setObjectPoseForNextTick(this, pose);
 
