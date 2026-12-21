@@ -2,12 +2,35 @@ name: format
 
 on:
   push:
-    paths: ["**/*.hx", "**/haxeon.json", "haxeon", ".github/workflows/format.yml", ".github/actions/setup-haxeon/**"]
+    paths:
+      - "**/*.hx"
+      - "**/*haxeon*.json"
+      - "materia.workspace.json"
+      - "tools/check-layering.py"
+      - "tools/layering.json"
+      - "haxeon"
+      - ".github/workflows/format.yml"
+      - ".github/actions/setup-haxeon/**"
   pull_request:
-    paths: ["**/*.hx", "**/haxeon.json", "haxeon", ".github/workflows/format.yml", ".github/actions/setup-haxeon/**"]
+    paths:
+      - "**/*.hx"
+      - "**/*haxeon*.json"
+      - "materia.workspace.json"
+      - "tools/check-layering.py"
+      - "tools/layering.json"
+      - "haxeon"
+      - ".github/workflows/format.yml"
+      - ".github/actions/setup-haxeon/**"
 
 # Each file is checked with its project's style: the `format` section of the nearest haxeon.json above it that has one.
 jobs:
+  layering:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Fast source-only kit/unit layering check (zero build required).
+      - run: python3 tools/check-layering.py
+
   fmt:
     runs-on: ubuntu-latest
     steps:
@@ -27,3 +50,5 @@ jobs:
       - run: |
           manifests=$(git ls-files '*haxeon.json' | sed 's/^/--manifest /')
           git ls-files -z '*.hx' | xargs -0 haxeon/scripts/haxeon lint $manifests
+      # Checks workspace package/layer dependencies declared in materia.workspace.json.
+      - run: haxeon/scripts/haxeon lint --only layering --workspace materia.workspace.json
