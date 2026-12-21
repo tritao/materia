@@ -114,7 +114,7 @@ class FacilityRouter {
     return new FacilityRoute(facility.id, fromStationId, toStationId, legs, routePath, speedLimits, maximumSpeed);
   }
 
-  static function effectiveSpeed(lane:Lane, limits:Map<String, Float>):Float {
+  static function effectiveSpeed(lane:Lane, limits:Null<Map<String, Float>>):Float {
     var limit = limits == null ? null : limits.get(lane.id);
     if (limit == null) return lane.maximumSpeedMetersPerSecond;
     if (!Math.isFinite(limit) || limit <= 0.0) throw 'Lane "${lane.id}" has an invalid route speed limit';

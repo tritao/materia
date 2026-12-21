@@ -155,7 +155,10 @@ class CamSheetNester {
   /** A real guillotine partition is a competing candidate, so rectangular inputs cannot regress against it. */
   static function guillotine(instances:Array<Instance>,
       stock:Array<CamNestStock>, margin:Float, spacing:Float):Null<Array<Slot>> {
-    for (item in instances) if (!rectangle(item.requirement.shape)) return null;
+    for (item in instances) {
+      var shape = item.requirement.shape;
+      if (shape == null || !rectangle(shape)) return null;
+    }
     spacing = Math.ceil(spacing / SheetPolygon.QUANTUM) * SheetPolygon.QUANTUM;
     var sheets = slots(stock),
       free:Array<Array<FreeRect>> = [for (s in sheets)[{
@@ -290,10 +293,13 @@ class CamSheetNester {
     }
     var stats:CamNfpStats = {pairs: 0, candidates: 0, decompositions: 0}, instances:Array<Instance> = [];
     for (req in captured) {
-      var base = CamSheetNfp.decompose(req.shape, stats), variants:Array<CamNestVariant> = [];
-      for (angle in req.allowedAngles) variants.push({
+      var shape = req.shape;
+      var angles = req.allowedAngles;
+      if (shape == null || angles == null) throw 'Sheet requirement "${req.id}" is missing shape or angles';
+      var base = CamSheetNfp.decompose(shape, stats), variants:Array<CamNestVariant> = [];
+      for (angle in angles) variants.push({
         angle: angle,
-        shape: SheetPolygon.transform(req.shape, angle, 0, 0),
+        shape: SheetPolygon.transform(shape, angle, 0, 0),
         pieces: [for (piece in base) SheetPolygon.transform([piece], angle, 0, 0)[0]]
       });
       for (i in 0...req.quantity) {
@@ -301,7 +307,7 @@ class CamSheetNester {
         instances.push({
           id: id,
           requirement: req,
-          area: SheetPolygon.materialArea(req.shape),
+          area: SheetPolygon.materialArea(shape),
           variants: variants,
           tie: hash(id, seed)
         });
@@ -386,12 +392,15 @@ class CamSheetNester {
       batch = plan.batchId;
       var found:Null<SheetStockSpec> = null;
       for (s in stock) if (s.id == plan.stockSpecId) found = s;
+      if (found == null) throw 'Missing stock specification "${plan.stockSpecId}"';
       var checked = SheetPlanValidator.validate(plan, found, result.requirements);
       if (!checked.valid) throw checked.messages.join("; ");
-      for (p in plan.freePlacements) {
+      var freePlacements = plan.freePlacements;
+      if (freePlacements == null) throw 'Missing free placements on plan "${plan.id}"';
+      for (p in freePlacements) {
         if (ids.exists(p.id)) throw "Duplicate nesting batch placement";
         ids.set(p.id, true);
-        var count = counts.exists(p.requirementId) ? counts.get(p.requirementId) : 0;
+        var count = counts.get(p.requirementId) ?? 0;
         counts.set(p.requirementId, count + 1);
       }
     }

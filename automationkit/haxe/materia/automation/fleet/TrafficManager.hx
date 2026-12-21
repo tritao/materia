@@ -144,7 +144,8 @@ class TrafficManager {
     for (areaId in conflictRegionsForLane(laneId)) {
       var stillHeld = false;
       var intersection = facility.intersection(areaId);
-      for (otherLane in intersection.lanes()) if (ownerByLane.get(otherLane) == robotId) stillHeld = true;
+      if (intersection != null) for (otherLane in intersection.lanes())
+        if (ownerByLane.get(otherLane) == robotId) stillHeld = true;
       if (!stillHeld) ownerByIntersection.remove('area:$areaId');
     }
     return true;

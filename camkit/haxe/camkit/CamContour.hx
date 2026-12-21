@@ -60,6 +60,7 @@ class CamContour {
       switch entity.kind {
         case "line":
           for (id in [entity.first, entity.second]) {
+            if (id == null) throw "CAM sketch line is missing an endpoint";
             var local = solved.point(id);
             sampled.push(sketchPoint(authored, local[0], local[1], scale));
           }
@@ -208,7 +209,10 @@ class CamContour {
 
   static function connect(segments:Array<Array<Vec3>>):CamContour {
     if (segments.length == 0) throw "CAM contour has no edges";
-    var remaining = segments.copy(), points = remaining.shift().copy();
+    var remaining = segments.copy();
+    var first = remaining.shift();
+    if (first == null) throw "CAM contour has no edges";
+    var points = first.copy();
     while (remaining.length > 0) {
       var found = -1, reverse = false;
       var end = points[points.length - 1];

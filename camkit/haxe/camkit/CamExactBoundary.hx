@@ -58,9 +58,10 @@ class CamExactBoundary {
           new Plane(new Vector(LengthUnit.metresToMm(p.x), LengthUnit.metresToMm(p.y), 0), Vector.X(), Vector.Z()));
         var overlap:Null<cadkit.Shape> = null;
         try {
-          overlap = outside ? disc.shape.common(face.shape) : disc.shape.cut(face.shape);
-          var area = overlap.area();
-          overlap.close();
+          var hit = outside ? disc.shape.common(face.shape) : disc.shape.cut(face.shape);
+          overlap = hit;
+          var area = hit.area();
+          hit.close();
           overlap = null;
           if (area > 1e-6) throw "CAM matched-radius relief would gouge the source boundary";
           disc.close();

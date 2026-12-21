@@ -104,14 +104,19 @@ private class Ifc4Document {
 
   static function timestampToUnix(value:String):String {
     var pattern = std.regex.Regex.compile("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})$").unwrap();
-    var matched = pattern.find(value);
-    if (matched == null) throw new BimError("IFC timestamp must use YYYY-MM-DDTHH:MM:SS");
-    var year = Std.parseInt(matched.group(1));
-    var month = Std.parseInt(matched.group(2));
-    var day = Std.parseInt(matched.group(3));
-    var hour = Std.parseInt(matched.group(4));
-    var minute = Std.parseInt(matched.group(5));
-    var second = Std.parseInt(matched.group(6));
+    var rawMatched = pattern.find(value);
+    if (rawMatched == null) throw new BimError("IFC timestamp must use YYYY-MM-DDTHH:MM:SS");
+    var matched = rawMatched;
+    function parseGroup(index:Int):Null<Int> {
+      var group = matched.group(index);
+      return group == null ? null : Std.parseInt(group);
+    }
+    var year = parseGroup(1);
+    var month = parseGroup(2);
+    var day = parseGroup(3);
+    var hour = parseGroup(4);
+    var minute = parseGroup(5);
+    var second = parseGroup(6);
     if (year == null || month == null || day == null || hour == null
       || minute == null || second == null || year < 1 || month < 1 || month > 12 || day < 1 || day > daysInMonth(year,
       month) || hour > 23
@@ -168,7 +173,7 @@ private class Ifc4Document {
     projectUnits = units;
   }
 
-  var projectUnits:Int;
+  var projectUnits:Int = 0;
 
   function createProject(project:Element):Void {
     var properties = project.properties();
@@ -339,10 +344,12 @@ private class Ifc4Document {
     }
     for (sourceKey in sortedKeys(aggregateChildren)) {
       var related = aggregateChildren.get(sourceKey);
+      var key = aggregateKeys.get(sourceKey);
+      if (related == null || key == null) continue;
       related.sort((a, b) -> a - b);
       step.add("IFCRELAGGREGATES",
         [
-          IfcStepWriter.string(derivedGlobalId(aggregateKeys.get(sourceKey))),
+          IfcStepWriter.string(derivedGlobalId(key)),
           "#" + ownerHistory,
           "$",
           "$",
@@ -352,10 +359,12 @@ private class Ifc4Document {
     }
     for (sourceKey in sortedKeys(containedElements)) {
       var related = containedElements.get(sourceKey);
+      var key = containmentKeys.get(sourceKey);
+      if (related == null || key == null) continue;
       related.sort((a, b) -> a - b);
       step.add("IFCRELCONTAINEDINSPATIALSTRUCTURE",
         [
-          IfcStepWriter.string(derivedGlobalId(containmentKeys.get(sourceKey))),
+          IfcStepWriter.string(derivedGlobalId(key)),
           "#" + ownerHistory,
           "$",
           "$",
@@ -371,7 +380,7 @@ private class Ifc4Document {
 
     var instancesByDefinition = new Map<String, Array<Int>>();
     for (element in document.allElements()) {
-      var instance:InstanceElement = Std.isOfType(element, InstanceElement) ? cast element : null;
+      var instance:Null<InstanceElement> = Std.isOfType(element, InstanceElement) ? cast element : null;
       if (instance == null || !productIds.exists(element.id.value)) continue;
       var definition = document.definition(instance.definitionId);
       var classification = definitionClass(definition);
@@ -514,6 +523,7 @@ private class Ifc4Document {
     var groups = groupProperties(properties);
     for (propertySetName in sortedKeys(groups)) {
       var values = groups.get(propertySetName);
+      if (values == null) continue;
       var propertyIds:Array<Int> = [];
       var usedNames = new Map<String, Bool>();
       for (property in values) {
@@ -613,7 +623,9 @@ private class Ifc4Document {
       case QuantityKind.Length:
         "IFCLENGTHMEASURE(" + real(toMeters(cast value, property.unit)) + ")";
       case QuantityKind.Angle:
-        "IFCPLANEANGLEMEASURE(" + real(UnitConversion.toCanonical(cast value, QuantityKind.Angle, property.unit)) + ")";
+        var unit = property.unit;
+        if (unit == null) throw new BimError("IFC angle value is missing its unit");
+        "IFCPLANEANGLEMEASURE(" + real(UnitConversion.toCanonical(cast value, QuantityKind.Angle, unit)) + ")";
       case QuantityKind.Area:
         "IFCAREAMEASURE(" + real(toSquareMeters(cast value, property.unit)) + ")";
       case QuantityKind.Volume:
@@ -854,6 +866,7 @@ private class Ifc4Document {
         value = value << 1;
         if (sourceBit >= 0 && sourceBit < 128) {
           var nibble = Std.parseInt("0x" + digest.charAt(sourceBit >> 2));
+          if (nibble == null) throw new BimError("Invalid SHA-256 hex digest");
           value = value | ((nibble >> (3 - (sourceBit & 3))) & 1);
         }
       }

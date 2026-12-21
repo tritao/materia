@@ -126,9 +126,11 @@ private class SliceRun {
     var bounds = part.shape.bounds();
     var low = bounds.get_min(), high = bounds.get_max();
     var millimetres = 1000.0;
-    placed = part.shape.translate(Geometry.vec3(profile.bedCenterX * millimetres - (low.get_x() + high.get_x()) * 0.5,
+    var placedShape = part.shape.translate(Geometry.vec3(profile.bedCenterX * millimetres
+      - (low.get_x() + high.get_x()) * 0.5,
       profile.bedCenterY * millimetres - (low.get_y() + high.get_y()) * 0.5,
       -low.get_z()));
+    placed = placedShape;
     var height = (high.get_z() - low.get_z()) / millimetres;
     var layers = Std.int(Math.max(1, Math.round((height - settings.firstLayerHeight) / settings.layerHeight) + 1));
     report.layers = layers;
@@ -138,7 +140,7 @@ private class SliceRun {
     var sections:Array<PlanarRegion> = [], cores:Array<PlanarRegion> = [];
     for (layer in 0...layers) {
       var top = layerTop(layer), thickness = layer == 0 ? s.firstLayerHeight : s.layerHeight;
-      var section = keep(PlanarRegion.section(placed, (top - thickness / 2.0) * millimetres));
+      var section = keep(PlanarRegion.section(placedShape, (top - thickness / 2.0) * millimetres));
       sections.push(section);
       // The infill region starts where the last perimeter's share of the layer ends, at this layer's bead spacing
       // (a first layer of its own height has its own).
@@ -300,8 +302,9 @@ private class SliceRun {
     for (other in windowStart...windowEnd + 1) {
       if (other == layer) continue;
       if (cores[other].isEmpty()) return null;
-      common = common == null ? cores[other] : keep(common.common(cores[other]));
-      if (common.isEmpty()) return null;
+      var next = common == null ? cores[other] : keep(common.common(cores[other]));
+      if (next.isEmpty()) return null;
+      common = next;
     }
     return common;
   }
@@ -387,17 +390,21 @@ private class SliceRun {
     var faces = new Map<Int, Array<PlanarLoop>>();
     var order:Array<Int> = [];
     for (loop in region.loops(0.01)) {
-      if (!faces.exists(loop.face)) {
-        faces.set(loop.face, []);
+      var list = faces.get(loop.face);
+      if (list == null) {
+        list = [];
+        faces.set(loop.face, list);
         order.push(loop.face);
       }
-      faces.get(loop.face).push(loop);
+      list.push(loop);
     }
     var lines:Array<Array<Float>> = [];
     var minimum = settings.lineWidth * 0.5;
     for (face in order) {
       var outer:Null<CamContour> = null, holes:Array<CamContour> = [];
-      for (loop in faces.get(face)) {
+      var faceLoops = faces.get(face);
+      if (faceLoops == null) continue;
+      for (loop in faceLoops) {
         // Rotate so the scanlines run along x: x' = x cos + y sin, y' = -x sin + y cos.
         var points = [for (point in sample(loop, 0.00001)) new Vec3(point[0] * cosine + point[1] * sine,
           -point[0] * sine + point[1] * cosine,

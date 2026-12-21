@@ -48,14 +48,18 @@ class CamSurface {
 
   public function new(part:Shape, cutter:CamSurfaceCutter, deflection:Float = 1e-3) {
     this.cutter = cutter;
+    var cutterRadius = 0.0;
+    var isBall = false;
     switch cutter {
       case Ball(r):
-        radius = r;
-        ball = true;
+        cutterRadius = r;
+        isBall = true;
       case Flat(r):
-        radius = r;
-        ball = false;
+        cutterRadius = r;
+        isBall = false;
     }
+    radius = cutterRadius;
+    ball = isBall;
     if (!(radius > 0) || !(deflection > 0)) throw "CAM surface needs a positive cutter radius and deflection";
     var mesh = part.tessellate(deflection, 0.05);
     xs = [];
@@ -309,7 +313,9 @@ class CamSurface {
     keep[0] = keep[points.length - 1] = true;
     var spans = [{from: 0, to: points.length - 1}];
     while (spans.length > 0) {
-      var span = spans.pop(), a = points[span.from], c = points[span.to], far = 0.0, at = -1;
+      var span = spans.pop();
+      if (span == null) break;
+      var a = points[span.from], c = points[span.to], far = 0.0, at = -1;
       for (k in span.from + 1...span.to) {
         var d = offLine(points[k], a, c);
         if (d > far) {

@@ -30,17 +30,18 @@ class CamCastingContours {
     }
     for (s in profile) {
       var a = map(s.start), b = map(s.end);
-      if (s.center == null) exact.push(cadkit.sheetmetal.Segment.line(a, b));
+      var centerPt = s.center;
+      if (centerPt == null) exact.push(cadkit.sheetmetal.Segment.line(a, b));
       else {
-        var center = map(s.center);
+        var center = map(centerPt);
         exact.push(cadkit.sheetmetal.Segment.arc(center,
-          CastingProfiles.distance(s.center, s.start) * 0.001,
+          CastingProfiles.distance(centerPt, s.start) * 0.001,
           Math.atan2(a.y - center.y, a.x - center.x),
           s.sweep * (mirrorX ? -1 : 1)));
       }
       var count = 1;
-      if (s.center != null) {
-        var radius = CastingProfiles.distance(s.center, s.start) * 0.001;
+      if (centerPt != null) {
+        var radius = CastingProfiles.distance(centerPt, s.start) * 0.001;
         var angle = 2 * Math.acos(Math.max(-1, Math.min(1, 1 - tolerance / radius)));
         if (angle <= 0) throw context + " chord tolerance is below numeric resolution";
         count = Std.int(Math.ceil(Math.abs(s.sweep) / Math.min(Math.PI / 2, angle)));

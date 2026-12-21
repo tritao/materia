@@ -212,13 +212,17 @@ class CamToolingPanels {
     }
     var keys = [for (k in groups.keys()) k];
     keys.sort((a, b) -> {
-      var ao = groups.get(a).filter(o -> o.kind == OutsideProfile).length;
-      var bo = groups.get(b).filter(o -> o.kind == OutsideProfile).length;
+      var aOps = groups.get(a);
+      var bOps = groups.get(b);
+      var ao = aOps == null ? 0 : aOps.filter(o -> o.kind == OutsideProfile).length;
+      var bo = bOps == null ? 0 : bOps.filter(o -> o.kind == OutsideProfile).length;
       return ao == bo ? Reflect.compare(a, b) : ao - bo;
     });
     var result:Array<PanelCamSetup> = [];
     for (key in keys) {
-      var operations = groups.get(key), ordered:Array<PanelOperation> = [];
+      var operations = groups.get(key);
+      if (operations == null) continue;
+      var ordered:Array<PanelOperation> = [];
       operations.sort((a, b) -> Reflect.compare(a.id, b.id));
       ordered = PanelToolOrder.order(operations, op -> matched(op).number);
       var batches:Array<Array<PanelOperation>> = [];
@@ -274,8 +278,9 @@ class CamToolingPanels {
             settings.blankMargin);
           switch op.kind {
             case OutsideProfile, InsideProfile:
-              if (op.kind == OutsideProfile && settings.onionSkinDepth != null) {
-                var skinPlane = -LengthUnit.mmToMetres(p.stock.measuredThickness) + settings.onionSkinDepth;
+              var onionSkinDepth = settings.onionSkinDepth;
+              if (op.kind == OutsideProfile && onionSkinDepth != null) {
+                var skinPlane = -LengthUnit.mmToMetres(p.stock.measuredThickness) + onionSkinDepth;
                 job.profile(c,
                   tool, skinPlane, settings.feed, "outside", settings.stepDown, settings.plungeFeed, op.id);
                 job.profile(c,

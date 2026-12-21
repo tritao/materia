@@ -360,7 +360,7 @@ class CamJob {
 	 * are metres in one XY work plane; setup/stock validation remains with Setup.
 	 */
   public function pocketContours(outer:CamContour,
-      islands:Array<CamContour>,
+      islands:Null<Array<CamContour>>,
       tool:Tool,
       depth:Float,
       feed:Float,

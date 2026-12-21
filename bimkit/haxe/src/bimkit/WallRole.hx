@@ -54,12 +54,16 @@ class WallRole {
       return box.z.value;
     }
     var level:LevelBoxFeature = cast levelBody;
-    return level.height(uncutOutput.document);
+    var doc = uncutOutput.document;
+    if (doc == null) throw new BimError("Wall feature has no owning document");
+    return level.height(doc);
   }
 
   public function baseElevation():Float {
     if (levelBody == null) return 0;
     var level:LevelBoxFeature = cast levelBody;
-    return level.baseElevation(uncutOutput.document);
+    var doc = uncutOutput.document;
+    if (doc == null) throw new BimError("Wall feature has no owning document");
+    return level.baseElevation(doc);
   }
 }

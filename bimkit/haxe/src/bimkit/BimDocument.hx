@@ -34,8 +34,8 @@ import cadkit.parametric.features.ToolCollectionFeature;
 class BimDocument implements Observable {
   public final cad:Document;
 
-  private var beforeHookId:Int;
-  private var afterHookId:Int;
+  private var beforeHookId:Int = 0;
+  private var afterHookId:Int = 0;
 
   public function new(?cad:Document) {
     this.cad = cad == null ? new Document(null, false) : cad;
@@ -114,8 +114,10 @@ class BimDocument implements Observable {
       ?topLevel:ElementReference):Element {
     validateStoreyLevels(baseLevel, topLevel);
     return createAggregatedObject(name, BimSchema.Storey, buildingId, BimSchema.Building, storey -> {
-      if (baseLevel != null) storey.setProperty(TypedProperty.elementReference(BimSchema.BaseLevel, baseLevel));
-      if (topLevel != null) storey.setProperty(TypedProperty.elementReference(BimSchema.TopLevel, topLevel));
+      var base = baseLevel;
+      var top = topLevel;
+      if (base != null) storey.setProperty(TypedProperty.elementReference(BimSchema.BaseLevel, base));
+      if (top != null) storey.setProperty(TypedProperty.elementReference(BimSchema.TopLevel, top));
     });
   }
 
