@@ -1,6 +1,5 @@
 package tests;
 
-import haxe.Json;
 import robotkit.core.SensorFrame;
 import robotkit.deployment.SerialDeployment;
 import robotkit.inference.ObjectDetectorPipeline;
@@ -15,6 +14,10 @@ import robotkit.streams.ImageDetectionObservation;
 import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import visionkit.CameraCalibration;
 import visionkit.CameraModel;
 import visionkit.ImageView;
@@ -197,75 +200,91 @@ class VisionKitRobotKitTests {
       || Math.abs(unchanged.y - box.y) > 1e-5) throw "Pinhole box undistortion changed pixel coordinates";
   }
 
+  static function withField(obj:JsonObject, name:String, value:JsonValue):JsonObject {
+    var out:Array<JsonField> = [];
+    var replaced = false;
+    for (entry in obj) {
+      if (entry.name == name) {
+        out.push(new JsonField(name, value));
+        replaced = true;
+      } else out.push(entry);
+    }
+    if (!replaced) out.push(new JsonField(name, value));
+    return JsonObject.of(out);
+  }
+
   static function testDeployment():Void {
     var root = "../../robotkit/tests/fixtures/device-deployment/";
     var directory = Sys.getCwd() + "build-robotkit/deployment-fixture";
     if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
-    var model:Dynamic = Json.parse(std.fs.Files.readText(root + "robot.json").unwrap());
-    var sensors:Array<Dynamic> = cast Reflect.field(model, "sensors");
-    sensors.push({
-      id: "sensor/cam",
-      name: "camera",
-      kind: "camera",
-      updateRate: 30,
-      frame: null,
-      rayCount: 8,
-      maxRange: 10,
-      startAngleRadians: 0,
-      fieldOfViewRadians: 6.283185307179586,
-      noiseStddev: 0,
-      noiseSeed: 1
-    });
-    std.fs.Files.writeText(directory + "/robot.json", Json.stringify(model)).unwrap();
+    var model = Json.parse(std.fs.Files.readText(root + "robot.json").unwrap()).unwrap().asObject();
+    if (model == null) throw "robot.json must be a JSON object";
+    var rawSensors = model.array("sensors");
+    if (rawSensors == null) throw "robot.json missing sensors";
+    var sensors = rawSensors.copy();
+    var camSensor = JsonObject.of([
+      new JsonField("id", Text("sensor/cam")),
+      new JsonField("name", Text("camera")),
+      new JsonField("kind", Text("camera")),
+      new JsonField("updateRate", Integer(Int64.ofInt(30))),
+      new JsonField("frame", Null),
+      new JsonField("rayCount", Integer(Int64.ofInt(8))),
+      new JsonField("maxRange", Integer(Int64.ofInt(10))),
+      new JsonField("startAngleRadians", Integer(Int64.ofInt(0))),
+      new JsonField("fieldOfViewRadians", Number(6.283185307179586)),
+      new JsonField("noiseStddev", Integer(Int64.ofInt(0))),
+      new JsonField("noiseSeed", Integer(Int64.ofInt(1)))
+    ]);
+    sensors.push(Object(camSensor));
+    model = withField(model, "sensors", List(sensors));
+    std.fs.Files.writeText(directory + "/robot.json", Json.print(Object(model))).unwrap();
     std.fs.Files.write(directory + "/layout.json", std.fs.Files.read(root + "layout.json").unwrap()).unwrap();
     std.fs.Files.write(directory + "/schema.lock.json",
       std.fs.Files.read("../../robotkit/schema/device_wire6.lock.json").unwrap()).unwrap();
-    var deployment:Dynamic = Json.parse(std.fs.Files.readText(root + "deployment.json").unwrap());
-    Reflect.setField(deployment, "schemaVersion", 5);
-    Reflect.setField(Reflect.field(deployment, "device"), "schema_lock", "schema.lock.json");
+    var deployment = Json.parse(std.fs.Files.readText(root + "deployment.json").unwrap()).unwrap().asObject();
+    if (deployment == null) throw "deployment.json must be a JSON object";
+    deployment = withField(deployment, "schemaVersion", Integer(Int64.ofInt(5)));
+    var device = deployment.object("device");
+    if (device == null) throw "deployment.json missing device";
+    deployment = withField(deployment, "device", Object(withField(device, "schema_lock", Text("schema.lock.json"))));
     var bytes = Bytes.ofString(calibrationJson());
     std.fs.Files.write(directory + "/camera.json", bytes).unwrap();
-    var row:Dynamic = {
-      sensorId: "sensor/cam",
-      calibration: "camera.json",
-      sha256: Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex()
-    };
-    Reflect.setField(deployment, "cameras", [row]);
+    var validHash = Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex();
+    var row = JsonObject.of([
+      new JsonField("sensorId", Text("sensor/cam")),
+      new JsonField("calibration", Text("camera.json")),
+      new JsonField("sha256", Text(validHash))
+    ]);
     var path = directory + "/deployment.json";
-    std.fs.Files.writeText(path, Json.stringify(deployment)).unwrap();
+    function writeDeployment(dep:JsonObject, r:JsonObject):Void std.fs.Files.writeText(path,
+      Json.print(Object(withField(dep, "cameras", List([Object(r)]))))).unwrap();
+    writeDeployment(deployment, row);
     var parsed = new SerialDeployment(path);
     if (!parsed.cameras.exists("sensor/cam")
       || parsed.cameras.get("sensor/cam").model.width != 640) throw "Camera deployment was not loaded";
-    Reflect.setField(row, "sha256", "0000000000000000000000000000000000000000000000000000000000000000");
-    std.fs.Files.writeText(path, Json.stringify(deployment)).unwrap();
+    writeDeployment(deployment,
+      withField(row, "sha256", Text("0000000000000000000000000000000000000000000000000000000000000000")));
     expectInvalid(path);
-    Reflect.setField(row, "sha256", Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex());
     var invalidBytes = Bytes.ofString("{}");
     std.fs.Files.write(directory + "/camera.json", invalidBytes).unwrap();
-    Reflect.setField(row, "sha256", Sha256.digest(std.bytes.Bytes.ofString(invalidBytes.toString())).toHex());
-    std.fs.Files.writeText(path, Json.stringify(deployment)).unwrap();
+    writeDeployment(deployment,
+      withField(row, "sha256", Text(Sha256.digest(std.bytes.Bytes.ofString(invalidBytes.toString())).toHex())));
     expectInvalid(path);
     std.fs.Files.write(directory + "/camera.json", bytes).unwrap();
-    Reflect.setField(row, "sha256", Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex());
-    Reflect.setField(row, "sensorId", "missing");
-    std.fs.Files.writeText(path, Json.stringify(deployment)).unwrap();
+    writeDeployment(deployment, withField(row, "sensorId", Text("missing")));
     expectInvalid(path);
-    Reflect.setField(row, "sensorId", "sensor/cam");
-    Reflect.setField(row, "calibration", "../camera.json");
-    std.fs.Files.writeText(path, Json.stringify(deployment)).unwrap();
+    writeDeployment(deployment, withField(row, "calibration", Text("../camera.json")));
     expectInvalid(path);
-    Reflect.setField(row, "calibration", "camera.json");
-    Reflect.setField(row, "extra", 1);
-    std.fs.Files.writeText(path, Json.stringify(deployment)).unwrap();
+    writeDeployment(deployment, withField(row, "extra", Integer(Int64.ofInt(1))));
     expectInvalid(path);
-    Reflect.deleteField(row, "extra");
-    Reflect.setField(deployment, "schemaVersion", 4);
-    std.fs.Files.writeText(path, Json.stringify(deployment)).unwrap();
+    writeDeployment(withField(deployment, "schemaVersion", Integer(Int64.ofInt(4))), row);
     expectInvalid(path);
-    Reflect.setField(deployment, "schemaVersion", 5);
-    Reflect.setField(sensors[0], "kind", "lidar");
-    std.fs.Files.writeText(directory + "/robot.json", Json.stringify(model)).unwrap();
-    std.fs.Files.writeText(path, Json.stringify(deployment)).unwrap();
+    var firstSensor = sensors[0].asObject();
+    if (firstSensor == null) throw "expected sensor object";
+    sensors[0] = Object(withField(firstSensor, "kind", Text("lidar")));
+    model = withField(model, "sensors", List(sensors));
+    std.fs.Files.writeText(directory + "/robot.json", Json.print(Object(model))).unwrap();
+    writeDeployment(deployment, row);
     expectInvalid(path);
   }
 
