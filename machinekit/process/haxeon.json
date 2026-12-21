@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nullSafety": "warn",
+  "nullSafety": "strict",
   "scopeSourceRoots": false,
   "package": {"name": "machinekit-process"},
   "sourceRoots": ["haxe"],

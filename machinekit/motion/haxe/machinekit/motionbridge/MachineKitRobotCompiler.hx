@@ -84,10 +84,11 @@ class MachineKitRobotCompiler {
     var resolution = 0.0;
     for (actuator in model.actuators) {
       var mapping = robotkit.device.DeviceTransmission.of(model, actuator);
+      var microsteps = actuator.microsteps;
       if (!mapping.singleLeader || mapping.jointIndex != jointIndex
-        || actuator.microsteps == null || actuator.microsteps <= 0 || actuator.fullStepsPerRevolution <= 0.0) continue;
+        || microsteps == null || microsteps <= 0 || actuator.fullStepsPerRevolution <= 0.0) continue;
       resolution = Math.max(resolution,
-        2 * Math.PI / (actuator.fullStepsPerRevolution * actuator.microsteps * Math.abs(mapping.ratio)));
+        2 * Math.PI / (actuator.fullStepsPerRevolution * microsteps * Math.abs(mapping.ratio)));
     }
     if (repeatability == 0.0 && resolution == 0.0) return home;
     var inset = repeatability + resolution;
@@ -204,14 +205,17 @@ class MachineKitRobotCompiler {
       motor.drive = new StepperDrive(steps, inertia, holding, TorqueSpeedCurve.unflatten(curve));
       var assumptions = source.assumed;
       if (assumptions != null) motor.assumed = [for (label in assumptions) label];
-      if (source.assumptions != null) motor.assumptions = [for (value in source.assumptions) {
+      var sourceAssumptions = source.assumptions;
+      if (sourceAssumptions != null) motor.assumptions = [for (value in sourceAssumptions) {
         quantity: value.quantity, label: value.label
       }];
       robotkit.model.EngineeringAssumptions.add(motor.assumptions, "motor curve", "convenience compiler 24 V drive");
       robotkit.model.EngineeringAssumptions.add(motor.assumptions, "speed limit", "convenience compiler 24 V drive");
       motor.assumed.push("convenience compiler 24 V drive");
       motor.microsteps = 16;
-      motor.maxStepRate = machinekit.motion.MotorDriver.catalog().get("GENERIC-DM542").maximumStepRate;
+      var driver = machinekit.motion.MotorDriver.catalog().get("GENERIC-DM542");
+      if (driver == null) throw "Motor driver GENERIC-DM542 is missing from catalog";
+      motor.maxStepRate = driver.maximumStepRate;
       motor.assumed.push("motor driver ratings");
       model.addActuator(motor);
       for (joint in model.joints) {
@@ -221,12 +225,14 @@ class MachineKitRobotCompiler {
     model.materializeLimits();
     axes = [for (binding in bindings) {
       var limits = [for (joint in model.joints) if (joint.id == binding.travelJointId) joint.limits][0];
+      var velocityLimit = limits.velocity;
+      var accelLimit = limits.maxAcceleration;
       new MotionAxisBlueprint(binding.id,
         [binding.travelJointId, binding.shaftJointId],
         0.0,
         binding.axis.stroke * MILLIMETRES_TO_METRES,
-        limits.velocity == null ? maxVelocity : Math.min(maxVelocity, limits.velocity),
-        limits.maxAcceleration == null ? maxAcceleration : Math.min(maxAcceleration, limits.maxAcceleration));
+        velocityLimit == null ? maxVelocity : Math.min(maxVelocity, velocityLimit),
+        accelLimit == null ? maxAcceleration : Math.min(maxAcceleration, accelLimit));
     }];
     return MotionSystemBlueprint.fromRobotModel(model, axes);
   }

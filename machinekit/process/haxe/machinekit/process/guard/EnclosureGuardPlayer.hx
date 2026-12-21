@@ -79,13 +79,13 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
       || value <= 0) throw "Enclosure guard needs finite positive travel, timing and feedback policy";
     if (config.standstillConfirmationSeconds
       >= config.timeoutSeconds) throw "Standstill confirmation must fit inside the guard timeout";
-    doorIndex = joint(config.doorJoint);
+    doorIndex = joint(robot, config.doorJoint);
     if (robot.model.joints[doorIndex].type
       != robotkit.model.JointType.Prismatic) throw "Guard door must be a sliding joint";
     if (config.spindleJoints.length == 0
       || config.axisJoints.length == 0) throw "Enclosure guard needs spindle and axis observations";
-    spindleIndices = [for (id in config.spindleJoints) joint(id)];
-    axisIndices = [for (id in config.axisJoints) joint(id)];
+    spindleIndices = [for (id in config.spindleJoints) joint(robot, id)];
+    axisIndices = [for (id in config.axisJoints) joint(robot, id)];
     if (spindleIndices.indexOf(doorIndex) >= 0
       || axisIndices.indexOf(doorIndex) >= 0) throw "Door cannot be its own hazardous-motion observation";
     var seen = new Map<Int, Bool>();
@@ -99,8 +99,9 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
       if (sensors.length != 1) throw 'Enclosure guard needs measured door switch "$id"';
     }
     var definition = project.assemblyDefinition();
-    if (definition == null) throw "Enclosure guard needs assembly placement";
-    offset = project.placement().joint(config.doorJoint) * project.assemblyUnitMetres();
+    var placement = project.placement();
+    if (definition == null || placement == null) throw "Enclosure guard needs assembly placement";
+    offset = placement.joint(config.doorJoint) * project.assemblyUnitMetres();
     var limits = robot.model.joints[doorIndex].limits;
     if (-offset < limits.lower - 1e-8
       || config.stroke - offset > limits.upper + 1e-8) throw "Guard door stroke exceeds mechanical travel";
@@ -112,7 +113,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     if (cutting != null) cutting.setGuardPermission(false);
     view = new EnclosureGuardStatus(makeObservation("Waiting for door feedback", offset, 0), false);
   }
-  function joint(id:String):Int {
+  static function joint(robot:AssemblyRobot, id:String):Int {
     for (j in 0...robot.model.joints.length) if (robot.model.joints[j].id == id) return j;
     throw 'Enclosure guard joint "$id" is missing';
   }
@@ -241,9 +242,9 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     var trajectory = doorTrajectory;
     // End switches may arrive during deceleration. Finish the bounded profile before
     // starting a newly requested direction; lock engagement also requires measured door standstill.
+    var target = pendingTarget;
     if (trajectory == null
-      && pendingTarget != null && Math.abs(s.velocities.get(doorIndex)) <= config.linearStandstillTolerance) {
-      var target:Float = cast pendingTarget;
+      && target != null && Math.abs(s.velocities.get(doorIndex)) <= config.linearStandstillTolerance) {
       pendingTarget = null;
       trajectoryTime = 0;
       trajectory = Trajectory.generateStateToState([s.positions.get(doorIndex)],
@@ -278,7 +279,8 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
 
   function makeObservation(message:String,
       position:Float, velocity:Float):EnclosureGuardStatus.EnclosureGuardObservation {
-    var fault = output != null && output.fault != None;
+    var currentOutput = output;
+    var fault = currentOutput != null && currentOutput.fault != None;
     return {
       phase: Std.string(logic.phase),
       message: message,
@@ -289,7 +291,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
       spindleStandstill: input.spindleStandstill,
       axesStandstill: input.axesStandstill,
       canStart: !fault && logic.phase == Secured && cutting != null && cutting.canStartGuardedCut(),
-      allowCut: output != null && output.allowCut,
+      allowCut: currentOutput != null && currentOutput.allowCut,
       fault: fault,
       interrupted: cutting != null && cutting.guardedState().interrupted,
       feedbackSampled: feedbackSampled,
@@ -298,7 +300,8 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     };
   }
   function publishObservation(snapshot:RobotSnapshot):Void {
-    var message = output != null && output.fault != None ? switch output.fault {
+    var currentOutput = output;
+    var message = currentOutput != null && currentOutput.fault != None ? switch currentOutput.fault {
       case SafetyChain:
         "Guard stopped: check the E-stop and access boundary.";
       case InvalidFeedback:

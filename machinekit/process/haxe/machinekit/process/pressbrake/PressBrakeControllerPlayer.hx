@@ -46,10 +46,11 @@ class PressBrakeControllerPlayer implements SessionMember {
     this.robot = robot;
     this.session = session;
     readyAt = session.simulationTime() + session.fixedTimestep();
-    ram = joint(authored.ramJoint);
-    depth = joint(authored.depthAxis);
-    gaugeX = joint(authored.gaugeX);
-    gaugeR = authored.gaugeR == null ? null : joint(authored.gaugeR);
+    ram = joint(robot, authored.ramJoint);
+    depth = joint(robot, authored.depthAxis);
+    gaugeX = joint(robot, authored.gaugeX);
+    var gaugeRId = authored.gaugeR;
+    gaugeR = gaugeRId == null ? null : joint(robot, gaugeRId);
     cylinders = [];
     for (drive in robot.blueprint.cylinderDrives) {
       var followsRam = [for (coupling in robot.blueprint.couplings) if (coupling.leader == ram
@@ -73,21 +74,22 @@ class PressBrakeControllerPlayer implements SessionMember {
       if (found.length != 1) throw 'Press controller lost measured switch "$id"';
     }
     for (step in authored.steps) {
-      bound(depth, step.depthTravelMm);
-      bound(gaugeX, step.gaugeXmm);
-      bound(gaugeX, step.gaugeXmm + step.withdrawalMm);
-      if (gaugeR != null) bound(gaugeR, step.gaugeRmm);
+      bound(robot, depth, step.depthTravelMm);
+      bound(robot, gaugeX, step.gaugeXmm);
+      bound(robot, gaugeX, step.gaugeXmm + step.withdrawalMm);
+      var gaugeRIndex = gaugeR;
+      if (gaugeRIndex != null) bound(robot, gaugeRIndex, step.gaugeRmm);
       if (step.depthTravelMm * 0.001 > cylinders[0].stroke) throw "Press program exceeds hydraulic travel";
     }
     logic = new PressBrakeInterface(authored.requestTimeoutSeconds);
   }
 
-  function joint(id:String):Int {
+  static function joint(robot:AssemblyRobot, id:String):Int {
     for (i in 0...robot.model.joints.length) if (robot.model.joints[i].id == id) return i;
     throw 'Press controller lost joint "$id"';
   }
 
-  function bound(index:Int, mm:Float):Void {
+  static function bound(robot:AssemblyRobot, index:Int, mm:Float):Void {
     var limit = robot.model.joints[index].limits;
     if (mm * 0.001 < limit.lower
       || mm * 0.001 > limit.upper) throw 'Press program exceeds axis "${robot.model.joints[index].id}" travel';
@@ -122,8 +124,9 @@ class PressBrakeControllerPlayer implements SessionMember {
   function move(step:SceneArtifactPressBrakeStep, withdraw:Bool):Void {
     var ids = [authored.depthAxis, authored.gaugeX];
     var point = [step.depthTravelMm * 0.001, (step.gaugeXmm + (withdraw ? step.withdrawalMm : 0)) * 0.001];
-    if (authored.gaugeR != null) {
-      ids.push(authored.gaugeR);
+    var gaugeRId = authored.gaugeR;
+    if (gaugeRId != null) {
+      ids.push(gaugeRId);
       point.push(step.gaugeRmm * 0.001);
     }
     axes = new MachineProgramPlayer({
@@ -162,7 +165,8 @@ class PressBrakeControllerPlayer implements SessionMember {
     var prior = outputs;
     // Motion consumes events while it runs. The PLC keeps consuming between axis moves,
     // when sampled analogue outputs still generate native process events every tick.
-    if (axes == null || !axes.motion.running) {
+    var activeAxes = axes;
+    if (activeAxes == null || !activeAxes.motion.running) {
       var events = robot.runtime.pollEvents();
       if (events.overflow) {
         fail(EventOverflow, "Press runtime process event queue overflowed");
@@ -243,7 +247,8 @@ class PressBrakeControllerPlayer implements SessionMember {
     var result = logic.update(image, session.fixedTimestep());
     outputs = result;
     if (result.alarm != None && (prior == null || prior.alarm == None)) {
-      if (axes != null) axes.beforeReset();
+      var activeAxes = axes;
+      if (activeAxes != null) activeAxes.beforeReset();
       robot.robot.stop(robotkit.core.StopMode.Normal);
     }
     if (result.command == CloseToClamp || result.command == CloseToDepth) wasClosing = true;
@@ -276,13 +281,14 @@ class PressBrakeControllerPlayer implements SessionMember {
   function fail(alarm:PressBrakeAlarm, message:String):Void {
     failure = message;
     logic.trip(alarm);
-    if (axes != null) axes.beforeReset();
+    var activeAxes = axes;
+    if (activeAxes != null) activeAxes.beforeReset();
     robot.robot.stop(robotkit.core.StopMode.Normal);
     // Retain the last measured feedback; a hosting failure cannot supply a new sample.
     var measured = outputs;
     var nativeReady = robot.robot.snapshot().safety == RobotKitRuntimeConstants.RK_SAFETY_READY;
     if (measured != null) {
-      outputs = new PressBrakeOutputs(Fault,
+      var faultOutputs = new PressBrakeOutputs(Fault,
         logic.alarm,
         Hold,
         false,
@@ -293,7 +299,8 @@ class PressBrakeControllerPlayer implements SessionMember {
         measured.decompressed,
         false,
         measured.ramPositionMm);
-      if (nativeReady) publish(outputs);
+      outputs = faultOutputs;
+      if (nativeReady) publish(faultOutputs);
     }
     if (measured == null || !nativeReady) {
       robot.runtime.writeDigitalOutput(PressBrakeChannels.READY, false);
@@ -312,7 +319,8 @@ class PressBrakeControllerPlayer implements SessionMember {
   public function dispose(?releases:Array<Void->Void>):Void beforeReset();
 
   public function beforeReset():Void {
-    if (axes != null) axes.beforeReset();
+    var activeAxes = axes;
+    if (activeAxes != null) activeAxes.beforeReset();
     robot.robot.stop(robotkit.core.StopMode.Normal);
   }
   public function reset():Void {

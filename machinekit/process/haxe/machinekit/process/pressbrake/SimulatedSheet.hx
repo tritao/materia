@@ -90,15 +90,15 @@ class SimulatedSheet {
     var geometry = SheetBodyGeometry.of(this.sheet, Math.PI, maximumError);
     var placements = [for (part in geometry) placement.compose(transform(part.frame(evaluation)))];
     session.stop();
-    editTopology(() -> {
+    editSessionTopology(session, () -> {
       for (i in 0...geometry.length) {
-        var part = geometry[i], object = createBody(part, placements[i]);
+        var part = geometry[i], object = createSheetBody(session, density, part, placements[i]);
         bodies.push(new SheetBody(part, object));
       }
     });
     for (part in geometry) total += part.properties.mass(density * 1e-9);
     root = bodies[0].object;
-    reference = observed(root);
+    reference = session.objectPose(root);
     mass = total;
     connect();
   }
@@ -233,7 +233,8 @@ class SimulatedSheet {
       joints.truncate(0);
     });
   }
-  function editTopology(edit:Void->Void):Void {
+  function editTopology(edit:Void->Void):Void editSessionTopology(session, edit);
+  static function editSessionTopology(session:SimSession, edit:Void->Void):Void {
     session.beginTopologyUpdate();
     try {
       edit();
@@ -248,7 +249,12 @@ class SimulatedSheet {
     }
     session.endTopologyUpdate();
   }
-  function createBody(geometry:SheetBodyGeometry, placement:Transform3):SimObject {
+  function createBody(geometry:SheetBodyGeometry, placement:Transform3):SimObject
+    return createSheetBody(session, density, geometry, placement);
+  static function createSheetBody(session:SimSession,
+      density:Float,
+      geometry:SheetBodyGeometry,
+      placement:Transform3):SimObject {
     var vertices = [for (piece in geometry.pieces())[for (point in piece.vertices()) for (coordinate in [
       point.x,
       point.y,

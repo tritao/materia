@@ -91,7 +91,7 @@ class ScrewdrivingMission {
     sorted.sort((a, b) -> Reflect.compare(a.screw.member, b.screw.member));
     var groups:Array<Array<Fastening>> = [];
     for (fastening in sorted) {
-      var group:Array<Fastening> = null;
+      var group:Null<Array<Fastening>> = null;
       for (candidate in groups) if (samePlane(candidate[0], fastening)) {
         group = candidate;
         break;
