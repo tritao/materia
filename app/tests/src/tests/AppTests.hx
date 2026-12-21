@@ -45,6 +45,9 @@ class AppTests {
     if (WorkerDemoTests.main() != 0) return 1;
     if (WorkerGalleryTests.main() != 0) return 1;
     SceneDocumentTests.run();
+    if (SketchDraftCodecTests.main() != 0) return 1;
+    if (SketchSceneTests.main() != 0) return 1;
+    if (SketchPanelTests.main() != 0) return 1;
     return CadPlateWorkflowTests.main();
   }
 }

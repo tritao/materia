@@ -1319,7 +1319,7 @@ class CadPlateWorkflowTests {
       "closing the edited session releases its native shapes, meshes, and operations");
   }
 
-  @:allow(tests.AppTests) static function main():Int {
+  @:allow(tests.AppTests) @:allow(tests.SketchSceneMain) static function main():Int {
     try {
       emptyCadPartWorkflow();
       sketchCreationWorkflow();

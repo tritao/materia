@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "compat": ["haxe"],
+  "nullSafety": "warn",
+  "package": {
+    "name": "sketch-scene-tests"
+  },
+  "entry": "tests.SketchSceneMain",
+  "sourceRoots": [
+    "src"
+  ],
+  "scopeSourceRoots": false,
+  "dependencies": {
+    "app": {
+      "path": ".."
+    },
+    "cadkit": {
+      "path": "../../cadkit"
+    }
+  },
+  "target": "host",
+  "outputDir": "sketch/build"
+}

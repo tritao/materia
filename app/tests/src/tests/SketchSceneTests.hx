@@ -1,0 +1,342 @@
+package tests;
+
+import app.EditorPerspectiveViewport;
+import app.EditorScene;
+import app.EditorScene.EditorSceneObject;
+import app.PerspectiveCamera;
+import app.PerspectiveCamera.PerspectivePlanePoint;
+import app.PerspectiveCamera.PerspectiveScreenPoint;
+import app.editor.SketchViewportInput;
+import app.editor.SketchViewportInput.SketchViewportPoint;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.edit.SketchAnnotation;
+import cadkit.sketch.edit.SketchEditor;
+import cadkit.sketch.edit.SketchSpace;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
+
+/** The sketch tools of `cadkit.sketch.edit` as the editor scene exposes them: scripted pointer and key events on an active draft. */
+class SketchSceneTests {
+  static function check(condition:Bool, message:String):Void if (!condition) throw message;
+
+  public static function main():Int {
+    try {
+      run();
+      Sys.println("Sketch scene tests passed");
+      return 0;
+    } catch (error:Dynamic) {
+      Sys.println('Sketch scene tests failed: $error');
+      return 1;
+    }
+  }
+
+  static function click(scene:EditorScene, x:Float, y:Float, clicks:Int = 1):Void {
+    scene.sketchPointer(0, x, y, 0.05, false, false, clicks);
+    scene.sketchPointer(2, x, y, 0.05, false, false, clicks);
+  }
+
+  /** A camera transition glides from one state to another and arrives exactly, the yaw taking the short way round. */
+  static function transition():Void {
+    var camera = new PerspectiveCamera();
+    camera.setAngle(3.0, 0.5);
+    camera.setTarget(1.0, 0.0, 0.0, camera.distance);
+    var goal = camera.state();
+    goal[3] = -3.0;
+    goal[0] = 5.0;
+    camera.transitionTo(goal, 1.0, 10.0);
+    check(camera.animating(), "a transition is under way");
+    check(camera.advance(10.5) && camera.state()[0] > 1.0 && camera.state()[0] < 5.0, "halfway it is between");
+    // 3.0 -> -3.0 is a turn of 0.28 rad the short way (through pi), not 6 rad back through zero.
+    check(Math.abs(camera.state()[3] - 3.0) > 0.0 && camera.state()[3] > 3.0, "the yaw goes the short way round");
+    check(!camera.advance(11.0) && !camera.animating(), "it ends");
+    var end = camera.state();
+    check(Math.abs(end[0] - 5.0) < 1e-9 && Math.abs(Math.sin(end[3]) - Math.sin(-3.0)) < 1e-9
+      && Math.abs(Math.cos(end[3]) - Math.cos(-3.0)) < 1e-9, "it arrives at the goal");
+  }
+
+  /** The orthographic camera keeps the framing, projects without foreshortening, and its pick rays are parallel and agree with the projection. */
+  static function orthographic():Void {
+    var camera = new PerspectiveCamera();
+    camera.setAngle(-Math.PI / 2, 1.5);
+    var perspective:PerspectiveScreenPoint = cast camera.project(1.0, 2.0, 0.0, 800, 600);
+    camera.setOrthographic(true);
+    var flat:PerspectiveScreenPoint = cast camera.project(1.0, 2.0, 0.0, 800, 600);
+    check(Math.abs(perspective.x - flat.x) < 6.0 && Math.abs(perspective.y - flat.y) < 6.0,
+      "at the focus plane the framing is the same in both projections");
+    var back = camera.viewDirection();
+    var nearPt:PerspectiveScreenPoint = cast camera.project(1.0 + back[0], 2.0 + back[1], back[2], 800, 600);
+    var farPt:PerspectiveScreenPoint = cast camera.project(1.0 - back[0], 2.0 - back[1], -back[2], 800, 600);
+    check(Math.abs(nearPt.x - farPt.x) < 1e-6 && Math.abs(nearPt.y - farPt.y) < 1e-6,
+      "moving along the view direction does not change the screen position");
+    var ray = camera.screenRay(flat.x, flat.y, 800, 600);
+    var other = camera.screenRay(100, 100, 800, 600);
+    check(Math.abs(ray.directionX - other.directionX) < 1e-9 && Math.abs(ray.directionZ - other.directionZ) < 1e-9,
+      "the rays are parallel");
+    var hit:PerspectivePlanePoint = cast camera.intersectPlaneZ(flat.x, flat.y, 800, 600, 0.0);
+    check(Math.abs(hit.x - 1.0) < 1e-3 && Math.abs(hit.y - 2.0) < 1e-3, "a pixel picks the point that projects to it");
+  }
+
+  /** Constraints are laid out for display: glyphs for geometric ones, measure lines and a value for dimensions. */
+  static function annotations(scene:EditorScene):Void {
+    var editor:SketchEditor = cast scene.sketchEditor();
+    var circle:Null<String> = null, line:Null<String> = null;
+    for (entity in scene.sketchDraftSnapshot().entities()) {
+      if (entity.kind == "circle") circle = entity.id;
+      if (entity.kind == "line" && line == null) line = entity.id;
+    }
+    check(circle != null && line != null, "the draft has a circle and a line");
+    var before = scene.sketchAnnotations(0.1).length;
+    var radiusId = "test-radius", lengthId = "test-horizontal";
+    check(editor.apply("test dimensions", sketch -> {
+      sketch.addConstraint(SketchConstraint.radius(radiusId, cast circle, 5.0));
+      sketch.addConstraint(SketchConstraint.horizontal(lengthId, cast line));
+    }).ok, "constraints can be added");
+    var found = scene.sketchAnnotations(0.1);
+    check(found.length == before + 2, "each constraint is annotated: " + before + " -> " + found.length);
+    var radius:Null<SketchAnnotation> = null, horizontal:Null<SketchAnnotation> = null;
+    for (item in found) {
+      if (item.constraintId == radiusId) radius = item;
+      if (item.constraintId == lengthId) horizontal = item;
+    }
+    check(radius != null && radius.dimension && radius.label == "5" && radius.lines.length >= 4,
+      "a radius shows its value and a leader");
+    check(horizontal != null && !horizontal.dimension && horizontal.glyph == "H",
+      "a horizontal constraint shows a glyph");
+    // Clicking a glyph or label selects its constraint; dragging a dimension's label moves it (a view setting: the sketch is not changed).
+    check(scene.sketchSelectConstraint(radiusId) && scene.sketchSelectedConstraints().join(",") == radiusId,
+      "a constraint can be selected by its label");
+    var labelBefore = found.filter(item -> item.constraintId == radiusId)[0];
+    var constraintCount = scene.sketchDraftSnapshot().constraints().length;
+    scene.sketchSetLabelOffset(radiusId, 3.0, -2.0);
+    var after = scene.sketchAnnotations(0.1).filter(item -> item.constraintId == radiusId)[0];
+    check(Math.abs(after.x - labelBefore.x - 3.0) < 1e-9 && Math.abs(after.y - labelBefore.y + 2.0) < 1e-9,
+      "the label follows its offset");
+    check(scene.sketchDraftSnapshot().constraints().length == constraintCount,
+      "moving a label does not change the sketch");
+    scene.sketchSetLabelOffset(radiusId, 0.0, 0.0);
+
+    // A double click on a label types over its value in place: the first key replaces the text, Enter sets it, Escape drops it.
+    check(scene.sketchBeginDimensionEdit(radiusId) && scene.sketchEditingDimension() == radiusId
+      && scene.sketchDimensionText() == "5", "editing a dimension starts from its value");
+    check(scene.sketchKey("1") && scene.sketchKey("2") && scene.sketchDimensionText() == "12",
+      "typing replaces the value");
+    var toolBefore = scene.sketchToolName();
+    check(scene.sketchKey("l") && scene.sketchEditingDimension() == radiusId && scene.sketchToolName() == toolBefore,
+      "tool letters do not fire while typing a number");
+    check(scene.sketchKey("Enter") && scene.sketchEditingDimension() == null, "Enter sets the value and ends the edit");
+    var edited:Null<SketchAnnotation> = null;
+    for (item in scene.sketchAnnotations(0.1)) if (item.constraintId == radiusId) edited = item;
+    check(edited != null && edited.label == "12", "the radius is now 12");
+    check(scene.sketchBeginDimensionEdit(radiusId) && scene.sketchKey("0") && scene.sketchKey("Enter")
+      && scene.sketchEditingDimension() == radiusId && scene.sketchDimensionError().length > 0,
+      "a value that does not fit stays in the field with the reason");
+    check(scene.sketchKey("Escape") && scene.sketchEditingDimension() == null, "Escape drops the edit");
+    check(!scene.sketchBeginDimensionEdit(lengthId), "a geometric constraint has no value to edit");
+
+    // While a line is being drawn, numbers type into its heads-up fields.
+    check(scene.sketchSetTool("tool:line"), "the line tool");
+    scene.sketchPointer(0, 100, 100, 0.05);
+    scene.sketchPointer(2, 100, 100, 0.05);
+    scene.sketchPointer(1, 110, 100, 0.05);
+    check(scene.sketchHudFields().length > 0, "a line in progress shows heads-up fields");
+    check(scene.sketchKey("7") && scene.sketchHudFields()[scene.sketchHudFocus()].typed == "7",
+      "numbers type into the focused field");
+    check(scene.sketchKey("Backspace") && scene.sketchHudFields()[scene.sketchHudFocus()].typed == "",
+      "Backspace deletes");
+    scene.sketchKey("Escape");
+    scene.sketchKey("Escape");
+
+    var wide = scene.sketchAnnotations(1.0);
+    var nearAnn:Null<SketchAnnotation> = null, farAnn:Null<SketchAnnotation> = null;
+    for (item in found) if (item.constraintId == radiusId) nearAnn = item;
+    for (item in wide) if (item.constraintId == radiusId) farAnn = item;
+    check(nearAnn != null && farAnn != null
+      && Math.abs(farAnn.x - farAnn.lines[0]) > Math.abs(nearAnn.x - nearAnn.lines[0]),
+      "offsets scale with the pixel size, so a dimension keeps its size on screen");
+  }
+
+  static function kinds(scene:EditorScene):String {
+    var snapshot = scene.sketchDraftSnapshot();
+    if (snapshot == null) return "";
+    return [for (entity in snapshot.entities()) entity.kind].join(",");
+  }
+
+  static function near(actual:Float, expected:Float, message:String, tolerance:Float = 1e-6):Void
+    check(Math.abs(actual - expected) <= tolerance, message + " (expected " + expected + ", got " + actual + ")");
+
+  /** The sketch's place in the scene: millimetres to metres through the part's own placement. */
+  static function space(scene:EditorScene):Void {
+    var found = scene.sketchSpace();
+    check(found != null, "an active sketch has a space");
+    var space:SketchSpace = cast found;
+    var part:EditorSceneObject = cast scene.object(scene.selectedId);
+    var origin = space.toWorld(0, 0);
+    near(origin.x, part.x, "the sketch origin is the part's position (x)");
+    near(origin.y, part.y, "the sketch origin is the part's position (y)");
+    near(origin.z, part.z, "the sketch origin is the part's position (z)");
+    var along = space.toWorld(1000, 0);
+    near(along.subtract(origin).length(), 1.0, "1000 mm of sketch is one metre in the scene");
+    // The viewport's round trip: a screen point to the sketch and back to the same screen point.
+    var camera = new PerspectiveCamera();
+    var picked = SketchViewportInput.toSketch(space, camera, 400, 300, 800, 600);
+    check(picked != null && picked.pixel > 0, "the view ray meets the sketch plane, with a pixel size");
+    var at:SketchViewportPoint = cast picked;
+    var world = space.toWorld(at.x, at.y);
+    var projected = camera.project(world.x, world.y, world.z, 800, 600);
+    check(projected != null, "the sketch point projects");
+    var back:PerspectiveScreenPoint = cast projected;
+    near(back.x, 400, "the sketch point lands where it was picked (x)", 1e-3);
+    near(back.y, 300, "the sketch point lands where it was picked (y)", 1e-3);
+    var neighbour = SketchViewportInput.toSketch(space, camera, 401, 300, 800, 600);
+    check(neighbour != null, "a neighbouring pixel meets the plane too");
+    var one:SketchViewportPoint = cast neighbour;
+    var across = Math.sqrt((one.x - at.x) * (one.x - at.x) + (one.y - at.y) * (one.y - at.y));
+    check(at.pixel >= across - 1e-9 && across > 0,
+      "pixel size covers the distance one pixel does along the plane: " + across + " vs " + at.pixel);
+    // Looking at the plane: straight along its normal, so a pixel is the same size across as it is down.
+    var normal = space.worldNormal();
+    camera.setTarget(origin.x, origin.y, origin.z, camera.distance);
+    camera.lookAlong(-normal.x, -normal.y, -normal.z);
+    var direction = camera.viewDirection();
+    check(direction[0] * normal.x + direction[1] * normal.y + direction[2] * normal.z > 0.999999,
+      "the camera faces the plane");
+    var middle = SketchViewportInput.toSketch(space, camera, 400, 300, 800, 600);
+    var right = SketchViewportInput.toSketch(space, camera, 410, 300, 800, 600);
+    var down = SketchViewportInput.toSketch(space, camera, 400, 310, 800, 600);
+    check(middle != null && right != null && down != null, "the plane is in view");
+    var m:SketchViewportPoint = cast middle, r:SketchViewportPoint = cast right, d:SketchViewportPoint = cast down;
+    var faceOn = Math.sqrt((r.x - m.x) * (r.x - m.x) + (r.y - m.y) * (r.y - m.y));
+    var below = Math.sqrt((d.x - m.x) * (d.x - m.x) + (d.y - m.y) * (d.y - m.y));
+    near(faceOn, below, "face on, a pixel is as big across as down", 1e-3 * faceOn);
+    near(m.x, 0, "the view stays centred on the sketch origin (x)", 1e-3);
+    near(m.y, 0, "the view stays centred on the sketch origin (y)", 1e-3);
+    // Key names for the sketch scope.
+    check(SketchViewportInput.keyName(UiKey.L, UiModifier.empty()) == "l"
+      && SketchViewportInput.keyName(UiKey.L, UiModifier.Shift) == "L", "letters");
+    check(SketchViewportInput.keyName(UiKey.Escape, UiModifier.empty()) == "Escape"
+      && SketchViewportInput.keyName(UiKey.Enter, UiModifier.empty()) == "Enter", "named keys");
+    check(SketchViewportInput.keyName(UiKey.Z, UiModifier.Control) == "ctrl+z"
+      && SketchViewportInput.keyName(UiKey.Z, UiModifier.Control | UiModifier.Shift) == "ctrl+shift+z", "with Control");
+    check(SketchViewportInput.keyName(UiKey.F5, UiModifier.empty()) == null, "keys the sketch does not use");
+  }
+
+  /** Hover highlight, the snapping grid and the grid spacing the viewport draws. */
+  static function hoverAndGrid(scene:EditorScene):Void {
+    var first = scene.sketchDraftSnapshot().entities()[0];
+    check(first.kind == "line", "the first thing drawn is the line along the x axis");
+    scene.sketchPointer(1, 5, 0.01, 0.05);
+    var hovered = [for (curve in scene.sketchOverlay(0.01)) if (curve.hovered) curve.entityId];
+    check(hovered.length == 1 && hovered[0] == first.id, "the line under the pointer is highlighted: " + hovered);
+    scene.sketchPointer(1, 5, 7, 0.05);
+    check([for (curve in scene.sketchOverlay(0.01)) if (curve.hovered) curve].length == 0,
+      "and nothing is highlighted away from it");
+    var editor:SketchEditor = cast scene.sketchEditor();
+    scene.sketchSetGrid(true, 0.1);
+    check(editor.gridStep == 100, "a 0.1 m grid is 100 mm in a millimetre sketch: " + editor.gridStep);
+    scene.sketchSetGrid(false, 0.1);
+    check(editor.gridStep == 0, "grid snapping can be off");
+    // Moving the pointer must not rebuild the draft's geometry or the inspector.
+    scene.sketchKey("s");
+    scene.sketchPointer(1, 5, 7, 0.05);
+    var drafts = scene.sketchRevision(), selections = scene.selectionRevision, previews = scene.sketchPreviewRevision();
+    for (step in 0...20) scene.sketchPointer(1, 5 + step * 0.01, 7, 0.05);
+    check(scene.sketchRevision() == drafts && scene.selectionRevision == selections,
+      "idle moves leave the draft and the inspector alone");
+    scene.sketchKey("l");
+    scene.sketchPointer(0, 40, 40, 0.05);
+    scene.sketchPointer(2, 40, 40, 0.05);
+    drafts = scene.sketchRevision();
+    selections = scene.selectionRevision;
+    previews = scene.sketchPreviewRevision();
+    scene.sketchPointer(1, 45, 40, 0.05);
+    scene.sketchPointer(1, 50, 41, 0.05);
+    check(scene.sketchPreviewRevision() > previews, "a rubber band that moves repaints the viewport");
+    check(scene.sketchRevision() == drafts && scene.selectionRevision == selections, "and only the viewport");
+    scene.sketchKey("Escape");
+    scene.sketchKey("s");
+    near(EditorPerspectiveViewport.gridSpacing(0.001), 0.1, "grid spacing for a fine pixel");
+    near(EditorPerspectiveViewport.gridSpacing(0.05), 5, "grid spacing for a 0.05 pixel");
+    near(EditorPerspectiveViewport.gridSpacing(0.2), 20, "grid spacing for a 0.2 pixel");
+    near(EditorPerspectiveViewport.gridSpacing(1.0), 100, "grid spacing for a 1.0 pixel");
+  }
+
+  /** What the viewport draws: every curve as a polyline, with its state. */
+  static function overlay(scene:EditorScene):Void {
+    var curves = scene.sketchOverlay(0.01);
+    check(curves.length == scene.sketchDraftSnapshot().entities().length, "a polyline for every entity");
+    var circles = [for (curve in curves) if (curve.points.length > 40) curve];
+    check(circles.length >= 1, "curved entities are tessellated finely");
+    check(scene.sketchOverlay(0.01) == curves, "the overlay is cached until the draft changes");
+    scene.sketchKey("s");
+    check(scene.sketchToolName() == "select", "S picks the select tool");
+    var first = scene.sketchDraftSnapshot().entities()[0];
+    var editor:SketchEditor = cast scene.sketchEditor();
+    editor.selection.selectEntity(first.id);
+    scene.sketchPointer(1, 0, 0, 0.05);
+    check(scene.sketchOverlay(0.01) != curves, "a change rebuilds it");
+  }
+
+  static function run():Void {
+    var scene = new EditorScene([]);
+    try {
+      check(!scene.sketchSetTool("tool:line") && scene.sketchEditor() == null && scene.sketchToolName() == null,
+        "no tools outside sketch edit");
+      check(scene.createCadPart() && scene.createSketch(), "start a sketch");
+      check(scene.sketchToolName() == "select", "the select tool is active first: " + scene.sketchToolName());
+      var revision = scene.sketchRevision();
+
+      // A line: pick the tool by its key, click twice, finish with Escape.
+      check(scene.sketchKey("l") && scene.sketchToolName() == "line", "L picks the line tool");
+      click(scene, 0, 0);
+      click(scene, 10, 0);
+      check(scene.sketchKey("Escape"), "Escape ends the chain");
+      check(kinds(scene) == "line", "a line was drawn: " + kinds(scene));
+      check(scene.sketchRevision() > revision, "drawing bumps the draft revision, so the viewport repaints");
+      check(scene.sketchPreview() != null, "tools have a preview");
+
+      // A circle and a rectangle.
+      check(scene.sketchSetTool("tool:circle") && scene.sketchToolName() == "circle", "the circle tool by action");
+      click(scene, 20, 20);
+      click(scene, 25, 20);
+      check(kinds(scene) == "line,circle", "a circle was added: " + kinds(scene));
+      check(scene.sketchKey("r") && scene.sketchToolName() == "rectangle", "R picks the rectangle tool");
+      click(scene, 30, 0);
+      click(scene, 40, 8);
+      check(kinds(scene).split("line").length == 6, "a rectangle adds four lines: " + kinds(scene));
+
+      // The new curve kinds draw too.
+      check(scene.sketchKey("n") && scene.sketchToolName() == "ellipse", "N picks the ellipse tool");
+      click(scene, -20, 0);
+      click(scene, -14, 0);
+      click(scene, -17, 2);
+      check(kinds(scene).indexOf("ellipse") >= 0, "an ellipse was drawn: " + kinds(scene));
+      check(scene.sketchKey("u") && scene.sketchToolName() == "spline", "U picks the spline tool");
+      click(scene, -20, 10);
+      click(scene, -16, 14);
+      click(scene, -12, 14);
+      click(scene, -8, 10);
+      check(scene.sketchKey("Enter"), "Enter finishes the spline");
+      check(kinds(scene).indexOf("spline") >= 0, "a spline was drawn: " + kinds(scene));
+
+      // History is the draft's own: undo walks the drawing back, redo returns it.
+      var count = scene.sketchDraftSnapshot().entities().length;
+      check(scene.sketchUndo() && scene.sketchDraftSnapshot().entities().length < count, "undo removes the spline");
+      check(scene.sketchRedo() && scene.sketchDraftSnapshot().entities().length == count, "redo brings it back");
+      check(scene.sketchKey("ctrl+z") && scene.sketchDraftSnapshot().entities().length < count,
+        "ctrl+z through the keymap");
+
+      // The draft is still one document edit: apply needs a closed profile.
+      check(scene.sketchDraftSolution() != null, "the draft solves");
+      annotations(scene);
+      orthographic();
+      transition();
+      space(scene);
+      overlay(scene);
+      hoverAndGrid(scene);
+    } catch (error:Dynamic) {
+      scene.dispose();
+      throw error;
+    }
+    scene.dispose();
+  }
+}
