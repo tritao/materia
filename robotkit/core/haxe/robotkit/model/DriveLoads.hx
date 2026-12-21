@@ -52,6 +52,11 @@ class AxisLoad {
   public final gravityForce:Float;
   /** True when a turning joint between the base and the axis makes its direction in the world unknown, so gravity is a worst case. */
   public final gravityWorstCase:Bool;
+  /**
+   * Constant force the axis's joints' bias forces (counterbalances) put on it along its positive direction, N (N m for
+   * a turning axis), through the couplings: what the drive need not supply against `gravityForce`.
+   */
+  public var biasForce:Float = 0.0;
   public final motors:Array<MotorLoad> = [];
   /** Stiffness of the axis's drive against force on the axis, N/m; 0 when rigid. */
   public var stiffness:Float = 0.0;
@@ -74,6 +79,13 @@ class AxisLoad {
     this.friction = friction;
   }
 
+  /**
+   * Size of the steady force the drive holds the axis against, N: gravity less the bias forces, or with gravity's
+   * direction unknown the worse of its two senses.
+   */
+  public function holdingForce():Float
+    return gravityWorstCase ? Math.abs(gravityForce) + Math.abs(biasForce) : Math.abs(gravityForce - biasForce);
+
   /** Largest emitted motor step reflected into this axis's units; zero when it has no steppers. */
   public function stepResolution():Float {
     var resolution = 0.0;
@@ -92,10 +104,10 @@ class AxisLoad {
    */
   public function force(velocity:Float, acceleration:Float, resisting:Float):Float {
     var held = gravityForce;
-    var push = mass * acceleration + held;
+    var push = mass * acceleration + held - biasForce;
     var direction = velocity > 1e-12 ? 1.0 : velocity < -1e-12 ? -1.0 : (acceleration >= 0.0 ? 1.0 : -1.0);
     // With no known direction for gravity, take it in the sense that asks most of the drive.
-    if (gravityWorstCase) push = mass * acceleration + (push >= 0.0 ? Math.abs(held) : -Math.abs(held));
+    if (gravityWorstCase) push = mass * acceleration - biasForce + (push >= 0.0 ? Math.abs(held) : -Math.abs(held));
     return push + direction * resisting;
   }
 
@@ -165,7 +177,7 @@ class DriveLoads {
     var decay = damping < 1.0 ? Math.exp(-Math.PI * damping / Math.sqrt(1.0 - damping * damping)) : 0.0;
     var gain = (1.0 + decay) / (1.0 - decay);
     var forces = [for (load in loads) load.mass * model.coupledLimits(load.axis,
-      steady).requireAcceleration() + Math.abs(load.gravityForce) + load.friction];
+      steady).requireAcceleration() + load.holdingForce() + load.friction];
     return [for (id in axes) {
       var index = -1;
       for (i in 0...loads.length) if (loads[i].axis == id) index = i;
@@ -404,6 +416,8 @@ class DriveLoads {
       passiveDrag += jointDrag * Math.abs(ratios[index]);
     }
     var load = new AxisLoad(axis.id, sliding, mass, gravityForce, worst, steady.friction(axis) + passiveDrag);
+    // A bias force on a coupled joint reaches the axis through its ratio (virtual work: F = sum f_j dq_j/dq).
+    for (index in 0...reached.length) load.biasForce += reached[index].biasForce * ratios[index];
     for (index in 1...reached.length) if (motorJoints.indexOf(reached[index])
       < 0) for (value in quantities[index]) if (value.quantity == "drag") {
       EngineeringAssumptions.add(load.assumptions, value.quantity, value.label);

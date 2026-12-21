@@ -943,6 +943,10 @@ interface RobotKitRuntime @target("portable") @library("robotkit_runtime") {
 		limit_time_constant: f64;
 		limit_damping_ratio: f64;
 		limit_impedance: array<f64, 5>;
+		/**
+		 * Constant effort along the joint that no controller commands (a counterbalance), N or N m; zero is none.
+		 */
+		bias_force: f64;
 	}
 	/**
 	 * Servo gains for a motor joint that moves other joints through couplings. Zero stiffness is no servo.

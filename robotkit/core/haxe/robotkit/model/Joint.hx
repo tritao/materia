@@ -25,6 +25,11 @@ class Joint {
   /** Dry friction effort. */
   public var frictionLoss:Float = 0.0;
   /**
+   * Constant effort along the joint's coordinate that no controller commands, N (N m for a turning joint): a
+   * counterbalance at regulated pressure. Positive pushes the coordinate up. Zero is none.
+   */
+  public var biasForce:Float = 0.0;
+  /**
    * How soft the joint's limits are, like a soft contact: time constant (s)
    * and damping ratio, and MuJoCo's five-term impedance curve. Zeros keep the
    * simulator's default.

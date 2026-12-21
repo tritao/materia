@@ -41,6 +41,8 @@ class RobotRuntimeJointBlueprint {
   public var armature:Float = 0.0;
   public var damping:Float = 0.0;
   public var frictionLoss:Float = 0.0;
+  /** Constant effort along the joint that no controller commands (a counterbalance); see `Joint.biasForce`. */
+  public var biasForce:Float = 0.0;
   public var limitTimeConstant:Float = 0.0;
   public var limitDampingRatio:Float = 0.0;
   public var limitImpedance:Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0];

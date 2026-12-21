@@ -249,15 +249,15 @@ class RobotModel {
 
   /**
    * The force a sliding axis's drive has left for accelerating, N: `force` less each motor's drag
-   * through its ratio, the axis's rail friction and its weight along its direction (the worst
-   * way, as it has to accelerate both up and down).
+   * through its ratio, the axis's rail friction and its weight along its direction less any
+   * counterbalance (the worst way, as it has to accelerate both up and down).
    */
   function steadyForce(joint:Joint, force:Float, steady:SteadyLoads):Float {
     var load = DriveLoads.basicForAxis(this, joint.id, steady);
     var left = force;
     if (load != null) {
       for (motor in load.motors) left -= motor.efficiency * motor.drag * Math.abs(motor.ratio);
-      left -= Math.abs(load.gravityForce) + load.friction;
+      left -= load.holdingForce() + load.friction;
     }
     return left;
   }

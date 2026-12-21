@@ -182,6 +182,7 @@ class RobotRuntimeCompiler {
       compiled.armature = joint.armature;
       compiled.damping = joint.damping;
       compiled.frictionLoss = joint.frictionLoss;
+      compiled.biasForce = joint.biasForce;
       compiled.limitTimeConstant = joint.limitTimeConstant;
       compiled.limitDampingRatio = joint.limitDampingRatio;
       compiled.limitImpedance = joint.limitImpedance.copy();
@@ -506,8 +507,8 @@ class RobotRuntimeCompiler {
         || !(joint.frictionLoss >= 0.0) || !Math.isFinite(joint.armature) || !Math.isFinite(joint.damping)
         || !Math.isFinite(joint.frictionLoss) || !(joint.limitTimeConstant >= 0.0) || !(joint.limitDampingRatio >= 0.0)
         || !Math.isFinite(joint.limitTimeConstant) || !Math.isFinite(joint.limitDampingRatio)
-        || !validVector(joint.limitImpedance,
-        5)) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_DYNAMICS",
+        || !validVector(joint.limitImpedance, 5)
+        || !Math.isFinite(joint.biasForce)) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_DYNAMICS",
         path,
         "joint armature, damping and friction loss must be finite and non-negative"));
       if (joint.type == JointType.Floating) diagnostics.push(new RobotCompileDiagnostic("RK_JOINT_UNSUPPORTED",

@@ -393,6 +393,8 @@ class RobotRuntimeBlueprint {
       dynamics.set_armature(joint.armature);
       dynamics.set_damping(joint.damping);
       dynamics.set_friction_loss(joint.frictionLoss);
+      if (!Math.isFinite(joint.biasForce)) throw "Joint bias force must be finite";
+      dynamics.set_bias_force(joint.biasForce);
       dynamics.set_limit_time_constant(joint.limitTimeConstant);
       dynamics.set_limit_damping_ratio(joint.limitDampingRatio);
       for (term in 0...5) dynamics.set_limit_impedance(term, joint.limitImpedance[term]);

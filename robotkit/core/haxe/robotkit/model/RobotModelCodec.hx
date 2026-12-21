@@ -80,6 +80,7 @@ class RobotModelCodec {
       nonNegative(joint.armature, "joint armature");
       nonNegative(joint.damping, "joint damping");
       nonNegative(joint.frictionLoss, "joint frictionLoss");
+      if (!Math.isFinite(joint.biasForce)) throw "joint biasForce must be finite";
       nonNegative(joint.limitTimeConstant, "joint limitTimeConstant");
       nonNegative(joint.limitDampingRatio, "joint limitDampingRatio");
       vector(joint.limitImpedance, 5, "joint limitImpedance");
@@ -237,6 +238,7 @@ class RobotModelCodec {
           }
         };
         if (joint.passive) record.passive = true;
+        if (joint.biasForce != 0.0) Reflect.setField(Reflect.field(record, "dynamics"), "biasForce", joint.biasForce);
         var mechanical = joint.mechanicalLimits;
         if (mechanical != null) record.mechanicalLimits = encodeLimits(mechanical);
         record;
@@ -391,6 +393,10 @@ class RobotModelCodec {
       joint.limitTimeConstant = nonNegative(number(dynamics, "limitTimeConstant"), "joint limitTimeConstant");
       joint.limitDampingRatio = nonNegative(number(dynamics, "limitDampingRatio"), "joint limitDampingRatio");
       joint.limitImpedance = vectorField(dynamics, "limitImpedance", 5);
+      if (Reflect.hasField(dynamics, "biasForce")) {
+        joint.biasForce = number(dynamics, "biasForce");
+        if (!Math.isFinite(joint.biasForce)) throw "joint biasForce must be finite";
+      }
     }
 
     var couplingIds = new Map<String, Bool>();

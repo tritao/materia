@@ -785,6 +785,7 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
                 desc.limit_time_constant = dynamics.limit_time_constant;
                 desc.limit_damping_ratio = dynamics.limit_damping_ratio;
                 std::copy_n(dynamics.limit_impedance, 5, desc.limit_impedance);
+                desc.bias_force = dynamics.bias_force;
             }
             for (uint32_t drive_index = 0; drive_index < cylinder_count; ++drive_index) {
                 const auto &drive = robot_desc->cylinder_drives[drive_index];

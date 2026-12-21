@@ -300,6 +300,8 @@ typedef struct rk_robot_joint_dynamics {
     double limit_time_constant;
     double limit_damping_ratio;
     double limit_impedance[5];
+    /** Constant effort along the joint that no controller commands (a counterbalance), N or N m; zero is none. */
+    double bias_force;
 } rk_robot_joint_dynamics;
 
 /**

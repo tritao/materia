@@ -94,7 +94,8 @@ rk_result RK_CALL rk_robot_runtime_blueprint_validate(const rk_robot_runtime_blu
             !is_finite(dynamics.damping) || dynamics.damping < 0.0 ||
             !is_finite(dynamics.friction_loss) || dynamics.friction_loss < 0.0 ||
             !is_finite(dynamics.limit_time_constant) || dynamics.limit_time_constant < 0.0 ||
-            !is_finite(dynamics.limit_damping_ratio) || dynamics.limit_damping_ratio < 0.0)
+            !is_finite(dynamics.limit_damping_ratio) || dynamics.limit_damping_ratio < 0.0 ||
+            !is_finite(dynamics.bias_force))
             return RK_ERROR_INVALID_ARGUMENT;
         for (double value : dynamics.limit_impedance)
             if (!is_finite(value)) return RK_ERROR_INVALID_ARGUMENT;
