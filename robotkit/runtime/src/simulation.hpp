@@ -38,7 +38,9 @@ public:
 
     /** Adds one simulation-owned runtime before the topology is sealed. */
     rk_result add_robot(const rk_robot_runtime_blueprint &blueprint, rk_robot_runtime &out_runtime,
-                        const rk_simulation_robot_desc *robot_desc = nullptr);
+                        const rk_simulation_robot_desc *robot_desc = nullptr,
+                        const rk_simulation_link_hull *extra_hulls = nullptr,
+                        uint32_t extra_hull_count = 0);
     rk_result virtual_device_ready(uint32_t robot_index, uint32_t &ready);
     rk_result stop_virtual_device(uint32_t robot_index);
     rk_result set_virtual_device_input(uint32_t robot_index, uint32_t kind, uint32_t input, double value);

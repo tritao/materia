@@ -37,4 +37,16 @@ class SimulationCollisionPacking {
     for (index in 0...kept.length) map[kept[index]] = index;
     return {shapes: kept, hulls: hulls, shapeMap: map};
   }
+
+  /** Pack convex shapes into the hull overflow list without a fixed hull cap. */
+  public static function packWithOverflow(shapes:Array<RobotRuntimeLinkShape>,
+      pairs:Array<RobotRuntimeContactPair>,
+      maxShapes:Int):{
+        shapes:Array<Int>,
+        hulls:Array<Int>,
+        shapeMap:Array<Int>
+      } {
+    var overflow = Std.int(Math.max(0, shapes.length - maxShapes));
+    return pack(shapes, pairs, maxShapes, overflow);
+  }
 }

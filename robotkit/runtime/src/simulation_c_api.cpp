@@ -161,7 +161,17 @@ rk_result RK_CALL rk_simulation_add_robot(rk_simulation simulation,
                                           const rk_robot_runtime_blueprint *blueprint,
                                           const rk_simulation_robot_desc *robot_desc,
                                           rk_robot_runtime *out_runtime) {
+    return rk_simulation_add_robot_with_hulls(simulation, blueprint, robot_desc, nullptr, 0, out_runtime);
+}
+
+rk_result RK_CALL rk_simulation_add_robot_with_hulls(rk_simulation simulation,
+                                                     const rk_robot_runtime_blueprint *blueprint,
+                                                     const rk_simulation_robot_desc *robot_desc,
+                                                     const rk_simulation_link_hull *extra_hulls,
+                                                     uint32_t extra_hull_count,
+                                                     rk_robot_runtime *out_runtime) {
     if (!out_runtime || rk_robot_runtime_blueprint_validate(blueprint) != RK_OK ||
+        (extra_hull_count > 0 && !extra_hulls) ||
         (robot_desc && (robot_desc->struct_size != sizeof(*robot_desc) ||
                         (robot_desc->initial_pose.struct_size != 0 &&
                          robot_desc->initial_pose.struct_size < sizeof(robot_desc->initial_pose)))))
@@ -171,7 +181,8 @@ rk_result RK_CALL rk_simulation_add_robot(rk_simulation simulation,
     if (!value)
         return RK_ERROR_INVALID_HANDLE;
     try {
-        return value->add_robot(*robotkit::internal::copy_blueprint(blueprint), *out_runtime, robot_desc);
+        return value->add_robot(*robotkit::internal::copy_blueprint(blueprint), *out_runtime,
+                                robot_desc, extra_hulls, extra_hull_count);
     } catch (const std::bad_alloc &) {
         return RK_ERROR_OUT_OF_MEMORY;
     }

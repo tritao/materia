@@ -475,11 +475,11 @@ class Simulation {
       }
     }
     var shapes = blueprint.linkCollisionShapes;
+    var extraHulls:Array<rk_simulation_link_hull> = [];
     if (shapes.length > 0) {
-      var packed = SimulationCollisionPacking.pack(shapes,
+      var packed = SimulationCollisionPacking.packWithOverflow(shapes,
         blueprint.contactPairs,
-        RobotKitSimKitConstants.RK_MAX_LINK_SHAPES,
-        RobotKitSimKitConstants.RK_MAX_LINK_HULLS);
+        RobotKitSimKitConstants.RK_MAX_LINK_SHAPES);
       if (robotDesc == null) {
         robotDesc = new rk_simulation_robot_desc();
         robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
@@ -492,7 +492,8 @@ class Simulation {
         var native = nativeShape(source.shape, source.link);
         robotDesc.set_link_shapes(index, native);
       }
-      robotDesc.set_link_hull_count(packed.hulls.length);
+      var inlineHullCount = Std.int(Math.min(packed.hulls.length, RobotKitSimKitConstants.RK_MAX_LINK_HULLS));
+      robotDesc.set_link_hull_count(inlineHullCount);
       for (index in 0...packed.hulls.length) {
         var source = shapes[packed.hulls[index]], shape = source.shape;
         var invalid = shape.validate();
@@ -516,7 +517,8 @@ class Simulation {
           case PairsAndEnvironment:
             2;
         });
-        robotDesc.set_link_hulls(index, hull);
+        if (index < inlineHullCount) robotDesc.set_link_hulls(index, hull);
+        else extraHulls.push(hull);
       }
       var pairs = blueprint.contactPairs;
       if (pairs.length > RobotKitSimKitConstants.RK_MAX_CONTACT_PAIRS)
@@ -567,7 +569,8 @@ class Simulation {
         > NativeKitSimConstants.NKSIM_MAX_COMPLIANCE_COORDINATES)
         throw "Simulation compliance has too many coordinates per spring";
     }
-    var result = RobotKitSimKit.rk_simulation_add_robot(owner.borrow(), blueprint.nativeValue(), robotDesc);
+    var result = RobotKitSimKit.rk_simulation_add_robot_with_hulls(owner.borrow(), blueprint.nativeValue(), robotDesc,
+      extraHulls);
     check(result.status, "simulation.addRobot");
     for (coupling in blueprint.couplings) if (coupling.stiffnessLaw != null) {
       var springs = coupling.stiffnessLaw;

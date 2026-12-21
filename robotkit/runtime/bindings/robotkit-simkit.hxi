@@ -90,6 +90,18 @@ interface RobotKitSimKit @target("portable") @library("robotkit_runtime") @depen
 		out_runtime: ptr<rk_robot_runtime> @out @owned
 	) -> rk_result;
 	/**
+	 * Like rk_simulation_add_robot(), with an unbounded array of additional per-part
+	 * convex link hulls beyond robot_desc->link_hulls.
+	 */
+	extern fn rk_simulation_add_robot_with_hulls(
+		simulation: rk_simulation,
+		blueprint: ptr<const<rk_robot_runtime_blueprint>>,
+		robot_desc: ptr<const<rk_simulation_robot_desc>>,
+		extra_hulls: ptr<const<rk_simulation_link_hull>> @in_array("extra_hull_count"),
+		extra_hull_count: u32,
+		out_runtime: ptr<rk_robot_runtime> @out @owned
+	) -> rk_result;
+	/**
 	 * Pushes one robot's base for the next tick, on top of any already applied for
 	 * that tick. Repeat every tick to push for longer. A kinematic base ignores
 	 * it, as it ignores every force.

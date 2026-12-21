@@ -283,7 +283,11 @@ Simulation::~Simulation() {
 
 rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
                                 rk_robot_runtime &out_runtime,
-                                const rk_simulation_robot_desc *robot_desc) {
+                                const rk_simulation_robot_desc *robot_desc,
+                                const rk_simulation_link_hull *extra_hulls,
+                                uint32_t extra_hull_count) {
+    if (extra_hull_count > 0 && !extra_hulls)
+        return RK_ERROR_INVALID_ARGUMENT;
     if (robot_desc && robot_desc->struct_size != sizeof(*robot_desc))
         return RK_ERROR_INVALID_ARGUMENT;
     if (rk_robot_runtime_blueprint_validate(&blueprint) != RK_OK)
@@ -592,8 +596,7 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
             ? robot_desc->link_hull_count : 0;
         if (link_hull_count > RK_MAX_LINK_HULLS)
             throw std::invalid_argument("too many link hulls");
-        for (uint32_t index = 0; index < link_hull_count; ++index) {
-            const auto &hull = robot_desc->link_hulls[index];
+        const auto validate_hull = [&](const rk_simulation_link_hull &hull) {
             if (hull.link >= blueprint.link_count || hull.vertex_count < 4 || hull.vertex_count > 64)
                 throw std::invalid_argument("invalid link hull");
             if (!valid_contact_surface(hull.friction, hull.friction_dimensions,
@@ -602,7 +605,11 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
             for (uint32_t coordinate = 0; coordinate < hull.vertex_count * 3; ++coordinate)
                 if (!std::isfinite(hull.vertices[coordinate]))
                     throw std::invalid_argument("link hull vertex is not finite");
-        }
+        };
+        for (uint32_t index = 0; index < link_hull_count; ++index)
+            validate_hull(robot_desc->link_hulls[index]);
+        for (uint32_t index = 0; index < extra_hull_count; ++index)
+            validate_hull(extra_hulls[index]);
         // The compound part each link shape becomes, for its contact pairs.
         std::vector<uint32_t> shape_parts(link_shape_count, 0);
         for (uint32_t index = 0; index < blueprint.link_count; ++index) {
@@ -660,9 +667,8 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
             constexpr double identity[4] = {0.0, 0.0, 0.0, 1.0};
             // A link made of several parts carries one hull per part, already in
             // the link frame.
-            for (uint32_t hull_index = 0; hull_index < link_hull_count; ++hull_index) {
-                const auto &hull = robot_desc->link_hulls[hull_index];
-                if (hull.link != index) continue;
+            const auto attach_hull = [&](const rk_simulation_link_hull &hull) {
+                if (hull.link != index) return;
                 if (children.empty() && has_link_shape) add_child(desc.shape, origin, identity);
                 nksim_shape piece = 0;
                 require_sim(nksim_shape_create_convex(world, hull.vertices, hull.vertex_count * 3, &piece),
@@ -679,7 +685,11 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
                 link_shapes_.push_back(piece);
                 add_child(piece, origin, identity);
                 has_link_shape = true;
-            }
+            };
+            for (uint32_t hull_index = 0; hull_index < link_hull_count; ++hull_index)
+                attach_hull(robot_desc->link_hulls[hull_index]);
+            for (uint32_t hull_index = 0; hull_index < extra_hull_count; ++hull_index)
+                attach_hull(extra_hulls[hull_index]);
             for (uint32_t shape_index = 0; shape_index < link_shape_count; ++shape_index) {
                 const auto &source = robot_desc->link_shapes[shape_index];
                 if (source.link != index) continue;
