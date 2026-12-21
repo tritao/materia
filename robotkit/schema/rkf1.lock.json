@@ -767,7 +767,7 @@
         {
           "id": 4,
           "name": "pixels",
-          "type": "haxe.io.Bytes"
+          "type": "std.bytes.Bytes"
         }
       ],
       "kind": "class"
