@@ -181,6 +181,17 @@ int main(void) {
     assert(nkscene_render_executor_get_last_result(executor, &last_result) == NKS_OK);
     assert(last_result == NKGPU_OK);
     uint8_t capture_pixel[4] = {0};
+    assert(nkscene_render_executor_capture_depth(executor, plan, snapshot, 0, 1,
+               capture_pixel, sizeof(capture_pixel)) == NKS_ERROR_INVALID_ARGUMENT);
+    assert(nkscene_render_executor_capture_depth(executor, plan, snapshot, 1, 1,
+               NULL, sizeof(capture_pixel)) == NKS_ERROR_INVALID_ARGUMENT);
+    assert(nkscene_render_executor_capture_depth(executor, plan, snapshot, 1, 1,
+               capture_pixel, sizeof(capture_pixel) - 1) == NKS_ERROR_INVALID_ARGUMENT);
+    // A command-only executor cannot silently provide synthetic sensor depth.
+    assert(nkscene_render_executor_capture_depth(executor, plan, snapshot, 1, 1,
+               capture_pixel, sizeof(capture_pixel)) == NKS_ERROR_INVALID_ARGUMENT);
+    assert(nkscene_render_executor_get_last_result(executor, &last_result) == NKS_OK);
+    assert(last_result == NKGPU_ERROR_INVALID_HANDLE);
     assert(nkscene_render_executor_capture_rgba8(executor, plan, snapshot, 1, 1,
                0.0f, 0.0f, 0.0f, 1.0f, NULL, sizeof(capture_pixel)) ==
            NKS_ERROR_INVALID_ARGUMENT);

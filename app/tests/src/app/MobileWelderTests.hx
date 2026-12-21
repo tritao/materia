@@ -316,11 +316,16 @@ import robotkit.world.RobotWorld;
         if (touchEpisodes
           != 12) throw 'Registration needs six coarse/fine contact pairs, saw $touchEpisodes touch episodes';
         var error = 0.0;
+        // Registration and welding share the wheel map gauge. Compare the
+        // resulting arm-root geometry with the independently observed plant,
+        // rather than comparing two map anchors after an injected parking error.
+        var measuredRoot = robotkit.spatial.SpatialOps.fromPose2(estimated.pose).inverse().compose(measuredWorld);
+        var actualRoot = root.inverse().compose(actualWorld);
         var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast authored.steps[2].weld;
         for (segment in weld.path) for (pose in [segment.start, segment.stop]) {
           var point = spatialkit.Vec3.fromArray(pose.position);
           error = Math.max(error,
-            measuredWorld.transformPointVec(point).sub(actualWorld.transformPointVec(point)).norm());
+            measuredRoot.transformPointVec(point).sub(actualRoot.transformPointVec(point)).norm());
         }
         if (error > 0.0001) throw 'Mobile measured work frame misses the real seam by $error m';
         if (worstTipError > 0.0015) throw 'Registered weld tip misses the real seam by $worstTipError m';

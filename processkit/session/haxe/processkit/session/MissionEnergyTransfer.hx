@@ -418,10 +418,13 @@ class MissionEnergyTransfer {
     var armBusWatts = maxArmMechanicalWatts / (energy.armDriveEfficiency * energy.armSupplyEfficiency);
     var computerWatts = energy.computerLoadWatts / energy.computerSupplyEfficiency;
     var wattHours = 0.0;
+    // A tracked pass may require a checked release/re-alignment between CAD
+    // segments; reserve the worst possible ignition count before starting it.
+    var ignitions = weld.trackingSensor == null ? 1 : weld.path.length;
     for (pass in weld.passes) {
       var weaveFactor = pass.weave == null ? 1.0 : 1.0 + 2.0 * pass.weave.amplitude * pass.weave.cyclesPerMetre;
-      var seconds = length * weaveFactor / pass.process.travelSpeed + pass.process.startDwell
-        + pass.process.craterDwell + pass.process.burnback + WeldArcModel.IGNITION_DELAY;
+      var seconds = length * weaveFactor / pass.process.travelSpeed + ignitions * (pass.process.startDwell
+        + pass.process.craterDwell + pass.process.burnback + WeldArcModel.IGNITION_DELAY);
       var current = arc.currentFor(pass.process.wireSpeed);
       var volts = WeldArcModel.arcVoltage(pass.process.voltage, WeldArcModel.NOMINAL_ARC_LENGTH);
       var mainsWatts = current * volts / torch.efficiency;

@@ -522,13 +522,22 @@ class MateriaProjectRunner {
     var output = stdout.getBytes().toString();
     var status:std.process.ExitStatus = cast exit;
     if (!status.succeeded()) {
-      var details = StringTools.trim(stderr.getBytes().toString() + "\n" + output);
-      if (details.length > 6000) details = details.substr(details.length - 6000);
+      var details = commandFailureDetails(output, stderr.getBytes().toString());
       var message = description + " (" + status.describe() + ")";
       throw details.length == 0 ? message : message + ":\n" + details;
     }
     return output;
     #end
+  }
+
+  /** Preserve the child error's heading and stack before adding bounded progress output. */
+  static function commandFailureDetails(stdout:String, stderr:String):String {
+    var error = StringTools.trim(stderr), progress = StringTools.trim(stdout);
+    if (error.length == 0) return progress.length <= 6000 ? progress : progress.substr(progress.length - 6000);
+    if (error.length > 4200) error = error.substr(0, 3000) + "\n...\n" + error.substr(error.length - 1195);
+    var available = 6000 - error.length - 1;
+    if (progress.length > available) progress = progress.substr(progress.length - available);
+    return progress.length == 0 ? error : error + "\n" + progress;
   }
 
   #if !wasm

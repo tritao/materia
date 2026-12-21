@@ -2434,7 +2434,7 @@ class ProjectSourceTests {
         if (fixture.example == "gantry-welder") {
           var welding = mission.welding;
           if (welding == null) throw "analytic welder has no welding group";
-          motion = welding.runner.motion;
+          motion = cast(welding.runner, processkit.WeldingPlanRunner).motion;
         } else {
           var handling = handlingRunner(mission, singleHandlingChannel(mission));
           motion = handling.motion;
@@ -4543,7 +4543,7 @@ class ProjectSourceTests {
         done = mission.completed;
         Sys.println('welder ($label): run $done planned in ' + mission.planReport());
         if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1") {
-          var planning:processkit.WeldingPlanRunner = (cast mission.welding:MissionWelding).runner;
+          var planning:processkit.WeldingPlanRunner = cast(cast mission.welding:MissionWelding).runner;
           var chosen:processkit.WeldPathPlanner.PlannedWeld = cast planning.lastPlan();
           Sys.println("PROCESS_PATH_RUN " + materia.project.CanonicalJson.write({
             example: example,
@@ -4575,7 +4575,7 @@ class ProjectSourceTests {
         if (welder.reading().arc) {
           strayed = Math.max(strayed, best);
           if (example == "gantry-welder" || example == "track-arm") {
-            var welding:processkit.WeldingPlanRunner = (cast mission.welding:MissionWelding).runner;
+            var welding:processkit.WeldingPlanRunner = cast(cast mission.welding:MissionWelding).runner;
             var motion = welding.motion;
             var observed = mission.robot.robot.snapshot();
             if (example == "track-arm") {
@@ -4702,7 +4702,7 @@ class ProjectSourceTests {
     if (mission == null
       || welder == null || beads == null) throw "the welding cell has no mission, welder or weld metal";
     if (example == "gantry-welder") {
-      var welding:processkit.WeldingPlanRunner = (cast mission.welding:MissionWelding).runner;
+      var welding:processkit.WeldingPlanRunner = cast(cast mission.welding:MissionWelding).runner;
       var motion = welding.motion;
       check(motion.compiler.solver.jointCount() == 5, "the gantry welds with XYZ and CA");
       var solver:motionkit.robot.ManipulatorKinematics = cast motion.compiler.solver;
@@ -4729,7 +4729,7 @@ class ProjectSourceTests {
       if (mission.failure
         != null) throw 'the weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}';
       // Once the torch is filling the crater the supply drops out for a moment.
-      var welding:processkit.WeldingPlanRunner = (cast mission.welding:MissionWelding).runner;
+      var welding:processkit.WeldingPlanRunner = cast(cast mission.welding:MissionWelding).runner;
       var reached = welding.progress();
       if (!dropped && reached != null
         && reached.phase == processkit.WeldPathProgram.WeldExecutionPhase.FillingCrater) {
@@ -4984,7 +4984,7 @@ class ProjectSourceTests {
         var reading = welder.reading();
         // Observe the actual host barriers, after their native plans finish, rather than inferring dwell from cycle time.
         var torch = mission.welding;
-        var active = torch == null ? null : torch.runner;
+        var active:Null<processkit.WeldingPlanRunner> = torch == null ? null : cast torch.runner;
         if (active != null) {
           switch active.motion.progress().barrier {
             case Dwell(seconds):
@@ -9945,6 +9945,7 @@ class ProjectSourceTests {
   }
 
   public static function main():Int {
+    if (Sys.args().indexOf("--project-command-fixture") >= 0) return ProjectCommandTests.child();
     var code = checks();
     // No worker may still be planning when the process exits: the native library's destructors would run under it.
     var planning = motionkit.robot.ProgramPlanner.active();
@@ -10076,7 +10077,10 @@ class ProjectSourceTests {
         root -> MobileWelderTests.runMission(root, ApplicationSimulation.DETERMINISTIC, true)),
         focused("mobile-welder-joint-handoff",
         MobileWelderTests.runJointHandoff), focused("mobile-welder",
-        MobileWelderTests.run), focused("printer-cube",
+        MobileWelderTests.run), focused("project-command",
+        _ -> ProjectCommandTests.run()), focused("laser-source",
+        root -> LaserSourceTests.run(root)), focused("laser-weld",
+        root -> LaserSourceTests.run(root)), focused("printer-cube",
         root -> checkPrinterCube(root, "cube", 20.0, false)), focused("printer-cube-short",
         root -> checkPrinterCube(root, "cube-short", 4.0, true)), focused("printer-sag",
         checkPrinterSag), focused("printer-physical",

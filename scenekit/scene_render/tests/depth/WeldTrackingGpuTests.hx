@@ -1,0 +1,374 @@
+import haxeon.gpu.Renderer;
+import motionkit.robot.ServoPlan.ServoPlanOptions;
+import motionkit.robot.ServoSession;
+import nativekit.scene.GeometryData;
+import nativekit.scene.MaterialData;
+import nativekit.scene.Scene;
+import nativekit.scene.SceneRenderer;
+import nativekit.scene.SceneView;
+import nativekit.scene.Transform;
+import processkit.WeldTrackingMotion;
+import processkit.WeldTrackingMotion.WeldTrackingTick;
+import processkit.perception.LaserSeamTracker;
+import processkit.perception.LaserSeamTracker.LaserProfileCapture;
+import robotkit.execution.ProcessChannelDeclaration;
+import robotkit.execution.ProcessEventValue;
+import robotkit.execution.ProcessTimedEvent;
+import robotkit.manipulation.Manipulator;
+import robotkit.model.Frame;
+import robotkit.model.Joint;
+import robotkit.model.JointLimits;
+import robotkit.model.JointType;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulationHarness;
+import sensorkit.LaserCalibration;
+import sensorkit.LaserProfile;
+import sensorkit.LaserProfile.LaserPoint;
+import sensorkit.render.SceneLaserProfiler;
+import sensorkit.render.SceneLaserSource;
+import spatialkit.Quat;
+import spatialkit.Transform3;
+import spatialkit.Vec3;
+import std.Int64;
+
+/** Executed observed-motion check; real welding process/deposition is checked by the application gates. */
+class WeldTrackingGpuTests {
+  static function check(value:Bool, message:String):Void {
+    if (!value) throw message;
+  }
+
+  public static function run(gpu:Renderer):Void {
+    var renderer = SceneRenderer.create(gpu.nativeHandle()), scene = Scene.create();
+    var geometry = scene.createGeometry(), mesh = new GeometryData();
+    for (y in [-0.1, 0.001, 0.1]) for (z in [-0.1, 0.1]) mesh.addVertex(0.202 + Math.abs(y - 0.001), y, z);
+    mesh.addTriangle(0, 3, 2);
+    mesh.addTriangle(0, 1, 3);
+    mesh.addTriangle(2, 5, 4);
+    mesh.addTriangle(2, 3, 5);
+    mesh.setBounds(0.202, -0.1, -0.1, 0.303, 0.1, 0.1);
+    scene.setGeometryData(geometry, mesh);
+    var material = scene.createMaterial();
+    scene.setMaterialData(material, MaterialData.opaque(0.5, 0.5, 0.5));
+    var transaction = scene.beginTransaction(), node = transaction.createNode();
+    transaction.setGeometry(node, geometry);
+    transaction.setMaterial(node, material);
+    transaction.commit();
+    var snapshot = scene.snapshot();
+    var model = new RobotModel("Observed Cartesian fixture"), base = model.addLink(new Link("base")), parent = base;
+    var axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    for (i in 0...3) {
+      var child = model.addLink(new Link('axis$i'));
+      var joint = new Joint('q$i', JointType.Prismatic, parent, child);
+      joint.axis = axes[i];
+      joint.limits = new JointLimits(-0.1, 0.1, 0.1, 100, 1.0);
+      if (i == 0) joint.parentFramePosition = [0.2, 0, 0];
+      model.addJoint(joint);
+      parent = child;
+    }
+    model.addFrame(new Frame("tcp", parent));
+    var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    blueprint.addChannel(new ProcessChannelDeclaration("fixture.arc", ProcessEventValue.Digital(false)));
+    blueprint.addChannel(new ProcessChannelDeclaration("fixture.wire", ProcessEventValue.Analog(0.0)));
+    blueprint.addChannel(new ProcessChannelDeclaration("fixture.voltage", ProcessEventValue.Analog(0.0)));
+    var harness = new SimulationHarness(0.01), runtime = harness.simulation.addRobot(blueprint), tick = 0;
+    for (_ in 0...20) harness.step(Int64.ofInt(++tick));
+    var robot = new SimulatedRobot("observed",
+      runtime,
+      model.name,
+      [for (link in model.links) link.id],
+      [for (joint in model.joints) joint.id]);
+    var arm = new Manipulator(model, base.id, "tcp");
+    var servo = new ServoSession(robot,
+      arm,
+      0.01,
+      1e-3,
+      1e-4,
+      new ServoPlanOptions(Int64.ofInt(blueprint.revision), Int64.ofInt(blueprint.calibrationRevision), 0.02));
+    function box(z0:Float, z1:Float, size:Float):Array<Float> {
+      var vertices:Array<Float> = [];
+      for (x in [-size, size]) for (y in [-size, size]) for (z in [z0, z1]) {
+        vertices.push(x);
+        vertices.push(y);
+        vertices.push(z);
+      }
+      return vertices;
+    }
+    var bodies = new collisionkit.CollisionDescription(0.003);
+    bodies.append(robotkit.collision.CollisionClearance.convex("head", parent.id, box(-0.001, 0.001, 0.001)));
+    bodies.append(robotkit.collision.CollisionClearance.convex("wall", base.id, box(0.020, 0.021, 1.0)));
+    var clearance = new robotkit.collision.CollisionClearance(arm,
+      bodies,
+      [0.0, 0.0, 0.0],
+      () -> new collisionkit.native.NativeCollisionWorld());
+    servo.clearance = clearance;
+    var calibration = new LaserCalibration(128,
+      64,
+      0.4,
+      0.01,
+      1,
+      new LaserPoint(0, 0, 1),
+      0,
+      new LaserPoint(0, -1, 0),
+      0.01);
+    var clock = robot.snapshot().sourceClockId;
+    var source = new SceneLaserSource<Transform3>(new SceneLaserProfiler(calibration, 1), "camera", clock, 50, 0.02);
+    var latest:Null<LaserProfileCapture> = null;
+    var available = true;
+    var owner = new WeldTrackingMotion(servo,
+      new LaserSeamTracker("camera", "base", clock, 0.1),
+      () -> available ? latest : null);
+    var tangent = new Vec3(0, 0, 1), a = new Vec3(1, -1, 0), b = new Vec3(1, 1, 0);
+    function pose():Transform3 return arm.tcpPose([for (i in 0...3) robot.snapshot().positions.get(i)]);
+    function advance(z:Float, feed:Float, allowClearanceFailure:Bool = false):Null<WeldTrackingTick> {
+      var now = Int64.toFloat(robot.snapshot().sourceTimestampNs) * 1e-9;
+      if (source.captureDue(now)) {
+        var camera = Transform3.from(pose().translation().add(new Vec3(-0.2, 0, 0)), Quat.identity());
+        var p = camera.translation();
+        source.capture(now, renderer, snapshot, Transform.identity().translated(p.x, p.y, p.z), new SceneView(),
+          camera);
+      }
+      for (packet in source.deliver(now)) {
+        var points = packet.profile.points;
+        var noisy = [
+          for (i in 0...points.length) new LaserPoint(points[i].x + 0.00002 * Math.sin(i * 3.7),
+            points[i].y,
+            points[i].z)
+        ];
+        var profile = new LaserProfile(packet.profile.frame,
+          packet.profile.sequence,
+          packet.profile.captureTime,
+          packet.profile.deliveryTime,
+          packet.profile.clock,
+          noisy);
+        latest = new LaserProfileCapture(profile, calibration, packet.context, "base", profile.captureTime, clock);
+      }
+      var result = owner.update(Transform3.from(new Vec3(0.2, 0, z), Quat.identity()),
+        tangent,
+        a,
+        b,
+        new Vec3(0, 0, feed),
+        Vec3.zero());
+      harness.step(Int64.ofInt(++tick));
+      check(owner.failure == null || allowClearanceFailure, 'Observed motion failed: ${owner.failure}');
+      return result;
+    }
+    var recoveryState = owner.processMotionState();
+    check(recoveryState.readyForRecovery(), "Unacquired observed-rest owner allows process recovery");
+    owner.start();
+    check(!recoveryState.readyForRecovery(), "Acquired owner blocks recovery even before its first motion");
+    var aligned = false;
+    for (_ in 0...300) {
+      var result = advance(0, 0);
+      if (result != null && result.atTarget) {
+        aligned = true;
+        break;
+      }
+    }
+    check(aligned && pose().translation().sub(new Vec3(0.202, 0.001, 0)).norm() < 0.0001,
+      "Executed pre-alignment must reach the measured rendered corner");
+    var alignmentError = pose().translation().sub(new Vec3(0.202, 0.001, 0)).norm();
+    var channels = {arc: "fixture.arc", wireSpeed: "fixture.wire", voltage: "fixture.voltage"};
+    var parameters:processkit.skill.WeldPlan.WeldParameters = {
+      wireSpeed: 8.0,
+      voltage: 24.0,
+      travelSpeed: 0.005,
+      approach: 0.02,
+      startDwell: 0.15,
+      craterDwell: 0.10,
+      burnback: 0.05
+    };
+    var engagement = new processkit.WeldServoSequence(servo,
+      channel -> channel == processkit.WeldEngagementPolicy.ARC_ESTABLISHED
+      ? switch runtime.channelValue("fixture.arc") {
+        case Digital(value): motionkit.event.EventValue.Digital(value);
+        default: null;
+      } : null);
+    function runEngagement(ops:Array<motionkit.program.MotionOp>, z:Float):Void {
+      runtime.pollEvents();
+      engagement.start(ops);
+      for (_ in 0...100) {
+        var applied = runtime.pollEvents();
+        check(!applied.overflow, "Servo engagement event records must not overflow");
+        engagement.update(applied);
+        advance(z, 0);
+        if (engagement.completed) break;
+      }
+      check(engagement.completed, "Shared servo engagement must complete its acknowledged operations");
+    }
+    runEngagement(processkit.WeldEngagementPolicy.preparation(parameters, channels), 0);
+    check(switch runtime.channelValue("fixture.voltage") {
+      case Analog(value): value == 24.0;
+      default: false;
+    }, "Preparation must execute the voltage setpoint with arc off");
+    check(switch runtime.channelValue("fixture.arc") {
+      case Digital(value): !value;
+      default: false;
+    }, "Preparation must leave the physical arc off");
+    engagement.start([
+      motionkit.program.MotionOp.WaitInput("unavailable.input",
+        motionkit.program.InputPredicate.Equals(motionkit.event.EventValue.Digital(true)),
+        0.03)
+    ]);
+    var timedOut = false;
+    for (_ in 0...10) {
+      try engagement.update(runtime.pollEvents()) catch (_:Dynamic) {
+        timedOut = true;
+        break;
+      }
+      advance(0, 0);
+    }
+    check(timedOut && engagement.failure != null && engagement.failure.indexOf("unavailable.input") >= 0,
+      "Servo engagement must enforce the authored input timeout");
+    engagement.start([motionkit.program.MotionOp.Dwell(0.1)]);
+    var lostRecords = false;
+    try engagement.update({events: [], overflow: true}) catch (_:Dynamic) lostRecords = true;
+    check(lostRecords && engagement.failure != null, "Lost output acknowledgments must fail the servo engagement");
+    runtime.pollEvents();
+    engagement.start(processkit.WeldEngagementPolicy.ignition(parameters, channels));
+    var ignitionStart = Int64.toFloat(servo.nowNs()) * 1e-9;
+    var firstArc:Null<Float> = null;
+    for (_ in 0...100) {
+      var records = runtime.pollEvents();
+      engagement.update(records);
+      advance(0, 0);
+      if (firstArc == null && switch runtime.channelValue("fixture.arc") {
+        case Digital(value): value;
+        default: false;
+      }) firstArc = Int64.toFloat(servo.nowNs()) * 1e-9;
+      if (engagement.completed) break;
+    }
+    check(engagement.completed && firstArc != null,
+      'Shared servo ignition sequence must execute its output and finish pooling: complete=${engagement.completed}, firstArc=$firstArc, failure=${engagement.failure}');
+    check(Int64.toFloat(servo.nowNs()) * 1e-9 - cast(firstArc, Float) >= parameters.startDwell - 0.01,
+      "Servo pooling must count from actual output acknowledgment");
+    check(switch runtime.channelValue("fixture.wire") {
+      case Analog(value): value == 8.0;
+      default: false;
+    }, "Shared servo ignition must execute the wire setpoint");
+    check(Int64.toFloat(servo.nowNs()) * 1e-9 - ignitionStart > parameters.startDwell,
+      "Queued lead time must not shorten the authored pooling dwell");
+    var progress = 0.0;
+    for (i in 0...200) {
+      if (i == 60) {
+        var moved = scene.beginTransaction();
+        moved.setTransform(node, Transform.identity().translated(0.001, 0, 0));
+        moved.commit();
+        snapshot.dispose();
+        snapshot = scene.snapshot();
+      }
+      progress += 0.005 * 0.01;
+      advance(progress, 0.005);
+    }
+    check(Math.abs(pose().translation().x - 0.203) < 0.0001 && Math.abs(pose().translation().y - 0.001) < 0.0001,
+      "Live executed motion must follow the rendered displacement");
+    check(Math.abs(pose().translation().z - progress) < 0.0001,
+      "Measured correction must preserve authored along-seam progress");
+    var trackingError = pose().translation().sub(new Vec3(0.203, 0.001, progress)).norm();
+    check(switch runtime.channelValue("fixture.arc") {
+      case Digital(value): value;
+      case _: false;
+    }, "Outputs must execute in the tracking owner's stream");
+    var craterStart = Int64.toFloat(servo.nowNs()) * 1e-9;
+    runEngagement(processkit.WeldEngagementPolicy.crater(parameters, channels), progress);
+    check(Int64.toFloat(servo.nowNs()) * 1e-9 - craterStart >= parameters.craterDwell,
+      "Shared servo crater fill must keep its authored dwell");
+    check(switch runtime.channelValue("fixture.wire") {
+      case Analog(value): value == 0.0;
+      default: false;
+    }, "Crater exit must execute wire stop");
+    check(switch runtime.channelValue("fixture.arc") {
+      case Digital(value): value;
+      default: false;
+    }, "Crater wire stop must leave the arc up for the motion owner's burnback");
+    available = false;
+    owner.update(Transform3.from(new Vec3(0.2, 0, progress), Quat.identity()),
+      tangent,
+      a,
+      b,
+      new Vec3(0, 0, 0.005),
+      Vec3.zero());
+    check(owner.failure != null, "Missing observation must fail active tracking");
+    harness.step(Int64.ofInt(++tick));
+    check(switch runtime.channelValue("fixture.arc") {
+      case Digital(value): !value;
+      case _: false;
+    }, "Tracking failure must safe arc output on the first native control cycle");
+    for (_ in 0...100) harness.step(Int64.ofInt(++tick));
+    check(owner.atRest(), "Native abort must brake the tracking owner to observed rest");
+    check(recoveryState.readyForRecovery(), "Native abort and observed rest release shared process recovery");
+    available = true;
+    owner.start();
+    var reacquired = false;
+    for (_ in 0...50) if (advance(progress, 0) != null) {
+      reacquired = true;
+      break;
+    }
+    check(reacquired, "A new motion acquisition must receive a capture from its own epoch");
+    var recoveryIgnitionStart = Int64.toFloat(servo.nowNs()) * 1e-9;
+    runEngagement(processkit.WeldEngagementPolicy.ignition(parameters, channels, true), progress);
+    check(Int64.toFloat(servo.nowNs()) * 1e-9 - recoveryIgnitionStart < parameters.startDwell,
+      "Shared recovery ignition must omit another pooling dwell");
+    check(switch runtime.channelValue("fixture.wire") {
+      case Analog(value): value == processkit.tool.WeldArcModel.MIN_WIRE_SPEED;
+      default: false;
+    }, "Recovery ignition must execute the shared minimum wire feed");
+    for (_ in 0...10) advance(progress, 0);
+    check(switch runtime.channelValue("fixture.arc") {
+      case Digital(value): value;
+      case _: false;
+    }, "Stale-data trial must begin with an executed arc output");
+    // Keep returning the same delivered packet while control commands remain live.
+    for (_ in 0...30) {
+      if (owner.failure != null) break;
+      owner.update(Transform3.from(new Vec3(0.2, 0, progress), Quat.identity()),
+        tangent,
+        a,
+        b,
+        Vec3.zero(),
+        Vec3.zero());
+      harness.step(Int64.ofInt(++tick));
+    }
+    check(owner.failure != null && owner.failure.indexOf("Stale") >= 0,
+      "Repeated polling must cause an executed stale-observation stop");
+    check(switch runtime.channelValue("fixture.arc") {
+      case Digital(value): !value;
+      case _: false;
+    }, "Stale observation must safe arc on the first native control cycle");
+    for (_ in 0...100) harness.step(Int64.ofInt(++tick));
+    check(owner.atRest(), "Stale-observation abort must reach observed rest");
+    owner.start();
+    for (_ in 0...50) if (advance(progress, 0) != null) break;
+    servo.queueEvents([new ProcessTimedEvent(Int64.ofInt(0), "fixture.arc", ProcessEventValue.Digital(true))]);
+    var minimumGap = 1.0;
+    for (_ in 0...500) {
+      progress += 0.005 * 0.01;
+      advance(progress, 0.005, true);
+      minimumGap = Math.min(minimumGap, 0.020 - (pose().translation().z + 0.001));
+      if (owner.failure != null) break;
+    }
+    check(owner.failure != null && owner.failure.indexOf("Servo clearance") >= 0,
+      "Continuous servo clearance must reject motion toward the wall");
+    check(switch runtime.channelValue("fixture.arc") {
+      case Digital(value): !value;
+      case _: false;
+    }, "Clearance rejection must safe arc on the first native control cycle");
+    for (_ in 0...100) {
+      harness.step(Int64.ofInt(++tick));
+      minimumGap = Math.min(minimumGap, 0.020 - (pose().translation().z + 0.001));
+    }
+    check(owner.atRest(), "Clearance rejection must reach observed rest");
+    check(minimumGap >= 0.003 - 0.000001,
+      'Native braking must preserve the three millimetre clearance margin: ${minimumGap * 1000} mm');
+    Sys.println('Shared servo engagement: preparation, acknowledged ignition/pooling, input timeout/lost acknowledgments, crater wire-stop and recovery ignition passed');
+    Sys.println('Continuous servo clearance: minimum gap ${minimumGap * 1000} mm; arc-off/rest passed');
+    Sys.println('Rendered observed motion: alignment ${alignmentError * 1000} mm, live displacement tracking ${trackingError * 1000} mm with 20 micrometre noise; missing/stale arc-off/rest passed');
+    servo.dispose();
+    harness.dispose();
+    snapshot.dispose();
+    renderer.dispose();
+    scene.dispose();
+  }
+}

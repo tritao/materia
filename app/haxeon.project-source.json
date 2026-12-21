@@ -61,6 +61,12 @@
     "sensorkit": {
       "path": "../sensorkit"
     },
+    "sensorkit-laser": {
+      "path": "../sensorkit/laser"
+    },
+    "sensorkit-render": {
+      "path": "../sensorkit/render"
+    },
     "visionkit": {
       "path": "../visionkit"
     },

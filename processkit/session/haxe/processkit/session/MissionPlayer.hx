@@ -615,6 +615,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         localization,
         wheels,
         assemblyParts,
+        project,
+        trackingRootEstimate,
         services,
         collisionScene);
       registrationFactory = job -> torch().registration(job);
@@ -1135,6 +1137,17 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** Retiring stops what runs, as before a reset. */
   public function dispose(?releases:Array<Void->Void>):Void beforeReset();
 
+  /** Supplies the rendered laser profiler host to the mission's welding torch. */
+  public function setLaserHost(host:Null<MissionLaserHost>):Void if (welding != null) welding.laserHost = host;
+
+  /** Capture context uses the synchronized wheel estimate, never workpiece plant truth. */
+  public function trackingRootEstimate(snapshot:RobotSnapshot):Null<Transform3> {
+    var estimate = wheels == null ? null : wheels.state();
+    if (estimate == null || estimate.sourceTimestampNs != snapshot.sourceTimestampNs
+      || estimate.sourceClockId != snapshot.sourceClockId) return null;
+    return SpatialOps.fromPose2(estimate.pose);
+  }
+
   /** The step that was running stops through the robot's runtime, which still answers until the session resets. */
   public function beforeReset():Void {
     runner.cancel();
@@ -1143,6 +1156,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     signals.deenergize();
     if (homing != null && homing.isMoving()) homing.abort();
     clearJointMotions();
+    if (welding != null) welding.releaseTracked();
   }
 
   /** Back to the first step; the next tick starts it from wherever the reset put the robot. */
@@ -1223,6 +1237,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       robotkit.skill.ResumableSkill) && cast(activeSkill,
       robotkit.skill.ResumableSkill).canResume() ? cast activeSkill : null;
     signals.deenergize();
+    if (welding != null) welding.releaseLaser();
   }
 
   function alarmForFailure(step:SceneArtifactMissionStep):RobotCellAlarm {
@@ -1332,6 +1347,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     case Succeeded:
       recordScrewResult();
       var completedStep = mission.steps[stepIndex];
+      if (completedStep.kind == "weld" && welding != null) welding.releaseLaser();
       if (completedStep.kind == "screw" && completedStep.screw != null) switch completedStep.screw {
         case Required(job):
           var report = screwRun == null ? null : screwRun.runReport();
@@ -1891,31 +1907,52 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     if (!envelope.containsWorkFrame(measured) || measurements.length
       != 6)
       throw "Contact registration pose or six typed source observations fall outside the saved uncertainty contract";
-    var estimate = localization.state();
     var snapshot = robot.robot.snapshot();
-    if (estimate == null
-      || estimate.referenceFrame != FRAME || estimate.bodyFrame != robot.rootLink
-      || estimate.sequence != snapshot.sourceSequence)
-      throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
-    if (switch estimate.quality {
-      case robotkit.localization.LocalizationQuality.Invalid:
-        true;
-      case _:
-        false;
-    }) throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
-    var covariance = estimate.covariance;
-    var planarTrace = covariance.xx + covariance.yy;
-    var planarSpread = Math.sqrt(Math.max(0.0,
-      (covariance.xx - covariance.yy) * (covariance.xx - covariance.yy) + 4.0 * covariance.xy * covariance.xy));
-    var positionThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, 0.5 * (planarTrace + planarSpread)));
-    var headingThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, covariance.yawYaw));
-    var positionEnvelope = job.translation.length < 2 ? 0.0 : Math.min(job.translation[0], job.translation[1]);
-    var headingEnvelope = job.rotation.length < 3 ? 0.0 : job.rotation[2];
-    if (positionThreeSigma > positionEnvelope || headingThreeSigma
-      > headingEnvelope) throw 'Contact registration map uncertainty exceeds the saved contact envelope: '
-      + '3σ position=${positionThreeSigma} m / ${positionEnvelope} m, '
-      + 'heading=${headingThreeSigma} rad / ${headingEnvelope} rad';
-    var worldFromRoot = SpatialOps.fromPose2(estimate.pose);
+    var worldFromRoot:Transform3;
+    if (wheels != null) {
+      var estimate = wheels.state();
+      if (estimate == null
+        || estimate.referenceFrame != FRAME || estimate.bodyFrame != robot.rootLink
+        || estimate.sequence != snapshot.sourceSequence
+        || estimate.sourceTimestampNs != snapshot.sourceTimestampNs
+        || estimate.sourceClockId != snapshot.sourceClockId)
+        throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
+      if (switch estimate.quality {
+        case robotkit.localization.LocalizationQuality.Invalid:
+          true;
+        case _:
+          false;
+      }) throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
+      // ContactRegistrationSequence bounds and validates the measured arm-root
+      // fit. The wheel map's global gauge is shared with welding; its absolute
+      // covariance is not the local contact-search envelope.
+      worldFromRoot = SpatialOps.fromPose2(estimate.pose);
+    } else {
+      var estimate = localization.state();
+      if (estimate == null
+        || estimate.referenceFrame != FRAME || estimate.bodyFrame != robot.rootLink
+        || estimate.sequence != snapshot.sourceSequence)
+        throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
+      if (switch estimate.quality {
+        case robotkit.localization.LocalizationQuality.Invalid:
+          true;
+        case _:
+          false;
+      }) throw "Contact registration cannot anchor its measured work frame without a fresh valid map pose";
+      var covariance = estimate.covariance;
+      var planarTrace = covariance.xx + covariance.yy;
+      var planarSpread = Math.sqrt(Math.max(0.0,
+        (covariance.xx - covariance.yy) * (covariance.xx - covariance.yy) + 4.0 * covariance.xy * covariance.xy));
+      var positionThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, 0.5 * (planarTrace + planarSpread)));
+      var headingThreeSigma = 3.0 * Math.sqrt(Math.max(0.0, covariance.yawYaw));
+      var positionEnvelope = job.translation.length < 2 ? 0.0 : Math.min(job.translation[0], job.translation[1]);
+      var headingEnvelope = job.rotation.length < 3 ? 0.0 : job.rotation[2];
+      if (positionThreeSigma > positionEnvelope || headingThreeSigma
+        > headingEnvelope) throw 'Contact registration map uncertainty exceeds the saved contact envelope: '
+        + '3σ position=${positionThreeSigma} m / ${positionEnvelope} m, '
+        + 'heading=${headingThreeSigma} rad / ${headingEnvelope} rad';
+      worldFromRoot = SpatialOps.fromPose2(estimate.pose);
+    }
     if (welding != null) welding.acceptMapFrame(job.frame, worldFromRoot.compose(measured));
     registeredWork.set(job.frame,
       {world: worldFromRoot.compose(measured), rootWork: measured, envelope: envelope, measurements: measurements});

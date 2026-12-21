@@ -29,6 +29,8 @@ class MissionSessionProvider implements SessionProvider {
   public static final SERVICES = new SessionKey<MissionCellServices>("missions.services");
   /** How the application models a mobile robot's battery. */
   public static final POWER = new SessionKey<MissionPowerFactory>("missions.power");
+  /** Rendered laser profiler host, when a CAD laser profiler is mounted on the cell. */
+  public static final LASER_HOST = new SessionKey<MissionLaserHost>("missions.laserHost");
 
   public function new() {}
 
@@ -173,6 +175,8 @@ class MissionSessionProvider implements SessionProvider {
         drivers,
         feeders,
         deliveries);
+      var laserHost = build.get(LASER_HOST);
+      if (laserHost != null) player.setLaserHost(laserHost);
       build.claim(programRobot.robot.id(), SessionClaimKind.Mission);
       build.add(ID, player, SessionOrder.MISSIONS);
       // A program that welds lays the weld metal as its welder deposits it.

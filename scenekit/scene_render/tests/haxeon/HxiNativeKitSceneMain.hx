@@ -491,6 +491,11 @@ class Main {
 			|| pickedSecond.subelement() != 42) {
 			return 21;
 		}
+		var depth = realSceneRenderer.captureDepth(movedSnapshot, view, 64, 64);
+		if (depth.length != 64 * 64 * 4
+			|| Math.abs(depth.getFloat((32 * 64 + 16) * 4) - 0.5) > 1e-5
+			|| Math.abs(depth.getFloat((32 * 64 + 48) * 4) - 0.5) > 1e-5
+			|| Math.abs(depth.getFloat(0) - 1.0) > 1e-5) return 40;
 		var asyncPickRequest = realSceneRenderer.pickPixelAsync(movedSnapshot, 64, 64, 16, 32),
 			asyncPick:Null<PickResult> = null;
 		for (attempt in 0...100) {

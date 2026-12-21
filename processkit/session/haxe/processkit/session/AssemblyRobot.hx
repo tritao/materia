@@ -52,6 +52,8 @@ class AssemblyRobot {
   public final rootLink:String;
   /** The frame of each tool's contact on the robot's model, by the contact's occurrence. */
   public final toolFrames:Map<String, robotkit.model.Frame>;
+  /** CAD sensor frames, including image and laser sensors hosted above the joint runtime. */
+  public final sensorFrames:Map<String, robotkit.model.Frame>;
   /** Connector frames used as endpoints of planned mission chains. */
   public final missionFrames:Map<String, robotkit.model.Frame>;
   /** The heaters of a printer's virtual device, or null when the assembly has none. */
@@ -67,7 +69,8 @@ class AssemblyRobot {
       mobile:Null<MobileBase>,
       toolFrames:Map<String, robotkit.model.Frame>,
       missionFrames:Map<String, robotkit.model.Frame>,
-      heaters:Null<robotkit.simulation.VirtualHeaters>) {
+      heaters:Null<robotkit.simulation.VirtualHeaters>,
+      ?sensorFrames:Map<String, robotkit.model.Frame>) {
     this.heaters = heaters;
     this.robot = robot;
     this.runtime = runtime;
@@ -78,6 +81,7 @@ class AssemblyRobot {
     this.warnings = warnings;
     this.mobile = mobile;
     this.toolFrames = toolFrames;
+    this.sensorFrames = sensorFrames == null ? new Map<String, robotkit.model.Frame>():sensorFrames;
     this.missionFrames = missionFrames;
     var children = [for (joint in model.joints) joint.child];
     var roots = [for (link in model.links) if (children.indexOf(link) < 0) link];

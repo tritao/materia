@@ -94,6 +94,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   var virtualDevicePrepared:Bool = false;
   public var welderSupplyFactory:Null<processkit.simulation.SimulatedWelder->processkit.simulation.SimulationWelderSupply>
     = null;
+  /** The host provides a live GPU renderer; each simulation epoch owns its scene executor. */
+  public var laserRendererFactory:Null<Void->nativekit.scene.SceneRenderer> = null;
   public var appliedRevision(default, null):Int = 0;
   public var appliedDocumentRevision(default, null):Int = -1;
   public var appliedEnvironmentRevision(default, null):Int = -1;
@@ -335,7 +337,25 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         welderSupplyFactory);
       candidateBuild = build;
       if (candidateSignals != null) build.add(SIGNALS_ID, candidateSignals, SessionOrder.SIGNALS);
-      AppSessionProviders.prepare(build, scene, session);
+      var plant = candidate;
+      var plantPoses = () -> {
+        var result:Array<SimulationPoseVisual> = [];
+        for (part in candidateAssemblyParts) {
+          var link = plant.linkPose(part.robotIndex, part.linkIndex);
+          var placed = AssemblyRobot.composeComponents(link.position, link.rotation, part.offset);
+          result.push({id: part.id, position: placed.position, rotation: placed.rotation});
+        }
+        for (entry in candidateObjects) {
+          var placed = plant.objectPose(entry.object);
+          result.push({
+            id: entry.id,
+            position: [placed.x, placed.y, placed.z],
+            rotation: [placed.qx, placed.qy, placed.qz, placed.qw]
+          });
+        }
+        return result;
+      };
+      AppSessionProviders.prepare(build, scene, session, laserRendererFactory, plantPoses);
       for (index in 0...models.length) {
         if (control != null) control.throwIfCancelled();
         var editable = models[index];
@@ -638,10 +658,11 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     }
   }
 
-  /** Custom participants and character visuals retain their existing owner-thread lifecycle. */
-  public function supportsBackgroundBuild(scene:EditorScene):Bool {
+  /** Custom participants, character visuals, and GPU laser profilers retain their owner-thread lifecycle. */
+  public function supportsBackgroundBuild(scene:EditorScene, ?session:ProjectDocumentSession):Bool {
     if (participants.length > 0) return false;
     for (record in scene.records()) if (record.type == "human-worker") return false;
+    if (session != null) for (sensor in session.robotSensors) if (sensor.kind == "laser") return false;
     return true;
   }
 
@@ -654,6 +675,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     target.virtualWelder = virtualWelder;
     target.virtualNutrunner = virtualNutrunner;
     target.welderSupplyFactory = welderSupplyFactory;
+    target.laserRendererFactory = laserRendererFactory;
     return target;
   }
 

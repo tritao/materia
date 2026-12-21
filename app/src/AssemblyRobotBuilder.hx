@@ -322,12 +322,15 @@ class AssemblyRobotBuilder {
     for (tool in session.robotTools) if (control == null
       || converted.partLinks.get(tool.contact.occurrence) != null) toolFrames.set(tool.contact.occurrence,
       mountFrame(tool.contact.occurrence + " contact", tool.contact));
-    // Each scanner and camera senses from its mount connector. A depth camera is two co-registered imagers, its
-    // colour and depth streams, each a camera sensor of the robot.
+    // Each scanner, camera and laser senses from its mount connector. A depth camera is two co-registered imagers, its
+    // colour and depth streams, each a camera sensor of the robot. Rendered laser profiles are hosted by SensorKit.
+    var sensorFrames = new Map<String, robotkit.model.Frame>();
     for (declared in session.robotSensors) {
       if (control != null && converted.partLinks.get(declared.mount.occurrence) == null) continue;
       var lidar = declared.lidar, camera = declared.camera;
       var frame = mountFrame(declared.id + " mount", declared.mount);
+      sensorFrames.set(declared.id, frame);
+      if (declared.kind == "laser") continue;
       if (lidar != null) {
         var sensor = converted.model.addSensor(new robotkit.model.Sensor(declared.id,
           declared.kind,
@@ -608,6 +611,7 @@ class AssemblyRobotBuilder {
       mobile,
       toolFrames,
       missionFrames,
-      heaters);
+      heaters,
+      sensorFrames);
   }
 }

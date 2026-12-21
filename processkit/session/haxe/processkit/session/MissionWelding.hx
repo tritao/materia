@@ -1,6 +1,8 @@
 package processkit.session;
 
 import collisionkit.native.NativeCollisionWorld;
+import materia.assembly.AssemblyFrames;
+import materia.project.SceneArtifact.SceneArtifactLaser;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifact.SceneArtifactWeld;
@@ -15,16 +17,22 @@ import processkit.ContactProbeRunner;
 import processkit.ContactRegistrationRunner;
 import processkit.ProbeMotionPlanner;
 import processkit.ProbeWire;
+import processkit.TrackedWeldingRunner;
+import processkit.WeldLaserView;
 import processkit.WeldScenePlan;
 import processkit.WeldStowPlanner;
 import processkit.WeldingPlanRunner;
+import processkit.perception.LaserSeamEstimator.LaserSeamLimits;
 import processkit.session.MissionCellServices.MissionContactSelection;
 import processkit.session.MissionHandling.HandlingToolKinematics;
+import processkit.session.MissionLaserHost.MissionLaserSubscription;
 import processkit.skill.WeldPlan;
+import processkit.skill.WeldRunner;
 import processkit.skill.WeldSeam;
 import processkit.tool.WeldSensor;
 import robotkit.collision.CollisionClearance;
 import robotkit.collision.CollisionSceneBuilder;
+import robotkit.core.RobotSnapshot;
 import robotkit.localization.Localization;
 import robotkit.localization.WheelOdometryLocalization;
 import robotkit.manipulation.ClearanceViolation;
@@ -32,7 +40,9 @@ import robotkit.manipulation.Manipulator;
 import robotkit.model.SteadyLoads;
 import robotkit.skill.Skill;
 import robotkit.spatial.SpatialOps;
+import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec3;
 
 /**
  * A mission robot's welding torch: each pass planned clear of the cell by a fresh welding runner, touch registration of
@@ -41,8 +51,14 @@ import spatialkit.Transform3;
  */
 class MissionWelding {
   /** The runner of the pass running now, or of the last one. */
-  public var runner(default, null):WeldingPlanRunner;
+  public var runner(default, null):WeldRunner;
+  /** The tracked runner of the pass running now, or null for an offline-planned pass. */
+  public var tracked(default, null):Null<TrackedWeldingRunner> = null;
+  /** Rendered laser profiler host supplied by the application session, when mounted. */
+  public var laserHost:Null<MissionLaserHost> = null;
+  var laserSubscription:Null<MissionLaserSubscription> = null;
   final makeRunner:Void->WeldingPlanRunner;
+  final makeTracked:SceneArtifactWeld->TrackedWeldingRunner;
   final makeRegistration:SceneContactWork->ContactRegistrationRunner;
   final sensor:String;
   final mission:SceneArtifactMission;
@@ -54,6 +70,8 @@ class MissionWelding {
   final localization:Localization;
   final wheels:Null<WheelOdometryLocalization>;
   final assemblyParts:SimulationAssemblyParts;
+  final project:SessionBuildContext;
+  final rootEstimate:RobotSnapshot->Null<Transform3>;
   final scene:(Manipulator, Array<String>) -> CollisionSceneBuilder;
   /** Contact-registered work frames in the map frame, retained across dock excursions. */
   final registered = new Map<String, Transform3>();
@@ -73,6 +91,8 @@ class MissionWelding {
       localization:Localization,
       wheels:Null<WheelOdometryLocalization>,
       assemblyParts:SimulationAssemblyParts,
+      project:SessionBuildContext,
+      rootEstimate:RobotSnapshot->Null<Transform3>,
       services:MissionCellServices,
       scene:(Manipulator, Array<String>) -> CollisionSceneBuilder) {
     var torchProcess = tool.torch;
@@ -87,6 +107,8 @@ class MissionWelding {
     this.localization = localization;
     this.wheels = wheels;
     this.assemblyParts = assemblyParts;
+    this.project = project;
+    this.rootEstimate = rootEstimate;
     this.scene = scene;
     metal = [for (step in mission.steps) if (step.kind == "weld") cast(step.weld, SceneArtifactWeld).metal];
     var channels = {arc: tool.channel, wireSpeed: torchProcess.wireSpeedChannel, voltage: torchProcess.voltageChannel};
@@ -107,8 +129,63 @@ class MissionWelding {
         planned);
     };
     runner = makeRunner();
+    makeTracked = (weld) -> {
+      var trackingSensor:String = cast weld.trackingSensor;
+      if (wheels == null) throw "Tracked welding requires wheel localization";
+      if (robot.sensorFrames.get(trackingSensor) == null) throw 'The robot has no tracking sensor "$trackingSensor"';
+      var sensors = [
+        for (candidate in project.robotSensors()) if (candidate.id == trackingSensor && candidate.kind == "laser")
+          candidate
+      ];
+      var assembly = project.assemblyDefinition();
+      var placed = project.placement();
+      if (sensors.length != 1 || assembly == null || placed == null)
+        throw "Tracked welding requires its CAD optical mount";
+      var configured = sensors[0];
+      var calibration:SceneArtifactLaser = cast configured.laser;
+      var metres = project.assemblyUnitMetres();
+      var torchWorld = AssemblyFrames.compose(placed.worldPose(tool.contact.occurrence),
+        AssemblyRobot.connectorFrame(assembly, tool.contact));
+      var sensorWorld = AssemblyFrames.compose(placed.worldPose(configured.mount.occurrence),
+        AssemblyRobot.connectorFrame(assembly, configured.mount));
+      var camera = AssemblyFrames.compose(AssemblyFrames.inverse(torchWorld), sensorWorld);
+      var tcpCamera = Transform3.from(new Vec3(camera.x * metres, camera.y * metres, camera.z * metres),
+        new Quat(camera.qx, camera.qy, camera.qz, camera.qw));
+      var viewRolls = WeldLaserView.rolls(tcpCamera,
+        Vec3.fromArray(calibration.sheetNormal),
+        calibration.sheetOffsetMeters);
+      var state = robot.runtime.snapshot();
+      var planned = plannedClearance();
+      var source = laserHost;
+      if (source == null) throw "Tracked welding has no laser source";
+      var activeTracked = new TrackedWeldingRunner(robot.robot,
+        arm,
+        trackingSensor,
+        () -> {
+          var host = laserHost;
+          if (host == null) throw "Tracked welding has no laser source";
+          var estimate = rootEstimate(robot.robot.snapshot());
+          if (estimate == null) throw "Tracked welding has no synchronized wheel estimate";
+          return host.latestObservation(trackingSensor, WeldingPlanRunner.FRAME, estimate);
+        },
+          () -> robot.runtime.pollEvents(),
+          channels,
+          PlanningLimits.ofGroup(arm,
+          new SteadyLoads(),
+          acceleration,
+          null,
+          state.modelRevision,
+          state.calibrationRevision),
+          torchProcess.wireDiameterMm * 0.001,
+          planned,
+          3,
+          viewRolls,
+          LaserSeamLimits.forFillet(weld.legSize));
+      laserSubscription = source.acquire(trackingSensor);
+      return activeTracked;
+    };
     makeRegistration = (job) -> {
-      var observed = localization.state();
+      var observed = wheels != null ? wheels.state() : localization.state();
       if (observed == null) throw "Contact registration requires an initialized map pose estimate";
       var nominal = job.nominal;
       var rootWork = SpatialOps.fromPose2(observed.pose).inverse()
@@ -165,8 +242,26 @@ class MissionWelding {
 
   /** No registered work, a fresh runner: as at the start. */
   public function reset():Void {
+    releaseTracked();
     registered.clear();
     refresh();
+  }
+
+  /** Releases any active tracked servo runner and its optical subscription. */
+  public function releaseTracked():Void {
+    var active = tracked;
+    if (active != null) active.dispose();
+    releaseLaser();
+    tracked = null;
+  }
+
+  /** Stops acquiring rendered laser profiles while preserving any finished tracked telemetry. */
+  public function releaseLaser():Void {
+    var subscription = laserSubscription;
+    if (subscription != null) {
+      subscription.dispose();
+      laserSubscription = null;
+    }
   }
 
   /** A new station: work registered at the last one no longer holds. */
@@ -186,10 +281,20 @@ class MissionWelding {
   public function pass(weld:SceneArtifactWeld,
       pass:SceneArtifactWeldPass,
       ?configuration:SixAxisConfiguration):Skill {
-    runner = makeRunner();
-    runner.configuration = configuration;
+    releaseTracked();
     if (requiresRegistration(weld) && wheels == null) throw "Registered welding has no wheel pose estimate";
-    return new WeldSeam(runner, localization, () -> plan(weld, pass), sensor);
+    if (weld.trackingSensor != null) {
+      var activeTracked = makeTracked(weld);
+      activeTracked.configuration = configuration;
+      tracked = activeTracked;
+      runner = activeTracked;
+      return new WeldSeam(activeTracked, cast wheels, () -> plan(weld, pass), sensor);
+    }
+    var planned = makeRunner();
+    planned.configuration = configuration;
+    runner = planned;
+    return new WeldSeam(planned, requiresRegistration(weld) ? cast wheels : localization, () -> plan(weld, pass),
+      sensor);
   }
 
   /** Plans the stow from measured joints against the live work and deposited bead geometry. */
@@ -223,11 +328,17 @@ class MissionWelding {
 
   /** The last weld planned: how long it took, and how the torch comes in. */
   public function planReport():String {
-    var plan = runner.lastPlan();
+    var activeTracked = tracked;
+    if (activeTracked != null)
+      return '${Math.round(activeTracked.planningSeconds * 100) / 100} s, tracked ${activeTracked.phaseName()} '
+        + '${activeTracked.runIndex}/${activeTracked.runCount}, ${activeTracked.planningIkSolves} IK solves';
+    if (!Std.isOfType(runner, WeldingPlanRunner)) return "";
+    var active:WeldingPlanRunner = cast runner;
+    var plan = active.lastPlan();
     if (plan == null) return "";
     if (plan.selected)
-      return '${Math.round(runner.planningSeconds * 100) / 100} s, ${plan.checked} poses, globally selected joint path';
-    return '${Math.round(runner.planningSeconds * 100) / 100} s, ${plan.checked} poses, rolls '
+      return '${Math.round(active.planningSeconds * 100) / 100} s, ${plan.checked} poses, globally selected joint path';
+    return '${Math.round(active.planningSeconds * 100) / 100} s, ${plan.checked} poses, rolls '
       + '${[for (roll in plan.rolls) Math.round(roll * 180 / Math.PI)].join("/")} deg, in ${plan.entry.name}, out ${plan.exitName}';
   }
 

@@ -1059,6 +1059,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       invalidateView();
     };
     if (hostContext != null) {
+      simulation.laserRendererFactory = () -> nativekit.scene.SceneRenderer.createBorrowedId(hostContext.gpuRendererId);
       perspectiveViewport = new EditorPerspectiveViewport("scene-perspective", scene, hostContext);
       perspectiveViewport.selectionTree = treeModel;
       perspectiveViewport.setSampleCount(antialiasing);
@@ -1543,7 +1544,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     machineControlPanel.commitGesture();
     if (simulationBuild != null || simulationStop != null) return;
     #if !wasm
-    if (simulation.supportsBackgroundBuild(scene)) {
+    if (simulation.supportsBackgroundBuild(scene, session)) {
       resumeAfterSimulationBuild = simulation.isRunning();
       afterSimulationBuild = after;
       simulationBuild = new SimulationBuildJob(simulation, sensors, scene, session);

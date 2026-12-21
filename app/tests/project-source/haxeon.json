@@ -13,6 +13,12 @@
     },
     "processkit": {
       "path": "../../../processkit"
+    },
+    "sensorkit-laser": {
+      "path": "../../../sensorkit/laser"
+    },
+    "sensorkit-render": {
+      "path": "../../../sensorkit/render"
     }
   },
   "target": "host",

@@ -1,0 +1,71 @@
+package app;
+
+import processkit.session.MissionPlayer;
+import processkit.session.MissionSessionProvider;
+import processkit.session.SessionBuild;
+import processkit.session.SessionController;
+import processkit.session.SessionMembers;
+import processkit.session.SessionOrder;
+import processkit.session.SessionProvider;
+import processkit.session.WeldBeads;
+
+/** Hosts GPU-rendered laser line profilers for cells that declare CAD laser sensors. */
+class LaserProfileSessionProvider implements SessionProvider {
+  public static inline final ID = "laser-profiles";
+
+  public function new() {}
+
+  public function id():String return ID;
+
+  /** The cell's rendered laser profiler host, or null when the project mounts no laser sensor. */
+  public static function host(members:SessionMembers):Null<SimulatedLaserProfiles> {
+    for (member in members.membersOf(ID)) return cast(member, SimulatedLaserProfiles);
+    return null;
+  }
+
+  public function channels(build:SessionBuild, controller:SessionController):Void {}
+
+  public function controllerBuilt(build:SessionBuild,
+      controller:SessionController,
+      robot:processkit.session.AssemblyRobot):Void {}
+
+  public function environmentBuilt(build:SessionBuild):Void {}
+
+  public function sessionBuilt(build:SessionBuild):Void {
+    var context = build.context, assembly = build.assembly;
+    if (context == null || assembly == null) return;
+    var lasers = [for (sensor in context.robotSensors()) if (sensor.kind == "laser") sensor];
+    if (lasers.length == 0) return;
+    var makeRenderer = build.get(AppSessionProviders.LASER_RENDERER);
+    if (makeRenderer == null) throw "Rendered laser observations require a live GPU renderer";
+    var scene = build.get(AppSessionProviders.SCENE);
+    var plantPoses = build.get(AppSessionProviders.PLANT_POSES);
+    if (scene == null || plantPoses == null) throw "Rendered laser capture requires scene and plant pose access";
+    var missions = [for (member in build.membersOf(MissionSessionProvider.ID)) cast(member, MissionPlayer)];
+    if (missions.length != 1) throw "Rendered laser capture requires a synchronized localization host";
+    var activeMission = missions[0];
+    var beads:Null<WeldBeads> = null;
+    for (member in build.membersOf(MissionSessionProvider.BEADS_ID)) beads = cast(member, WeldBeads);
+    var combinedPoses = () -> {
+      if (beads != null) beads.publishGeometry();
+      return plantPoses();
+    };
+    var captureRenderer = makeRenderer();
+    var host:SimulatedLaserProfiles;
+    try host = new SimulatedLaserProfiles(assembly,
+      build.simulation,
+      build.assemblyIndex,
+      scene,
+      captureRenderer,
+      lasers,
+      combinedPoses,
+      activeMission.trackingRootEstimate)
+    catch (error:Dynamic) {
+      captureRenderer.dispose();
+      throw error;
+    }
+    build.put(MissionSessionProvider.LASER_HOST, (host:processkit.session.MissionLaserHost));
+    activeMission.setLaserHost(host);
+    build.add(ID, host, SessionOrder.LASERS);
+  }
+}

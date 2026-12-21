@@ -228,6 +228,11 @@ class WeldBeads implements SessionMember {
   public function present():Void {
     if (elapsed - shownAt < REFRESH) return;
     shownAt = elapsed;
+    publishGeometry();
+  }
+
+  /** Publishes any newly deposited weld bead chunks to the scene immediately. */
+  public function publishGeometry():Void {
     for (host in hosts) {
       var changed:Map<Int, GeometryData> = new Map();
       var pose = host.part.pose();
