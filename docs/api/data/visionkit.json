@@ -291,7 +291,7 @@
       {
        "name": "camera_T_marker",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -309,68 +309,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:Int, corners:Array<{x:Float, y:Float}>, pose:Pose3, rmsReprojectionError:Float, confidence:Float)"
-      }
-     ]
-    },
-    {
-     "name": "Pose3",
-     "kind": "class",
-     "file": "visionkit/haxe/visionkit/Pose3.hx",
-     "doc": "B's pose in A, with metres and x,y,z,w quaternion order.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qx",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qy",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qz",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qw",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, qx:Float, qy:Float, qz:Float, qw:Float)"
-      },
-      {
-       "name": "fromNative",
-       "kind": "method",
-       "signature": "(n:vk_pose3):Pose3",
-       "static": true
+       "signature": "(id:Int, corners:Array<{x:Float, y:Float}>, pose:Transform3, rmsReprojectionError:Float, confidence:Float)"
       }
      ]
     },
@@ -382,7 +321,7 @@
       {
        "name": "camera_T_object",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -394,7 +333,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(pose:Pose3, errors:Array<Float>)"
+       "signature": "(pose:Transform3, errors:Array<Float>)"
       }
      ]
     },

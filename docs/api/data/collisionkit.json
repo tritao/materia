@@ -44,7 +44,7 @@
       {
        "name": "of",
        "kind": "method",
-       "signature": "(geometry:CollisionGeometry, pose:CollisionPose, inflation:Float = 0):CollisionBounds",
+       "signature": "(geometry:CollisionGeometry, pose:Transform3, inflation:Float = 0):CollisionBounds",
        "static": true
       }
      ]
@@ -100,7 +100,7 @@
       {
        "name": "transferBody",
        "kind": "method",
-       "signature": "(body:Int, current:CollisionPose, target:CollisionPose, fixed:Bool, ?contacts:Array<Int>, ?releasedPolicy:CollisionDescription):Void",
+       "signature": "(body:Int, current:Transform3, target:Transform3, fixed:Bool, ?contacts:Array<Int>, ?releasedPolicy:CollisionDescription):Void",
        "doc": "Change a carried body's frame without moving its shapes in the world.\nGeometry, inflation and object ids remain unchanged. This is the same\noperation for a grasp, a placement, and a transfer between carriers."
       },
       {
@@ -226,19 +226,19 @@
       {
        "name": "addBody",
        "kind": "method",
-       "signature": "(name:String, group:Int, fixed:Bool, ?pose:CollisionPose):Int",
+       "signature": "(name:String, group:Int, fixed:Bool, ?pose:Transform3):Int",
        "doc": "Adds a body; `pose` is where it starts (an articulation's bodies start at its reference)."
       },
       {
        "name": "addObject",
        "kind": "method",
-       "signature": "(name:String, body:Int, offset:CollisionPose, geometry:CollisionGeometry, inflation:Float = 0.0, source:String = \"primitive\", ?member:String, tool:Bool = false):Int",
+       "signature": "(name:String, body:Int, offset:Transform3, geometry:CollisionGeometry, inflation:Float = 0.0, source:String = \"primitive\", ?member:String, tool:Bool = false):Int",
        "doc": "Adds a shape on `body` (-1: the world) at `offset`; `source` says what it approximates."
       },
       {
        "name": "addFixed",
        "kind": "method",
-       "signature": "(name:String, pose:CollisionPose, geometry:CollisionGeometry, group:Int, inflation:Float = 0.0, source:String = \"primitive\"):Int",
+       "signature": "(name:String, pose:Transform3, geometry:CollisionGeometry, group:Int, inflation:Float = 0.0, source:String = \"primitive\"):Int",
        "doc": "Adds a fixed body at `pose` with one shape on it; returns the object."
       },
       {
@@ -719,90 +719,6 @@
      ]
     },
     {
-     "name": "CollisionPose",
-     "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/CollisionPose.hx",
-     "doc": "A rigid transform: a translation and a unit quaternion (x, y, z, w), in\nthe world's frame for a body, in its body's frame for an object's offset.\nCallers convert their own transforms (a kit snapshot's body poses,\nRobotKit's `Transform3`) to it.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qx",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qy",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qz",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qw",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, qx:Float, qy:Float, qz:Float, qw:Float)"
-      },
-      {
-       "name": "identity",
-       "kind": "method",
-       "signature": "():CollisionPose",
-       "static": true
-      },
-      {
-       "name": "translation",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):CollisionPose",
-       "static": true
-      },
-      {
-       "name": "fromTransform",
-       "kind": "method",
-       "signature": "(t:Transform):CollisionPose",
-       "static": true
-      },
-      {
-       "name": "toTransform",
-       "kind": "method",
-       "signature": "():Transform"
-      },
-      {
-       "name": "writeTo",
-       "kind": "method",
-       "signature": "(out:Array<Float>):Void",
-       "doc": "Appends the seven numbers to `out`."
-      }
-     ]
-    },
-    {
      "name": "CollisionViolation",
      "kind": "class",
      "file": "collisionkit/haxe/collisionkit/CollisionViolation.hx",
@@ -888,7 +804,7 @@
       {
        "name": "setBodyPose",
        "kind": "method",
-       "signature": "(body:Int, pose:CollisionPose):Void"
+       "signature": "(body:Int, pose:Transform3):Void"
       },
       {
        "name": "setBodyPoses",
@@ -899,7 +815,7 @@
       {
        "name": "add",
        "kind": "method",
-       "signature": "(body:Int, offset:CollisionPose, geometry:CollisionGeometry):Int",
+       "signature": "(body:Int, offset:Transform3, geometry:CollisionGeometry):Int",
        "doc": "Adds a shape on `body` (-1: the world) at `offset` in the body's frame; returns its id."
       },
       {
@@ -917,7 +833,7 @@
       {
        "name": "attach",
        "kind": "method",
-       "signature": "(object:Int, body:Int, offset:CollisionPose):Void",
+       "signature": "(object:Int, body:Int, offset:Transform3):Void",
        "doc": "Moves an object onto `body` (-1: the world) at `offset`: a grasped or placed part. It follows the new body's rules."
       },
       {
@@ -1113,12 +1029,12 @@
       {
        "name": "pose",
        "kind": "var",
-       "signature": ":CollisionPose"
+       "signature": ":Transform3"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, group:Int, fixed:Bool, pose:CollisionPose)"
+       "signature": "(name:String, group:Int, fixed:Bool, pose:Transform3)"
       }
      ]
     },
@@ -1157,7 +1073,7 @@
       {
        "name": "offset",
        "kind": "var",
-       "signature": ":CollisionPose",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -1181,7 +1097,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, body:Int, offset:CollisionPose, geometry:CollisionGeometry, inflation:Float, source:String, ?member:String, tool:Bool = false)"
+       "signature": "(name:String, body:Int, offset:Transform3, geometry:CollisionGeometry, inflation:Float, source:String, ?member:String, tool:Bool = false)"
       }
      ]
     },
@@ -1330,7 +1246,7 @@
       {
        "name": "transfer",
        "kind": "method",
-       "signature": "(build:CollisionBuild, body:Int, current:CollisionPose, target:CollisionPose, fixed:Bool, carrier:Int, contacts:Array<Int>, ?releasedPolicy:CollisionDescription):Void",
+       "signature": "(build:CollisionBuild, body:Int, current:Transform3, target:Transform3, fixed:Bool, carrier:Int, contacts:Array<Int>, ?releasedPolicy:CollisionDescription):Void",
        "doc": "Transfer collision geometry and its mechanical follower together."
       },
       {
@@ -1368,12 +1284,6 @@
        "kind": "method",
        "signature": "(build:CollisionBuild, found:Array<CollisionDistance>, safety:Float, influence:Float):Array<AvoidancePair>",
        "doc": "Avoidance pairs for this model (COLLISION.md CL5) from a built world's\ndistances: each pair with a body of this model, as model bodies (a side\noutside it, or a follower such as the tool, maps to its model body or\n-1), with the pair's safety margin and influence distance."
-      },
-      {
-       "name": "pose",
-       "kind": "method",
-       "signature": "(t:Transform):CollisionPose",
-       "static": true
       }
      ]
     }
@@ -1421,7 +1331,7 @@
       {
        "name": "setBodyPose",
        "kind": "method",
-       "signature": "(body:Int, pose:CollisionPose):Void"
+       "signature": "(body:Int, pose:Transform3):Void"
       },
       {
        "name": "setBodyPoses",
@@ -1432,7 +1342,7 @@
       {
        "name": "add",
        "kind": "method",
-       "signature": "(body:Int, offset:CollisionPose, geometry:CollisionGeometry):Int",
+       "signature": "(body:Int, offset:Transform3, geometry:CollisionGeometry):Int",
        "doc": "Adds a shape on `body` (-1: the world) at `offset` in the body's frame; returns its id."
       },
       {
@@ -1450,7 +1360,7 @@
       {
        "name": "attach",
        "kind": "method",
-       "signature": "(object:Int, body:Int, offset:CollisionPose):Void",
+       "signature": "(object:Int, body:Int, offset:Transform3):Void",
        "doc": "Moves an object onto `body` (-1: the world) at `offset`: a grasped or placed part. It follows the new body's rules."
       },
       {

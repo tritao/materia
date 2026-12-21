@@ -8541,31 +8541,6 @@
      "doc": "Explicit joint qualification: rad/s, radians from snug, Nm and mm."
     }
    ]
-  },
-  {
-   "name": "materia.units",
-   "types": [
-    {
-     "name": "LengthUnit",
-     "kind": "class",
-     "file": "projectkit/src/materia/units/LengthUnit.hx",
-     "doc": "Supported model coordinate units and their SI scale.",
-     "fields": [
-      {
-       "name": "metresPerUnit",
-       "kind": "method",
-       "signature": "(unit:String):Float",
-       "static": true
-      },
-      {
-       "name": "fromScale",
-       "kind": "method",
-       "signature": "(scale:Float):String",
-       "static": true
-      }
-     ]
-    }
-   ]
   }
  ]
 }

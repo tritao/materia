@@ -2817,7 +2817,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(state:AssemblyState, occurrence:String, ?connector:String, ?dependent:Array<String>, keepOrientation:Bool = true, ?grabPoint:Vector3)",
+       "signature": "(state:AssemblyState, occurrence:String, ?connector:String, ?dependent:Array<String>, keepOrientation:Bool = true, ?grabPoint:Vec3)",
        "doc": "`keepOrientation` holds the grabbed frame's orientation to the target's\n(a tool keeps pointing the same way); otherwise only its position follows.\nWithout a connector, `grabPoint` (in the occurrence's own frame, in the\nassembly's length unit) is the point that follows the target, e.g. where\nthe user pressed; the occurrence's origin by default."
       },
       {
@@ -2978,13 +2978,13 @@
       {
        "name": "fromFrame",
        "kind": "method",
-       "signature": "(frame:AssemblyFrame):Transform",
+       "signature": "(frame:AssemblyFrame):Transform3",
        "static": true
       },
       {
        "name": "toFrame",
        "kind": "method",
-       "signature": "(value:Transform):AssemblyFrame",
+       "signature": "(value:Transform3):AssemblyFrame",
        "static": true
       }
      ]
@@ -3109,13 +3109,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord, occurrence:String, grabPoint:Vector3)",
+       "signature": "(definition:AssemblyDefinition, state:AssemblyStateRecord, occurrence:String, grabPoint:Vec3)",
        "doc": "`definition` with its mates (nested definitions are flattened, and `occurrence` is then a flattened id),\n`state` the configuration to start from, `grabPoint` the point that follows the targets, in the occurrence's\nown frame and the assembly's length unit. Throws when the mates cannot move the occurrence."
       },
       {
        "name": "grabbedPoint",
        "kind": "method",
-       "signature": "():Vector3",
+       "signature": "():Vec3",
        "doc": "Where the grabbed point is in the current preview (world, assembly length unit)."
       },
       {
@@ -3127,7 +3127,7 @@
       {
        "name": "drag",
        "kind": "method",
-       "signature": "(target:Vector3, maxIterations:Int = 40):AssemblyMateDragResult",
+       "signature": "(target:Vec3, maxIterations:Int = 40):AssemblyMateDragResult",
        "doc": "Moves the grabbed point towards `target` (world, assembly length unit) as far as the mates let it."
       },
       {
@@ -24824,13 +24824,6 @@
      "doc": "Where a sketch is in the scene: sketch coordinates, in the sketch's unit,\nto the part's millimetres through the sketch plane, then to world metres through the part's placement\n(a rotation quaternion and a translation). Drawing, picking, snapping and the grid all go through this\none object, so none of them can disagree about units or about where the part is.",
      "fields": [
       {
-       "name": "METRES_PER_MILLIMETRE",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "World metres per part millimetre: CAD meshes are scaled this way when they enter the scene."
-      },
-      {
        "name": "plane",
        "kind": "var",
        "signature": ":Plane",
@@ -26389,25 +26382,6 @@
        "name": "ofShape",
        "kind": "method",
        "signature": "(shape:Shape):Array<ResolvedThread>",
-       "static": true
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "cadkit.units",
-   "types": [
-    {
-     "name": "LengthUnits",
-     "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/units/LengthUnits.hx",
-     "doc": "Conversion factors for supported authored length units to canonical millimetres.",
-     "fields": [
-      {
-       "name": "factorToMillimetres",
-       "kind": "method",
-       "signature": "(unit:String):Null<Float>",
        "static": true
       }
      ]

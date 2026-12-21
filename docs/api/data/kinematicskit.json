@@ -25,19 +25,19 @@
       {
        "name": "pointA",
        "kind": "var",
-       "signature": ":Vector3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "pointB",
        "kind": "var",
-       "signature": ":Vector3",
+       "signature": ":Vec3",
        "final": true
       },
       {
        "name": "normal",
        "kind": "var",
-       "signature": ":Vector3",
+       "signature": ":Vec3",
        "final": true
       },
       {
@@ -61,7 +61,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(bodyA:Int, bodyB:Int, pointA:Vector3, pointB:Vector3, normal:Vector3, distance:Float, safety:Float, influence:Float)"
+       "signature": "(bodyA:Int, bodyB:Int, pointA:Vec3, pointB:Vec3, normal:Vec3, distance:Float, safety:Float, influence:Float)"
       }
      ]
     },
@@ -184,7 +184,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, dofs:Array<Int>, state:KinematicState, error:Array<Float>, flangeFrame:Int, tcpOffset:Transform, workFrame:Int = -1)"
+       "signature": "(model:KinematicModel, dofs:Array<Int>, state:KinematicState, error:Array<Float>, flangeFrame:Int, tcpOffset:Transform3, workFrame:Int = -1)"
       },
       {
        "name": "point",
@@ -215,7 +215,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, dofs:Array<Int>, state:KinematicState, lower:Array<Float>, upper:Array<Float>, bodies:Array<Int>, corners:Array<Array<Float>>, flangeFrame:Int, tcpOffset:Transform, workFrame:Int = -1)"
+       "signature": "(model:KinematicModel, dofs:Array<Int>, state:KinematicState, lower:Array<Float>, upper:Array<Float>, bodies:Array<Int>, corners:Array<Array<Float>>, flangeFrame:Int, tcpOffset:Transform3, workFrame:Int = -1)"
       },
       {
        "name": "tcpLinearizationRemainder",
@@ -483,7 +483,7 @@
      "name": "FlatTransform",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/FlatTransform.hx",
-     "doc": "Rigid-transform arithmetic on flat arrays, seven floats per transform\n(x, y, z, qx, qy, qz, qw), so hot loops allocate nothing. Same formulas\nas `Transform`.",
+     "doc": "Rigid-transform arithmetic on flat arrays, seven floats per transform\n(x, y, z, qx, qy, qz, qw), so hot loops allocate nothing. Same formulas\nas `Transform3`.",
      "fields": [
       {
        "name": "compose",
@@ -509,13 +509,13 @@
       {
        "name": "write",
        "kind": "method",
-       "signature": "(value:Transform, out:Array<Float>, oi:Int):Void",
+       "signature": "(value:Transform3, out:Array<Float>, oi:Int):Void",
        "static": true
       },
       {
        "name": "read",
        "kind": "method",
-       "signature": "(values:Array<Float>, oi:Int):Transform",
+       "signature": "(values:Array<Float>, oi:Int):Transform3",
        "static": true
       }
      ]
@@ -620,37 +620,37 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, body:Int, offset:Null<Transform>, target:Transform, positionTolerance:Float, orientationTolerance:Float, positionAxes:Int = 7, ?orientation:FrameOrientation, ?name:String)"
+       "signature": "(model:KinematicModel, body:Int, offset:Null<Transform3>, target:Transform3, positionTolerance:Float, orientationTolerance:Float, positionAxes:Int = 7, ?orientation:FrameOrientation, ?name:String)"
       },
       {
        "name": "atFrame",
        "kind": "method",
-       "signature": "(model:KinematicModel, frame:Int, target:Transform, positionTolerance:Float, orientationTolerance:Float, ?extraOffset:Transform, positionAxes:Int = 7, ?orientation:FrameOrientation):FrameTask",
+       "signature": "(model:KinematicModel, frame:Int, target:Transform3, positionTolerance:Float, orientationTolerance:Float, ?extraOffset:Transform3, positionAxes:Int = 7, ?orientation:FrameOrientation):FrameTask",
        "static": true,
        "doc": "A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point)."
       },
       {
        "name": "relativeTo",
        "kind": "method",
-       "signature": "(model:KinematicModel, reference:Int, ?referenceOffset:Transform):FrameTask",
+       "signature": "(model:KinematicModel, reference:Int, ?referenceOffset:Transform3):FrameTask",
        "doc": "Expresses the target relative to the frame `reference · referenceOffset`\ninstead of the world. Returns this task."
       },
       {
        "name": "relativePose",
        "kind": "method",
-       "signature": "(snapshot:KinematicSnapshot):Transform",
+       "signature": "(snapshot:KinematicSnapshot):Transform3",
        "doc": "The frame's pose relative to the reference (the world pose without one) in an evaluated snapshot."
       },
       {
        "name": "setTarget",
        "kind": "method",
-       "signature": "(target:Transform):Void",
+       "signature": "(target:Transform3):Void",
        "doc": "Moves the target, e.g. while an editor gizmo is dragged; takes effect at the next `evaluate`."
       },
       {
        "name": "target",
        "kind": "method",
-       "signature": "():Transform"
+       "signature": "():Transform3"
       },
       {
        "name": "label",
@@ -694,7 +694,7 @@
       {
        "name": "currentPose",
        "kind": "method",
-       "signature": "(snapshot:KinematicSnapshot):Transform",
+       "signature": "(snapshot:KinematicSnapshot):Transform3",
        "doc": "The frame's current world pose in an evaluated snapshot."
       },
       {
@@ -728,19 +728,19 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, body:Int, ?offset:Transform, ?name:String)"
+       "signature": "(model:KinematicModel, body:Int, ?offset:Transform3, ?name:String)"
       },
       {
        "name": "atFrame",
        "kind": "method",
-       "signature": "(model:KinematicModel, frame:Int, ?extraOffset:Transform):FrameVelocityTask",
+       "signature": "(model:KinematicModel, frame:Int, ?extraOffset:Transform3):FrameVelocityTask",
        "static": true,
        "doc": "A task on a model frame, optionally shifted further by `extraOffset` (e.g. a tool centre point)."
       },
       {
        "name": "relativeTo",
        "kind": "method",
-       "signature": "(model:KinematicModel, reference:Int, ?referenceOffset:Transform):FrameVelocityTask",
+       "signature": "(model:KinematicModel, reference:Int, ?referenceOffset:Transform3):FrameVelocityTask",
        "doc": "Expresses the twist relative to the frame `reference · referenceOffset`. Returns this."
       },
       {
@@ -942,7 +942,7 @@
       {
        "name": "bodyRootPoses",
        "kind": "var",
-       "signature": ":Array<Transform>",
+       "signature": ":Array<Transform3>",
        "final": true
       },
       {
@@ -1245,7 +1245,7 @@
       {
        "name": "frameTransform",
        "kind": "method",
-       "signature": "(frame:Int):Transform"
+       "signature": "(frame:Int):Transform3"
       }
      ]
     },
@@ -1268,13 +1268,13 @@
       {
        "name": "setRootPose",
        "kind": "method",
-       "signature": "(body:Int, pose:Transform):Void",
+       "signature": "(body:Int, pose:Transform3):Void",
        "doc": "The pose a root body takes when the state does not override it (identity by default)."
       },
       {
        "name": "addJoint",
        "kind": "method",
-       "signature": "(id:String, kind:JointKind, parent:Int, child:Int, parentTJoint:Transform, jointTChild:Transform, ?axis:Vector3, ?lower:Float, ?upper:Float, defaultValue:Float = 0.0, continuous:Bool = false):Int",
+       "signature": "(id:String, kind:JointKind, parent:Int, child:Int, parentTJoint:Transform3, jointTChild:Transform3, ?axis:Vec3, ?lower:Float, ?upper:Float, defaultValue:Float = 0.0, continuous:Bool = false):Int",
        "doc": "A tree joint: `child = parent · parentTJoint · motion(axis, value) · jointTChild`.\n`axis` is expressed in the joint frame and normalized here. Limits default\nto unbounded; `continuous` marks a revolute joint whose value may wrap."
       },
       {
@@ -1286,7 +1286,7 @@
       {
        "name": "addFrame",
        "kind": "method",
-       "signature": "(id:String, body:Int, bodyTFrame:Transform):Int"
+       "signature": "(id:String, body:Int, bodyTFrame:Transform3):Int"
       },
       {
        "name": "frameIndex",
@@ -1297,7 +1297,7 @@
       {
        "name": "addClosure",
        "kind": "method",
-       "signature": "(id:String, kind:ClosureKind, frameA:Int, frameB:Int, ?axis:Vector3, ?tolerance:Float, value:Float = 0):Int",
+       "signature": "(id:String, kind:ClosureKind, frameA:Int, frameB:Int, ?axis:Vec3, ?tolerance:Float, value:Float = 0):Int",
        "doc": "A loop closure between two frames. Closures are never tree edges: forward\nkinematics ignores them, and solvers treat them as equality tasks. `axis`\nis expressed in both frames (Revolute/Prismatic); `tolerance` is the\nauthored position tolerance, if any; `value` is the planar offset,\ndistance or angle the kind needs."
       },
       {
@@ -1461,12 +1461,12 @@
       {
        "name": "bodyPose",
        "kind": "method",
-       "signature": "(body:Int):Transform"
+       "signature": "(body:Int):Transform3"
       },
       {
        "name": "framePose",
        "kind": "method",
-       "signature": "(frame:Int):Transform"
+       "signature": "(frame:Int):Transform3"
       },
       {
        "name": "bodyPoseInto",
@@ -1483,13 +1483,13 @@
       {
        "name": "jointOrigin",
        "kind": "method",
-       "signature": "(joint:Int):Vector3",
+       "signature": "(joint:Int):Vec3",
        "doc": "World origin of a movable joint's frame (its position before its own motion)."
       },
       {
        "name": "jointWorldAxis",
        "kind": "method",
-       "signature": "(joint:Int):Vector3",
+       "signature": "(joint:Int):Vec3",
        "doc": "World direction of a movable joint's axis."
       },
       {
@@ -1621,12 +1621,12 @@
       {
        "name": "setRootPose",
        "kind": "method",
-       "signature": "(body:Int, pose:Transform):Void"
+       "signature": "(body:Int, pose:Transform3):Void"
       },
       {
        "name": "rootPose",
        "kind": "method",
-       "signature": "(body:Int):Transform",
+       "signature": "(body:Int):Transform3",
        "doc": "The root's pose in this state: its override, or the model's pose."
       },
       {
@@ -1845,18 +1845,18 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, body:Int, offset:Null<Transform>, axis:Vector3, target:Vector3, tolerance:Float, ?name:String)"
+       "signature": "(model:KinematicModel, body:Int, offset:Null<Transform3>, axis:Vec3, target:Vec3, tolerance:Float, ?name:String)"
       },
       {
        "name": "atFrame",
        "kind": "method",
-       "signature": "(model:KinematicModel, frame:Int, axis:Vector3, target:Vector3, tolerance:Float):LookAtTask",
+       "signature": "(model:KinematicModel, frame:Int, axis:Vec3, target:Vec3, tolerance:Float):LookAtTask",
        "static": true
       },
       {
        "name": "setTarget",
        "kind": "method",
-       "signature": "(target:Vector3):Void"
+       "signature": "(target:Vec3):Void"
       },
       {
        "name": "label",
@@ -2182,14 +2182,14 @@
       {
        "name": "saveRoots",
        "kind": "method",
-       "signature": "(problem:KinematicProblem, state:KinematicState, into:Array<Transform>):Void",
+       "signature": "(problem:KinematicProblem, state:KinematicState, into:Array<Transform3>):Void",
        "static": true,
        "doc": "The poses of the problem's moving roots, for rolling a step back with `restoreRoots`."
       },
       {
        "name": "restoreRoots",
        "kind": "method",
-       "signature": "(problem:KinematicProblem, state:KinematicState, from:Array<Transform>):Void",
+       "signature": "(problem:KinematicProblem, state:KinematicState, from:Array<Transform3>):Void",
        "static": true
       },
       {
@@ -2269,7 +2269,7 @@
       {
        "name": "roots",
        "kind": "var",
-       "signature": ":Array<Transform>",
+       "signature": ":Array<Transform3>",
        "final": true,
        "doc": "Saved poses of the problem's moving roots (see `SolverSupport.saveRoots`)."
       },
@@ -2377,7 +2377,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(model:KinematicModel, shoulderBody:Int, shoulder:Vector3, elbowBody:Int, elbow:Vector3, wristBody:Int, wrist:Vector3, target:Float, tolerance:Float, ?reference:Vector3, soft:Bool = false, ?name:String)"
+       "signature": "(model:KinematicModel, shoulderBody:Int, shoulder:Vec3, elbowBody:Int, elbow:Vec3, wristBody:Int, wrist:Vec3, target:Float, tolerance:Float, ?reference:Vec3, soft:Bool = false, ?name:String)"
       },
       {
        "name": "label",
@@ -2470,109 +2470,6 @@
      ]
     },
     {
-     "name": "Transform",
-     "kind": "class",
-     "file": "kinematicskit/haxe/kinematicskit/Transform.hx",
-     "doc": "A rigid transform: translation plus a unit quaternion (x, y, z, w), in the\nmodel's length unit. `a.compose(b)` is `a · b`, i.e. `b` expressed in\n`a`'s frame. The formulas match `robotkit.spatial.Transform3` and\n`materia.assembly.AssemblyFrames`, so compiled models reproduce both.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qx",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qy",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qz",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qw",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, qx:Float, qy:Float, qz:Float, qw:Float)"
-      },
-      {
-       "name": "identity",
-       "kind": "method",
-       "signature": "():Transform",
-       "static": true
-      },
-      {
-       "name": "translation",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):Transform",
-       "static": true
-      },
-      {
-       "name": "axisAngle",
-       "kind": "method",
-       "signature": "(ax:Float, ay:Float, az:Float, angle:Float):Transform",
-       "static": true,
-       "doc": "Rotation of `angle` radians about a unit `axis`."
-      },
-      {
-       "name": "checked",
-       "kind": "method",
-       "signature": "(value:Transform, what:String):Transform",
-       "static": true,
-       "doc": "Rejects non-finite values and a quaternion whose squared norm is more\nthan 1e-4 from one (the tolerance `AssemblyCodec.validateFrame` allows);\nreturns the transform with its quaternion normalized."
-      },
-      {
-       "name": "compose",
-       "kind": "method",
-       "signature": "(child:Transform):Transform"
-      },
-      {
-       "name": "inverse",
-       "kind": "method",
-       "signature": "():Transform"
-      },
-      {
-       "name": "transformPoint",
-       "kind": "method",
-       "signature": "(px:Float, py:Float, pz:Float):Vector3",
-       "doc": "Maps a point in this frame into the parent frame."
-      },
-      {
-       "name": "transformVector",
-       "kind": "method",
-       "signature": "(vx:Float, vy:Float, vz:Float):Vector3",
-       "doc": "Rotates a free vector (no translation) into the parent frame."
-      }
-     ]
-    },
-    {
      "name": "UnicycleEnvelope",
      "kind": "class",
      "file": "kinematicskit/haxe/kinematicskit/UnicycleEnvelope.hx",
@@ -2604,37 +2501,6 @@
        "name": "constrain",
        "kind": "method",
        "signature": "(linear:Float, angular:Float):{angular:Float, linear:Float}"
-      }
-     ]
-    },
-    {
-     "name": "Vector3",
-     "kind": "class",
-     "file": "kinematicskit/haxe/kinematicskit/Vector3.hx",
-     "doc": "A 3D point or direction in the model's length unit.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float)"
       }
      ]
     }

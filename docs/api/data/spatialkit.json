@@ -1,0 +1,600 @@
+{
+ "kit": "spatialkit",
+ "packages": [
+  {
+   "name": "spatialkit",
+   "types": [
+    {
+     "name": "LengthUnit",
+     "kind": "class",
+     "file": "spatialkit/haxe/spatialkit/LengthUnit.hx",
+     "doc": "Canonical length-unit conversions between authored units, millimetres, and SI metres.",
+     "fields": [
+      {
+       "name": "METRES_PER_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "MM_PER_METRE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "mmToMetres",
+       "kind": "method",
+       "signature": "(mm:Float):Float",
+       "static": true
+      },
+      {
+       "name": "metresToMm",
+       "kind": "method",
+       "signature": "(metres:Float):Float",
+       "static": true
+      },
+      {
+       "name": "metresPerUnit",
+       "kind": "method",
+       "signature": "(unit:String):Float",
+       "static": true,
+       "doc": "Scale factor converting `unit` to metres; throws on unsupported units."
+      },
+      {
+       "name": "millimetresPerUnit",
+       "kind": "method",
+       "signature": "(unit:String):Float",
+       "static": true,
+       "doc": "Scale factor converting `unit` to millimetres; throws on unsupported units."
+      },
+      {
+       "name": "tryMillimetresPerUnit",
+       "kind": "method",
+       "signature": "(unit:String):Null<Float>",
+       "static": true,
+       "doc": "Scale factor converting `unit` to millimetres, or `null` if `unit` is unsupported."
+      },
+      {
+       "name": "fromScale",
+       "kind": "method",
+       "signature": "(scale:Float):String",
+       "static": true,
+       "doc": "Recovers the canonical unit name from a metres-per-unit scale; throws on unknown scales."
+      }
+     ]
+    },
+    {
+     "name": "Quat",
+     "kind": "class",
+     "file": "spatialkit/haxe/spatialkit/Quat.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Immutable quaternion value struct in (x, y, z, w) component order.\nFactory methods produce unit quaternions; use `normalized()` or `checked()`\nwhen constructing from untrusted components.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "w",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, w:Float = 1.0)"
+      },
+      {
+       "name": "identity",
+       "kind": "method",
+       "signature": "():Quat",
+       "static": true
+      },
+      {
+       "name": "fromArray",
+       "kind": "method",
+       "signature": "(values:Array<Float>):Quat",
+       "static": true
+      },
+      {
+       "name": "checked",
+       "kind": "method",
+       "signature": "(value:Quat, what:String = \"Quat\", tolerance:Float = 1e-4):Quat",
+       "static": true,
+       "doc": "Rejects non-finite values and non-unit quaternions outside `tolerance` on squared norm; returns normalized."
+      },
+      {
+       "name": "fromAxisAngle",
+       "kind": "method",
+       "signature": "(axis:Vec3, angleRadians:Float):Quat",
+       "static": true,
+       "doc": "Builds a unit quaternion for a rotation of `angleRadians` about `axis` (normalized internally)."
+      },
+      {
+       "name": "axisAngle",
+       "kind": "method",
+       "signature": "(ax:Float, ay:Float, az:Float, angleRadians:Float):Quat",
+       "static": true,
+       "doc": "Builds a quaternion for a rotation of `angleRadians` about an already-unit axis `(ax, ay, az)`."
+      },
+      {
+       "name": "fromRollPitchYaw",
+       "kind": "method",
+       "signature": "(roll:Float, pitch:Float, yaw:Float):Quat",
+       "static": true,
+       "doc": "Roll about X, then pitch about Y, then yaw about Z (R = Rz * Ry * Rx)."
+      },
+      {
+       "name": "fromRowMajorMatrix",
+       "kind": "method",
+       "signature": "(m:Array<Float>):Quat",
+       "static": true,
+       "doc": "Builds a unit quaternion from a row-major 3x3 rotation matrix (9 values)."
+      },
+      {
+       "name": "fromColumnMajorMatrix",
+       "kind": "method",
+       "signature": "(m:Array<Float>):Quat",
+       "static": true,
+       "doc": "Builds a unit quaternion from a column-major 3x3 rotation matrix (9 values)."
+      },
+      {
+       "name": "isFinite",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "norm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "normalized",
+       "kind": "method",
+       "signature": "():Quat",
+       "doc": "Returns a unit quaternion; throws on zero or non-finite components."
+      },
+      {
+       "name": "multiply",
+       "kind": "method",
+       "signature": "(other:Quat):Quat",
+       "doc": "Hamilton product: applies `other` after this rotation (`this * other`)."
+      },
+      {
+       "name": "conjugate",
+       "kind": "method",
+       "signature": "():Quat"
+      },
+      {
+       "name": "rotate",
+       "kind": "method",
+       "signature": "(v:Vec3):Vec3"
+      },
+      {
+       "name": "dot",
+       "kind": "method",
+       "signature": "(other:Quat):Float"
+      },
+      {
+       "name": "angularDistance",
+       "kind": "method",
+       "signature": "(other:Quat):Float",
+       "doc": "Angle in radians between the rotations represented by this and `other`."
+      },
+      {
+       "name": "slerp",
+       "kind": "method",
+       "signature": "(other:Quat, t:Float):Quat"
+      },
+      {
+       "name": "toRowMajorMatrix",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Row-major 3x3 rotation matrix (9 values)."
+      },
+      {
+       "name": "toColumnMajorMatrix",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Column-major 3x3 rotation matrix (9 values)."
+      },
+      {
+       "name": "toRollPitchYaw",
+       "kind": "method",
+       "signature": "():RollPitchYaw"
+      },
+      {
+       "name": "toYaw",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Yaw heading in radians about +Z."
+      },
+      {
+       "name": "toArray",
+       "kind": "method",
+       "signature": "():Array<Float>"
+      }
+     ]
+    },
+    {
+     "name": "RollPitchYaw",
+     "kind": "typedef",
+     "file": "spatialkit/haxe/spatialkit/Quat.hx",
+     "fields": [
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "roll",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Pure roll/pitch/yaw angles in radians, ZYX intrinsic order (R = Rz * Ry * Rx)."
+    },
+    {
+     "name": "Transform3",
+     "kind": "class",
+     "file": "spatialkit/haxe/spatialkit/Transform3.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Immutable 3D rigid transform value struct: translation `(x, y, z)` plus unit\nquaternion `(qx, qy, qz, qw)` in xyzw order.\n`parent.compose(child)` computes `parent · child`, expressing `child` in\n`parent`'s frame.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, qx:Float = 0.0, qy:Float = 0.0, qz:Float = 0.0, qw:Float = 1.0)"
+      },
+      {
+       "name": "identity",
+       "kind": "method",
+       "signature": "():Transform3",
+       "static": true
+      },
+      {
+       "name": "fromTranslation",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Transform3",
+       "static": true
+      },
+      {
+       "name": "from",
+       "kind": "method",
+       "signature": "(translation:Vec3, rotation:Quat):Transform3",
+       "static": true
+      },
+      {
+       "name": "fromArrays",
+       "kind": "method",
+       "signature": "(position:Array<Float>, rotation:Array<Float>):Transform3",
+       "static": true,
+       "doc": "Builds a transform from raw 3-element `position` and 4-element xyzw `rotation` arrays."
+      },
+      {
+       "name": "axisAngle",
+       "kind": "method",
+       "signature": "(ax:Float, ay:Float, az:Float, angle:Float):Transform3",
+       "static": true,
+       "doc": "Rotation of `angle` radians about a unit axis `(ax, ay, az)`."
+      },
+      {
+       "name": "fromPlanar",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, yaw:Float, z:Float = 0.0):Transform3",
+       "static": true,
+       "doc": "Planar Z-up pose at `(x, y, z)` with heading `yaw` radians about +Z."
+      },
+      {
+       "name": "checked",
+       "kind": "method",
+       "signature": "(value:Transform3, what:String = \"Transform3\", tolerance:Float = 1e-4):Transform3",
+       "static": true,
+       "doc": "Rejects non-finite values and a quaternion whose squared norm differs from\none by more than `tolerance`; returns the transform with its quaternion normalized."
+      },
+      {
+       "name": "readFlat",
+       "kind": "method",
+       "signature": "(src:Array<Float>, offset:Int):Transform3",
+       "static": true,
+       "doc": "Reads seven floats `(x, y, z, qx, qy, qz, qw)` from `src` starting at `offset`."
+      },
+      {
+       "name": "translation",
+       "kind": "method",
+       "signature": "():Vec3"
+      },
+      {
+       "name": "rotation",
+       "kind": "method",
+       "signature": "():Quat"
+      },
+      {
+       "name": "positionArray",
+       "kind": "method",
+       "signature": "():Array<Float>"
+      },
+      {
+       "name": "rotationArray",
+       "kind": "method",
+       "signature": "():Array<Float>"
+      },
+      {
+       "name": "toYaw",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Projects the local +X heading onto a Z-up planar yaw angle in radians."
+      },
+      {
+       "name": "toColumnMajorArray",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Column-major 4x4 homogeneous matrix (16 values)."
+      },
+      {
+       "name": "compose",
+       "kind": "method",
+       "signature": "(child:Transform3):Transform3",
+       "doc": "Composes `child` in this transform's frame (`this · child`)."
+      },
+      {
+       "name": "inverse",
+       "kind": "method",
+       "signature": "():Transform3"
+      },
+      {
+       "name": "transformPoint",
+       "kind": "method",
+       "signature": "(px:Float, py:Float, pz:Float):Vec3",
+       "doc": "Maps a point `(px, py, pz)` in this frame into the parent frame."
+      },
+      {
+       "name": "transformPointVec",
+       "kind": "method",
+       "signature": "(p:Vec3):Vec3",
+       "doc": "Maps a point `p` in this frame into the parent frame."
+      },
+      {
+       "name": "transformVector",
+       "kind": "method",
+       "signature": "(vx:Float, vy:Float, vz:Float):Vec3",
+       "doc": "Rotates a free vector `(vx, vy, vz)` (no translation) into the parent frame."
+      },
+      {
+       "name": "transformVectorVec",
+       "kind": "method",
+       "signature": "(v:Vec3):Vec3",
+       "doc": "Rotates a free vector `v` (no translation) into the parent frame."
+      },
+      {
+       "name": "scaled",
+       "kind": "method",
+       "signature": "(factor:Float):Transform3",
+       "doc": "Returns a copy with translation scaled by `factor` and rotation unchanged."
+      },
+      {
+       "name": "writeTo",
+       "kind": "method",
+       "signature": "(out:Array<Float>):Void",
+       "doc": "Appends the seven numbers `(x, y, z, qx, qy, qz, qw)` to `out`."
+      },
+      {
+       "name": "writeFlat",
+       "kind": "method",
+       "signature": "(out:Array<Float>, offset:Int):Void",
+       "doc": "Writes the seven numbers `(x, y, z, qx, qy, qz, qw)` into `out` starting at `offset`."
+      }
+     ]
+    },
+    {
+     "name": "Vec3",
+     "kind": "class",
+     "file": "spatialkit/haxe/spatialkit/Vec3.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Immutable 3D point or vector value struct.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float = 0.0, y:Float = 0.0, z:Float = 0.0)"
+      },
+      {
+       "name": "zero",
+       "kind": "method",
+       "signature": "():Vec3",
+       "static": true
+      },
+      {
+       "name": "unitX",
+       "kind": "method",
+       "signature": "():Vec3",
+       "static": true
+      },
+      {
+       "name": "unitY",
+       "kind": "method",
+       "signature": "():Vec3",
+       "static": true
+      },
+      {
+       "name": "unitZ",
+       "kind": "method",
+       "signature": "():Vec3",
+       "static": true
+      },
+      {
+       "name": "fromArray",
+       "kind": "method",
+       "signature": "(values:Array<Float>):Vec3",
+       "static": true
+      },
+      {
+       "name": "checked",
+       "kind": "method",
+       "signature": "(value:Vec3, what:String = \"Vec3\"):Vec3",
+       "static": true
+      },
+      {
+       "name": "isFinite",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(other:Vec3):Vec3"
+      },
+      {
+       "name": "sub",
+       "kind": "method",
+       "signature": "(other:Vec3):Vec3"
+      },
+      {
+       "name": "scale",
+       "kind": "method",
+       "signature": "(factor:Float):Vec3"
+      },
+      {
+       "name": "negate",
+       "kind": "method",
+       "signature": "():Vec3"
+      },
+      {
+       "name": "dot",
+       "kind": "method",
+       "signature": "(other:Vec3):Float"
+      },
+      {
+       "name": "cross",
+       "kind": "method",
+       "signature": "(other:Vec3):Vec3"
+      },
+      {
+       "name": "lengthSquared",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "norm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "distanceTo",
+       "kind": "method",
+       "signature": "(other:Vec3):Float"
+      },
+      {
+       "name": "normalized",
+       "kind": "method",
+       "signature": "():Vec3",
+       "doc": "Returns a unit vector; throws for a zero (or near-zero) or non-finite vector."
+      },
+      {
+       "name": "lerp",
+       "kind": "method",
+       "signature": "(other:Vec3, t:Float):Vec3"
+      },
+      {
+       "name": "toArray",
+       "kind": "method",
+       "signature": "():Array<Float>"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

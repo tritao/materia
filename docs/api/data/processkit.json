@@ -2564,7 +2564,7 @@
       {
        "name": "offset",
        "kind": "method",
-       "signature": "(map:HeightMap):CollisionPose",
+       "signature": "(map:HeightMap):Transform3",
        "static": true,
        "doc": "The field's offset in the map's frame: its centre."
       },
@@ -2578,7 +2578,7 @@
       {
        "name": "describe",
        "kind": "method",
-       "signature": "(description:CollisionDescription, name:String, map:HeightMap, floor:Float, framePose:CollisionPose, group:Int):Int",
+       "signature": "(description:CollisionDescription, name:String, map:HeightMap, floor:Float, framePose:Transform3, group:Int):Int",
        "static": true,
        "doc": "Adds the terrain as a fixed body at `framePose` (the map frame's pose in\nthe cell) in `group`; returns the described object."
       }

@@ -2130,7 +2130,7 @@
       {
        "name": "pose",
        "kind": "method",
-       "signature": "(value:Transform3):CollisionPose",
+       "signature": "(value:Transform3):Transform3",
        "static": true
       }
      ]
@@ -4882,7 +4882,7 @@
       {
        "name": "mount",
        "kind": "method",
-       "signature": "(root:Transform):Void",
+       "signature": "(root:Transform3):Void",
        "doc": "Places the robot's root (metres) when it is not at the world origin, so gravity is measured in the right frame."
       },
       {
@@ -4934,13 +4934,13 @@
       {
        "name": "toTransform",
        "kind": "method",
-       "signature": "(value:Transform3):Transform",
+       "signature": "(value:Transform3):Transform3",
        "static": true
       },
       {
        "name": "toTransform3",
        "kind": "method",
-       "signature": "(value:Transform):Transform3",
+       "signature": "(value:Transform3):Transform3",
        "static": true
       }
      ]
@@ -7376,79 +7376,6 @@
        "kind": "method",
        "signature": "(value:Float):Float",
        "static": true
-      }
-     ]
-    },
-    {
-     "name": "Pose3",
-     "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/mobile/Pose3.hx",
-     "doc": "Immutable rigid pose in meters with an xyzw quaternion rotation.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qx",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qy",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qz",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qw",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, qx:Float = 0.0, qy:Float = 0.0, qz:Float = 0.0, qw:Float = 1.0)"
-      },
-      {
-       "name": "compose",
-       "kind": "method",
-       "signature": "(local:Pose3):Pose3",
-       "doc": "Composes a local pose into this pose's parent frame."
-      },
-      {
-       "name": "planarPose",
-       "kind": "method",
-       "signature": "():Pose2",
-       "doc": "Projects the position and local +X heading onto a Z-up planar frame."
-      },
-      {
-       "name": "rotate",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float}",
-       "doc": "Rotates a vector from this pose's local frame into its parent frame."
       }
      ]
     },
@@ -11500,7 +11427,7 @@
       {
        "name": "pose3",
        "kind": "var",
-       "signature": ":Null<Pose3>",
+       "signature": ":Null<Transform3>",
        "final": true,
        "doc": "Full camera-frame pose when supplied by a 3D detector."
       },
@@ -11513,12 +11440,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(markerId:Int, pose:Pose2, confidence:Float, ?pose3:Pose3)"
+       "signature": "(markerId:Int, pose:Pose2, confidence:Float, ?pose3:Transform3)"
       },
       {
        "name": "fromPose3",
        "kind": "method",
-       "signature": "(markerId:Int, pose:Pose3, confidence:Float):FiducialMarkerObservation",
+       "signature": "(markerId:Int, pose:Transform3, confidence:Float):FiducialMarkerObservation",
        "static": true,
        "doc": "Creates an observation whose translation and orientation use camera 3D axes."
       }
@@ -11572,7 +11499,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sensorId:String, targets:Array<FiducialTargetConfig>, minConfidence:Float = 0.5, ?frameTree:FrameTree2, ?outputFrameId:String, ?sensorFrameId:String, ?cameraMountPose3:Pose3, ?bodyLinkId:String)"
+       "signature": "(sensorId:String, targets:Array<FiducialTargetConfig>, minConfidence:Float = 0.5, ?frameTree:FrameTree2, ?outputFrameId:String, ?sensorFrameId:String, ?cameraMountPose3:Transform3, ?bodyLinkId:String)"
       },
       {
        "name": "fromRobotModel",
@@ -11775,13 +11702,13 @@
       {
        "name": "parentFromCamera",
        "kind": "var",
-       "signature": ":Null<Pose3>",
+       "signature": ":Null<Transform3>",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(camera:CameraModel, cameraSensorId:String, observations:(SensorFrame) -> ImageDetectionObservation, ?depthSensorId:String, ?parentFrameId:String, ?parentFromCamera:Pose3)",
+       "signature": "(camera:CameraModel, cameraSensorId:String, observations:(SensorFrame) -> ImageDetectionObservation, ?depthSensorId:String, ?parentFrameId:String, ?parentFromCamera:Transform3)",
        "doc": "Supply depthSensorId for aligned depth, or a camera mount and parent frame for floor intersection."
       },
       {
