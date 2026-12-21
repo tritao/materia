@@ -2,6 +2,7 @@ package toolpathkit.motion;
 
 import nativekit.scene.GeometryData;
 import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
+import stockkit.CutFrame;
 import stockkit.CutMotion;
 import stockkit.CutMove;
 import stockkit.Stock;
@@ -20,8 +21,9 @@ import toolpathkit.tool.Tool;
  *
  * Coordinates are metres in the stock part's frame shifted to its preview centre, the frame its scene
  * geometry uses, so meshes go to the scene unchanged. The spindle part's origin is the gauge line and
- * its +Z runs up the spindle axis, which must stay along the stock's +Z (three-axis machining); the
- * loaded tool's tip hangs its length below the gauge line.
+ * its +Z runs up the spindle axis; the loaded tool's tip hangs its length below the gauge line. When the
+ * stock turns under the spindle (an indexed rotary axis), each segment is cut in the spindle's frame as
+ * the stock sees it then.
  */
 class MachiningStock {
   /** Grey of stock the tool has not touched, and of cut surfaces, as RGBA. */
@@ -44,6 +46,11 @@ class MachiningStock {
   public final stock:Stock;
   /** The finished part on the same lattice, when the job has one. */
   public final target:Null<Stock>;
+  /**
+   * The finished part's surface area in square metres, 0 without one: what the job machines, so its surface
+   * times `TOLERANCE` bounds the volume a cut within tolerance can leave missing from the target.
+   */
+  public final targetArea:Float;
   /** Contours the stock on its own thread, from snapshots, as it is cut. */
   final meshes:StockMeshes;
   /** The tool in the spindle; nothing cuts until one is loaded. */
@@ -86,17 +93,33 @@ class MachiningStock {
       stockMesh.indices);
     if (targetMesh == null) {
       target = null;
+      targetArea = 0.0;
       meshes = new StockMeshes(stock, BySource(_ -> CUT, UNTOUCHED));
     } else {
       // The target is given in the stock part's frame; the stock lives shifted to its centre.
       var positions = [for (index in 0...targetMesh.positions.length) targetMesh.positions[index] - center[index % 3]];
       var finished = Stock.fromTriangles(lattice, positions, targetMesh.indices);
       target = finished;
+      targetArea = meshArea(targetMesh.positions, targetMesh.indices);
       meshes = new StockMeshes(stock, ByDeviation(finished, TOLERANCE, ON_TARGET, LEFTOVER, GOUGE));
     }
-    var axis = spindleAxis();
-    if (axis[2]
-      < 1 - 1e-6) throw 'The machining spindle must point along the stock\'s +Z (observed stock-local axis $axis)';
+  }
+
+  static function meshArea(positions:Array<Float>, indices:Array<Int>):Float {
+    var area = 0.0, k = 0;
+    while (k + 2 < indices.length) {
+      var a = 3 * indices[k], b = 3 * indices[k + 1], c = 3 * indices[k + 2];
+      var ux = positions[b] - positions[a],
+        uy = positions[b + 1] - positions[a + 1],
+        uz = positions[b + 2] - positions[a + 2];
+      var vx = positions[c] - positions[a],
+        vy = positions[c + 1] - positions[a + 1],
+        vz = positions[c + 2] - positions[a + 2];
+      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      area += Math.sqrt(nx * nx + ny * ny + nz * nz) / 2;
+      k += 3;
+    }
+    return area;
   }
 
   /** Puts `next` in the spindle. The tip jumps with the tool's length, so cutting starts afresh. */
@@ -121,11 +144,7 @@ class MachiningStock {
       last = start;
       return;
     }
-    var report = stock.cut([new CutMove(loaded,
-      CutMotion.Path(PathGeometry.Line(start, tip)),
-      kind,
-      opIndex,
-      provenance)]);
+    var report = stock.cut([new CutMove(loaded, motion(start, tip), kind, opIndex, provenance)]);
     var volume = report.removedVolume();
     if (volume > 0) meshes.markChanged();
     removed += volume;
@@ -162,10 +181,24 @@ class MachiningStock {
     return new Point3(local[0] - center[0], local[1] - center[1], local[2] - center[2]);
   }
 
-  /** The spindle's +Z in the stock's frame. */
-  function spindleAxis():Array<Float> {
+  /**
+   * The straight cut from `start` to `tip` (stock frame): as it is while the spindle stands along the stock's +Z,
+   * else in the spindle's axes as the stock sees them now, about the stock frame's origin.
+   */
+  function motion(start:Point3, tip:Point3):CutMotion {
     var stockPose = stockPart.pose(), spindlePose = spindlePart.pose();
-    return inverseRotate(stockPose.rotation, rotate(spindlePose.rotation, [0.0, 0.0, 1.0]));
+    function axis(v:Array<Float>):Point3 {
+      var local = inverseRotate(stockPose.rotation, rotate(spindlePose.rotation, v));
+      return new Point3(local[0], local[1], local[2]);
+    }
+    var z = axis([0.0, 0.0, 1.0]);
+    if (z.z > 1 - 1e-9) return CutMotion.Path(PathGeometry.Line(start, tip));
+    var frame = new CutFrame(new Point3(0, 0, 0), axis([1.0, 0.0, 0.0]), axis([0.0, 1.0, 0.0]), z);
+    function inFrame(p:Point3):Point3
+      return new Point3(p.x * frame.x.x + p.y * frame.x.y + p.z * frame.x.z,
+        p.x * frame.y.x + p.y * frame.y.y + p.z * frame.y.z,
+        p.x * frame.z.x + p.y * frame.z.y + p.z * frame.z.z);
+    return CutMotion.Framed(PathGeometry.Line(inFrame(start), inFrame(tip)), frame);
   }
 
   static function rotate(q:Array<Float>, v:Array<Float>):Array<Float> {

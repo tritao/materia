@@ -270,8 +270,16 @@ class CncProgramPlayer extends ToolpathPlayer {
     var top = [for (joint in definition.joints) if (joint.id == job.axes[2]) joint][0].limits.upper;
     if (top == null) throw "The machine's Z axis needs an upper limit";
     recipe = new MachiningRecipe(0.01, 0.0, top * metresPerUnit - 0.001);
-    var planning = planningModel(machineModel, job.axes, steady);
+    // A rotary axis the program indexes is planned with the three: an auxiliary joint the A word positions.
+    var rotary:Null<String> = job.rotaryAxis, planned = job.axes.copy();
+    if (rotary != null) planned.push(rotary);
+    if (job.kinematicPreview != true) requireDriven(machineModel, planned);
+    var planning = planningModel(machineModel, planned, steady);
     var machine = new MachineBinding("machine", job.axes[0], job.axes[1], job.axes[2], rapid, channels);
+    if (rotary != null) {
+      machine.auxiliaryJoints = [rotary];
+      machine.gearJointIds = planned;
+    }
     rapidDisplacement = interfaceManaged || job.kinematicPreview == true ? [0.0,
       0.0, 0.0] : robotkit.model.DriveLoads.rapidDisplacement(machineModel,
       job.axes,
@@ -279,7 +287,8 @@ class CncProgramPlayer extends ToolpathPlayer {
     var clearanceStocks:Array<toolpathkit.motion.ClearanceStock> = [];
     // Fixed stock has a known machine frame at compile time. Robot-tended blanks move before their CNC cycle;
     // those retain their existing cell planning until its active-stock pose is available to the compiler.
-    if (!interfaceManaged) for (source in job.stockSources) {
+    // The stock's frame is known at compile time only while it stays put: an indexed stock turns under the spindle.
+    if (!interfaceManaged && rotary == null) for (source in job.stockSources) {
       var relative = AssemblyFrames.compose(AssemblyFrames.inverse(placement.worldPose(job.spindle)),
         placement.worldPose(source.occurrence));
       var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
@@ -306,9 +315,10 @@ class CncProgramPlayer extends ToolpathPlayer {
     // Drive-qualified jobs check torque and drive stretch on every plan. Explicit kinematic
     // previews retain commanded travel/rate limits without claiming motor-load qualification.
     binding.compiler.planCheck = job.kinematicPreview == true ? null : new PlanCheck(machineModel,
-      job.axes,
+      planned,
       checkOptions);
     var controller = new CncController();
+    if (rotary != null) controller.setRotaryAxis(rotary);
     for (tool in job.tools) {
       controller.toolLibrary.set(tool);
       toolsByNumber.set(tool.number, tool);
@@ -1038,6 +1048,34 @@ class CncProgramPlayer extends ToolpathPlayer {
     for (occurrence in job.stocks) project.runtimeGeometry().clearRuntimeGeometry("project:" + occurrence);
     if (toolObject != null) project.runtimeGeometry().clearRuntimeGeometry(toolObject);
     shownTool = -1;
+  }
+
+  /**
+   * Every joint the program moves must have something to move it in the simulation: an actuator on it, or one coupled to
+   * it (an axis through its screw). A joint with neither would never reach its target, and the program would wait at
+   * that line for ever; a kinematic preview drives its axes itself and is exempt.
+   */
+  static function requireDriven(model:robotkit.model.RobotModel, joints:Array<String>):Void {
+    var driven = new Map<String, Bool>();
+    for (actuator in model.actuators) switch actuator.transmission {
+      case SimpleTransmission(id, _, _):
+        driven.set(id, true);
+    }
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (coupling in model.couplings) {
+        var leader:String = coupling.leader, follower:String = coupling.follower;
+        if (driven.exists(leader) != driven.exists(follower)) {
+          driven.set(leader, true);
+          driven.set(follower, true);
+          changed = true;
+        }
+      }
+    }
+    for (joint in joints) if (!driven.exists(joint))
+      throw 'The program moves "$joint", which nothing drives in the simulation: give it a motor or cylinder, '
+      + 'or run the job as a kinematic preview';
   }
 
   /**

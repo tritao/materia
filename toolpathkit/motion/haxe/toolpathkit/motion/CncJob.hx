@@ -20,6 +20,8 @@ typedef CncJob = {
   @:optional var powerUpOffsets:Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>;
   var source:String;
   var axes:Array<String>;
+  /** The rotary joint the program indexes with its A word; see SceneArtifactMachining. */
+  @:optional var rotaryAxis:String;
   var spindle:String;
   /** Explicit process-channel namespace; independent of the spindle occurrence path. */
   var channelScope:String;
