@@ -1,10 +1,9 @@
-import camkit.CamJob;
-import camkit.CamSurface;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import camkit.CamJob;
+import camkit.CamSurface;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.MoveKind;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;

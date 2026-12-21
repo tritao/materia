@@ -1,6 +1,6 @@
+import cadkit.modeling.Part;
 import camkit.CamJob;
 import camkit.CamWaterline;
-import cadkit.modeling.Part;
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncWriter;
