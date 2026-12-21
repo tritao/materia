@@ -239,7 +239,7 @@
       {
        "name": "pocketContours",
        "kind": "method",
-       "signature": "(outer:CamContour, islands:Array<CamContour>, tool:Tool, depth:Float, feed:Float, stepOver:Float, stepDown:Float = 0.002, ?plungeFeed:Null<Float>, ?featureRef:String):CamJob",
+       "signature": "(outer:CamContour, islands:Null<Array<CamContour>>, tool:Tool, depth:Float, feed:Float, stepOver:Float, stepDown:Float = 0.002, ?plungeFeed:Null<Float>, ?featureRef:String):CamJob",
        "doc": "Clear explicit contour space while keeping its islands. All coordinates\nare metres in one XY work plane; setup/stock validation remains with Setup."
       },
       {

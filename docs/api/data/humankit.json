@@ -2203,7 +2203,7 @@
       {
        "name": "worker",
        "kind": "var",
-       "signature": "(default, null):HumanBody"
+       "signature": "(default, null):Null<HumanBody>"
       },
       {
        "name": "new",
