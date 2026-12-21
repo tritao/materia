@@ -215,6 +215,9 @@ class HumanBody {
 	 */
   public function setArmsDown(down:Bool):Void armsDown = down;
 
+  /** How far the torso is leaned or bent at the hips now, in radians. */
+  public function bentAmount():Float return state.bentAmount();
+
   /** Whether the body has finished easing to the lean it was asked for. */
   public function leanReached():Bool return state.leanReached();
 

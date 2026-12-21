@@ -48,6 +48,9 @@ class PostureState {
   /** How far down, in either way, the body is now: 0 standing. */
   public function downAmount():Float return Math.max(crouchNow, kneelNow);
 
+  /** How far the torso is leaned or bent at the hips now, in radians: the larger of the two. */
+  public function bentAmount():Float return Math.max(leanNow, hingeNow);
+
   /** Whether the body has finished easing to the lean and the hinge it was asked for. */
   public function leanReached():Bool return Math.abs(leanGoal - leanNow) < 1e-6
     && Math.abs(hingeGoal - hingeNow) < 1e-6;

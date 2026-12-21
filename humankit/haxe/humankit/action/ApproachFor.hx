@@ -41,6 +41,13 @@ class ApproachFor extends HumanActionBase {
   var turnIssued:Bool = false;
   final targetProvider:Null<Void->Array<Float>>;
   final support:Null<HumanTargetBox>;
+  var obstacles:Array<HumanTargetBox> = [];
+
+  /** Bends the walk to the stance round these boxes (see `RouteAround`). */
+  public function avoiding(boxes:Array<HumanTargetBox>):ApproachFor {
+    obstacles = boxes;
+    return this;
+  }
 
   public function new(target:Array<Float>,
       limb:HumanLimb,
@@ -86,7 +93,8 @@ class ApproachFor extends HumanActionBase {
     var standY = target[1] - chosen.uy * chosen.standDistance - chosen.ux * chosen.lateral;
     faceAngle = Math.atan2(chosen.uy, chosen.ux) - (bothHands ? worker.standingTwist() : 0.0);
     if (Math.sqrt(Math.pow(standX - root[12], 2) + Math.pow(standY - root[13], 2)) > 0.005) {
-      var route = [[root[12], root[13]], [standX, standY]];
+      var route = RouteAround.route([[root[12], root[13]], [standX, standY]], obstacles,
+        RouteAround.paddingFor(worker));
       // A crouched body does not walk: it stands up first, and the walk starts when it has.
       if (worker.downAmount() > 1e-3 || !worker.downReached()) {
         worker.setCrouch(0.0);

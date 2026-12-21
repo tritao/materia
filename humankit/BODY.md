@@ -256,6 +256,15 @@ gate's verdict and a window of per-tick state (`ArmFlipProbe`); `PROBE_SIDE` cho
   the planner ranks stances by one discomfort measure that charges the hinge, so a deeper crouch is preferred to a
   hinge. What stopped this was an arm flip, now explained and fixed (see "The elbow's bend" below). The sweep covers every
   layout, the left hand at a 0.3 m top 0.8 m deep included (its free arm's plane turn, once 8.3 rad/s, is now under 3).
+- **Walking round platforms.** A walk is bent round the scene's fixed boxes (`RouteAround`: shortest path on the visibility
+  graph of the footprints, grown by the shoulders' half-width and a hand's breadth; boxes that do not reach between knee and head
+  height are walked over or under). A walk that sets off from tight against a platform first steps backwards out of the padding
+  (the body is deeper than its root, and turning in place there sweeps it through the slab), and waits for the lean and hinge to
+  ease out before it goes. In the app example the torso, legs and head stay out of the rack on that walk (a test checks it).
+  What it does not do: the stance planner still stands the body at an edge with a belly modelled as one point, so at the
+  table the chest and abdomen capsules (radius 12 cm) sit 6 to 9 cm inside the slab, and the forearms and upper arms dip into
+  it (9 to 10 cm) while placing. Those need the arm's geometry in the stance choice, or the collision world (see
+  `plans/COLLISION-NOTE.md`).
 - **The floor.** A pick from a 0.2 m top works; one from 0.1 m or the floor is refused ("below the arm's reach even
   kneeling"). `StancePlanner.stanceAt` fails a target that is further below the kneeling shoulder than the arm stretches
   before it considers pitching, and `makeUpByPitch` chooses lean and hinge from the horizontal gap to the surface's edge

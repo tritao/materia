@@ -18,6 +18,11 @@ class WorkerDemoTests {
   }
 
   static function run():Void {
+    if (Sys.getEnv("APP_BODYCLEAR") != null) {
+      bodyClearance();
+      return;
+    }
+    bodyClearance();
     linkBounds();
     motionCodec();
     var editor = new ReferenceEditorApp();
@@ -187,6 +192,63 @@ class WorkerDemoTests {
       if (after != failedPreviewNodes) throw 'Bad asset leaked scene nodes: $failedPreviewNodes -> $after';
     }
     editor.dispose();
+  }
+
+  /** Diagnostic (APP_BODYCLEAR=1): the example's job with every body capsule measured against its rack and table slabs. */
+  static function bodyClearance():Void {
+    var walkDepth = 0.0, walkName = "";
+    var editor = new ReferenceEditorApp();
+    editor.enableWorkerDemo();
+    var found = WorkforceSessionProvider.worker(editor.simulation, "worker-demo");
+    if (found == null) throw "No worker";
+    var worker:humankit.sim.HumanWorker = found;
+    var body = worker.body;
+    var proxy = humankit.HumanBodyProxy.standard(body.character.pose, body.description);
+    // x, y, z centre and half extents of the example's rack and table.
+    var boxes = [[0.9, -0.2, 1.01, 0.4, 0.4, 0.05], [2.4, 1.8, 1.01, 0.4, 0.4, 0.05]];
+    var worst:Map<String, String> = new Map(), depths:Map<String, Float> = new Map();
+    for (tick in 0...1800) {
+      editor.simulation.step();
+      var placed = proxy.place(body.character.pose, body.rootTransform());
+      for (index in 0...proxy.capsules.length) {
+        var capsule = proxy.capsules[index], at = placed[index];
+        var q = at.rotation, x = q[0], y = q[1], z = q[2], w = q[3];
+        var axis = [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)];
+        for (b in 0...boxes.length) for (step in 0...9) {
+          var k = -capsule.length * 0.5 + capsule.length * step / 8.0, box = boxes[b];
+          var d = [
+            at.center[0] + axis[0] * k - box[0],
+            at.center[1] + axis[1] * k - box[1],
+            at.center[2] + axis[2] * k - box[2]
+          ];
+          var qx = Math.abs(d[0]) - box[3], qy = Math.abs(d[1]) - box[4], qz = Math.abs(d[2]) - box[5];
+          var outside = Math.sqrt(Math.pow(Math.max(qx, 0.0),
+            2) + Math.pow(Math.max(qy, 0.0), 2) + Math.pow(Math.max(qz, 0.0), 2));
+          var depth = capsule.radius - (outside > 0.0 ? outside : Math.max(qx, Math.max(qy, qz)));
+          // On the walk step (1) from the rack to the table, the torso, legs and head stay out of the slabs (arms and hands are reaching then).
+          var arm = capsule.name.indexOf("arm") >= 0 || capsule.name.indexOf("hand") >= 0;
+          if (!arm && worker.currentStep() == 1 && body.walker.isWalking() && depth > walkDepth) {
+            walkDepth = depth;
+            walkName = capsule.name + " at tick " + tick + (b == 0 ? " in the rack" : " in the table");
+          }
+          if (depth > 0.0 && (!depths.exists(capsule.name) || depth > depths.get(capsule.name))) {
+            depths.set(capsule.name, depth);
+            worst.set(capsule.name, (b == 0 ? "rack" : "table") + " at tick " + tick + " ("
+              + worker.currentActionLabel() + (body.walker.isWalking() ? "+walking" : "") + ")");
+          }
+        }
+      }
+      if (worker.currentJobDone() && tick > 300) break;
+    }
+    editor.dispose();
+    var lines:Array<String> = [
+      for (name => depth in depths) name + " " + Math.round(depth * 1000) + " mm in the " + worst.get(name)
+    ];
+    lines.sort((a, b) -> Reflect.compare(a, b));
+    if (walkDepth > 0.02)
+      throw "Walking from the rack to the table, the worker's " + walkName + " went " + Math.round(walkDepth * 1000)
+        + " mm into a platform";
+    Sys.println("CLEAR example: " + (lines.length == 0 ? "no capsule inside a slab" : lines.join("; ")));
   }
 
   /**

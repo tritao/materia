@@ -15,6 +15,18 @@ class WorkerSceneTargets implements HumanJobTargets {
     this.scene = scene;
   }
 
+  /** The scene's solid, fixed objects other than workers: what a walking body has to go round. Parts and the floor are filtered by height and motion. */
+  public function obstacles():Array<HumanTargetBox> {
+    var found:Array<HumanTargetBox> = [];
+    for (record in records) {
+      if (!record.collisionEnabled || record.dynamicBody || !record.visible
+        || record.type == "human-worker") continue;
+      var solid = box(record.id);
+      if (solid != null) found.push(solid);
+    }
+    return found;
+  }
+
   public function box(objectId:String):Null<HumanTargetBox> {
     for (record in records) if (record.id == objectId) {
       var yaw = 0.0;

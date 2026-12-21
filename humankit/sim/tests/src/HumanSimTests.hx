@@ -36,6 +36,10 @@ class HumanSimTests {
       ArmFlipProbe.run(Sys.getEnv("HUMANKIT_PROBE"));
       return;
     }
+    if (Sys.getEnv("HUMANKIT_BODYCLEAR") != null) {
+      BodyClearanceProbe.run();
+      return;
+    }
     PacedStepTests.run();
     WorkerResetTests.run();
     PlaceWithdrawTests.run();

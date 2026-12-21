@@ -27,6 +27,7 @@ import humankit.action.PlayClip;
 import humankit.action.Press;
 import humankit.action.Reach;
 import humankit.action.ReleaseLimb;
+import humankit.action.RouteAround;
 import humankit.action.Wait;
 import humankit.action.WalkTo;
 import humankit.facility.FacilityJobs;
@@ -97,6 +98,7 @@ class HumanKitTests {
     if (after != before + 1) throw 'Attaching a one-mesh prop changed draw calls from $before to $after';
     bodyView(scene, human);
     human.dispose();
+    routingAround();
     universalCharacter(scene, worker, rig);
     universalLibrary(scene);
     walking(scene, worker, rig);
@@ -1546,6 +1548,64 @@ class HumanKitTests {
     var stats = renderer.render(snapshot, new SceneView());
     snapshot.dispose();
     return std.Int64.toInt(stats.get_draw_calls());
+  }
+
+  /** A walking route is bent round a platform, keeps the padding off its footprint, and is left alone when nothing is in the way. */
+  static function routingAround():Void {
+    var slab:HumanTargetBox = {center: [1.0, 0.0, 1.01], halfExtents: [0.4, 0.4, 0.05], yaw: 0.0};
+    var padding = 0.25;
+    var length = (route:Array<Array<Float>>) -> {
+      var total = 0.0;
+      for (i in 1...route.length) total += Math.sqrt(Math.pow(route[i][0] - route[i - 1][0],
+        2) + Math.pow(route[i][1] - route[i - 1][1], 2));
+      return total;
+    };
+    var clear = RouteAround.route([[0.0, 0.5], [2.0, 0.5]], [], padding);
+    if (clear.length != 2) throw "A route with nothing in the way was changed";
+    var away = RouteAround.route([[0.0, 1.5], [2.0, 1.5]], [slab], padding);
+    if (away.length != 2) throw "A route that passes the platform clear of its padding was bent";
+    var through = RouteAround.route([[0.0, 0.0], [2.0, 0.0]], [slab], padding);
+    if (through.length < 3) throw "A route through a platform was not bent round it";
+    if (length(through) > length([[0.0, 0.0], [2.0, 0.0]]) * 1.6)
+      throw 'A detour round one platform was ${length(through)} m';
+    // Every point along the bent route keeps the padding off the footprint (a graze of the corner rounding aside).
+    for (leg in 1...through.length) for (step in 0...21) {
+      var t = step / 20.0;
+      var x = through[leg - 1][0] + (through[leg][0] - through[leg - 1][0]) * t,
+        y = through[leg - 1][1] + (through[leg][1] - through[leg - 1][1]) * t;
+      if (RouteAround.outside(x, y, slab) < padding - 0.01)
+        throw 'The bent route came within ${RouteAround.outside(x, y, slab)} m of the platform at ($x, $y)';
+    }
+    // A platform the body walks over or under (a floor slab, a shelf above the head) is not in the way.
+    var floor:HumanTargetBox = {center: [1.0, 0.0, -0.1], halfExtents: [3.0, 3.0, 0.1], yaw: 0.0};
+    var roof:HumanTargetBox = {center: [1.0, 0.0, 2.3], halfExtents: [0.4, 0.4, 0.05], yaw: 0.0};
+    if (RouteAround.route([[0.0, 0.0], [2.0, 0.0]], [floor, roof], padding).length != 2)
+      throw "A floor slab or a high shelf bent a route";
+    // A worker standing at the platform's edge (inside the padding) walks away from it on a line that leaves it.
+    var atEdge = RouteAround.route([[1.0, -0.6], [1.0, -2.0]], [slab], padding);
+    if (atEdge.length != 2) throw "A start beside a platform made a route bend";
+    // Setting off from tight against a platform's edge, toward its far side, starts with a step straight back out of the padding.
+    var back = RouteAround.stepBack([1.0, -0.5], [1.0, 0.9], RouteAround.blocking([slab]), padding);
+    if (back == null || RouteAround.outside(back[0], back[1], slab) < padding - 0.01)
+      throw 'A walk setting off beside a platform had no step back: $back';
+    if (RouteAround.stepBack([1.0, -0.5], [1.0, -2.0], RouteAround.blocking([slab]), padding) != null)
+      throw "A walk heading away from a platform stepped back";
+    if (RouteAround.stepBack([1.0, -1.5], [1.0, 0.9], RouteAround.blocking([slab]), padding) != null)
+      throw "A walk setting off from clear of the padding stepped back";
+    // Starting beside the platform and going to its far side goes round, not through.
+    var around = RouteAround.route([[1.0, -0.6], [1.0, 0.9]], [slab], padding);
+    if (around.length < 3) throw "A route from one side of a platform to the other went through it";
+    // Two platforms side by side are gone round together, and a route boxed in is left as it was.
+    var twin:HumanTargetBox = {center: [1.0, 0.9, 1.01], halfExtents: [0.4, 0.4, 0.05], yaw: 0.0};
+    var both = RouteAround.route([[0.0, 0.2], [2.0, 0.2]], [slab, twin], padding);
+    for (leg in 1...both.length) for (step in 0...21) {
+      var t = step / 20.0;
+      var x = both[leg - 1][0] + (both[leg][0] - both[leg - 1][0]) * t,
+        y = both[leg - 1][1] + (both[leg][1] - both[leg - 1][1]) * t;
+      if (RouteAround.outside(x, y, slab) < padding - 0.01 || RouteAround.outside(x, y, twin) < padding - 0.01)
+        throw 'A route between two platforms entered one at ($x, $y)';
+    }
+    Sys.println('routing: a ${Math.round(length(through) * 100) / 100} m detour round one platform for a ${Math.round(length([[0.0, 0.0], [2.0, 0.0]]) * 100) / 100} m walk');
   }
 
   static function checkRigid(m:Array<Float>, label:String):Void {

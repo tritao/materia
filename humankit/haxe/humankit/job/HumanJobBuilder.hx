@@ -16,6 +16,7 @@ import humankit.action.WalkTo;
 class HumanJobBuilder {
   public static function build(spec:HumanJobSpec, targets:HumanJobTargets, body:HumanBody):HumanJobBuildResult {
     var job = new HumanJob(body);
+    var obstacles = targets.obstacles();
     var holds:Array<HumanJobHold> = [];
     var heldByHand:Map<Int, String> = new Map();
     var actionSteps:Array<Int> = [];
@@ -31,10 +32,10 @@ class HumanJobBuilder {
           if (id != null) {
             var destination = box(targets, id);
             if (via == null || via.length == 0) job.add(WalkTo.deferred(() -> stopAt(destination, body),
-              1.0));
-            else job.add(WalkTo.along(via.copy(), 1.0, () -> stopAt(destination, body)));
-          } else if (via == null || via.length == 0) job.add(new WalkTo(point, 1.0));
-          else job.add(WalkTo.along(via.concat([point]), 1.0));
+              1.0).avoiding(obstacles));
+            else job.add(WalkTo.along(via.copy(), 1.0, () -> stopAt(destination, body)).avoiding(obstacles));
+          } else if (via == null || via.length == 0) job.add(new WalkTo(point, 1.0).avoiding(obstacles));
+          else job.add(WalkTo.along(via.concat([point]), 1.0).avoiding(obstacles));
         case "pick":
           var id:String = Reflect.field(step, "object");
           var b = box(targets, id);
@@ -42,7 +43,7 @@ class HumanJobBuilder {
           var hands = limbs(Reflect.field(step, "hand"));
           var fromId:Null<String> = Reflect.field(step, "from");
           var restingOn = fromId == null ? null : box(targets, fromId);
-          job.add(new ApproachFor(point, hands[0], 1.0, hands.length == 2, null, restingOn));
+          job.add(new ApproachFor(point, hands[0], 1.0, hands.length == 2, null, restingOn).avoiding(obstacles));
           var pick = new Pick(point, hands, 0.35, b);
           job.add(pick);
           for (hand in hands) holds.push({action: pick, objectId: id, grasp: point.copy(), hand: hand});
@@ -62,7 +63,7 @@ class HumanJobBuilder {
             support.center[1] + s * offset[0] + c * offset[1],
             support.center[2] + support.halfExtents[2] + held.halfExtents[2]
           ];
-          job.add(new ApproachFor(point, heldHands[0], 1.0, heldHands.length == 2, null, support));
+          job.add(new ApproachFor(point, heldHands[0], 1.0, heldHands.length == 2, null, support).avoiding(obstacles));
           var place = new Place(point, heldHands);
           job.add(place);
           for (hand in heldHands) holds.push({action: place, objectId: heldId, grasp: point.copy(), hand: hand});
@@ -89,7 +90,7 @@ class HumanJobBuilder {
             var a = Math.pow(candidates[0][0] - held.center[0], 2) + Math.pow(candidates[0][1] - held.center[1], 2);
             var b = Math.pow(candidates[1][0] - held.center[0], 2) + Math.pow(candidates[1][1] - held.center[1], 2);
             return a >= b ? candidates[0] : candidates[1];
-          }, 1.0));
+          }, 1.0).avoiding(obstacles));
           for (hand in heldHands) heldByHand.remove(hand);
         case "press":
           var target:Dynamic = Reflect.field(step, "target");
@@ -106,10 +107,10 @@ class HumanJobBuilder {
               if (resolved == null) resolved = anchor(button, "front", body);
               return resolved;
             };
-            job.add(new ApproachFor(point, hands[0], 1.0, hands.length == 2, resolve));
+            job.add(new ApproachFor(point, hands[0], 1.0, hands.length == 2, resolve).avoiding(obstacles));
             job.add(new Press(point, hands[0], 0.2, 0.15, resolve));
           } else {
-            job.add(new ApproachFor(point, hands[0], 1.0, hands.length == 2));
+            job.add(new ApproachFor(point, hands[0], 1.0, hands.length == 2).avoiding(obstacles));
             job.add(new Press(point, hands[0]));
           }
         case "wait":

@@ -1,6 +1,7 @@
 package humankit.action;
 
 import humankit.HumanBody;
+import humankit.HumanTargetBox;
 
 /** Walks to one floor point, or along an explicit sequence of floor points. */
 class WalkTo extends HumanActionBase {
@@ -11,6 +12,17 @@ class WalkTo extends HumanActionBase {
   final preserveFacing:Bool;
   /** The route to start once the body has stood up from a crouch; null when walking or not yet planned. */
   var waiting:Null<Array<Array<Float>>> = null;
+  var obstacles:Array<HumanTargetBox> = [];
+  /** The first leg, when the walk sets off from tight against a platform: walked backwards, before the route proper. */
+  var stepOut:Null<Array<Array<Float>>> = null;
+  /** The route proper, once the step out is done. */
+  var afterStep:Null<Array<Array<Float>>> = null;
+
+  /** Bends the route this walk takes round these boxes (see `RouteAround`). */
+  public function avoiding(boxes:Array<HumanTargetBox>):WalkTo {
+    obstacles = boxes;
+    return this;
+  }
 
   /** Resolve a destination from the worker's pose when this action starts. */
   public static function deferred(pointProvider:Void->Array<Float>,
@@ -92,27 +104,51 @@ class WalkTo extends HumanActionBase {
       done = true;
       return;
     }
-    // A crouched body does not walk: it stands up first, and the walk starts when it has.
-    if (worker.downAmount() > 1e-3 || !worker.downReached()) {
+    // Setting off from tight against a platform: step back out of it first, then turn and go round it.
+    var pad = RouteAround.paddingFor(worker);
+    var back = preserveFacing ? null : RouteAround.stepBack(route[0], route[1], RouteAround.blocking(obstacles), pad);
+    if (back != null) {
+      stepOut = [route[0], back];
+      route = RouteAround.route([back].concat(route.slice(1)), obstacles, pad);
+    } else route = RouteAround.route(route, obstacles, pad);
+    // A crouched or bent body does not walk: it stands up first, and the walk starts when it has. A torso still leaned over a
+    // platform would sweep through it as the body turns to go.
+    if (!standing(worker)) {
       worker.setCrouch(0.0);
       worker.setKneel(0.0);
+      worker.setLean(0.0);
+      worker.setHinge(0.0);
       waiting = route;
       return;
     }
     begin(route);
   }
 
+  /** Upright enough to set off: not down, and the lean or hinge nearly eased out. */
+  static function standing(worker:HumanBody):Bool return worker.downAmount() <= 1e-3 && worker.downReached()
+    && worker.bentAmount() <= 0.05;
+
   function begin(route:Array<Array<Float>>):Void {
     waiting = null;
-    if (preserveFacing) worker.walker.retreatAlong(route, speed);
+    var step = stepOut;
+    if (step != null) {
+      stepOut = null;
+      afterStep = route;
+      worker.walker.retreatAlong(step, speed);
+    } else if (preserveFacing) worker.walker.retreatAlong(route, speed);
     else worker.walker.continueAlong(route, speed);
   }
 
   override public function advance(seconds:Float):Void {
     var route = waiting;
-    if (route != null && worker.downAmount() <= 1e-3) begin(route);
+    if (route != null && standing(worker)) begin(route);
+    var next = afterStep;
+    if (next != null && !worker.walker.isWalking()) {
+      afterStep = null;
+      worker.walker.continueAlong(next, speed);
+    }
   }
 
   override public function isDone():Bool return done
-    || (worker != null && waiting == null && !worker.walker.isWalking());
+    || (worker != null && waiting == null && afterStep == null && !worker.walker.isWalking());
 }
