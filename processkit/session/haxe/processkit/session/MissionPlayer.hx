@@ -3181,7 +3181,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
           return part.multiply(selected.toolRotation);
         }
         heldToolYaws.set(channel, targetYaw);
-        return yawRotation(targetYaw).multiply(part.multiply(selected.toolRotation));
+        return Grasp.rolledOrientation(part.multiply(selected.toolRotation), part.rotate(selected.approachAxis),
+          targetYaw);
       };
       if (step.kind == "place") return () -> {
         var at = step.at;
@@ -3189,7 +3190,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         if (at == null || relative == null) throw "Gripper place has no measured grasp orientation";
         var placed = placementRotation(at.occurrence, step.yaw).multiply(relative);
         var correction = toolYawDelta(channel, step.toolYaw);
-        return correction == 0.0 ? placed : yawRotation(correction).multiply(placed);
+        var approach = heldApproaches.get(channel);
+        if (approach == null) throw "Gripper place has no grasp approach frame";
+        return correction == 0.0 ? placed : Grasp.rolledOrientation(placed,
+          placementRotation(at.occurrence, step.yaw).rotate(approach),
+          correction);
       };
       return null;
     }
@@ -3245,10 +3250,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       var at = step.at;
       var approach = heldApproaches.get(channel);
       if (at == null || approach == null) throw "Gripper place has no grasp approach frame";
-      var result = placementRotation(at.occurrence, step.yaw).rotate(approach);
-      var correction = toolYawDelta(channel, step.toolYaw);
-      if (correction != 0.0) result = yawRotation(correction).rotate(result);
-      return result.normalized();
+      return placementRotation(at.occurrence, step.yaw).rotate(approach).normalized();
     };
     return null;
   }

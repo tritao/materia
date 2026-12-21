@@ -33,6 +33,7 @@ import robotkit.execution.ProcessEventValue;
 import robotkit.tool.GripperChannels;
 import robotkit.manipulation.Grasp;
 import robotkit.manipulation.Grasp.GraspPlane;
+import robotkit.spatial.Quat;
 import robotkit.spatial.Vec3;
 import machinekit.robotics.ToolChangerMaster;
 import machinekit.robotics.ToolChangerTool;
@@ -217,6 +218,25 @@ class EndEffectorComponentTests {
     if (Math.abs(sideGrasp.widthMm - 60) > 1e-6 || Math.abs(sideGrasp.contact.y + 25) > 1e-6
       || Math.abs(sideJawAxis.x - 1) > 1e-6 || Math.abs(sideFingerAxis.y + 1)
       > 1e-6) throw "Side-entry grasp must preserve the jaw axis and point the fingers into the blank";
+    // A tool roll must remain a spin at the grasp even when the workpiece has settled at a tilt.
+    for (selected in [grasp, sideGrasp])
+      for (tilt in [
+        Quat.identity(),
+        Quat.fromAxisAngle(new Vec3(1, 2, 0), 0.055),
+        Quat.fromAxisAngle(new Vec3(1, -2, 3), 0.6)
+      ]) {
+        var approach = tilt.rotate(selected.approachAxis);
+        var base = tilt.multiply(selected.toolRotation);
+        for (roll in [0.0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+          var rolled = Grasp.rolledOrientation(base, approach, roll);
+          if (rolled.rotate(new Vec3(0, 0, 1)).dot(approach) > -1 + 1e-9
+            || Math.abs(rolled.rotate(new Vec3(1, 0, 0)).dot(approach)) > 1e-9)
+            throw "Tool roll tilted the fingers away from the live grasp normal";
+        }
+        var reversed = Grasp.rolledOrientation(base, approach, Math.PI).rotate(new Vec3(1, 0, 0));
+        if (reversed.dot(base.rotate(new Vec3(1, 0, 0))) > -1 + 1e-9)
+          throw "A half turn must reverse the jaw axis without changing the insertion axis";
+      }
     var noFit = false;
     try Grasp.find(faces, hull, new Vec3(0, 0, 1), 61, 65, 70, 60) catch (_:Dynamic) noFit = true;
     if (!noFit) throw "Grasp planner accepted a blank outside the jaw opening range";

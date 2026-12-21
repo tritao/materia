@@ -650,7 +650,10 @@ typedef SceneArtifactMissionStep = {
   @:optional var at:SceneArtifactPlace;
   /** Requested part heading in world radians; omission leaves tool spin free. */
   @:optional var yaw:Float;
-  /** Requested handling-tool roll about world +Z in radians; independent of part heading. */
+  /**
+   * Requested handling-tool roll in radians, independent of part heading.
+   * Parallel jaws roll about the live grasp approach axis; other handling tools roll about world +Z.
+   */
   @:optional var toolYaw:Float;
   @:optional var weld:SceneArtifactWeld;
   @:optional var screw:SceneScrewInvocation.ScrewInvocation;

@@ -22,6 +22,10 @@ typedef GraspFrame = {
 
 /** Selects a width-compatible pinch between opposite planar faces. */
 class Grasp {
+  /** Spin the jaws about the live outward approach axis without tilting the fingers away from the part. */
+  public static function rolledOrientation(orientation:Quat, approach:Vec3, radians:Float):Quat
+    return Quat.fromAxisAngle(approach, radians).multiply(orientation);
+
   /**
 	 * Pick the opposing face pair nearest `nominalWidthMm`, with the approach direction perpendicular to
 	 * the pinch axis. The part's collision hull supplies actual extents and fingertip contact at the
