@@ -93,3 +93,26 @@ mechanisms, one job each:
 
 For the user: how grey a dense band settles (`D_max`), or simply thinner lines at distance; the line weight (0.85 px
 half-width plus the antialiasing skirt); whether small parts lose all their lines at an overview.
+
+## L2 prototype (2026-12-21)
+
+Off by default; `NK_SCENE_LINE_DENSITY=0.3` turns it on with that limit. Strokes and section contours draw into a
+one-sample RGBA8 layer after the scene pass resolves, and one full-screen pass (`lines_fragment.glsl`) composites it,
+scaling each pixel by `min(1, limit / ink)`, where ink is the layer's mean coverage under a Gaussian of 3 px standard
+deviation. Unset, the 3D view is pixel-identical to the renderer before it.
+
+`archkit/examples/house.hxd` in the editor at 1600 x 1000, 4x MSAA; near-black pixels, and 8 x 8 windows over 60%
+near-black (sampled every 4 px), after 0 and 12 wheel clicks out:
+
+| Limit | Near-black px, 0 / 12 | Crowded windows, 0 / 12 |
+|---|---|---|
+| off | 26,869 / 14,793 | 539 / 361 |
+| 0.2 | 4,847 / 2,301 | 47 / 0 |
+| 0.3 | 9,491 / 3,845 | 59 / 0 |
+| 0.45 | 20,481 / 10,499 | 117 / 48 |
+
+The composite takes about 0.07 ms on an Intel Arrow Lake GPU, and the extra resolve about 0.04 ms.
+
+- 0.2 thins isolated edges near others; 0.45 leaves heavy bands; 0.3 reads best on the house.
+- A building's own outline fades with the wall-layer joints beside it, since the limit does not know which line matters.
+- The dots of the one-sample visibility test (`STROKE_VISIBILITY.md`) remain, fainter.

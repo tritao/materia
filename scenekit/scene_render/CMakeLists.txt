@@ -9,6 +9,8 @@ set(NKSCENE_RENDER_SHADER_INPUTS
     shaders/postprocess_fragment.glsl
     shaders/stroke_vertex.glsl
     shaders/stroke_fragment.glsl
+    shaders/lines_vertex.glsl
+    shaders/lines_fragment.glsl
     shaders/workplane_vertex.glsl
     shaders/workplane_fragment.glsl
     tools/generate-shaders.py)

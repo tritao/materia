@@ -15,7 +15,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 SHADERS = ROOT / "shaders"
 OUTPUT = ROOT / "src/scene_shader_sources.h"
-PROGRAMS = ("scene", "stroke", "workplane", "pick", "postprocess")
+PROGRAMS = ("scene", "stroke", "lines", "workplane", "pick", "postprocess")
 SLANGS = {"glsl410": "glsl", "glsl300es": "glsl", "hlsl5": "hlsl",
           "metal_macos": "metal"}
 # These blocks match the data uploaded by gpu_executor.cpp.
@@ -39,6 +39,7 @@ BLOCKS = {
     ("pick", "vertex"): ((1, "view_params", "mat4 view_projection"),),
     ("pick", "fragment"): ((0, "pick_output_params", "vec4 pick_output"),
                                (2, "clip_params", "vec4 clip_planes[32]; vec4 clip_plane_count")),
+    ("lines", "fragment"): ((0, "lines_uniforms", "vec4 line_layer_params"),),
     ("postprocess", "fragment"): ((0, "postprocess_params", "vec4 color_params; "
                                                      "vec4 distortion_params"),
                                       (1, "postprocess_random", "ivec4 random_params")),

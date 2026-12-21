@@ -502,8 +502,16 @@ struct NativeKitGpuExecutor::State {
     nkgpu_shader shader{};
     nkgpu_sampler ao_sampler{};
     /* Slot 0 draws single-sample passes; slot 1 draws the multisampled capture pass. */
-    std::array<PassPipelines, 2> pipelines{};
+    /* Slot 2 holds only the line layer's stroke pipeline. */
+    std::array<PassPipelines, 3> pipelines{};
     nkgpu_shader stroke_shader{};
+    /* The line layer: strokes and contours drawn apart from the scene, so the composite can limit their density. */
+    nkgpu_image line_layer{};
+    std::uint32_t line_layer_width = 0, line_layer_height = 0;
+    nkgpu_shader lines_shader{};
+    nkgpu_pipeline lines_pipeline{};
+    nkgpu_buffer lines_vertex_buffer{};
+    nkgpu_sampler lines_sampler{};
     nkgpu_shader pick_shader{};
     nkgpu_pipeline pick_pipeline{};
     nkgpu_pipeline surface_position_pipeline{};
@@ -592,6 +600,22 @@ struct NativeKitGpuExecutor::State {
     }
     ~State() { release_gpu(); }
 
+    void destroy_line_layer() noexcept {
+        if (renderer.id) {
+            if (line_layer.id) (void)nkgpu_image_destroy(renderer, line_layer);
+            if (lines_pipeline.id) (void)nkgpu_pipeline_destroy(renderer, lines_pipeline);
+            if (lines_shader.id) (void)nkgpu_shader_destroy(renderer, lines_shader);
+            if (lines_vertex_buffer.id) (void)nkgpu_buffer_destroy(renderer, lines_vertex_buffer);
+            if (lines_sampler.id) (void)nkgpu_sampler_destroy(renderer, lines_sampler);
+        }
+        line_layer = {};
+        line_layer_width = line_layer_height = 0;
+        lines_pipeline = {};
+        lines_shader = {};
+        lines_vertex_buffer = {};
+        lines_sampler = {};
+    }
+
     void destroy_pass_pipelines(PassPipelines &set) noexcept {
         for (auto *pipeline : {&set.surface, &set.indexed, &set.blend, &set.indexed_blend, &set.stroke,
                                &set.workplane, &set.caps[0], &set.caps[1], &set.caps[2], &set.indexed_parity}) {
@@ -668,6 +692,7 @@ struct NativeKitGpuExecutor::State {
             destroy_pass_pipelines(set);
         if (renderer.id && stroke_shader.id)
             (void)nkgpu_shader_destroy(renderer, stroke_shader);
+        destroy_line_layer();
         if (renderer.id && ao_sampler.id) (void)nkgpu_sampler_destroy(renderer, ao_sampler);
         if (renderer.id && shader.id)
             (void)nkgpu_shader_destroy(renderer, shader);
@@ -810,8 +835,12 @@ bool set_failure(StateT &state, GpuExecutionStats &stats, nkgpu_result result) {
  * translucent surfaces never hide what lies behind them. The shader outputs
  * unpremultiplied color, hence SRC_ALPHA rather than ONE for the color factor.
  */
+/* The sample count that names the line layer's pass: one RGBA8 sample per pixel and no depth attachment. */
+constexpr std::uint32_t line_layer_samples = 0;
 /* Single-sample passes share one set of pipelines; every multisampled pass shares the other. */
-inline std::size_t pipeline_slot(std::uint32_t samples) { return samples > 1 ? 1 : 0; }
+inline std::size_t pipeline_slot(std::uint32_t samples) {
+    return samples == line_layer_samples ? 2 : samples > 1 ? 1 : 0;
+}
 
 // Clear, parity and cap stages share the attachment's per-sample stencil.
 // A scissored fullscreen clear draw avoids ending/restarting a multisample pass.
@@ -1090,6 +1119,14 @@ bool ensure_stroke_pipeline(StateT &state, GpuExecutionStats &stats, std::uint32
     blend.op_alpha = NKGPU_BLENDOP_ADD;
     if (samples > 1 && (result = nkgpu_pipeline_multisample(pipeline_builder, samples, 0)) != NKGPU_OK)
         return set_failure(state, stats, result);
+    if (samples == line_layer_samples) {
+        if ((result = nkgpu_pipeline_depth_stencil(pipeline_builder, 0)) != NKGPU_OK ||
+            (result = nkgpu_pipeline_color_target(pipeline_builder, 0, NKGPU_IMAGEFORMAT_RGBA8,
+                                                  NKGPU_COLORMASK_RGBA, &blend)) != NKGPU_OK ||
+            (result = nkgpu_pipeline_end(pipeline_builder, &pipeline)) != NKGPU_OK)
+            return set_failure(state, stats, result);
+        return true;
+    }
     if ((result = nkgpu_pipeline_depth(pipeline_builder, &depth)) != NKGPU_OK ||
         (result = nkgpu_pipeline_blend(pipeline_builder, &blend)) != NKGPU_OK ||
         (result = nkgpu_pipeline_end(pipeline_builder, &pipeline)) != NKGPU_OK)
@@ -1837,6 +1874,79 @@ bool ensure_postprocess_pipeline(StateT &state, GpuExecutionStats &stats) {
     if (result != NKGPU_OK)
         return fail_setup(result);
     return true;
+}
+
+/* The largest share of a small area lines may cover, from NK_SCENE_LINE_DENSITY (above 0, below 1); 0 when unset, which
+   draws lines straight into the scene. */
+float line_density_limit() {
+    const auto *value = std::getenv("NK_SCENE_LINE_DENSITY");
+    const auto limit = value ? std::strtof(value, nullptr) : 0.0f;
+    return limit > 0.0f && limit < 1.0f ? limit : 0.0f;
+}
+
+template <class StateT>
+bool ensure_line_layer(StateT &state, std::uint32_t width, std::uint32_t height, GpuExecutionStats &stats) {
+    nkgpu_result result = NKGPU_OK;
+    if (!state.line_layer.id || state.line_layer_width != width || state.line_layer_height != height) {
+        if (state.line_layer.id) (void)nkgpu_image_destroy(state.renderer, state.line_layer);
+        state.line_layer = {};
+        nkgpu_image_desc layer{};
+        layer.struct_size = sizeof(layer);
+        layer.width = width;
+        layer.height = height;
+        layer.format = NKGPU_IMAGEFORMAT_RGBA8;
+        layer.usage = NKGPU_IMAGE_RENDER_TARGET | NKGPU_IMAGE_SAMPLED;
+        layer.mip_count = layer.sample_count = layer.layer_count = 1;
+        if ((result = nkgpu_image_create_desc(state.renderer, &layer, &state.line_layer)) != NKGPU_OK)
+            return set_failure(state, stats, result);
+        state.line_layer_width = width;
+        state.line_layer_height = height;
+    }
+    if (!state.lines_sampler.id &&
+        (result = nkgpu_sampler_create(state.renderer, NKGPU_FILTER_LINEAR, NKGPU_FILTER_LINEAR,
+                                       NKGPU_WRAP_CLAMP_TO_EDGE, NKGPU_WRAP_CLAMP_TO_EDGE,
+                                       &state.lines_sampler)) != NKGPU_OK)
+        return set_failure(state, stats, result);
+    if (!state.lines_vertex_buffer.id) {
+        constexpr float fullscreen_triangle[] = {-1.0f, -1.0f, 3.0f, -1.0f, -1.0f, 3.0f};
+        if ((result = nkgpu_buffer_create(state.renderer, reinterpret_cast<const std::uint8_t *>(fullscreen_triangle),
+                                          sizeof(fullscreen_triangle), &state.lines_vertex_buffer)) != NKGPU_OK)
+            return set_failure(state, stats, result);
+    }
+    if (!state.lines_shader.id) {
+        const auto sources = render_internal::lines_shader_sources(nkgpu_query_backend(state.renderer));
+        if (!sources.vertex || !sources.fragment)
+            return set_failure(state, stats, NKGPU_ERROR_UNSUPPORTED);
+        nkgpu_shader_builder builder{};
+        if ((result = nkgpu_shader_begin(state.renderer, sources.language, sources.vertex, sources.fragment,
+                                         &builder)) != NKGPU_OK ||
+            (result = nkgpu_shader_attribute(builder, 0, "position", "TEXCOORD", 0)) != NKGPU_OK ||
+            (result = nkgpu_shader_uniform_block(builder, 0, NKGPU_SHADERSTAGE_FRAGMENT, sizeof(float) * 4)) != NKGPU_OK ||
+            (result = nkgpu_shader_uniform(builder, 0, 0, "lines_uniforms", NKGPU_UNIFORMTYPE_FLOAT4, 0)) != NKGPU_OK ||
+            (result = nkgpu_shader_texture(builder, 0, 0, NKGPU_SHADERSTAGE_FRAGMENT,
+                                           "line_layer_image_lines_sampler")) != NKGPU_OK ||
+            (result = nkgpu_shader_end(builder, &state.lines_shader)) != NKGPU_OK)
+            return set_failure(state, stats, result);
+    }
+    if (!state.lines_pipeline.id) {
+        nkgpu_blend_state blend{};
+        blend.enabled = 1;
+        blend.src_rgb = blend.src_alpha = NKGPU_BLENDFACTOR_ONE;
+        blend.dst_rgb = blend.dst_alpha = NKGPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        blend.op_rgb = blend.op_alpha = NKGPU_BLENDOP_ADD;
+        nkgpu_pipeline_builder builder{};
+        if ((result = nkgpu_pipeline_begin(state.renderer, state.lines_shader, sizeof(float) * 2, &builder)) != NKGPU_OK ||
+            (result = nkgpu_pipeline_attribute(builder, 0, 0, 0, NKGPU_VERTEXFORMAT_FLOAT2)) != NKGPU_OK ||
+            (result = nkgpu_pipeline_vertex_buffer(builder, 0, sizeof(float) * 2, NKGPU_VERTEXSTEP_PER_VERTEX, 1)) !=
+                NKGPU_OK ||
+            (result = nkgpu_pipeline_primitive_type(builder, NKGPU_PRIMITIVETYPE_TRIANGLES)) != NKGPU_OK ||
+            (result = nkgpu_pipeline_depth_stencil(builder, 0)) != NKGPU_OK ||
+            (result = nkgpu_pipeline_color_target(builder, 0, NKGPU_IMAGEFORMAT_RGBA8, NKGPU_COLORMASK_RGBA, &blend)) !=
+                NKGPU_OK ||
+            (result = nkgpu_pipeline_end(builder, &state.lines_pipeline)) != NKGPU_OK)
+            return set_failure(state, stats, result);
+    }
+    return ensure_stroke_pipeline(state, stats, line_layer_samples);
 }
 
 template <class StateT>
@@ -3313,6 +3423,9 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     if (surfaces && render_pick_pass(*state_, plan, snapshot, width, height, stats, true) != NKGPU_OK)
         return state_->last_result;
     state_->surface_buffer_ready = surfaces;
+    const auto line_limit = frame_has_lines(*state_, plan) ? line_density_limit() : 0.0f;
+    if (line_limit > 0.0f && !ensure_line_layer(*state_, width, height, stats))
+        return state_->last_result;
     if(!prepare_caps(*state_,plan,snapshot,width,height,samples,false,false,stats) ||
        !prepare_contours(*state_,plan,snapshot,samples,stats))return state_->last_result;
     if (profiler) profiler->prepared(timing);
@@ -3381,11 +3494,14 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     if ((result = draw_surfaces(*state_, plan, snapshot, clip_data, lighting_data, samples, stats, true)) !=
         NKGPU_OK)
         return fail_frame(result);
-    if(profiler)profiler->pass("surfaceEdges");
-    if (!draw_stroke_batches(*state_, plan, snapshot, samples, stats))
+    const auto draw_lines = [&](std::uint32_t line_samples) {
+        if (profiler) profiler->pass("surfaceEdges");
+        if (!draw_stroke_batches(*state_, plan, snapshot, line_samples, stats)) return false;
+        if (profiler) profiler->pass("contours");
+        return draw_contours(*state_, plan, snapshot, line_samples, stats);
+    };
+    if (line_limit <= 0.0f && !draw_lines(samples))
         return fail_frame(stats.result);
-    if(profiler)profiler->pass("contours");
-    if(!draw_contours(*state_,plan,snapshot,samples,stats))return fail_frame(stats.result);
     if(profiler)profiler->pass("resolve");
     if ((result = nkgpu_end_pass(state_->renderer)) != NKGPU_OK) {
         pass_active = false;
@@ -3396,6 +3512,47 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     }
     pass_active = false;
     if(profiler)profiler->end(timing);
+
+    if (line_limit > 0.0f) {
+        const auto begin_pass = [&](nkgpu_image target, nkgpu_load_action load) {
+            nkgpu_render_pass_desc desc{};
+            desc.struct_size = sizeof(desc);
+            desc.color_count = 1;
+            desc.colors[0].image = target;
+            desc.colors[0].action.load_action = load;
+            desc.colors[0].action.store_action = NKGPU_STOREACTION_STORE;
+            result = nkgpu_begin_render_pass(state_->renderer, &desc);
+            pass_active = result == NKGPU_OK;
+            if (pass_active)
+                result = nkgpu_apply_viewport(state_->renderer, 0, 0, static_cast<std::int32_t>(width),
+                                              static_cast<std::int32_t>(height));
+            return result == NKGPU_OK;
+        };
+        const auto end_pass = [&] {
+            pass_active = false;
+            result = nkgpu_end_pass(state_->renderer);
+            return result == NKGPU_OK;
+        };
+        if (!begin_pass(state_->line_layer, NKGPU_LOADACTION_CLEAR))
+            return fail_frame(result);
+        if (!draw_lines(line_layer_samples))
+            return fail_frame(stats.result);
+        if (!end_pass())
+            return fail_frame(result);
+        if (profiler) profiler->pass("lineComposite");
+        const std::array<float, 4> params{1.0f / width, 1.0f / height, line_limit, 0.0f};
+        if (!begin_pass(state_->capture_color, NKGPU_LOADACTION_LOAD) ||
+            (result = nkgpu_apply_pipeline(state_->renderer, state_->lines_pipeline)) != NKGPU_OK ||
+            (result = nkgpu_apply_vertex_buffer(state_->renderer, 0, state_->lines_vertex_buffer, 0)) != NKGPU_OK ||
+            (result = nkgpu_apply_image(state_->renderer, 0, state_->line_layer)) != NKGPU_OK ||
+            (result = nkgpu_apply_sampler(state_->renderer, 0, state_->lines_sampler)) != NKGPU_OK ||
+            (result = nkgpu_apply_uniform_data(state_->renderer, 0, reinterpret_cast<const std::uint8_t *>(params.data()),
+                                               sizeof(params))) != NKGPU_OK ||
+            (result = nkgpu_draw(state_->renderer, 0, 3, 1)) != NKGPU_OK || !end_pass())
+            return fail_frame(result);
+        if (profiler) profiler->triangles(3);
+        if (profiler) profiler->end(timing);
+    }
 
     if (apply_post_process) {
         /* Keep the raw scene in capture_color and run image-space effects in
