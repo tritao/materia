@@ -1,6 +1,10 @@
+import spatialkit.Degrees;
 import spatialkit.LengthUnit;
+import spatialkit.Metres;
+import spatialkit.Millimetres;
 import spatialkit.Pose2;
 import spatialkit.Quat;
+import spatialkit.Radians;
 import spatialkit.Transform3;
 import spatialkit.Vec2;
 import spatialkit.Vec3;
@@ -32,6 +36,7 @@ class SpatialKitTests {
     testQuatMatrices();
     testTransform3();
     testLengthUnit();
+    testScalarUnits();
     Sys.println('SpatialKit tests passed ($assertions assertions)');
   }
 
@@ -355,5 +360,95 @@ class SpatialKitTests {
     check(LengthUnit.fromScale(0.0254) == "in", "fromScale in");
     check(LengthUnit.fromScale(0.3048) == "ft", "fromScale ft");
     rejects(() -> LengthUnit.fromScale(0.5), "fromScale rejects unknown");
+  }
+
+  static function testScalarUnits():Void {
+    // Metres <-> Millimetres conversions and arithmetic
+    var m1 = Metres.of(1.25);
+    var m2 = Metres.of(0.75);
+    near(m1.value, 1.25, "Metres.value");
+    near(Metres.zero().value, 0.0, "Metres.zero");
+    near(m1.toMillimetres().value, 1250.0, "Metres.toMillimetres");
+    near(m1.toMillimetres().toMetres().value, 1.25, "Metres round-trip");
+    near((m1 + m2).value, 2.0, "Metres add");
+    near((m1 - m2).value, 0.5, "Metres sub");
+    near((-m1).value, -1.25, "Metres negate");
+    near((-m1).abs().value, 1.25, "Metres abs");
+    near((m1 * 2.0).value, 2.5, "Metres * Float");
+    near((2.0 * m1).value, 2.5, "Float * Metres");
+    near((m1 / 2.5).value, 0.5, "Metres / Float");
+    near(m1 / m2, 1.25 / 0.75, "Metres / Metres ratio");
+    check(m2 < m1, "Metres <");
+    check(m2 <= m1 && m1 <= Metres.of(1.25), "Metres <=");
+    check(m1 > m2, "Metres >");
+    check(m1 >= m2 && m1 >= Metres.of(1.25), "Metres >=");
+    check(m1 == Metres.of(1.25), "Metres ==");
+    check(m1 != m2, "Metres !=");
+    check(m1.isFinite(), "Metres.isFinite true");
+    check(!Metres.of(Math.NaN).isFinite(), "Metres.isFinite false");
+    near(Metres.checked(3.5).value, 3.5, "Metres.checked finite");
+    rejects(() -> Metres.checked(Math.NaN), "Metres.checked rejects NaN");
+    rejects(() -> Metres.checked(Math.POSITIVE_INFINITY), "Metres.checked rejects Inf");
+
+    var mm1 = Millimetres.of(250.0);
+    var mm2 = Millimetres.of(50.0);
+    near(mm1.value, 250.0, "Millimetres.value");
+    near(Millimetres.zero().value, 0.0, "Millimetres.zero");
+    near(mm1.toMetres().value, 0.25, "Millimetres.toMetres");
+    near(mm1.toMetres().toMillimetres().value, 250.0, "Millimetres round-trip");
+    near((mm1 + mm2).value, 300.0, "Millimetres add");
+    near((mm1 - mm2).value, 200.0, "Millimetres sub");
+    near((-mm1).value, -250.0, "Millimetres negate");
+    near((-mm1).abs().value, 250.0, "Millimetres abs");
+    near((mm1 * 0.5).value, 125.0, "Millimetres * Float");
+    near((0.5 * mm1).value, 125.0, "Float * Millimetres");
+    near((mm1 / 5.0).value, 50.0, "Millimetres / Float");
+    near(mm1 / mm2, 5.0, "Millimetres / Millimetres ratio");
+    check(mm2 < mm1 && mm2 <= mm1 && mm1 > mm2 && mm1 >= mm2, "Millimetres ordering");
+    check(mm1 == Millimetres.of(250.0) && mm1 != mm2, "Millimetres equality");
+    check(mm1.isFinite() && !Millimetres.of(Math.NEGATIVE_INFINITY).isFinite(), "Millimetres.isFinite");
+    near(Millimetres.checked(10.0).value, 10.0, "Millimetres.checked finite");
+    rejects(() -> Millimetres.checked(Math.NaN), "Millimetres.checked rejects NaN");
+
+    // Radians <-> Degrees conversions and arithmetic
+    var deg1 = Degrees.of(90.0);
+    var deg2 = Degrees.of(45.0);
+    near(deg1.value, 90.0, "Degrees.value");
+    near(Degrees.zero().value, 0.0, "Degrees.zero");
+    near(deg1.toRadians().value, Math.PI * 0.5, "Degrees.toRadians");
+    near(deg1.toRadians().toDegrees().value, 90.0, "Degrees round-trip");
+    near((deg1 + deg2).value, 135.0, "Degrees add");
+    near((deg1 - deg2).value, 45.0, "Degrees sub");
+    near((-deg1).value, -90.0, "Degrees negate");
+    near((-deg1).abs().value, 90.0, "Degrees abs");
+    near((deg1 * 2.0).value, 180.0, "Degrees * Float");
+    near((2.0 * deg1).value, 180.0, "Float * Degrees");
+    near((deg1 / 3.0).value, 30.0, "Degrees / Float");
+    near(deg1 / deg2, 2.0, "Degrees / Degrees ratio");
+    check(deg2 < deg1 && deg2 <= deg1 && deg1 > deg2 && deg1 >= deg2, "Degrees ordering");
+    check(deg1 == Degrees.of(90.0) && deg1 != deg2, "Degrees equality");
+    check(deg1.isFinite() && !Degrees.of(Math.NaN).isFinite(), "Degrees.isFinite");
+    near(Degrees.checked(180.0).value, 180.0, "Degrees.checked finite");
+    rejects(() -> Degrees.checked(Math.POSITIVE_INFINITY), "Degrees.checked rejects Inf");
+
+    var rad1 = Radians.of(Math.PI);
+    var rad2 = Radians.of(Math.PI * 0.5);
+    near(rad1.value, Math.PI, "Radians.value");
+    near(Radians.zero().value, 0.0, "Radians.zero");
+    near(rad1.toDegrees().value, 180.0, "Radians.toDegrees");
+    near(rad1.toDegrees().toRadians().value, Math.PI, "Radians round-trip");
+    near((rad1 + rad2).value, Math.PI * 1.5, "Radians add");
+    near((rad1 - rad2).value, Math.PI * 0.5, "Radians sub");
+    near((-rad1).value, -Math.PI, "Radians negate");
+    near((-rad1).abs().value, Math.PI, "Radians abs");
+    near((rad2 * 2.0).value, Math.PI, "Radians * Float");
+    near((2.0 * rad2).value, Math.PI, "Float * Radians");
+    near((rad1 / 2.0).value, Math.PI * 0.5, "Radians / Float");
+    near(rad1 / rad2, 2.0, "Radians / Radians ratio");
+    check(rad2 < rad1 && rad2 <= rad1 && rad1 > rad2 && rad1 >= rad2, "Radians ordering");
+    check(rad1 == Radians.of(Math.PI) && rad1 != rad2, "Radians equality");
+    check(rad1.isFinite() && !Radians.of(Math.NaN).isFinite(), "Radians.isFinite");
+    near(Radians.checked(0.5).value, 0.5, "Radians.checked finite");
+    rejects(() -> Radians.checked(Math.NaN), "Radians.checked rejects NaN");
   }
 }
