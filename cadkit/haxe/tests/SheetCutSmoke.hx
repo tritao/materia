@@ -9,7 +9,6 @@ import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.BoundaryOrigin;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetCutFeature;
 import cadkit.sheetmetal.SheetCutGeometry;
@@ -21,6 +20,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import spatialkit.Vec2;
 
 /** Through-wall cuts follow staged solved geometry and persistent support faces on either sheet side. */
 class SheetCutSmoke {
@@ -163,10 +163,10 @@ class SheetCutSmoke {
     var edge = part.wall(1).outline.segment(0, 1);
     var x = edge.start.x;
     var tool = WallOutline.polygon([
-      new Point2(x - 1, 40),
-      new Point2(x + 1, 40),
-      new Point2(x + 1, 42),
-      new Point2(x - 1, 42)
+      new Vec2(x - 1, 40),
+      new Vec2(x + 1, 40),
+      new Vec2(x + 1, 42),
+      new Vec2(x - 1, 42)
     ]);
     var crossed = SheetCutGeometry.apply(part, 1, tool, "bend-cut");
     check(crossed.bends()[0].hasCuts(), "developed profile trims bend material as well as the wall");

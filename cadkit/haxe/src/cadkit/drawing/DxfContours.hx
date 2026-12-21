@@ -2,12 +2,12 @@ package cadkit.drawing;
 
 import cadkit.drawing.DxfReader.DxfCurve;
 import cadkit.sheetmetal.OutlineGeometry;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 typedef DxfContour = {id:String, layer:String, operation:String, segments:Array<Segment>, area:Float};
-typedef DxfGap = {layer:String, position:Point2, nearest:Point2, distance:Float, reason:String};
+typedef DxfGap = {layer:String, position:Vec2, nearest:Vec2, distance:Float, reason:String};
 typedef DxfPart = {outer:DxfContour, holes:Array<DxfContour>, outline:WallOutline};
 typedef DxfContourResult = {contours:Array<DxfContour>, parts:Array<DxfPart>, gaps:Array<DxfGap>};
 
@@ -28,7 +28,7 @@ class DxfContours {
   }
   static function bridge(loop:Array<Segment>, next:Segment):Void {
     var end = loop[loop.length - 1].end;
-    if (end.distance(next.start) > 1e-8) loop.push(Segment.line(end, next.start));
+    if (end.distanceTo(next.start) > 1e-8) loop.push(Segment.line(end, next.start));
     loop.push(next);
   }
   public static function assemble(curves:Array<DxfCurve>,
@@ -43,11 +43,11 @@ class DxfContours {
         var first = unused.shift(), loop:Array<Segment> = [first], failed = false;
         // Extend at both ends so input ordering and line direction do not determine whether a chain closes.
         for (side in 0...2) {
-          while (loop[loop.length - 1].end.distance(loop[0].start) > gapTolerance) {
+          while (loop[loop.length - 1].end.distanceTo(loop[0].start) > gapTolerance) {
             var end = loop[loop.length - 1].end, candidates:Array<{index:Int, back:Bool}> = [];
             for (i in 0...unused.length) {
-              if (end.distance(unused[i].start) <= gapTolerance) candidates.push({index: i, back: false});
-              if (end.distance(unused[i].end) <= gapTolerance) candidates.push({index: i, back: true});
+              if (end.distanceTo(unused[i].start) <= gapTolerance) candidates.push({index: i, back: false});
+              if (end.distanceTo(unused[i].end) <= gapTolerance) candidates.push({index: i, back: true});
             }
             if (candidates.length != 1) {
               if (candidates.length > 1) {
@@ -65,17 +65,17 @@ class DxfContours {
             var choice = candidates[0], next = unused.splice(choice.index, 1)[0];
             bridge(loop, choice.back ? reverse(next) : next);
           }
-          if (loop[loop.length - 1].end.distance(loop[0].start) <= gapTolerance || failed) break;
+          if (loop[loop.length - 1].end.distanceTo(loop[0].start) <= gapTolerance || failed) break;
           loop.reverse();
           loop = [for (s in loop) reverse(s)];
         }
-        var end = loop[loop.length - 1].end, start = loop[0].start, distance = end.distance(start);
+        var end = loop[loop.length - 1].end, start = loop[0].start, distance = end.distanceTo(start);
         if (distance > gapTolerance || failed) {
           if (!failed) {
             var nearest = start, closest = distance;
-            for (s in unused) for (p in [s.start, s.end]) if (end.distance(p) < closest) {
+            for (s in unused) for (p in [s.start, s.end]) if (end.distanceTo(p) < closest) {
               nearest = p;
-              closest = end.distance(p);
+              closest = end.distanceTo(p);
             }
             out.gaps.push({layer: layer, position: end, nearest: nearest, distance: closest, reason: "open contour"});
           }

@@ -5,6 +5,7 @@ import processkit.path.Toolpath;
 import processkit.path.ToolpathPoint;
 import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 
 /**
@@ -122,10 +123,10 @@ class RasterToolpathGenerator {
       if (edgeLength <= 1e-12) continue;
       var normalX = -edgeY / edgeLength, normalY = edgeX / edgeLength;
       var strip = new Polygon2([
-        new Point2(a.x - normalX * radius, a.y - normalY * radius),
-        new Point2(b.x - normalX * radius, b.y - normalY * radius),
-        new Point2(b.x + normalX * radius, b.y + normalY * radius),
-        new Point2(a.x + normalX * radius, a.y + normalY * radius)
+        new Vec2(a.x - normalX * radius, a.y - normalY * radius),
+        new Vec2(b.x - normalX * radius, b.y - normalY * radius),
+        new Vec2(b.x + normalX * radius, b.y + normalY * radius),
+        new Vec2(a.x + normalX * radius, a.y + normalY * radius)
       ]);
       intervals = intervals.concat(strip.scanlineIntervals(y));
     }

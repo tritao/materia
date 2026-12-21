@@ -4,9 +4,9 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendZone;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.WallOutline;
 import machinekit.pressbrake.ToolContactPrism;
+import spatialkit.Vec2;
 
 /** Exact support intervals certify clearance; failure to separate is not a collision verdict. */
 class PressBendToolSeparation {
@@ -33,10 +33,10 @@ class PressBendToolSeparation {
     var middle = (lowY + highY) / 2;
     for (interval in [[lowY, middle], [middle, highY]]) {
       var clip = WallOutline.polygon([
-        new Point2(interval[0], lowZ - 1),
-        new Point2(interval[1], lowZ - 1),
-        new Point2(interval[1], highZ + 1),
-        new Point2(interval[0], highZ + 1)
+        new Vec2(interval[0], lowZ - 1),
+        new Vec2(interval[1], lowZ - 1),
+        new Vec2(interval[1], highZ + 1),
+        new Vec2(interval[0], highZ + 1)
       ]);
       for (section in OutlineBoolean.intersection(tool.section, clip, "tool-support-interval")) {
         var separated = false;
@@ -61,7 +61,7 @@ class PressBendToolSeparation {
       if (!segment.isLine()) {
         var center = segment.arcCenter(), angle = Math.atan2(axis.z, axis.y);
         for (a in [angle, angle + Math.PI]) {
-          var point = new Point2(center.x + segment.radius * Math.cos(a), center.y + segment.radius * Math.sin(a));
+          var point = new Vec2(center.x + segment.radius * Math.cos(a), center.y + segment.radius * Math.sin(a));
           if (segment.fractionAt(point) <= 1 + 1e-12) points.push(point);
         }
       }

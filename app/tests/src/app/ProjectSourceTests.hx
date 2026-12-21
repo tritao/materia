@@ -2044,7 +2044,7 @@ class ProjectSourceTests {
     if (ghost == null
       || ghost.odometry == null || ghost.outline.length < 3) throw "the overlay carries the odometry ghost";
     // Odometry from the wheel joints follows the base's drive to within a few centimetres over the round.
-    var believed:robotkit.mobile.Pose2 = cast ghost.odometry, truth = chassis();
+    var believed:spatialkit.Pose2 = cast ghost.odometry, truth = chassis();
     check(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) < 0.05,
       'the odometry ghost follows the base (${Math.round(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) * 1000)} mm off)');
     var rest = boxFloorPose(), settled:Array<Float> = cast landed;
@@ -2058,7 +2058,7 @@ class ProjectSourceTests {
   /** The overlay outlines the costmap's blocked area as runs: a 2 x 2 block, a cell of margin all round, is four sides of 2 m. */
   static function checkMissionOverlayEdge():Void {
     var grid = new robotkit.navigation.OccupancyGrid2(0.5,
-      new robotkit.mobile.Pose2(1.0, 2.0),
+      new spatialkit.Pose2(1.0, 2.0),
       6,
       5,
       "map",

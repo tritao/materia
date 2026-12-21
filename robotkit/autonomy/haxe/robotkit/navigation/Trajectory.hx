@@ -2,8 +2,8 @@ package robotkit.navigation;
 
 import robotkit.autonomy.mobile.MobileBase;
 import robotkit.mobile.PlanarMath;
-import robotkit.mobile.Pose2;
 import robotkit.mobile.Twist2;
+import spatialkit.Pose2;
 
 /** Immutable time-parameterized planar path. */
 class Trajectory {

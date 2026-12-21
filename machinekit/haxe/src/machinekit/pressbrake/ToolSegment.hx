@@ -2,7 +2,6 @@ package machinekit.pressbrake;
 
 import cadkit.modeling.Part;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.WallOutline;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
@@ -12,6 +11,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import spatialkit.Vec2;
 
 /** One standard-length tooling part. Its CAD frame runs from x=0 to x=length along the bed. */
 class ToolSegment extends MachineComponent {
@@ -179,10 +179,10 @@ class ToolSegment extends MachineComponent {
       minZ = Math.min(minZ, point.y);
     }
     var clip = WallOutline.polygon([
-      new Point2(minY - 1, minZ - 1),
-      new Point2(maxY + 1, minZ - 1),
-      new Point2(maxY + 1, horn.remainingHeight),
-      new Point2(minY - 1, horn.remainingHeight)
+      new Vec2(minY - 1, minZ - 1),
+      new Vec2(maxY + 1, minZ - 1),
+      new Vec2(maxY + 1, horn.remainingHeight),
+      new Vec2(minY - 1, horn.remainingHeight)
     ]);
     for (part in OutlineBoolean.intersection(section, clip, "tool-horn")) result.push(new ToolContactPrism(part,
       horn.end == Left ? 0 : split,

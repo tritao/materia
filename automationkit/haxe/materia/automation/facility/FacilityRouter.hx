@@ -1,8 +1,8 @@
 package materia.automation.facility;
 
-import robotkit.mobile.Pose2;
 import robotkit.navigation.Path;
 import robotkit.navigation.PathSpeedLimit;
+import spatialkit.Pose2;
 
 /** Plans the minimum-travel-time lane route between named facility stations. */
 class FacilityRouter {

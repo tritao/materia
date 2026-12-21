@@ -4,9 +4,9 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Bend;
 import cadkit.sheetmetal.BendZone;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Exact bend material projected through a bed interval when its axis is parallel to the press X axis. */
 class PressBendSection {
@@ -36,7 +36,7 @@ class PressBendSection {
     var c = point(zone, placement, last, outer), d = point(zone, placement, first, outer);
     if (zone.angle == 0) edges = [Segment.line(a, b), Segment.line(b, c), Segment.line(c, d), Segment.line(d, a)];
     else {
-      var center3 = placement.plane.toWorld(zone.axis()), center = new Point2(center3.y, center3.z);
+      var center3 = placement.plane.toWorld(zone.axis()), center = new Vec2(center3.y, center3.z);
       var frame = placement.compose(zone.frame),
         x = frame.direction(new Vector(1, 0, 0)),
         z = frame.direction(new Vector(0,
@@ -69,8 +69,8 @@ class PressBendSection {
     }
     return new WallOutline(edges);
   }
-  static function point(zone:BendZone, placement:Location, fraction:Float, depth:Float):Point2 {
+  static function point(zone:BendZone, placement:Location, fraction:Float, depth:Float):Vec2 {
     var p = placement.plane.toWorld(zone.point(fraction, 0, depth));
-    return new Point2(p.y, p.z);
+    return new Vec2(p.y, p.z);
   }
 }

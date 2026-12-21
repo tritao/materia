@@ -50,8 +50,8 @@ import nativekit.scene.Scene;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
 import robotkit.mobile.Footprint;
-import robotkit.mobile.Pose2;
 import robotkit.navigation.Path;
+import spatialkit.Pose2;
 
 class HumanKitTests {
   static function main():Void {

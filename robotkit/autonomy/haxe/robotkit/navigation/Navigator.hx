@@ -2,8 +2,8 @@ package robotkit.navigation;
 
 import robotkit.localization.LocalizationQuality;
 import robotkit.localization.LocalizationState;
-import robotkit.mobile.Pose2;
 import robotkit.perception.PerceptionSnapshot;
+import spatialkit.Pose2;
 
 /**
  * Goal-level layer over a Planner and Navigation path follower. It refreshes

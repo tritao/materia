@@ -2,7 +2,7 @@ package robotkit.perception;
 
 
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Semantic meaning and geometry assigned to one detector marker ID. */
 class FiducialTargetConfig {

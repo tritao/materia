@@ -2,7 +2,6 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendRule;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -30,6 +29,7 @@ import machinekit.pressbrake.planning.PressPrismSection;
 import machinekit.pressbrake.planning.PressSectionQuery;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.PressToolContact;
+import spatialkit.Vec2;
 
 /** Exact rounded sections distinguish intended contact from physical material penetration. */
 class PressContactChecks {
@@ -40,13 +40,13 @@ class PressContactChecks {
     if (!value) throw label;
   }
   static function rect(x:Float, y:Float, w:Float, h:Float):WallOutline return WallOutline.polygon([
-    new Point2(x, y),
-    new Point2(x + w, y),
-    new Point2(x + w, y + h),
-    new Point2(x, y + h)
+    new Vec2(x, y),
+    new Vec2(x + w, y),
+    new Vec2(x + w, y + h),
+    new Vec2(x, y + h)
   ]);
   static function circle(x:Float, y:Float,
-      radius:Float):WallOutline return new WallOutline([Segment.arc(new Point2(x, y),
+      radius:Float):WallOutline return new WallOutline([Segment.arc(new Vec2(x, y),
     radius,
     0,
     2 * Math.PI)]);
@@ -62,7 +62,7 @@ class PressContactChecks {
       new Vector(0, 0, 2 * r));
   }
   static function polygon(points:Array<machinekit.pressbrake.ToolProfilePoint>):WallOutline return WallOutline.polygon([for (point in points)
-    new Point2(point.y,
+    new Vec2(point.y,
     point.z)]);
   static function nativeVolume(segment:ToolSegment):Void {
     var expected = 0.0;
@@ -86,8 +86,8 @@ class PressContactChecks {
     check(query.overlap(disk, rect(2.999, -0.1, 1, 0.2)), "Line/circle penetration is detected");
     check(!query.overlap(disk, circle(6, 0, 3)), "Circle/circle tangency is clear");
     check(query.overlap(disk, circle(5.999, 0, 3)), "Thin circle/circle material lens is detected");
-    var ring = new WallOutline([Segment.arc(new Point2(0, 0), 5, 0, 2 * Math.PI)],
-      [[Segment.arc(new Point2(0, 0), 2, 0, -2 * Math.PI)]]);
+    var ring = new WallOutline([Segment.arc(new Vec2(0, 0), 5, 0, 2 * Math.PI)],
+      [[Segment.arc(new Vec2(0, 0), 2, 0, -2 * Math.PI)]]);
     check(!query.overlap(ring, circle(0, 0, 0.5)), "A section hole stays empty");
     check(query.overlap(ring, rect(2.5, -0.1, 0.1, 0.2)), "Material beside a section hole remains");
     var strip = query.projection(ring, -0.1, 0.1);
@@ -108,13 +108,13 @@ class PressContactChecks {
     check(query.overlap(polygon(punch.collisionSection(0.01).points()), flat),
       "Fixture independently exposes false conservative nose penetration");
     var die = ToolingCatalogue.dies()[1], beta = 40 * Math.PI / 180;
-    var center = new Point2(6 - Math.sin(beta), -1 + Math.cos(beta));
-    var tangent = new Point2(Math.cos(beta), Math.sin(beta)), normal = new Point2(-Math.sin(beta), Math.cos(beta));
+    var center = new Vec2(6 - Math.sin(beta), -1 + Math.cos(beta));
+    var tangent = new Vec2(Math.cos(beta), Math.sin(beta)), normal = new Vec2(-Math.sin(beta), Math.cos(beta));
     var wall = WallOutline.polygon([
-      new Point2(center.x - 3 * tangent.x, center.y - 3 * tangent.y),
-      new Point2(center.x + 3 * tangent.x, center.y + 3 * tangent.y),
-      new Point2(center.x + 3 * tangent.x + 1.5 * normal.x, center.y + 3 * tangent.y + 1.5 * normal.y),
-      new Point2(center.x - 3 * tangent.x + 1.5 * normal.x, center.y - 3 * tangent.y + 1.5 * normal.y)
+      new Vec2(center.x - 3 * tangent.x, center.y - 3 * tangent.y),
+      new Vec2(center.x + 3 * tangent.x, center.y + 3 * tangent.y),
+      new Vec2(center.x + 3 * tangent.x + 1.5 * normal.x, center.y + 3 * tangent.y + 1.5 * normal.y),
+      new Vec2(center.x - 3 * tangent.x + 1.5 * normal.x, center.y - 3 * tangent.y + 1.5 * normal.y)
     ]);
     check(!query.overlap(die.contactSection(), wall), "Exact rounded shoulder merely touches its tangent stock plane");
     check(query.overlap(polygon(die.collisionSection(0.01).points()), wall),

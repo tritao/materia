@@ -1,9 +1,8 @@
 package robotkit.perception;
 
-import robotkit.streams.ImageDetectionObservation;
-
 import robotkit.core.SensorFrame;
-import robotkit.mobile.Pose2;
+import robotkit.streams.ImageDetectionObservation;
+import spatialkit.Pose2;
 import spatialkit.Transform3;
 import std.Int64;
 import visionkit.CameraModel;

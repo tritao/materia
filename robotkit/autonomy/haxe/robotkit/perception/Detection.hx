@@ -2,7 +2,7 @@ package robotkit.perception;
 
 
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Immutable semantic detection derived from one source observation. */
 class Detection {

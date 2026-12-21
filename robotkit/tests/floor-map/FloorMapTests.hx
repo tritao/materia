@@ -1,9 +1,9 @@
-import robotkit.mobile.Pose2;
+import robotkit.navigation.AStarPlanner;
+import robotkit.navigation.Costmap2;
 import robotkit.navigation.FloorMap;
 import robotkit.navigation.FloorMap.FloorBox;
-import robotkit.navigation.Costmap2;
-import robotkit.navigation.AStarPlanner;
 import robotkit.navigation.OccupancyCell;
+import spatialkit.Pose2;
 
 class FloorMapTests {
   static var assertions:Int = 0;

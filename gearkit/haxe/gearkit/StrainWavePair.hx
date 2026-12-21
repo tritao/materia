@@ -1,5 +1,7 @@
 package gearkit;
 
+import spatialkit.Vec2;
+
 /** A flexspline and its wave-generator kinematics built from a `StrainWaveInput`, with the
     circular-spline tooth space derived from them (TOOTH_DESIGN_PLAN.md TD-D1, TD-D3).
     The double-circular-arc form is Liu 2025's optimum scaled to the input module (`DoubleCircularArc.liu`).
@@ -43,7 +45,7 @@ class StrainWavePair {
   public function circularRootRadius():Float return circularPitchRadius() + flex.form.dedendum(input.module);
 
   /** Open tooth boundary in the tooth frame: one pitch of outline without the closing chord. */
-  public function boundary(samples:Int):Array<Point2> {
+  public function boundary(samples:Int):Array<Vec2> {
     var o = profile.outline(samples);
     return o.slice(0, o.length - 1);
   }
@@ -51,7 +53,7 @@ class StrainWavePair {
   /** Largest radius any point of the tooth reaches, at the major axis. */
   public function reach():Float {
     var pose = kinematics.pose(0, 0), best = 0.0;
-    for (p in boundary(64)) best = Math.max(best, pose.apply(p).radius());
+    for (p in boundary(64)) best = Math.max(best, pose.apply(p).norm());
     return best;
   }
 

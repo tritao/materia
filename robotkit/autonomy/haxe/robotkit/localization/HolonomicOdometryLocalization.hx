@@ -2,7 +2,7 @@ package robotkit.localization;
 
 import robotkit.autonomy.mobile.HolonomicOdometry;
 import robotkit.core.RobotSnapshot;
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /**
  * Wheel odometry for a three-wheel omni/kiwi base exposed as an `odom` to

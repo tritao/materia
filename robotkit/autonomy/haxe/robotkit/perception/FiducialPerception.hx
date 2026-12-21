@@ -5,8 +5,8 @@ package robotkit.perception;
 import robotkit.core.SensorFrame;
 import robotkit.localization.FrameTransform2;
 import robotkit.localization.FrameTree2;
-import robotkit.mobile.Pose2;
 import robotkit.model.RobotModel;
+import spatialkit.Pose2;
 import spatialkit.Transform3;
 
 /** Maps camera detector fiducials to configured pallet and dock targets. */

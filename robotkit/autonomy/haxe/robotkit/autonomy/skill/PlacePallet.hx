@@ -3,7 +3,6 @@ package robotkit.autonomy.skill;
 import robotkit.core.RobotSnapshot;
 import robotkit.material.Forks;
 import robotkit.material.Payload;
-import robotkit.mobile.Pose2;
 import robotkit.navigation.NavigationGoal;
 import robotkit.navigation.Navigator;
 import robotkit.perception.PerceptionSnapshot;
@@ -11,6 +10,7 @@ import robotkit.skill.Skill;
 import robotkit.skill.SkillLifecycle;
 import robotkit.skill.SkillResult;
 import robotkit.skill.SkillStatus;
+import spatialkit.Pose2;
 
 private enum PlaceStage {
   Approach;

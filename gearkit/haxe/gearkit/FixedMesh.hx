@@ -1,5 +1,7 @@
 package gearkit;
 
+import spatialkit.Vec2;
+
 /** A flexspline meshing with a fixed circular spline (TOOTH_DESIGN_PLAN.md TD11): unloaded, rigid teeth, planar.
     For each wave-generator angle theta the flexspline teeth sit where `StrainWaveKinematics` puts them (plus the
     `MeshErrors`), then the whole tooth ring is turned rigidly about the axis by psi, positive in the drive direction
@@ -51,7 +53,7 @@ class FixedMesh {
         new WaveDeformation(Cams.make(input.cam, rn, input.w0() + errors.camAmplitude), rn));
     }
     var pts = pair.boundary(pointSamples), n = pts.length;
-    var regions = [for (p in pts) pair.profile.regionAt(p.radius())];
+    var regions = [for (p in pts) pair.profile.regionAt(p.norm())];
     var span = thetaSpan > 0 ? thetaSpan : 2 * Math.PI / zc;
     var rootR = spline.rootRadius, tipR = spline.tipRadius;
     var qx = [for (_ in 0...zf * n) 0.0], qy = [for (_ in 0...zf * n) 0.0], qr = [for (_ in 0...zf * n) 0.0];
@@ -95,7 +97,7 @@ class FixedMesh {
         for (k in 0...zf * n) {
           if (!active[Std.int(k / n)]) continue;
           if (qr[k] > rootR || qr[k] < tipR - band) continue;
-          var p = new Point2(qx[k], qy[k]);
+          var p = new Vec2(qx[k], qy[k]);
           var c0 = spline.clearance(p) + contactOffset;
           if (c0 > band) continue;
           var eps = 2e-7, lever = RADIAL * qr[k];
@@ -195,7 +197,7 @@ class FixedMesh {
       on `side` (see `CircularSpline.sideClearance`). */
   @:allow(gearkit.PointSet) static function at(spline:CircularSpline, x:Float, y:Float, psi:Float, side:Int):Float {
     var c = Math.cos(psi), s = Math.sin(psi);
-    return spline.sideClearance(new Point2(x * c + y * s, -x * s + y * c), side);
+    return spline.sideClearance(new Vec2(x * c + y * s, -x * s + y * c), side);
   }
 
   /** Root of the monotone minimum clearance of `set` against psi, given only its sign (clear or not), starting from psi = 0:

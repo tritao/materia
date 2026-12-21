@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import spatialkit.Vec2;
+
 /** One relief in the parent blank trims every adjoining developed wall and bend material patch. */
 class CornerReliefGeometry {
   public static function apply(source:Sheet,
@@ -26,10 +28,10 @@ class CornerReliefGeometry {
       "Parallel bend seams do not define a corner",
       ["bend:" + firstBend, "bend:" + secondBend]);
     var along = ((b.start.x - a.start.x) * by - (b.start.y - a.start.y) * bx) / determinant;
-    var center = new Point2(a.start.x + along * ax, a.start.y + along * ay);
+    var center = new Vec2(a.start.x + along * ax, a.start.y + along * ay);
     return new SheetDevelopedCut(first.wallA, tool(center, ax, ay, type, size), owner, BoundaryOrigin.Relief(owner));
   }
-  public static function tool(center:Point2, dx:Float, dy:Float, type:CornerRelief, size:Float):WallOutline {
+  public static function tool(center:Vec2, dx:Float, dy:Float, type:CornerRelief, size:Float):WallOutline {
     if (!Math.isFinite(size) || size <= 0
       || !Math.isFinite(dx) || !Math.isFinite(dy)
       || Math.abs(dx * dx + dy * dy - 1) > 1e-8) throw new SheetDiagnosis("sheet.invalid-corner-relief",
@@ -47,7 +49,7 @@ class CornerReliefGeometry {
         ]);
     };
   }
-  static function point(center:Point2, dx:Float, dy:Float, x:Float, y:Float):Point2 {
-    return new Point2(center.x + dx * x - dy * y, center.y + dy * x + dx * y);
+  static function point(center:Vec2, dx:Float, dy:Float, x:Float, y:Float):Vec2 {
+    return new Vec2(center.x + dx * x - dy * y, center.y + dy * x + dx * y);
   }
 }

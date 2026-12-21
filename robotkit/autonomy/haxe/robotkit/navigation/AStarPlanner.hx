@@ -1,6 +1,6 @@
 package robotkit.navigation;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /**
  * Deterministic 8-connected A* over a Costmap2.

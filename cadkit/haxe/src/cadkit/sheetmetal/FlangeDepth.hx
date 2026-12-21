@@ -2,6 +2,7 @@ package cadkit.sheetmetal;
 
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import spatialkit.Vec2;
 
 /** Minimum outer-profile leg over material-bearing seam intervals; holes have their own clearance rule. */
 class FlangeDepth {
@@ -38,7 +39,7 @@ class FlangeDepth {
       for (i in 0...(values.length - 1)) {
         if (values[i + 1] - values[i] <= 1e-8) continue;
         var y = (values[i] + values[i + 1]) / 2;
-        var ray = Segment.line(new Point2(0, y), new Point2(maximum + 1, y));
+        var ray = Segment.line(new Vec2(0, y), new Vec2(maximum + 1, y));
         var selected:Null<Segment> = null;
         var nearest = Math.POSITIVE_INFINITY;
         var branch = 1.0;

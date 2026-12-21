@@ -5,6 +5,7 @@
   "sourceRoots": ["haxe"],
   "scopeSourceRoots": false,
   "dependencies": {
+    "spatialkit": { "path": "../../spatialkit" },
     "humankit": { "path": ".." },
     "materia-automation": { "path": "../../automationkit" },
     "robotkit-autonomy": {"path": "../../robotkit/autonomy"},

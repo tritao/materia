@@ -4,12 +4,12 @@ import processkit.work.BucketSweep;
 import processkit.work.DigCyclePlan;
 import processkit.work.DigCyclePlanner;
 import processkit.work.EarthworkRegion;
-import processkit.work.Point2;
 import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
 import robotkit.manipulation.Manipulator;
 import robotkit.skill.*;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 
 /**
  * Tunable per-cycle parameters for `GradeRegion`; a pure-data anonymous
@@ -147,14 +147,14 @@ class GradeRegion implements Skill {
       var targetZ = region.design.elevationAt(worst.col, worst.row);
       var remaining = currentZ - targetZ;
       var cut = remaining < spec.maxCutPerPass ? remaining : spec.maxCutPerPass;
-      var point = new Point2(x, y);
+      var point = new Vec2(x, y);
       var plan = DigCyclePlanner.planCycle(frameId,
         point,
         point,
         currentZ,
         cut,
         spec.clearanceZ,
-        new Point2(spec.dumpX, spec.dumpY),
+        new Vec2(spec.dumpX, spec.dumpY),
         spec.dumpZ,
         spec.bucketHalfWidth,
         spec.digPitch,
@@ -200,8 +200,8 @@ class GradeRegion implements Skill {
         return;
       }
       totalRemovedVolume += BucketSweep.apply(region.existing,
-        new Point2(from.translation().x, from.translation().y),
-        new Point2(to.translation().x, to.translation().y),
+        new Vec2(from.translation().x, from.translation().y),
+        new Vec2(to.translation().x, to.translation().y),
         sweep.sweepHalfWidth,
         minObservedCutZ).removedVolume;
       cyclesCompleted++;

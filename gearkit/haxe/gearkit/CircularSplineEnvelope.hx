@@ -1,5 +1,7 @@
 package gearkit;
 
+import spatialkit.Vec2;
+
 /** Derives the circular-spline tooth space as the swept union of one rigid flexspline tooth
     (TOOTH_DESIGN_PLAN.md TD-D3). `motion(t)` places the tooth in the circular-spline frame at
     parameter t; the space axis is +Y. For each radius the space half-angle is the largest angular
@@ -9,7 +11,7 @@ package gearkit;
     there, which reads as zero tooth thickness. */
 class CircularSplineEnvelope {
   /** `boundary` is the open tooth outline in the tooth frame (tooth centred on +Y). */
-  public static function sweep(boundary:Array<Point2>,
+  public static function sweep(boundary:Array<Vec2>,
       motion:Float->ToothPose,
       from:Float,
       to:Float,
@@ -70,8 +72,8 @@ class CircularSplineEnvelope {
       returned with `deviationBound` set to four times its largest difference from the first. The
       factor is a conservative allowance, because the swept union converges more slowly than
       quadratically near the tip rounding (measured: re-sweep penetration up to 3.6 times the raw difference). */
-  public static function derive(boundary:Array<Point2>,
-      refined:Array<Point2>,
+  public static function derive(boundary:Array<Vec2>,
+      refined:Array<Vec2>,
       motion:Float->ToothPose,
       from:Float,
       to:Float,

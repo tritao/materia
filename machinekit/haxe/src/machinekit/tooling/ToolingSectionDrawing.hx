@@ -5,13 +5,13 @@ import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.DrawingLayer;
 import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
-import cadkit.sheetmetal.Point2;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfiles;
 import materia.casting.CastingSection;
 import materia.tooling.casting.CastingMoldPlan.MoldVolume;
+import spatialkit.Vec2;
 
 typedef ToolingSectionSheet = {
   var drawing:Drawing2D;
@@ -96,13 +96,13 @@ class ToolingSectionDrawing {
       var scaled = level * 1e6;
       var display = Math.isFinite(scaled) ? Math.fround(scaled) / 1e6 : level;
       entities.push(Label(Text,
-        new Point2(offset, maxY - minY + 8),
+        new Vec2(offset, maxY - minY + 8),
         2.5,
         id + " / section " + (display == 0 ? 0.0 : display) + " mm"));
-      if (contours.length == 0) entities.push(Label(Text, new Point2(offset, 0), 2.5, "No material section"));
+      if (contours.length == 0) entities.push(Label(Text, new Vec2(offset, 0), 2.5, "No material section"));
       offset += Math.max(40, maxX - minX) + 25;
     }
-    entities.push(Label(Text, new Point2(0, -10), 2.5, "Finished sections / mm / no cutter compensation"));
+    entities.push(Label(Text, new Vec2(0, -10), 2.5, "Finished sections / mm / no cutter compensation"));
     return {drawing: new Drawing2D(entities), sections: sections};
   }
 }

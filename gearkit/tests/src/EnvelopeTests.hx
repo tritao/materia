@@ -65,7 +65,7 @@ class EnvelopeTests {
       var pose = p.kinematics.pose(0, -theta + 2 * theta * (s + 0.37) / 602);
       var minimum = Math.POSITIVE_INFINITY;
       for (q in points) {
-        var w = pose.apply(q), r = w.radius();
+        var w = pose.apply(q), r = w.norm();
         if (r < space.minRadius() || r > space.maxRadius()) continue;
         minimum = Math.min(minimum, space.clearance(w));
       }

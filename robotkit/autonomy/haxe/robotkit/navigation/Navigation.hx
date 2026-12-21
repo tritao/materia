@@ -6,8 +6,8 @@ import robotkit.core.StopMode;
 import robotkit.localization.Localization;
 import robotkit.localization.LocalizationQuality;
 import robotkit.localization.LocalizationState;
-import robotkit.mobile.Pose2;
 import robotkit.mobile.Twist2;
+import spatialkit.Pose2;
 
 /** Application-frequency pure-pursuit path follower over localization and MobileBase. */
 class Navigation {

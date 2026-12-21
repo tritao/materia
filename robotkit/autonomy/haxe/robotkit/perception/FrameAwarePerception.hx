@@ -9,9 +9,9 @@ import robotkit.localization.Localization;
 import robotkit.localization.LocalizationQuality;
 import robotkit.localization.LocalizationState;
 import robotkit.localization.RobotFrameTree2;
-import robotkit.mobile.Pose2;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeBlueprint;
+import spatialkit.Pose2;
 
 /**
  * Transforms sensor-frame perception values into the localization frame.

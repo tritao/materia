@@ -1,8 +1,8 @@
 package machinekit.pressbrake;
 
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Exact line/arc section extruded along a finite bed interval, for contact refinement. */
 class ToolContactPrism {
@@ -20,9 +20,9 @@ class ToolContactPrism {
     var loops:Array<Array<Segment>> = [];
     for (loop in section.loops()) {
       var edges:Array<Segment> = [];
-      for (edge in loop) edges.push(edge.isLine() ? Segment.line(new Point2(edge.start.x + y, edge.start.y + z),
-        new Point2(edge.end.x + y, edge.end.y + z))
-        : Segment.arc(new Point2(edge.arcCenter().x + y, edge.arcCenter().y + z),
+      for (edge in loop) edges.push(edge.isLine() ? Segment.line(new Vec2(edge.start.x + y, edge.start.y + z),
+        new Vec2(edge.end.x + y, edge.end.y + z))
+        : Segment.arc(new Vec2(edge.arcCenter().x + y, edge.arcCenter().y + z),
         edge.radius,
         edge.startAngle,
         edge.sweep));

@@ -1,8 +1,8 @@
 import gearkit.CircularSpline;
-import gearkit.Point2;
 import gearkit.StrainWaveInput;
 import gearkit.StrainWavePair;
 import gearkit.ToothRegion;
+import spatialkit.Vec2;
 
 /** TD11: the circular spline as a concrete internal tooth (`CircularSpline`, `SampledInternalProfile`). */
 class CircularSplineTests {
@@ -34,8 +34,8 @@ class CircularSplineTests {
     check(o.length > 8 && o[0].x == o[o.length - 1].x && o[0].y == o[o.length - 1].y, "outline is closed");
     var lo = Math.POSITIVE_INFINITY, hi = Math.NEGATIVE_INFINITY;
     for (q in o) {
-      lo = Math.min(lo, q.radius());
-      hi = Math.max(hi, q.radius());
+      lo = Math.min(lo, q.norm());
+      hi = Math.max(hi, q.norm());
     }
     near(lo, cs.tipRadius, 1e-9, "outline lowest radius is the tip circle");
     near(hi, cs.rootRadius, 1e-9, "outline highest radius is the root circle");
@@ -52,18 +52,18 @@ class CircularSplineTests {
     for (spline in [cs, CircularSpline.involute("nominal", M, 202, ALPHA, 0.1)]) {
       var sp = spline.profile, half = Math.PI / spline.teeth;
       for (t in [0.15, 0.4, 0.7]) {
-        var q = sp.flank(t), d = sp.flankDerivative(t), len = d.radius();
+        var q = sp.flank(t), d = sp.flankDerivative(t), len = d.norm();
         var nx = d.y / len, ny = -d.x / len; // the normal pointing away from the tooth axis: towards +X, +Y side of the flank
         for (side in [1.0, -1.0]) {
           // Tooth centred on +Y at angle half (the ring has a space on +Y); rotate the tooth frame by +pitch/2.
-          var probe = new Point2(q.x + side * 1e-3 * nx, q.y + side * 1e-3 * ny).rotated(-half);
+          var probe = new Vec2(q.x + side * 1e-3 * nx, q.y + side * 1e-3 * ny).rotated(-half);
           var c = spline.clearance(probe);
           near(Math.abs(c), 1e-3, 4e-5, '${spline.label} clearance of a probe 1 um from the flank (t $t)');
         }
       }
-      check(spline.clearance(new Point2(0, rp)) > 0.05 * M,
+      check(spline.clearance(new Vec2(0, rp)) > 0.05 * M,
         '${spline.label}: the space axis at the pitch radius is open');
-      check(spline.clearance(new Point2(rp * Math.sin(half), rp * Math.cos(half))) < -0.05 * M,
+      check(spline.clearance(new Vec2(rp * Math.sin(half), rp * Math.cos(half))) < -0.05 * M,
         '${spline.label}: the tooth axis at the pitch radius is material');
     }
   }

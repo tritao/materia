@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import spatialkit.Vec2;
+
 /** Exact slots into the parent material at either end of a flange attachment. */
 class ReliefGeometry {
   public static function cut(outline:WallOutline,
@@ -39,22 +41,22 @@ class ReliefGeometry {
       || gap1 + gap2 + 2 * width >= boundary.length() - 1e-9) throw new SheetDiagnosis("sheet.invalid-relief",
       "Reliefs and end gaps must leave a straight bend attachment");
   }
-  static function slot(type:ReliefType, width:Float, depth:Float, origin:Point2, dx:Float, dy:Float):WallOutline {
+  static function slot(type:ReliefType, width:Float, depth:Float, origin:Vec2, dx:Float, dy:Float):WallOutline {
     var reach = Math.max(width, depth) + 1;
     var local:Array<Segment>;
     if (type == Rectangular) local = WallOutline.polygon([
-      new Point2(0, -reach),
-      new Point2(width, -reach),
-      new Point2(width, depth),
-      new Point2(0, depth)
+      new Vec2(0, -reach),
+      new Vec2(width, -reach),
+      new Vec2(width, depth),
+      new Vec2(0, depth)
     ]).loops()[0];
     else {
       var radius = width / 2;
       local = [
-        Segment.line(new Point2(0, -reach), new Point2(width, -reach)),
-        Segment.line(new Point2(width, -reach), new Point2(width, depth - radius)),
-        Segment.arc(new Point2(radius, depth - radius), radius, 0, Math.PI),
-        Segment.line(new Point2(0, depth - radius), new Point2(0, -reach))
+        Segment.line(new Vec2(0, -reach), new Vec2(width, -reach)),
+        Segment.line(new Vec2(width, -reach), new Vec2(width, depth - radius)),
+        Segment.arc(new Vec2(radius, depth - radius), radius, 0, Math.PI),
+        Segment.line(new Vec2(0, depth - radius), new Vec2(0, -reach))
       ];
     }
     var transformed:Array<Segment> = [];
@@ -68,7 +70,7 @@ class ReliefGeometry {
     }
     return new WallOutline(transformed);
   }
-  static function point(local:Point2, origin:Point2, dx:Float, dy:Float):Point2 {
-    return new Point2(origin.x + dx * local.x - dy * local.y, origin.y + dy * local.x + dx * local.y);
+  static function point(local:Vec2, origin:Vec2, dx:Float, dy:Float):Vec2 {
+    return new Vec2(origin.x + dx * local.x - dy * local.y, origin.y + dy * local.x + dx * local.y);
   }
 }

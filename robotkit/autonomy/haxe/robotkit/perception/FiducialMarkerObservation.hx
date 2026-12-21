@@ -2,7 +2,7 @@ package robotkit.perception;
 
 
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 import spatialkit.Transform3;
 
 /** Typed detector result for one fiducial pose in its camera frame. */

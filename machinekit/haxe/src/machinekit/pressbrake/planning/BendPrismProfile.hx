@@ -4,9 +4,9 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Bend;
 import cadkit.sheetmetal.BendZone;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Evaluated bend material as convex pieces, with explicit curvature and cut-mapping error in mm. */
 class BendPrismProfile {
@@ -64,10 +64,10 @@ class BendPrismProfile {
       } else {
         var left = first * zone.allowance, right = last * zone.allowance;
         var clip = WallOutline.polygon([
-          new Point2(left, 0),
-          new Point2(right, 0),
-          new Point2(right, zone.width),
-          new Point2(left, zone.width)
+          new Vec2(left, 0),
+          new Vec2(right, 0),
+          new Vec2(right, zone.width),
+          new Vec2(left, zone.width)
         ]);
         var scale = Math.max(1, radius * Math.abs(zone.angle) / zone.allowance);
         for (region in regions) for (part in clipped(region, clip, id, i, left, right)) {

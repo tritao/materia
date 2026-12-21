@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import materia.project.MaterialLibrary;
+import spatialkit.Vec2;
 
 /** Dimensioned acceptance parts shared by sheet, tooling and planning tests. All dimensions are mm.
  * Omitted stock selects the authored reference radius; supplied stock derives the radius on rebuild.
@@ -69,18 +70,18 @@ class SheetDemoParts {
     var h = 100 - 2 * setback;
     var g = 2.0;
     var base = sheet.addWall(WallOutline.polygon([
-      new Point2(g, 0),
-      new Point2(w - g, 0),
-      new Point2(w - g, g),
-      new Point2(w, g),
-      new Point2(w, h - g),
-      new Point2(w - g, h - g),
-      new Point2(w - g, h),
-      new Point2(g, h),
-      new Point2(g, h - g),
-      new Point2(0, h - g),
-      new Point2(0, g),
-      new Point2(g, g)
+      new Vec2(g, 0),
+      new Vec2(w - g, 0),
+      new Vec2(w - g, g),
+      new Vec2(w, g),
+      new Vec2(w, h - g),
+      new Vec2(w - g, h - g),
+      new Vec2(w - g, h),
+      new Vec2(g, h),
+      new Vec2(g, h - g),
+      new Vec2(0, h - g),
+      new Vec2(0, g),
+      new Vec2(g, g)
     ]));
     for (edge in [0, 3, 6, 9]) {
       var side = flange(sheet, base, edge, 25 - setback, Math.PI / 2, radius);

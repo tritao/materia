@@ -4,10 +4,11 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.FlatDomain.FlatOwner;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessTooling;
+import spatialkit.Vec2;
 
 /** Pure manufacturability checks retain exact offending geometry and explicit assumed rules. */
 class SheetChecks {
-  static function interior(flat:FlatPattern, point:Point2):Bool {
+  static function interior(flat:FlatPattern, point:Vec2):Bool {
     for (region in flat.regions()) if (region.contains(point)) {
       for (loop in region.loops()) for (edge in loop) if (SegmentDistance.point(edge, point) <= 1e-8) return false;
       return true;
@@ -32,7 +33,7 @@ class SheetChecks {
       var marks:Array<SheetCheckGeometry> = [];
       var start = flat.plane.toLocal(zone.frame.plane.toWorld(new Vector(zone.allowance / 2, 0)));
       var end = flat.plane.toLocal(zone.frame.plane.toWorld(new Vector(zone.allowance / 2, zone.width)));
-      var guide = Segment.line(new Point2(start.x, start.y), new Point2(end.x, end.y));
+      var guide = Segment.line(new Vec2(start.x, start.y), new Vec2(end.x, end.y));
       marks.push(BendMark(bend.id, guide));
       var minimumRadius = sheet.material.minRadiusRatio;
       if (minimumRadius != null

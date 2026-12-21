@@ -1,5 +1,6 @@
 package gearkit;
 
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 
 /** Right-hand hob from a numerically conjugated normal rack. The outside diameter
@@ -17,7 +18,7 @@ class HobDesign {
   public final axialPitch:Float;
   public final lead:Float;
   public final rootHeight:Float;
-  final normalRegion:Array<Point2>;
+  final normalRegion:Array<Vec2>;
 
   public function new(rack:ConjugateRack,
       starts:Int,

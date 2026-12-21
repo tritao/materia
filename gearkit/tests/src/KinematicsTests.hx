@@ -3,11 +3,11 @@ import gearkit.Cams;
 import gearkit.CosineCam;
 import gearkit.EllipseCam;
 import gearkit.FourRollerCam;
-import gearkit.Point2;
 import gearkit.Quadrature;
 import gearkit.ResalCam;
 import gearkit.StrainWaveKinematics;
 import gearkit.WaveDeformation;
+import spatialkit.Vec2;
 
 /** TD3: cams, neutral-line w/v/mu, and flexspline tooth poses. */
 class KinematicsTests {
@@ -151,8 +151,8 @@ class KinematicsTests {
     }
     // Tangent at the join: both circles share the point and the normal (centres collinear with it).
     var j = cam.profilePoint(join);
-    var n1 = new Point2(j.x - cam.lobeCentre, j.y), n2 = new Point2(j.x, j.y - cam.sideCentre);
-    near((n1.x * n2.y - n1.y * n2.x) / (n1.radius() * n2.radius()), 0, 1e-12, "arcs tangent at the join");
+    var n1 = new Vec2(j.x - cam.lobeCentre, j.y), n2 = new Vec2(j.x, j.y - cam.sideCentre);
+    near((n1.x * n2.y - n1.y * n2.x) / (n1.norm() * n2.norm()), 0, 1e-12, "arcs tangent at the join");
     near(cam.dw(join - 1e-9), cam.dw(join + 1e-9), 1e-6, "w' continuous at the join");
     // Four-fold symmetry of the oval.
     var q1 = cam.profilePoint(0.4), q2 = cam.profilePoint(Math.PI - 0.4), q3 = cam.profilePoint(Math.PI + 0.4);
@@ -166,22 +166,22 @@ class KinematicsTests {
   static function poses():Void {
     for (cam in cams()) {
       var kin = new StrainWaveKinematics(200, 202, new WaveDeformation(cam, RN));
-      var q = new Point2(0.07, 29.9);
+      var q = new Vec2(0.07, 29.9);
       for (theta in [0.0, 0.3, 1.1, 2.9]) for (delta in [0.0, 0.05, 0.4, 0.9, 1.4]) {
         var p = kin.poseAt(theta, delta).apply(q);
-        var m = kin.poseAt(theta, -delta).apply(new Point2(-q.x, q.y));
+        var m = kin.poseAt(theta, -delta).apply(new Vec2(-q.x, q.y));
         // reflect p about the axis through the origin at angle theta from +Y
         var r = p.rotated(-theta);
-        var reflected = new Point2(-r.x, r.y).rotated(theta);
+        var reflected = new Vec2(-r.x, r.y).rotated(theta);
         near(reflected.x, m.x, 1e-11, '${cam.name()} mirrored pose x');
         near(reflected.y, m.y, 1e-11, '${cam.name()} mirrored pose y');
       }
       // At the major axis the tooth sits W0 farther out, untilted; at the minor axis W < 0.
       var major = kin.poseAt(0, 0);
       near(major.angle, 0, 1e-15, "no tilt on the major axis");
-      near(major.apply(new Point2(0, RN)).y, RN + cam.w(0), 1e-12, "neutral point on the deformed line (major axis)");
+      near(major.apply(new Vec2(0, RN)).y, RN + cam.w(0), 1e-12, "neutral point on the deformed line (major axis)");
       var minor = kin.poseAt(0, Math.PI / 2);
-      near(minor.apply(new Point2(0, RN)).radius(), RN + cam.w(Math.PI / 2), 1e-9,
+      near(minor.apply(new Vec2(0, RN)).norm(), RN + cam.w(Math.PI / 2), 1e-9,
         "neutral point on the deformed line (minor axis)");
     }
     var kin = new StrainWaveKinematics(200, 202, new WaveDeformation(new CosineCam(W0), RN));

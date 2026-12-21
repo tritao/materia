@@ -4,13 +4,13 @@ import processkit.work.BucketSweep;
 import processkit.work.DigCyclePlan;
 import processkit.work.DigCyclePlanner;
 import processkit.work.HeightMap;
-import processkit.work.Point2;
 import processkit.work.Polygon2;
 import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
 import robotkit.manipulation.Manipulator;
 import robotkit.skill.*;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 
 /**
  * Tunable per-cycle parameters for `DigTrench`/`GradeRegion`; a pure-data
@@ -64,8 +64,8 @@ class DigTrench implements Skill {
   public final robot:Robot;
   public final heightMap:HeightMap;
   public final frameId:String;
-  public final lineFrom:Point2;
-  public final lineTo:Point2;
+  public final lineFrom:Vec2;
+  public final lineTo:Vec2;
   public final width:Float;
   public final depth:Float;
   public final gradeTolerance:Float;
@@ -96,8 +96,8 @@ class DigTrench implements Skill {
       robot:Robot,
       heightMap:HeightMap,
       frameId:String,
-      lineFrom:Point2,
-      lineTo:Point2,
+      lineFrom:Vec2,
+      lineTo:Vec2,
       width:Float,
       depth:Float,
       gradeTolerance:Float,
@@ -213,7 +213,7 @@ class DigTrench implements Skill {
         currentZ,
         cut,
         spec.clearanceZ,
-        new Point2(spec.dumpX, spec.dumpY),
+        new Vec2(spec.dumpX, spec.dumpY),
         spec.dumpZ,
         width * 0.5,
         spec.digPitch,
@@ -259,8 +259,8 @@ class DigTrench implements Skill {
         return;
       }
       totalRemovedVolume += BucketSweep.apply(heightMap,
-        new Point2(from.translation().x, from.translation().y),
-        new Point2(to.translation().x, to.translation().y),
+        new Vec2(from.translation().x, from.translation().y),
+        new Vec2(to.translation().x, to.translation().y),
         sweep.sweepHalfWidth + 0.001,
         minObservedCutZ,
         designMap,
@@ -277,22 +277,22 @@ class DigTrench implements Skill {
     var region = footprint;
     if (region == null) throw "DigTrench has no footprint for its generated design map";
     for (row in 0...result.rows) for (col in 0...result.columns) {
-      var point = new Point2(result.worldX(col), result.worldY(row));
+      var point = new Vec2(result.worldX(col), result.worldY(row));
       if (region.containsOrWithin(point, 1e-9)) result.setElevation(col, row, heightMap.elevationAt(col, row) - depth);
     }
     return result;
   }
 
-  static function makeFootprint(from:Point2, to:Point2, halfWidth:Float):Polygon2 {
+  static function makeFootprint(from:Vec2, to:Vec2, halfWidth:Float):Polygon2 {
     var dx = to.x - from.x, dy = to.y - from.y;
     var length = Math.sqrt(dx * dx + dy * dy);
     if (!Math.isFinite(length) || length <= 1e-9) throw "DigTrench line must have non-zero length";
     var normalX = -dy / length, normalY = dx / length;
     return new Polygon2([
-      new Point2(from.x - normalX * halfWidth, from.y - normalY * halfWidth),
-      new Point2(to.x - normalX * halfWidth, to.y - normalY * halfWidth),
-      new Point2(to.x + normalX * halfWidth, to.y + normalY * halfWidth),
-      new Point2(from.x + normalX * halfWidth, from.y + normalY * halfWidth)
+      new Vec2(from.x - normalX * halfWidth, from.y - normalY * halfWidth),
+      new Vec2(to.x - normalX * halfWidth, to.y - normalY * halfWidth),
+      new Vec2(to.x + normalX * halfWidth, to.y + normalY * halfWidth),
+      new Vec2(from.x + normalX * halfWidth, from.y + normalY * halfWidth)
     ]);
   }
 }

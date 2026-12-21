@@ -1,5 +1,7 @@
 package gearkit;
 
+import spatialkit.Vec2;
+
 /** Numerically generated conjugate rack in its unshifted normal plane.
     X is the right gear-flank coordinate; Y is height above the gear pitch datum.
     The cutter tooth is centred at X=pitch/2, so its half-width is pitch/2-X.
@@ -9,11 +11,11 @@ class ConjugateRack {
   public final pressureAngle:Float;
   /** A folded conjugate root cannot be used as a single-valued hob cutter region. */
   public final hasRootFold:Bool;
-  final flankPoints:Array<Point2>;
-  final cornerPoints:Array<Point2>;
-  final rootPoints:Array<Point2>;
+  final flankPoints:Array<Vec2>;
+  final cornerPoints:Array<Vec2>;
+  final rootPoints:Array<Vec2>;
 
-  function new(module:Float, pressureAngle:Float, flank:Array<Point2>, corner:Array<Point2>, root:Array<Point2>) {
+  function new(module:Float, pressureAngle:Float, flank:Array<Vec2>, corner:Array<Vec2>, root:Array<Vec2>) {
     this.module = module;
     this.pressureAngle = pressureAngle;
     flankPoints = flank;
@@ -26,7 +28,7 @@ class ConjugateRack {
 
   public static function of(profile:ToothProfile, samples:Int = 128):ConjugateRack {
     if (samples < 8) throw "rack envelope needs at least eight samples";
-    var flank:Array<Point2> = [], corner:Array<Point2> = [], root:Array<Point2> = [];
+    var flank:Array<Vec2> = [], corner:Array<Vec2> = [], root:Array<Vec2> = [];
     for (i in 0...samples + 1) {
       var t = i / samples;
       flank.push(contact(profile.gearSpec(), profile.flank(t), profile.flankDerivative(t)));
@@ -36,7 +38,7 @@ class ConjugateRack {
       } else {
         // A sharp tip has a normal cone: its stationary point sweeps the cutter-root blend.
         var p = profile.flank(1), d = profile.flankDerivative(1);
-        var end = new Point2(-profile.gearSpec().sign() * p.y, profile.gearSpec().sign() * p.x);
+        var end = new Vec2(-profile.gearSpec().sign() * p.y, profile.gearSpec().sign() * p.x);
         var sweep = Math.atan2(d.x * end.y - d.y * end.x, d.x * end.x + d.y * end.y);
         root.push(contact(profile.gearSpec(), p, d.rotated(t * sweep)));
       }
@@ -48,12 +50,12 @@ class ConjugateRack {
 
   /** Solve the envelope equation n·v=0 by bisection; no involute/rack formula shortcut.
       The two normal-contact branches are distinguished by the gear's signed radius. */
-  static function contact(spec:GearSpec, p:Point2, derivative:Point2):Point2 {
+  static function contact(spec:GearSpec, p:Vec2, derivative:Vec2):Vec2 {
     var d = derivative;
     // At circle tangencies p·d is zero; use angular orientation to select the normal
     // consistently instead of flipping on the sign of floating-point radial roundoff.
-    if (spec.sign() * (p.x * d.y - p.y * d.x) < 0) d = d.scaled(-1);
-    var length = d.radius(), target = (p.x * d.x + p.y * d.y) / spec.pitchRadius();
+    if (spec.sign() * (p.x * d.y - p.y * d.x) < 0) d = d.scale(-1);
+    var length = d.norm(), target = (p.x * d.x + p.y * d.y) / spec.pitchRadius();
     if (Math.abs(target) < 1e-14 * length) target = 0;
     if (length <= 0
       || target > length + 1e-12 || !Math.isFinite(target)) throw "profile normal cannot contact the rack pitch line";
@@ -68,25 +70,25 @@ class ConjugateRack {
     }
     var phi = (low + high) / 2;
     var q = spec.sign() * spec.pitchRadius();
-    var rack = p.scaled(spec.sign()).rotated(-phi);
-    return new Point2(spec.sign() * (rack.x - q * phi), rack.y - q - spec.sign() * spec.profileShift * spec.module);
+    var rack = p.scale(spec.sign()).rotated(-phi);
+    return new Vec2(spec.sign() * (rack.x - q * phi), rack.y - q - spec.sign() * spec.profileShift * spec.module);
   }
 
   /** Copies: callers cannot alter the recovered envelope. */
-  public function flankSamples():Array<Point2> return flankPoints.copy();
-  public function cornerSamples():Array<Point2> return cornerPoints.copy();
-  public function rootSamples():Array<Point2> return rootPoints.copy();
+  public function flankSamples():Array<Vec2> return flankPoints.copy();
+  public function cornerSamples():Array<Vec2> return cornerPoints.copy();
+  public function rootSamples():Array<Vec2> return rootPoints.copy();
 
   /** Piecewise-linear flank value inside its measured range; extrapolation is rejected. */
-  public function flankAt(height:Float):Point2 {
+  public function flankAt(height:Float):Vec2 {
     var segment = segmentAt(height);
     var a = flankPoints[segment], b = flankPoints[segment + 1];
-    return new Point2(a.x + (b.x - a.x) * (height - a.y) / (b.y - a.y), height);
+    return new Vec2(a.x + (b.x - a.x) * (height - a.y) / (b.y - a.y), height);
   }
 
   /** Re-envelope the recovered rack at a normal-plane height onto a new gear.
       This uses the sample slope, not the target gear's involute formula. */
-  public function envelopeAt(spec:GearSpec, height:Float):Point2 {
+  public function envelopeAt(spec:GearSpec, height:Float):Vec2 {
     if (Math.abs(spec.module - module) > 1e-12 || Math.abs(spec.form.pressureAngle() - pressureAngle)
       > 1e-12) throw "rack and target gear must have the same module and pressure angle";
     var segment = segmentAt(height), a = flankPoints[segment], b = flankPoints[segment + 1];
@@ -95,7 +97,7 @@ class ConjugateRack {
     var u = spec.sign() * flankAt(height).x;
     var v = height + spec.sign() * spec.profileShift * module;
     var q = spec.sign() * spec.pitchRadius(), x = -spec.sign() * v / slope;
-    return new Point2(x, q + v).rotated((x - u) / q).scaled(spec.sign());
+    return new Vec2(x, q + v).rotated((x - u) / q).scale(spec.sign());
   }
 
   function segmentAt(height:Float):Int {
@@ -112,27 +114,27 @@ class ConjugateRack {
 
   /** Closed cutter-tooth region in the normal rake plane. Includes the recovered
       cutter-root blend conjugate to the target gear's tip rounding. */
-  public function cutterRegion(rootHeight:Float):Array<Point2> {
+  public function cutterRegion(rootHeight:Float):Array<Vec2> {
     if (hasRootFold) throw "conjugate cutter root folds; use a different tip rounding or cutter model";
     if (!Math.isFinite(rootHeight)) throw "cutter root height must be finite";
     var upper = rootPoints.length == 0 ? flankPoints[flankPoints.length - 1] : rootPoints[rootPoints.length - 1];
     var height = Math.abs(rootHeight - upper.y) < 1e-10 * module ? upper.y : rootHeight;
     var pitchHalf = Math.PI * module / 2;
-    var top:Point2;
-    var blend:Array<Point2> = [];
+    var top:Vec2;
+    var blend:Array<Vec2> = [];
     if (height > flankPoints[flankPoints.length - 1].y) {
       if (height > upper.y) throw "cutter root height is outside the recovered rack";
       var i = 0;
       while (i + 1 < rootPoints.length && rootPoints[i + 1].y < height) i++;
       var a = rootPoints[i], b = rootPoints[i + 1];
-      top = new Point2(a.x + (b.x - a.x) * (height - a.y) / (b.y - a.y), height);
+      top = new Vec2(a.x + (b.x - a.x) * (height - a.y) / (b.y - a.y), height);
       var j = rootPoints.length - 1;
       while (j >= 0) {
         if (rootPoints[j].y < height) blend.push(rootPoints[j]);
         j--;
       }
     } else top = flankAt(height);
-    var side:Array<Point2> = [top];
+    var side:Array<Vec2> = [top];
     for (p in blend) side.push(p);
     var k = flankPoints.length - 1;
     while (k >= 0) {
@@ -141,16 +143,16 @@ class ConjugateRack {
     }
     k = cornerPoints.length - 1;
     while (k >= 0) side.push(cornerPoints[k--]);
-    var result:Array<Point2> = [];
+    var result:Array<Vec2> = [];
     for (p in side) {
       var width = pitchHalf - p.x;
       if (width <= 0) throw "recovered rack leaves no cutter tooth width";
-      result.push(new Point2(-width, p.y));
+      result.push(new Vec2(-width, p.y));
     }
     k = side.length - 1;
     while (k >= 0) {
       var p = side[k--];
-      result.push(new Point2(pitchHalf - p.x, p.y));
+      result.push(new Vec2(pitchHalf - p.x, p.y));
     }
     result.push(result[0]);
     return result;

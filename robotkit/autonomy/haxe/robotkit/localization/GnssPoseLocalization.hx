@@ -2,8 +2,8 @@ package robotkit.localization;
 
 import robotkit.core.RobotSnapshot;
 import robotkit.core.SensorFrame;
-import robotkit.mobile.Pose2;
 import robotkit.model.RobotModel;
+import spatialkit.Pose2;
 import std.Int64;
 
 /**

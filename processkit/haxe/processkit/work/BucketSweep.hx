@@ -1,5 +1,6 @@
 package processkit.work;
 
+import spatialkit.Vec2;
 
 /**
  * Approximate material removal for a `HeightMap`: a straight cutting-edge
@@ -13,8 +14,8 @@ package processkit.work;
  */
 class BucketSweep {
   public static function apply(map:HeightMap,
-      from:Point2,
-      to:Point2,
+      from:Vec2,
+      to:Vec2,
       halfWidth:Float,
       edgeHeight:Float,
       ?design:HeightMap,
@@ -33,7 +34,7 @@ class BucketSweep {
     for (row in 0...map.rows) for (col in 0...map.columns) {
       var x = map.worldX(col), y = map.worldY(row);
       if (pointSegmentDistance(x, y, from.x, from.y, to.x, to.y) > halfWidth) continue;
-      if (footprint != null && !footprint.containsOrWithin(new Point2(x, y), footprintTolerance)) continue;
+      if (footprint != null && !footprint.containsOrWithin(new Vec2(x, y), footprintTolerance)) continue;
       var current = map.elevationAt(col, row);
       var target = edgeHeight;
       if (design != null) {

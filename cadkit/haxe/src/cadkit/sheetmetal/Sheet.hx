@@ -5,6 +5,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendSeam.SeamInterval;
 import cadkit.sheetmetal.process.BendProcessResult;
+import spatialkit.Vec2;
 
 /** One sheet graph owns identities and dimensions; solids and flat patterns are derived from it. */
 class Sheet {
@@ -125,8 +126,8 @@ class Sheet {
       regionB = [];
       var allowance = bendAllowance(b);
       var width = b.edgeA.span.length();
-      var seamA = Segment.line(new Point2(0, 0), new Point2(0, width));
-      var seamB = Segment.line(new Point2(allowance, width), new Point2(allowance, 0));
+      var seamA = Segment.line(new Vec2(0, 0), new Vec2(0, width));
+      var seamB = Segment.line(new Vec2(allowance, width), new Vec2(allowance, 0));
       for (region in b.materialRegions(allowance)) {
         var partA = BendSeam.intervals(region, seamA, false);
         var partB = BendSeam.intervals(region, seamB, false);
@@ -184,7 +185,7 @@ class Sheet {
     for (i in 0...before.length) for (j in 0...before[i].length) if (before[i][j] == attachment.identity) {
       var segment = previous.segment(i, j);
       intact = segment.isLine()
-        && segment.start.distance(attachment.span.start) < 1e-8 && segment.end.distance(attachment.span.end) < 1e-8;
+        && segment.start.distanceTo(attachment.span.start) < 1e-8 && segment.end.distanceTo(attachment.span.end) < 1e-8;
     }
     // An interrupted seam is a nominal datum; a material-contour edit cannot redefine it.
     if (!intact) return attachment;

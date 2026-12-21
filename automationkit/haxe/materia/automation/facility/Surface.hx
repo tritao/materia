@@ -1,6 +1,6 @@
 package materia.automation.facility;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /**
  * The flat, rectangular top of a rack or table: what a person reaches over and must stand clear of.

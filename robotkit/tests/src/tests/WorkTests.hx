@@ -3,12 +3,12 @@ package tests;
 import motionkit.event.EventValue;
 import processkit.motion.ToolpathPosePath;
 import processkit.work.CoverageMap;
-import processkit.work.Point2;
 import processkit.work.Polygon2;
 import processkit.work.RasterToolpathGenerator;
 import processkit.work.WorkSurface;
 import robotkit.spatial.FrameTree3;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 
 /** M5 acceptance tests for robotkit.work: WorkSurface, RasterToolpathGenerator, CoverageMap. */
 class WorkTests {
@@ -31,8 +31,8 @@ class WorkTests {
     check(intervals.length == 1, "Scanline through a rectangle yields one interval");
     check(approx(intervals[0][0], 0.0, 1e-9) && approx(intervals[0][1], 2.0, 1e-9),
       "Scanline interval matches the rectangle's horizontal extent");
-    check(rectangle.contains(new Point2(1.0, 0.5)), "Point inside the rectangle is contained");
-    check(!rectangle.contains(new Point2(3.0, 0.5)), "Point outside the rectangle is not contained");
+    check(rectangle.contains(new Vec2(1.0, 0.5)), "Point inside the rectangle is contained");
+    check(!rectangle.contains(new Vec2(3.0, 0.5)), "Point outside the rectangle is not contained");
     check(approx(rectangle.area(), 2.0, 1e-9), "Rectangle area matches width times height");
   }
 
@@ -96,7 +96,7 @@ class WorkTests {
       if (!processOn) continue;
       var fromPose = path.waypointAt(fromDistance).pose;
       var toPose = path.waypointAt(toDistance).pose;
-      simulated.markSweep(new Point2(fromPose.x, fromPose.y), new Point2(toPose.x, toPose.y), toolWidth * 0.5, 0.005);
+      simulated.markSweep(new Vec2(fromPose.x, fromPose.y), new Vec2(toPose.x, toPose.y), toolWidth * 0.5, 0.005);
     }
 
     check(planned.coverageFraction() >= 0.99,
@@ -109,10 +109,10 @@ class WorkTests {
 
   static function testRasterOffsetsRotatedAndConcaveExclusions():Void {
     var diamond = new Polygon2([
-      new Point2(1.5, 0.85),
-      new Point2(2.15, 1.5),
-      new Point2(1.5, 2.15),
-      new Point2(0.85, 1.5)
+      new Vec2(1.5, 0.85),
+      new Vec2(2.15, 1.5),
+      new Vec2(1.5, 2.15),
+      new Vec2(0.85, 1.5)
     ]);
     var diamondSurface = new WorkSurface("rotated-exclusion",
       "panel",
@@ -122,12 +122,12 @@ class WorkTests {
     assertRasterAvoidsExclusion(diamondSurface, "Raster offsets a 45-degree exclusion without process-on contact");
 
     var concave = new Polygon2([
-      new Point2(0.8, 0.8),
-      new Point2(2.2, 0.8),
-      new Point2(2.2, 1.3),
-      new Point2(1.3, 1.3),
-      new Point2(1.3, 2.2),
-      new Point2(0.8, 2.2)
+      new Vec2(0.8, 0.8),
+      new Vec2(2.2, 0.8),
+      new Vec2(2.2, 1.3),
+      new Vec2(1.3, 1.3),
+      new Vec2(1.3, 2.2),
+      new Vec2(0.8, 2.2)
     ]);
     var concaveSurface = new WorkSurface("concave-exclusion",
       "panel",
@@ -156,15 +156,15 @@ class WorkTests {
     for (i in 0...(toolpath.points.length - 1)) if (toolpath.points[i].processOn) {
       var from = toolpath.points[i].work_T_tcp.translation();
       var to = toolpath.points[i + 1].work_T_tcp.translation();
-      coverage.markSweep(new Point2(from.x, from.y), new Point2(to.x, to.y), radius, stepSize);
+      coverage.markSweep(new Vec2(from.x, from.y), new Vec2(to.x, to.y), radius, stepSize);
     }
   }
 
   static function rect(x:Float, y:Float, width:Float, height:Float):Polygon2 return new Polygon2([
-    new Point2(x, y),
-    new Point2(x + width, y),
-    new Point2(x + width, y + height),
-    new Point2(x, y + height)
+    new Vec2(x, y),
+    new Vec2(x + width, y),
+    new Vec2(x + width, y + height),
+    new Vec2(x, y + height)
   ]);
 
   static function approx(a:Float, b:Float, tolerance:Float):Bool return Math.abs(a - b) <= tolerance;

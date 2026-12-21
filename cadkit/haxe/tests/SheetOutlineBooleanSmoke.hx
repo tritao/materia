@@ -1,12 +1,12 @@
 import CadKit;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Exact cut boundaries cover holes, open notches, circular intersections and refused disconnection. */
 class SheetOutlineBooleanSmoke {
@@ -20,10 +20,10 @@ class SheetOutlineBooleanSmoke {
   }
   static function box(x:Float, y:Float, width:Float, height:Float):WallOutline {
     return WallOutline.polygon([
-      new Point2(x, y),
-      new Point2(x + width, y),
-      new Point2(x + width, y + height),
-      new Point2(x, y + height)
+      new Vec2(x, y),
+      new Vec2(x + width, y),
+      new Vec2(x + width, y + height),
+      new Vec2(x, y + height)
     ]);
   }
   public static function run():Int {
@@ -39,7 +39,7 @@ class SheetOutlineBooleanSmoke {
     var notch = OutlineBoolean.subtract(source, box(-2, 3, 5, 4), "notch");
     near(notch.area(), 188, "open notch subtracts its intersection only");
     check(notch.loops().length == 1, "open notch stays one boundary");
-    var circle = new WallOutline([Segment.arc(new Point2(0, 5), 2, 0, 2 * Math.PI)]);
+    var circle = new WallOutline([Segment.arc(new Vec2(0, 5), 2, 0, 2 * Math.PI)]);
     var round = OutlineBoolean.subtract(source, circle, "round");
     near(round.area(), 200 - 2 * Math.PI, "half-circle notch has exact sector area");
     var arcCount = 0;
@@ -60,10 +60,10 @@ class SheetOutlineBooleanSmoke {
       check(clipped.length == 1, "partial coincident hole boundary retains one closed strip in either operand order");
       near(clipped[0].area(), 10, "partial coincident boundaries count their material interval once");
       check(clipped[0].loops().length == 1, "a hole touching only the clip boundary does not become an interior void");
-      check(clipped[0].contains(new Point2(4.5, 4)), "clipped strip retains material beside the touching hole");
+      check(clipped[0].contains(new Vec2(4.5, 4)), "clipped strip retains material beside the touching hole");
     }
-    var disk = new WallOutline([Segment.arc(new Point2(0, 0), 5, 0, 2 * Math.PI)]);
-    var secondDisk = new WallOutline([Segment.arc(new Point2(5, 0), 5, 0, 2 * Math.PI)]);
+    var disk = new WallOutline([Segment.arc(new Vec2(0, 0), 5, 0, 2 * Math.PI)]);
+    var secondDisk = new WallOutline([Segment.arc(new Vec2(5, 0), 5, 0, 2 * Math.PI)]);
     var crescent = OutlineBoolean.subtract(disk, secondDisk, "lens");
     near(crescent.area(),
       25 * Math.PI - 50 * Math.acos(0.5) + 12.5 * Math.sqrt(3),

@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import cadkit.sheetmetal.BendSeam.SeamInterval;
+import spatialkit.Vec2;
 
 /** Exact seam intervals from analytic boundary intersections, with material on one side only. */
 class BendSeam {
@@ -13,8 +14,8 @@ class BendSeam {
       var midpoint = span.point((unique[i] + unique[i + 1]) / 2);
       var epsilon = Math.min(1e-6, (unique[i + 1] - unique[i]) * span.length() * 1e-4);
       var sign = materialLeft ? 1 : -1;
-      var inside = new Point2(midpoint.x - dy * epsilon * sign, midpoint.y + dx * epsilon * sign);
-      var outside = new Point2(midpoint.x + dy * epsilon * sign, midpoint.y - dx * epsilon * sign);
+      var inside = new Vec2(midpoint.x - dy * epsilon * sign, midpoint.y + dx * epsilon * sign);
+      var outside = new Vec2(midpoint.x + dy * epsilon * sign, midpoint.y - dx * epsilon * sign);
       if (outline.contains(inside) && !outline.contains(outside)) result.push({first: unique[i], last: unique[i + 1]});
     }
     return union(result);

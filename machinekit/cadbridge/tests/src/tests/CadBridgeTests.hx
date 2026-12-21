@@ -1660,7 +1660,7 @@ class CadBridgeTests {
     return result;
   }
 
-  static function reflexVertices(points:Array<processkit.work.Point2>):Int {
+  static function reflexVertices(points:Array<spatialkit.Vec2>):Int {
     var result = 0;
     for (i in 0...points.length) {
       var previous = points[(i + points.length - 1) % points.length];

@@ -22,8 +22,8 @@ import nativekit.sim.SimObject;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import robotkit.mobile.Footprint;
-import robotkit.mobile.Pose2;
 import robotkit.navigation.Path;
+import spatialkit.Pose2;
 import spatialkit.Transform3;
 
 /** Where the station stands and the lane between rack and station, and how high the surfaces are. */

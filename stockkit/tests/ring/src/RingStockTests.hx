@@ -118,7 +118,7 @@ class RingStockTests {
     var spec = new GearSpec(1, 40, 10, new Involute(alpha));
     var p = spec.profile();
     for (root in [false, true]) {
-      var sample = root ? p.rootFillet(0.45) : p.tipFillet(0.45), radius = sample.radius();
+      var sample = root ? p.rootFillet(0.45) : p.tipFillet(0.45), radius = sample.norm();
       var grid = new RingGrid(radius - 0.00001, radius + 0.00001, 0, 10, 1, 10);
       var target = RingGearTarget.create(grid, spec), angular = 0.0;
       for (span in target.circle(0, 0)) angular += span.hi - span.lo;

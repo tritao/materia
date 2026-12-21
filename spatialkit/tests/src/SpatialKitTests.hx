@@ -1,6 +1,8 @@
 import spatialkit.LengthUnit;
+import spatialkit.Pose2;
 import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 
 class SpatialKitTests {
@@ -23,12 +25,132 @@ class SpatialKitTests {
   }
 
   public static function main():Void {
+    testVec2();
+    testPose2();
     testVec3();
     testQuat();
     testQuatMatrices();
     testTransform3();
     testLengthUnit();
     Sys.println('SpatialKit tests passed ($assertions assertions)');
+  }
+
+  static function testVec2():Void {
+    var a = new Vec2(1.0, 2.0);
+    var b = new Vec2(4.0, -5.0);
+    check(a == new Vec2(1.0, 2.0), "Vec2 fieldwise equality");
+    check(a != b, "Vec2 inequality");
+    check(Vec2.zero() == new Vec2(), "Vec2 zero default");
+
+    var sum = a.add(b);
+    near(sum.x, 5.0, "Vec2 add.x");
+    near(sum.y, -3.0, "Vec2 add.y");
+
+    var diff = a.sub(b);
+    near(diff.x, -3.0, "Vec2 sub.x");
+    near(diff.y, 7.0, "Vec2 sub.y");
+
+    var scaled = a.scale(3.0);
+    near(scaled.x, 3.0, "Vec2 scale.x");
+    near(scaled.y, 6.0, "Vec2 scale.y");
+    check(a.negate() == new Vec2(-1.0, -2.0), "Vec2 negate");
+
+    near(a.dot(b), -6.0, "Vec2 dot");
+    near(Vec2.unitX().cross(Vec2.unitY()), 1.0, "Vec2 unitX x unitY");
+    near(Vec2.unitY().cross(Vec2.unitX()), -1.0, "Vec2 unitY x unitX");
+
+    near(new Vec2(3.0, 4.0).normSquared(), 25.0, "Vec2 normSquared");
+    near(new Vec2(3.0, 4.0).lengthSquared(), 25.0, "Vec2 lengthSquared");
+    near(new Vec2(3.0, 4.0).norm(), 5.0, "Vec2 norm");
+    near(new Vec2(3.0, 4.0).length(), 5.0, "Vec2 length");
+    near(new Vec2(1.0, 2.0).distanceTo(new Vec2(4.0, 6.0)), 5.0, "Vec2 distanceTo");
+
+    var n = new Vec2(3.0, 4.0).normalized();
+    near(n.x, 0.6, "Vec2 normalized.x");
+    near(n.y, 0.8, "Vec2 normalized.y");
+    rejects(() -> Vec2.zero().normalized(), "Vec2 zero normalization throws");
+
+    check(Vec2.unitX().perp() == Vec2.unitY(), "Vec2 perp(unitX) == unitY");
+    var rot = Vec2.unitX().rotated(Math.PI * 0.5);
+    near(rot.x, 0.0, "Vec2 rotated(90).x");
+    near(rot.y, 1.0, "Vec2 rotated(90).y");
+
+    var mid = a.lerp(b, 0.5);
+    near(mid.x, 2.5, "Vec2 lerp.x");
+    near(mid.y, -1.5, "Vec2 lerp.y");
+
+    var arr = a.toArray();
+    check(Vec2.fromArray(arr) == a, "Vec2 array round-trip");
+    rejects(() -> Vec2.fromArray([1.0]), "Vec2 fromArray length check");
+    check(a.isFinite(), "Vec2 isFinite true");
+    check(!new Vec2(Math.NaN, 0.0).isFinite(), "Vec2 isFinite false");
+    rejects(() -> Vec2.checked(new Vec2(Math.NaN, 0.0)), "Vec2 checked rejects NaN");
+  }
+
+  static function testPose2():Void {
+    var id = Pose2.identity();
+    check(id == new Pose2(), "Pose2 identity default");
+    near(new Pose2(0.0, 0.0, Math.PI * 3.0).yaw, -Math.PI, "Pose2 wraps 3*pi to -pi");
+    near(Pose2.wrapAngle(Math.PI * 2.5), Math.PI * 0.5, "Pose2 wrapAngle 2.5*pi");
+    near(Pose2.wrapAngle(-Math.PI * 2.5), -Math.PI * 0.5, "Pose2 wrapAngle -2.5*pi");
+    rejects(() -> new Pose2(Math.NaN, 0.0, 0.0), "Pose2 rejects NaN x");
+    rejects(() -> new Pose2(0.0, Math.POSITIVE_INFINITY, 0.0), "Pose2 rejects Inf y");
+    rejects(() -> new Pose2(0.0, 0.0, Math.NaN), "Pose2 rejects NaN yaw");
+
+    var a = new Pose2(1.0, 2.0, Math.PI * 0.5);
+    var b = new Pose2(1.0, -0.5, 0.3);
+    check(Pose2.from(a.translation(), a.yaw) == a, "Pose2 from(translation, yaw)");
+
+    var composed = a.compose(new Pose2(1.0, 0.0, 0.0));
+    near(composed.x, 1.0, "Pose2 compose.x");
+    near(composed.y, 3.0, "Pose2 compose.y");
+    near(composed.yaw, Math.PI * 0.5, "Pose2 compose.yaw");
+
+    var roundTrip = composed.relativeTo(a);
+    near(roundTrip.x, 1.0, "Pose2 relativeTo.x");
+    near(roundTrip.y, 0.0, "Pose2 relativeTo.y");
+    near(roundTrip.yaw, 0.0, "Pose2 relativeTo.yaw");
+
+    var inv = a.compose(a.inverse());
+    near(inv.x, 0.0, "Pose2 a*a^-1.x");
+    near(inv.y, 0.0, "Pose2 a*a^-1.y");
+    near(inv.yaw, 0.0, "Pose2 a*a^-1.yaw");
+
+    var relViaInv = a.inverse().compose(b);
+    var relDirect = b.relativeTo(a);
+    near(relViaInv.x, relDirect.x, "Pose2 inverse*b == b.relativeTo(a) x");
+    near(relViaInv.y, relDirect.y, "Pose2 inverse*b == b.relativeTo(a) y");
+    near(relViaInv.yaw, relDirect.yaw, "Pose2 inverse*b == b.relativeTo(a) yaw");
+
+    var tp = a.transformPoint(new Vec2(2.0, 0.0));
+    near(tp.x, 1.0, "Pose2 transformPoint.x");
+    near(tp.y, 4.0, "Pose2 transformPoint.y");
+    var tv = a.transformVec(new Vec2(2.0, 0.0));
+    near(tv.x, 0.0, "Pose2 transformVec.x");
+    near(tv.y, 2.0, "Pose2 transformVec.y");
+    near(new Pose2(1.0, 2.0, 0.5).distanceTo(new Pose2(4.0, 6.0, -1.0)), 5.0, "Pose2 distanceTo");
+
+    var t3 = a.toTransform3(0.6);
+    near(t3.x, a.x, "Pose2 toTransform3.x");
+    near(t3.y, a.y, "Pose2 toTransform3.y");
+    near(t3.z, 0.6, "Pose2 toTransform3.z");
+    near(t3.toYaw(), a.yaw, "Pose2 toTransform3.yaw");
+    var back = Pose2.fromTransform3(t3);
+    near(back.x, a.x, "Pose2 fromTransform3.x");
+    near(back.y, a.y, "Pose2 fromTransform3.y");
+    near(back.yaw, a.yaw, "Pose2 fromTransform3.yaw");
+
+    var straight = new Pose2().integrateDisplacement(2.0, 0.0);
+    near(straight.x, 2.0, "Pose2 straight.x");
+    near(straight.y, 0.0, "Pose2 straight.y");
+    var arc = new Pose2().integrateDisplacement(Math.PI * 0.5, Math.PI * 0.5);
+    near(arc.x, 1.0, "Pose2 arc.x");
+    near(arc.y, 1.0, "Pose2 arc.y");
+    near(arc.yaw, Math.PI * 0.5, "Pose2 arc.yaw");
+    var strafe = new Pose2(0.0, 0.0, Math.PI * 0.5).integrateDisplacement(0.0, 0.0, 1.0);
+    near(strafe.x, -1.0, "Pose2 strafe.x");
+    near(strafe.y, 0.0, "Pose2 strafe.y");
+    rejects(() -> id.integrateDisplacement(Math.NaN, 0.0), "Pose2 integrateDisplacement rejects NaN");
   }
 
   static function testVec3():Void {

@@ -1,12 +1,12 @@
 import cadkit.modeling.Axis;
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.WallOutline;
 import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.ConvexPrism;
 import machinekit.pressbrake.planning.SheetPrismProfile;
+import spatialkit.Vec2;
 
 /** Material decomposition preserves concavity and holes; curved boundaries report their approximation. */
 class SheetPrismChecks {
@@ -53,12 +53,12 @@ class SheetPrismChecks {
     near(prismVolume(rectangle), 150, "Rectangle prisms conserve stock volume");
     near(rectangle.curveError, 0, "Lines are not approximated");
     var concaveOutline = WallOutline.polygon([
-      new Point2(0, 0),
-      new Point2(10, 0),
-      new Point2(10, 3),
-      new Point2(3, 3),
-      new Point2(3, 10),
-      new Point2(0, 10)
+      new Vec2(0, 0),
+      new Vec2(10, 0),
+      new Vec2(10, 3),
+      new Vec2(3, 3),
+      new Vec2(3, 10),
+      new Vec2(0, 10)
     ]);
     var concave = SheetPrismProfile.of("concave", concaveOutline, 1.5);
     near(concave.area, 51, "Concave decomposition preserves missing quadrant");
@@ -66,10 +66,10 @@ class SheetPrismChecks {
     check(!overlaps(concave, probe(8, 8)), "Concave relief remains empty");
     check(overlaps(concave, probe(1, 8)), "Concave material remains present");
     var hole = [
-      Segment.line(new Point2(2, 2), new Point2(2, 8)),
-      Segment.line(new Point2(2, 8), new Point2(8, 8)),
-      Segment.line(new Point2(8, 8), new Point2(8, 2)),
-      Segment.line(new Point2(8, 2), new Point2(2, 2))
+      Segment.line(new Vec2(2, 2), new Vec2(2, 8)),
+      Segment.line(new Vec2(2, 8), new Vec2(8, 8)),
+      Segment.line(new Vec2(8, 8), new Vec2(8, 2)),
+      Segment.line(new Vec2(8, 2), new Vec2(2, 2))
     ];
     var holedOutline = new WallOutline(WallOutline.rectangle(10, 10).loops()[0], [hole]);
     var holed = SheetPrismProfile.of("holed", holedOutline, 1.5);
@@ -83,8 +83,8 @@ class SheetPrismChecks {
     var hit = false;
     for (piece in holed.pieces()) if (query.overlap(piece.placed(transform), transformedProbe)) hit = true;
     check(!hit, "Rigid placement preserves the hole");
-    var annulusOutline = new WallOutline([Segment.arc(new Point2(5, 5), 5, 0, 2 * Math.PI)],
-      [[Segment.arc(new Point2(5, 5), 2, 0, -2 * Math.PI)]]);
+    var annulusOutline = new WallOutline([Segment.arc(new Vec2(5, 5), 5, 0, 2 * Math.PI)],
+      [[Segment.arc(new Vec2(5, 5), 2, 0, -2 * Math.PI)]]);
     var annulus = SheetPrismProfile.of("annulus", annulusOutline, 1.5, 0.01);
     check(annulus.curveError > 0 && annulus.curveError <= 0.01 + 1e-12, "Circular chord error is explicit and bounded");
     check(Math.abs(annulus.area - 21 * Math.PI) <= 2 * Math.PI * 7 * 0.01,

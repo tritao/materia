@@ -1,6 +1,6 @@
 package materia.automation.facility;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /**
  * A named operational location in a zone. A station's pose is where a person stands to work at it; the

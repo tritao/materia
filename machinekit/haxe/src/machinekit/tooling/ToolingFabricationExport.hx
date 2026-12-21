@@ -1,25 +1,24 @@
 package machinekit.tooling;
 
-import machinekit.tooling.InsertAnchorGeometry;
-import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
-import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
-import materia.tooling.casting.MoldCores;
-
 import cadkit.drawing.Drawing2D;
 import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
+import machinekit.tooling.InsertAnchorGeometry;
 import materia.casting.CastingProfileGeometry;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
+import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
+import materia.tooling.casting.MoldCores;
 import materia.tooling.export.FabricationSpec.FabricationSpecs;
 import materia.tooling.export.ToolingFabrication;
 import materia.tooling.export.ToolingFabrication.FabricationPlan;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelPlan;
+import spatialkit.Vec2;
 
 enum abstract HardwareClassification(String) to String {
   var NonHardware = "non-hardware";
@@ -633,7 +632,7 @@ class ToolingFabricationExport {
     for (panel in [f.coupon.receiver, f.coupon.plug, f.locatorCoupon.fixed, f.locatorCoupon.moving]) {
       var base = PanelDrawing.drawing(panel), entities = base.entities();
       entities.push(Label(Text,
-        new Point2(0, -22),
+        new Vec2(0, -22),
         3,
         "FIT COUPON: measure stock and fit before using full mold panels"));
       drawing(dir, panel.id, new Drawing2D(entities));
@@ -652,15 +651,15 @@ class ToolingFabricationExport {
       var entities:Array<DrawingEntity> = [];
       function rectangle(x:Float, y:Float, w:Float, h:Float):Void {
         for (edge in PanelContours.rectangle(x, y, w, h)) entities.push(Curve(Outline,
-          Segment.line(new Point2(edge.start.x, edge.start.y), new Point2(edge.end.x, edge.end.y))));
+          Segment.line(new Vec2(edge.start.x, edge.start.y), new Vec2(edge.end.x, edge.end.y))));
       }
       rectangle(0, 0, p.document.recipe.panel.width, p.document.recipe.panel.height);
       for (v in f.blankPlacements) if (v.sheet == sheet) {
         rectangle(v.xMm, v.yMm, v.widthMm, v.heightMm);
-        entities.push(Label(Text, new Point2(v.xMm + 3, v.yMm + 6), 3, v.panelId + " R" + v.rotationDegrees));
+        entities.push(Label(Text, new Vec2(v.xMm + 3, v.yMm + 6), 3, v.panelId + " R" + v.rotationDegrees));
       }
       entities.push(Label(Text,
-        new Point2(0, -12),
+        new Vec2(0, -12),
         5,
         "REVIEW ONLY: rectangular blanks, kerf " + f.spec.blankKerfMm
         + " mm; routing separate; no inventory allocation"));

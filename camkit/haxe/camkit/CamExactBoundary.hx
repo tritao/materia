@@ -87,7 +87,7 @@ class CamExactBoundary {
     if (!outside && source.length > 0 && source[0].center != null) {
       var center = source[0].center;
       if (source.filter(s -> s.center == null
-        || s.center.distance(center) > 1e-10 || Math.abs(s.radius - radius) > 1e-10).length == 0) return [];
+        || s.center.distanceTo(center) > 1e-10 || Math.abs(s.radius - radius) > 1e-10).length == 0) return [];
     }
     var boundary = wire(contour), shifted:Null<Curve> = null;
     var owned:Array<cadkit.Edge> = [];

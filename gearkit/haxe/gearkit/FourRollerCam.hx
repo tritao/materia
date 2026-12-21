@@ -1,5 +1,7 @@
 package gearkit;
 
+import spatialkit.Vec2;
+
 /** Four-arc oval standing in for a four-roller wave generator: contact is on a circular arc
     of radius `lobeRadius` centred on the major axis (|phi| < joinAngle) and on a larger arc
     centred on the minor axis, tangent at the join. Semi-axes are `neutralRadius +/- w0` before
@@ -55,8 +57,8 @@ class FourRollerCam extends ShapedCam {
     ? dhit(lobeCentre, 0, lobeRadius, phi) : dhit(0, sideCentre, sideRadius, phi);
 
   /** Physical (mean-unremoved) profile point at phi, for checking arc contact. */
-  public function profilePoint(phi:Float):Point2 {
+  public function profilePoint(phi:Float):Vec2 {
     var r = rho(ShapedCam.fold(phi).x);
-    return new Point2(r * Math.cos(phi), r * Math.sin(phi));
+    return new Vec2(r * Math.cos(phi), r * Math.sin(phi));
   }
 }

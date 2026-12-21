@@ -5,7 +5,7 @@ import materia.automation.facility.Facility;
 import materia.automation.facility.FacilityRoute;
 import materia.automation.facility.FacilityRouter;
 import materia.automation.facility.Station;
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Resolves facility IDs into positions in their shared facility frame. */
 class FacilityTargets {

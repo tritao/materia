@@ -5,29 +5,29 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import cadkit.sheetmetal.BendRadialCuts;
+import cadkit.sheetmetal.HemSpec;
+import cadkit.sheetmetal.HemType;
+import cadkit.sheetmetal.Segment;
+import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetCutFeature;
-import cadkit.sheetmetal.SheetDiagnosis;
-import cadkit.sheetmetal.SheetEdgeFlangeFeature;
-import cadkit.sketch.ConstrainedSketch;
-import cadkit.sketch.SketchPoint;
-import cadkit.sketch.SketchConstraint;
-import cadkit.sketch.SketchEntity;
-import cadkit.sheetmetal.Point2;
-import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetSolid;
-import cadkit.sheetmetal.SheetState;
-import cadkit.sheetmetal.Sheet;
+import cadkit.sheetmetal.SheetDiagnosis;
+import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetHem;
-import cadkit.sheetmetal.HemType;
-import cadkit.sheetmetal.HemSpec;
 import cadkit.sheetmetal.SheetHemFeature;
 import cadkit.sheetmetal.SheetSide;
+import cadkit.sheetmetal.SheetSolid;
+import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.WallEdge;
-import cadkit.sheetmetal.BendRadialCuts;
 import cadkit.sheetmetal.WallOutline;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
+import spatialkit.Vec2;
 
 /** Developed cuts cross walls and bends with exact curves, conserved axes and named native faces. */
 class SheetBendCutSmoke {
@@ -51,7 +51,7 @@ class SheetBendCutSmoke {
     var source = SheetDemoParts.p1();
     var bend = source.bends()[0];
     var allowance = source.bendAllowance(bend);
-    var center = new Point2(allowance / 2, 50);
+    var center = new Vec2(allowance / 2, 50);
     var ring = new WallOutline([Segment.arc(center, 0.6, 0, 2 * Math.PI)],
       [[Segment.arc(center, 0.2, 0, -2 * Math.PI)]],
       [["outer"], ["inner"]]);
@@ -72,10 +72,10 @@ class SheetBendCutSmoke {
     check(refused, "material islands cannot masquerade as attached bend patches");
     var divided = SheetDemoParts.p1();
     var divider = WallOutline.polygon([
-      new Point2(allowance / 2 - 0.1, -1),
-      new Point2(allowance / 2 + 0.1, -1),
-      new Point2(allowance / 2 + 0.1, 101),
-      new Point2(allowance / 2 - 0.1, 101)
+      new Vec2(allowance / 2 - 0.1, -1),
+      new Vec2(allowance / 2 + 0.1, -1),
+      new Vec2(allowance / 2 + 0.1, 101),
+      new Vec2(allowance / 2 - 0.1, 101)
     ]);
     var changed = divided.cutBend(bend.id, divider, "divide");
     var detached = false;
@@ -96,7 +96,7 @@ class SheetBendCutSmoke {
       var bend = hem.bends()[0];
       var allowance = hem.bendAllowance(bend);
       for (radius in [0.3, 2.0]) {
-        var tool = new WallOutline([Segment.arc(new Point2(30 + allowance / 2, 50), radius, 0, 2 * Math.PI)],
+        var tool = new WallOutline([Segment.arc(new Vec2(30 + allowance / 2, 50), radius, 0, 2 * Math.PI)],
           [],
           [["closed-hole"]]);
         var cut = SheetCutGeometry.apply(hem, base.id, tool, "closed-hole");
@@ -130,7 +130,7 @@ class SheetBendCutSmoke {
       var hem = SheetHem.add(source, base.id, new WallEdge(1), type, 10, type == HemType.Open ? 1 : 0.4, side, radius);
       var bend = hem.bends()[0];
       var allowance = hem.bendAllowance(bend);
-      var tool = new WallOutline([Segment.arc(new Point2(30 + allowance / 2,
+      var tool = new WallOutline([Segment.arc(new Vec2(30 + allowance / 2,
         50), 0.3, 0, 2 * Math.PI)], [], [["hole"]]);
       var cut = SheetCutGeometry.apply(hem, base.id, tool, "return-hole");
       var identity = "";
@@ -292,7 +292,7 @@ class SheetBendCutSmoke {
       var allowance = source.bendAllowance(changed);
       var edge = changed.edgeA.span;
       var radius = 2.0;
-      var center = new Point2(edge.start.x + allowance / 2, 50);
+      var center = new Vec2(edge.start.x + allowance / 2, 50);
       var tool = new WallOutline([Segment.arc(center, radius, 0, 2 * Math.PI)], [], [["circle"]]);
       var cut = SheetCutGeometry.apply(source, 1, tool, "cross-circle");
       near(source.wall(1).outline.area(), 5750, "source graph remains isolated");
@@ -341,10 +341,10 @@ class SheetBendCutSmoke {
     }
     var source = SheetDemoParts.p1();
     var endTool = WallOutline.polygon([
-      new Point2(-10, 90),
-      new Point2(200, 90),
-      new Point2(200, 110),
-      new Point2(-10, 110)
+      new Vec2(-10, 90),
+      new Vec2(200, 90),
+      new Vec2(200, 110),
+      new Vec2(-10, 110)
     ]);
     var shortened = SheetCutGeometry.apply(source, 1, endTool, "trim-end");
     for (state in [shortened.flat(), shortened.folded()]) {

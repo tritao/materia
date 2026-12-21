@@ -2,7 +2,7 @@ package robotkit.localization;
 
 import robotkit.core.RobotSnapshot;
 import robotkit.localization.LocalizationQuality;
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 import std.Int64;
 
 /** Fuses wheel odometry with covariance-weighted external planar pose observations. */

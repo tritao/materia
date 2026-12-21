@@ -104,7 +104,7 @@ class FixedMeshTests {
       var pose = kin.pose(j, Math.PI / 101 * s / 6);
       for (q in pts) {
         var x = pose.apply(q);
-        if (x.radius() > cs.tipRadius && x.radius() < cs.rootRadius) worst = Math.min(worst, cs.clearance(x));
+        if (x.norm() > cs.tipRadius && x.norm() < cs.rootRadius) worst = Math.min(worst, cs.clearance(x));
       }
     }
     check(worst >= -cs.deviationBound,

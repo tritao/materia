@@ -3,7 +3,6 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendSeam;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.OutlineGeometry;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -12,6 +11,7 @@ import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Native-free graph, exact curves and folding invariants for SM1. */
 class SheetCoreSmoke {
@@ -72,46 +72,46 @@ class SheetCoreSmoke {
     return checks;
   }
   static function outlines():Void {
-    var circle = Segment.arc(new Point2(4, 5), 3, 0, 2 * Math.PI);
+    var circle = Segment.arc(new Vec2(4, 5), 3, 0, 2 * Math.PI);
     var region = new WallOutline([circle]);
     near(region.area(), 9 * Math.PI, "full-circle exact area");
     near(circle.length(), 6 * Math.PI, "full-circle exact length");
     near(circle.point(0.25).y, 8, "arc point");
-    var hole = [Segment.arc(new Point2(4, 5), 1, 0, -2 * Math.PI)];
+    var hole = [Segment.arc(new Vec2(4, 5), 1, 0, -2 * Math.PI)];
     var cut = region.withHole(hole);
     near(cut.area(), 8 * Math.PI, "hole exact area");
-    near(OutlineGeometry.contains(hole, new Point2(4, 5)) ? 1 : 0, 1, "clockwise full-circle winding at seam height");
+    near(OutlineGeometry.contains(hole, new Vec2(4, 5)) ? 1 : 0, 1, "clockwise full-circle winding at seam height");
     failure("sheet.invalid-outline", () -> {
-      var value = region.withHole([Segment.arc(new Point2(20, 5), 1, 0, -2 * Math.PI)]);
+      var value = region.withHole([Segment.arc(new Vec2(20, 5), 1, 0, -2 * Math.PI)]);
     });
     failure("sheet.invalid-outline", () -> {
-      var value = region.withHole([Segment.arc(new Point2(6.5, 5), 1, 0, -2 * Math.PI)]);
+      var value = region.withHole([Segment.arc(new Vec2(6.5, 5), 1, 0, -2 * Math.PI)]);
     });
     failure("sheet.invalid-outline", () -> {
-      var value = cut.withHole([Segment.arc(new Point2(4.5, 5), 1, 0, -2 * Math.PI)]);
+      var value = cut.withHole([Segment.arc(new Vec2(4.5, 5), 1, 0, -2 * Math.PI)]);
     });
     failure("sheet.invalid-outline", () -> {
-      var value = cut.withHole([Segment.arc(new Point2(4, 5), 0.5, 0, -2 * Math.PI)]);
+      var value = cut.withHole([Segment.arc(new Vec2(4, 5), 0.5, 0, -2 * Math.PI)]);
     });
-    var tangent = Segment.line(new Point2(-1, 49.7), new Point2(3, 49.7));
-    var smallCircle = Segment.arc(new Point2(1, 50), 0.3, 0, 2 * Math.PI);
+    var tangent = Segment.line(new Vec2(-1, 49.7), new Vec2(3, 49.7));
+    var smallCircle = Segment.arc(new Vec2(1, 50), 0.3, 0, 2 * Math.PI);
     var contacts = OutlineGeometry.intersections(tangent, smallCircle);
     near(contacts.length, 1, "translated small circle has one tangent contact");
     near(contacts[0].x, 1, "tangent projection retains exact centre coordinate");
     var straight = WallOutline.rectangle(10, 10);
-    var straightCut = straight.withHole([Segment.arc(new Point2(5, 5), 2, 0, -2 * Math.PI)]);
+    var straightCut = straight.withHole([Segment.arc(new Vec2(5, 5), 2, 0, -2 * Math.PI)]);
     near(straightCut.area(), 100 - 4 * Math.PI, "line/arc region");
     failure("sheet.invalid-outline", () -> {
-      var value = straight.withHole([Segment.arc(new Point2(9, 5), 2, 0, -2 * Math.PI)]);
+      var value = straight.withHole([Segment.arc(new Vec2(9, 5), 2, 0, -2 * Math.PI)]);
     });
     // Positive area alone does not prove a simple boundary.
     failure("sheet.invalid-outline", () -> {
       var value = WallOutline.polygon([
-        new Point2(0, 0),
-        new Point2(10, 0),
-        new Point2(0, 8),
-        new Point2(10, 10),
-        new Point2(0, 10)
+        new Vec2(0, 0),
+        new Vec2(10, 0),
+        new Vec2(0, 8),
+        new Vec2(10, 10),
+        new Vec2(0, 10)
       ]);
     });
     var loops = cut.loops();
@@ -127,10 +127,10 @@ class SheetCoreSmoke {
     var edit = curved.updateWall(w.id, WallOutline.rectangle(1, 1));
     near(snapshot.bounds().maxY, 8, "evaluation keeps an immutable geometry snapshot");
     failure("sheet.invalid-outline", () -> {
-      var value = WallOutline.polygon([new Point2(0, 0), new Point2(0, 1), new Point2(1, 0)]);
+      var value = WallOutline.polygon([new Vec2(0, 0), new Vec2(0, 1), new Vec2(1, 0)]);
     });
     failure("sheet.invalid-outline", () -> {
-      var value = new WallOutline([Segment.line(new Point2(0, 0), new Point2(1, 0))]);
+      var value = new WallOutline([Segment.line(new Vec2(0, 0), new Vec2(1, 0))]);
     });
   }
   static function invariants(sheet:Sheet):Void {
@@ -199,7 +199,7 @@ class SheetCoreSmoke {
     var sheet = SheetDemoParts.p1();
     var bend = sheet.bends()[0];
     var allowance = sheet.bendAllowance(bend);
-    var hole = new WallOutline([Segment.arc(new Point2(allowance / 2, 50), allowance / 4, 0, 2 * Math.PI)]);
+    var hole = new WallOutline([Segment.arc(new Vec2(allowance / 2, 50), allowance / 4, 0, 2 * Math.PI)]);
     var cut = sheet.cutBend(bend.id, hole, "interior-hole");
     near(cut.materialRegions(allowance)[0].area(),
       allowance * 100 - Math.PI * allowance * allowance / 16,
@@ -212,10 +212,10 @@ class SheetCoreSmoke {
     var split = SheetDemoParts.p1();
     var original = split.bends()[0];
     var slot = WallOutline.polygon([
-      new Point2(-1, 40),
-      new Point2(allowance + 1, 40),
-      new Point2(allowance + 1, 60),
-      new Point2(-1, 60)
+      new Vec2(-1, 40),
+      new Vec2(allowance + 1, 40),
+      new Vec2(allowance + 1, 60),
+      new Vec2(-1, 60)
     ]);
     var trimmed = split.cutBend(original.id, slot, "cross-slot");
     var regions = trimmed.materialRegions(allowance);
@@ -229,10 +229,10 @@ class SheetCoreSmoke {
       var span = wallId == original.wallA ? original.edgeA.span : original.edgeB.span;
       var x = span.start.x;
       var tool = WallOutline.polygon([
-        new Point2(x - 1, 40),
-        new Point2(x + 1, 40),
-        new Point2(x + 1, 60),
-        new Point2(x - 1, 60)
+        new Vec2(x - 1, 40),
+        new Vec2(x + 1, 40),
+        new Vec2(x + 1, 60),
+        new Vec2(x - 1, 60)
       ]);
       var outline = OutlineBoolean.subtract(wall.outline, tool, "cross-slot");
       var changed = split.updateWallMaterial(wallId, outline);
@@ -309,7 +309,7 @@ class SheetCoreSmoke {
       var value = part.updateWall(2, WallOutline.rectangle(10, 99));
     });
     near(part.wall(2).outline.area(), previous.outline.area(), "failed edit keeps graph");
-    var hole = [Segment.arc(new Point2(10, 10), 2, 0, -2 * Math.PI)];
+    var hole = [Segment.arc(new Vec2(10, 10), 2, 0, -2 * Math.PI)];
     var cut = part.cutHole(1, hole);
     near(cut.outline.area(), 5750 - 4 * Math.PI, "wall cut is graph data");
     near(cut.id, 1, "hole cut preserves wall identity");
@@ -319,7 +319,7 @@ class SheetCoreSmoke {
       var value = absent.evaluate(absent.flat());
     });
     var circular = new Sheet(SheetDemoParts.materialA());
-    var round = circular.addWall(new WallOutline([Segment.arc(new Point2(0, 0), 3, 0, 2 * Math.PI)]));
+    var round = circular.addWall(new WallOutline([Segment.arc(new Vec2(0, 0), 3, 0, 2 * Math.PI)]));
     var other = circular.addWall(WallOutline.rectangle(4, 3));
     failure("sheet.bend-edge-mismatch", () -> {
       var value = circular.addBend(round.id, new WallEdge(0), other.id, new WallEdge(3), 1, 1);

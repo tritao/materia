@@ -1,10 +1,10 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.sheetmetal.OutlineGeometry;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Exact line/arc material overlap in a section. Boundary contact alone has no material area. */
 class PressSectionQuery {
@@ -45,7 +45,7 @@ class PressSectionQuery {
         if (distance >= edge.radius) continue;
         var height = Math.sqrt((edge.radius - distance) * (edge.radius + distance));
         for (y in [center.y - height, center.y + height]) {
-          var fraction = edge.fractionAt(new Point2(x, y));
+          var fraction = edge.fractionAt(new Vec2(x, y));
           if (fraction >= 0 && fraction <= 1 + 1e-10) crossings.push(y);
         }
       }
@@ -63,7 +63,7 @@ class PressSectionQuery {
     events.sort(compare);
     var left = events[0] - 1, right = events[events.length - 1] + 1;
     for (y in [low, high]) {
-      var crossing = Segment.line(new Point2(left, y), new Point2(right, y));
+      var crossing = Segment.line(new Vec2(left, y), new Vec2(right, y));
       for (edge in source) for (point in OutlineGeometry.intersections(edge, crossing)) events.push(point.x);
     }
     events.sort(compare);

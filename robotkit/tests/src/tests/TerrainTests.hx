@@ -3,8 +3,8 @@ package tests;
 import processkit.work.BucketSweep;
 import processkit.work.EarthworkRegion;
 import processkit.work.HeightMap;
-import processkit.work.Point2;
 import processkit.work.Polygon2;
+import spatialkit.Vec2;
 
 /** M11 acceptance tests for robotkit.work: HeightMap, EarthworkRegion, BucketSweep. */
 class TerrainTests {
@@ -67,8 +67,8 @@ class TerrainTests {
     var cellSize = 0.01;
     var columns = 601, rows = 401; // 6m x 4m extent
     var map = new HeightMap("ground", 0.0, 0.0, cellSize, columns, rows);
-    var from = new Point2(1.0, 2.0);
-    var to = new Point2(4.0, 2.0);
+    var from = new Vec2(1.0, 2.0);
+    var to = new Vec2(4.0, 2.0);
     var halfWidth = 0.4;
     var depth = 0.3;
     var before = map.copy();
@@ -102,19 +102,19 @@ class TerrainTests {
     var map = new HeightMap("ground", -1.0, -1.5, cellSize, columns, rows);
     var design = map.copy();
     var footprint = new Polygon2([
-      new Point2(0.0, -0.4),
-      new Point2(3.0, -0.4),
-      new Point2(3.0, 0.4),
-      new Point2(0.0, 0.4)
+      new Vec2(0.0, -0.4),
+      new Vec2(3.0, -0.4),
+      new Vec2(3.0, 0.4),
+      new Vec2(0.0, 0.4)
     ]);
     for (row in 0...design.rows) for (col in 0...design.columns) {
-      var point = new Point2(design.worldX(col), design.worldY(row));
+      var point = new Vec2(design.worldX(col), design.worldY(row));
       if (footprint.containsOrWithin(point, 1e-9)) design.setElevation(col, row, -0.3);
     }
 
     var result = BucketSweep.apply(map,
-      new Point2(0.0, 0.0),
-      new Point2(3.0, 0.0),
+      new Vec2(0.0, 0.0),
+      new Vec2(3.0, 0.0),
       0.4,
       -0.8,
       design,
@@ -122,7 +122,7 @@ class TerrainTests {
       cellSize * 0.5);
     check(result.verticesLowered > 0, "Clamped bucket sweep lowers vertices inside its design footprint");
     for (row in 0...map.rows) for (col in 0...map.columns) {
-      var point = new Point2(map.worldX(col), map.worldY(row));
+      var point = new Vec2(map.worldX(col), map.worldY(row));
       var actual = map.elevationAt(col, row);
       check(actual >= design.elevationAt(col, row) - 1e-9,
         "Bucket sweep never lowers a height-map vertex below the design surface");
@@ -153,10 +153,10 @@ class TerrainTests {
     var wx = existing.worldX(1), wy = existing.worldY(0);
     var pad = cellSize * 0.5;
     var exclusion = new Polygon2([
-      new Point2(wx - pad, wy - pad),
-      new Point2(wx + pad, wy - pad),
-      new Point2(wx + pad, wy + pad),
-      new Point2(wx - pad, wy + pad)
+      new Vec2(wx - pad, wy - pad),
+      new Vec2(wx + pad, wy - pad),
+      new Vec2(wx + pad, wy + pad),
+      new Vec2(wx - pad, wy + pad)
     ]);
     var excludedRegion = new EarthworkRegion("pad-excluded", existing, design, [exclusion], 0.005);
     check(excludedRegion.isAtGrade(1, 0),

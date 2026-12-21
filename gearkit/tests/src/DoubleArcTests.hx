@@ -3,8 +3,8 @@ import gearkit.DoubleCircularArc;
 import gearkit.GearSpec;
 import gearkit.HobCheck;
 import gearkit.HobDesign;
-import gearkit.Point2;
 import gearkit.ToothProfile;
+import spatialkit.Vec2;
 
 /** TD2: the double-circular-arc flexspline tooth, checked against its own definitions (not the paper's
     printed equations; see TOOTH_DESIGN_PLAN.md TD2 notes). */
@@ -22,11 +22,11 @@ class DoubleArcTests {
     try f() catch (e:Dynamic) error = Std.string(e);
     check(error.indexOf(fragment) >= 0, 'expected "$fragment", got "$error"');
   }
-  static function parallel(a:Point2, b:Point2, tolerance:Float, message:String):Void {
-    var cross = (a.x * b.y - a.y * b.x) / (a.radius() * b.radius()), dot = a.x * b.x + a.y * b.y;
+  static function parallel(a:Vec2, b:Vec2, tolerance:Float, message:String):Void {
+    var cross = (a.x * b.y - a.y * b.x) / (a.norm() * b.norm()), dot = a.x * b.x + a.y * b.y;
     check(Math.abs(cross) < tolerance && dot != 0, '$message: cross $cross, dot $dot');
   }
-  static function same(a:Point2, b:Point2, tolerance:Float, message:String):Void near(a.distance(b), 0, tolerance,
+  static function same(a:Vec2, b:Vec2, tolerance:Float, message:String):Void near(a.distanceTo(b), 0, tolerance,
     message);
 
   public static function liuSet(m:Float, ?edit:Array<Float>->Void):DoubleCircularArc {
@@ -38,10 +38,10 @@ class DoubleArcTests {
 
   static function hyp(a:Float, b:Float):Float return Math.sqrt(a * a + b * b);
 
-  static function proper(a:Array<Point2>):Bool {
+  static function proper(a:Array<Vec2>):Bool {
     // Simple closed polygon: no two non-adjacent edges cross.
     var n = a.length - 1;
-    function cross(o:Point2, p:Point2, q:Point2):Float return (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+    function cross(o:Vec2, p:Vec2, q:Vec2):Float return (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
     for (i in 0...n) for (j in i + 2...n) {
       if (i == 0 && j == n - 1) continue;
       var p1 = a[i], p2 = a[i + 1], p3 = a[j], p4 = a[j + 1];
@@ -95,10 +95,10 @@ class DoubleArcTests {
     parallel(p.tipDerivative(0), p.flankDerivative(1), 1e-9, '$label tip join tangent');
     // Ends are tangent to the root and tip circles (derivative perpendicular to the radius).
     var r = p.rootFillet(1), tp = p.tipFillet(1), dr = p.rootDerivative(1), dt = p.tipDerivative(1);
-    near(r.radius(), spec.rootRadius(), 1e-12, '$label root circle');
-    near(tp.radius(), spec.tipRadius(), 1e-12, '$label tip circle');
-    near((r.x * dr.x + r.y * dr.y) / (r.radius() * dr.radius()), 0, 1e-9, '$label root blend tangent to root circle');
-    near((tp.x * dt.x + tp.y * dt.y) / (tp.radius() * dt.radius()), 0, 1e-9, '$label tip blend tangent to tip circle');
+    near(r.norm(), spec.rootRadius(), 1e-12, '$label root circle');
+    near(tp.norm(), spec.tipRadius(), 1e-12, '$label tip circle');
+    near((r.x * dr.x + r.y * dr.y) / (r.norm() * dr.norm()), 0, 1e-9, '$label root blend tangent to root circle');
+    near((tp.x * dt.x + tp.y * dt.y) / (tp.norm() * dt.norm()), 0, 1e-9, '$label tip blend tangent to tip circle');
     // Flank derivative is the derivative w.r.t. radius: finite difference check.
     for (t in [0.1, 0.35, 0.5, 0.8]) {
       var rad = p.rootJoinRadius() + t * (p.tipJoinRadius() - p.rootJoinRadius()), h = 1e-6;
@@ -116,9 +116,9 @@ class DoubleArcTests {
     }
     // Normal lever against the flank-normal displacement of a small angular shift.
     var rad = (p.rootJoinRadius() + p.tipJoinRadius()) / 2, h = 1e-7;
-    var q0 = p.flankAtRadius(rad), d0 = p.flankDerivative(0.5), len = d0.radius();
+    var q0 = p.flankAtRadius(rad), d0 = p.flankDerivative(0.5), len = d0.norm();
     var c = Math.cos(h), s = Math.sin(h);
-    var shifted = new Point2(c * q0.x + s * q0.y, -s * q0.x + c * q0.y);
+    var shifted = new Vec2(c * q0.x + s * q0.y, -s * q0.x + c * q0.y);
     var normalShift = Math.abs(((shifted.x - q0.x) * d0.y - (shifted.y - q0.y) * d0.x) / len);
     near(normalShift / h, p.normalLever(rad), 1e-5, '$label normal lever matches displacement');
     // Outline: simple polygon, one pitch, tooth positive thickness at the tip.

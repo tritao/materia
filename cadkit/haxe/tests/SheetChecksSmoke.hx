@@ -1,6 +1,5 @@
 import cadkit.sheetmetal.BendAttachment;
 import cadkit.sheetmetal.FlangeDepth;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.ReliefGeometry;
 import cadkit.sheetmetal.ReliefType;
 import cadkit.sheetmetal.Segment;
@@ -14,6 +13,7 @@ import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Independent clearance queries and crafted parts exercise every manufacturability finding. */
 class SheetChecksSmoke {
@@ -57,7 +57,7 @@ class SheetChecksSmoke {
     var tapered = SheetDemoParts.p1();
     var taperedBend = tapered.bends()[0];
     var taper = tapered.updateWallMaterial(taperedBend.wallB,
-      WallOutline.polygon([new Point2(0, 0), new Point2(2, 0), new Point2(20, 100), new Point2(0, 100)]));
+      WallOutline.polygon([new Vec2(0, 0), new Vec2(2, 0), new Vec2(20, 100), new Vec2(0, 100)]));
     near(FlangeDepth.minimum(tapered.wall(taperedBend.wallB).outline, taperedBend.edgeB),
       2,
       "minimum tapered leg is not its maximum envelope");
@@ -66,12 +66,12 @@ class SheetChecksSmoke {
     var curvedBend = curved.bends()[0];
     var curvedWall = curved.updateWallMaterial(curvedBend.wallB,
       new WallOutline([
-        Segment.line(new Point2(0, 0), new Point2(20, 0)),
-        Segment.line(new Point2(20, 0), new Point2(20, 32)),
-        Segment.arc(new Point2(20, 50), 18, -Math.PI / 2, -Math.PI),
-        Segment.line(new Point2(20, 68), new Point2(20, 100)),
-        Segment.line(new Point2(20, 100), new Point2(0, 100)),
-        Segment.line(new Point2(0, 100), new Point2(0, 0))
+        Segment.line(new Vec2(0, 0), new Vec2(20, 0)),
+        Segment.line(new Vec2(20, 0), new Vec2(20, 32)),
+        Segment.arc(new Vec2(20, 50), 18, -Math.PI / 2, -Math.PI),
+        Segment.line(new Vec2(20, 68), new Vec2(20, 100)),
+        Segment.line(new Vec2(20, 100), new Vec2(0, 100)),
+        Segment.line(new Vec2(0, 100), new Vec2(0, 0))
       ]));
     near(FlangeDepth.minimum(curvedWall.outline, curvedBend.edgeB), 2, "arc notch minimum uses an analytic extremum");
     check(SheetChecks.of(curved).has(ShortFlange), "arc notch shortens the effective flange");
@@ -125,7 +125,7 @@ class SheetChecksSmoke {
       check(SheetChecks.of(angled).has(AlongGrain) == (offset == 0), "15-degree grain boundary is inclusive");
     }
     var drilled = SheetDemoParts.p1();
-    var hole = drilled.cutHole(1, [Segment.arc(new Point2(55, 50), 1, 0, -2 * Math.PI)]);
+    var hole = drilled.cutHole(1, [Segment.arc(new Vec2(55, 50), 1, 0, -2 * Math.PI)]);
     var drilledReport = SheetChecks.of(drilled);
     check(drilledReport.has(CutNearBend), "exact hole clearance finding");
     for (finding in drilledReport.findings()) if (finding.kind == CutNearBend) {
@@ -140,12 +140,12 @@ class SheetChecksSmoke {
     }
     var notched = SheetCutGeometry.apply(SheetDemoParts.p1(),
       1,
-      new WallOutline([Segment.arc(new Point2(57.5, -1), 2, 0, 2 * Math.PI)]),
+      new WallOutline([Segment.arc(new Vec2(57.5, -1), 2, 0, 2 * Math.PI)]),
       "end-notch");
     check(SheetChecks.of(notched).has(CutNearBend), "outer cut notch also triggers clearance");
     var far = SheetCutGeometry.apply(SheetDemoParts.p1(),
       1,
-      new WallOutline([Segment.arc(new Point2(-1, 50), 2, 0, 2 * Math.PI)]),
+      new WallOutline([Segment.arc(new Vec2(-1, 50), 2, 0, 2 * Math.PI)]),
       "far-notch");
     check(SheetChecks.of(far).findings().length == 0, "far notch is silent");
     var relieved = new Sheet(stock);
@@ -162,12 +162,12 @@ class SheetChecksSmoke {
     var allowance = internal.bendAllowance(bend);
     var lobe = internal.updateWallMaterial(bend.wallB,
       WallOutline.polygon([
-        new Point2(-allowance, -5),
-        new Point2(37.5, -5),
-        new Point2(37.5, 100),
-        new Point2(0, 100),
-        new Point2(0, 0),
-        new Point2(-allowance, 0)
+        new Vec2(-allowance, -5),
+        new Vec2(37.5, -5),
+        new Vec2(37.5, 100),
+        new Vec2(0, 100),
+        new Vec2(0, 0),
+        new Vec2(-allowance, 0)
       ]));
     check(SheetChecks.of(internal).has(MissingRelief), "fold line terminates inside the developed blank");
     var overlapping = new Sheet(stock);
@@ -175,23 +175,23 @@ class SheetChecksSmoke {
     for (edge in [0, 1]) {
       var side = SheetDemoParts.flange(overlapping, overlapRoot, edge, 20, Math.PI / 2);
       var extended = overlapping.updateWallMaterial(side.id,
-        WallOutline.polygon([new Point2(0, -10), new Point2(20, -10), new Point2(20, 30), new Point2(0, 30)]));
+        WallOutline.polygon([new Vec2(0, -10), new Vec2(20, -10), new Vec2(20, 30), new Vec2(0, 30)]));
     }
     check(SheetChecks.of(overlapping).has(FlatOverlap), "extended adjacent flanges overlap when developed");
-    var line = Segment.line(new Point2(-10, 0), new Point2(10, 0));
-    near(SegmentDistance.toLine(Segment.arc(new Point2(0, 5), 2, 0, 2 * Math.PI), line),
+    var line = Segment.line(new Vec2(-10, 0), new Vec2(10, 0));
+    near(SegmentDistance.toLine(Segment.arc(new Vec2(0, 5), 2, 0, 2 * Math.PI), line),
       3,
       "circle clearance uses its arc, not its chord");
-    near(SegmentDistance.toLine(Segment.arc(new Point2(0, 5), 2, 0, Math.PI), line),
+    near(SegmentDistance.toLine(Segment.arc(new Vec2(0, 5), 2, 0, Math.PI), line),
       5,
       "excluded radial minimum falls back to arc endpoints");
-    near(SegmentDistance.support(Segment.arc(new Point2(0, 0), 2, 0, 2 * Math.PI), new Point2(0.6, 0.8)),
+    near(SegmentDistance.support(Segment.arc(new Vec2(0, 0), 2, 0, 2 * Math.PI), new Vec2(0.6, 0.8)),
       2,
       "arbitrary-direction support is exact");
     var refused = false;
     try {
       var missing = FlangeDepth.minimum(WallOutline.rectangle(10, 10),
-        new BendAttachment("missing", Segment.line(new Point2(20, 0), new Point2(20, 10))));
+        new BendAttachment("missing", Segment.line(new Vec2(20, 0), new Vec2(20, 10))));
     } catch (error:SheetDiagnosis) {
       refused = error.code == "sheet.flange-depth";
     }

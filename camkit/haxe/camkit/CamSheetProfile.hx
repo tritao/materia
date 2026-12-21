@@ -85,7 +85,7 @@ class CamSheetProfile {
     var first = source[0], centre = first.arcCenter(), sweep = 0.0;
     for (s in source) {
       if (s.center == null
-        || s.arcCenter().distance(centre) > 1e-10 || Math.abs(s.radius - first.radius) > 1e-10) return null;
+        || s.arcCenter().distanceTo(centre) > 1e-10 || Math.abs(s.radius - first.radius) > 1e-10) return null;
       sweep += s.sweep;
     }
     if (Math.abs(Math.abs(sweep) - 2 * Math.PI) > 1e-8) return null;

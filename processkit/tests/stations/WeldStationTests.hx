@@ -1,7 +1,7 @@
 import processkit.WeldStationCandidates;
-import processkit.WeldStationPlanner.WeldStationCandidate;
 import processkit.WeldStationPlanner;
-import robotkit.mobile.Pose2;
+import processkit.WeldStationPlanner.WeldStationCandidate;
+import spatialkit.Pose2;
 import spatialkit.Vec3;
 
 class WeldStationTests {

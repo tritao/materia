@@ -1,19 +1,18 @@
 package machinekit.tooling;
 
-import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
-import materia.tooling.casting.CastingMoldPlanner;
-import materia.tooling.casting.MoldCores;
-
 import cadkit.drawing.Drawing2D;
 import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
-import cadkit.sheetmetal.Point2;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import materia.project.SceneArtifact;
 import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.casting.CastingMoldPlan.MoldFixtures;
+import materia.tooling.casting.CastingMoldPlanner;
+import materia.tooling.casting.MoldCores;
 import materia.tooling.panel.PanelCodec;
+import spatialkit.Vec2;
 
 /** Review outputs only. Existing CadKit writers render the exact panel operations. */
 class CastingMoldExport {
@@ -52,7 +51,7 @@ class CastingMoldExport {
     data(dir + "/process-options.json", p.options);
     for (m in p.panels.members.concat(p.supportPanels)) {
       var base = PanelDrawing.drawing(m.panel), entities = base.entities();
-      entities.push(Label(Text, new Point2(0, -22), 3, "REVIEW ONLY: geometry, pending physical qualification"));
+      entities.push(Label(Text, new Vec2(0, -22), 3, "REVIEW ONLY: geometry, pending physical qualification"));
       var drawing = new Drawing2D(entities);
       text(dir + "/" + m.panel.id + ".svg", Svg.write(drawing));
       text(dir + "/" + m.panel.id + ".dxf", Dxf.write(drawing));

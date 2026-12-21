@@ -326,12 +326,12 @@ class FormerShopExport {
       part.close();
       var entities = sheet.drawing.entities();
       entities.push(cadkit.drawing.DrawingEntity.Label(Text,
-        new cadkit.sheetmetal.Point2(0, -18),
+        new spatialkit.Vec2(0, -18),
         2.5,
         "Stock: " + board.stock.materialSpec
         + " / " + board.stock.measuredThickness + " mm; seal all routed edges and faced surfaces"));
       entities.push(cadkit.drawing.DrawingEntity.Label(Text,
-        new cadkit.sheetmetal.Point2(0, -25),
+        new spatialkit.Vec2(0, -25),
         2.5,
         "Sealing face IDs and bounds: former-manufacturing.json; machine and sealing qualification pending"));
       var drawing = new cadkit.drawing.Drawing2D(entities), name = materia.tooling.ToolingIds.derive("shop-", board.id);

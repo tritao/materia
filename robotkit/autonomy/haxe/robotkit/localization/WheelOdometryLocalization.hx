@@ -3,7 +3,7 @@ package robotkit.localization;
 import robotkit.autonomy.mobile.DifferentialOdometry;
 import robotkit.autonomy.mobile.MobileBase;
 import robotkit.core.RobotSnapshot;
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Differential wheel odometry exposed as an `odom` to `base` localization service. */
 class WheelOdometryLocalization implements Localization {

@@ -7,6 +7,7 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.HoleSpec;
 import cadkit.parametric.features.HolesFeature;
 import materia.assembly.AssemblyFrames;
+import spatialkit.Vec2;
 
 /**
  * Holes described by `HoleSpec`, cut in the developed blank so the flat pattern carries them. Each hole is found on the walls
@@ -51,7 +52,7 @@ class SheetHolesFeature extends SheetFeature {
         var z = plane.toLocal(centre).z, s0 = -z / along, s1 = (-thickness - z) / along;
         var low = Math.min(s0, s1), high = Math.max(s0, s1);
         var hit = plane.toLocal(centre.add(axis.scale(s0)));
-        if (!wall.outline.contains(new Point2(hit.x, hit.y))) continue;
+        if (!wall.outline.contains(new Vec2(hit.x, hit.y))) continue;
         var diameter = 0.0, touched = false;
         for (cut in HolesFeature.cuts(hole)) {
           if (cut.to <= low + 1e-9 || cut.from >= high - 1e-9) continue;
@@ -74,7 +75,7 @@ class SheetHolesFeature extends SheetFeature {
 
   /** A full circle as two half arcs, named by the hole. */
   static function circle(x:Float, y:Float, radius:Float, name:String):WallOutline {
-    var centre = new Point2(x, y);
+    var centre = new Vec2(x, y);
     return new WallOutline([Segment.arc(centre, radius, 0, Math.PI), Segment.arc(centre, radius, Math.PI, Math.PI)],
       null,
       [[name + ":a", name + ":b"]]);

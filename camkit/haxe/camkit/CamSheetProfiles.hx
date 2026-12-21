@@ -22,11 +22,11 @@ class CamSheetProfiles {
         var count = s.isLine() ? 1 : Std.int(Math.max(1, Math.ceil(Math.abs(s.sweep) / Math.PI)));
         for (i in 0...count) {
           var segment = s.isLine()
-            ? cadkit.sheetmetal.Segment.line(new cadkit.sheetmetal.Point2(LengthUnit.mmToMetres(s.start.x),
+            ? cadkit.sheetmetal.Segment.line(new spatialkit.Vec2(LengthUnit.mmToMetres(s.start.x),
             LengthUnit.mmToMetres(s.start.y)),
-            new cadkit.sheetmetal.Point2(LengthUnit.mmToMetres(s.end.x),
+            new spatialkit.Vec2(LengthUnit.mmToMetres(s.end.x),
             LengthUnit.mmToMetres(s.end.y))) : cadkit.sheetmetal.Segment
-            .arc(new cadkit.sheetmetal.Point2(LengthUnit.mmToMetres(s.arcCenter().x),
+            .arc(new spatialkit.Vec2(LengthUnit.mmToMetres(s.arcCenter().x),
             LengthUnit.mmToMetres(s.arcCenter().y)),
             LengthUnit.mmToMetres(s.radius),
             s.startAngle + s.sweep * i / count,
@@ -66,8 +66,8 @@ class CamSheetProfiles {
           LengthUnit.mmToMetres(v.y), surfaceZMetres)],
           contour = new CamContour(points);
         contour.exactBoundary = [for (i in 0...loop.length)
-          cadkit.sheetmetal.Segment.line(new cadkit.sheetmetal.Point2(points[i].x, points[i].y),
-          new cadkit.sheetmetal.Point2(points[(i + 1) % points.length].x, points[(i + 1) % points.length].y))];
+          cadkit.sheetmetal.Segment.line(new spatialkit.Vec2(points[i].x, points[i].y),
+          new spatialkit.Vec2(points[(i + 1) % points.length].x, points[(i + 1) % points.length].y))];
         contours.push(contour);
       }
       return {outer: contours[0], holes: [for (i in 1...contours.length) contours[i]]};

@@ -1,10 +1,10 @@
 package machinekit.pressbrake.planning;
 
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Wall material decomposed into convex extrusions. Holes remain empty; arcs have an explicit chord error. */
 class SheetPrismProfile {
@@ -68,10 +68,10 @@ class SheetPrismProfile {
       while (cursor < active.length) {
         var lower = active[cursor++], upper = active[cursor++];
         var polygon = clean([
-          new Point2(left, yAt(lower, left)),
-          new Point2(right, yAt(lower, right)),
-          new Point2(right, yAt(upper, right)),
-          new Point2(left, yAt(upper, left))
+          new Vec2(left, yAt(lower, left)),
+          new Vec2(right, yAt(lower, right)),
+          new Vec2(right, yAt(upper, right)),
+          new Vec2(left, yAt(upper, left))
         ]);
         if (polygon.length < 3) throw new SheetDiagnosis("press.profile-decomposition",
           "Material slab collapsed below the geometric resolution",
@@ -96,11 +96,11 @@ class SheetPrismProfile {
   static function yAt(edge:Segment,
       x:Float):Float return edge.start.y + (x - edge.start.x) * (edge.end.y - edge.start.y)
     / (edge.end.x - edge.start.x);
-  static function clean(points:Array<Point2>):Array<Point2> {
-    var result:Array<Point2> = [];
+  static function clean(points:Array<Vec2>):Array<Vec2> {
+    var result:Array<Vec2> = [];
     for (point in points) if (result.length == 0
-      || result[result.length - 1].distance(point) > 1e-10) result.push(point);
-    if (result.length > 1 && result[0].distance(result[result.length - 1]) <= 1e-10) {
+      || result[result.length - 1].distanceTo(point) > 1e-10) result.push(point);
+    if (result.length > 1 && result[0].distanceTo(result[result.length - 1]) <= 1e-10) {
       var removed = result.pop();
     }
     return result;

@@ -7,7 +7,6 @@ import processkit.manipulation.ReachabilityChecker;
 import processkit.manipulation.WorkPatchPlanner;
 import processkit.path.Toolpath;
 import processkit.path.ToolpathPoint;
-import processkit.work.Point2;
 import processkit.work.Polygon2;
 import processkit.work.WorkSurface;
 import robotkit.collision.CollisionClearance;
@@ -21,6 +20,7 @@ import robotkit.model.RobotModel;
 import robotkit.tool.ToolGeometry;
 import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 
 /** M8 acceptance tests for robotkit.manipulation: ReachabilityChecker, WorkPatchPlanner. */
@@ -228,7 +228,7 @@ class PlacementTests {
     var small = new WorkSurface("small-wall",
       "map",
       Transform3.identity(),
-      new Polygon2([new Point2(-0.1, 0.0), new Point2(0.1, 0.0), new Point2(0.1, 0.3), new Point2(-0.1, 0.3)]));
+      new Polygon2([new Vec2(-0.1, 0.0), new Vec2(0.1, 0.0), new Vec2(0.1, 0.3), new Vec2(-0.1, 0.3)]));
     var shape = ToolGeometry.box(new Vec3(0.05, 0.05, 0.05));
     var obstacles = obstacle(Transform3.identity(), new Vec3(10.0, 10.0, 10.0));
     var worlds = 0;
@@ -331,10 +331,10 @@ class PlacementTests {
     seed:Array<Float>
   } {
     var boundary = new Polygon2([
-      new Point2(-3.0, 0.0),
-      new Point2(3.0, 0.0),
-      new Point2(3.0, 0.3),
-      new Point2(-3.0, 0.3)
+      new Vec2(-3.0, 0.0),
+      new Vec2(3.0, 0.0),
+      new Vec2(3.0, 0.3),
+      new Vec2(-3.0, 0.3)
     ]);
     var design = new WorkSurface("finish-wall", "map", Transform3.identity(), boundary);
     // Rotation whose columns send the surface's local X/Y/Z (along-wall,

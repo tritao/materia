@@ -1,6 +1,6 @@
 package robotkit.localization;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Static planar transform: child frame pose expressed in the parent frame. */
 class FrameTransform2 {

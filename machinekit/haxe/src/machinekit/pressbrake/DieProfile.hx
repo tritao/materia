@@ -5,9 +5,9 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Single-V die section with exact circular shoulders, top at z=0 and mounting face at -height. */
 class DieProfile {
@@ -87,8 +87,8 @@ class DieProfile {
     for (i in 0...points.length) {
       var next = points[(i + 1) % points.length];
       edges.push(groove.shoulderRadius > 0
-        && (i == 3 || i == 6) ? contactArc(i).segment() : Segment.line(new Point2(points[i].y, points[i].z),
-        new Point2(next.y, next.z)));
+        && (i == 3 || i == 6) ? contactArc(i).segment() : Segment.line(new Vec2(points[i].y, points[i].z),
+        new Vec2(next.y, next.z)));
     }
     return new WallOutline(edges);
   }

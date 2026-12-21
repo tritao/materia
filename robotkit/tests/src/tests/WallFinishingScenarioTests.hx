@@ -9,7 +9,6 @@ import processkit.motion.SurfacePlanRunner;
 import processkit.perception.SimulatedSurfaceScanner;
 import processkit.perception.SurfaceRegistration;
 import processkit.work.CoverageMap;
-import processkit.work.Point2;
 import processkit.work.Polygon2;
 import processkit.work.Provenance;
 import processkit.work.SourceKind;
@@ -23,7 +22,6 @@ import robotkit.core.RobotSnapshot;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
 import robotkit.manipulation.Manipulator;
-import robotkit.mobile.Pose2;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointLimits;
@@ -55,8 +53,10 @@ import robotkit.skill.SkillStatus;
 import robotkit.spatial.SpatialOps;
 import robotkit.tool.ChannelToolAdapter;
 import robotkit.tool.SimulatedSprayer;
+import spatialkit.Pose2;
 import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 import std.Int64;
 
@@ -176,16 +176,16 @@ class WallFinishingScenarioTests {
     // robotkit.work) a small fraction of the total allowed area, so the
     // >= 99% coverage target is reachable without an enormous raster.
     var boundary = new Polygon2([
-      new Point2(-0.5, -0.15),
-      new Point2(0.5, -0.15),
-      new Point2(0.5, 0.15),
-      new Point2(-0.5, 0.15)
+      new Vec2(-0.5, -0.15),
+      new Vec2(0.5, -0.15),
+      new Vec2(0.5, 0.15),
+      new Vec2(-0.5, 0.15)
     ]);
     var exclusion = new Polygon2([
-      new Point2(0.08, -0.01),
-      new Point2(0.1, -0.01),
-      new Point2(0.1, 0.01),
-      new Point2(0.08, 0.01)
+      new Vec2(0.08, -0.01),
+      new Vec2(0.1, -0.01),
+      new Vec2(0.1, 0.01),
+      new Vec2(0.08, 0.01)
     ]);
     // Surface-local Y (vertical) maps to map Z. WorkPatchPlanner's own
     // candidate search has no notion of a separate wheeled-base height: the
@@ -422,7 +422,7 @@ class WallFinishingScenarioTests {
         maxPositionTrackingError = Math.max(maxPositionTrackingError, positionError);
         if (sprayer.flow() > 0.0) {
           var surfacePoint = registeredMapTSurface.inverse().compose(tcpFromFk);
-          coverage.markFootprint(new Point2(surfacePoint.translation().x, surfacePoint.translation().y), 0.03);
+          coverage.markFootprint(new Vec2(surfacePoint.translation().x, surfacePoint.translation().y), 0.03);
         }
         executeTicks++;
       }

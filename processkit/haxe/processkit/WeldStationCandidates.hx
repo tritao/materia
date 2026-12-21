@@ -1,7 +1,7 @@
 package processkit;
 
 import processkit.WeldStationPlanner.WeldStationCandidate;
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 import spatialkit.Vec3;
 
 /**

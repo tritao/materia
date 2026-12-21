@@ -1,5 +1,7 @@
 package gearkit;
 
+import spatialkit.Vec2;
+
 /** Numerical spur-gear inspection. No datum recentering: eccentricity remains measurable.
     Both flanks of every tooth are inspected; missing coverage cannot earn a grade.
     All deviations/traces in micrometres, circular tooth thickness in mm. */
@@ -14,7 +16,7 @@ class GearMeasurement {
   public final thickness:Array<Float> = [];
   /** Annex E.5 reconstructed ball centres and opposing-ball dimensions, mm.
       External: over balls. Internal: between the inward ball surfaces. */
-  public final ballCentres:Array<Point2> = [];
+  public final ballCentres:Array<Vec2> = [];
   public final dimensionsOverBalls:Array<Float> = [];
   public var ballDiameter(default, null):Null<Float>;
   public final warnings:Array<String> = [];
@@ -137,7 +139,7 @@ class GearMeasurement {
           out.radialMeasurements.push(centreRadius);
           var centreAngle = Math.PI
             / 2 + (t + 0.5) * 2 * Math.PI / s.teeth + (measured[2 * ((t + 1) % s.teeth)] + measured[2 * t + 1]) / 2;
-          out.ballCentres.push(new Point2(centreRadius * Math.cos(centreAngle), centreRadius * Math.sin(centreAngle)));
+          out.ballCentres.push(new Vec2(centreRadius * Math.cos(centreAngle), centreRadius * Math.sin(centreAngle)));
         }
         for (t in 0...s.teeth) {
           var a = out.ballCentres[t], b = out.ballCentres[(t + Std.int(s.teeth / 2)) % s.teeth];

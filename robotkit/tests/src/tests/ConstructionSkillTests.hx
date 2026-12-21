@@ -11,7 +11,6 @@ import processkit.skill.Paint;
 import processkit.skill.RegisterSurface;
 import processkit.skill.Sand;
 import processkit.skill.ScanSurface;
-import processkit.work.Point2;
 import processkit.work.Polygon2;
 import processkit.work.WorkSurface;
 import robotkit.autonomy.mobile.MobileBase;
@@ -23,7 +22,6 @@ import robotkit.execution.ProcessEventValue;
 import robotkit.localization.HolonomicOdometryLocalization;
 import robotkit.manipulation.Manipulator;
 import robotkit.manipulation.ToolPlanningContext;
-import robotkit.mobile.Pose2;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointLimits;
@@ -54,8 +52,10 @@ import robotkit.tool.SimulatedSander;
 import robotkit.tool.SimulatedSprayer;
 import robotkit.tool.Tool;
 import robotkit.tool.ToolGeometry;
+import spatialkit.Pose2;
 import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 import std.Int64;
 
@@ -134,10 +134,10 @@ class ConstructionSkillTests {
 
     // -- design surface (small wall; see PlacementTests for this exact map_T_surface convention) --
     var boundary = new Polygon2([
-      new Point2(-0.25, 0.0),
-      new Point2(0.25, 0.0),
-      new Point2(0.25, 0.3),
-      new Point2(-0.25, 0.3)
+      new Vec2(-0.25, 0.0),
+      new Vec2(0.25, 0.0),
+      new Vec2(0.25, 0.3),
+      new Vec2(-0.25, 0.3)
     ]);
     var rotation = Quat.fromColumnMajorMatrix([0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
     var map_T_surface = Transform3.from(new Vec3(-0.47, 0.0, -0.15), rotation);

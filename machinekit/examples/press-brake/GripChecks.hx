@@ -2,7 +2,6 @@ import cadkit.modeling.Axis;
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendRule;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -27,6 +26,7 @@ import machinekit.pressbrake.planning.GripperBox;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressWallPrismQuery;
 import machinekit.pressbrake.planning.SheetGrip;
+import spatialkit.Vec2;
 
 /** Whole-patch support and physical gripper clearance through registration, withdrawal and bending. */
 class GripChecks {
@@ -56,8 +56,8 @@ class GripChecks {
   public static function run():Void {
     checks = 0;
     var wallQuery = new PressWallPrismQuery();
-    var ring = new WallOutline([Segment.arc(new Point2(0, 0), 5, 0, 2 * Math.PI)],
-      [[Segment.arc(new Point2(0, 0), 2, 0, -2 * Math.PI)]]);
+    var ring = new WallOutline([Segment.arc(new Vec2(0, 0), 5, 0, 2 * Math.PI)],
+      [[Segment.arc(new Vec2(0, 0), 2, 0, -2 * Math.PI)]]);
     var material = box(2.5, -0.1, -1, 0.2, 0.2, 0.5), cavity = box(-0.1, -0.1, -1, 0.2, 0.2, 0.5);
     var tangent = box(5, -0.1, -1, 1, 0.2, 0.5), penetrating = box(4.999, -0.01, -1, 1, 0.02, 0.5);
     var surface = box(2.5, -0.1, 0, 0.2, 0.2, 1), below = box(2.5, -0.1, -3, 0.2, 0.2, 0.5);
@@ -101,14 +101,14 @@ class GripChecks {
         new AirBending());
     var withdrawal = new BackgaugeStroke(setup.registration, 20), envelope = new GripperBox(10, 10, 15);
     var geometric = new GeometricGripCheck(geometry, envelope, new CoalPrismQuery()), checker:GripCheck = geometric;
-    var grip = new SheetGrip(root.id, new Point2(10, 50), true);
+    var grip = new SheetGrip(root.id, new Vec2(10, 50), true);
     check(envelope.supported(sheet, grip), "The complete patch lies on the chosen wall");
     checker.check(sheet, setup, grip, withdrawal);
     checks++;
-    var underside = new SheetGrip(root.id, new Point2(10, 50), false);
+    var underside = new SheetGrip(root.id, new Vec2(10, 50), false);
     checker.check(sheet, setup, underside, withdrawal);
     checks++;
-    var unsupportedGrip = new SheetGrip(root.id, new Point2(1, 50), true);
+    var unsupportedGrip = new SheetGrip(root.id, new Vec2(1, 50), true);
     var outcomes = geometric.checkCandidates(sheet, setup, [grip, unsupportedGrip, underside], withdrawal);
     check(outcomes.length == 3, "Batched grip clearance returns one typed result per authored candidate");
     switch outcomes[0] {
@@ -139,11 +139,11 @@ class GripChecks {
         && Math.abs(frame.plane.normal.dot(pose.wall(root.id).plane.normal) + 1) < 1e-8,
         "Underside grip follows the stock face and points away from material through the stroke");
     }
-    check(!envelope.supported(sheet, new SheetGrip(root.id, new Point2(1, 50), true)),
+    check(!envelope.supported(sheet, new SheetGrip(root.id, new Vec2(1, 50), true)),
       "Patch crossing a wall boundary is refused");
     var oversized:GripCheck = new GeometricGripCheck(geometry, new GripperBox(10, 10, 350), new CoalPrismQuery());
     var interference = diagnosis("press.grip-collision", () -> {
-      oversized.check(sheet, setup, new SheetGrip(root.id, new Point2(30, 50), true), withdrawal);
+      oversized.check(sheet, setup, new SheetGrip(root.id, new Vec2(30, 50), true), withdrawal);
     });
     check(interference.elements.indexOf("machine:ram") >= 0, "Gripper collision names the actual ram body");
     var candidates = geometric.candidates(sheet), repeated = geometric.candidates(sheet);
@@ -153,7 +153,7 @@ class GripChecks {
       check(a.wall == b.wall && a.center.x == b.center.x && a.center.y == b.center.y && a.faceA == b.faceA,
         "Candidate order and authored coordinates are stable");
     }
-    var rounded = sheet.cutHole(root.id, [Segment.arc(new Point2(30, 50), 1, 0, -2 * Math.PI)]);
+    var rounded = sheet.cutHole(root.id, [Segment.arc(new Vec2(30, 50), 1, 0, -2 * Math.PI)]);
     var curvedSetup = planner.plan(sheet,
       sheet.flat(),
       bend.id,
@@ -163,7 +163,7 @@ class GripChecks {
       new AirBending());
     checker.check(sheet, curvedSetup, grip, new BackgaugeStroke(curvedSetup.registration, 20));
     checks++;
-    var punctured = sheet.cutHole(root.id, [Segment.arc(new Point2(12, 52), 1, 0, -2 * Math.PI)]);
+    var punctured = sheet.cutHole(root.id, [Segment.arc(new Vec2(12, 52), 1, 0, -2 * Math.PI)]);
     check(!envelope.supported(sheet, grip),
       "An off-center hole invalidates the patch despite solid material at its center");
     var unsupported = diagnosis("press.grip-support", () -> {

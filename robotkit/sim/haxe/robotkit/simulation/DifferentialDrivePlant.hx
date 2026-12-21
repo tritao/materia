@@ -2,7 +2,7 @@ package robotkit.simulation;
 
 import robotkit.autonomy.mobile.MobileBase;
 import robotkit.core.RobotSnapshot;
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /**
  * Ideal rolling-kinematics plant for a differential-drive robot in SimKit.

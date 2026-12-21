@@ -1,9 +1,7 @@
 package tests;
 
-import collisionkit.CollisionGeometry;
-import std.Equality;
-
 import RobotKitRuntime;
+import collisionkit.CollisionGeometry;
 import robotkit.autonomy.mobile.AckermannDrive;
 import robotkit.autonomy.mobile.DifferentialDrive;
 import robotkit.autonomy.mobile.DifferentialOdometry;
@@ -60,8 +58,6 @@ import robotkit.material.Payload;
 import robotkit.mobile.Footprint;
 import robotkit.mobile.FootprintPoint;
 import robotkit.mobile.MotionLimits;
-import robotkit.mobile.Pose2;
-import spatialkit.Transform3;
 import robotkit.mobile.Twist2;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive.PneumaticDrive;
@@ -161,6 +157,9 @@ import robotkit.tool.SimulatedSprayer;
 import robotkit.world.RobotWorld;
 import robotkit.world.RobotWorldEvent;
 import robotkit.worldd.WorldHost;
+import spatialkit.Pose2;
+import spatialkit.Transform3;
+import std.Equality;
 import std.Int64;
 import std.thread.Mutex;
 import std.thread.Thread;
@@ -683,12 +682,12 @@ import std.wire.MessagePack;
       "Pose2 composes local translation in the parent frame");
     var roundTrip = composed.relativeTo(origin);
     check(Math.abs(roundTrip.x - 1.0) < 1e-9 && Math.abs(roundTrip.y) < 1e-9, "Pose2 computes frame-relative poses");
-    var straight = new Pose2().integrate(new Twist2(1.0, 0.0), 2.0);
+    var straight = new Twist2(1.0, 0.0).integrate(new Pose2(), 2.0);
     check(Math.abs(straight.x - 2.0) < 1e-9 && Math.abs(straight.y) < 1e-9, "Pose2 integrates straight body motion");
-    var curve = new Pose2().integrate(new Twist2(1.0, 1.0), Math.PI * 0.5);
+    var curve = new Twist2(1.0, 1.0).integrate(new Pose2(), Math.PI * 0.5);
     check(Math.abs(curve.x - 1.0) < 1e-9 && Math.abs(curve.y - 1.0) < 1e-9,
       "Pose2 integrates constant-curvature motion");
-    var bodyArc = new Pose2(2.0, -1.0, 0.4).integrate(new Twist2(1.0, 0.5, 0.25), 2.0);
+    var bodyArc = new Twist2(1.0, 0.5, 0.25).integrate(new Pose2(2.0, -1.0, 0.4), 2.0);
     var expectedBodyArc = new Pose2(2.0, -1.0, 0.4).integrateDisplacement(2.0, 1.0, 0.5);
     check(Math.abs(bodyArc.x - expectedBodyArc.x) < 1e-9 && Math.abs(bodyArc.y - expectedBodyArc.y) < 1e-9
       && Math.abs(Pose2.wrapAngle(bodyArc.yaw - expectedBodyArc.yaw)) < 1e-9,
@@ -4218,7 +4217,7 @@ import std.wire.MessagePack;
     strafeOdometry.update(strafeBaseline);
     base.command(new Twist2(0.0, 0.0, 0.3));
     for (_ in 0...10) snapshot = plant.step(Int64.ofInt(tick++));
-    var expectedStrafe = strafeStart.integrate(new Twist2(0.0, 0.0, 0.3), 0.2);
+    var expectedStrafe = new Twist2(0.0, 0.0, 0.3).integrate(strafeStart, 0.2);
     check(Math.abs(plant.pose.x - expectedStrafe.x) < 1e-9
       && Math.abs(plant.pose.y - expectedStrafe.y) < 1e-9 && Math.abs(plant.pose.yaw - expectedStrafe.yaw) < 1e-9,
       "HolonomicDrivePlant drives a pure lateral twist along body +Y");
@@ -4230,7 +4229,7 @@ import std.wire.MessagePack;
     base.command(new Twist2(0.2, 0.5, 0.15));
     var diagonalStart = plant.pose;
     for (_ in 0...10) snapshot = plant.step(Int64.ofInt(tick++));
-    var expectedDiagonal = diagonalStart.integrate(new Twist2(0.2, 0.5, 0.15), 0.2);
+    var expectedDiagonal = new Twist2(0.2, 0.5, 0.15).integrate(diagonalStart, 0.2);
     check(Math.abs(plant.pose.x - expectedDiagonal.x) < 1e-9
       && Math.abs(plant.pose.y - expectedDiagonal.y) < 1e-9 && Math.abs(plant.pose.yaw - expectedDiagonal.yaw) < 1e-9,
       "HolonomicDrivePlant integrates diagonal translation with yaw");

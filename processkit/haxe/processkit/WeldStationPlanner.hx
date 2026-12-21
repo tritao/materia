@@ -1,6 +1,6 @@
 package processkit;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** A parking pose supplied by the CAD-derived candidate generator. */
 class WeldStationCandidate {

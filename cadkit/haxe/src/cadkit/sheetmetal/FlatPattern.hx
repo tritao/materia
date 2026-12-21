@@ -4,6 +4,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendSeam.SeamInterval;
 import cadkit.sheetmetal.FlatDomain.FlatOwner;
+import spatialkit.Vec2;
 
 /** A fresh exact developed blank. Its X axis follows material grain when grain is authored. */
 class FlatPattern {
@@ -67,7 +68,7 @@ class FlatPattern {
       var material = bend.materialRegions(zone.allowance);
       for (region in material) domains.push(new FlatDomain(FlatOwner.Bend(bend.id),
         identified(SheetProfile.transform(region, zone.frame.plane, plane), "bend:" + bend.id)));
-      var guide = Segment.line(new Point2(zone.allowance / 2, 0), new Point2(zone.allowance / 2, zone.width));
+      var guide = Segment.line(new Vec2(zone.allowance / 2, 0), new Vec2(zone.allowance / 2, zone.width));
       var intervals:Array<SeamInterval> = [];
       for (region in material) for (interval in BendSeam.materialIntervals(region, guide)) intervals.push(interval);
       var lines:Array<Segment> = [];
@@ -76,7 +77,7 @@ class FlatPattern {
         var b = guide.point(interval.last);
         var start = plane.toLocal(zone.frame.plane.toWorld(new Vector(a.x, a.y)));
         var end = plane.toLocal(zone.frame.plane.toWorld(new Vector(b.x, b.y)));
-        lines.push(Segment.line(new Point2(start.x, start.y), new Point2(end.x, end.y)));
+        lines.push(Segment.line(new Vec2(start.x, start.y), new Vec2(end.x, end.y)));
       }
       bends.push(new FlatBend(bend.id,
         bend.angle,

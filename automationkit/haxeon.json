@@ -6,6 +6,7 @@
 	"package": { "name": "materia-automation" },
 	"sourceRoots": ["haxe"],
 	"dependencies": {
+		"spatialkit": { "path": "../spatialkit" },
 		"robotkit-core": { "path": "../robotkit/core" },
 		"robotkit-autonomy": { "path": "../robotkit/autonomy" }
 	},

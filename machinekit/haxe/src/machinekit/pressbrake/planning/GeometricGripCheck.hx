@@ -1,8 +1,8 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDiagnosis;
+import spatialkit.Vec2;
 
 /** Geometric stand-in follows its authored wall through the stroke, without exempting contact bodies. */
 class GeometricGripCheck implements GripCheck {
@@ -39,7 +39,7 @@ class GeometricGripCheck implements GripCheck {
       if (highX < lowX || highY < lowY) continue;
       var xs = coordinates(lowX, highX), ys = coordinates(lowY, highY);
       for (x in xs) for (y in ys) for (face in [true, false]) {
-        var grip = new SheetGrip(wall.id, new Point2(x, y), face);
+        var grip = new SheetGrip(wall.id, new Vec2(x, y), face);
         if (envelope.supported(sheet, grip)) result.push(grip);
       }
     }

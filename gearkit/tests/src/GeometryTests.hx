@@ -3,7 +3,7 @@ import gearkit.GearEvaluationRange;
 import gearkit.GearSpec;
 import gearkit.HobDesign;
 import gearkit.Involute;
-import gearkit.Point2;
+import spatialkit.Vec2;
 
 class GeometryTests {
   static var assertions = 0;
@@ -22,22 +22,22 @@ class GeometryTests {
     try f() catch (e:Dynamic) error = Std.string(e);
     check(error.indexOf(fragment) >= 0, 'expected "$fragment", got "$error"');
   }
-  static function parallel(a:Point2, b:Point2, message:String):Void {
-    var cross = (a.x * b.y - a.y * b.x) / (a.radius() * b.radius());
+  static function parallel(a:Vec2, b:Vec2, message:String):Void {
+    var cross = (a.x * b.y - a.y * b.x) / (a.norm() * b.norm());
     near(cross, 0, 1e-7, message);
   }
-  static function tangentCircle(p:Point2):Point2 return new Point2(p.y, -p.x);
+  static function tangentCircle(p:Vec2):Vec2 return new Vec2(p.y, -p.x);
 
   static function profileChecks(spec:GearSpec):Void {
     var profile = spec.profile(), rack = ConjugateRack.of(profile);
     var root = profile.rootFillet(1), rootJoin = profile.rootFillet(0);
-    near(root.radius(), spec.rootRadius(), 1e-11, "root circle");
-    near(rootJoin.distance(profile.flank(0)), 0, 1e-11, "root/involute continuity");
+    near(root.norm(), spec.rootRadius(), 1e-11, "root circle");
+    near(rootJoin.distanceTo(profile.flank(0)), 0, 1e-11, "root/involute continuity");
     parallel(profile.rootDerivative(0), profile.flankDerivative(0), "root/involute tangency");
     parallel(profile.rootDerivative(1), tangentCircle(root), "root circle tangency");
     var tip = profile.tipFillet(1), tipJoin = profile.tipFillet(0), h = 1e-6;
-    near(tip.radius(), spec.tipRadius(), 1e-11, "tip circle");
-    near(tipJoin.distance(profile.flank(1)), 0, 1e-11, "tip/involute continuity");
+    near(tip.norm(), spec.tipRadius(), 1e-11, "tip circle");
+    near(tipJoin.distanceTo(profile.flank(1)), 0, 1e-11, "tip/involute continuity");
 
     parallel(profile.tipDerivative(0), profile.flankDerivative(1), "tip/involute tangency");
     parallel(profile.tipDerivative(1), tangentCircle(tip), "tip circle tangency");
@@ -46,8 +46,8 @@ class GeometryTests {
       var before = profile.rootFillet(t - h), after = profile.rootFillet(t + h);
       near(d.x, (after.x - before.x) / (2 * h), 2e-8, "root derivative X");
       near(d.y, (after.y - before.y) / (2 * h), 2e-8, "root derivative Y");
-      check(spec.sign() * (p.radius() - root.radius()) > 0,
-        'fillet leaves root: internal=${spec.internal}, shift=${spec.profileShift}, module=${spec.module}, t=$t, r=${p.radius()}, root=${root.radius()}');
+      check(spec.sign() * (p.norm() - root.norm()) > 0,
+        'fillet leaves root: internal=${spec.internal}, shift=${spec.profileShift}, module=${spec.module}, t=$t, r=${p.norm()}, root=${root.norm()}');
     }
     for (p in rack.flankSamples()) {
       var expected = Math.PI * spec.module / 4 - p.y * Math.tan(spec.form.pressureAngle());
@@ -59,7 +59,7 @@ class GeometryTests {
     var cx = Math.PI
       * spec.module / 4 + 1.25 * spec.module * Math.tan(alpha) + rho * (1 / Math.cos(alpha) - Math.tan(alpha));
     var cy = -1.25 * spec.module + rho;
-    for (p in rack.cornerSamples()) near(new Point2(p.x - cx, p.y - cy).radius(),
+    for (p in rack.cornerSamples()) near(new Vec2(p.x - cx, p.y - cy).norm(),
       rho,
       1e-9,
       "recovered rounded cutter tip");
@@ -67,13 +67,13 @@ class GeometryTests {
     // Heights between samples test interpolation and the independently derived closed-form oracle.
     for (i in 0...101) {
       var y = ymin + (ymax - ymin) * (i + 0.37) / 101;
-      var p = rack.envelopeAt(spec, y), r = p.radius();
+      var p = rack.envelopeAt(spec, y), r = p.norm();
       var alphaR = Math.acos(Involute.baseRadius(spec) / r);
       var expectedAngle = spec.pitchToothThickness()
         / spec.pitchDiameter() + spec.sign() * (Math.tan(alpha) - alpha - Math.tan(alphaR) + alphaR);
-      var oracle = new Point2(r * Math.sin(expectedAngle), r * Math.cos(expectedAngle));
-      envelopeError = Math.max(envelopeError, p.distance(oracle));
-      near(p.distance(oracle), 0, 1e-6, "rack re-envelope against independent involute");
+      var oracle = new Vec2(r * Math.sin(expectedAngle), r * Math.cos(expectedAngle));
+      envelopeError = Math.max(envelopeError, p.distanceTo(oracle));
+      near(p.distanceTo(oracle), 0, 1e-6, "rack re-envelope against independent involute");
     }
     var rootSamples = rack.rootSamples();
     near(rootSamples[rootSamples.length - 1].y,
@@ -83,7 +83,7 @@ class GeometryTests {
     for (p in rootSamples) check(p.x > 0, "rack root blend leaves a gear tip land");
     var outline = profile.outline(64);
     check(outline.length > 100, "complete tooth outline includes lands and fillets");
-    near(outline[0].distance(outline[outline.length - 1]), 0, 0, "closed outline");
+    near(outline[0].distanceTo(outline[outline.length - 1]), 0, 0, "closed outline");
     for (p in outline) {
       check(Math.isFinite(p.x) && Math.isFinite(p.y), "finite outline point");
       check(Math.abs(Math.atan2(p.x, p.y)) <= Math.PI / spec.teeth + 1e-12, "outline stays within one pitch");
@@ -191,7 +191,7 @@ class GeometryTests {
       for (i in 1...50) {
         var y = points[0].y + (points[points.length - 1].y - points[0].y) * i / 50;
         var p = common.envelopeAt(target, y);
-        near(p.distance(tooth.flankAtRadius(p.radius())), 0, 1e-6, "common rack generates another gear");
+        near(p.distanceTo(tooth.flankAtRadius(p.norm())), 0, 1e-6, "common rack generates another gear");
       }
     }
     var sharp = (new GearSpec(0.3, 200, 8, new Involute(alpha), false, 0, null, 0)).profile();

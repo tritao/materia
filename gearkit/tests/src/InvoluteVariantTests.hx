@@ -61,14 +61,14 @@ class InvoluteVariantTests {
       // The flank derivative matches finite differences of the flank, and the tip rounding is tangent to the flank.
       for (t in [0.2, 0.6, 0.95]) {
         var h = 1e-6, p0 = pc.flank(t), d = pc.flankDerivative(t);
-        var rr = p0.radius(), q1 = pc.flankAtRadius(rr + h), q0 = pc.flankAtRadius(rr - h);
+        var rr = p0.norm(), q1 = pc.flankAtRadius(rr + h), q0 = pc.flankAtRadius(rr - h);
         near((q1.x - q0.x) / (2 * h), d.x, 1e-6, "relief flank derivative x");
         near((q1.y - q0.y) / (2 * h), d.y, 1e-6, "relief flank derivative y");
       }
       var end = pc.flank(1), tf = pc.tipFillet(0), td = pc.tipDerivative(0), fd = pc.flankDerivative(1);
       near(end.x, tf.x, 1e-12, "tip rounding meets the relieved flank x");
       near(end.y, tf.y, 1e-12, "tip rounding meets the relieved flank y");
-      var cross = (td.x * fd.y - td.y * fd.x) / (td.radius() * fd.radius());
+      var cross = (td.x * fd.y - td.y * fd.x) / (td.norm() * fd.norm());
       near(cross, 0, 1e-9, "tip rounding is tangent to the relieved flank");
     }
     // The relieved flank is hobbable, and its rack is the straight 20 degree flank below the relief.

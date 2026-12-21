@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import spatialkit.Vec2;
+
 /** Exact parent attachment and child outline; end gaps and extensions do not alter bend width implicitly. */
 class FlangeGeometry {
   public static function span(outline:WallOutline, selected:WallEdge, gap1:Float, gap2:Float):FlangeBoundary {
@@ -56,20 +58,20 @@ class FlangeGeometry {
     nonnegative(extend1, "extend1");
     nonnegative(extend2, "extend2");
     var points = [
-      new Point2(0, -extend1),
-      new Point2(leg, -extend1),
-      new Point2(leg, width + extend2),
-      new Point2(0, width + extend2)
+      new Vec2(0, -extend1),
+      new Vec2(leg, -extend1),
+      new Vec2(leg, width + extend2),
+      new Vec2(0, width + extend2)
     ];
     var ids = ["flange:start", "flange:tip", "flange:end"];
     if (extend2 > 0) {
-      points.push(new Point2(0, width));
+      points.push(new Vec2(0, width));
       ids.push("flange:extend:2");
     }
     var attachment = ids.length;
     ids.push("flange:join");
     if (extend1 > 0) {
-      points.push(new Point2(0, 0));
+      points.push(new Vec2(0, 0));
       ids.push("flange:extend:1");
     }
     var segments:Array<Segment> = [];

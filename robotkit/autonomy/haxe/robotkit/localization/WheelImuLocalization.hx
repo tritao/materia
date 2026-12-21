@@ -4,8 +4,8 @@ import robotkit.autonomy.mobile.DifferentialOdometry;
 import robotkit.autonomy.mobile.MobileBase;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.SensorFrame;
-import robotkit.mobile.Pose2;
 import robotkit.model.RobotModel;
+import spatialkit.Pose2;
 import std.Int64;
 
 /** Wheel displacement with heading increments corrected by the IMU gyro z rate. */

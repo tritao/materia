@@ -1,5 +1,7 @@
 package gearkit;
 
+import spatialkit.Vec2;
+
 /** One tooth of an internal gear whose flank is a sampled space (`SampledInternalForm`), centred on +Y, right flank at
     positive X, as a `ToothProfile`. The tooth half-angle at radius r is `pi/teeth - space half-angle`.
     - Flank: radii `tipRadius .. space.maxRadius()`; `flank(0)` is the root join (largest radius), `flank(1)` the tip join.
@@ -34,7 +36,7 @@ class SampledInternalProfile implements ToothProfile {
     var prev = flankAtRadius(tipR);
     for (k in 1...TABLE + 1) {
       var q = flankAtRadius(tipR + (reachR - tipR) * k / TABLE);
-      arc.push(arc[k - 1] + q.distance(prev));
+      arc.push(arc[k - 1] + q.distanceTo(prev));
       prev = q;
     }
   }
@@ -49,49 +51,49 @@ class SampledInternalProfile implements ToothProfile {
   public function rootJoinRadius():Float return reachR;
   public function tipJoinRadius():Float return tipR;
 
-  public function flankAtRadius(radius:Float):Point2 {
+  public function flankAtRadius(radius:Float):Vec2 {
     if (!(radius >= tipR - 1e-12 && radius <= reachR + 1e-12)) throw "radius is outside the sampled flank";
     var r = Math.max(tipR, Math.min(reachR, radius)), h = toothHalf(r);
-    return new Point2(r * Math.sin(h), r * Math.cos(h));
+    return new Vec2(r * Math.sin(h), r * Math.cos(h));
   }
 
-  public function flank(t:Float):Point2 {
+  public function flank(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
     return flankAtRadius(reachR + t * (tipR - reachR));
   }
 
-  public function flankDerivative(t:Float):Point2 {
-    var p = flank(t), r = p.radius(), d = 1e-5 * (reachR - tipR);
+  public function flankDerivative(t:Float):Vec2 {
+    var p = flank(t), r = p.norm(), d = 1e-5 * (reachR - tipR);
     var r0 = Math.max(tipR, r - d), r1 = Math.min(reachR, r + d);
     var a = flankAtRadius(r0), b = flankAtRadius(r1);
-    return new Point2((b.x - a.x) / (r1 - r0), (b.y - a.y) / (r1 - r0));
+    return new Vec2((b.x - a.x) / (r1 - r0), (b.y - a.y) / (r1 - r0));
   }
 
-  public function rootFillet(t:Float):Point2 {
+  public function rootFillet(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
     var r = reachR + t * (rootR - reachR), h = toothHalf(reachR);
-    return new Point2(r * Math.sin(h), r * Math.cos(h));
+    return new Vec2(r * Math.sin(h), r * Math.cos(h));
   }
 
-  public function rootDerivative(t:Float):Point2 {
+  public function rootDerivative(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
     var h = toothHalf(reachR);
-    return new Point2(Math.sin(h), Math.cos(h)).scaled(rootR - reachR);
+    return new Vec2(Math.sin(h), Math.cos(h)).scale(rootR - reachR);
   }
 
-  public function tipFillet(t:Float):Point2 {
+  public function tipFillet(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
     return flankAtRadius(tipR);
   }
 
-  public function tipDerivative(t:Float):Point2 {
+  public function tipDerivative(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
-    return new Point2(0, 0);
+    return new Vec2(0, 0);
   }
 
   public function regionAt(radius:Float):ToothRegion return ToothOutline.regionAt(this, radius);
   public function evaluationRange():GearEvaluationRange return ToothOutline.evaluationRange(spec, tipR, reachR);
-  public function outline(samples:Int):Array<Point2> return ToothOutline.of(this, samples);
+  public function outline(samples:Int):Array<Vec2> return ToothOutline.of(this, samples);
   public function halfAngleAt(radius:Float):Float return toothHalf(radius);
 
   /** Arc length along the flank from the tip join, increasing with radius. */

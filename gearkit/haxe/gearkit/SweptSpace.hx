@@ -1,5 +1,7 @@
 package gearkit;
 
+import spatialkit.Vec2;
+
 /** The circular-spline tooth space derived as the envelope of a swept flexspline tooth
     (TOOTH_DESIGN_PLAN.md TD-D3), sampled: for each radius, the half-angle of the space about its
     axis (+Y), valid for `radii[0] .. radii[last]`. The space repeats `teeth` times around the ring.
@@ -49,8 +51,8 @@ class SweptSpace {
   /** Distance (mm) from a point of the flexspline, in the circular-spline frame, to the circular
       spline: positive in the open space (clearance), negative inside circular-spline material
       (penetration). Valid for radii inside the sampled range; above it the caller owns the root. */
-  public function clearance(p:Point2):Float {
-    var r = p.radius();
+  public function clearance(p:Vec2):Float {
+    var r = p.norm();
     if (r < radii[0] || r > radii[radii.length - 1]) throw "point is outside the swept space radii";
     var a = Math.atan2(p.x, p.y), pitch = pitchAngle();
     a = a - pitch * Math.round(a / pitch);

@@ -4,6 +4,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sketch.ProfileCurve;
 import cadkit.sketch.ProfileRegion;
+import spatialkit.Vec2;
 
 /** One solved sketch region mapped exactly into a parallel sheet-wall frame, preserving authored curve identities. */
 class SheetProfile {
@@ -96,8 +97,8 @@ class SheetProfile {
     }
     return {segments: segments, identities: identities};
   }
-  static function point(local:Vector, source:Plane, target:Plane):Point2 {
+  static function point(local:Vector, source:Plane, target:Plane):Vec2 {
     var transformed = target.toLocal(source.toWorld(local));
-    return new Point2(transformed.x, transformed.y);
+    return new Vec2(transformed.x, transformed.y);
   }
 }

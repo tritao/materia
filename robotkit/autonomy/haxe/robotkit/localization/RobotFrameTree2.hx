@@ -1,13 +1,13 @@
 package robotkit.localization;
 
 import robotkit.core.RobotSnapshot;
-import robotkit.mobile.Pose2;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeIdentity;
+import spatialkit.Pose2;
 
 /** Builds a current planar frame tree from authored robot kinematics and joint state. */
 class RobotFrameTree2 {

@@ -24,8 +24,8 @@ class MeshingAnalysis {
     var major = kin.poseAt(0, 0), minor = kin.poseAt(0, Math.PI / 2);
     var reach = 0.0, minorTip = 0.0;
     for (p in points) {
-      reach = Math.max(reach, major.apply(p).radius());
-      minorTip = Math.max(minorTip, minor.apply(p).radius());
+      reach = Math.max(reach, major.apply(p).norm());
+      minorTip = Math.max(minorTip, minor.apply(p).norm());
     }
     report.rootClearance = rRoot - reach;
     report.minorTipClearance = rTip - minorTip;
@@ -52,7 +52,7 @@ class MeshingAnalysis {
     // by its region on the tooth: flank (the working involute or arc between the root join and the tip
     // blend start), tip (tip blend and land: edge contact) or root blend.
     var profile = pair.profile;
-    var regions = [for (p in points) profile.regionAt(p.radius())];
+    var regions = [for (p in points) profile.regionAt(p.norm())];
     var pitch = 2 * Math.PI / zc, worst = 0.0;
     var flankSum = 0, flankMax = 0, tipSum = 0, tipMax = 0;
     for (s in 0...thetaSamples) {
@@ -63,7 +63,7 @@ class MeshingAnalysis {
         var flankMin = Math.POSITIVE_INFINITY, tipMin = Math.POSITIVE_INFINITY, rootMin = Math.POSITIVE_INFINITY;
         var closest = Math.POSITIVE_INFINITY, closestRegion = ToothRegion.Root;
         for (i in 0...points.length) {
-          var q = pose.apply(points[i]), r = q.radius();
+          var q = pose.apply(points[i]), r = q.norm();
           var c:Float;
           if (r > rRoot) c = rRoot - r;
           else if (r < derivedTip || r > space.maxRadius()) continue;

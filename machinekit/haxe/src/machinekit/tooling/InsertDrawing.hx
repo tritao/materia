@@ -3,11 +3,11 @@ package machinekit.tooling;
 import cadkit.drawing.Drawing2D;
 import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.DrawingLayer;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingBounds;
 import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
+import spatialkit.Vec2;
 
 typedef InsertDrawingReview = {
   var drawing:Drawing2D;
@@ -38,10 +38,10 @@ class InsertDrawing {
       {axis: 0, x: 2 * dimensions.width + dimensions.depth + 40, y: 0.0, name: "YZ entry projection"}
     ];
     function line(layer:DrawingLayer, x1:Float, y1:Float, x2:Float, y2:Float):Void entities.push(Curve(layer,
-      Segment.line(new Point2(x1, y1), new Point2(x2, y2))));
+      Segment.line(new Vec2(x1, y1), new Vec2(x2, y2))));
     function circle(layer:DrawingLayer, x:Float, y:Float, radius:Float):Void {
-      entities.push(Curve(layer, Segment.arc(new Point2(x, y), radius, 0, Math.PI)));
-      entities.push(Curve(layer, Segment.arc(new Point2(x, y), radius, Math.PI, Math.PI)));
+      entities.push(Curve(layer, Segment.arc(new Vec2(x, y), radius, 0, Math.PI)));
+      entities.push(Curve(layer, Segment.arc(new Vec2(x, y), radius, Math.PI, Math.PI)));
     }
     for (view in views) {
       var width = view.axis == 0 ? dimensions.depth : dimensions.width;
@@ -54,11 +54,11 @@ class InsertDrawing {
         line(Outline, x + width, y + height, x, y + height);
         line(Outline, x, y + height, x, y);
       }
-      entities.push(Label(Text, new Point2(x, y - 6), 2.5, view.name + " / " + width + " x " + height + " mm"));
+      entities.push(Label(Text, new Vec2(x, y - 6), 2.5, view.name + " / " + width + " x " + height + " mm"));
     }
     var row = 0, ymax = Math.max(dimensions.depth / 2, dimensions.height) + 10;
     function note(text:String):Void entities.push(Label(Text,
-      new Point2(-dimensions.width / 2, ymax + 5 * row++),
+      new Vec2(-dimensions.width / 2, ymax + 5 * row++),
       2.5,
       text));
     note(insert.id + " / " + insert.material.grade + " / nominal raw insert / mm / review drawing");

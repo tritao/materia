@@ -4,12 +4,12 @@ import cadkit.drawing.DrawingLayer;
 import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
 import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Independent R12 entity decoding checks exact curves, winding, layers and shared export data. */
 class SheetDrawingSmoke {
@@ -55,8 +55,8 @@ class SheetDrawingSmoke {
     return result;
   }
 
-  static function point(fields:Map<Int, String>, x:Int, y:Int):Point2 {
-    return new Point2(number(fields, x), number(fields, y));
+  static function point(fields:Map<Int, String>, x:Int, y:Int):Vec2 {
+    return new Vec2(number(fields, x), number(fields, y));
   }
 
   static function read(source:String):Drawing2D {
@@ -94,7 +94,7 @@ class SheetDrawingSmoke {
         case "ARC", "CIRCLE":
           var negative = fields.get(230) == "-1";
           var center = point(fields, 10, 20);
-          if (negative) center = new Point2(-center.x, center.y);
+          if (negative) center = new Vec2(-center.x, center.y);
           var start = 0.0;
           var sweep = 2 * Math.PI;
           if (text == "ARC") {
@@ -126,12 +126,12 @@ class SheetDrawingSmoke {
             check(Drawing2D.layerName(actualOwner) == Drawing2D.layerName(owner), "curve layer");
             near(actual.length(), expected.length(), "exact curve length");
             if (!expected.isLine() && Math.abs(expected.sweep) > 2 * Math.PI - 1e-10) {
-              near(actual.arcCenter().distance(expected.arcCenter()), 0, "circle center");
+              near(actual.arcCenter().distanceTo(expected.arcCenter()), 0, "circle center");
               near(actual.sweep, expected.sweep, "circle winding");
             } else {
-              near(actual.start.distance(expected.start), 0, "curve start");
-              near(actual.end.distance(expected.end), 0, "curve end");
-              near(actual.point(0.5).distance(expected.point(0.5)), 0, "arc midpoint");
+              near(actual.start.distanceTo(expected.start), 0, "curve start");
+              near(actual.end.distanceTo(expected.end), 0, "curve end");
+              near(actual.point(0.5).distanceTo(expected.point(0.5)), 0, "arc midpoint");
             }
           case _:
             throw "Curve became label";
@@ -140,7 +140,7 @@ class SheetDrawingSmoke {
         switch (after[i]) {
           case Label(actualOwner, actualPosition, actualHeight, actualText):
             check(owner == actualOwner && text == actualText, "text content and layer");
-            near(position.distance(actualPosition), 0, "text placement");
+            near(position.distanceTo(actualPosition), 0, "text placement");
             near(height, actualHeight, "text height");
           case _:
             throw "Label became curve";
@@ -168,12 +168,12 @@ class SheetDrawingSmoke {
     var curves:Array<DrawingEntity> = [];
     for (sweep in [Math.PI / 3,
       -Math.PI / 3, 4 * Math.PI / 3, -4 * Math.PI / 3, 2 * Math.PI, -2 * Math.PI]) curves.push(Curve(Outline,
-      Segment.arc(new Point2(17, -23), 4, 5.8, sweep)));
+      Segment.arc(new Vec2(17, -23), 4, 5.8, sweep)));
     var curved = new Drawing2D(curves);
     compare(curved, read(Dxf.write(curved)));
     var process = new Drawing2D([
-      Curve(Process("POCKET"), Segment.line(new Point2(0, 0), new Point2(10, 0))),
-      Curve(Process("POCKET"), Segment.arc(new Point2(10, 5), 5, -Math.PI / 2, Math.PI))
+      Curve(Process("POCKET"), Segment.line(new Vec2(0, 0), new Vec2(10, 0))),
+      Curve(Process("POCKET"), Segment.arc(new Vec2(10, 5), 5, -Math.PI / 2, Math.PI))
     ]);
     compare(process, read(Dxf.write(process)));
     check(process.usedLayers().length == 6, "named layers are deduplicated by name");
@@ -194,13 +194,13 @@ class SheetDrawingSmoke {
       check(rejected, "invalid process layer rejected: " + name);
     }
     var collision = new Drawing2D([
-      Label(Process("Pocket"), new Point2(0, 0), 3, "one"),
-      Label(Process("POCKET"), new Point2(0, 0), 3, "two")
+      Label(Process("Pocket"), new Vec2(0, 0), 3, "one"),
+      Label(Process("POCKET"), new Vec2(0, 0), 3, "two")
     ]);
     var rejected = false;
     try collision.usedLayers() catch (e:Dynamic) rejected = true;
     check(rejected, "process names are case-insensitively unique");
-    var annotated = new Drawing2D([Label(Text, new Point2(0, 0), 3, "A<&\"'>")]);
+    var annotated = new Drawing2D([Label(Text, new Vec2(0, 0), 3, "A<&\"'>")]);
     check(Svg.write(annotated).indexOf("A&lt;&amp;&quot;&apos;&gt;") >= 0, "SVG escapes authored text");
     compare(annotated, read(Dxf.write(annotated)));
     var stock = SheetDemoParts.materialA();
@@ -211,7 +211,7 @@ class SheetDrawingSmoke {
       stock.defaultRadiusRatio,
       stock.minRadiusRatio,
       Math.PI / 4));
-    var wall = grained.addWall(WallOutline.rectangle(40, 20).withHole([Segment.arc(new Point2(10, 10),
+    var wall = grained.addWall(WallOutline.rectangle(40, 20).withHole([Segment.arc(new Vec2(10, 10),
       2,
       0,
       -2 * Math.PI)]));
@@ -240,7 +240,7 @@ class SheetDrawingSmoke {
     check(Svg.write(drawing).indexOf("<circle") >= 0, "SVG preserves a circular hole");
     var refused = false;
     try {
-      var invalid = Dxf.write(new Drawing2D([Label(Text, new Point2(0, 0), 3, "line\nbreak")]));
+      var invalid = Dxf.write(new Drawing2D([Label(Text, new Vec2(0, 0), 3, "line\nbreak")]));
     } catch (error:Dynamic) {
       refused = Std.string(error).indexOf("ASCII") >= 0;
     }

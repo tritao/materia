@@ -3,13 +3,13 @@ package tests;
 import processkit.perception.SimulatedSurfaceScanner;
 import processkit.perception.SurfaceRegistration;
 import processkit.work.DeviationMap;
-import processkit.work.Point2;
 import processkit.work.Polygon2;
 import processkit.work.WorkSurface;
 import robotkit.perception.PlaneFit;
 import robotkit.perception.SeededRandom;
 import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 import std.Int64;
 
@@ -110,8 +110,8 @@ class PerceptionTests {
   // -- fixtures and helpers ---------------------------------------------
 
   static function buildWallSurface():WorkSurface {
-    var boundary = new Polygon2([new Point2(0.0,
-      0.0), new Point2(2.0, 0.0), new Point2(2.0, 2.0), new Point2(0.0, 2.0)]);
+    var boundary = new Polygon2([new Vec2(0.0,
+      0.0), new Vec2(2.0, 0.0), new Vec2(2.0, 2.0), new Vec2(0.0, 2.0)]);
     return new WorkSurface("wall-face", "wall", Transform3.identity(), boundary);
   }
 

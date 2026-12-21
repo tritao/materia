@@ -1,5 +1,7 @@
 package gearkit;
 
+import spatialkit.Vec2;
+
 /** A concrete circular-spline tooth: one internal tooth, as a `ToothProfile`, plus the signed clearance of any point
     from the ring of teeth it makes. This is the part the fixed-circular-spline mesh solver meshes against
     (TOOTH_DESIGN_PLAN.md TD11), and what a later EDM / shaper output and metrology read through `profile`.
@@ -41,7 +43,7 @@ class CircularSpline {
     wy.push(tipRadius);
     var started = false;
     for (i in 0...o.length - 1) {
-      if (!started && o[i].x >= 0 && o[i].radius() <= tipRadius + 1e-9) started = true;
+      if (!started && o[i].x >= 0 && o[i].norm() <= tipRadius + 1e-9) started = true;
       if (started && o[i].x > 0) {
         wx.push(o[i].x);
         wy.push(o[i].y);
@@ -107,8 +109,8 @@ class CircularSpline {
 
   /** Signed clearance (mm) of a point in the circular-spline frame. The ring is placed with a tooth *space* centred on +Y,
       where the wave generator's major axis starts (theta = 0) and flexspline tooth 0 sits, as in `SweptSpace`. */
-  public function clearance(p:Point2):Float {
-    var r = p.radius();
+  public function clearance(p:Vec2):Float {
+    var r = p.norm();
     if (r >= rootRadius) return rootRadius - r;
     var a = Math.atan2(p.x, p.y) - pitch / 2;
     return single(r, Math.abs(a - pitch * Math.round(a / pitch)));
@@ -117,8 +119,8 @@ class CircularSpline {
   /** Signed clearance to the one tooth on a given side of the space the point is in: `side` +1 the tooth towards +X
       (the one a flexspline turning in the drive direction runs into), -1 the tooth towards -X. Unlike `clearance` it
       does not take the nearer tooth, so it is monotone in a rotation of the point about the axis. */
-  public function sideClearance(p:Point2, side:Int):Float {
-    var r = p.radius();
+  public function sideClearance(p:Vec2, side:Int):Float {
+    var r = p.norm();
     if (r >= rootRadius) return rootRadius - r;
     var a = Math.atan2(p.x, p.y), k = Math.round(a / pitch);
     var u = Math.abs(a - (k + 0.5 * side) * pitch);

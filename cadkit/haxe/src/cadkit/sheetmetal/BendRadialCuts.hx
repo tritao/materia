@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import cadkit.sheetmetal.BendRadialCuts.RadialCutEvent;
+import spatialkit.Vec2;
 
 /** Exact hole-free, Y-monotone radial sectors derived from authored cuts at a collapsed hem axis. */
 class BendRadialCuts {
@@ -15,7 +16,7 @@ class BendRadialCuts {
       var fractions = [0.0, 1.0];
       if (!segment.isLine()) for (sign in [-1.0, 1.0]) {
         var center = segment.arcCenter();
-        var extreme = new Point2(center.x, center.y + sign * segment.radius);
+        var extreme = new Vec2(center.x, center.y + sign * segment.radius);
         var fraction = segment.fractionAt(extreme);
         if (fraction > 1e-10 && fraction < 1 - 1e-10) fractions.push(fraction);
       }
@@ -55,7 +56,7 @@ class BendRadialCuts {
       if (!segment.isLine()) for (cardinal in 0...4) {
         var center = segment.arcCenter();
         var angle = cardinal * Math.PI / 2;
-        var point = new Point2(center.x + segment.radius * Math.cos(angle),
+        var point = new Vec2(center.x + segment.radius * Math.cos(angle),
           center.y + segment.radius * Math.sin(angle));
         var fraction = segment.fractionAt(point);
         if (fraction >= 0 && fraction <= 1) {
@@ -86,10 +87,10 @@ class BendRadialCuts {
         var lower = ys[j];
         var upper = ys[j + 1];
         var cell = new WallOutline(WallOutline.polygon([
-          new Point2(left.value, lower.value),
-          new Point2(right.value, lower.value),
-          new Point2(right.value, upper.value),
-          new Point2(left.value, upper.value)
+          new Vec2(left.value, lower.value),
+          new Vec2(right.value, lower.value),
+          new Vec2(right.value, upper.value),
+          new Vec2(left.value, upper.value)
         ]).loops()[0],
           [],
           [[

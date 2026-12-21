@@ -2,10 +2,10 @@ package machinekit.pressbrake.planning;
 
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.OutlineGeometry;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDiagnosis;
+import spatialkit.Vec2;
 
 /** One common nominal X/R setting derived from a placed sheet boundary and real finger datums. */
 class BendRegistration {
@@ -37,15 +37,15 @@ class BendRegistration {
       ["wall:" + gauge.wall]);
     for (finger in fingers) {
       var c = finger.x - plane.origin.x + plane.normal.x * depth;
-      var center = new Point2(a * c / norm, b * c / norm);
+      var center = new Vec2(a * c / norm, b * c / norm);
       var reachX = 0.0, reachY = 0.0;
       for (point in boundary.extrema()) {
         reachX = Math.max(reachX, Math.abs(point.x - center.x));
         reachY = Math.max(reachY, Math.abs(point.y - center.y));
       }
       var scale = (reachX + reachY + 1) / Math.sqrt(norm);
-      var crossing = Segment.line(new Point2(center.x - b * scale, center.y + a * scale),
-        new Point2(center.x + b * scale, center.y - a * scale));
+      var crossing = Segment.line(new Vec2(center.x - b * scale, center.y + a * scale),
+        new Vec2(center.x + b * scale, center.y - a * scale));
       var intersections = OutlineGeometry.intersections(boundary, crossing);
       if (intersections.length == 0) throw new SheetDiagnosis("press.gauge-edge-miss",
         "Selected boundary does not reach finger " + finger.id,

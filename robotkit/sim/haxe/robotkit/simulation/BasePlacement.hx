@@ -1,6 +1,6 @@
 package robotkit.simulation;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Planar base placement shared by the wheeled drive plants. */
 class BasePlacement {

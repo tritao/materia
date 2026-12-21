@@ -2,7 +2,7 @@ package robotkit.perception;
 
 
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Detected dock pose and a configured approach pose in the same frame. */
 class DockingTarget {

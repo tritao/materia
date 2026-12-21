@@ -2,10 +2,10 @@ package machinekit.pressbrake.planning;
 
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Explicit Phase-B suction patch and outward gripper envelope, in mm; no inferred holding rating. */
 class GripperBox {
@@ -24,10 +24,10 @@ class GripperBox {
   public function patch(grip:SheetGrip):WallOutline {
     var x = grip.center.x, y = grip.center.y;
     return WallOutline.polygon([
-      new Point2(x - width / 2, y - length / 2),
-      new Point2(x + width / 2, y - length / 2),
-      new Point2(x + width / 2, y + length / 2),
-      new Point2(x - width / 2, y + length / 2)
+      new Vec2(x - width / 2, y - length / 2),
+      new Vec2(x + width / 2, y - length / 2),
+      new Vec2(x + width / 2, y + length / 2),
+      new Vec2(x - width / 2, y + length / 2)
     ]);
   }
   /** The complete patch must be supported; checking its center would miss holes and notches. */

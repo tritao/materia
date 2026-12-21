@@ -1,7 +1,7 @@
 package robotkit.navigation;
 
-import robotkit.mobile.Pose2;
 import robotkit.mobile.Twist2;
+import spatialkit.Pose2;
 
 /** One immutable pose and body velocity sample along a trajectory. */
 class TrajectorySample {

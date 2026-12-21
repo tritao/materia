@@ -2,9 +2,9 @@ package cadkit.drawing;
 
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SheetBounds;
+import spatialkit.Vec2;
 
 /** Format-independent exact drawing data; exporting never changes the sheet. */
 class Drawing2D {
@@ -104,11 +104,11 @@ class Drawing2D {
       var length = Math.min(20, (bounds.maxX - bounds.minX) / 3);
       var x = bounds.minX + length / 2;
       var y = bounds.minY + length / 2;
-      var tip = new Point2(x + length, y);
-      entities.push(Curve(Etch, Segment.line(new Point2(x, y), tip)));
-      entities.push(Curve(Etch, Segment.line(tip, new Point2(tip.x - length / 4, tip.y + length / 8))));
-      entities.push(Curve(Etch, Segment.line(tip, new Point2(tip.x - length / 4, tip.y - length / 8))));
-      entities.push(Label(Text, new Point2(x, y + length / 4), 2.5, "GRAIN"));
+      var tip = new Vec2(x + length, y);
+      entities.push(Curve(Etch, Segment.line(new Vec2(x, y), tip)));
+      entities.push(Curve(Etch, Segment.line(tip, new Vec2(tip.x - length / 4, tip.y + length / 8))));
+      entities.push(Curve(Etch, Segment.line(tip, new Vec2(tip.x - length / 4, tip.y - length / 8))));
+      entities.push(Label(Text, new Vec2(x, y + length / 4), 2.5, "GRAIN"));
     }
     return new Drawing2D(entities);
   }

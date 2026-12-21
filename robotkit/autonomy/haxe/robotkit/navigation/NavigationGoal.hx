@@ -1,6 +1,6 @@
 package robotkit.navigation;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Framed target pose and arrival tolerances for path following. */
 class NavigationGoal {

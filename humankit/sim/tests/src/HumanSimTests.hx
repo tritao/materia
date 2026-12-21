@@ -26,8 +26,8 @@ import nativekit.sim.SimFrame;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import robotkit.mobile.Footprint;
-import robotkit.mobile.Pose2;
 import robotkit.navigation.Path;
+import spatialkit.Pose2;
 import spatialkit.Transform3;
 
 class HumanSimTests {

@@ -1,6 +1,6 @@
 package robotkit.navigation;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Plans a traversable path between poses expressed in the planner's map frame. */
 interface Planner {

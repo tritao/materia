@@ -2,7 +2,6 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.BendZone;
 import cadkit.sheetmetal.KFactorTable;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -13,6 +12,7 @@ import cadkit.sheetmetal.process.ProcessTooling;
 import machinekit.pressbrake.planning.BendPrismProfile;
 import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.ConvexPrism;
+import spatialkit.Vec2;
 
 /** Bend pieces follow exact FK datums and preserve developed holes through bounded curved mapping. */
 class BendPrismChecks {
@@ -83,10 +83,10 @@ class BendPrismChecks {
       uncut(BendPrismProfile.of(loadedBend, loadedZone), loadedZone);
       var allowance = graph.bendAllowance(loadedBend);
       var hole = WallOutline.polygon([
-        new Point2(allowance * 0.4, 40),
-        new Point2(allowance * 0.6, 40),
-        new Point2(allowance * 0.6, 60),
-        new Point2(allowance * 0.4, 60)
+        new Vec2(allowance * 0.4, 40),
+        new Vec2(allowance * 0.6, 40),
+        new Vec2(allowance * 0.6, 60),
+        new Vec2(allowance * 0.4, 60)
       ]);
       var cutBend = graph.cutBend(bend.id, hole, "collision-hole");
       for (fraction in [0.0, 0.4, 1.0]) {
@@ -102,10 +102,10 @@ class BendPrismChecks {
       var hemAllowance = hem.bendAllowance(hemBend);
       var cutHem = hem.cutBend(hemBend.id,
         WallOutline.polygon([
-          new Point2(hemAllowance * 0.4, 40),
-          new Point2(hemAllowance * 0.6, 40),
-          new Point2(hemAllowance * 0.6, 60),
-          new Point2(hemAllowance * 0.4, 60)
+          new Vec2(hemAllowance * 0.4, 40),
+          new Vec2(hemAllowance * 0.6, 40),
+          new Vec2(hemAllowance * 0.6, 60),
+          new Vec2(hemAllowance * 0.4, 60)
         ]),
         "hem-collision-hole");
       var cutHemProfile = BendPrismProfile.of(cutHem, hemZone);
@@ -115,7 +115,7 @@ class BendPrismChecks {
       var rounded = sheet(sign * Math.PI / 2, 2), roundedBend = rounded.bends()[0];
       var roundedAllowance = rounded.bendAllowance(roundedBend);
       var roundedCut = rounded.cutBend(roundedBend.id,
-        new WallOutline([Segment.arc(new Point2(roundedAllowance / 2, 50), roundedAllowance / 10, 0, 2 * Math.PI)]),
+        new WallOutline([Segment.arc(new Vec2(roundedAllowance / 2, 50), roundedAllowance / 10, 0, 2 * Math.PI)]),
         "round-collision-hole");
       var roundedZone = rounded.evaluate(rounded.folded()).bend(roundedBend.id);
       var roundedProfile = BendPrismProfile.of(roundedCut, roundedZone);

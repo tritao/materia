@@ -1,10 +1,10 @@
 package tests;
 
-import robotkit.mobile.Pose2;
 import robotkit.spatial.FrameTransform3;
 import robotkit.spatial.FrameTree3;
 import robotkit.spatial.SpatialOps;
 import robotkit.spatial.Twist3;
+import spatialkit.Pose2;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

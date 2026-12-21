@@ -1,7 +1,6 @@
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
@@ -26,6 +25,7 @@ import machinekit.pressbrake.planning.PressCollisionGeometry;
 import machinekit.pressbrake.planning.PressCollisionOwner;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
+import spatialkit.Vec2;
 
 /** Independent press-frame material probes verify row placement, relief and evaluated sheet ownership. */
 class PressCollisionGeometryChecks {
@@ -216,7 +216,7 @@ class PressCollisionGeometryChecks {
       BendRule.Process(new ProcessBendRule(installed.processTooling())),
       {uts: 400, yield: 250, youngs: 205000});
     var sheet = SheetDemoParts.p2(stock), root = sheet.walls()[0], bend = sheet.bends()[0];
-    var hole = WallOutline.polygon([new Point2(20, 50), new Point2(30, 50), new Point2(30, 70), new Point2(20, 70)]);
+    var hole = WallOutline.polygon([new Vec2(20, 50), new Vec2(30, 50), new Vec2(30, 70), new Vec2(20, 70)]);
     var cuts = OutlineBoolean.regions(root.outline, hole, "probe-hole");
     check(cuts.length == 1, "Sheet hole keeps one connected wall");
     var changed = sheet.updateWallMaterial(root.id, cuts[0]);

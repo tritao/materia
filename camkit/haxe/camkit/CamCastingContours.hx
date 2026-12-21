@@ -24,9 +24,9 @@ class CamCastingContours {
     try CastingProfileGeometry.validate(profile) catch (error:Dynamic) throw context + ": " + Std.string(error);
     var points:Array<Vec3> = [];
     var exact:Array<cadkit.sheetmetal.Segment> = [];
-    function map(p:materia.casting.CastingPrism.CastingPoint2):cadkit.sheetmetal.Point2 {
+    function map(p:materia.casting.CastingPrism.CastingPoint2):spatialkit.Vec2 {
       var x = p.x - minX;
-      return new cadkit.sheetmetal.Point2((mirrorX ? widthMm - x : x) * 0.001 + margin, (p.y - minY) * 0.001 + margin);
+      return new spatialkit.Vec2((mirrorX ? widthMm - x : x) * 0.001 + margin, (p.y - minY) * 0.001 + margin);
     }
     for (s in profile) {
       var a = map(s.start), b = map(s.end);

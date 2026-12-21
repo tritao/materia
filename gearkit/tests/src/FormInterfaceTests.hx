@@ -7,11 +7,10 @@ import gearkit.GearSpec;
 import gearkit.HobDesign;
 import gearkit.Involute;
 import gearkit.Iso1328;
-import gearkit.Iso1328;
-import gearkit.Point2;
 import gearkit.ToothForm;
 import gearkit.ToothProfile;
 import gearkit.ToothRegion;
+import spatialkit.Vec2;
 
 /** Hides an involute behind the bare ToothForm/ToothProfile interfaces, so any code that
     sneaks in an involute assumption (a downcast, a base circle) fails on it. */
@@ -42,16 +41,16 @@ class OpaqueProfile implements ToothProfile {
   public function gearSpec():GearSpec return spec;
   public function rootJoinRadius():Float return p.rootJoinRadius();
   public function tipJoinRadius():Float return p.tipJoinRadius();
-  public function flank(t:Float):Point2 return p.flank(t);
-  public function flankDerivative(t:Float):Point2 return p.flankDerivative(t);
-  public function flankAtRadius(radius:Float):Point2 return p.flankAtRadius(radius);
-  public function rootFillet(t:Float):Point2 return p.rootFillet(t);
-  public function rootDerivative(t:Float):Point2 return p.rootDerivative(t);
-  public function tipFillet(t:Float):Point2 return p.tipFillet(t);
-  public function tipDerivative(t:Float):Point2 return p.tipDerivative(t);
+  public function flank(t:Float):Vec2 return p.flank(t);
+  public function flankDerivative(t:Float):Vec2 return p.flankDerivative(t);
+  public function flankAtRadius(radius:Float):Vec2 return p.flankAtRadius(radius);
+  public function rootFillet(t:Float):Vec2 return p.rootFillet(t);
+  public function rootDerivative(t:Float):Vec2 return p.rootDerivative(t);
+  public function tipFillet(t:Float):Vec2 return p.tipFillet(t);
+  public function tipDerivative(t:Float):Vec2 return p.tipDerivative(t);
   public function regionAt(radius:Float):ToothRegion return p.regionAt(radius);
   public function evaluationRange():GearEvaluationRange return p.evaluationRange();
-  public function outline(samples:Int):Array<Point2> return p.outline(samples);
+  public function outline(samples:Int):Array<Vec2> return p.outline(samples);
   public function halfAngleAt(radius:Float):Float return p.halfAngleAt(radius);
   public function profileCoordinate(radius:Float):Float return p.profileCoordinate(radius);
   public function radiusAtCoordinate(coordinate:Float):Float return p.radiusAtCoordinate(coordinate);
@@ -68,7 +67,7 @@ class FormInterfaceTests {
     if (!ok) throw message;
   }
   static function same(a:Float, b:Float, message:String):Void check(a == b, '$message: $a versus $b');
-  static function samePoints(a:Array<Point2>, b:Array<Point2>, message:String):Void {
+  static function samePoints(a:Array<Vec2>, b:Array<Vec2>, message:String):Void {
     check(a.length == b.length, '$message: length');
     for (i in 0...a.length) check(a[i].x == b[i].x && a[i].y == b[i].y, '$message: point $i');
   }

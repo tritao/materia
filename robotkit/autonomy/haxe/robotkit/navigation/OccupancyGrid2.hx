@@ -1,6 +1,6 @@
 package robotkit.navigation;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /**
  * Mutable planar occupancy grid. `origin` is the pose of the lower-left grid

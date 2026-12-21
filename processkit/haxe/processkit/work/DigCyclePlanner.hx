@@ -5,6 +5,7 @@ import processkit.path.Toolpath;
 import processkit.path.ToolpathPoint;
 import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 
 /**
@@ -48,12 +49,12 @@ class DigCyclePlanner {
    * whole bucket footprint in the terrain update.
    */
   public static function planCycle(frameId:String,
-      entry:Point2,
-      exit:Point2,
+      entry:Vec2,
+      exit:Vec2,
       groundZ:Float,
       depth:Float,
       clearanceZ:Float,
-      dump:Point2,
+      dump:Vec2,
       dumpZ:Float,
       bucketHalfWidth:Float,
       digPitch:Float,
@@ -80,8 +81,8 @@ class DigCyclePlanner {
     if (length > 2.0 * bucketHalfWidth + 1e-9) {
       var offsetX = dx / length * bucketHalfWidth;
       var offsetY = dy / length * bucketHalfWidth;
-      sweepFrom = new Point2(entry.x + offsetX, entry.y + offsetY);
-      sweepTo = new Point2(exit.x - offsetX, exit.y - offsetY);
+      sweepFrom = new Vec2(entry.x + offsetX, entry.y + offsetY);
+      sweepTo = new Vec2(exit.x - offsetX, exit.y - offsetY);
     }
     var points:Array<ToolpathPoint> = [];
     // 1. Entry: cutting edge just above the ground at the entry point.

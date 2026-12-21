@@ -1,11 +1,11 @@
 package cadkit.drawing;
 
 import cadkit.drawing.DrawingEntity;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
+import spatialkit.Vec2;
 
 typedef DxfCurve = {layer:String, segment:Segment, entity:String};
-typedef DxfLabel = {layer:String, position:Point2, height:Float, text:String, angle:Float};
+typedef DxfLabel = {layer:String, position:Vec2, height:Float, text:String, angle:Float};
 typedef DxfReadOptions = {
   /** Output is millimetres. Overrides $INSUNITS; unitless R12 defaults to 1 with assumedUnits=true. */
   @:optional var millimetresPerUnit:Float;
@@ -22,7 +22,7 @@ typedef DxfDocument = {
 }
 private typedef Pair = {code:Int, value:String, line:Int};
 private typedef Entity = {kind:String, fields:Array<Pair>, vertices:Array<Entity>, line:Int};
-private typedef Block = {base:Point2, entities:Array<Entity>};
+private typedef Block = {base:Vec2, entities:Array<Entity>};
 private typedef Transform = {a:Float, b:Float, c:Float, d:Float, x:Float, y:Float};
 
 /** Planar ASCII DXF import. Unsupported cutting entities fail unless the caller requests diagnostics. */
@@ -49,11 +49,11 @@ class DxfReader {
     if (n != Math.floor(n) || Math.abs(n) > 2147483647) throw 'DXF invalid integer at line ${e.line}';
     return Std.int(n);
   }
-  static function point(e:Entity, base:Int):Point2 {
+  static function point(e:Entity, base:Int):Vec2 {
     if (Math.abs(number(e, base + 20, 0)) > 1e-9) throw 'DXF nonplanar coordinate at line ${e.line}';
-    return new Point2(number(e, base, 0), number(e, base + 10, 0));
+    return new Vec2(number(e, base, 0), number(e, base + 10, 0));
   }
-  static function apply(t:Transform, p:Point2):Point2 return new Point2(t.a * p.x + t.b * p.y + t.x,
+  static function apply(t:Transform, p:Vec2):Vec2 return new Vec2(t.a * p.x + t.b * p.y + t.x,
     t.c * p.x + t.d * p.y + t.y);
   static function compose(t:Transform, s:Transform):Transform return {
     a: t.a * s.a + t.b * s.c,
@@ -99,19 +99,19 @@ class DxfReader {
       }
     }
   }
-  static function bulge(a:Point2, b:Point2, value:Float):Segment {
+  static function bulge(a:Vec2, b:Vec2, value:Float):Segment {
     if (Math.abs(value) < 1e-14) return Segment.line(a, b);
-    var chord = a.distance(b);
+    var chord = a.distanceTo(b);
     if (chord <= 1e-9) throw "DXF bulge has coincident vertices";
     var offset = (1 - value * value) / (4 * value);
-    var center = new Point2((a.x + b.x) / 2 - (b.y - a.y) * offset, (a.y + b.y) / 2 + (b.x - a.x) * offset);
+    var center = new Vec2((a.x + b.x) / 2 - (b.y - a.y) * offset, (a.y + b.y) / 2 + (b.x - a.x) * offset);
     return Segment.arc(center,
       chord * (1 + value * value) / (4 * Math.abs(value)),
       Math.atan2(a.y - center.y, a.x - center.x),
       4 * Math.atan(value));
   }
   static function polyline(out:DxfDocument, e:Entity, t:Transform, layer:String):Void {
-    var vertices:Array<{p:Point2, bulge:Float}> = [];
+    var vertices:Array<{p:Vec2, bulge:Float}> = [];
     var flags = integer(e, 70, 0);
     if ((flags & ~129) != 0) throw 'DXF unsupported fitted/3D/polyface polyline at line ${e.line}';
     if (e.kind == "LWPOLYLINE") {
@@ -201,7 +201,7 @@ class DxfReader {
             expand(out, block.entities, blocks, compose(t, compose(extrusion(e), item)), layer, stack.concat([name]));
           }
         case "SPLINE":
-          var points:Array<Point2> = [],
+          var points:Array<Vec2> = [],
             knots:Array<Float> = [],
             weights:Array<Float> = [],
             current:Null<Entity> = null;
@@ -265,7 +265,7 @@ class DxfReader {
       blocks:Map<String, Block> = new Map(),
       section = "",
       blockName:Null<String> = null,
-      blockBase = new Point2(0,
+      blockBase = new Vec2(0,
         0),
       blockEntities:Array<Entity> = [],
       units = 0,

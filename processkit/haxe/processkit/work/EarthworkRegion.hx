@@ -1,5 +1,6 @@
 package processkit.work;
 
+import spatialkit.Vec2;
 
 /**
  * A grading task: an `existing` and `design` `HeightMap` sharing one grid
@@ -36,7 +37,7 @@ class EarthworkRegion {
 
   public function isExcludedAt(col:Int, row:Int):Bool {
     if (exclusions.length == 0) return false;
-    var point = new Point2(existing.worldX(col), existing.worldY(row));
+    var point = new Vec2(existing.worldX(col), existing.worldY(row));
     for (exclusion in exclusions) if (exclusion.contains(point)) return true;
     return false;
   }

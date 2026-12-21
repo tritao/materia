@@ -1,9 +1,9 @@
 package processkit.perception;
 
-import processkit.work.Point2;
 import processkit.work.WorkSurface;
 import robotkit.perception.*;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 
 /**
@@ -48,7 +48,7 @@ class SimulatedSurfaceScanner {
     while (y <= bounds.maxY) {
       var x = bounds.minX;
       while (x <= bounds.maxX) {
-        var candidate = new Point2(x, y);
+        var candidate = new Vec2(x, y);
         var inside = design.boundary.contains(candidate);
         if (inside) {
           for (exclusion in design.exclusions) if (exclusion.contains(candidate)) {

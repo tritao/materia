@@ -1,7 +1,7 @@
 package robotkit.localization;
 
-import robotkit.mobile.Pose2;
 import robotkit.model.RobotModel;
+import spatialkit.Pose2;
 
 /** Tree of static planar frame transforms with explicit target/source direction. */
 class FrameTree2 {

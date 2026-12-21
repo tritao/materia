@@ -1,28 +1,29 @@
 package processkit.work;
 
+import spatialkit.Vec2;
 
 /** Axis-aligned bounding box of a Polygon2, in its own plane. */
 typedef PolygonBounds = {minX:Float, minY:Float, maxX:Float, maxY:Float};
 
 /** Immutable simple polygon in a WorkSurface's own XY plane; vertices counter-clockwise. */
 class Polygon2 {
-  final points:Array<Point2>;
+  final points:Array<Vec2>;
 
-  public function new(points:Array<Point2>) {
+  public function new(points:Array<Vec2>) {
     if (points == null || points.length < 3) throw "A polygon requires at least three points";
     this.points = [];
     var twiceArea = 0.0;
     for (index in 0...points.length) {
       var point = points[index];
       var next = points[(index + 1) % points.length];
-      if (point == null || next == null) throw "Polygon points cannot be null";
-      this.points.push(new Point2(point.x, point.y));
+      if (!point.isFinite() || !next.isFinite()) throw "WorkSurface points must be finite";
+      this.points.push(point);
       twiceArea += point.x * next.y - next.x * point.y;
     }
     if (!Math.isFinite(twiceArea) || twiceArea <= 1e-9) throw "Polygon must have positive counter-clockwise area";
   }
 
-  public function vertices():Array<Point2> return [for (point in points) new Point2(point.x, point.y)];
+  public function vertices():Array<Vec2> return [for (point in points) new Vec2(point.x, point.y)];
 
   public function area():Float {
     var twiceArea = 0.0;
@@ -67,7 +68,7 @@ class Polygon2 {
   }
 
   /** Point-in-polygon test (even-odd rule); boundary points are treated as outside. */
-  public function contains(point:Point2):Bool {
+  public function contains(point:Vec2):Bool {
     var inside = false;
     for (index in 0...points.length) {
       var a = points[index];
@@ -82,8 +83,8 @@ class Polygon2 {
   }
 
   /** Point-in-polygon with a finite distance tolerance around the boundary. */
-  public function containsOrWithin(point:Point2, tolerance:Float):Bool {
-    if (point == null) throw "Polygon containment requires a point";
+  public function containsOrWithin(point:Vec2, tolerance:Float):Bool {
+    if (!point.isFinite()) throw "WorkSurface points must be finite";
     if (!Math.isFinite(tolerance)
       || tolerance < 0.0) throw "Polygon containment tolerance must be finite and non-negative";
     if (contains(point)) return true;
@@ -97,7 +98,7 @@ class Polygon2 {
     return false;
   }
 
-  static function segmentDistanceSquared(point:Point2, a:Point2, b:Point2):Float {
+  static function segmentDistanceSquared(point:Vec2, a:Vec2, b:Vec2):Float {
     var dx = b.x - a.x, dy = b.y - a.y;
     var lengthSquared = dx * dx + dy * dy;
     var t = lengthSquared <= 1e-12 ? 0.0 : ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared;

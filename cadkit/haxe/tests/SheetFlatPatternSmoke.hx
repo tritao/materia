@@ -3,7 +3,6 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBaseFeature;
@@ -15,6 +14,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import spatialkit.Vec2;
 
 /** Exact flat blank union, independent tray contour, interrupted fold lines and authored grain frames. */
 class SheetFlatPatternSmoke {
@@ -68,18 +68,18 @@ class SheetFlatPatternSmoke {
     near(bounds.minY, -depth, "P5 lower flange extent");
     near(bounds.maxY, 95 + depth, "P5 upper flange extent");
     var expectedTray = WallOutline.polygon([
-      new Point2(2, -depth),
-      new Point2(143, -depth),
-      new Point2(143, 2),
-      new Point2(145 + depth, 2),
-      new Point2(145 + depth, 93),
-      new Point2(143, 93),
-      new Point2(143, 95 + depth),
-      new Point2(2, 95 + depth),
-      new Point2(2, 93),
-      new Point2(-depth, 93),
-      new Point2(-depth, 2),
-      new Point2(2, 2)
+      new Vec2(2, -depth),
+      new Vec2(143, -depth),
+      new Vec2(143, 2),
+      new Vec2(145 + depth, 2),
+      new Vec2(145 + depth, 93),
+      new Vec2(143, 93),
+      new Vec2(143, 95 + depth),
+      new Vec2(2, 95 + depth),
+      new Vec2(2, 93),
+      new Vec2(-depth, 93),
+      new Vec2(-depth, 2),
+      new Vec2(2, 2)
     ]);
     near(OutlineBoolean.regions(tray.regions()[0], expectedTray, "expected-tray").length,
       0,
@@ -90,7 +90,7 @@ class SheetFlatPatternSmoke {
     var source = SheetDemoParts.p1();
     var bend = source.bends()[0];
     var ba = source.bendAllowance(bend);
-    var circle = new WallOutline([Segment.arc(new Point2(57.5 + ba / 2, 50), 2, 0, 2 * Math.PI)], [], [["circle"]]);
+    var circle = new WallOutline([Segment.arc(new Vec2(57.5 + ba / 2, 50), 2, 0, 2 * Math.PI)], [], [["circle"]]);
     var cut = SheetCutGeometry.apply(source, 1, circle, "flat-hole");
     var pattern = FlatPattern.of(cut);
     near(pattern.area(),
@@ -102,10 +102,10 @@ class SheetFlatPatternSmoke {
     var marker = pattern.bends()[0].lines();
     marker.pop();
     near(pattern.bends()[0].lines().length, 2, "pattern owns marker arrays");
-    var ring = new WallOutline([Segment.arc(new Point2(0, 0), 5, 0, 2 * Math.PI)],
-      [[Segment.arc(new Point2(0, 0), 4, 0, -2 * Math.PI)]]);
-    var innerRing = new WallOutline([Segment.arc(new Point2(0, 0), 2, 0, 2 * Math.PI)],
-      [[Segment.arc(new Point2(0, 0), 1, 0, -2 * Math.PI)]]);
+    var ring = new WallOutline([Segment.arc(new Vec2(0, 0), 5, 0, 2 * Math.PI)],
+      [[Segment.arc(new Vec2(0, 0), 4, 0, -2 * Math.PI)]]);
+    var innerRing = new WallOutline([Segment.arc(new Vec2(0, 0), 2, 0, 2 * Math.PI)],
+      [[Segment.arc(new Vec2(0, 0), 1, 0, -2 * Math.PI)]]);
     near(OutlineBoolean.union(ring, innerRing).length, 2, "nested disconnected rings retain the nearest hole owner");
     var stock = SheetDemoParts.materialA();
     var grained = new SheetMaterial(stock.id,

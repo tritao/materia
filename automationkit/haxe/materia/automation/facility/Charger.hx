@@ -1,6 +1,6 @@
 package materia.automation.facility;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Station with a known charging interface and rated power. */
 class Charger extends Station {

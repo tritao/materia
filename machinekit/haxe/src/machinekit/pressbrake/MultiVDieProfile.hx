@@ -4,10 +4,10 @@ import cadkit.modeling.Axis;
 import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.WallOutline;
 import machinekit.component.Solids;
+import spatialkit.Vec2;
 
 /** Four independent grooves on a square block. The active face is placed at z=0. */
 class MultiVDieProfile {
@@ -111,9 +111,9 @@ class MultiVDieProfile {
     }
     return new WallOutline(result);
   }
-  function rotated(point:Point2, angle:Float):Point2 {
+  function rotated(point:Vec2, angle:Float):Vec2 {
     var z = point.y + size / 2;
-    return new Point2(point.x * Math.cos(angle) - z * Math.sin(angle),
+    return new Vec2(point.x * Math.cos(angle) - z * Math.sin(angle),
       point.x * Math.sin(angle) + z * Math.cos(angle) - size / 2);
   }
 }

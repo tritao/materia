@@ -1,6 +1,6 @@
 package materia.automation.facility;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Storage station with identified three-dimensional slots. */
 class Rack extends Station {

@@ -2,25 +2,26 @@ package processkit.work;
 
 
 import processkit.path.Toolpath;
+import spatialkit.Vec2;
 
 /** A planned dig cycle's `Toolpath`, plus the sweep to apply to a `HeightMap` once it executes. */
 class DigCyclePlan {
   public final toolpath:Toolpath;
-  public final sweepFrom:Point2;
-  public final sweepTo:Point2;
+  public final sweepFrom:Vec2;
+  public final sweepTo:Vec2;
   public final sweepHalfWidth:Float;
   public final sweepEdgeHeight:Float;
   /** Cutting-edge path used by the engaged toolpath, inset from trench walls. */
-  public final cuttingEdgeFrom:Point2;
-  public final cuttingEdgeTo:Point2;
+  public final cuttingEdgeFrom:Vec2;
+  public final cuttingEdgeTo:Vec2;
 
   public function new(toolpath:Toolpath,
-      sweepFrom:Point2,
-      sweepTo:Point2,
+      sweepFrom:Vec2,
+      sweepTo:Vec2,
       sweepHalfWidth:Float,
       sweepEdgeHeight:Float,
-      ?cuttingEdgeFrom:Point2,
-      ?cuttingEdgeTo:Point2) {
+      ?cuttingEdgeFrom:Vec2,
+      ?cuttingEdgeTo:Vec2) {
     this.toolpath = toolpath;
     this.sweepFrom = sweepFrom;
     this.sweepTo = sweepTo;

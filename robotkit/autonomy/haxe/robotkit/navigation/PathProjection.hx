@@ -1,6 +1,6 @@
 package robotkit.navigation;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Closest point on a path segment, with signed left-positive cross-track error. */
 class PathProjection {

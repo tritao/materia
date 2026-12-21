@@ -1,6 +1,6 @@
 package robotkit.spatial;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 
@@ -38,11 +38,8 @@ class SpatialOps {
   }
 
   /** Bridges from the planar stack: `Pose2` becomes a `Transform3` at height `z`. */
-  public static function fromPose2(pose:Pose2, z:Float = 0.0):Transform3 {
-    if (pose == null) throw "SpatialOps.fromPose2 requires a pose";
-    return Transform3.fromPlanar(pose.x, pose.y, pose.yaw, z);
-  }
+  public static function fromPose2(pose:Pose2, z:Float = 0.0):Transform3 return pose.toTransform3(z);
 
   /** Lossy yaw projection for driving the planar stack from a 3D pose. */
-  public static function toPose2(frame:Transform3):Pose2 return new Pose2(frame.x, frame.y, frame.toYaw());
+  public static function toPose2(frame:Transform3):Pose2 return Pose2.fromTransform3(frame);
 }

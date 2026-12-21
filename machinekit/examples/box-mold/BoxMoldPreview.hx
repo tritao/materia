@@ -2,7 +2,6 @@ import cadkit.drawing.Drawing2D;
 import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
@@ -14,6 +13,7 @@ import materia.project.SceneArtifact;
 import materia.tooling.casting.CastingMoldPlanner;
 import materia.tooling.casting.CoreSupport.CoreSupportKind;
 import materia.tooling.panel.PanelCodec;
+import spatialkit.Vec2;
 
 class BoxMoldPreview {
   static function meshes(a:MachineAssembly, dir:String, prefix:String):Void {
@@ -54,7 +54,7 @@ class BoxMoldPreview {
       "\t") + "\n").unwrap();
     for (m in p.panels.members.concat(p.supportPanels)) {
       var panel = m.panel, base = PanelDrawing.drawing(panel), entities = base.entities();
-      entities.push(Label(Text, new Point2(0, -22), 3, "REVIEW ONLY: physical qualification pending"));
+      entities.push(Label(Text, new Vec2(0, -22), 3, "REVIEW ONLY: physical qualification pending"));
       var drawing = new Drawing2D(entities);
       std.fs.Files.writeText(dir + "/" + panel.id + ".svg", Svg.write(drawing)).unwrap();
       std.fs.Files.writeText(dir + "/" + panel.id + ".dxf", Dxf.write(drawing)).unwrap();
@@ -76,16 +76,16 @@ class BoxMoldPreview {
       std.fs.Files.writeText(dir + "/" + c.id + ".cutting.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(cutting), "\t") + "\n").unwrap();
       var lines = [
-        Curve(Outline, Segment.line(new Point2(0, 0), new Point2(b.width, 0))),
-        Curve(Outline, Segment.line(new Point2(b.width, 0), new Point2(b.width, b.height))),
-        Curve(Outline, Segment.line(new Point2(b.width, b.height), new Point2(0, b.height))),
-        Curve(Outline, Segment.line(new Point2(0, b.height), new Point2(0, 0))),
+        Curve(Outline, Segment.line(new Vec2(0, 0), new Vec2(b.width, 0))),
+        Curve(Outline, Segment.line(new Vec2(b.width, 0), new Vec2(b.width, b.height))),
+        Curve(Outline, Segment.line(new Vec2(b.width, b.height), new Vec2(0, b.height))),
+        Curve(Outline, Segment.line(new Vec2(0, b.height), new Vec2(0, 0))),
         Label(Text,
-          new Point2(0, b.height + 8),
+          new Vec2(0, b.height + 8),
           3,
           c.id + " finished EPS profile; wire +Y, span " + b.depth + " mm; no kerf allowance"),
         Label(Text,
-          new Point2(0, -8),
+          new Vec2(0, -8),
           3,
           "REVIEW ONLY; support " + c.support.kind + "; adhesive and thermal process pending")
       ];
@@ -97,16 +97,16 @@ class BoxMoldPreview {
         std.fs.Files.writeText(dir + "/" + c.id + "-foot.cutting.json",
           std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(foot), "\t") + "\n").unwrap();
         var fd = new Drawing2D([
-          Curve(Outline, Segment.line(new Point2(0, 0), new Point2(fb.width, 0))),
-          Curve(Outline, Segment.line(new Point2(fb.width, 0), new Point2(fb.width, fb.height))),
-          Curve(Outline, Segment.line(new Point2(fb.width, fb.height), new Point2(0, fb.height))),
-          Curve(Outline, Segment.line(new Point2(0, fb.height), new Point2(0, 0))),
+          Curve(Outline, Segment.line(new Vec2(0, 0), new Vec2(fb.width, 0))),
+          Curve(Outline, Segment.line(new Vec2(fb.width, 0), new Vec2(fb.width, fb.height))),
+          Curve(Outline, Segment.line(new Vec2(fb.width, fb.height), new Vec2(0, fb.height))),
+          Curve(Outline, Segment.line(new Vec2(0, fb.height), new Vec2(0, 0))),
           Label(Text,
-            new Point2(0, fb.height + 8),
+            new Vec2(0, fb.height + 8),
             3,
             c.id + " locating foot; wire +Y; span " + fb.depth + " mm; no kerf allowance"),
           Label(Text,
-            new Point2(0, -8),
+            new Vec2(0, -8),
             3,
             "Glue lines above/below foot: " + c.support.adhesiveThickness + " mm each; qualification pending")
         ]);

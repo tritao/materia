@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import cadkit.sheetmetal.OutlineBoolean.OutlineMode;
+import spatialkit.Vec2;
 
 /** Analytic line/arc region booleans; callers choose whether disconnected components are valid. */
 class OutlineBoolean {
@@ -53,9 +54,9 @@ class OutlineBoolean {
       var names = [first.identity];
       var origins = [first.origin];
       var end = first.segment.end;
-      while (end.distance(first.segment.start) > EPS) {
+      while (end.distanceTo(first.segment.start) > EPS) {
         var candidate = -1;
-        for (i in 0...pieces.length) if (pieces[i].segment.start.distance(end) <= EPS) {
+        for (i in 0...pieces.length) if (pieces[i].segment.start.distanceTo(end) <= EPS) {
           if (candidate >= 0) throw new SheetDiagnosis("sheet.cut-boundary",
             "Cut boundary branches at a tangent contact");
           candidate = i;
@@ -140,8 +141,8 @@ class OutlineBoolean {
         // Check both sides to handle coincident boundaries without keeping duplicate edges.
         var tangent = direction(piece);
         var distance = Math.min(1e-6, piece.length() * 1e-4);
-        var left = new Point2(midpoint.x - tangent.y * distance, midpoint.y + tangent.x * distance);
-        var right = new Point2(midpoint.x + tangent.y * distance, midpoint.y - tangent.x * distance);
+        var left = new Vec2(midpoint.x - tangent.y * distance, midpoint.y + tangent.x * distance);
+        var right = new Vec2(midpoint.x + tangent.y * distance, midpoint.y - tangent.x * distance);
         var leftMaterial = mode == Union ? outline.contains(left) || containsAny(others,
           left) : mode == Intersection ? outline.contains(left) && containsAny(others,
           left) : reverse ? containsAny(others,
@@ -188,7 +189,7 @@ class OutlineBoolean {
         for (i in 0...(unique.length - 1)) {
           var part = slice(piece, unique[i], unique[i + 1]), midpoint = part.point(0.5), covered = false;
           for (point in OutlineGeometry.intersections(part,
-            boundary)) if (point.distance(midpoint) <= EPS) covered = true;
+            boundary)) if (point.distanceTo(midpoint) <= EPS) covered = true;
           if (!covered) append(next, part);
         }
       }
@@ -198,18 +199,18 @@ class OutlineBoolean {
   }
   static function coincident(a:Segment, b:Segment):Bool {
     if (a.isLine() != b.isLine()) return false;
-    if (!a.isLine()) return a.arcCenter().distance(b.arcCenter()) <= EPS && Math.abs(a.radius - b.radius) <= EPS;
+    if (!a.isLine()) return a.arcCenter().distanceTo(b.arcCenter()) <= EPS && Math.abs(a.radius - b.radius) <= EPS;
     var dx = (a.end.x - a.start.x) / a.length(), dy = (a.end.y - a.start.y) / a.length();
     return Math.abs(dx * (b.start.y - a.start.y) - dy * (b.start.x - a.start.x)) <= EPS
       && Math.abs(dx * (b.end.y - a.start.y) - dy * (b.end.x - a.start.x)) <= EPS;
   }
-  static function containsAny(outlines:Array<WallOutline>, point:Point2):Bool {
+  static function containsAny(outlines:Array<WallOutline>, point:Vec2):Bool {
     for (outline in outlines) if (outline.contains(point)) return true;
     return false;
   }
-  static function endpointKey(segment:Segment, others:Array<WallOutline>, point:Point2):String {
-    if (point.distance(segment.start) <= EPS) return "start";
-    if (point.distance(segment.end) <= EPS) return "end";
+  static function endpointKey(segment:Segment, others:Array<WallOutline>, point:Vec2):String {
+    if (point.distanceTo(segment.start) <= EPS) return "start";
+    if (point.distanceTo(segment.end) <= EPS) return "end";
     var keys:Array<String> = [];
     for (other in others) {
       var loops = other.loops();
@@ -217,7 +218,7 @@ class OutlineBoolean {
         var edge = loops[i][j];
         var touches = false;
         for (intersection in OutlineGeometry.intersections(segment,
-          edge)) if (intersection.distance(point) <= EPS) touches = true;
+          edge)) if (intersection.distanceTo(point) <= EPS) touches = true;
         if (touches) {
           var identity = other.identity(i, j);
           keys.push(identity.length + ":" + identity + ":" + branch(segment, edge, point));
@@ -232,7 +233,7 @@ class OutlineBoolean {
     return keys.join("|");
   }
   /** Infinite-curve branches do not renumber when another intersection leaves the finite segment. */
-  static function branch(a:Segment, b:Segment, point:Point2):String {
+  static function branch(a:Segment, b:Segment, point:Vec2):String {
     if (a.isLine() && b.isLine()) return "line";
     var sign:Float;
     if (a.isLine() || b.isLine()) {
@@ -253,8 +254,8 @@ class OutlineBoolean {
       return;
     }
     var previous = pieces[pieces.length - 1];
-    if (previous.end.distance(piece.start) <= EPS) pieces[pieces.length - 1] = joined(previous, piece);
-    else if (piece.end.distance(previous.start) <= EPS) pieces[pieces.length - 1] = joined(piece, previous);
+    if (previous.end.distanceTo(piece.start) <= EPS) pieces[pieces.length - 1] = joined(previous, piece);
+    else if (piece.end.distanceTo(previous.start) <= EPS) pieces[pieces.length - 1] = joined(piece, previous);
     else pieces.push(piece);
   }
   static function joined(a:Segment, b:Segment):Segment {
@@ -264,15 +265,15 @@ class OutlineBoolean {
       Math.max(-2 * Math.PI, Math.min(2 * Math.PI, a.sweep + b.sweep)));
   }
   static function same(a:Segment, b:Segment):Bool {
-    return a.start.distance(b.start) <= EPS
-      && a.end.distance(b.end) <= EPS && a.point(0.5).distance(b.point(0.5)) <= EPS;
+    return a.start.distanceTo(b.start) <= EPS
+      && a.end.distanceTo(b.end) <= EPS && a.point(0.5).distanceTo(b.point(0.5)) <= EPS;
   }
-  static function direction(segment:Segment):Point2 {
-    if (segment.isLine()) return new Point2((segment.end.x - segment.start.x) / segment.length(),
+  static function direction(segment:Segment):Vec2 {
+    if (segment.isLine()) return new Vec2((segment.end.x - segment.start.x) / segment.length(),
       (segment.end.y - segment.start.y) / segment.length());
     var angle = segment.startAngle + segment.sweep / 2;
     var sign = segment.sweep > 0 ? 1 : -1;
-    return new Point2(-Math.sin(angle) * sign, Math.cos(angle) * sign);
+    return new Vec2(-Math.sin(angle) * sign, Math.cos(angle) * sign);
   }
   static function slice(segment:Segment, start:Float, end:Float):Segment {
     return segment.isLine() ? Segment.line(segment.point(start), segment.point(end)) : Segment.arc(segment.arcCenter(),

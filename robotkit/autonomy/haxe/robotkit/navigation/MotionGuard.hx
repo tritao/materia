@@ -4,11 +4,11 @@ import robotkit.localization.LocalizationQuality;
 import robotkit.localization.LocalizationState;
 import robotkit.mobile.Footprint;
 import robotkit.mobile.FootprintPoint;
-import robotkit.mobile.Pose2;
 import robotkit.mobile.Twist2;
 import robotkit.perception.Obstacle;
 import robotkit.perception.PerceptionSnapshot;
 import robotkit.safety.StoppingEnvelope;
+import spatialkit.Pose2;
 
 /**
  * Software collision-avoidance filter for a path follower. Perception obstacles

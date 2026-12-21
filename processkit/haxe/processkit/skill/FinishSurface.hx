@@ -5,7 +5,6 @@ import collisionkit.CollisionDescription;
 import processkit.manipulation.WorkPatch;
 import processkit.manipulation.WorkPatchPlanner;
 import processkit.work.CoverageMap;
-import processkit.work.Point2;
 import processkit.work.WorkSurface;
 import robotkit.autonomy.skill.GoTo;
 import robotkit.core.Robot;
@@ -20,6 +19,7 @@ import robotkit.skill.*;
 import robotkit.spatial.SpatialOps;
 import robotkit.tool.ChannelToolAdapter;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 
 /**
  * Process parameters for one `FinishSurface` run: raster geometry
@@ -285,7 +285,7 @@ class FinishSurface implements Skill {
         var baseWorld = SpatialOps.fromPose2(state.pose, 0.0);
         var tcpWorld = baseWorld.compose(manipulator.tcpPose(q));
         var local = map_T_surface.inverse().transformPointVec(tcpWorld.translation());
-        if (coverage != null) coverage.markFootprint(new Point2(local.x, local.y), spec.footprintRadius);
+        if (coverage != null) coverage.markFootprint(new Vec2(local.x, local.y), spec.footprintRadius);
       }
     }
     if (runner.completed()) {

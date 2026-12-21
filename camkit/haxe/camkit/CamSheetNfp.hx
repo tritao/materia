@@ -1,14 +1,14 @@
 package camkit;
 
-import materia.sheet.SheetPolygon;
-import materia.sheet.SheetPolygon.SheetPoint;
-import materia.sheet.SheetPolygon.SheetShape;
-import cadkit.sheetmetal.Point2;
-import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.OutlineGeometry;
 import cadkit.modeling.Curve;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import cadkit.sheetmetal.OutlineGeometry;
+import cadkit.sheetmetal.Segment;
+import materia.sheet.SheetPolygon;
+import materia.sheet.SheetPolygon.SheetPoint;
+import materia.sheet.SheetPolygon.SheetShape;
+import spatialkit.Vec2;
 
 typedef CamNestVariant = {angle:Float, shape:SheetShape, pieces:Array<Array<SheetPoint>>};
 typedef CamNestPlaced = {
@@ -96,9 +96,9 @@ class CamSheetNfp {
         next = Math.atan2(-(c.x - b.x), c.y - b.y),
         sweep = (next - prior) % (2 * Math.PI);
       if (sweep < 0) sweep += 2 * Math.PI;
-      if (spacing > 0 && sweep > 1e-12) result.push(Segment.arc(new Point2(b.x, b.y), spacing, prior, sweep));
-      var start = new Point2(b.x + spacing * Math.cos(next), b.y + spacing * Math.sin(next));
-      var end = new Point2(c.x + spacing * Math.cos(next), c.y + spacing * Math.sin(next));
+      if (spacing > 0 && sweep > 1e-12) result.push(Segment.arc(new Vec2(b.x, b.y), spacing, prior, sweep));
+      var start = new Vec2(b.x + spacing * Math.cos(next), b.y + spacing * Math.sin(next));
+      var end = new Vec2(c.x + spacing * Math.cos(next), c.y + spacing * Math.sin(next));
       result.push(Segment.line(start, end));
     }
     return result;
@@ -128,7 +128,7 @@ class CamSheetNfp {
       highY = height - margin - b.maxY;
     if (highX < lowX - SheetPolygon.EPS || highY < lowY - SheetPolygon.EPS) return [];
     var points:Array<SheetPoint> = [], seen = new Map<String, Bool>();
-    function add(p:Point2):Void {
+    function add(p:Vec2):Void {
       // Grid neighbours of analytic contacts keep round-off from discarding a feasible boundary placement.
       var x = SheetPolygon.snap(p.x), y = SheetPolygon.snap(p.y);
       for (dx in [0.0, -0.001, 0.001]) for (dy in [0.0, -0.001, 0.001]) {
@@ -144,17 +144,17 @@ class CamSheetNfp {
     }
     var boundary:Array<Segment> = [];
     if (highX - lowX > 1e-9 && highY - lowY > 1e-9) {
-      var corners = [new Point2(lowX,
-        lowY), new Point2(highX, lowY), new Point2(highX, highY), new Point2(lowX, highY)];
+      var corners = [new Vec2(lowX,
+        lowY), new Vec2(highX, lowY), new Vec2(highX, highY), new Vec2(lowX, highY)];
       for (i in 0...4) {
         add(corners[i]);
         boundary.push(Segment.line(corners[i], corners[(i + 1) % 4]));
       }
     } else {
-      add(new Point2(lowX, lowY));
-      add(new Point2(highX, highY));
-      if (highX - lowX > 1e-9 || highY - lowY > 1e-9) boundary.push(Segment.line(new Point2(lowX, lowY),
-        new Point2(highX, highY)));
+      add(new Vec2(lowX, lowY));
+      add(new Vec2(highX, highY));
+      if (highX - lowX > 1e-9 || highY - lowY > 1e-9) boundary.push(Segment.line(new Vec2(lowX, lowY),
+        new Vec2(highX, highY)));
     }
     var edges = obstacles(placed, variant, spacing, stats);
     var bounded:Array<Segment> = [];

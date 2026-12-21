@@ -34,7 +34,7 @@ class DxfImportChecks {
       "R12 writer round trip and explicit unitless assumption");
     var output = DxfReader.drawing(read).entities();
     near(read.curves[5].segment.sweep, -1.7, "negative-Z OCS preserves clockwise sweep");
-    near(read.curves[5].segment.start.distance(new Point2(20 + 3 * Math.cos(0.3), 20 + 3 * Math.sin(0.3))),
+    near(read.curves[5].segment.start.distanceTo(new Point2(20 + 3 * Math.cos(0.3), 20 + 3 * Math.sin(0.3))),
       0,
       "clockwise arc start in WCS");
     check(output.length == entities.length && read.labels[0].text == "cabinet", "annotations survive round trip");
@@ -120,7 +120,7 @@ class DxfImportChecks {
       for (s in segments) {
         var dx = s.end.x - s.start.x, dy = s.end.y - s.start.y;
         var f = Math.max(0, Math.min(1, ((p.x - s.start.x) * dx + (p.y - s.start.y) * dy) / (dx * dx + dy * dy)));
-        nearest = Math.min(nearest, p.distance(s.point(f)));
+        nearest = Math.min(nearest, p.distanceTo(s.point(f)));
       }
       worst = Math.max(worst, nearest);
     }

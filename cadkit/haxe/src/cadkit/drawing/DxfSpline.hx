@@ -1,7 +1,7 @@
 package cadkit.drawing;
 
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
+import spatialkit.Vec2;
 
 /** Positive-weight rational B-splines, split into Bezier spans before tolerance-bounded flattening. */
 class DxfSpline {
@@ -10,17 +10,17 @@ class DxfSpline {
     a[1] * (1 - t) + b[1] * t,
     a[2] * (1 - t) + b[2] * t
   ];
-  static function point(p:Array<Float>):Point2 return new Point2(p[0] / p[2], p[1] / p[2]);
-  static function distance(p:Point2, a:Point2, b:Point2):Float {
+  static function point(p:Array<Float>):Vec2 return new Vec2(p[0] / p[2], p[1] / p[2]);
+  static function distance(p:Vec2, a:Vec2, b:Vec2):Float {
     var dx = b.x - a.x, dy = b.y - a.y, den = dx * dx + dy * dy;
     var t = den == 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / den));
-    return p.distance(new Point2(a.x + t * dx, a.y + t * dy));
+    return p.distanceTo(new Vec2(a.x + t * dx, a.y + t * dy));
   }
   static function flatten(control:Array<Array<Float>>, tolerance:Float, out:Array<Segment>, depth:Int):Void {
     var a = point(control[0]), b = point(control[control.length - 1]), error = 0.0;
     for (p in control) error = Math.max(error, distance(point(p), a, b));
     if (error <= tolerance) {
-      if (a.distance(b) > 1e-9) out.push(Segment.line(a, b));
+      if (a.distanceTo(b) > 1e-9) out.push(Segment.line(a, b));
       return;
     }
     if (depth >= 32 || out.length >= 1000000) throw "DXF spline subdivision limit exceeded";
@@ -34,7 +34,7 @@ class DxfSpline {
     flatten(left, tolerance, out, depth + 1);
     flatten(right, tolerance, out, depth + 1);
   }
-  public static function sample(points:Array<Point2>,
+  public static function sample(points:Array<Vec2>,
       weights:Array<Float>,
       knots:Array<Float>,
       degree:Int,

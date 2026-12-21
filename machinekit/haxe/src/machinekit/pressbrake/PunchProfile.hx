@@ -5,9 +5,9 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Authored punch contact dimensions and its upper section, in millimetres and radians.
  * The upper section begins above the rounded tip's tangent points; the contact nose is derived
@@ -118,8 +118,8 @@ class PunchProfile {
     var points = upperSection.points(), edges:Array<Segment> = [];
     for (i in 0...points.length) {
       var next = points[(i + 1) % points.length];
-      edges.push(i == contactEdge ? contactArc().segment() : Segment.line(new Point2(points[i].y, points[i].z),
-        new Point2(next.y, next.z)));
+      edges.push(i == contactEdge ? contactArc().segment() : Segment.line(new Vec2(points[i].y, points[i].z),
+        new Vec2(next.y, next.z)));
     }
     return new WallOutline(edges);
   }

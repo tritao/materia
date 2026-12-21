@@ -1,7 +1,6 @@
 import CadKit;
 import cadkit.sheetmetal.FlangePosition;
 import cadkit.sheetmetal.LengthSpec;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -11,6 +10,7 @@ import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.WallOutlineEditor;
+import spatialkit.Vec2;
 
 /** Exact flange alignment, source isolation and bend attachment identity under contour edits. */
 class SheetFlangeGeometrySmoke {
@@ -113,8 +113,8 @@ class SheetFlangeGeometrySmoke {
     check(failed, "removing a consumed edge names the failed bend attachment");
     check(channel.wall(1).outline == before && channel.bend(1) == first,
       "failed wall edits restore walls and bend attachments");
-    var arc = Segment.arc(new Point2(0, 0), 10, 0, Math.PI);
-    var diameter = Segment.line(new Point2(-10, 0), new Point2(10, 0));
+    var arc = Segment.arc(new Vec2(0, 0), 10, 0, Math.PI);
+    var diameter = Segment.line(new Vec2(-10, 0), new Vec2(10, 0));
     var curved = new WallOutline([arc, diameter]);
     var trimmed = WallOutlineEditor.offset(curved, new WallEdge(1), -3);
     var theta = Math.PI - 2 * Math.asin(0.3);

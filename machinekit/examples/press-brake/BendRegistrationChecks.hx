@@ -1,5 +1,4 @@
 import cadkit.sheetmetal.BendRule;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -13,6 +12,7 @@ import machinekit.pressbrake.planning.BendRegistration;
 import machinekit.pressbrake.planning.GaugeEdge;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
+import spatialkit.Vec2;
 
 /** Gauge settings come from evaluated contacts; mould-line formulas are independent test oracles. */
 class BendRegistrationChecks {
@@ -100,7 +100,7 @@ class BendRegistrationChecks {
       var result = BendRegistration.plan(sheet, wrongEnd, edge, reverse, geometry);
     });
     var tapered = shaped(stock,
-      WallOutline.polygon([new Point2(0, 0), new Point2(40, 0), new Point2(60, 120), new Point2(0, 120)]));
+      WallOutline.polygon([new Vec2(0, 0), new Vec2(40, 0), new Vec2(60, 120), new Vec2(0, 120)]));
     var taperedBend = tapered.bends()[0];
     var taperedProcess = rule.predict(stock, taperedBend.angle, 120);
     var taperedPose = PressSheetPose.at(tapered,
@@ -119,10 +119,10 @@ class BendRegistrationChecks {
     });
     var rounded = shaped(stock,
       new WallOutline([
-        Segment.line(new Point2(0, 0), new Point2(40, 0)),
-        Segment.arc(new Point2(40, 60), 60, -Math.PI / 2, Math.PI),
-        Segment.line(new Point2(40, 120), new Point2(0, 120)),
-        Segment.line(new Point2(0, 120), new Point2(0, 0))
+        Segment.line(new Vec2(0, 0), new Vec2(40, 0)),
+        Segment.arc(new Vec2(40, 60), 60, -Math.PI / 2, Math.PI),
+        Segment.line(new Vec2(40, 120), new Vec2(0, 120)),
+        Segment.line(new Vec2(0, 120), new Vec2(0, 0))
       ]));
     var roundedBend = rounded.bends()[0], roundedProcess = rule.predict(stock, roundedBend.angle, 120);
     var roundedPose = PressSheetPose.at(rounded,

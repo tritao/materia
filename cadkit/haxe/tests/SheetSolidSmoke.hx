@@ -3,7 +3,6 @@ import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendRule;
 import cadkit.sheetmetal.KFactorTable;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -11,6 +10,7 @@ import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Native shape validity, graph-derived volumes and permanent names (SM2). */
 class SheetSolidSmoke {
@@ -85,16 +85,16 @@ class SheetSolidSmoke {
   }
   static function curvesAndNeutralMidplane():Void {
     var sheet = new Sheet(SheetDemoParts.materialA());
-    var outline = new WallOutline([Segment.arc(new Point2(0, 0), 10, 0, 2 * Math.PI)],
-      [[Segment.arc(new Point2(2, 1), 2, 0, -2 * Math.PI)]]);
+    var outline = new WallOutline([Segment.arc(new Vec2(0, 0), 10, 0, 2 * Math.PI)],
+      [[Segment.arc(new Vec2(2, 1), 2, 0, -2 * Math.PI)]]);
     var wall = sheet.addWall(outline);
     var curved = SheetSolid.build(sheet, sheet.flat());
     near(curved.volume(), 96 * Math.PI * 1.5, "circular outline and hole volume");
     names(curved);
     curved.close();
     var semicircle = new WallOutline([
-      Segment.arc(new Point2(0, 0), 10, 0, Math.PI),
-      Segment.line(new Point2(-10, 0), new Point2(10, 0))
+      Segment.arc(new Vec2(0, 0), 10, 0, Math.PI),
+      Segment.line(new Vec2(-10, 0), new Vec2(10, 0))
     ]);
     var replaced = sheet.updateWall(wall.id, semicircle);
     var half = SheetSolid.build(sheet, sheet.flat());

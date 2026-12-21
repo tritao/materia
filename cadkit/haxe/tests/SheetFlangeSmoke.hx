@@ -11,7 +11,6 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.FlangePosition;
 import cadkit.sheetmetal.LengthSpec;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
@@ -27,6 +26,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import spatialkit.Vec2;
 
 /** Production flange chains, saved picks, stock defaults and atomic edits through the document API. */
 class SheetFlangeSmoke {
@@ -38,7 +38,7 @@ class SheetFlangeSmoke {
   static function near(actual:Float, expected:Float, label:String):Void {
     check(Math.isFinite(actual) && Math.abs(actual - expected) < 1e-6, label + ": " + actual + " != " + expected);
   }
-  static function profile(points:Array<Point2>, rename:Bool = false):ConstrainedSketch {
+  static function profile(points:Array<Vec2>, rename:Bool = false):ConstrainedSketch {
     var result = new ConstrainedSketch();
     for (i in 0...points.length) {
       var point = result.addPoint(new SketchPoint("p" + i, points[i].x, points[i].y));
@@ -50,7 +50,7 @@ class SheetFlangeSmoke {
     return result;
   }
   static function rectangle(width:Float, height:Float, rename:Bool = false):ConstrainedSketch {
-    return profile([new Point2(0, 0), new Point2(width, 0), new Point2(width, height), new Point2(0, height)], rename);
+    return profile([new Vec2(0, 0), new Vec2(width, 0), new Vec2(width, height), new Vec2(0, height)], rename);
   }
   static function pick(feature:SheetFeature, wall:Int, identity:String):Shape {
     var graph = feature.sheet();
@@ -211,7 +211,7 @@ class SheetFlangeSmoke {
         document.recompute();
         near(output.sheet().bend(1).radius, 2, "default radius derives from current material thickness");
         var before = output.currentShape().volume();
-        source.replaceSketch(profile([new Point2(0, 0), new Point2(60, 0), new Point2(0, 100)]));
+        source.replaceSketch(profile([new Vec2(0, 0), new Vec2(60, 0), new Vec2(0, 100)]));
         var failed = false;
         try {
           document.recompute();

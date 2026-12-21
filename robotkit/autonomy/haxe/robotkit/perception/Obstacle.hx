@@ -2,7 +2,7 @@ package robotkit.perception;
 
 
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /**
  * Obstacle observation in the detection's frame: a capsule, the points within `radiusMeters` of a segment

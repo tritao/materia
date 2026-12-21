@@ -1,7 +1,7 @@
 package robotkit.autonomy.mobile;
 
 import robotkit.core.RobotSnapshot;
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 import std.Int64;
 
 /** Wheel-position odometry that resets its integration baseline on source-clock changes. */

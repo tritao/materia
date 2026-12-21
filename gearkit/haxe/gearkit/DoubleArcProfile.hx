@@ -1,5 +1,7 @@
 package gearkit;
 
+import spatialkit.Vec2;
+
 /** One double-circular-arc tooth centred on +Y, right flank at positive X (external gear).
     The flat construction of `DoubleCircularArc` is wrapped onto the pitch circle: flat point (x, y) with y
     from the pitch line goes to radius `Rp + y`, polar angle `x / Rp`, so arc length on the pitch circle is
@@ -80,16 +82,16 @@ class DoubleArcProfile implements ToothProfile {
     evaluationRange();
   }
 
-  function wrap(x:Float, y:Float):Point2 {
+  function wrap(x:Float, y:Float):Vec2 {
     var r = rp + y, a = x / rp;
-    return new Point2(r * Math.sin(a), r * Math.cos(a));
+    return new Vec2(r * Math.sin(a), r * Math.cos(a));
   }
 
   /** Derivative of the wrapped point for flat derivative (dx, dy) at flat point (x, y). */
-  function wrapD(x:Float, y:Float, dx:Float, dy:Float):Point2 {
+  function wrapD(x:Float, y:Float, dx:Float, dy:Float):Vec2 {
     var r = rp + y, a = x / rp;
     var k = r / rp * dx;
-    return new Point2(k * Math.cos(a) + dy * Math.sin(a), -k * Math.sin(a) + dy * Math.cos(a));
+    return new Vec2(k * Math.cos(a) + dy * Math.sin(a), -k * Math.sin(a) + dy * Math.cos(a));
   }
 
   public function gearSpec():GearSpec return spec;
@@ -103,31 +105,31 @@ class DoubleArcProfile implements ToothProfile {
     return Math.min(tipJoinY, Math.max(rootJoinY, radius - rp));
   }
 
-  public function flankAtRadius(radius:Float):Point2 {
+  public function flankAtRadius(radius:Float):Vec2 {
     var y = yAtRadius(radius);
     return wrap(f.xAt(y), y);
   }
 
-  public function flank(t:Float):Point2 {
+  public function flank(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
     return flankAtRadius(rootJoinRadius() + t * (tipJoinRadius() - rootJoinRadius()));
   }
 
   /** Derivative w.r.t. radius, towards increasing radius. */
-  public function flankDerivative(t:Float):Point2 {
+  public function flankDerivative(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
     var y = rootJoinY + t * (tipJoinY - rootJoinY);
     return wrapD(f.xAt(y), y, f.dxdyAt(y), 1);
   }
 
   /** t=0: join on the concave arc; t=1: dedendum circle, both tangent. */
-  public function rootFillet(t:Float):Point2 {
+  public function rootFillet(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
     var a = rStart + t * rSweep;
     return wrap(rcx + rho * Math.cos(a), rcy + rho * Math.sin(a));
   }
 
-  public function rootDerivative(t:Float):Point2 {
+  public function rootDerivative(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
     var a = rStart + t * rSweep;
     return wrapD(rcx + rho * Math.cos(a), rcy + rho * Math.sin(a), -rho * rSweep * Math.sin(a),
@@ -135,16 +137,16 @@ class DoubleArcProfile implements ToothProfile {
   }
 
   /** t=0: join on the convex arc; t=1: addendum circle, both tangent. */
-  public function tipFillet(t:Float):Point2 {
+  public function tipFillet(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
     if (tau <= 0) return wrap(f.ax, f.ha);
     var a = tStart + t * tSweep;
     return wrap(tcx + tau * Math.cos(a), tcy + tau * Math.sin(a));
   }
 
-  public function tipDerivative(t:Float):Point2 {
+  public function tipDerivative(t:Float):Vec2 {
     ToothOutline.checkParameter(t);
-    if (tau <= 0) return new Point2(0, 0);
+    if (tau <= 0) return new Vec2(0, 0);
     var a = tStart + t * tSweep;
     return wrapD(tcx + tau * Math.cos(a), tcy + tau * Math.sin(a), -tau * tSweep * Math.sin(a),
       tau * tSweep * Math.cos(a));
@@ -155,7 +157,7 @@ class DoubleArcProfile implements ToothProfile {
   public function evaluationRange():GearEvaluationRange return ToothOutline.evaluationRange(spec, rootJoinRadius(),
     tipJoinRadius());
 
-  public function outline(samples:Int):Array<Point2> return ToothOutline.of(this, samples);
+  public function outline(samples:Int):Array<Vec2> return ToothOutline.of(this, samples);
 
   public function halfAngleAt(radius:Float):Float {
     var y = yAtRadius(radius);
@@ -173,7 +175,7 @@ class DoubleArcProfile implements ToothProfile {
   /** Radius times the cosine between the flank normal and the tangential direction. */
   public function normalLever(radius:Float):Float {
     var y = yAtRadius(radius), x = f.xAt(y), a = x / rp, r = rp + y;
-    var d = wrapD(x, y, f.dxdyAt(y), 1), len = d.radius();
+    var d = wrapD(x, y, f.dxdyAt(y), 1), len = d.norm();
     // unit normal (d.y, -d.x)/len dotted with the tangential direction (cos a, -sin a)
     return r * Math.abs((d.y * Math.cos(a) + d.x * Math.sin(a)) / len);
   }

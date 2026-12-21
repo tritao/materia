@@ -2,7 +2,6 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendZone;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.WallOutline;
@@ -19,6 +18,7 @@ import machinekit.pressbrake.planning.BendCandidates;
 import machinekit.pressbrake.planning.PressBendToolBounds;
 import machinekit.pressbrake.planning.PressBendToolSeparation;
 import machinekit.pressbrake.planning.PressGeometry;
+import spatialkit.Vec2;
 
 /** Independent extrema and interior witnesses constrain the exact separation certificate. */
 class BendToolSupportChecks {
@@ -62,7 +62,7 @@ class BendToolSupportChecks {
       "Containing tool cannot receive a clearance certificate");
     check(!PressBendToolSeparation.clear(positive, identity, tool(rect(2, 0.5, 2, 1), 2, 4)),
       "Known annular material penetration cannot receive clearance");
-    var disk = new WallOutline([Segment.arc(new Point2(4, 1), 2, 0, 2 * Math.PI)]);
+    var disk = new WallOutline([Segment.arc(new Vec2(4, 1), 2, 0, 2 * Math.PI)]);
     check(!PressBendToolSeparation.clear(positive, identity, tool(disk, 2, 4)),
       "Rounded tool penetration retains material ownership");
     // These points lie strictly inside the strip. Each small tool contains its witness;
@@ -102,10 +102,10 @@ class BendToolSupportChecks {
       "Analytic coordinate extrema match independent dimensions");
   }
   static function rect(y:Float, z:Float, width:Float, height:Float):WallOutline return WallOutline.polygon([
-    new Point2(y, z),
-    new Point2(y + width, z),
-    new Point2(y + width, z + height),
-    new Point2(y, z + height)
+    new Vec2(y, z),
+    new Vec2(y + width, z),
+    new Vec2(y + width, z + height),
+    new Vec2(y, z + height)
   ]);
   static function tool(section:WallOutline, first:Float,
       last:Float):ToolContactPrism return new ToolContactPrism(section,

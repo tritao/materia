@@ -3,7 +3,6 @@ import cadkit.sheetmetal.BoundaryOrigin;
 import cadkit.sheetmetal.CornerRelief;
 import cadkit.sheetmetal.CornerReliefGeometry;
 import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
@@ -11,6 +10,7 @@ import cadkit.sheetmetal.SheetFlange;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Exact corner reliefs retain graph datums and material purpose through walls and bend strips. */
 class SheetCornerReliefSmoke {
@@ -34,7 +34,7 @@ class SheetCornerReliefSmoke {
   }
   public static function run():Int {
     checks = 0;
-    var center = new Point2(80, 100);
+    var center = new Vec2(80, 100);
     var round = CornerReliefGeometry.tool(center, 1, 0, Round, 8);
     near(round.area(), Math.PI * 16, "round relief is an exact diameter-eight circle");
     var square = CornerReliefGeometry.tool(center, Math.cos(0.7), Math.sin(0.7), Square, 8);

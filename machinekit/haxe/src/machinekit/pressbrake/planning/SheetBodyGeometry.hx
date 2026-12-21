@@ -5,13 +5,13 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEvaluation;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.Wall;
 import cadkit.sheetmetal.WallOutline;
+import spatialkit.Vec2;
 
 /** Fixed material patches for rigid simulation bodies; geometry and mass come from the developed stock. */
 class SheetBodyGeometry {
@@ -105,10 +105,10 @@ class SheetBodyGeometry {
       for (i in 0...count) {
         var left = length * i / count, right = length * (i + 1) / count;
         var clip = WallOutline.polygon([
-          new Point2(left, 0),
-          new Point2(right, 0),
-          new Point2(right, width),
-          new Point2(left, width)
+          new Vec2(left, 0),
+          new Vec2(right, 0),
+          new Vec2(right, width),
+          new Vec2(left, width)
         ]);
         for (region in regions) for (patch in OutlineBoolean.intersection(region,
           clip,

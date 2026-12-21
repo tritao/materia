@@ -1,6 +1,6 @@
 package robotkit.navigation;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** A posed obstacle box, with dimensions in metres and yaw in radians. */
 typedef FloorBox = {

@@ -3,7 +3,6 @@ import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
 import cadkit.modeling.Part;
-import cadkit.sheetmetal.Point2;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
@@ -26,6 +25,7 @@ import materia.tooling.panel.PanelCoupon;
 import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelJoints.PanelJointPair;
 import materia.tooling.panel.PanelPlan;
+import spatialkit.Vec2;
 
 /** Generic joinery demonstrator: no mill or casting-specific dependencies. */
 class PanelToolingPreview {
@@ -36,7 +36,7 @@ class PanelToolingPreview {
       for (i in 0...clearances.length) {
         var op = p.operations.filter(o -> o.id == 'fit-$i')[0], bounds = CastingProfileGeometry.bounds(op.contour);
         entities.push(Label(Text,
-          new Point2(bounds.x + bounds.width / 2 - 12, bounds.y - 8),
+          new Vec2(bounds.x + bounds.width / 2 - 12, bounds.y - 8),
           2.8,
           "C=" + clearances[i] + " mm"));
       }

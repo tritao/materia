@@ -6,18 +6,18 @@ import cadkit.modeling.Scope;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfiles;
+import spatialkit.Vec2;
 
 /** Shared exact source/panel boundary. Drawings use these same line/arc records. */
 class CastingProfileCad {
   public static function segment(record:CastingSegment):Segment {
     var center = record.center;
-    return center == null ? Segment.line(new Point2(record.start.x, record.start.y),
-      new Point2(record.end.x, record.end.y)) : Segment.arc(new Point2(center.x, center.y),
+    return center == null ? Segment.line(new Vec2(record.start.x, record.start.y),
+      new Vec2(record.end.x, record.end.y)) : Segment.arc(new Vec2(center.x, center.y),
       CastingProfiles.distance(center, record.start),
       Math.atan2(record.start.y - center.y, record.start.x - center.x),
       record.sweep);

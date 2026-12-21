@@ -3,7 +3,6 @@ package processkit.manipulation;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionWorld;
 import processkit.manipulation.ReachabilityChecker.ReachabilityResult;
-import processkit.work.Point2;
 import processkit.work.Polygon2;
 import processkit.work.Provenance;
 import processkit.work.RasterToolpathGenerator;
@@ -11,11 +10,12 @@ import processkit.work.SourceKind;
 import processkit.work.WorkSurface;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.*;
-import robotkit.mobile.Pose2;
-import robotkit.spatial.SpatialOps;
 import robotkit.model.CollisionShape;
+import robotkit.spatial.SpatialOps;
+import spatialkit.Pose2;
 import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 
 /**
@@ -84,10 +84,10 @@ class WorkPatchPlanner {
       var colMinX = bounds.minX + col * columnWidth;
       var colMaxX = colMinX + columnWidth;
       var patchBoundary = new Polygon2([
-        new Point2(colMinX, bounds.minY),
-        new Point2(colMaxX, bounds.minY),
-        new Point2(colMaxX, bounds.maxY),
-        new Point2(colMinX, bounds.maxY)
+        new Vec2(colMinX, bounds.minY),
+        new Vec2(colMaxX, bounds.minY),
+        new Vec2(colMaxX, bounds.maxY),
+        new Vec2(colMinX, bounds.maxY)
       ]);
       var patchExclusions:Array<Polygon2> = [];
       for (exclusion in design.exclusions) {
@@ -96,10 +96,10 @@ class WorkPatchPlanner {
         var clippedMaxX = Math.min(exclusionBounds.maxX, colMaxX);
         if (clippedMaxX - clippedMinX <= 1e-9) continue;
         patchExclusions.push(new Polygon2([
-          new Point2(clippedMinX, exclusionBounds.minY),
-          new Point2(clippedMaxX, exclusionBounds.minY),
-          new Point2(clippedMaxX, exclusionBounds.maxY),
-          new Point2(clippedMinX, exclusionBounds.maxY)
+          new Vec2(clippedMinX, exclusionBounds.minY),
+          new Vec2(clippedMaxX, exclusionBounds.minY),
+          new Vec2(clippedMaxX, exclusionBounds.maxY),
+          new Vec2(clippedMinX, exclusionBounds.maxY)
         ]));
       }
 
@@ -198,7 +198,8 @@ class WorkPatchPlanner {
         if (best != null && best.fullyReachable()) break;
       }
 
-      if (best
+      if (best == null
+        || bestPose
         == null)
         throw 'Work patch planner found no viable base candidate for patch $col (all candidates blocked by obstacles)';
       if (!best.fullyReachable()) fullyPlanned = false;

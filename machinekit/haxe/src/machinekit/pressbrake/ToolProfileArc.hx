@@ -1,7 +1,7 @@
 package machinekit.pressbrake;
 
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.Segment;
+import spatialkit.Vec2;
 
 /** Circular section arc with a conservative tangent-facet cover. Angles are radians. */
 class ToolProfileArc {
@@ -25,7 +25,7 @@ class ToolProfileArc {
     return new ToolProfilePoint(center.y + radius * Math.cos(angle), center.z + radius * Math.sin(angle));
   }
   /** Exact section coordinates use (Y,Z) as their two planar coordinates. */
-  public function segment():Segment return Segment.arc(new Point2(center.y, center.z), radius, startAngle, sweep);
+  public function segment():Segment return Segment.arc(new Vec2(center.y, center.z), radius, startAngle, sweep);
 
   /** Intersections of neighbouring circle tangents, excluding the exact endpoints.
 	 * The radial excess is at most `maximumError` mm; no inscribed chord enters the material.

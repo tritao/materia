@@ -4,7 +4,6 @@ import cadkit.sheetmetal.BoundaryOrigin;
 import cadkit.sheetmetal.FlangeGeometry;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.Point2;
 import cadkit.sheetmetal.ReliefGeometry;
 import cadkit.sheetmetal.ReliefType;
 import cadkit.sheetmetal.Segment;
@@ -14,6 +13,7 @@ import cadkit.sheetmetal.SheetProfile;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.WallOutlineEditor;
+import spatialkit.Vec2;
 
 /** Boundary purpose follows exact material geometry, independently of authored naming and loop order. */
 class SheetBoundaryOriginSmoke {
@@ -47,7 +47,7 @@ class SheetBoundaryOriginSmoke {
   public static function run():Int {
     checks = 0;
     var stock = WallOutline.rectangle(40, 20);
-    var tool = new WallOutline([Segment.arc(new Point2(39, 10), 2, 0, 2 * Math.PI)]);
+    var tool = new WallOutline([Segment.arc(new Vec2(39, 10), 2, 0, 2 * Math.PI)]);
     var notch = OutlineBoolean.subtract(stock, tool, "notch");
     check(count(notch, true) > 0 && count(notch, false) == 0, "actual notch boundaries have typed cut purpose");
     for (roles in notch.origins()) for (origin in roles) switch (origin) {

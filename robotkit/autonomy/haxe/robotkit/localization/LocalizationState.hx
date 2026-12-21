@@ -1,6 +1,6 @@
 package robotkit.localization;
 
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** A pose estimate with explicit frame, uncertainty, and clock identity. */
 class LocalizationState {

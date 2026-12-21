@@ -1,8 +1,8 @@
 package stockkit.ring;
 
 import gearkit.GearSpec;
-import gearkit.Point2;
 import gearkit.ToothProfile;
+import spatialkit.Vec2;
 
 /** Samples an ideal, undeformed spur gear on an existing ring lattice.
     Only angular crossings are solved; there is no angular tessellation error. */
@@ -48,7 +48,7 @@ class RingGearTarget {
     if ((!spec.internal && radius > spec.tipRadius()) || (spec.internal && radius < spec.tipRadius())) return [];
     var lo = Math.min(profile.rootJoinRadius(), profile.tipJoinRadius());
     var hi = Math.max(profile.rootJoinRadius(), profile.tipJoinRadius());
-    var point:Point2;
+    var point:Vec2;
     if (radius >= lo && radius <= hi) point = profile.flankAtRadius(radius);
     else {
       var root = spec.sign() * (radius - profile.rootJoinRadius()) < 0;
@@ -58,7 +58,7 @@ class RingGearTarget {
       for (_ in 0...64) {
         var t = (a + b) / 2;
         var p = root ? profile.rootFillet(t) : profile.tipFillet(t);
-        if ((p.radius() < radius) == increasing) a = t;
+        if ((p.norm() < radius) == increasing) a = t;
         else b = t;
       }
       point = root ? profile.rootFillet((a + b) / 2) : profile.tipFillet((a + b) / 2);

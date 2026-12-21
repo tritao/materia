@@ -1,7 +1,7 @@
 package robotkit.localization;
 
 import robotkit.core.RobotSnapshot;
-import robotkit.mobile.Pose2;
+import spatialkit.Pose2;
 
 /** Service that derives a framed pose estimate from robot observations. */
 interface Localization {

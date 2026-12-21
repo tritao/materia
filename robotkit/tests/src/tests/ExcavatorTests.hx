@@ -11,7 +11,6 @@ import processkit.work.BucketSweep;
 import processkit.work.DigCyclePlanner;
 import processkit.work.EarthworkRegion;
 import processkit.work.HeightMap;
-import processkit.work.Point2;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
@@ -28,6 +27,7 @@ import robotkit.tool.Tool;
 import robotkit.tool.ToolGeometry;
 import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 import std.Int64;
 
@@ -81,8 +81,8 @@ class ExcavatorTests {
     motion.run(new Toolpath("excavator", points), seed);
     var map = new HeightMap("excavator", -10.0, -10.0, 0.1, 201, 201);
     var active = false;
-    var first:Null<Point2> = null;
-    var last:Null<Point2> = null;
+    var first:Null<Vec2> = null;
+    var last:Null<Vec2> = null;
     var sweeps = 0;
     var removed = 0.0;
     var sawFirstCut = false, sawSecondCut = false, sweptApproach = false;
@@ -98,17 +98,17 @@ class ExcavatorTests {
       if (cutting) {
         var q = [for (joint in 0...4) snapshot.positions.get(joint)];
         var pose = fixture.manipulator.tcpPose(q);
-        var at = new Point2(pose.translation().x, pose.translation().y);
+        var at = new Vec2(pose.translation().x, pose.translation().y);
         if (!active) first = at;
         last = at;
-      } else if (active) {
+      } else if (active && first != null && last != null) {
         removed += BucketSweep.apply(map, first, last, 0.4, -0.1).removedVolume;
         sweeps++;
       }
       active = cutting;
       if (!motion.running()) break;
     }
-    if (active) {
+    if (active && first != null && last != null) {
       removed += BucketSweep.apply(map, first, last, 0.4, -0.1).removedVolume;
       sweeps++;
     }
@@ -159,9 +159,9 @@ class ExcavatorTests {
   }
 
   static function testDigCyclePlannerStages():Void {
-    var entry = new Point2(3.0, 0.0);
-    var exit = new Point2(4.0, 0.0);
-    var dump = new Point2(1.5, 3.0);
+    var entry = new Vec2(3.0, 0.0);
+    var exit = new Vec2(4.0, 0.0);
+    var dump = new Vec2(1.5, 3.0);
     var plan = DigCyclePlanner.planCycle("excavator",
       entry,
       exit,
@@ -230,8 +230,8 @@ class ExcavatorTests {
     var heightMap = new HeightMap("excavator", 0.0, -2.0, 0.1, 61, 41);
     for (row in 0...41) for (col in 0...61) heightMap.setElevation(col, row, groundZ);
 
-    var lineFrom = new Point2(2.5, 0.0);
-    var lineTo = new Point2(4.0, 0.0);
+    var lineFrom = new Vec2(2.5, 0.0);
+    var lineTo = new Vec2(4.0, 0.0);
     var width = 0.8;
     var depth = 0.5;
     var gradeTolerance = 0.03;
@@ -316,7 +316,7 @@ class ExcavatorTests {
     var belowDesign = false;
     var outsideFootprint = false;
     for (row in 0...heightMap.rows) for (col in 0...heightMap.columns) {
-      var point = new Point2(heightMap.worldX(col), heightMap.worldY(row));
+      var point = new Vec2(heightMap.worldX(col), heightMap.worldY(row));
       var actual = heightMap.elevationAt(col, row);
       if (actual < design.elevationAt(col, row) - gradeTolerance - 1e-9) belowDesign = true;
       if (!trenchFootprint.containsOrWithin(point,

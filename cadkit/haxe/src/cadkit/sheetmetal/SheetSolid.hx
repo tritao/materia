@@ -11,6 +11,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import spatialkit.Vec2;
 
 /** Owning solids derived from the graph. Native history maps authored outline segments to extrusion faces. */
 class SheetSolid {
@@ -106,7 +107,7 @@ class SheetSolid {
       return scope.own(Sketch.face(wires[0], wires.slice(1), Plane.XY()));
     });
   }
-  static function vector(point:Point2):Vector {
+  static function vector(point:Vec2):Vector {
     return new Vector(point.x, point.y, 0);
   }
 

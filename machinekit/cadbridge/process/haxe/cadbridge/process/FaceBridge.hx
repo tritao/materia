@@ -4,13 +4,13 @@ import CadKit;
 import cadbridge.*;
 import cadkit.Face;
 import cadkit.Shape;
-import processkit.work.Point2;
 import processkit.work.Polygon2;
 import processkit.work.Provenance;
 import processkit.work.WorkSurface;
 import processkit.work.WorkSurfaceId;
 import spatialkit.Quat;
 import spatialkit.Transform3;
+import spatialkit.Vec2;
 import spatialkit.Vec3;
 
 /**
@@ -98,7 +98,7 @@ class FaceBridge {
       surfaceFrameId);
   }
 
-  static function wirePoints(wireShape:Shape, center:Vec3, basisU:Vec3, basisV:Vec3, scale:Float):Array<Point2> {
+  static function wirePoints(wireShape:Shape, center:Vec3, basisU:Vec3, basisV:Vec3, scale:Float):Array<Vec2> {
     var edgeCount = wireShape.subshapeCount(CadKit.ShapeKind.Edge);
     if (edgeCount < 3) throw "Planar face wire must contain at least three edges";
     var starts:Array<Vec3> = [];
@@ -149,10 +149,10 @@ class FaceBridge {
     }
     if (!samePoint(current, first, tolerance)) throw "Face bridge wire edge chain does not close";
 
-    var points:Array<Point2> = [];
+    var points:Array<Vec2> = [];
     for (position in ordered) {
       var local = position.sub(center);
-      points.push(new Point2(local.dot(basisU), local.dot(basisV)));
+      points.push(new Vec2(local.dot(basisU), local.dot(basisV)));
     }
     return points;
   }
@@ -162,7 +162,7 @@ class FaceBridge {
     return delta.dot(delta) <= tolerance * tolerance;
   }
 
-  static function shoelaceArea(points:Array<Point2>):Float {
+  static function shoelaceArea(points:Array<Vec2>):Float {
     var sum = 0.0;
     for (i in 0...points.length) {
       var a = points[i];
