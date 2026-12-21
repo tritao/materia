@@ -4,7 +4,7 @@ import app.editor.ExampleCatalog;
 
 import haxeon.ui.FontCollection.FontFamily;
 import app.Main.ReferenceEditorApp;
-import haxe.CallStack;
+import std.StackTrace;
 import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostOptions.UiFontAsset;
@@ -206,7 +206,7 @@ class MainWeb {
     var label:Null<String> = null, value:Null<String> = null, role:Null<Int> = null;
     if (semantics != null) {
       label = semantics.label;
-      value = semantics.value;
+      value = node.accessibleValue();
       // The page reports NativeKit's role code, which the browser tests look up (tools/tour.py ROLES): the role is NativeKit's.
       role = semantics.role.rawValue;
     }
@@ -229,6 +229,6 @@ class MainWeb {
 
   /** Failures go to the page's console; `main` and `frame` also report them through their result. */
   static function record(error:Dynamic):Void {
-    Sys.println("materia: " + Std.string(error) + "\n" + CallStack.toString(CallStack.exceptionStack(true)));
+    Sys.println("materia: " + Std.string(error) + "\n" + StackTrace.toString(StackTrace.exceptionStack()));
   }
 }

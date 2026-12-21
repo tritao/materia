@@ -347,9 +347,10 @@ private class ReportDisclosure implements View {
   final button:Button;
   public function new(label:String, expanded:Bool, style:LayoutStyle, onClick:Void->Void) {
     var semantics = new haxeon.ui.semantics.Semantics(haxeon.ui.semantics.Semantics.AccessibilityRole.Button,
-      (expanded ? "Collapse " : "Expand ") + label);
-    semantics.actions = haxeon.ui.semantics.Semantics.AccessibilityAction.Activate;
-    if (expanded) semantics.states |= haxeon.ui.semantics.Semantics.AccessibilityState.Expanded;
+      label: (expanded ? "Collapse " : "Expand ") + label,
+      states: expanded ? haxeon.ui.semantics.Semantics.AccessibilityState.Expanded
+      : haxeon.ui.semantics.Semantics.AccessibilityState.empty(),
+      actions: haxeon.ui.semantics.Semantics.AccessibilityAction.Activate);
     button = new Button(label, style, onClick, null, null, null, null, expanded ? haxeon.ui.icons.IconName.ChevronDown
       : haxeon.ui.icons.IconName.ChevronRight, null, null, null, null, null, null, null, null, semantics);
   }

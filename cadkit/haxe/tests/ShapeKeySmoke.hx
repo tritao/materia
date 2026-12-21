@@ -1,3 +1,4 @@
+import std.text.StringBuilder;
 import CadKit;
 import cadkit.Geometry;
 import cadkit.Shape;
@@ -17,8 +18,7 @@ import cadkit.threads.SurfaceDetail;
 import cadkit.threads.ThreadedFace;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import cadkit.PhysicalProperties;
-import haxe.io.Bytes;
-import sys.FileSystem;
+import std.bytes.Bytes;
 
 /** Construction-history keys and the persistent boolean cache: keys name how a shape was made; hits equal recomputations. */
 class ShapeKeySmoke {
@@ -40,8 +40,8 @@ class ShapeKeySmoke {
   }
 
   static function hex(b:Bytes):String {
-    var out = new StringBuf();
-    for (i in 0...b.length) out.add(StringTools.hex(b.get(i), 2));
+    var out = new StringBuilder();
+    for (i in 0...b.length) out.append(StringTools.hex(b.get(i), 2));
     return out.toString();
   }
 
@@ -288,9 +288,10 @@ class ShapeKeySmoke {
     var verified = shank().cut(cutter(-10));
     check(hex(verified.toBytes()) == referenceBytes && OpCache.snapshot().verified >= 1,
       "verify mode recomputes an attributed hit and agrees");
-    var files = [for (name in FileSystem.readDirectory(store.directory)) if (StringTools.endsWith(name, ".memo")) name];
+    var files = [for (name in [for (_e in std.fs.Files.list(store.directory).unwrap()) _e.name])
+      if (StringTools.endsWith(name, ".memo")) name];
     var planted = Shape.box(7, 7, 7).toBytes();
-    for (name in files) sys.io.File.saveBytes(store.directory + "/" + name, entry(planted));
+    for (name in files) std.fs.Files.write(store.directory + "/" + name, entry(planted)).unwrap();
     var message = "";
     try shank().cut(cutter(-10)) catch (error:Dynamic) message = Std.string(error);
     DiskStore.forceVerify(null);
@@ -321,13 +322,14 @@ class ShapeKeySmoke {
     check(hex(off.toBytes()) == hex(bytes), "with the tier off the result is the same canonical bytes");
     // A hit returns what the store holds; verify mode refuses a planted wrong entry.
     DiskStore.useProcess(store);
-    var files = [for (name in FileSystem.readDirectory(store.directory)) if (StringTools.endsWith(name, ".memo")) name];
+    var files = [for (name in [for (_e in std.fs.Files.list(store.directory).unwrap()) _e.name])
+      if (StringTools.endsWith(name, ".memo")) name];
     check(files.length == 3, "three entries now (block 11 added one cut; its fuse of the holes hit): " + files.length);
     var planted = Shape.box(7, 7, 7).toBytes();
     var victim = block(10);
     OpCache.resetStats();
     // Overwrite every entry with a wrong shape: the next build reads it back.
-    for (name in files) sys.io.File.saveBytes(store.directory + "/" + name, entry(planted));
+    for (name in files) std.fs.Files.write(store.directory + "/" + name, entry(planted)).unwrap();
     var fooled = block(10);
     check(OpCache.snapshot().hits >= 1 && hex(fooled.toBytes()) != hex(bytes),
       "a hit returns what is stored (so the key must be right)");
@@ -536,10 +538,11 @@ class ShapeKeySmoke {
     DiskStore.forceVerify(true);
     try {
       check(loftKeptBytes(0.1) == bytes, "verify mode accepts an honest loft entry");
-      var files = [for (name in FileSystem.readDirectory(store.directory)) if (StringTools.endsWith(name,
+      var files =
+        [for (name in [for (_e in std.fs.Files.list(store.directory).unwrap()) _e.name]) if (StringTools.endsWith(name,
         ".memo")) name];
       var planted = Shape.box(7, 7, 7).toBytes();
-      for (name in files) sys.io.File.saveBytes(store.directory + "/" + name, entry(planted));
+      for (name in files) std.fs.Files.write(store.directory + "/" + name, entry(planted)).unwrap();
       var message = "";
       try loftKeptBytes(0.1) catch (error:Dynamic) message = Std.string(error);
       check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong loft entry: " + message);
@@ -622,22 +625,24 @@ class ShapeKeySmoke {
         "");
     check(kmass != null && kfaces != null && kmass != kfaces, "each query has its own store key");
     check(OpCache.queryKey("mass", "cadkit.Shape", unkeyed, "") == null, "an unkeyed shape has no store key");
-    store.write(kmass, c.massProperties().toBytes());
-    DiskStore.forceVerify(true);
-    var message = "";
-    try block(10).massProperties() catch (error:Dynamic) message = Std.string(error);
-    DiskStore.forceVerify(null);
-    check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong mass entry: " + message);
-    store.write(kfaces, haxe.io.Bytes.ofString("[]"));
-    DiskStore.forceVerify(true);
-    message = "";
-    try GeometricConnectors.describeFaces(block(10)) catch (error:Dynamic) message = Std.string(error);
-    DiskStore.forceVerify(null);
-    check(message.indexOf("stale") >= 0, "verify mode refuses planted wrong descriptors: " + message);
-    // Damaged bytes are a miss, recomputed and rewritten.
-    store.write(kmass, haxe.io.Bytes.ofString("junk"));
-    check(sameProps(block(10).massProperties(), p1), "a damaged entry is a miss");
-    check(sameProps(block(10).massProperties(), p1), "and was rewritten whole");
+    if (kmass != null && kfaces != null) {
+      store.write(kmass, c.massProperties().toBytes());
+      DiskStore.forceVerify(true);
+      var message = "";
+      try block(10).massProperties() catch (error:Dynamic) message = Std.string(error);
+      DiskStore.forceVerify(null);
+      check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong mass entry: " + message);
+      store.write(kfaces, std.bytes.Bytes.ofString("[]"));
+      DiskStore.forceVerify(true);
+      message = "";
+      try GeometricConnectors.describeFaces(block(10)) catch (error:Dynamic) message = Std.string(error);
+      DiskStore.forceVerify(null);
+      check(message.indexOf("stale") >= 0, "verify mode refuses planted wrong descriptors: " + message);
+      // Damaged bytes are a miss, recomputed and rewritten.
+      store.write(kmass, std.bytes.Bytes.ofString("junk"));
+      check(sameProps(block(10).massProperties(), p1), "a damaged entry is a miss");
+      check(sameProps(block(10).massProperties(), p1), "and was rewritten whole");
+    }
     store.clear();
     DiskStore.useProcess(null);
   }
@@ -754,15 +759,17 @@ class ShapeKeySmoke {
     var params = ShapeKey.number(0.05) + "," + ShapeKey.number(0.5);
     var key = OpCache.queryKey("tessellate", "cadkit.Shape", a, params);
     check(key != null, "a keyed shape has a mesh store key");
-    store.write(key, c.tessellate(0.05, 0.5).toBytes());
-    DiskStore.forceVerify(true);
-    var message = "";
-    try block(10).tessellate(0.05, 0.5) catch (error:Dynamic) message = Std.string(error);
-    DiskStore.forceVerify(null);
-    check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong mesh: " + message);
-    store.write(key, Bytes.ofString("junk"));
-    check(meshHex(block(10).tessellate(0.05, 0.5)) == meshHex(m1), "a damaged entry is a miss");
-    check(meshHex(block(10).tessellate(0.05, 0.5)) == meshHex(m1), "and was rewritten whole");
+    if (key != null) {
+      store.write(key, c.tessellate(0.05, 0.5).toBytes());
+      DiskStore.forceVerify(true);
+      var message = "";
+      try block(10).tessellate(0.05, 0.5) catch (error:Dynamic) message = Std.string(error);
+      DiskStore.forceVerify(null);
+      check(message.indexOf("stale") >= 0, "verify mode refuses a planted wrong mesh: " + message);
+      store.write(key, Bytes.ofString("junk"));
+      check(meshHex(block(10).tessellate(0.05, 0.5)) == meshHex(m1), "a damaged entry is a miss");
+      check(meshHex(block(10).tessellate(0.05, 0.5)) == meshHex(m1), "and was rewritten whole");
+    }
     store.clear();
     DiskStore.useProcess(null);
   }

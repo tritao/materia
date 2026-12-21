@@ -157,9 +157,8 @@ private class IsolateAction implements View {
       var node = context.createNode(id, LayoutVisualKind.Custom, style);
       node.states = flags;
       node.focusable = true;
-      node.semantics = new Semantics(AccessibilityRole.Button, label);
-      node.semantics.actions = AccessibilityAction.Activate;
-      node.semantics.states |= AccessibilityState.Focusable;
+      node.semantics = new Semantics(AccessibilityRole.Button, label:, states: AccessibilityState.Focusable,
+        actions: AccessibilityAction.Activate);
       node.on(UiEventKind.PointerDown, event -> {
         if (event.button == 0) {
           context.requestFocus(id);
@@ -211,9 +210,8 @@ private class VisibilityEye implements View {
     var node = context.createNode(context.rootId("visibility"), LayoutVisualKind.Custom, style);
     node.focusable = true;
     node.states = context.interactionStates.get(node.id);
-    node.semantics = new Semantics(AccessibilityRole.Button, label);
-    node.semantics.actions = AccessibilityAction.Activate;
-    node.semantics.states |= AccessibilityState.Focusable;
+    node.semantics = new Semantics(AccessibilityRole.Button, label:, states: AccessibilityState.Focusable,
+      actions: AccessibilityAction.Activate);
     var activate = (event:UiEvent) -> {
       event.preventDefault();
       event.stopPropagation();

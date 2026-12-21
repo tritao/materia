@@ -107,13 +107,11 @@ class MachineAngleControl implements Stateful<AngleControlState> {
     node.enabled = enabled;
     var wrapped = minimum == null && maximum == null;
     var displayed = wrapped ? app.MachineControlModel.wrapDegrees(control.value) : control.value;
-    var semantics = new Semantics(AccessibilityRole.Slider, label, Std.string(displayed) + " degrees");
-    semantics.numericValue = displayed;
-    semantics.numericMinimum = wrapped ? 0 : minimum == null ? control.value - 360 : minimum;
-    semantics.numericMaximum = wrapped ? 360 : maximum == null ? control.value + 360 : maximum;
-    semantics.actions = AccessibilityAction.Increment | AccessibilityAction.Decrement | AccessibilityAction.SetValue;
-    if (!enabled) semantics.states |= AccessibilityState.Disabled;
-    node.semantics = semantics;
+    node.semantics = new Semantics(AccessibilityRole.Slider, label:, value: Std.string(displayed) + " degrees",
+      states: enabled ? AccessibilityState.empty() : AccessibilityState.Disabled,
+      actions: AccessibilityAction.Increment | AccessibilityAction.Decrement | AccessibilityAction.SetValue,
+      numericValue: displayed, numericMinimum: wrapped ? 0 : minimum == null ? control.value - 360 : minimum,
+      numericMaximum: wrapped ? 360 : maximum == null ? control.value + 360 : maximum);
     var emit = (next:Float) -> {
       if (!enabled || !Math.isFinite(next)) return;
       if (minimum != null) next = Math.max(minimum, next);

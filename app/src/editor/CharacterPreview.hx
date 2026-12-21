@@ -111,7 +111,7 @@ class CharacterPreview implements SessionParticipant {
     var detected:Null<HumanoidRig> = null;
     try {
       detected = HumanoidRig.detect(asset);
-    } catch (error:String) {
+    } catch (_:Exception) {
       Sys.println('materia: $path is not a humanoid rig; previewing it as a plain model');
     }
     rig = detected;

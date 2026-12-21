@@ -400,7 +400,7 @@ import materia.assembly.AssemblyFrames;
       MachineControlModel.set(session, "spindle/rotor-turn", 350, true);
       var root = editor.ui.submit(panelView(panel, editor), frame), field = findControl(root, "Spindle rotation (deg)");
       if (field == null) throw "Missing spindle angle field";
-      check(angleSemantics(field).value == "350", "pane shows normalized starting angle");
+      check(field.accessibleValue() == "350", "pane shows normalized starting angle");
       check(!applyEnabled(field), "Apply is disabled while the field holds the joint's angle");
       check(editor.ui.accessibilityAction(field.id.value,
         haxeon.ui.semantics.AccessibilityRequest.AccessibilityRequestAction.SetValue, "450", 0, 0, 0),
@@ -414,7 +414,7 @@ import materia.assembly.AssemblyFrames;
       root = editor.ui.submit(panelView(panel, editor), frame);
       field = findControl(root, "Spindle rotation (deg)");
       if (field == null) throw "Missing applied angle field";
-      check(angleSemantics(field).value == "90", "Enter normalizes 450 degrees to 90 in the visible field");
+      check(field.accessibleValue() == "90", "Enter normalizes 450 degrees to 90 in the visible field");
       check(!applyEnabled(field), "Apply is disabled again once the edit is applied");
       near(MachineControlModel.axes(session).filter(a -> a.id == "spindle/rotor-turn")[0].value,
         450,
@@ -423,12 +423,12 @@ import materia.assembly.AssemblyFrames;
       root = editor.ui.submit(panelView(panel, editor), frame);
       field = findControl(root, "Spindle rotation (deg)");
       if (field == null) throw "Missing undo angle field";
-      check(angleSemantics(field).value == "350", "undo restores the displayed orientation");
+      check(field.accessibleValue() == "350", "undo restores the displayed orientation");
       MachineControlModel.set(session, "spindle/rotor-turn", 359.9999, true);
       root = editor.ui.submit(panelView(panel, editor), frame);
       field = findControl(root, "Spindle rotation (deg)");
       if (field == null) throw "Missing rounded angle field";
-      check(angleSemantics(field).value == "0", "rounding at the wrap never displays 360");
+      check(field.accessibleValue() == "0", "rounding at the wrap never displays 360");
       editor.dispose();
       fonts.dispose();
     } catch (error:Dynamic) {

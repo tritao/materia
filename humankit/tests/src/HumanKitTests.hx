@@ -51,8 +51,6 @@ import nativekit.scene.SceneView;
 import robotkit.mobile.Footprint;
 import robotkit.mobile.Pose2;
 import robotkit.navigation.Path;
-import sys.FileSystem;
-import sys.io.File;
 
 class HumanKitTests {
   static function main():Void {
@@ -65,7 +63,7 @@ class HumanKitTests {
     if (RigMapping.localName("mixamorig:LeftHand") != "LeftHand") throw "Namespace prefixes are not stripped";
     var soldier = AnimationAsset.load(assets + "/kenney/character-soldier.glb");
     var rejected = false;
-    try HumanoidRig.detect(soldier) catch (error:String) rejected = true;
+    try HumanoidRig.detect(soldier) catch (_:Exception) rejected = true;
     if (!rejected) throw "A non-humanoid rig was accepted";
 
     var scene = Scene.create();
@@ -249,7 +247,7 @@ class HumanKitTests {
     var directory = assetDir() + "/quaternius-ual";
     var asset = AnimationAsset.load(directory + "/ual-work.glb");
     var rig = HumanoidRig.detect(asset);
-    var manifest:Dynamic = haxe.Json.parse(File.getContent(directory + "/clips.json"));
+    var manifest:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/clips.json").unwrap());
     var clips:Array<Dynamic> = Reflect.field(manifest, "clips");
     var human = new HumanCharacter(scene, asset, rig, null, "Library");
     var extracted = 0;
@@ -1515,7 +1513,7 @@ class HumanKitTests {
     var renderer = SceneRenderer.createHeadless();
     var stats = renderer.render(snapshot, new SceneView());
     snapshot.dispose();
-    return haxe.Int64.toInt(stats.get_draw_calls());
+    return std.Int64.toInt(stats.get_draw_calls());
   }
 
   static function checkRigid(m:Array<Float>, label:String):Void {
@@ -1529,7 +1527,8 @@ class HumanKitTests {
   static function assetDir():String {
     var configured = Sys.getEnv("ANIMKIT_ASSET_DIR");
     for (root in configured != null ? [configured] : ["animkit/assets",
-      "../../animkit/assets", "../animkit/assets"]) if (FileSystem.exists(root + "/quaternius/worker.glb")) return root;
+      "../../animkit/assets", "../animkit/assets"]) if (std.fs.Files.metadata(root + "/quaternius/worker.glb").isOk())
+      return root;
     throw "Cannot find animkit/assets; set ANIMKIT_ASSET_DIR";
   }
 }

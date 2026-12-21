@@ -200,7 +200,7 @@ class KinematicSnapshot {
     var n = model.dofCount();
     var result = out == null ? [] : out;
     var size = 6 * n;
-    if (result.length > size) result.resize(size);
+    if (result.length != size) result.resize(size);
     for (i in 0...size) result[i] = 0.0;
     for (joint in model.bodyChain[body]) {
       var a = joint * 3;

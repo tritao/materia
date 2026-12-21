@@ -1,13 +1,11 @@
 import app.Main.ReferenceEditorApp;
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import sys.FileSystem;
-import sys.io.File;
 
 /** Repeated real Add-button input with hit paths, visibility and frame timings. */
 @:access(app.Main.ReferenceEditorApp)
@@ -25,6 +23,11 @@ class SceneAddMenuDiagnostics {
   }
   static function isMenuItem(node:RenderNode):Bool
     return node.semantics != null && node.semantics.role == AccessibilityRole.MenuItem;
+  static function hasMenuItem(node:RenderNode):Bool {
+    if (isMenuItem(node)) return true;
+    for (child in node.children) if (hasMenuItem(child)) return true;
+    return false;
+  }
   static function hasSemantics(node:RenderNode):Bool {
     if (node.semantics != null) return true;
     for (child in node.children) if (hasSemantics(child)) return true;
@@ -42,7 +45,7 @@ class SceneAddMenuDiagnostics {
     var options = new haxeon.ui.host.UiHostOptions();
     var dark = Sys.args().indexOf("--dark") >= 0;
     var output = "/tmp/materia-add-menu-" + (dark ? "dark-" : "light-") + Sys.getPid();
-    FileSystem.createDirectory(output);
+    std.fs.Files.createDirectory(output).unwrap();
     options.title = "Materia Add menu capture " + Sys.getPid();
     options.width = 1000;
     options.height = 650;
@@ -93,11 +96,14 @@ class SceneAddMenuDiagnostics {
     if (Sys.args().indexOf("--capture-menu") >= 0) return capture();
     var runtime = Runtime.start();
     var rootDir = Sys.getCwd();
-    while (!FileSystem.exists(rootDir + "/app/src/Main.hx")) rootDir = haxe.io.Path.directory(rootDir);
+    while (!std.fs.Files.metadata(rootDir + "/app/src/Main.hx").isOk()) rootDir =
+      ({var _p = std.fs.Path.of(rootDir).parent();
+    _p == null ? "" : _p.toString();
+    });
     var fonts = FontCollection.create();
     fonts.add(cast(rootDir + "/haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     var output = "/tmp/materia-add-menu-" + Sys.getPid();
-    FileSystem.createDirectory(output);
+    std.fs.Files.createDirectory(output).unwrap();
     var rows:Array<Dynamic> = [];
     for (size in [[1320.0, 900.0], [1000.0, 650.0], [1920.0, 1080.0]]) {
       var editor = new ReferenceEditorApp(fonts, output + '/workspace-${size[0]}.json', null, null, null, null, null,
@@ -175,7 +181,7 @@ class SceneAddMenuDiagnostics {
               root.walk(node -> {
                 var parent = node.parent;
                 if (parent != null && !hasSemantics(node) && node.children.length == 1
-                  && parent.children.filter(isMenuItem).length > 0) {
+                  && parent.children.filter(hasMenuItem).length > 0) {
                   dividers++;
                   var line = node.children[0];
                   if (line.resolved == null || line.globalBounds().width < 100) throw "Menu divider collapsed";
@@ -196,7 +202,7 @@ class SceneAddMenuDiagnostics {
       }
       editor.dispose();
     }
-    File.saveContent(output + "/measurements.json", haxe.Json.stringify(rows));
+    std.fs.Files.writeText(output + "/measurements.json", haxe.Json.stringify(rows)).unwrap();
     Sys.println('Scene Add: ${rows.length} clicks passed; measurements: $output/measurements.json');
     fonts.dispose();
     runtime.dispose();

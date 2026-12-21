@@ -47,7 +47,10 @@ class SolverSupport {
   /** The poses of the problem's moving roots, for rolling a step back with `restoreRoots`. */
   public static function saveRoots(problem:KinematicProblem, state:KinematicState, into:Array<Transform>):Void {
     var layout = problem.layout();
-    for (block in 0...layout.rootBodies.length) into[block] = state.rootPose(layout.rootBodies[block]);
+    for (block in 0...layout.rootBodies.length) {
+      var pose = state.rootPose(layout.rootBodies[block]);
+      if (block < into.length) into[block] = pose else into.push(pose);
+    }
   }
 
   public static function restoreRoots(problem:KinematicProblem, state:KinematicState, from:Array<Transform>):Void {

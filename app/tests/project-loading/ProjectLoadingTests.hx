@@ -4,11 +4,10 @@ import app.PreparedProjectCache;
 import app.ProjectLoadControl;
 import cadkit.cache.DiskStore;
 import haxe.Json;
-import haxe.crypto.Sha256;
-import haxe.io.Bytes;
 import materia.project.SceneArtifact;
-import sys.FileSystem;
-import sys.io.File;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
+import std.text.StringBuilder;
 
 /** Exercise real child processes and both caches, including editable and uncached generators. */
 class ProjectLoadingTests {
@@ -27,13 +26,13 @@ class ProjectLoadingTests {
   }
 
   static function files(root:String,
-      extension:String):Array<String> return [for (name in FileSystem.readDirectory(root))
+      extension:String):Array<String> return [for (name in [for (_e in std.fs.Files.list(root).unwrap()) _e.name])
     if (StringTools.endsWith(name,
     extension)) root + "/" + name];
 
   /** The store's entries are `<sha256>.memo` files: an 8-byte frame, then the payload. Which kind one is shows in its first bytes. */
   static function kindOf(path:String):String {
-    var bytes = File.getBytes(path);
+    var bytes = std.fs.Files.read(path).unwrap();
     if (bytes.length < 11) return "other";
     if (bytes.get(8) == "[".code) return "reads";
     try SceneArtifact.decodeView(bytes.sub(8, bytes.length - 8)) catch (_:Dynamic) return "kernel";
@@ -44,7 +43,7 @@ class ProjectLoadingTests {
       kind:String):Array<String> return [for (path in files(store, ".memo")) if (kindOf(path) == kind) path];
 
   static function payload(path:String):Bytes {
-    var bytes = File.getBytes(path);
+    var bytes = std.fs.Files.read(path).unwrap();
     return bytes.sub(8, bytes.length - 8);
   }
 
@@ -76,36 +75,38 @@ class ProjectLoadingTests {
       dependencies: {projectkit: {path: installation + "/projectkit"}, cadkit: {path: installation + "/cadkit"}}
     };
     Reflect.setField(config, "package", {name: "kernel-cache-fixture"});
-    File.saveContent(root + "/haxeon.json", Json.stringify(config));
-    File.saveContent(root + "/KernelPreview.hx", 'import haxe.io.Bytes;\nimport materia.project.SceneArtifact;\n'
+    std.fs.Files.writeText(root + "/haxeon.json", Json.stringify(config)).unwrap();
+    std.fs.Files.writeText(root + "/KernelPreview.hx",
+      'import std.bytes.Bytes;\nimport materia.project.SceneArtifact;\n'
       + 'class KernelPreview { static function main():Void preview();\n'
       + 'public static function preview():Bytes {\n'
       + 'var drilled = cadkit.Shape.box(10, 10, 10).cut(cadkit.Shape.box(4, 4, 20));\n'
       + 'if (drilled.volume() < 1) throw "no geometry";\n'
       + 'var identity = cadkit.cache.NativeIdentity.get();\n'
       + 'if (identity == null) throw "kernel cache off: no native identity";\n'
-      + 'var out = Sys.getEnv("MATERIA_IDENTITY_OUT"); if (out != null) sys.io.File.saveContent(out, identity);\n'
+      + 'var out = Sys.getEnv("MATERIA_IDENTITY_OUT"); if (out != null) std.fs.Files.writeText(out, identity).unwrap();\n'
       + 'var vertices = Bytes.alloc(96); var coordinates = [0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0];\n'
       + 'for (i in 0...12) vertices.setDouble(i * 8, coordinates[i]);\n'
       + 'var indices = Bytes.alloc(48); var triangles = [0,2,1,0,1,3,0,3,2,1,2,3];\n'
       + 'for (i in 0...12) indices.setInt32(i * 4, triangles[i]);\n'
       + 'var part:materia.project.SceneArtifact.SceneArtifactPart = {id: "tetra", name: "Tetra", red: 0.5, green: 0.5, blue: 0.5, vertexCount: 4, indexCount: 12, '
       + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: []};\n'
-      + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part]}); }}\n');
+      + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part]}); }}\n').unwrap();
     var entry:Dynamic = {kind: "cad-preview", module: "KernelPreview", cache: {}};
     Reflect.setField(entry, "function", "preview");
     var manifest = root + "/materia.project.json";
-    File.saveContent(manifest, Json.stringify({
+    std.fs.Files.writeText(manifest, Json.stringify({
       format: "materia.project",
       version: 1,
       defaultEntrypoint: "preview",
       build: {system: "haxeon", manifest: "haxeon.json"},
       entrypoints: {preview: entry}
-    }));
+    })).unwrap();
     return manifest;
   }
 
-  static function copyFile(from:String, to:String):Void File.saveBytes(to, File.getBytes(from));
+  static function copyFile(from:String, to:String):Void std.fs.Files.write(to,
+    std.fs.Files.read(from).unwrap()).unwrap();
 
   /**
    * The native identity is the content of the loaded CadKit library and the OCCT install's `occt.identity`: a library with other
@@ -118,9 +119,9 @@ class ProjectLoadingTests {
     var temporary = Sys.getEnv("TMPDIR");
     if (temporary == null || temporary.length == 0) temporary = "/tmp";
     var root = temporary + "/materia-native-identity-test-" + Sys.getPid() + "-" + Std.random(1000000000);
-    FileSystem.createDirectory(root);
+    std.fs.Files.createDirectory(root).unwrap();
     try {
-      FileSystem.createDirectory(root + "/fixture");
+      std.fs.Files.createDirectory(root + "/fixture").unwrap();
       kernelFixture(root + "/fixture", installation);
       var plan = app.HaxeonLaunchPlan.build(std.fs.Path.of(root + "/fixture"), "Could not build the kernel fixture");
       var planned = plan.environment.get("LD_LIBRARY_PATH");
@@ -128,10 +129,13 @@ class ProjectLoadingTests {
       var libraryPath:String = planned;
       var cadkit:Null<String> = null, occt:Null<String> = null;
       for (directory in libraryPath.split(":")) {
-        if (directory == "" || !FileSystem.exists(directory) || !FileSystem.isDirectory(directory)) continue;
-        if (cadkit == null && FileSystem.exists(directory + "/libcadkit-core.so")) cadkit = directory
+        if (directory == "" || !std.fs.Files.metadata(directory).isOk() || !(switch std.fs.Files.metadata(directory) {
+          case Ok(_m): _m.isDirectory();
+          case Err(_): false;
+        })) continue;
+        if (cadkit == null && std.fs.Files.metadata(directory + "/libcadkit-core.so").isOk()) cadkit = directory
           + "/libcadkit-core.so";
-        if (occt == null && FileSystem.exists(directory + "/libTKernel.so")) occt = directory;
+        if (occt == null && std.fs.Files.metadata(directory + "/libTKernel.so").isOk()) occt = directory;
       }
       var occtDirectory = Sys.getEnv("CADKIT_OCCT_DIR");
       if (occt == null && occtDirectory != null) occt = occtDirectory + "/lib";
@@ -145,11 +149,11 @@ class ProjectLoadingTests {
         environment.set("MATERIA_CACHE_DIR", root + "/cache-" + name);
         MateriaProjectRunner.runCommand(plan.command, plan.arguments, "Could not run the kernel fixture", null,
           environment, plan.directory);
-        return File.getContent(root + "/" + name + ".txt");
+        return std.fs.Files.readText(root + "/" + name + ".txt").unwrap();
       }
       // The same bytes in two places.
-      FileSystem.createDirectory(root + "/one");
-      FileSystem.createDirectory(root + "/two");
+      std.fs.Files.createDirectory(root + "/one").unwrap();
+      std.fs.Files.createDirectory(root + "/two").unwrap();
       var cadkitLibrary:String = cadkit;
       copyFile(cadkitLibrary, root + "/one/libcadkit-core.so");
       copyFile(cadkitLibrary, root + "/two/libcadkit-core.so");
@@ -157,25 +161,28 @@ class ProjectLoadingTests {
       check(identityWith(root + "/two", "b") == identity,
         "an identical copy of the CadKit library keeps the native identity");
       // Same size, other content (the file's last byte, which nothing loads).
-      var bytes = File.getBytes(cadkitLibrary);
+      var bytes = std.fs.Files.read(cadkitLibrary).unwrap();
       bytes.set(bytes.length - 1, bytes.get(bytes.length - 1) ^ 1);
-      FileSystem.createDirectory(root + "/three");
-      File.saveBytes(root + "/three/libcadkit-core.so", bytes);
+      std.fs.Files.createDirectory(root + "/three").unwrap();
+      std.fs.Files.write(root + "/three/libcadkit-core.so", bytes).unwrap();
       check(identityWith(root + "/three", "c") != identity,
         "a CadKit library with other content changes the native identity");
       // Another OCCT stamp, and none, on a copy of the install (the shared one is in use by other processes).
-      var occtLibraries:String = occt, prefix = haxe.io.Path.directory(occtLibraries);
-      check(FileSystem.exists(prefix + "/occt.identity"),
+      var occtLibraries:String = occt, prefix = ({var _p = std.fs.Path.of(occtLibraries).parent();
+      _p == null ? "" : _p.toString();
+      });
+      check(std.fs.Files.metadata(prefix + "/occt.identity").isOk(),
         "the OCCT install has an identity stamp (" + prefix + "/occt.identity)");
-      FileSystem.createDirectory(root + "/occt");
+      std.fs.Files.createDirectory(root + "/occt").unwrap();
       check(Sys.command("cp", ["-a", occtLibraries, root + "/occt/lib"]) == 0, "copied the OCCT libraries");
-      File.saveContent(root + "/occt/occt.identity", File.getContent(prefix + "/occt.identity"));
+      std.fs.Files.writeText(root + "/occt/occt.identity",
+        std.fs.Files.readText(prefix + "/occt.identity").unwrap()).unwrap();
       var withOcct = root + "/one:" + root + "/occt/lib";
       check(identityWith(withOcct, "d") == identity,
         "a copy of the OCCT install with the same stamp keeps the native identity");
-      File.saveContent(root + "/occt/occt.identity", "another build\n");
+      std.fs.Files.writeText(root + "/occt/occt.identity", "another build\n").unwrap();
       check(identityWith(withOcct, "e") != identity, "another OCCT stamp changes the native identity");
-      FileSystem.deleteFile(root + "/occt/occt.identity");
+      std.fs.Files.delete(root + "/occt/occt.identity").unwrap();
       var message:Null<String> = null;
       try identityWith(withOcct, "f") catch (error:Dynamic) message = Std.string(error);
       check(message != null && message.indexOf("no native identity") >= 0,
@@ -192,7 +199,7 @@ class ProjectLoadingTests {
     var temporary = Sys.getEnv("TMPDIR");
     if (temporary == null || temporary.length == 0) temporary = "/tmp";
     var root = temporary + "/materia-kernel-cache-test-" + Sys.getPid() + "-" + Std.random(1000000000);
-    FileSystem.createDirectory(root);
+    std.fs.Files.createDirectory(root).unwrap();
     var previousCache = Sys.getEnv("XDG_CACHE_HOME");
     Sys.putEnv("XDG_CACHE_HOME", root + "/cache");
     try {
@@ -208,13 +215,15 @@ class ProjectLoadingTests {
       check(!hasPhase(again, "Running the project"),
         "a generator that used the kernel cache is not regenerated on the next open");
     } catch (error:Dynamic) {
-      Sys.putEnv("XDG_CACHE_HOME", previousCache);
+      if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
+      else std.process.Environment.removeVariable("XDG_CACHE_HOME");
       DiskStore.useProcess(null);
       // The failure is what to report; a directory left behind is not worth hiding it.
       _ = std.fs.Files.removeTree(root);
       throw error;
     }
-    Sys.putEnv("XDG_CACHE_HOME", previousCache);
+    if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
+    else std.process.Environment.removeVariable("XDG_CACHE_HOME");
     DiskStore.useProcess(null);
     remove(root);
   }
@@ -228,8 +237,8 @@ class ProjectLoadingTests {
     var temporary = Sys.getEnv("TMPDIR");
     if (temporary == null || temporary.length == 0) temporary = "/tmp";
     var root = temporary + "/materia-reads-test-" + Sys.getPid() + "-" + Std.random(1000000000);
-    FileSystem.createDirectory(root);
-    FileSystem.createDirectory(root + "/listed");
+    std.fs.Files.createDirectory(root).unwrap();
+    std.fs.Files.createDirectory(root + "/listed").unwrap();
     var previousCache = Sys.getEnv("XDG_CACHE_HOME");
     Sys.putEnv("XDG_CACHE_HOME", root + "/cache");
     try {
@@ -240,61 +249,65 @@ class ProjectLoadingTests {
         dependencies: {projectkit: {path: installation + "/projectkit"}}
       };
       Reflect.setField(config, "package", {name: "reads-fixture"});
-      File.saveContent(root + "/haxeon.json", Json.stringify(config));
+      std.fs.Files.writeText(root + "/haxeon.json", Json.stringify(config)).unwrap();
       var counter = root + "/runs.txt", data = root + "/data.txt", optional = root + "/optional.txt";
-      File.saveContent(counter, "");
-      File.saveContent(data, "one");
-      File.saveContent(root + "/listed/a.txt", "a");
-      File.saveContent(root + "/ReadsPreview.hx",
-        'import haxe.io.Bytes;\nimport sys.FileSystem;\nimport sys.io.File;\nimport materia.project.SceneArtifact;\n'
+      std.fs.Files.writeText(counter, "").unwrap();
+      std.fs.Files.writeText(data, "one").unwrap();
+      std.fs.Files.writeText(root + "/listed/a.txt", "a").unwrap();
+      std.fs.Files.writeText(root + "/ReadsPreview.hx",
+        'import std.bytes.Bytes;\nimport std.fs.Files;\nimport materia.project.SceneArtifact;\n'
         + 'class ReadsPreview { public static function preview():Bytes {\n'
-        + 'File.saveContent(' + Json.stringify(counter) + ', File.getContent(' + Json.stringify(counter) + ') + "x");\n'
-        + 'var text = File.getContent(' + Json.stringify(data) + ') + (FileSystem.exists(' + Json.stringify(optional)
-        + ') ? "+optional" : "")'
-        + ' + FileSystem.readDirectory(' + Json.stringify(root + "/listed") + ').join(",");\n'
+        + 'Files.writeText(' + Json.stringify(counter) + ', Files.readText(' + Json.stringify(counter)
+        + ').unwrap() + "x").unwrap();\n'
+        + 'var text = Files.readText(' + Json.stringify(data) + ').unwrap() + (Files.metadata('
+        + Json.stringify(optional)
+        + ').isOk() ? "+optional" : "")'
+        + ' + [for (e in Files.list(' + Json.stringify(root + "/listed") + ').unwrap()) e.name].join(",");\n'
         + 'var vertices = Bytes.alloc(96); var coordinates = [0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0];\n'
         + 'for (i in 0...12) vertices.setDouble(i * 8, coordinates[i]);\n'
         + 'var indices = Bytes.alloc(48); var triangles = [0,2,1,0,1,3,0,3,2,1,2,3];\n'
         + 'for (i in 0...12) indices.setInt32(i * 4, triangles[i]);\n'
         + 'var part:materia.project.SceneArtifact.SceneArtifactPart = {id: "tetra", name: "Tetra", red: 0.5, green: 0.5, blue: 0.5, vertexCount: 4, indexCount: 12, '
         + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: []};\n'
-        + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part], recipeDocument: text}); }}\n');
+        + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part], recipeDocument: text}); }}\n').unwrap();
       var entry:Dynamic = {kind: "cad-preview", module: "ReadsPreview", cache: {}};
       Reflect.setField(entry, "function", "preview");
       var manifest = root + "/materia.project.json";
-      File.saveContent(manifest, Json.stringify({
+      std.fs.Files.writeText(manifest, Json.stringify({
         format: "materia.project",
         version: 1,
         defaultEntrypoint: "preview",
         build: {system: "haxeon", manifest: "haxeon.json"},
         entrypoints: {preview: entry}
-      }));
+      })).unwrap();
       var store = root + "/cache/materia/memo";
       DiskStore.useProcess(new DiskStore(store, 1e9));
       function open():String return MateriaProjectRunner.loadProject(manifest).recipeDocument;
-      function runs():Int return File.getContent(counter).length;
+      function runs():Int return std.fs.Files.readText(counter).unwrap().length;
       check(open() == "onea.txt" && runs() == 1, "first open generates");
       check(open() == "onea.txt" && runs() == 1,
         "an unchanged reopen hits, although the generator wrote a file it had read");
-      File.saveContent(data, "two");
+      std.fs.Files.writeText(data, "two").unwrap();
       check(open() == "twoa.txt" && runs() == 2, "editing a file the generator read regenerates it");
       check(open() == "twoa.txt" && runs() == 2, "and the new output hits");
-      File.saveContent(optional, "x");
+      std.fs.Files.writeText(optional, "x").unwrap();
       check(open() == "two+optionala.txt" && runs() == 3,
         "creating a file the generator looked for and did not find regenerates it");
-      File.saveContent(root + "/listed/b.txt", "b");
+      std.fs.Files.writeText(root + "/listed/b.txt", "b").unwrap();
       check(open() == "two+optionala.txt,b.txt" && runs() == 4,
         "changing a directory the generator listed regenerates it");
-      File.saveContent(root + "/listed/b.txt", "bb");
+      std.fs.Files.writeText(root + "/listed/b.txt", "bb").unwrap();
       check(open() == "two+optionala.txt,b.txt" && runs() == 4, "editing a file in a listed directory does not");
     } catch (error:Dynamic) {
-      Sys.putEnv("XDG_CACHE_HOME", previousCache);
+      if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
+      else std.process.Environment.removeVariable("XDG_CACHE_HOME");
       DiskStore.useProcess(null);
       // The failure is what to report; a directory left behind is not worth hiding it.
       _ = std.fs.Files.removeTree(root);
       throw error;
     }
-    Sys.putEnv("XDG_CACHE_HOME", previousCache);
+    if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
+    else std.process.Environment.removeVariable("XDG_CACHE_HOME");
     DiskStore.useProcess(null);
     remove(root);
   }
@@ -403,7 +416,7 @@ class ProjectLoadingTests {
     var temporary = Sys.getEnv("TMPDIR");
     if (temporary == null || temporary.length == 0) temporary = "/tmp";
     var root = temporary + "/materia-loading-test-" + Sys.getPid() + "-" + Std.random(1000000000);
-    FileSystem.createDirectory(root);
+    std.fs.Files.createDirectory(root).unwrap();
     var previousCache = Sys.getEnv("XDG_CACHE_HOME");
     Sys.putEnv("XDG_CACHE_HOME", root + "/cache");
     try {
@@ -414,14 +427,15 @@ class ProjectLoadingTests {
         dependencies: {projectkit: {path: installation + "/projectkit"}}
       };
       Reflect.setField(config, "package", {name: "loading-fixture"});
-      File.saveContent(root + "/haxeon.json", Json.stringify(config));
+      std.fs.Files.writeText(root + "/haxeon.json", Json.stringify(config)).unwrap();
       var data = root + "/input.txt", counter = root + "/runs.txt";
-      File.saveContent(data, "first");
-      File.saveContent(counter, "");
-      var source = 'import haxe.io.Bytes;\nimport sys.io.File;\nimport materia.project.SceneArtifact;\n'
+      std.fs.Files.writeText(data, "first").unwrap();
+      std.fs.Files.writeText(counter, "").unwrap();
+      var source = 'import std.bytes.Bytes;\nimport std.fs.Files;\nimport materia.project.SceneArtifact;\n'
         + 'class LoadingPreview { public static function alternate(?document:String):Bytes return preview("alternate");\n'
         + 'public static function preview(?document:String):Bytes {\n'
-        + 'File.saveContent(' + Json.stringify(counter) + ', File.getContent(' + Json.stringify(counter) + ') + "x");\n'
+        + 'Files.writeText(' + Json.stringify(counter) + ', Files.readText(' + Json.stringify(counter)
+        + ').unwrap() + "x").unwrap();\n'
         + 'var vertices = Bytes.alloc(96); var coordinates = [0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0];\n'
         + 'for (i in 0...12) vertices.setDouble(i * 8, coordinates[i]);\n'
         + 'var indices = Bytes.alloc(48); var triangles = [0,2,1,0,1,3,0,3,2,1,2,3];\n'
@@ -429,8 +443,8 @@ class ProjectLoadingTests {
         + 'var part:materia.project.SceneArtifact.SceneArtifactPart = {id: "tetra", name: "Tetra", red: 0.5, green: 0.5, blue: 0.5, vertexCount: 4, indexCount: 12, '
         + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: []};\n'
         + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part], recipeDocument: '
-        + '(document == null ? File.getContent(' + Json.stringify(data) + ') : document) + "-v1"}); }}\n';
-      File.saveContent(root + "/LoadingPreview.hx", source);
+        + '(document == null ? Files.readText(' + Json.stringify(data) + ').unwrap() : document) + "-v1"}); }}\n';
+      std.fs.Files.writeText(root + "/LoadingPreview.hx", source).unwrap();
       var entry:Dynamic = {
         kind: "cad-preview",
         module: "LoadingPreview",
@@ -446,7 +460,7 @@ class ProjectLoadingTests {
         build: {system: "haxeon", manifest: "haxeon.json"},
         entrypoints: {preview: entry}
       };
-      File.saveContent(manifest, Json.stringify(project));
+      std.fs.Files.writeText(manifest, Json.stringify(project)).unwrap();
       var artifacts = root + "/cache/materia/memo";
       DiskStore.useProcess(new DiskStore(artifacts, 1e9));
       var coldControl = new ProjectLoadControl();
@@ -463,12 +477,12 @@ class ProjectLoadingTests {
       check(warmScene.recipeDocument == "first-v1", "warm output");
       check(!hasPhase(warmControl, "Running the project"), "warm load reuses the output of the same program");
       // A module nothing imports does not change the program, so the output made by it stays.
-      File.saveContent(root + "/Unrelated.hx", "class Unrelated {}\n");
+      std.fs.Files.writeText(root + "/Unrelated.hx", "class Unrelated {}\n").unwrap();
       var listingControl = new ProjectLoadControl();
       check(MateriaProjectRunner.loadProject(manifest, null, listingControl).recipeDocument == "first-v1",
         "new module output");
       check(!hasPhase(listingControl, "Running the project"), "a new module nothing imports keeps the output");
-      check(File.getContent(counter) == "x", "reopens never run the generator again");
+      check(std.fs.Files.readText(counter).unwrap() == "x", "reopens never run the generator again");
       check(!hasPhase(warmControl, "Preparing geometry and physics"), "warm load skips preparation");
       check(Json.stringify(coldScene.physical) == Json.stringify(warmScene.physical),
         "prepared physical properties match");
@@ -482,12 +496,12 @@ class ProjectLoadingTests {
           "fresh native geometry ownership with matching mesh counts");
       }
       var artifactBytes = payload(stored(artifacts, "output")[0]);
-      var digest = Sha256.make(artifactBytes), artifactHash = new StringBuf();
+      var digest = Sha256.digest(artifactBytes), artifactHash = new StringBuilder();
       var digits = "0123456789abcdef";
       for (i in 0...digest.length) {
         var value = digest.get(i);
-        artifactHash.add(digits.charAt(value >>> 4));
-        artifactHash.add(digits.charAt(value & 15));
+        artifactHash.append(digits.charAt(value >>> 4));
+        artifactHash.append(digits.charAt(value & 15));
       }
       var artifact = SceneArtifact.decode(artifactBytes);
       var portable = new PreparedProjectCache(artifactHash.toString(),
@@ -536,18 +550,18 @@ class ProjectLoadingTests {
       try workerLoader.load(artifactBytes, null, packed, true) catch (_:Dynamic) workerRejected = true;
       check(workerRejected && workerStore.writes == 1, "invalid worker data fails without cache publication");
       var exported = root + "/Standalone.mtrg";
-      File.saveBytes(exported, artifactBytes);
+      std.fs.Files.write(exported, artifactBytes).unwrap();
       check(app.ProjectSourceLoader.executionRequirement(exported).kind == "prebuilt-artifact",
         "artifact requires no source execution");
       check(app.editor.ProjectUiExtension.open(exported) == null,
         "binary artifacts are never parsed as project UI manifests");
       check(app.ProjectSourceLoader.load(exported).objects.length == coldScene.objects.length,
         "standalone artifact opens without generator");
-      check(File.getContent(counter) == "x", "artifact opens never execute source");
+      check(std.fs.Files.readText(counter).unwrap() == "x", "artifact opens never execute source");
       var standalone = SceneArtifact.decode(artifactBytes);
       standalone.recipeDocument = null;
       var exportedBytes = SceneArtifact.encode(standalone);
-      File.saveBytes(exported, exportedBytes);
+      std.fs.Files.write(exported, exportedBytes).unwrap();
       var hasNul = false;
       for (index in 0...exportedBytes.length) if (exportedBytes.get(index) == 0) hasNul = true;
       // Reading this file as text throws "HashLink String cannot contain NUL"; a document open must read bytes.
@@ -559,16 +573,16 @@ class ProjectLoadingTests {
       reopened.open(root + "/Saved.materia");
       check(reopened.projectReference == exported && reopened.scene.records().length == coldScene.objects.length,
         "saved document retains artifact reference and reopens without source");
-      File.saveContent(root + "/Broken.mtrg", "bad");
+      std.fs.Files.writeText(root + "/Broken.mtrg", "bad").unwrap();
       var rejected = false;
       try reopened.open(root + "/Broken.mtrg") catch (_:Dynamic) rejected = true;
       check(rejected
         && reopened.projectReference == exported && reopened.scene.records().length == coldScene.objects.length,
         "failed artifact replacement preserves current document");
 
-      var bytes = File.getBytes(preparedPath);
+      var bytes = std.fs.Files.read(preparedPath).unwrap();
       bytes.set(bytes.length - 1, bytes.get(bytes.length - 1) ^ 1);
-      File.saveBytes(preparedPath, bytes);
+      std.fs.Files.write(preparedPath, bytes).unwrap();
       var repairControl = new ProjectLoadControl();
       var repaired = MateriaProjectRunner.loadProject(manifest, null, repairControl);
       check(hasPhase(repairControl, "Preparing geometry and physics"), "corrupt preparation is rebuilt");
@@ -576,7 +590,7 @@ class ProjectLoadingTests {
       var repairedControl = new ProjectLoadControl();
       MateriaProjectRunner.loadProject(manifest, null, repairedControl);
       check(!hasPhase(repairedControl, "Preparing geometry and physics"), "repaired cache is reusable");
-      check(File.getContent(counter) == "x", "warm open skips execution");
+      check(std.fs.Files.readText(counter).unwrap() == "x", "warm open skips execution");
       var preparedBeforeRecipe = files(preparedDirectory, ".mtrp").length;
       check(MateriaProjectRunner.loadProject(manifest, "recipe-a").recipeDocument == "recipe-a-v1",
         "first editable input");
@@ -584,43 +598,43 @@ class ProjectLoadingTests {
         ".mtrp").length > preparedBeforeRecipe, "changed artifact selects new preparation");
       check(MateriaProjectRunner.loadProject(manifest, "recipe-b").recipeDocument == "recipe-b-v1",
         "changed editable input");
-      check(File.getContent(counter) == "xxx", "each new editable input executes once");
+      check(std.fs.Files.readText(counter).unwrap() == "xxx", "each new editable input executes once");
       check(MateriaProjectRunner.loadProject(manifest, "recipe-a").recipeDocument == "recipe-a-v1",
         "unchanged editable input reopens");
-      check(File.getContent(counter) == "xxx", "unchanged editable input hits the output cache");
-      for (path in stored(artifacts, "output")) File.saveBytes(path, framed("corrupt"));
+      check(std.fs.Files.readText(counter).unwrap() == "xxx", "unchanged editable input hits the output cache");
+      for (path in stored(artifacts, "output")) std.fs.Files.write(path, framed("corrupt")).unwrap();
       check(MateriaProjectRunner.loadProject(manifest).recipeDocument == "first-v1", "corrupt output regenerates");
-      check(File.getContent(counter) == "xxxx", "corrupt output executes again");
-      File.saveContent(data, "other");
+      check(std.fs.Files.readText(counter).unwrap() == "xxxx", "corrupt output executes again");
+      std.fs.Files.writeText(data, "other").unwrap();
       check(MateriaProjectRunner.loadProject(manifest).recipeDocument == "other-v1",
         "same-size declared input edit invalidates output");
-      File.saveContent(root + "/LoadingPreview.hx", StringTools.replace(source, "-v1", "-v2"));
+      std.fs.Files.writeText(root + "/LoadingPreview.hx", StringTools.replace(source, "-v1", "-v2")).unwrap();
       var editControl = new ProjectLoadControl();
       check(MateriaProjectRunner.loadProject(manifest, null, editControl).recipeDocument == "other-v2",
         "same-size source edit invalidates code and output");
       check(hasPhase(editControl, "Running the project"), "a source edit runs the rebuilt generator");
       Reflect.deleteField(entry, "cache");
-      File.saveContent(manifest, Json.stringify(project));
+      std.fs.Files.writeText(manifest, Json.stringify(project)).unwrap();
       var before = stored(artifacts, "output").length;
       MateriaProjectRunner.loadProject(manifest);
       MateriaProjectRunner.loadProject(manifest);
       check(stored(artifacts, "output").length == before, "uncached generators never cache output");
-      check(File.getContent(counter).length == 8, "uncached generator executes on each open");
+      check(std.fs.Files.readText(counter).unwrap().length == 8, "uncached generator executes on each open");
       var control = new ProjectLoadControl();
       control.cancel();
       var cancelled = false;
       try MateriaProjectRunner.loadProject(manifest,
         null, control) catch (error:Dynamic) cancelled = Std.string(error) == ProjectLoadControl.CANCELLED;
-      check(cancelled && File.getContent(counter).length == 8, "cancelled open executes no generator");
+      check(cancelled && std.fs.Files.readText(counter).unwrap().length == 8, "cancelled open executes no generator");
       // Variants select entrypoints; each keeps its own cached output, and switching never serves the other's.
-      File.saveContent(manifest, '{"format":"materia.project","version":1,"defaultEntrypoint":"preview",'
+      std.fs.Files.writeText(manifest, '{"format":"materia.project","version":1,"defaultEntrypoint":"preview",'
         + '"build":{"system":"haxeon","manifest":"haxeon.json"},"entrypoints":{'
         + '"preview":{"kind":"cad-preview","module":"LoadingPreview","function":"preview","cache":{}},'
         + '"alternate":{"kind":"cad-preview","module":"LoadingPreview","function":"alternate","cache":{}}},'
         + '"defaultVariant":"main","variants":['
         + '{"id":"main","label":"Main","entrypoint":"preview","kind":"configuration","summary":"Main."},'
-        + '{"id":"other","label":"Other","entrypoint":"alternate","kind":"study","summary":"Other."}]}');
-      var runsBeforeVariants = File.getContent(counter).length;
+        + '{"id":"other","label":"Other","entrypoint":"alternate","kind":"study","summary":"Other."}]}').unwrap();
+      var runsBeforeVariants = std.fs.Files.readText(counter).unwrap().length;
       check(MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument == "other-v2",
         "default variant output");
       check(MateriaProjectRunner.loadProject(manifest, null, null, "other").recipeDocument == "alternate-v2",
@@ -629,10 +643,10 @@ class ProjectLoadingTests {
         "variant switch back hits");
       check(MateriaProjectRunner.loadProject(manifest, null, null, "other").recipeDocument == "alternate-v2",
         "variant hits");
-      check(File.getContent(counter).length == runsBeforeVariants + 2,
+      check(std.fs.Files.readText(counter).unwrap().length == runsBeforeVariants + 2,
         "each variant executes once, then reuses its output");
       // Artifacts are store entries like any other: a store over its cap evicts them, and the next open regenerates the same output.
-      var runsBeforeEviction = File.getContent(counter).length;
+      var runsBeforeEviction = std.fs.Files.readText(counter).unwrap().length;
       var kept = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
       check(stored(artifacts, "output").length > 0 && stored(artifacts, "reads").length > 0,
         "the store holds an output and the files its run read");
@@ -641,15 +655,18 @@ class ProjectLoadingTests {
       check(files(artifacts, ".memo").length == 0, "a store over its cap evicts outputs and their read lists");
       var regenerated = MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument;
       check(regenerated == kept, "after eviction the next open regenerates the same output");
-      check(File.getContent(counter).length == runsBeforeEviction + 1, "the evicted output was generated again");
+      check(std.fs.Files.readText(counter).unwrap().length == runsBeforeEviction + 1,
+        "the evicted output was generated again");
     } catch (error:Dynamic) {
-      Sys.putEnv("XDG_CACHE_HOME", previousCache);
+      if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
+      else std.process.Environment.removeVariable("XDG_CACHE_HOME");
       DiskStore.useProcess(null);
       // The failure is what to report; a directory left behind is not worth hiding it.
       _ = std.fs.Files.removeTree(root);
       throw error;
     }
-    Sys.putEnv("XDG_CACHE_HOME", previousCache);
+    if (previousCache != null) std.process.Environment.setVariable("XDG_CACHE_HOME", previousCache)
+    else std.process.Environment.removeVariable("XDG_CACHE_HOME");
     DiskStore.useProcess(null);
     remove(root);
     kernelCacheInGeneration(installation);
