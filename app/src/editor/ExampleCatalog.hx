@@ -333,14 +333,21 @@ typedef ExampleEntry = {
   /** Id of the entry built for a project named on the command line; it is not part of `entries`. */
   public static final LAUNCH_PROJECT_ID:String = "launch-project";
 
-  /** A project named at launch, opened by the same background build as a Start page example. */
-  public static function launchEntry(projectPath:String):ExampleEntry {
-    return {
+  /** The project the editor was launched with, at `variantId` when given (else the project's default). */
+  public static function launchEntry(projectPath:String, ?variantId:String):ExampleEntry {
+    return variantId == null ? {
       id: LAUNCH_PROJECT_ID,
       title: projectTitle(projectPath),
       description: [],
       tag: "",
       kind: Project(projectPath)
+    } : {
+      id: LAUNCH_PROJECT_ID,
+      title: projectTitle(projectPath),
+      description: [],
+      tag: "",
+      kind: Project(projectPath),
+      variantId: variantId
     };
   }
 

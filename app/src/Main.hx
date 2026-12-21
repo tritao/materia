@@ -166,7 +166,8 @@ class Main {
       && arg.indexOf("--story=") != 0 && arg.indexOf("--width=") != 0 && arg.indexOf("--height=") != 0
       && arg.indexOf("--capture-dir=") != 0 && arg.indexOf("--frames=") != 0 && arg.indexOf("--capture-seconds=") != 0
       && arg.indexOf("--msaa=") != 0 && arg.indexOf("--robot=") != 0 && arg.indexOf("--setup-script=") != 0
-      && arg.indexOf("--project=") != 0 && arg.indexOf("--project-action=") != 0 && arg.indexOf("--example=") != 0
+      && arg.indexOf("--project=") != 0 && arg.indexOf("--project-action=") != 0 && arg.indexOf("--variant=") != 0
+      && arg.indexOf("--example=") != 0
       && arg.indexOf("--example-settle=") != 0 && arg != "--example-play" && arg.indexOf("--frame=") != 0
       && arg != "--record" && arg.indexOf("--record=") != 0 && arg.indexOf("--character=") != 0
       && arg.indexOf("--character-clip=") != 0 && arg.indexOf("--character-hold=") != 0
@@ -188,9 +189,10 @@ class Main {
     }
 
     if (args.indexOf("--snapshot") >= 0) {
-      var projectPath:String = "";
+      var projectPath:String = "", projectVariant:Null<String> = null;
       for (arg in args) if (arg.indexOf("--project=") == 0) projectPath =
         materia.project.LaunchPaths.resolve(arg.substr(10));
+      for (arg in args) if (arg.indexOf("--variant=") == 0) projectVariant = arg.substr(10);
       var editor = args.indexOf("--demo") >= 0 ? new ReferenceEditorApp(null,
         null,
         null,
@@ -201,7 +203,7 @@ class Main {
         null,
         true) : new ReferenceEditorApp();
       if (projectPath.length > 0) {
-        var generated = ProjectSourceLoader.load(projectPath);
+        var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         editor.session.openGeneratedProject(generated, projectPath);
       }
       // Opens bundled examples in order, exactly as the Start page does, for headless checks.
@@ -399,7 +401,8 @@ class Main {
         diagnostics.projectPath,
         diagnostics.recordPath,
         diagnostics.demo,
-        new SceneFileDialogs(context));
+        new SceneFileDialogs(context),
+        diagnostics.projectVariant);
       activeEditor = editor;
       liveEditor = editor;
       for (arg in args) if (arg.indexOf("--project-action=") == 0) editor.projectInitialAction = arg.substr(17);
@@ -513,6 +516,8 @@ private class ReferenceEditorLaunchOptions {
   public final robotPort:Int;
   public final setupScript:Null<String>;
   public final projectPath:Null<String>;
+  /** The project variant `--variant=` opens, or null for the project's default. */
+  public final projectVariant:Null<String>;
   public final windowWidth:Int;
   public final windowHeight:Int;
   public function new(captureDirectory:Null<String>,
@@ -528,7 +533,8 @@ private class ReferenceEditorLaunchOptions {
       setupScript:Null<String>,
       projectPath:Null<String>,
       windowWidth:Int,
-      windowHeight:Int) {
+      windowHeight:Int,
+      ?projectVariant:String) {
     this.captureDirectory = captureDirectory;
     this.recordPath = recordPath;
     this.frameLimit = frameLimit;
@@ -541,6 +547,7 @@ private class ReferenceEditorLaunchOptions {
     this.robotPort = robotPort;
     this.setupScript = setupScript;
     this.projectPath = projectPath;
+    this.projectVariant = projectVariant;
     this.windowWidth = windowWidth;
     this.windowHeight = windowHeight;
   }
@@ -555,6 +562,7 @@ private class ReferenceEditorLaunchOptions {
     var robotEndpoint:Null<String> = null;
     var setupScript:Null<String> = null;
     var projectPath:Null<String> = null;
+    var projectVariant:Null<String> = null;
     var windowWidth = Main.DEFAULT_WINDOW_WIDTH;
     var windowHeight = Main.DEFAULT_WINDOW_HEIGHT;
     for (arg in args) {
@@ -601,6 +609,8 @@ private class ReferenceEditorLaunchOptions {
         setupScript = arg.substr(15);
       } else if (arg.indexOf("--project=") == 0) {
         projectPath = materia.project.LaunchPaths.resolve(arg.substr(10));
+      } else if (arg.indexOf("--variant=") == 0) {
+        projectVariant = arg.substr(10);
       }
     }
     if (directory != null && directory.length == 0) {
@@ -617,6 +627,10 @@ private class ReferenceEditorLaunchOptions {
     }
     if (projectPath != null && StringTools.trim(projectPath).length == 0) {
       Sys.println("materia: --project requires a path");
+      return null;
+    }
+    if (projectVariant != null && (projectPath == null || StringTools.trim(projectVariant).length == 0)) {
+      Sys.println("materia: --variant requires --project and a variant ID");
       return null;
     }
     if (setupScript != null && projectPath != null) {
@@ -923,7 +937,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       ?projectPath:String,
       ?recordPath:String,
       demo:Bool = false,
-      ?files:SceneFileDialogs) {
+      ?files:SceneFileDialogs,
+      ?projectVariant:String) {
     this.hostContext = hostContext;
     root = new TrackedScope("editor", view);
     #if !wasm
@@ -982,7 +997,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (projectPath != null) {
       if (hostContext != null) deferredProject = projectPath;
       else {
-        var generated = ProjectSourceLoader.load(projectPath);
+        var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         session.openGeneratedProject(generated, projectPath);
       }
     }
@@ -1008,7 +1023,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     });
     documents.busy = () -> startLoading != null
       || projectVariants.isLoading() || simulationBuild != null || simulationStop != null;
-    documents.openArtifact = openProjectInBackground;
+    documents.openArtifact = path -> openProjectInBackground(path);
     if (hostContext != null) hostContext.onCloseRequested = close -> {
       projectVariants.cancel();
       // A running build must not keep the window from closing: cancel it and let the normal prompt run.
@@ -1066,7 +1081,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (mode != EditorMode.Simulate) workspace.close("inspection-camera");
     // Layouts saved before transient panels existed can still contain them; they open only on request.
     for (id in TRANSIENT_PANELS) if (workspace.isOpen(id)) workspace.close(id);
-    if (deferredProject != null) openProjectInBackground(deferredProject);
+    if (deferredProject != null) openProjectInBackground(deferredProject, projectVariant);
     else if (projectPath != null && perspectiveViewport != null) {
       workspace.activate("perspective");
       scene.select("scene");
@@ -1570,12 +1585,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * Queues a project without changing workspace tabs. Shared editor chrome owns loading feedback;
    * the worker keeps the window responsive and tick() installs the result.
    */
-  public function openProjectInBackground(path:String):Void {
+  public function openProjectInBackground(path:String, ?variantId:String):Void {
     startFailure = null;
     projectOpenStartedAt = Sys.time();
     projectFrameControl = null;
     clearProjectLoadingProgress();
-    startLoading = ExampleCatalog.launchEntry(path);
+    startLoading = ExampleCatalog.launchEntry(path, variantId);
     startLoadDelay = 3;
     invalidateView();
   }

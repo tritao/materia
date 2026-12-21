@@ -5487,6 +5487,81 @@ class ProjectSourceTests {
     }
   }
 
+  /**
+   * The drill-tap mill runs Op 1 of the reference housing on its bar, indexing the 4th axis with the program's A words
+   * (DRILL_TAP_PLAN.md DT9): the cut matches the in-process part, nothing touches stock at rapid or with its holder, and
+   * the simulated time is the operation's cycle on the machine's drives.
+   */
+  static function checkDrillTap(root:String, dt:Float = 0.01):Void {
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/bench-mill/materia.project.json").unwrap().toString();
+    var generated = MateriaProjectRunner.loadProject(manifest, null, null, "drill-tap");
+    var job = generated.cncJob;
+    if (job == null) throw "Drill-tap project has no CNC job";
+    check(job.rotaryAxis == "fourthAxis/A", "drill-tap job indexes the 4th axis");
+    var session = new ProjectDocumentSession(null, false);
+    var simulation = new ApplicationSimulation(new RobotWorld());
+    session.openGeneratedScene(generated.objects,
+      manifest,
+      generated.geometryBySnapshot,
+      generated.assemblyDefinition,
+      generated.assemblyState,
+      generated.localCentersByDefinition,
+      generated.metresPerUnit,
+      generated.physical,
+      generated.recipeDocument,
+      generated.robotMotions,
+      null,
+      generated.cncJob,
+      generated.mobileBase,
+      generated.missions,
+      generated.robotTools,
+      generated.robotSensors,
+      generated.machineMotion,
+      generated.assemblyModel,
+      generated.controllers,
+      generated.signals);
+    simulation.setBackend(ApplicationSimulation.MUJOCO);
+    simulation.setTimestep(dt);
+    try {
+      check(simulation.rebuild(session.sensors, session.scene, session), "drill-tap mill builds: " + simulation.error);
+      var player = CncSessionProvider.player(simulation);
+      if (player == null) throw "Drill-tap mill has no CNC player";
+      var ticks = 0, started = Sys.time();
+      // A backstop against a hang only: a stalled axis faults after its in-position timeout.
+      while (player.passes == 0 && simulation.activeSession().simulationTime() < 3600 && ticks++ < 10000000) {
+        simulation.step();
+        var failure = CncSessionProvider.failure(simulation);
+        if (failure != null) throw 'Drill-tap CNC fault at ${simulation.activeSession().simulationTime()} s: $failure';
+      }
+      check(player.passes == 1,
+        'drill-tap Op 1 completes, at ${simulation.activeSession().simulationTime()} s: line ${player.currentLine}, '
+        + 'started ${player.hasStarted()}, held ${player.held()}, session ${@:privateAccess player.motion.sessionState()}, '
+        + 'failure ${player.failure}${player.statusDetail()}');
+      var stock = CncSessionProvider.stock(simulation);
+      if (stock == null) throw "Drill-tap mill has no stock";
+      var deviation = stock.deviation();
+      var checks = player.planChecks();
+      Sys.println('drill-tap Op 1: ${Math.round(simulation.activeSession().simulationTime() * 10) / 10} s on the drives, '
+        + '${Math.round(stock.removed * 1e7) / 10} cm³ removed, leftover ${Math.round(deviation.leftover * 1e7) / 10} cm³, '
+        + 'gouge ${Math.round(deviation.gouge * 1e10) / 10} mm³, rapid ${stock.rapidContacts}, holders ${stock.collisions}; '
+        + '${checks.plans} plans, ${checks.flagged} flagged; ${Math.round(Sys.time() - started)} s wall');
+      check(stock.rapidContacts == 0 && stock.collisions == 0,
+        'drill-tap rapids and holders clear the stock: ${stock.rapidContacts}, ${stock.collisions}');
+      // As for the other mills: the machined surface swept through the stated tolerance bounds the missing volume.
+      var gougeBudget = stock.targetArea * MachiningStock.TOLERANCE;
+      check(deviation.gouge < gougeBudget,
+        'drill-tap stays within its machining tolerance: gouge ${deviation.gouge * 1e9} mm³, '
+        + 'budget ${gougeBudget * 1e9} mm³ over ${Math.round(stock.targetArea * 1e6)} mm²');
+      simulation.dispose();
+      session.dispose();
+    } catch (error:Dynamic) {
+      simulation.dispose();
+      session.dispose();
+      throw error;
+    }
+  }
+
   /** The enclosure's pressure-clamped vise holds the bearing-block job. */
   static function checkEnclosedMillProject(root:String):Void {
     var manifest =
@@ -8997,7 +9072,8 @@ class ProjectSourceTests {
         root -> checkHobberInteractive(root)), suite("flexspline-hobber-loading",
         root -> checkHobberInteractive(root, true)), suite("bench-mill",
         root -> checkBenchMill(root)), focused("bench-mill-fine",
-        root -> checkBenchMill(root, 0.005)), suite("enclosed-mill",
+        root -> checkBenchMill(root, 0.005)), focused("drill-tap",
+        root -> checkDrillTap(root)), suite("enclosed-mill",
         checkEnclosedMillProject), suite("router-device-home",
         checkVirtualRouterHoming), suite("cell",
         checkTendingControllers), suite("interface",

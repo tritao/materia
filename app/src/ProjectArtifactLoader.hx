@@ -264,7 +264,8 @@ class ProjectArtifactLoader {
     var target = machining.target;
     return {setupJoints: machining.setupJoints, kinematicPreview: machining.kinematicPreview,
       mission: machining.mission, source: materia.project.SceneArtifactProgram.resolve(machining,
-      programReader), axes: machining.axes, spindle: machining.spindle, channelScope: machining.channelScope,
+      programReader), axes: machining.axes, rotaryAxis: machining.rotaryAxis, spindle: machining.spindle,
+      channelScope: machining.channelScope,
       workOffset: machining.workOffset, workOffsets: machining.workOffsets, stockSpacing: machining.stockSpacing,
       targets: machining.targets == null ? null : [for (entry in machining.targets) {
         var mesh = partMesh(entry.part), c = Math.cos(entry.angle), s = Math.sin(entry.angle);
