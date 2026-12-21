@@ -67,3 +67,34 @@ jobs:
           cmake -S robotkit -B build/ci/robotkit -G Ninja -DCMAKE_BUILD_TYPE=Release -DRK_BUILD_TESTS=ON
           cmake --build build/ci/robotkit --parallel "$(nproc)"
           ctest --test-dir build/ci/robotkit --output-on-failure -LE rust --parallel "$(nproc)"
+
+  haxe-unit:
+    name: Pure-Haxe unit test suites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-haxeon
+      - name: Run pure-Haxe test suites
+        run: |
+          set -euo pipefail
+          suites=(
+            spatialkit/tests/haxeon.json
+            projectkit/tests/haxeon.json
+            kinematicskit/tests/haxeon.json
+            kinematicskit/tests/step-limits/haxeon.json
+            gearkit/tests/haxeon.json
+            toolpathkit/tests/haxeon.json
+            manufacturingkit/tests/haxeon.json
+            manufacturingkit/tests/foundation/haxeon.json
+            manufacturingkit/tests/tooling/haxeon.json
+            manufacturingkit/tests/tooling/haxeon.assembly-planner.json
+            scenekit/scene_interaction/tests/gizmo/haxeon.json
+            machinekit/tests/enclosure/haxeon.json
+            machinekit/tests/actuator/haxeon.json
+          )
+          for suite in "${suites[@]}"; do
+            echo "::group::$suite"
+            haxeon/scripts/haxeon run --project="$suite"
+            rm -rf "$(dirname "$suite")/build"
+            echo "::endgroup::"
+          done
