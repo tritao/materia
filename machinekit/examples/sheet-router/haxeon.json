@@ -10,7 +10,6 @@
     "SheetRouter.hx",
     "SheetRouterSpec.hx",
     "SheetRouterPreview.hx",
-    "SheetRouterSizing.hx",
     "SheetRouterAtcCover.hx",
     "SheetRouterServiceTable.hx",
     "SheetValveServiceStand.hx"
