@@ -6,7 +6,7 @@ import machinekit.assembly.PosedParts;
 
 /** Rectangular sheet against existing machine at travel endpoints; no fabricated backing/strength claim. */
 class HobberTrayClearanceStudy {
-  static function main():Void {
+  public static function main():Void {
     var root = Sys.getCwd();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json").isOk())
       {

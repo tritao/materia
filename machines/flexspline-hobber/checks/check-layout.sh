@@ -13,14 +13,14 @@ for provider in "$cache"/*; do [[ ! -d "$provider" ]] || LD_LIBRARY_PATH+=":$pro
 export HAXEON_COMPILER_SERVER=0
 ulimit -s 65536
 mkdir -p "$layout_evidence"
-./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/hobber/haxeon.json \
+./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/haxeon.json \
   --output="$layout_evidence/main.hl" > "$layout_evidence/build.log" 2>&1
 {
   git rev-parse HEAD
   git diff --binary HEAD -- machinekit | sha256sum
   sha256sum "$layout_evidence/main.hl" machinekit/haxe/src/machinekit/hobbing/HobberSaddle.hx
 } > "$layout_evidence/provenance.txt"
-haxeon/out/sdk/bin/hl "$layout_evidence/main.hl" > "$layout_evidence/mechanical.log" 2>&1
+haxeon/out/sdk/bin/hl "$layout_evidence/main.hl" --only FlexsplineHobberChecks > "$layout_evidence/mechanical.log" 2>&1
 cat "$layout_evidence/mechanical.log"
 export HOBBER_INSTALLATION_EVIDENCE="$layout_evidence"
 haxeon/out/sdk/bin/hl "$layout_evidence/main.hl" installation > "$layout_evidence/installation.log" 2>&1

@@ -9,7 +9,7 @@ class HobberTrayBom {
     var s = value == null ? "" : Std.string(value);
     return '"' + s.split('"').join('""') + '"';
   }
-  static function main():Void {
+  public static function main():Void {
     var root = Sys.getCwd();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-bom.json").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();

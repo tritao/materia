@@ -112,8 +112,9 @@ class CastingPackageExport {
     }}]};
   }
 
-  static function main() {
-    var args = Sys.args();
+  static function main() run(Sys.args());
+
+  public static function run(args:Array<String>):Void {
     if (args.length != 2
       || (args[1] != "bed" && args[1] != "column")) throw "usage: hl main.hl <output dir> bed|column";
     var dir = args[0], kind = args[1];

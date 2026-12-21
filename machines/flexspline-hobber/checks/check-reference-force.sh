@@ -21,8 +21,8 @@ ulimit -s 65536
 ./haxeon/scripts/haxeon build --compiler-only --project=stockkit/tests/hobbing-forces/haxeon.json > "$evidence/build.log" 2>&1
 cp stockkit/tests/hobbing-forces/build/host/main.hl "$evidence/force-main.hl"
 if [[ "$case_name" == run ]]; then
-  ./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/hobber/haxeon.json >> "$evidence/build.log" 2>&1
-  cp machines/flexspline-hobber/tests/hobber/build/host/main.hl "$evidence/ratings-main.hl"
+  ./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/haxeon.json >> "$evidence/build.log" 2>&1
+  cp machines/flexspline-hobber/tests/build/host/main.hl "$evidence/ratings-main.hl"
 fi
 {
   git rev-parse HEAD

@@ -68,8 +68,9 @@ class HobberFemExport {
     Sys.println("exported Y plate-path geometry and joint-derived boundary patches");
   }
 
-  static function main() {
-    var args = Sys.args();
+  static function main() run(Sys.args());
+
+  public static function run(args:Array<String>):Void {
     if (args.length < 1 || args.length > 2) throw "usage: hl main.hl <output dir>";
     var dir = args[0];
     std.fs.Files.createDirectory(dir).unwrap();

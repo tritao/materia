@@ -38,8 +38,8 @@ if [[ "$mode" == parallel ]]; then
   workers=${HOBBER_BUDGET_WORKERS:-4}
   if [[ ! -f "$evidence/main.hl" ]]; then
     [[ -f "$stock/libstockkit_core.so" && -f "$legacy/inputs.json" ]] || { echo 'Validated native library and legacy inputs required.' >&2; exit 2; }
-    ./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/hobber/haxeon.json > "$evidence/build.log" 2>&1
-    cp machines/flexspline-hobber/tests/hobber/build/host/main.hl "$evidence/main.hl"
+    ./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/haxeon.json > "$evidence/build.log" 2>&1
+    cp machines/flexspline-hobber/tests/build/host/main.hl "$evidence/main.hl"
     ln "$legacy/inputs.json" "$evidence/inputs.json" || cp "$legacy/inputs.json" "$evidence/inputs.json"
     python3 - "$legacy" "$evidence" "$threads" "$workers" <<'PYSETTINGS'
 import json, sys
@@ -62,8 +62,8 @@ c++ -std=c++20 -O3 -Irobotkit/runtime/include -Irobotkit/runtime/generated \
   machines/flexspline-hobber/tests/hobber/native/reference-sync.cpp -o "$evidence/sync-exporter"
 python3 machines/flexspline-hobber/checks/prepare-reference-budget.py \
   --force-directory "$force" --output-directory "$evidence" --sync-exporter "$evidence/sync-exporter" > "$evidence/prepare.log"
-./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/hobber/haxeon.json > "$evidence/build.log" 2>&1
-cp machines/flexspline-hobber/tests/hobber/build/host/main.hl "$evidence/main.hl"
+./haxeon/scripts/haxeon build --compiler-only --project=machines/flexspline-hobber/tests/haxeon.json > "$evidence/build.log" 2>&1
+cp machines/flexspline-hobber/tests/build/host/main.hl "$evidence/main.hl"
 {
   git rev-parse HEAD
   git diff --binary HEAD | sha256sum

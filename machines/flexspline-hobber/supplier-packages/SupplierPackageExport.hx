@@ -42,8 +42,9 @@ class SupplierPackageExport {
   // A swivel mechanism range (PARTS.md SwivelHead, layout check range) for the keep-out sweep.
   static inline final SWIVEL_DEG = 15.0;
 
-  static function main() {
-    var args = Sys.args();
+  static function main() run(Sys.args());
+
+  public static function run(args:Array<String>):Void {
     if (args.length != 1) throw "usage: hl main.hl <output.json>";
     var spec = new GearSpec(MODULE, TEETH, FACE, new Involute(PRESSURE_DEG * Math.PI / 180));
     var rack = ConjugateRack.of(spec.profile(), 256);

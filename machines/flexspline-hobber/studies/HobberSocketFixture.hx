@@ -34,7 +34,7 @@ class HobberSocketFixture {
       && b == "insert-" + site.insertId || b == site.id && a == "insert-" + site.insertId).length == 1;
   }
 
-  static function main():Void {
+  public static function main():Void {
     var root = Sys.getCwd();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/HobberSocketFixture.hx").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();

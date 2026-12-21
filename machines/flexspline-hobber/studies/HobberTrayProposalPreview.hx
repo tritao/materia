@@ -34,7 +34,7 @@ class HobberTrayProposalPreview {
     part.close();
     return result;
   }
-  static function main():Void {
+  public static function main():Void {
     var root = Sys.getCwd();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json").isOk())
       {
