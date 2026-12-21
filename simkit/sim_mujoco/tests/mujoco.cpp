@@ -1952,6 +1952,173 @@ void a_vertical_follower_sags_by_its_weight_over_the_stiffness() {
     nkscene_scene_destroy(scene);
 }
 
+// A joint's bias force (a counterbalance) acts with no drive: one equal to the weight of a vertical slide floats it, and
+// a computed-torque hold supplies only the rest of the weight, which is all the joint reports as its effort.
+void a_bias_force_carries_its_share_of_the_weight() {
+    for (const bool held : {false, true}) {
+        nkscene_scene scene = 0;
+        assert(nkscene_scene_create(&scene) == NKS_OK);
+        nksim_world_desc desc{};
+        desc.struct_size = sizeof(desc);
+        desc.scene = scene;
+        desc.fixed_timestep = 0.002;
+        desc.physics_substeps = 4;
+        desc.gravity[2] = -9.81;
+        nksim_world world = 0;
+        assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+        const double mass = 10.0, share = held ? 0.9 : 1.0;
+        const auto base = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_STATIC, 0.0);
+        const auto slide = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_DYNAMIC, mass);
+        nksim_joint_desc joint{};
+        joint.struct_size = sizeof(joint);
+        joint.type = NKSIM_JOINT_PRISMATIC;
+        joint.body_a = base;
+        joint.body_b = slide;
+        joint.axis_a[2] = 1.0;
+        joint.lower_limit = -10.0;
+        joint.upper_limit = 10.0;
+        joint.max_force = held ? 1000.0 : -1.0;
+        joint.bias_force = share * mass * 9.81;
+        nksim_joint handle = 0;
+        assert(nksim_joint_create(world, &joint, &handle) == NKSIM_OK);
+        if (held) {
+            nksim_joint_target hold{};
+            hold.struct_size = sizeof(hold);
+            hold.joint = handle;
+            hold.mode = NKSIM_JOINT_TARGET_POSITION;
+            hold.target = 0.0;
+            hold.max_force = 1000.0;
+            assert(nksim_world_set_joint_targets(world, &hold, 1) == NKSIM_OK);
+        }
+        step_world(world, 1000);
+        nksim_joint_state state{};
+        state.struct_size = sizeof(state);
+        assert(nksim_joint_get_state(world, handle, &state) == NKSIM_OK);
+        std::printf("bias force %.4g N: slide at %.3g m, drive effort %.4g N\n", joint.bias_force, state.position, state.effort);
+        assert(std::abs(state.position) < 1e-6);
+        assert(std::abs(state.effort - (1.0 - share) * mass * 9.81) < 1e-3 * mass * 9.81);
+        nksim_world_destroy(world);
+        nkscene_scene_destroy(scene);
+    }
+}
+
+// A counterbalanced vertical slide on a servo-held screw: the bias carries nearly all the weight, the servo the rest.
+void a_counterbalanced_screw_axis_holds_still() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.scene = scene;
+    desc.fixed_timestep = 0.01;
+    desc.physics_substeps = 4;
+    desc.gravity[2] = -9.81;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const double mass = 138.7, lead = 0.032;
+    const auto base = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_STATIC, 0.0);
+    const auto screw_body = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_DYNAMIC, 1.0);
+    const auto head = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_DYNAMIC, mass);
+    nksim_joint_desc joint{};
+    joint.struct_size = sizeof(joint);
+    joint.type = NKSIM_JOINT_REVOLUTE;
+    joint.body_a = base;
+    joint.body_b = screw_body;
+    joint.axis_a[2] = 1.0;
+    joint.lower_limit = -1e9;
+    joint.upper_limit = 1e9;
+    joint.max_force = 16.2;
+    joint.armature = 0.0016;
+    nksim_joint screw = 0, z = 0;
+    assert(nksim_joint_create(world, &joint, &screw) == NKSIM_OK);
+    joint.type = NKSIM_JOINT_PRISMATIC;
+    joint.body_b = head;
+    joint.lower_limit = -0.45;
+    joint.upper_limit = 0.0;
+    joint.max_force = 0.0;
+    joint.armature = 0.0;
+    joint.bias_force = 1359.05;
+    assert(nksim_joint_create(world, &joint, &z) == NKSIM_OK);
+    nksim_joint_coupling_desc coupling{};
+    coupling.struct_size = sizeof(coupling);
+    coupling.leader = screw;
+    coupling.follower = z;
+    coupling.ratio = lead / (2.0 * M_PI);
+    assert(nksim_joint_couple(world, &coupling) == NKSIM_OK);
+    nksim_joint_target hold{};
+    hold.struct_size = sizeof(hold);
+    hold.joint = screw;
+    hold.mode = NKSIM_JOINT_TARGET_SERVO;
+    hold.max_force = 16.2;
+    hold.stiffness = 1620.0;
+    hold.damping = 16.2;
+    assert(nksim_world_set_joint_targets(world, &hold, 1) == NKSIM_OK);
+    for (int tick = 0; tick < 200; ++tick) {
+        step_world(world, 1);
+        nksim_joint_state state{};
+        state.struct_size = sizeof(state);
+        assert(nksim_joint_get_state(world, z, &state) == NKSIM_OK);
+        if (tick < 12 || std::abs(state.position) > 1e-5)
+            std::printf("counterbalanced tick %d: z %.3g m, v %.3g m/s\n", tick, state.position, state.velocity);
+        assert(std::abs(state.position) < 1e-5);
+    }
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+}
+
+// A joint held by a position target rides on a parent that something else accelerates: the hold's inverse dynamics
+// include the parent's motion, so the held joint stays where it is held on it (a drawbar in a spindle on a moving Z).
+void a_held_joint_rides_an_accelerating_parent() {
+    nkscene_scene scene = 0;
+    assert(nkscene_scene_create(&scene) == NKS_OK);
+    nksim_world_desc desc{};
+    desc.struct_size = sizeof(desc);
+    desc.scene = scene;
+    desc.fixed_timestep = 0.01;
+    desc.physics_substeps = 4;
+    desc.gravity[2] = -9.81;
+    nksim_world world = 0;
+    assert(nksim_mujoco_world_create(&desc, &world) == NKSIM_OK);
+    const auto base = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_STATIC, 0.0);
+    const auto carriage = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_DYNAMIC, 100.0);
+    const auto rod = make_body(world, make_node(scene, 0.0), NKSIM_MOTION_DYNAMIC, 0.4);
+    nksim_joint_desc joint{};
+    joint.struct_size = sizeof(joint);
+    joint.type = NKSIM_JOINT_PRISMATIC;
+    joint.body_a = base;
+    joint.body_b = carriage;
+    joint.axis_a[2] = 1.0;
+    joint.lower_limit = -10.0;
+    joint.upper_limit = 10.0;
+    joint.max_force = 5000.0;
+    nksim_joint slide = 0, held = 0;
+    assert(nksim_joint_create(world, &joint, &slide) == NKSIM_OK);
+    joint.body_a = carriage;
+    joint.body_b = rod;
+    joint.max_force = 0.0;
+    assert(nksim_joint_create(world, &joint, &held) == NKSIM_OK);
+    // The carriage falls at 5 m/s^2 beyond gravity's pull (an effort, not a computed-torque target); the rod is held.
+    nksim_joint_target targets[2]{};
+    for (auto &target : targets) target.struct_size = sizeof(target);
+    targets[0].joint = slide;
+    targets[0].mode = NKSIM_JOINT_TARGET_EFFORT;
+    targets[0].target = 100.4 * (9.81 - 5.0);
+    targets[0].max_force = 5000.0;
+    targets[1].joint = held;
+    targets[1].mode = NKSIM_JOINT_TARGET_POSITION;
+    targets[1].target = 0.0;
+    assert(nksim_world_set_joint_targets(world, targets, 2) == NKSIM_OK);
+    step_world(world, 20);
+    nksim_joint_state carried{}, rod_state{};
+    carried.struct_size = rod_state.struct_size = sizeof(carried);
+    assert(nksim_joint_get_state(world, slide, &carried) == NKSIM_OK);
+    assert(nksim_joint_get_state(world, held, &rod_state) == NKSIM_OK);
+    std::printf("held joint on a carriage %.3g m down: %.3g m off its hold\n", carried.position, rod_state.position);
+    assert(carried.position < -0.5 * 5.0 * 0.2 * 0.2 * 0.9);
+    assert(std::abs(rod_state.position) < 1e-5);
+    nksim_world_destroy(world);
+    nkscene_scene_destroy(scene);
+}
+
 // A speed amplifier must carry gravity through its transmission, in either declaration direction.
 // The belt remains elastic: load sag is physical, but stopped shafts must not creep indefinitely.
 void velocity_drive_carries_a_compliant_transmission_load() {
@@ -3557,6 +3724,9 @@ int main() {
     servo_feedforward_uses_articulated_configuration();
     saturated_servo_matches_effort_with_implicit_integration();
     joint_dynamics_reach_the_backend();
+    a_bias_force_carries_its_share_of_the_weight();
+    a_counterbalanced_screw_axis_holds_still();
+    a_held_joint_rides_an_accelerating_parent();
     surface_friction_decides_sliding();
     world_options_are_validated();
     revolute_joint_is_owned_by_nativekit();

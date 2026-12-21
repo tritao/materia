@@ -1172,6 +1172,12 @@ nksim_result World::create_joint(const nksim_joint_desc &desc, nksim_joint *out_
         joint->desc.lead_damping_ratio = backend_desc.lead_damping_ratio = desc.lead_damping_ratio;
         joint->desc.lead_armature = backend_desc.lead_armature = desc.lead_armature;
     }
+    if (!std::isfinite(desc.bias_force) || (desc.bias_force != 0.0 && desc.type != NKSIM_JOINT_PRISMATIC &&
+            desc.type != NKSIM_JOINT_REVOLUTE)) {
+        joints.remove(handle);
+        return NKSIM_ERROR_INVALID_ARGUMENT;
+    }
+    joint->desc.bias_force = backend_desc.bias_force = desc.bias_force;
     std::uint64_t backend_joint = 0;
     const auto result = backend->joint_create(backend_desc, &backend_joint);
     if (result != NKSIM_OK) {

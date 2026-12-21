@@ -252,6 +252,12 @@ typedef struct nksim_joint_desc {
     double lead_stiffness;
     double lead_damping_ratio;
     double lead_armature;
+    /*
+     * A constant effort along the joint's coordinate, N (or N m for a turning joint), that no controller commands: a
+     * counterbalance cylinder at regulated pressure, a constant-force spring. Zero is none. It acts whatever mode the
+     * joint is in; a computed-torque target nets it out, and a joint's force ceiling bounds its motor's share alone.
+     */
+    double bias_force;
 } nksim_joint_desc;
 
 /**

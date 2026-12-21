@@ -849,6 +849,7 @@ interface NativeKitSim @target("portable") @library("nativekit_sim_core") @depen
 		lead_stiffness: f64;
 		lead_damping_ratio: f64;
 		lead_armature: f64;
+		bias_force: f64;
 	}
 	struct nksim_joint_state {
 		struct_size: u32 @struct_size;

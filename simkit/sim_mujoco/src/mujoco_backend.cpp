@@ -1182,7 +1182,8 @@ public:
             if (joint_id >= 0) {
                 state.position = data->qpos[model->jnt_qposadr[joint_id]];
                 state.velocity = data->qvel[model->jnt_dofadr[joint_id]];
-                state.effort = data->qfrc_actuator[model->jnt_dofadr[joint_id]];
+                // The joint's drive effort: what its actuators exert less the constant bias force that no drive supplies.
+                state.effort = data->qfrc_actuator[model->jnt_dofadr[joint_id]] - found->second.desc.bias_force;
             }
             found->second.state = state;
             if (const auto advance = model_advance_id(found->second); advance >= 0) {
@@ -2126,6 +2127,26 @@ private:
             // implicit velocity derivative, but drops one clamped by its own
             // forcerange.
             servo->forcelimited = mjLIMITED_FALSE;
+            // A bias force (a counterbalance) is an actuator of its own with only a constant bias, so it acts in
+            // every mode and survives a model rebuild; nothing writes its control.
+            if (joint.desc.bias_force != 0.0) {
+                auto *bias = mjs_addActuator(spec, nullptr);
+                if (!bias)
+                    return NKSIM_ERROR_OUT_OF_MEMORY;
+                const auto bias_name = joint.name + "_bias";
+                if (mjs_setName(bias->element, bias_name.c_str()) != 0)
+                    return NKSIM_ERROR_BACKEND;
+                bias->trntype = mjTRN_JOINT;
+                mjs_setString(bias->target, joint.name.c_str());
+                bias->gaintype = mjGAIN_FIXED;
+                bias->gainprm[0] = 0.0;
+                bias->biastype = mjBIAS_AFFINE;
+                bias->biasprm[0] = joint.desc.bias_force;
+                bias->biasprm[1] = 0.0;
+                bias->biasprm[2] = 0.0;
+                bias->ctrllimited = mjLIMITED_FALSE;
+                bias->forcelimited = mjLIMITED_FALSE;
+            }
         }
         return NKSIM_OK;
     }
@@ -2536,8 +2557,19 @@ private:
         if (nv == 0)
             return;
         std::vector<mjtNum> qacc_desired(nv, 0.0);
+        std::vector<bool> commanded(nv, false);
+        std::vector<mjtNum> bias_forces(nv, 0.0);
         std::vector<mjtNum> m_qacc(nv, 0.0);
         std::vector<mjtNum> contact_load(nv, 0.0);
+        for (const auto joint_id : joint_order) {
+            const auto &joint = joints.at(joint_id);
+            if (joint.desc.bias_force == 0.0) continue;
+            const auto model_id = model_joint_id(joint);
+            if (model_id < 0) continue;
+            const auto type = model->jnt_type[model_id];
+            if (type == mjJNT_HINGE || type == mjJNT_SLIDE)
+                bias_forces[static_cast<std::size_t>(model->jnt_dofadr[model_id])] = joint.desc.bias_force;
+        }
         const bool has_speed_source = std::any_of(joint_order.begin(), joint_order.end(),
             [&](auto id) { return joints.at(id).target_mode == NKSIM_JOINT_TARGET_FLOW; });
         if (has_speed_source && data->nefc > 0) {
@@ -2572,6 +2604,7 @@ private:
             const auto dof = static_cast<std::size_t>(model->jnt_dofadr[model_id]);
             const auto q = data->qpos[model->jnt_qposadr[model_id]];
             const auto qdot = data->qvel[dof];
+            commanded[dof] = true;
 
             switch (joint.target_mode) {
             case NKSIM_JOINT_TARGET_POSITION: {
@@ -2614,9 +2647,18 @@ private:
         velocity_coordinates->accelerations(qacc_desired, lifted);
         for (const int dof : velocity_motors) qacc_desired[dof] = 0.0;
         for (std::size_t dof = 0; dof < nv; ++dof) qacc_desired[dof] += lifted[dof];
+        // A sliding or turning joint no computed-torque target drives (one a servo or a coupling moves, or a free one)
+        // enters the inverse dynamics with the acceleration the last solve gave it, so a held joint carries what its
+        // parent is doing: a drawbar held in a spindle on an accelerating Z. Floating roots keep zero, as their
+        // kinematic placement discards the solved motion.
+        for (int jnt = 0; jnt < model->njnt; ++jnt) {
+            if (model->jnt_type[jnt] != mjJNT_HINGE && model->jnt_type[jnt] != mjJNT_SLIDE) continue;
+            const auto dof = static_cast<std::size_t>(model->jnt_dofadr[jnt]);
+            if (!commanded[dof] && lifted[dof] == 0.0) qacc_desired[dof] = data->qacc[dof];
+        }
         mj_mulM(model, data, m_qacc.data(), qacc_desired.data());
         std::vector<mjtNum> total_effort(m_qacc);
-        for (std::size_t dof = 0; dof < nv; ++dof) total_effort[dof] += data->qfrc_bias[dof];
+        for (std::size_t dof = 0; dof < nv; ++dof) total_effort[dof] += data->qfrc_bias[dof] - bias_forces[dof];
         velocity_coordinates->efforts(total_effort, velocity_limits, velocity_effort);
         servo_inertia_feedforward();
 
@@ -2653,9 +2695,11 @@ private:
                 model->actuator_forcerange[2 * servo] = limit > 0.0 ? -limit : 0.0;
                 model->actuator_forcerange[2 * servo + 1] = limit > 0.0 ? limit : 0.0;
                 if (joint_model >= 0) {
+                    // The clamp bounds the joint's summed actuator force; a bias force is on top of the motor's share.
+                    const double offset = joint.desc.bias_force;
                     model->jnt_actfrclimited[joint_model] = limit > 0.0 ? 1 : 0;
-                    model->jnt_actfrcrange[2 * joint_model] = limit > 0.0 ? -limit : 0.0;
-                    model->jnt_actfrcrange[2 * joint_model + 1] = limit > 0.0 ? limit : 0.0;
+                    model->jnt_actfrcrange[2 * joint_model] = limit > 0.0 ? offset - limit : 0.0;
+                    model->jnt_actfrcrange[2 * joint_model + 1] = limit > 0.0 ? offset + limit : 0.0;
                 }
             }
             if (joint.target_mode == 0)
@@ -2671,7 +2715,8 @@ private:
                 continue;
 
             const auto dof = static_cast<std::size_t>(model->jnt_dofadr[model_id]);
-            const auto bias = data->qfrc_bias[dof];
+            // The motor supplies what gravity and the velocity terms need less what the joint's bias force already gives.
+            const auto bias = data->qfrc_bias[dof] - joint.desc.bias_force;
 
             double torque = 0.0;
             switch (joint.target_mode) {

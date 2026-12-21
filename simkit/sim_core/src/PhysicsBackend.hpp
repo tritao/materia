@@ -91,6 +91,8 @@ struct BackendJointDesc {
     double lead_stiffness = 0.0;
     double lead_damping_ratio = 0.0;
     double lead_armature = 0.0;
+    /** Constant effort along the coordinate that no controller commands (a counterbalance); zero is none. */
+    double bias_force = 0.0;
 };
 
 struct BackendJointState {
