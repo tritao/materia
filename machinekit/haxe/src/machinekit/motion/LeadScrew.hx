@@ -1,17 +1,16 @@
 package machinekit.motion;
 
+import cadkit.threads.ThreadedFace.ThreadStart;
+import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValue.*;
 import machinekit.component.ComponentValues;
-import machinekit.component.Dimension;
-import materia.assembly.AssemblyFrames;
-
-import cadkit.threads.ThreadedFace.ThreadStart;
-import machinekit.component.ComponentDetail;
 import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyFrames;
+import spatialkit.Millimetres;
 
 /** Nominal cylindrical envelope of a lead screw. The thread is semantic and shared with its nut;
  * the flank profile, reliefs and machined ends are not generated.
@@ -149,12 +148,13 @@ class LeadScrew extends MachineComponent {
 	 * ignores the thread's flanks, which add stiffness: this is conservative.
 	 */
   public function criticalSpeed(near:ScrewSupport, far:ScrewSupport, ?unsupported:Float, margin:Float = 0.8):Float {
-    var length = (unsupported == null ? totalLength : unsupported) / 1000;
-    if (!(length > 0)
+    var length = Millimetres.of(unsupported == null ? totalLength : unsupported).toMetres();
+    if (!(length.value > 0)
       || !(margin > 0 && margin <= 1)) throw "Critical speed needs a positive length and a margin in (0, 1]";
     var lambda = bendingEigenvalue(near, far);
-    var root = thread.rootDiameter() / 1000;
-    return margin * lambda * lambda * root / (4 * length * length) * Math.sqrt(YOUNGS_MODULUS / DENSITY);
+    var root = Millimetres.of(thread.rootDiameter()).toMetres();
+    return margin * lambda * lambda * root.value / (4 * length.value * length.value)
+      * Math.sqrt(YOUNGS_MODULUS / DENSITY);
   }
 
   override public function hasGeometry():Bool return true;

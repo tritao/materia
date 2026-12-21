@@ -35,9 +35,7 @@ import haxeon.ui.core.UiKey;
     app.commands.register(new Command("scene.create-sheet-flange", "Create edge flange", () -> {
       var input = app.scene.sheetAuthoring;
       app.runSceneEdit("Could not create sheet flange",
-        () -> app.scene.createSheetFlange(SheetMetalAuthoring.number(input.length, "Flange length"),
-        SheetMetalAuthoring.number(input.angleDegrees, "Bend angle") * Math.PI / 180,
-        SheetMetalAuthoring.number(input.radius, "Inner radius")));
+        () -> app.scene.createSheetFlange(input.flangeLength(), input.flangeAngle(), input.flangeRadius()));
     }, null, () -> app.canEditObjects() && app.scene.canCreateSheetFlange()));
     for (format in ["dxf", "svg"]) {
       var extension = format;

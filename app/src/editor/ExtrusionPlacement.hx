@@ -9,6 +9,8 @@ import machinekit.extrusion.ExtrusionMount;
 import machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import spatialkit.Metres;
+import spatialkit.Millimetres;
 
 typedef ExtrusionTarget = {
   var member:ExtrusionMember;
@@ -59,7 +61,15 @@ typedef ExtrusionTarget = {
     var item = scene.object(id);
     if (item == null) throw "Mounting parent is missing";
     var q = item.rotation == null ? [0.0, 0.0, 0.0, 1.0] : item.rotation;
-    return {x: item.x * 1000, y: item.y * 1000, z: item.z * 1000, qx: q[0], qy: q[1], qz: q[2], qw: q[3]};
+    return {
+      x: Metres.of(item.x).toMillimetres().value,
+      y: Metres.of(item.y).toMillimetres().value,
+      z: Metres.of(item.z).toMillimetres().value,
+      qx: q[0],
+      qy: q[1],
+      qz: q[2],
+      qw: q[3]
+    };
   }
 
   public function frame(accessory:ExtrusionAccessory, spec:ExtrusionSlotMate):AssemblyFrame {
@@ -83,7 +93,9 @@ typedef ExtrusionTarget = {
     if (point == null || point.length != 3) throw "Pick a point on the profile";
     var parent = target(parentId), profile = parent.member.section;
     var p = AssemblyFrames.transformPoint(AssemblyFrames.inverse(parent.pose),
-      point[0] * 1000, point[1] * 1000, point[2] * 1000);
+      Metres.of(point[0]).toMillimetres().value,
+      Metres.of(point[1]).toMillimetres().value,
+      Metres.of(point[2]).toMillimetres().value);
     if (accessory.kind == "cap") {
       var end = p.z < parent.member.length / 2 ? 0 : 1;
       if (Math.abs(p.z - (end == 0 ? 0 : parent.member.length)) > 0.5) throw "Pick a cut end of the profile";
@@ -154,8 +166,11 @@ typedef ExtrusionTarget = {
     var updates:Array<{id:String, pose:AssemblyFrame}> = [];
     for (item in mounted) {
       var pose = solved.pose(item.id), q = [pose.qx, pose.qy, pose.qz, pose.qw];
-      if (Math.abs(item.x - pose.x / 1000) > 1e-10 || Math.abs(item.y - pose.y / 1000) > 1e-10
-        || Math.abs(item.z - pose.z / 1000) > 1e-10 || !EditorScene.sameRotation(item.rotation, q))
+      var poseX = Millimetres.of(pose.x).toMetres().value;
+      var poseY = Millimetres.of(pose.y).toMetres().value;
+      var poseZ = Millimetres.of(pose.z).toMetres().value;
+      if (Math.abs(item.x - poseX) > 1e-10 || Math.abs(item.y - poseY) > 1e-10
+        || Math.abs(item.z - poseZ) > 1e-10 || !EditorScene.sameRotation(item.rotation, q))
         updates.push({id: item.id, pose: pose});
     }
     if (updates.length == 0) return false;
@@ -164,7 +179,10 @@ typedef ExtrusionTarget = {
       for (update in updates) {
         var p = update.pose;
         transaction.setTransform(scene.runtimeFor(update.id).node,
-          EditorScene.objectTransform(p.x / 1000, p.y / 1000, p.z / 1000, [p.qx, p.qy, p.qz, p.qw]));
+          EditorScene.objectTransform(Millimetres.of(p.x).toMetres().value,
+          Millimetres.of(p.y).toMetres().value,
+          Millimetres.of(p.z).toMetres().value,
+          [p.qx, p.qy, p.qz, p.qw]));
       }
       scene.queueRenderChanges(transaction.commitWithChanges());
     } catch (failure:Dynamic) {
@@ -173,9 +191,9 @@ typedef ExtrusionTarget = {
     }
     for (update in updates) {
       var item = scene.requiredObject(update.id), p = update.pose;
-      item.x = p.x / 1000;
-      item.y = p.y / 1000;
-      item.z = p.z / 1000;
+      item.x = Millimetres.of(p.x).toMetres().value;
+      item.y = Millimetres.of(p.y).toMetres().value;
+      item.z = Millimetres.of(p.z).toMetres().value;
       item.rotation = [p.qx, p.qy, p.qz, p.qw];
     }
     return true;

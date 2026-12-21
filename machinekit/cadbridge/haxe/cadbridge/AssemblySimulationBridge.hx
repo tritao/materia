@@ -29,6 +29,8 @@ import robotkit.model.TorqueSpeedCurve;
 import robotkit.model.Transmission;
 import robotkit.profile.RobotDriveConfiguration;
 import robotkit.profile.RobotMobileConfiguration;
+import spatialkit.Degrees;
+import spatialkit.Millimetres;
 
 /**
  * An assembly as one simulated robot. Parts that fixed joints hold together form one rigid body and
@@ -231,8 +233,8 @@ class AssemblySimulationBridge {
    * 1 degree for a rotary joint. A joint parked on its limit reads noise either side of it, and a
    * runtime that faulted exactly at the limit would stop the robot before any command.
    */
-  public static inline final DEFAULT_PRISMATIC_OVERTRAVEL = 0.001;
-  public static final DEFAULT_ROTARY_OVERTRAVEL = Math.PI / 180;
+  public static final DEFAULT_PRISMATIC_OVERTRAVEL = Millimetres.of(1.0).toMetres().value;
+  public static final DEFAULT_ROTARY_OVERTRAVEL = Degrees.of(1.0).toRadians().value;
 
   /** Select the robot's kinematic subgraph, retaining stationary surroundings in the source scene. */
   static function selectRobot(definition:AssemblyDefinition, root:String):AssemblyDefinition {

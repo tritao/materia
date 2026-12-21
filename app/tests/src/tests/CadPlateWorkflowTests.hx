@@ -23,6 +23,8 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import spatialkit.Degrees;
+import spatialkit.Millimetres;
 import haxeon.ui.properties.PropertyValue;
 
 /** End-to-end parametric plate edit, history, persistence, and interchange. */
@@ -322,9 +324,11 @@ class CadPlateWorkflowTests {
       check(edit(scene, "Sheet thickness", 1.2).isApplied(), "edit sheet thickness in inspector");
       check(edit(scene, "Sheet thickness", 1.5).isApplied(), "restore P2 stock thickness");
       check(scene.selectAtRay(0.1, 0.05, -0.00075, -1, 0, 0) == id, "pick P2 right wall-side face");
-      check(scene.createSheetFlange(37.5, Math.PI / 2, 1), "bend first P2 flange through editor");
+      check(scene.createSheetFlange(Millimetres.of(37.5), Degrees.of(90.0).toRadians(), Millimetres.of(1.0)),
+        "bend first P2 flange through editor");
       check(scene.selectAtRay(-0.1, 0.05, -0.00075, 1, 0, 0) == id, "pick P2 left wall-side face");
-      check(scene.createSheetFlange(37.5, Math.PI / 2, 1), "bend second P2 flange through editor");
+      check(scene.createSheetFlange(Millimetres.of(37.5), Degrees.of(90.0).toRadians(), Millimetres.of(1.0)),
+        "bend second P2 flange through editor");
       check(scene.selectedSheetBends().length == 2, "P2 exposes two sorted bend records");
       var output = scene.selectedSheetFeature();
       if (output == null) throw "P2 has no selected sheet output";

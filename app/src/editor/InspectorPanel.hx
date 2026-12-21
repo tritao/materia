@@ -25,6 +25,7 @@ import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import spatialkit.Radians;
 
 /** Selected-object inspector dock panel. */
 @:access(app.Main.ReferenceEditorApp) class InspectorPanel {
@@ -205,7 +206,7 @@ import haxeon.ui.widgets.text.TextField;
     if (scene.selectedSheetFeature() != null) {
       var bendLines:Array<String> = ["Bend · direction · angle (deg) · radius (mm) · allowance (mm) · length (mm)"];
       for (bend in scene.selectedSheetBends()) bendLines.push("B" + bend.id + " · " + (bend.up()
-        ? "up" : "down") + " · " + Std.string(bend.angle * 180 / Math.PI) + " · "
+        ? "up" : "down") + " · " + Std.string(Radians.of(bend.angle).toDegrees().value) + " · "
         + Std.string(bend.innerRadius) + " · " + Std.string(bend.allowance) + " · " + Std.string(bend.length()));
       rows.push(new Keyed("sheet-bend-table", textLines(bendLines)));
     }

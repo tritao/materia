@@ -5,6 +5,9 @@ import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.SheetMaterial;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
+import spatialkit.Degrees;
+import spatialkit.Millimetres;
+import spatialkit.Radians;
 
 /** Unsaved form input; sheet-grade defaults or an explicit K factor produce typed stock. */
 class SheetMetalAuthoring {
@@ -51,6 +54,12 @@ class SheetMetalAuthoring {
     var code = text.charCodeAt(index);
     return code != null && code >= 48 && code <= 57;
   }
+  public function flangeLength():Millimetres return Millimetres.of(number(length, "Flange length"));
+
+  public function flangeAngle():Radians return Degrees.of(number(angleDegrees, "Bend angle")).toRadians();
+
+  public function flangeRadius():Millimetres return Millimetres.of(number(radius, "Inner radius"));
+
   public function stock(?customMaterials:Array<MaterialDef>):SheetMaterial {
     if (StringTools.trim(materialId).length == 0) throw "Choose a material identity";
     var definition = MaterialLibrary.get(materialId);
@@ -61,7 +70,7 @@ class SheetMetalAuthoring {
       if (defaults == null) throw "Missing sheet defaults";
       var stock = SheetMaterial.fromDefinition(definition,
         number(thickness, "Thickness"),
-        defaults.grain ? number(grainDegrees, "Rolling direction") * Math.PI / 180 : null);
+        defaults.grain ? Degrees.of(number(grainDegrees, "Rolling direction")).toRadians().value : null);
       if (StringTools.trim(kFactor).length == 0) return stock;
       return new SheetMaterial(stock.id,
         stock.thickness,

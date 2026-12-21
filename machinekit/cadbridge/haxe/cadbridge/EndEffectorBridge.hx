@@ -12,7 +12,7 @@ import robotkit.spatial.Inertia3;
 import robotkit.tool.MassProperties;
 import robotkit.tool.Tool;
 import robotkit.tool.ToolGeometry;
-import spatialkit.LengthUnit;
+import spatialkit.Millimetres;
 import spatialkit.Quat;
 import spatialkit.Vec3;
 
@@ -46,7 +46,9 @@ class EndEffectorBridge {
       0,
       Math.sqrt(0.5)));
     var mass = new MassProperties(properties.mass,
-      new Vec3(LengthUnit.mmToMetres(centre.x), LengthUnit.mmToMetres(centre.y), LengthUnit.mmToMetres(centre.z)),
+      new Vec3(Millimetres.of(centre.x).toMetres().value,
+      Millimetres.of(centre.y).toMetres().value,
+      Millimetres.of(centre.z).toMetres().value),
       inertia);
     var collision:Array<CollisionShape>;
     if (boxCollision) {
@@ -94,12 +96,12 @@ class EndEffectorBridge {
     }
     if (!Math.isFinite(minX) || !Math.isFinite(maxX)) throw "End effector needs envelope geometry for collision";
     return {
-      centre: new Vec3(LengthUnit.mmToMetres((minX + maxX) * 0.5),
-        LengthUnit.mmToMetres((minY + maxY) * 0.5),
-        LengthUnit.mmToMetres((minZ + maxZ) * 0.5)),
-      halfExtents: new Vec3(LengthUnit.mmToMetres((maxX - minX) * 0.5),
-        LengthUnit.mmToMetres((maxY - minY) * 0.5),
-        LengthUnit.mmToMetres((maxZ - minZ) * 0.5))
+      centre: new Vec3(Millimetres.of((minX + maxX) * 0.5).toMetres().value,
+        Millimetres.of((minY + maxY) * 0.5).toMetres().value,
+        Millimetres.of((minZ + maxZ) * 0.5).toMetres().value),
+      halfExtents: new Vec3(Millimetres.of((maxX - minX) * 0.5).toMetres().value,
+        Millimetres.of((maxY - minY) * 0.5).toMetres().value,
+        Millimetres.of((maxZ - minZ) * 0.5).toMetres().value)
     };
   }
 }

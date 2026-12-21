@@ -4,6 +4,8 @@ import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.JointDetents;
+import spatialkit.Metres;
+import spatialkit.Radians;
 
 typedef MachineControlAxis = {
   var id:String;
@@ -33,7 +35,8 @@ class MachineControlModel {
     var result:Array<MachineControlAxis> = [];
     for (joint in definition.joints) if (joint.role == Tree && AssemblyDefinitionCodec.hasCoordinate(joint.type)) {
       var linear = joint.type == Prismatic;
-      var factor = linear ? session.assemblyUnitMetres() * 1000 : 180 / Math.PI;
+      var factor = linear ? Metres.of(session.assemblyUnitMetres()).toMillimetres().value : Radians.of(1.0).toDegrees()
+        .value;
       var value = positions.get(joint.id);
       result.push({
         id: joint.id,

@@ -13,11 +13,13 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.Stateful;
-import haxeon.ui.style.StyleType;
+import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityAction;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.semantics.Semantics.AccessibilityState;
-import haxeon.ui.semantics.Semantics;
+import haxeon.ui.style.StyleType;
+import spatialkit.Degrees;
+import spatialkit.Radians;
 
 private typedef AngleDrag = {
   var active:Bool;
@@ -131,7 +133,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
       var state:AngleDrag = control.drag, bounds = RenderNode.latest(node).resolved;
       if (!state.active || bounds == null || !enabled) return;
       var p = point(event), fine = event.modifiers.contains(UiModifier.Shift) ? 0.1 : 1.0;
-      var angle = Math.atan2(p.x - bounds.width / 2, bounds.height / 2 - p.y) * 180 / Math.PI;
+      var angle = Radians.of(Math.atan2(p.x - bounds.width / 2, bounds.height / 2 - p.y)).toDegrees().value;
       var delta = dial ? deltaAngle(state.angle, angle) : p.x - state.x;
       var next = control.value + delta * fine;
       // A centre crossing has no reliable angular direction.
@@ -145,7 +147,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
       var bounds = RenderNode.latest(node).resolved;
       if (bounds == null) return;
       var p = point(event),
-        angle = Math.atan2(p.x - bounds.width / 2, bounds.height / 2 - p.y) * 180 / Math.PI,
+        angle = Radians.of(Math.atan2(p.x - bounds.width / 2, bounds.height / 2 - p.y)).toDegrees().value,
         start = control.value;
       event.capturePointer();
       if (dial && !event.modifiers.contains(UiModifier.Shift)
@@ -209,7 +211,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
             cy - r * Math.cos(a));
         }
         canvas.strokeTransient(marks.build(), tokens.textSecondary, 1);
-        var a = (control.value % 360) * Math.PI / 180;
+        var a = Degrees.of(control.value % 360).toRadians().value;
         canvas.strokeTransient(new PathBuilder().moveTo(cx, cy).lineTo(cx + (r - 7) * Math.sin(a),
           cy - (r - 7) * Math.cos(a)).build(),
           ink,

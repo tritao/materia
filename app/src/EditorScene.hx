@@ -24,6 +24,9 @@ import materia.project.Appearance.Appearances;
 import nativekit.scene.Transaction;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
+import spatialkit.Degrees;
+import spatialkit.Millimetres;
+import spatialkit.Radians;
 import spatialkit.Transform3;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.editing.EditHistory.EditOperation;
@@ -975,11 +978,11 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   /** Persist the picked wall-side face; graph validation refuses unsuitable faces. */
-  public function createSheetFlange(length:Float, angle:Float, radius:Float):Bool {
+  public function createSheetFlange(length:Millimetres, angle:Radians, radius:Millimetres):Bool {
     if (!canCreateSheetFlange()) return false;
     var source = selectedSheetFeature();
     if (source == null) return false;
-    var feature = new SheetEdgeFlangeFeature(source, [selectedCadFace], length, angle, radius);
+    var feature = new SheetEdgeFlangeFeature(source, [selectedCadFace], length.value, angle.value, radius.value);
     if (!addCadFeature(selectedId, "Create sheet flange", feature)) return false;
     selectCadFeature(selectedId, feature);
     clearSelectedCadFace();
@@ -1048,7 +1051,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     }
     for (field in fields) {
       var entry = field;
-      var scale = entry.unit == "deg" ? 180 / Math.PI : 1.0;
+      var isDegrees = entry.unit == "deg";
       var settings = new PropertyDescriptorOptions();
       settings.category = "Sheet metal";
       settings.unit = entry.unit;
@@ -1056,7 +1059,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       result.push(new PropertyDescriptor(prefix + entry.name, entry.label, PropertyType.Float, () -> {
         var current = requireCadSession(id).document.featureById(featureId);
         if (current == null) throw "The sheet feature is no longer available";
-        return PropertyValue.Float(current.parameter(entry.name).value * scale);
+        var raw = current.parameter(entry.name).value;
+        return PropertyValue.Float(isDegrees ? Radians.of(raw).toDegrees().value : raw);
       }, (_, value) -> {
         var number:Float = switch value {
           case Float(v):
@@ -1066,7 +1070,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
           default:
             throw "A sheet dimension requires a number";
         };
-        setCadFeatureParameter(id, featureId, entry.name, number / scale);
+        setCadFeatureParameter(id,
+          featureId,
+          entry.name,
+          isDegrees ? Degrees.of(number).toRadians().value : number);
       }, settings));
     }
   }
@@ -1584,9 +1591,9 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       id: id,
       label: component.designation,
       type: app.editor.ExtrusionObjectKind.KIND,
-      x: pose.x / 1000,
-      y: pose.y / 1000,
-      z: pose.z / 1000,
+      x: Millimetres.of(pose.x).toMetres().value,
+      y: Millimetres.of(pose.y).toMetres().value,
+      z: Millimetres.of(pose.z).toMetres().value,
       rotation: [pose.qx, pose.qy, pose.qz, pose.qw],
       width: dimensions.width,
       height: dimensions.height,

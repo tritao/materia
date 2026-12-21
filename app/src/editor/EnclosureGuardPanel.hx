@@ -10,6 +10,7 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
+import spatialkit.Metres;
 
 /** Commands are queued to the playback owner; feedback is a coherent published image. */
 class EnclosureGuardPanel {
@@ -20,11 +21,12 @@ class EnclosureGuardPanel {
     if (config == null) return null;
     var axes = app.MachineControlModel.axes(session).filter(a -> a.id == config.doorJoint);
     if (axes.length != 1) return null;
-    var axis = axes[0], closed = Math.abs(axis.value) < 0.5, opened = Math.abs(axis.value - config.stroke * 1000) < 0.5;
+    var strokeMm = Metres.of(config.stroke).toMillimetres().value;
+    var axis = axes[0], closed = Math.abs(axis.value) < 0.5, opened = Math.abs(axis.value - strokeMm) < 0.5;
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.childGap = 6;
-    var open = new Button("Open door", null, () -> set(config.doorJoint, config.stroke * 1000), editable && !opened);
+    var open = new Button("Open door", null, () -> set(config.doorJoint, strokeMm), editable && !opened);
     var close = new Button("Close door", null, () -> set(config.doorJoint, 0), editable && !closed);
     return new Column([
       new Keyed("heading", new Text("ENCLOSURE · DESIGN PREVIEW")),

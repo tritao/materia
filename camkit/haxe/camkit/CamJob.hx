@@ -1,6 +1,10 @@
 package camkit;
 
 import cadkit.Face;
+import spatialkit.Degrees;
+import spatialkit.Metres;
+import spatialkit.Millimetres;
+import spatialkit.Radians;
 import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.GeometryTools;
@@ -84,6 +88,18 @@ class CamJob {
     this.requestedSpindleRpm = spindleRpm;
     current = initial == null ? new Vec3(0.0, 0.0, 0.0) : initial;
   }
+
+  /** Explicit boundary conversion from millimetre CAD/machining parameters into CAM metres. */
+  public static inline function mm(value:Float):Metres return Millimetres.of(value).toMetres();
+
+  /** Explicit boundary conversion from `Millimetres` into CAM metres. */
+  public static inline function fromMillimetres(value:Millimetres):Metres return value.toMetres();
+
+  /** Explicit boundary conversion from CAM metres to `Millimetres`. */
+  public static inline function toMillimetres(value:Metres):Millimetres return value.toMillimetres();
+
+  /** Explicit boundary conversion from degree angular parameters into CAM radians. */
+  public static inline function deg(value:Float):Radians return Degrees.of(value).toRadians();
 
   /** Modal operation RPM; the next operation emits a speed change even when the tool stays loaded. */
   public function withSpindleSpeed(rpm:Float):CamJob {
@@ -587,6 +603,11 @@ class CamJob {
     indexed.set(joint, position);
     return this;
   }
+
+  /** Typed rotary indexing accepting `Radians` so degree/radian inputs cannot be mixed silently. */
+  public function indexAngle(joint:String, angle:Radians, ?featureRef:String):CamJob return index(joint,
+    angle.value,
+    featureRef);
 
   /**
     Taps each hole to `depth`: feeds in at `pitch` per spindle revolution, reverses the spindle, feeds out the same
