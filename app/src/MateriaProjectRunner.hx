@@ -1,17 +1,14 @@
 package app;
 
-import processkit.session.RobotMotionTrack;
-import toolpathkit.tool.Tool;
-
-
 import cadkit.cache.DiskStore;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.DocumentCodec;
-import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;
 import materia.project.LaunchPaths;
 import materia.project.SceneArtifact;
+import processkit.session.RobotMotionTrack;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.fs.Files;
@@ -21,6 +18,7 @@ import std.json.Json;
 import std.process.Environment;
 #end
 import std.thread.Mutex;
+import toolpathkit.tool.Tool;
 
 /** A closed triangle mesh whose triangles share vertices, in a part's frame and length unit. */
 
