@@ -17,6 +17,16 @@ import json
 import os
 import re
 import sys
+import tomllib
+
+
+def load_manifest(directory: str) -> dict:
+    toml_path = os.path.join(directory, "haxeon.toml")
+    if os.path.isfile(toml_path):
+        with open(toml_path, "rb") as handle:
+            return tomllib.load(handle)
+    with open(os.path.join(directory, "haxeon.json"), encoding="utf-8") as handle:
+        return json.load(handle)
 
 
 def own_paths(roots: list[str], files: list[str]) -> list[str]:
@@ -52,33 +62,45 @@ def main() -> int:
     arguments: list[str] = []
     sources: list[str] = []
     visited: set[str] = set()
+    compat_haxe = False
 
     def visit(directory: str) -> None:
+        nonlocal compat_haxe
         directory = os.path.realpath(directory)
         if directory in visited:
             return
         visited.add(directory)
-        with open(os.path.join(directory, "haxeon.json"), encoding="utf-8") as handle:
-            manifest = json.load(handle)
+        manifest = load_manifest(directory)
         name = manifest["package"]["name"]
         if name in omitted:
             unused_omissions.discard(name)
             return
-        roots = [os.path.join(directory, root) for root in manifest.get("sourceRoots", ["src"])]
+        if "haxe" in manifest.get("compat", []):
+            compat_haxe = True
+        raw_roots = manifest.get("sourceRoots", ["src"])
+        unscoped = set(manifest.get("unscopedSourceRoots", []))
+        roots = [os.path.join(directory, root) for root in raw_roots]
         arguments.extend("--root=" + root for root in roots)
         # Like the package resolver: every .hx file below the roots, unless the manifest lists sources.
         below = [os.path.join(parent, file) for root in roots for parent, _, files in os.walk(root)
                  for file in files if file.endswith(".hx")]
         listed = manifest.get("sources")
         sources.extend([os.path.join(directory, source) for source in listed] if listed else below)
+        root_package = manifest.get("rootPackage")
         scoped = manifest.get("scopeSourceRoots", True)
-        if scoped:
-            arguments.extend(f"--package-root={name}={root}" for root in roots)
+        if root_package:
+            for raw_root, root in zip(raw_roots, roots):
+                if raw_root not in unscoped:
+                    arguments.append(f"--package-root={root_package}={root}")
+        elif scoped:
+            for raw_root, root in zip(raw_roots, roots):
+                if raw_root not in unscoped:
+                    arguments.append(f"--package-root={name}={root}")
         # Like the build's package rules: the package's null-safety mode on its own modules (strict, the
         # compiler's default, needs none) and escaping closure parameters unless it borrows them.
         mode = manifest.get("nullSafety", "strict")
         if mode != "strict":
-            paths = [name] if scoped else own_paths(roots, below)
+            paths = [root_package] if root_package else ([name] if scoped else own_paths(roots, below))
             arguments.extend(f"--null-safety={mode}:{path}" for path in paths)
         if manifest.get("closureParameters", "escaping") == "escaping":
             arguments.extend("--escaping-closures=" + root for root in roots)
@@ -112,6 +134,8 @@ def main() -> int:
         print(f"guest-arguments: --omit names packages outside the graph: {', '.join(sorted(unused_omissions))}",
               file=sys.stderr)
         return 1
+    if compat_haxe:
+        arguments.append("--compat=haxe")
     print("\n".join(arguments + sorted(set(sources))))
     return 0
 

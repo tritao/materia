@@ -11,7 +11,7 @@
 		{ "path": "docs/figures/haxeon.json", "name": "docs-figures" },
 		{ "path": "docs/components/haxeon.json", "name": "docs-components" },
 		{ "path": "gearkit/tests/haxeon.json", "name": "gearkit" },
-		{ "path": "haxeon/packages/editor/tests/haxeon.json", "name": "haxeon-editor" },
+		{ "path": "haxeon/packages/editor/tests/haxeon.toml", "name": "haxeon-editor" },
 		{ "path": "humankit/tests/haxeon.json", "name": "humankit" },
 		{ "path": "humankit/sim/tests/haxeon.json", "name": "humankit-sim", "tags": ["mujoco"] },
 		{ "path": "machinekit/tests/haxeon.json", "name": "machinekit", "tags": ["cadkit"], "shards": 4 },

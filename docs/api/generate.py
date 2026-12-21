@@ -21,6 +21,16 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
+
+
+def load_manifest(directory):
+    toml_path = os.path.join(directory, "haxeon.toml")
+    if os.path.isfile(toml_path):
+        with open(toml_path, "rb") as handle:
+            return tomllib.load(handle)
+    with open(os.path.join(directory, "haxeon.json"), encoding="utf-8") as handle:
+        return json.load(handle)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -44,8 +54,7 @@ def packages():
         directory = os.path.normpath(directory)
         if directory in found:
             return
-        with open(os.path.join(directory, "haxeon.json"), encoding="utf-8") as handle:
-            manifest = json.load(handle)
+        manifest = load_manifest(directory)
         found[directory] = manifest
         for dependency in manifest.get("dependencies", {}).values():
             if "path" in dependency:
