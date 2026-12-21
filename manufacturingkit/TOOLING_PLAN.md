@@ -1730,7 +1730,7 @@ compound and bond evidence remain Pending. Proud raw steel is rebated into the
 bed. Cured closures fill the actual clearance and cutter relief of both steel
 and datum receivers; source screw/pin access stays dry and open. Exact coverage
 and the bed-with-closure removal group verify those physical seals.
-The mix design declares 5 mm maximum aggregate from the shop SOURCING.md (963246295);
+The mix design declares 5 mm maximum aggregate from the shop MIX_DESIGN.md (originally SOURCING.md at 963246295);
 the named in-house minimum flow-passage ratio is three aggregate diameters.
 Actual grading and compound properties remain unqualified pending evidence.
 Board-limited recipe rules measure the finished cavity along the selected
@@ -1921,7 +1921,7 @@ The unused fragment ancestry field and parent-opening aliases are deleted. Casti
 
 ## Aggregate gate scope (user, 2026-10-26)
 
-The shop mix declares 5 mm maximum aggregate (`machines/casting-shop/SOURCING.md`, commit 963246295, user decision 2026-10-28).
+The shop mix declares 5 mm maximum aggregate (`machines/casting-shop/MIX_DESIGN.md`, commit 963246295, user decision 2026-10-28).
 Compound strength and modulus remain unqualified pending coupons. Finished-resin
 measurements use these separate recipe classes:
 
@@ -1946,7 +1946,7 @@ Status: aggregate gate and approved four-casting source corrections code complet
 
 ## Aggregate source decision (user, 2026-10-28)
 
-First rerun the grouped report on unchanged geometry with the 5 mm mix design above and send its failure table before source changes. SOURCING.md at 963246295 is the mix-design authority; compound strength and modulus remain Pending on coupons.
+First rerun the grouped report on unchanged geometry with the 5 mm mix design above and send its failure table before source changes. MIX_DESIGN.md (originally SOURCING.md at 963246295) is the mix-design authority; compound strength and modulus remain Pending on coupons.
 
 For remaining failures, approved corrections are: steel faces flush with an already-finished exposed face and sealed to the mold, or behind at least 10 mm resin cover (prefer moving/resizing steel); separate insert assemblies at least 10 mm apart. Apply this to the mill lifting blocks, column sole pads, bolt-access/foot inserts and Z rail cover, and plinth tray-clamp seats. Clear mill rear lifts from column-joint pads and column front lifts from Z rails. Merge each hobber-column side's lifting blocks into one plate with two lifting threads, retaining four lift points and the four-point shop rule.
 

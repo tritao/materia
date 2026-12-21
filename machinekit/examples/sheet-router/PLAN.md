@@ -1855,7 +1855,7 @@ compliance, rotational model or router FE consumption. Complete cast/welded
 mount geometry and the supported-router rerun remain pending. Frozen CAD and
 release gates remain unchanged. Builds stopped at the 8 GB root-space floor;
 retained archives were hash-verified and relocated to DEV (DATA1 is full), with
-current references updated and a [relocation inventory](mounting/evidence-relocation.json).
+current references updated (relocation inventory moved to `materia-internal/procurement/sheet-router-mounting-evidence-relocation.json`).
 
 
 RM2 physical fixture checkpoint (2026-10-23): 65 shared, 110 tube-access/capture

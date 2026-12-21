@@ -4,9 +4,10 @@
 panel-CAM records to casting examples. Add this directory as a Haxeon source root;
 it is example configuration, not a library default or a separate package.
 
-Production compound, equipment and coupon evidence remain unresolved; candidate
-compound suppliers, mix design, mixing and batch plans, and coupon tests are in
-[SOURCING.md](SOURCING.md). Consumers
+Production compound, equipment and coupon evidence remain unresolved; mix design,
+mixing and batch plans, post-cure cycle and coupon tests are in
+[MIX_DESIGN.md](MIX_DESIGN.md) (regional purchasing options and retail price
+snapshots live in `materia-internal/procurement/casting-shop-sourcing.md`). Consumers
 keep their existing readiness checks. Machine setups own geometry, orientations,
 feature allocation priorities and source interface requirements.
 

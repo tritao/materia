@@ -495,8 +495,7 @@ Positioning and repeatability figures alone do not qualify a hobbing table.
 
 ### Complete direct-drive tables
 
-- **Foshan Demat (德玛特)**, <https://www.maxfara.cn>, info@maxfara.cn,
-  +86 18927758400, Foshan Nanhai. Machine-tool oriented; publishes spec tables
+- **Foshan Demat (德玛特)**, <https://www.maxfara.cn>, Foshan Nanhai. Machine-tool oriented; publishes spec tables
   (as images on product pages).
   - RTV vertical DD tables (air 6 bar clamp, IP67):
 

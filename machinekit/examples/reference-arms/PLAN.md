@@ -8,7 +8,7 @@ by the earlier completed software checklist.
 ## Active frozen-reference steps
 
 - [x] 1. Freeze original supplier geometry, archive modification experiments, replace shell masses with whole-module lumps and reconcile 5 kg static/duty checks. See [reconciliation](../zeroerr-arm/REFERENCE-RECONCILIATION.md).
-- [x] 2. Final [supplier-confirmation request](../zeroerr-arm/SUPPLIER-CONFIRMATION.txt); ready-to-send text saved, not sent.
+- [x] 2. Final supplier-confirmation request (moved to `materia-internal/procurement/zeroerr-supplier-confirmation.txt`); ready-to-send text saved, not sent.
 - [x] 3. [STEP-derived BOM, assembly/cable/EtherCAT wiring and rough cost](../zeroerr-arm/REFERENCE-BUILD.md); exact installed screws, harness details and quote remain supplier gaps.
 - [x] 4. [Drive profile, native timed paths, inverse-dynamics guards and EtherCAT/eRob stub](../zeroerr-arm/REFERENCE-CONTROLS.md); four simulation runs pass. Vendor assembled limits, exact curves/ESI and hardware backend remain pending.
 - [x] 5. [One 110T J2 bench package](../zeroerr-arm/J2-BENCH.md), measured-load template and validated reducer; physical test not performed.

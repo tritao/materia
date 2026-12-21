@@ -112,9 +112,9 @@ grout solids for the FEM packet.
 Replication sets the plane only. Lateral straightness, rail parallelism and
 squareness between axes come from steel side bars with push screws, adjusted
 at assembly against a straightedge and a granite square: see
-[../../RAIL_MOUNTING.md](../../RAIL_MOUNTING.md) (decisions, phases RM0–RM6)
-and [../../METROLOGY_SOURCING.md](../../METROLOGY_SOURCING.md) (instruments and
-compounds). Open code-review findings are in [REVIEW.md](REVIEW.md).
+[../../RAIL_MOUNTING.md](../../RAIL_MOUNTING.md) (decisions, phases RM0–RM6);
+purchasing snapshots for instruments and compounds are tracked in
+`materia-internal/procurement/metrology-sourcing.md`. Open code-review findings are in [REVIEW.md](REVIEW.md).
 
 Four side-open foot pockets expose adjustment nuts. M16 foot envelopes pass
 through 18 mm clearance bores in removable 60 × 60 × 15 mm roof plates. A support

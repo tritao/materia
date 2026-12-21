@@ -317,9 +317,7 @@ Open decisions:
 7. **Built-up table option.** If `RotaryTable` replaces the purchase, it needs a modular ring
    encoder, about 100 mm bore, two heads, absolute, BiSS-C. One set is quoted in the same RFQ (see `../../STRAIN_WAVE_RESEARCH.md`).
 
-The RFQ was sent to sales@yu-heng.cn on 2026-11-01. It requests a quote for the three
-scales and one ring-encoder set; the text is kept outside the repository, in
-`materia-cache/claude-scratch/emails/yuheng-quote-request.txt`.
+Supplier quotation for the three scales and one ring-encoder set is tracked privately in `materia-internal/procurement/`.
 
 ## Heavy plinth acceptance (HB-D11)
 

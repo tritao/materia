@@ -13,9 +13,9 @@ import toolpathkit.tool.Tool;
  */
 class CastingShopRecipe {
   public static inline var BOARD_THICKNESS_MM = 18;
-  /** Mix-design top size from SOURCING.md (Vetonek graded 0–5 mm; SOURCING.md decision 2026-10-28). Actual grading still needs qualification. */
+  /** Mix-design top size from MIX_DESIGN.md (graded 0–5 mm; MIX_DESIGN.md decision 2026-10-28). Actual grading still needs qualification. */
   public static inline var MAXIMUM_AGGREGATE_MM = 5;
-  /** SOURCING.md design target; RAMPF EPUSELF brochure, EPUMENT 140/5: 5 mm / 25 mm. */
+  /** MIX_DESIGN.md design target; RAMPF EPUSELF brochure, EPUMENT 140/5: 5 mm / 25 mm. */
   public static inline var MINIMUM_WALL_AGGREGATE_RATIO = 5;
   /** In-house minimum clear passage/aggregate ratio. */
   public static inline var MINIMUM_PASSAGE_AGGREGATE_RATIO = 3;
@@ -185,7 +185,7 @@ class CastingShopRecipe {
         evidence: [
           "EN 1992-1-1 8.2: adopted aggregate-related dg+5 mm term for steel cover and spacing (not full RC code qualification)",
           "ACI 318: adopted clear-spacing term 4/3 dg",
-          "machines/casting-shop/SOURCING.md#design-target (5 mm mix-design maximum, decision 2026-10-28)",
+          "machines/casting-shop/MIX_DESIGN.md#design-target (5 mm mix-design maximum, decision 2026-10-28)",
           "https://www.rampf-group.com/fileadmin/Downloads/RMA/Epuself-RAMPF-EN.pdf pp.6–7, EPUMENT 140/5 (5 mm / 25 mm)"
         ]
       },

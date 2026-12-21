@@ -2,8 +2,8 @@
 
 How profile rails, gear racks and linear scales are mounted accurately on our castings and welded frames without a machine large
 enough to finish them. It applies to every machine with rails: the bench mill, the sheet router, the
-flexspline hobber and the lathe. Purchasing options for the instruments and compounds are in
-[METROLOGY_SOURCING.md](METROLOGY_SOURCING.md).
+flexspline hobber and the lathe. Purchasing options and price snapshots for the instruments and
+compounds are tracked in `materia-internal/procurement/metrology-sourcing.md`.
 
 Status: RM2 shared source/fastener core implemented 2026-10-22; the physical
 mount family and automatic compliance export remain planned. This is not an
@@ -172,7 +172,7 @@ The same reversal routines accept the instruments on arrival (RM-D6), so they ar
 ### RM0 — Inputs and procurement
 
 Set the accuracy budgets above. Choose the replication compound and obtain its datasheet. Order the
-core metrology kit (METROLOGY_SOURCING.md, "first order").
+core metrology kit (`materia-internal/procurement/metrology-sourcing.md`, "first order").
 
 Acceptance: budgets recorded in this file; compound datasheet values recorded with source.
 

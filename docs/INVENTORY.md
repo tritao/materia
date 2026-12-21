@@ -262,7 +262,6 @@ section; it does not copy them.
 | GANTRY_PLAN.md | internal | 4,063-line plan. |
 | GRIPPER_PLAN.md | internal | Plan. |
 | LEVELING_FEET.md | keep | Shared component note; later generated reference. |
-| METROLOGY_SOURCING.md | internal | Dated price snapshot. |
 | PRECISION_ROTARY_PLAN.md | internal | Plan. |
 | RAIL_MOUNTING.md | internal | Plan, nothing implemented. |
 | README.md | merge | 548 lines: structural, transmission, assembly, robotics, screw-axis API → `concepts/modelling/machine-components.md`, `transmissions.md`, generated reference. "Sheet stock and cutting plans" section describes the picking station and ManufacturingKit, not MachineKit. |

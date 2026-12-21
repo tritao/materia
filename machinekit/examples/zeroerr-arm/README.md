@@ -7,7 +7,7 @@ J1–J3 and 70T at J4–J6. See [load reconciliation](REFERENCE-RECONCILIATION.m
 [80T/straight/cover/resize experiments are archived](EXPERIMENTS-ARCHIVED.md);
 geometry modification and CNC tending are stopped. See the active packages:
 
-- [Supplier request — final text, not sent](SUPPLIER-CONFIRMATION.txt)
+- Supplier request — final text, not sent (moved to `materia-internal/procurement/zeroerr-supplier-confirmation.txt`)
 - [STEP BOM, wiring and rough cost](REFERENCE-BUILD.md)
 - [Timed controls and eRob simulation stub](REFERENCE-CONTROLS.md)
 - [One-module J2 bench package](J2-BENCH.md)

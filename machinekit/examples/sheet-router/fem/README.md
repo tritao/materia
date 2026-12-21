@@ -220,21 +220,19 @@ limits, worst cases and timing are recorded in MotionKit's plan.
 
 ## Evidence retention (2026-10-20)
 
-Cited historical runs are compressed under `build/sheet-router-evidence/`;
-`modal.tar.gz` and `system.tar.gz` are retained on the separate DEV filesystem at
-`/media/joao/DEV/materia-fem-runs/sheet-router-evidence/` because DATA1 is full.
-The brace archive is also there. Verified hashes are recorded in the relocation
+Cited historical runs are compressed under `build/sheet-router-evidence/` (or an
+external evidence archive directory `$SHEET_ROUTER_EVIDENCE_DIR` holding `modal.tar.gz`,
+`system.tar.gz`, and the brace archive). Verified hashes are recorded in the relocation
 record and brace provenance.
-The freeze archive was moved, byte-for-byte verified, to
-`/media/joao/DATA1/materia-router-evidence/freeze.tar.gz` on 2026-10-22 to keep
-root above 8 GB free; see [relocation hash](brace-results/evidence-relocation.json).
+The freeze archive (`freeze.tar.gz`) was moved, byte-for-byte verified, to external
+evidence storage on 2026-10-22 (relocation hash ledger moved to `materia-internal/procurement/sheet-router-brace-evidence-relocation.json`).
 `archive-index.json` maps each original directory to its archive. Loose binaries,
 packets and solver output were removed after archive validation; no tracked files
 were deleted. Paths below use an on-demand extraction directory. For example:
 
 ```sh
 mkdir -p build/sheet-router-evidence/unpacked
-tar -xzf /media/joao/DATA1/materia-router-evidence/freeze.tar.gz -C build/sheet-router-evidence/unpacked
+tar -xzf "$SHEET_ROUTER_EVIDENCE_DIR/freeze.tar.gz" -C build/sheet-router-evidence/unpacked
 ```
 
 Extract only the needed archive and remove its loose copy when finished. Old
@@ -284,7 +282,7 @@ The native wrench fixture, seven effective-length/life regressions, 33 mill
 plus seven router exporter assertions, and fresh two-bed CAD exports pass.
 
 Reproduction uses existing CCX and the retained planner sampler, without an
-OCCT rebuild. Extract `/media/joao/DEV/materia-fem-runs/sheet-router-evidence/sr6-qualified.tar.gz` under
+OCCT rebuild. Extract `$SHEET_ROUTER_EVIDENCE_DIR/sr6-qualified.tar.gz` under
 `build/sheet-router-evidence/unpacked/`, then from the repository root:
 
 ```sh
@@ -668,7 +666,7 @@ router_packets=build/sheet-router-evidence/unpacked/sheet-router-modal/anchored
 "$router_python" machinekit/examples/sheet-router/fem/diagnose.py --packets "$router_packets" \
   --extended build/sheet-router-evidence/unpacked/sheet-router-modal/extended/extended-modes.json \
   --sensitivities build/sheet-router-evidence/unpacked/sheet-router-modal/sensitivities/sensitivities.json \
-  --baseline /media/joao/DATA1/materia-router-sr6/final
+  --baseline "${SHEET_ROUTER_SR6_BASELINE:?set path to unpacked sr6 baseline}"
 ```
 
 The native beam/rotation/crossing gate, all 37 mill Python regressions, and both
@@ -742,8 +740,8 @@ New exports default to `build/sheet-router-evidence/unpacked/sheet-router-sr6`. 
 to place packets on another volume; pass that same path to `study.py`, `report.py`
 and the eccentric-load checker. `SHEET_ROUTER_FEM_BINARY`, `SHEET_ROUTER_BINARY`
 and `SHEET_ROUTER_SIZING_BINARY` relocate compiler outputs independently.
-This run uses `/media/joao/DATA1/materia-router-sr6/final` for packets
-and `/media/joao/DATA1/materia-router-sr6/logs` for checks, because root is nearly full.
+This run placed packets and check logs in an external output volume (`<sr6-output>/final`
+and `<sr6-output>/logs`) via `SHEET_ROUTER_FEM_OUTPUT`.
 
 The updated model uses per-block radial/lateral translation springs at actual CAD
 connectors and zero guide rotational springs. X/Z plate grillages span the contact
@@ -996,7 +994,7 @@ spring values do not qualify a physical preloaded/dowelled joint. Hardware mass
 was held unchanged in this interface-only screen.
 
 All twelve comparisons: [diy-feet-results.json](diy-feet-results.json). Full decks
-and results: `/media/joao/DEV/materia-fem-runs/sheet-router-evidence/sr6-diy.tar.gz`, extracted under
+and results: `sr6-diy.tar.gz` (under `$SHEET_ROUTER_EVIDENCE_DIR`), extracted under
 `build/sheet-router-evidence/unpacked/sr6-diy/`. The same archive retains prepared
 frame STEP files and native service checks; their local weld qualification is
 separate from the frozen beam-centreline model.

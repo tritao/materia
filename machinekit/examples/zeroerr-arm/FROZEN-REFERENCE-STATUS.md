@@ -16,7 +16,7 @@ single slow J2 excursion and return, use `zeroerr-slow.mtrg` in the same folder.
 | Step | Delivered package | Commit |
 | --- | --- | --- |
 | 1. Load reconciliation | [Hand calculation, whole-module dynamics, braked static and stated duty envelope](REFERENCE-RECONCILIATION.md) | `a36e119e2` |
-| 2. Supplier confirmation | [Final text to copy and send; not sent](SUPPLIER-CONFIRMATION.txt) | `2bd118c33` |
+| 2. Supplier confirmation | Final text to copy and send; not sent (moved to `materia-internal/procurement/zeroerr-supplier-confirmation.txt`) | `2bd118c33` |
 | 3. Build package | [Original STEP BOM, likely codes, assembly/wiring and cost allowance](REFERENCE-BUILD.md) | `e186f7916` |
 | 4. Controls | [Native timing, sampled torque/speed/duty validation and eRob interface stub](REFERENCE-CONTROLS.md) | `c5cc93174` |
 | 5. Single-joint bench | [One original 110T J2, moving-housing fixture, measurements and reducer](J2-BENCH.md) | `efd02a88f` |
