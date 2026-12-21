@@ -265,13 +265,13 @@ class CellCollisionSnapshot {
     for (occurrence in materia.assembly.AssemblyDefinitionFlattener.flatten(definition).occurrences)
       if (excluded.indexOf(occurrence.id) < 0) {
         var source = partData.get(occurrence.definition);
-        if (source == null
-          || source.collisionHull == null) throw 'Cell part "${occurrence.id}" needs its physical CAD hull';
+        var hull = source == null ? null : source.collisionHull;
+        if (hull == null) throw 'Cell part "${occurrence.id}" needs its physical CAD hull';
         result.part({
           member: occurrence.id,
           frame: state.worldPose(occurrence.id),
           metresPerUnit: physical.metresPerUnit,
-          collision: Hull(source.collisionHull)
+          collision: Hull(hull)
         });
       }
     return result;

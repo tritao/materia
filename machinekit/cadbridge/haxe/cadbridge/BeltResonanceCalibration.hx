@@ -104,12 +104,14 @@ class BeltResonanceCalibration {
     rigidityFactor = Math.pow(measurement.frequencyHz / beforeFrequency, 2);
     updates = new Map<String, BeltCalibration>();
     for (belt in belts) {
-      var reference = parts.get(belt).cordRigidityPerWidth(), found = false;
+      var beltPart = parts.get(belt);
+      if (beltPart == null) throw 'Unknown local timing belt "$belt"';
+      var reference = beltPart.cordRigidityPerWidth(), found = false;
       for (id in selected.keys()) if (selected.get(id) == belt) {
         var relation = assembly.transmissionFor(id);
         if (relation == null) throw "Measured coupling lost its transmission";
         var old = relation.calibration;
-        var current = old == null ? parts.get(belt).cordRigidityPerWidth() : old.rigidityPerWidth;
+        var current = old == null ? beltPart.cordRigidityPerWidth() : old.rigidityPerWidth;
         if (found && current != reference) throw "One physical belt has inconsistent previous calibration";
         reference = current;
         found = true;
@@ -136,12 +138,16 @@ class BeltResonanceCalibration {
       updates.set(belt, value);
     }
     fitted = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
-    for (c in fitted.couplings) if (selected.exists(c.id)) {
+    for (c in fitted.couplings) {
+      var beltId = selected.get(c.id);
+      if (beltId == null) continue;
       var law = c.stiffnessLaw;
       if (law == null) throw "Measured belt has no position-dependent law";
       c.setStiffnessLaw(law.scaled(1.0 / rigidityFactor, _ -> 1.0, _ -> 0.0), fitted.joints);
       c.dampingRatio = measurement.dampingRatio;
-      c.calibration = BeltCalibrations.copy(updates.get(selected.get(c.id)), id -> id);
+      var update = updates.get(beltId);
+      if (update == null) throw 'Missing calibration update for belt "$beltId"';
+      c.calibration = BeltCalibrations.copy(update, id -> id);
       var removed = [for (a in c.assumptions) if (a.quantity == "stiffness" || a.quantity == "dampingRatio") a.label];
       c.assumptions = [for (a in c.assumptions) if (a.quantity != "stiffness" && a.quantity != "dampingRatio") a];
       c.assumed = [for (label in c.assumed) if (removed.indexOf(label) < 0) label];

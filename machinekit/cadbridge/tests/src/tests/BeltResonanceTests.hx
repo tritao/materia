@@ -21,7 +21,9 @@ class BeltResonanceTests {
       "shared engineering basis retains measured token support");
     var assembly = new CoreXyPrinter();
     var scene = AssemblyPreview.scene(assembly, "printer");
-    var robot = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Printer preview lost its assembly";
+    var robot = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
     var pose:Map<String, Float> = ["x" => -0.04, "y" => 0.03];
@@ -76,19 +78,23 @@ class BeltResonanceTests {
     var calibratedScene = AssemblyPreview.scene(assembly, "printer");
     var measured = calibratedScene.assemblyDefinition;
     if (measured == null) throw "Calibrated printer lost its assembly";
-    var laws = [for (c in measured.couplings) if (c.calibration != null) c];
+    var measuredCouplings = measured.couplings;
+    if (measuredCouplings == null) throw "Calibrated printer lost its couplings";
+    var laws = [for (c in measuredCouplings) if (c.calibration != null) c];
     check(laws.length == 4, "both CoreXY belts update both axes together");
     for (c in laws) {
       var calibration = c.calibration;
       if (calibration == null) throw "Missing measured calibration";
       check(calibration.dampingRatio == measurement.dampingRatio && c.stiffnessLaw != null,
         "measured damping retains geometry law");
-      for (a in c.assumptions) check(a.quantity != "stiffness" && a.quantity != "dampingRatio",
+      var assumptions = c.assumptions;
+      if (assumptions != null) for (a in assumptions) check(a.quantity != "stiffness" && a.quantity != "dampingRatio",
         "measured quantities are no longer assumptions");
     }
     var wire =
       materia.assembly.AssemblyDefinitionCodec.decode(materia.assembly.AssemblyDefinitionCodec.encode(measured));
-    check(wire.couplings.filter(c -> c.calibration != null).length == 4,
+    var wireCouplings = wire.couplings;
+    check(wireCouplings != null && wireCouplings.filter(c -> c.calibration != null).length == 4,
       "calibration evidence survives assembly wire round trip");
     var saved = assembly.describe();
     check(saved.machine.transmissions.filter(t -> t.calibration != null).length == 4,
@@ -103,7 +109,10 @@ class BeltResonanceTests {
       "rebuilt assembly matches its measured mode");
     var parent = new machinekit.assembly.MachineAssembly();
     parent.include("printer", assembly);
-    var nested = parent.definition(), nestedLaws = [for (c in nested.couplings) if (c.calibration != null) c];
+    var nested = parent.definition();
+    var nestedCouplings = nested.couplings;
+    if (nestedCouplings == null) throw "Nested printer lost its couplings";
+    var nestedLaws = [for (c in nestedCouplings) if (c.calibration != null) c];
     check(nestedLaws.length == 4, "nested printer keeps all measured motion relations");
     for (c in nestedLaws) {
       var evidence = c.calibration;
@@ -121,7 +130,9 @@ class BeltResonanceTests {
     assembly.clearBeltCalibration("beltA");
     assembly.clearBeltCalibration("beltB");
     var clearedScene = AssemblyPreview.scene(assembly, "printer");
-    var cleared = AssemblySimulationBridge.toRobotModel(clearedScene.assemblyDefinition,
+    var clearedDefinition = clearedScene.assemblyDefinition;
+    if (clearedDefinition == null) throw "Cleared printer lost its assembly";
+    var cleared = AssemblySimulationBridge.toRobotModel(clearedDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(clearedScene),
       clearedScene.assemblyState).model;
     var restored = DriveLoads.atPosition(cleared, position, null, ["x"])[0];

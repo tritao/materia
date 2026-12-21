@@ -157,14 +157,16 @@ class AssemblySimulationBridge {
     }
     sub.definitions = [for (component in flat.definitions) if ([for (occurrence in sub.occurrences)
       if (occurrence.definition == component.id) occurrence].length > 0) component];
-    if (flat.couplings != null) {
-      sub.couplings = [];
-      for (coupling in flat.couplings) {
+    var flatCouplings = flat.couplings;
+    if (flatCouplings != null) {
+      var subCouplings = [];
+      for (coupling in flatCouplings) {
         var sourceInside = jointSet.exists(coupling.source), targetInside = jointSet.exists(coupling.target);
         if (sourceInside
           != targetInside) throw 'Assembly coupling "${coupling.id}" crosses detached subtree "$rootOccurrence"';
-        if (sourceInside) sub.couplings.push(coupling);
+        if (sourceInside) subCouplings.push(coupling);
       }
+      sub.couplings = subCouplings;
     }
     if (flat.exposedConnectors != null) sub.exposedConnectors =
       [for (entry in flat.exposedConnectors) if (occurrenceSet.exists(entry.occurrence)) entry];
@@ -177,24 +179,28 @@ class AssemblySimulationBridge {
     if (flat.sensors != null) sub.sensors = [for (sensor in flat.sensors) if ((sensor.joint != null
       && jointSet.exists(sensor.joint))
       || (sensor.occurrence != null && occurrenceSet.exists(sensor.occurrence))) sensor];
-    if (flat.switches != null) {
-      sub.switches = [];
-      for (contact in flat.switches) if (jointSet.exists(contact.joint)) {
+    var flatSwitches = flat.switches;
+    if (flatSwitches != null) {
+      var subSwitches = [];
+      for (contact in flatSwitches) if (jointSet.exists(contact.joint)) {
         if (!occurrenceSet.exists(contact.part) || !occurrenceSet.exists(contact.trigger))
           throw 'Assembly switch "${contact.id}" crosses detached subtree "$rootOccurrence"';
-        sub.switches.push(contact);
+        subSwitches.push(contact);
       }
+      sub.switches = subSwitches;
     }
-    if (flat.elasticNetworks != null) {
-      sub.elasticNetworks = [];
-      for (network in flat.elasticNetworks) {
+    var flatElasticNetworks = flat.elasticNetworks;
+    if (flatElasticNetworks != null) {
+      var subElasticNetworks = [];
+      for (network in flatElasticNetworks) {
         var inside = 0, outside = 0;
         for (span in network.spans) for (term in span.terms) if (jointSet.exists(term.joint)) inside++;
         else outside++;
         if (inside > 0
           && outside > 0) throw 'Assembly elastic network "${network.id}" crosses detached subtree "$rootOccurrence"';
-        if (inside > 0) sub.elasticNetworks.push(network);
+        if (inside > 0) subElasticNetworks.push(network);
       }
+      sub.elasticNetworks = subElasticNetworks;
     }
     AssemblyDefinitionCodec.validate(sub);
 
@@ -436,7 +442,8 @@ class AssemblySimulationBridge {
       if (index == null) {
         var bodyNames = [for (body in AssemblyBodies.of(definition)) if (body.occurrences.indexOf(id)
           >= 0) '${body.id} (joint=${body.joint})'];
-        var ownerJoints = ownedJoints == null ? "all" : ownedJoints.join(",");
+        var jointsList = ownedJoints;
+        var ownerJoints = jointsList == null ? "all" : jointsList.join(",");
         throw 'Assembly occurrence "$id" has no simulated link (free=${free.exists(id)}, '
           + 'selected joints=$ownerJoints, rigid bodies=${bodyNames.join("; ")})';
       }
@@ -447,7 +454,8 @@ class AssemblySimulationBridge {
       if (offset == null) {
         var bodyNames = [for (body in AssemblyBodies.of(definition)) if (body.occurrences.indexOf(id)
           >= 0) '${body.id} (joint=${body.joint})'];
-        var ownerJoints = ownedJoints == null ? "all" : ownedJoints.join(",");
+        var jointsList = ownedJoints;
+        var ownerJoints = jointsList == null ? "all" : jointsList.join(",");
         throw 'Assembly occurrence "$id" has no simulated link offset (free=${free.exists(id)}, '
           + 'selected joints=$ownerJoints, rigid bodies=${bodyNames.join("; ")})';
       }
@@ -796,11 +804,13 @@ class AssemblySimulationBridge {
         added.hysteresis = sensor.hysteresis
           == null ? 0.0 : sensor.hysteresis * (sensor.kind == "at_speed" ? 1.0 : factor);
       } else if (sensor.kind == "presence" || sensor.kind == "robot_zone") {
-        if (sensor.occurrence == null
-          || sensor.connector == null) throw 'Assembly presence sensor "${sensor.id}" has no connector or range';
-        var definitionId = occurrenceDefinition(definition, sensor.occurrence);
-        var local = connector(definitions.get(definitionId), sensor.connector);
-        var index = linkIndexOfPart.get(sensor.occurrence);
+        var sensorOccurrence = sensor.occurrence;
+        var sensorConnector = sensor.connector;
+        if (sensorOccurrence == null
+          || sensorConnector == null) throw 'Assembly presence sensor "${sensor.id}" has no connector or range';
+        var definitionId = occurrenceDefinition(definition, sensorOccurrence);
+        var local = connector(definitions.get(definitionId), sensorConnector);
+        var index = linkIndexOfPart.get(sensorOccurrence);
         var mounted:AssemblyFrame;
         if (index == null) {
           // Cell-fixed sensors can belong to the controller while their mounting geometry is
@@ -809,22 +819,22 @@ class AssemblySimulationBridge {
           // moving body: its pose would then be unrelated to the controller that reads it.
           var bodyId:Null<String> = null;
           var bodyJoint:Null<String> = null;
-          for (body in AssemblyBodies.of(definition)) if (body.occurrences.indexOf(sensor.occurrence) >= 0) {
+          for (body in AssemblyBodies.of(definition)) if (body.occurrences.indexOf(sensorOccurrence) >= 0) {
             bodyId = body.id;
             bodyJoint = body.joint;
           }
           if (bodyId == null) throw 'Assembly presence sensor "${sensor.id}" is mounted on no rigid body';
-          if (free.exists(sensor.occurrence)
+          if (free.exists(sensorOccurrence)
             || free.exists(bodyId)) throw 'Assembly presence sensor "${sensor.id}" cannot be mounted on a free body';
           if (bodyJoint != null) {
             if (ownedJoints != null && !selected.exists(bodyJoint))
               throw 'Assembly presence sensor "${sensor.id}" is mounted on a moving body owned by another controller';
             throw 'Assembly presence sensor "${sensor.id}" has no simulated link for its moving body';
           }
-          var worldMount = AssemblyFrames.compose(placement.worldPose(sensor.occurrence), local);
+          var worldMount = AssemblyFrames.compose(placement.worldPose(sensorOccurrence), local);
           mounted = AssemblyFrames.compose(AssemblyFrames.inverse(rootFrame), worldMount);
           index = 0;
-        } else mounted = AssemblyFrames.compose(offsetOf(sensor.occurrence), local);
+        } else mounted = AssemblyFrames.compose(offsetOf(sensorOccurrence), local);
         var frame = model.addFrame(new Frame(sensor.id, links[index], "frame/" + sensor.id));
         frame.position = [mounted.x * scale, mounted.y * scale, mounted.z * scale];
         frame.rotation = [mounted.qx, mounted.qy, mounted.qz, mounted.qw];
@@ -873,11 +883,11 @@ class AssemblySimulationBridge {
       // but they must not publish frames for a flange in another controller's
       // excluded moving tree.
       if (ownedJoints != null && !offsets.exists(occurrence.id)) continue;
-      var component:materia.assembly.AssemblyDefinition.AssemblyComponentDefinition =
-        definitions.get(occurrence.definition);
+      var component = definitions.get(occurrence.definition);
       if (component == null) throw "Missing assembly component definition";
-      if (component.robotFlangeConnector == null) continue;
-      var mount = AssemblyFrames.compose(offsetOf(occurrence.id), connector(component, component.robotFlangeConnector));
+      var flangeConnector = component.robotFlangeConnector;
+      if (flangeConnector == null) continue;
+      var mount = AssemblyFrames.compose(offsetOf(occurrence.id), connector(component, flangeConnector));
       var frame = model.addFrame(new Frame(occurrence.id + " robot flange", linkOf(occurrence.id)));
       frame.position = [mount.x * scale, mount.y * scale, mount.z * scale];
       frame.rotation = [mount.qx, mount.qy, mount.qz, mount.qw];
@@ -1032,7 +1042,7 @@ class AssemblySimulationBridge {
     return value;
   }
 
-  static function connector(component:materia.assembly.AssemblyDefinition.AssemblyComponentDefinition,
+  static function connector(component:Null<materia.assembly.AssemblyDefinition.AssemblyComponentDefinition>,
       name:String):AssemblyFrame {
     if (component == null) throw "Missing assembly component definition";
     for (item in component.connectors) if (item.name == name) return item.frame;

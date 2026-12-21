@@ -17,7 +17,8 @@ class VirtualPendantTests {
   static function checkModelDisplay():Void {
     var module = new machinekit.hmi.OledModule();
     var plainBodies = 0;
-    for (body in module.bodies()) if (body.id == "glass") {
+    var moduleBodies = module.bodies();
+    if (moduleBodies != null) for (body in moduleBodies) if (body.id == "glass") {
       var plain = body.solid();
       check(cadkit.threads.Details.renderData(plain.shape).length == 0, "an undriven module's glass is plain");
       plain.close();
@@ -25,11 +26,13 @@ class VirtualPendantTests {
     }
     check(plainBodies == 1, "the module has a glass body");
     var layout = machinekit.pendant.ReferencePendant.layout();
-    var oled:machinekit.hmi.OledModule = null;
-    for (placed in layout.controls) if (placed.id == "display") oled = cast placed.part;
-    check(oled != null, "the layout has a display");
+    var oled:Null<machinekit.hmi.OledModule> = null;
+    for (placed in layout.controls) if (placed.id == "display" && Std.isOfType(placed.part,
+      machinekit.hmi.OledModule)) oled = cast placed.part;
+    if (oled == null) throw "the layout has a display";
     var found = 0;
-    for (body in oled.bodies()) {
+    var oledBodies = oled.bodies();
+    if (oledBodies != null) for (body in oledBodies) {
       if (body.id != "glass") continue;
       var glass = body.solid();
       var details = cadkit.threads.Details.renderData(glass.shape);
@@ -93,7 +96,9 @@ class VirtualPendantTests {
     check(changes >= 3, "the link comes up and the labels arrive while it runs: " + changes + " pictures");
     check(driver.advance(3000, inputs) == null, "nothing changes while nothing happens");
     // Pushing the E-stop's head opens the chain the pendant reads back, and it says so; releasing it clears the alert.
-    var stopped = driver.advance(3010, new PressedInputs(bindings.get(PendantDisplaySignals.ESTOP)));
+    var estopJoint = bindings.get(PendantDisplaySignals.ESTOP);
+    if (estopJoint == null) throw "the layout binds the E-stop joint";
+    var stopped = driver.advance(3010, new PressedInputs(estopJoint));
     check(stopped != null, "pushing the E-stop changes the picture");
     check(driver.advance(3020, inputs) != null, "releasing the E-stop changes it back");
     // The editor draws nothing for a while: the next call finds the display dimmed, and later blank.
@@ -139,13 +144,16 @@ class VirtualPendantTests {
     var inputs = restingInputs();
     var now = 0;
     var picture = led.advance(now, inputs);
-    check(picture != null && picture.length == led.width() * led.height() * 4, "the LED draws a first picture");
+    if (picture == null) throw "the LED draws a first picture";
+    check(picture.length == led.width() * led.height() * 4, "the LED draws a first picture");
     var unlit = picture.get(0);
     while (now < 1000) {
       now += 16;
       led.advance(now, inputs);
     }
-    var stopped = new PressedInputs(bindings.get(PendantDisplaySignals.ESTOP));
+    var estopJoint = bindings.get(PendantDisplaySignals.ESTOP);
+    if (estopJoint == null) throw "the layout binds the E-stop joint";
+    var stopped = new PressedInputs(estopJoint);
     var lit:Null<std.bytes.Bytes> = null;
     for (_ in 0...20) {
       now += 16;

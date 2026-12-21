@@ -13,8 +13,8 @@ class AssemblyPhysicalPartView {
       || metresPerUnit <= 0 || !Math.isFinite(part.volume) || part.volume <= 0 || !Math.isFinite(part.density)
       || part.density <= 0 || part.centerOfMass == null || part.centerOfMass.length != 3 || part.inertia == null
       || part.inertia.length != 9) throw "Physical mass properties require a valid solid and unit scale";
-    var mass = part.physicalMassKg == null ? part.volume * part.density * Math.pow(metresPerUnit,
-      3) : (cast part.physicalMassKg:Float);
+    var physicalMassKg = part.physicalMassKg;
+    var mass = physicalMassKg == null ? part.volume * part.density * Math.pow(metresPerUnit, 3) : physicalMassKg;
     if (!Math.isFinite(mass) || mass < 0) throw "Invalid resolved physical mass";
     var center = new spatialkit.Vec3(part.centerOfMass[0] * metresPerUnit,
       part.centerOfMass[1] * metresPerUnit,
@@ -37,19 +37,25 @@ class AssemblyPhysicalPartView {
       || scene.metresPerUnit <= 0.0 || scene.parts == null) throw "Physical-part view needs a valid scene artifact";
     var parts:Array<AssemblyPhysicalPart> = [];
     for (part in scene.parts) {
-      if (part.materialId == null || part.materialDensity == null || part.volume == null || part.centerOfMass == null
-        || part.inertia == null) throw 'Physical-part view needs resolved material and mass for "${part.id}"';
+      var materialId = part.materialId;
+      var materialDensity = part.materialDensity;
+      var volume = part.volume;
+      var centerOfMass = part.centerOfMass;
+      var inertia = part.inertia;
+      if (materialId == null || materialDensity == null || volume == null || centerOfMass == null
+        || inertia == null) throw 'Physical-part view needs resolved material and mass for "${part.id}"';
+      var physicalInertiaKgM2 = part.physicalInertiaKgM2;
       var hull = ConvexHullVertices.fromMesh(part.vertices, part.vertexCount);
       parts.push({
         id: part.id,
-        materialId: part.materialId,
-        volume: cast part.volume,
-        centerOfMass: part.centerOfMass.copy(),
-        inertia: part.inertia.copy(),
-        density: cast part.materialDensity,
+        materialId: materialId,
+        volume: volume,
+        centerOfMass: centerOfMass.copy(),
+        inertia: inertia.copy(),
+        density: materialDensity,
         physicalMassKg: part.physicalMassKg,
         physicalMassDeclared: part.physicalMassDeclared,
-        physicalInertiaKgM2: part.physicalInertiaKgM2 == null ? null : part.physicalInertiaKgM2.copy(),
+        physicalInertiaKgM2: physicalInertiaKgM2 == null ? null : physicalInertiaKgM2.copy(),
         collisionHull: hull
       });
     }

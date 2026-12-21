@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"nullSafety": "warn",
+	"nullSafety": "strict",
 	"package": { "name": "machinekit-pendant-native-tests" },
 	"entry": "VirtualPendantTests",
 	"sourceRoots": ["src"],

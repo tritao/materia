@@ -28,11 +28,14 @@ class ServoJerkAssumptions {
       demand.set(id, (demand.exists(id) ? value(demand, id) : 0.0) + 1.0);
       if (slew.exists(id)) continue;
       var driver = driverByActuator.get(id);
-      if (driver == null || driver.rating.currentLoop
-        == null) throw 'Servo drive "$id" needs a stated current-loop bandwidth and source';
-      var loop = driver.rating.currentLoop, servo = motor.actuator.drive.servo();
-      if (servo == null || !(loop.bandwidthHz > 0) || !Math.isFinite(loop.bandwidthHz) || loop.source == null
-        || StringTools.trim(loop.source).length == 0) throw 'Servo drive "$id" has invalid torque-slew assumption data';
+      var loop = driver == null ? null : driver.rating.currentLoop;
+      if (driver == null || loop == null)
+        throw 'Servo drive "$id" needs a stated current-loop bandwidth and source';
+      var drive = motor.actuator.drive;
+      var servo = drive == null ? null : drive.servo();
+      var loopSource = loop.source;
+      if (servo == null || !(loop.bandwidthHz > 0) || !Math.isFinite(loop.bandwidthHz) || loopSource == null
+        || StringTools.trim(loopSource).length == 0) throw 'Servo drive "$id" has invalid torque-slew assumption data';
       // A first-order current loop tracking a torque ramp lags by rate/(2 pi f).
       // Allocate an explicitly stated fraction of rated torque to that lag.
       var rate = 2 * Math.PI * loop.bandwidthHz * torqueLagFraction * servo.ratedTorque;

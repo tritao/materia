@@ -28,7 +28,10 @@ class TrackWelderCollisionFixture {
   }];
   public static function run(check:(Bool, String) -> Void):Void {
     var artifact = SceneArtifact.decode(TrackWelderPreview.cell());
-    var definition = artifact.assemblyDefinition, mission = artifact.missions[0], tools = artifact.robotTools;
+    var definition = artifact.assemblyDefinition;
+    var missions = artifact.missions;
+    var mission = missions == null || missions.length == 0 ? null : missions[0];
+    var tools = artifact.robotTools;
     if (definition == null || mission == null || tools == null
       || tools.length != 1) throw "Track-welder corpus needs its CAD definition, weld mission and physical tool";
     var weld = mission.steps[0].weld;

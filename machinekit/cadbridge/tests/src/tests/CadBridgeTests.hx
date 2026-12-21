@@ -516,8 +516,11 @@ class CadBridgeTests {
     check(cup.tool.mass < gripper.tool.mass
       && cup.tool.flangeTTcp.translation().z < gripper.tool.flangeTTcp.translation().z,
       "configuration selects its own mass and TCP");
-    check(cup.vacuum != null && cup.gripper == null && gripper.gripper != null && gripper.vacuum == null,
+    var cupVacuum = cup.vacuum;
+    var gripperActuator = gripper.gripper;
+    check(cupVacuum != null && cup.gripper == null && gripperActuator != null && gripper.vacuum == null,
       "configuration selects only its bound runtime capabilities");
+    if (cupVacuum == null || gripperActuator == null) throw "Missing expected runtime capabilities";
     check(cup.channelDeclarations().length == 1 && cup.channelDeclarations()[0].id == "cup.vacuum"
       && gripper.channelDeclarations().length == 1 && gripper.channelDeclarations()[0].id == "gripper.close",
       "configuration selects its own process channel bindings");
@@ -529,12 +532,12 @@ class CadBridgeTests {
       Int64.ofInt(100),
       Int64.ofInt(110),
       1));
-    check(cup.vacuum.isEnabled() && !cup.vacuum.isHolding(), "active vacuum command waits for pressure feedback");
-    var cupSensor:SimulatedVacuum = cast cup.vacuum;
+    check(cupVacuum.isEnabled() && !cupVacuum.isHolding(), "active vacuum command waits for pressure feedback");
+    var cupSensor:SimulatedVacuum = cast cupVacuum;
     cupSensor.observeVacuumKpa(45, Int64.ofInt(120));
-    check(cup.vacuum.isHolding(), "active vacuum configuration accepts pressure feedback");
+    check(cupVacuum.isHolding(), "active vacuum configuration accepts pressure feedback");
     selected.select(gripper, Int64.ofInt(150));
-    check(!cup.vacuum.isHolding() && selected.active() == gripper,
+    check(!cupVacuum.isHolding() && selected.active() == gripper,
       "switching releases the old tool and selects the new runtime");
     selected.apply(new FiredProcessEvent(Int64.ofInt(2),
       "gripper.close",
@@ -542,11 +545,11 @@ class CadBridgeTests {
       Int64.ofInt(200),
       Int64.ofInt(210),
       1));
-    check(!gripper.gripper.isOpen() && !gripper.gripper.isGrasped(),
+    check(!gripperActuator.isOpen() && !gripperActuator.isGrasped(),
       "selected gripper command waits for contact feedback");
-    var gripperSensor:SimulatedGripper = cast gripper.gripper;
+    var gripperSensor:SimulatedGripper = cast gripperActuator;
     gripperSensor.observeContact(true, Int64.ofInt(220));
-    check(gripper.gripper.isGrasped(), "selected gripper configuration accepts contact feedback");
+    check(gripperActuator.isGrasped(), "selected gripper configuration accepts contact feedback");
     var rejected = false;
     try selected.apply(new FiredProcessEvent(Int64.ofInt(2),
       "cup.vacuum",
@@ -575,9 +578,11 @@ class CadBridgeTests {
   static function testDerivedRuntimeBindings():Void {
     var generic = EndEffectorExample.build();
     var derived = EndEffectorRuntimeBridge.toRuntimeFromDesign(generic, "short", "contact");
-    check(derived.runtime.vacuum != null && derived.runtime.changerLock != null
+    var derivedLock = derived.runtime.changerLock;
+    check(derived.runtime.vacuum != null && derivedLock != null
       && derived.runtime.channelDeclarations().length == 2 && derived.bindings.vacuumSensorId == null,
       "generic EOAT derives vacuum and changer lock outputs from ports");
+    if (derivedLock == null) throw "Missing derived changer lock";
     var selected = new ToolRuntimeSelection();
     selected.select(derived.runtime, Int64.ofInt(0));
     selected.apply(new FiredProcessEvent(Int64.ofInt(1),
@@ -586,10 +591,10 @@ class CadBridgeTests {
       Int64.ofInt(1),
       Int64.ofInt(2),
       1));
-    check(!derived.runtime.changerLock.observation().locked, "declared changer lock accepts release command");
+    check(!derivedLock.observation().locked, "declared changer lock accepts release command");
     selected.select(null, Int64.ofInt(3));
-    check(selected.active() == null && derived.runtime.changerLock.observation().locked
-      && derived.runtime.changerLock.observation().toolId == "short",
+    check(selected.active() == null && derivedLock.observation().locked
+      && derivedLock.observation().toolId == "short",
       "software deselection safes the lock without claiming physical tool detachment");
 
     var set = new EndEffectorSet();
@@ -618,9 +623,12 @@ class CadBridgeTests {
     effector.workingFrame("contact", "cup", "contact", true);
     set.addTool("sensor", effector);
     var sensed = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "sensor", "contact");
-    check(sensed.bindings.vacuumSensorId == "sensor/tool/sensor.pressureSignal"
-      && sensed.runtime.vacuum != null && sensed.runtime.channelDeclarations()[0].id == "sensor/tool/valve.enable",
+    var sensedVacuumSensorId = sensed.bindings.vacuumSensorId;
+    var sensedVacuum = sensed.runtime.vacuum;
+    check(sensedVacuumSensorId == "sensor/tool/sensor.pressureSignal"
+      && sensedVacuum != null && sensed.runtime.channelDeclarations()[0].id == "sensor/tool/valve.enable",
       "pressure sensor and explicit vacuum valve derive feedback and command IDs");
+    if (sensedVacuumSensorId == null || sensedVacuum == null) throw "Missing derived vacuum sensor or runtime";
     var sensorSelection = new ToolRuntimeSelection();
     var sensorAdapter = EndEffectorRuntimeBridge.bindSensors(sensorSelection, sensed);
     sensorSelection.select(sensed.runtime, Int64.ofInt(0));
@@ -630,7 +638,7 @@ class CadBridgeTests {
       Int64.ofInt(1),
       Int64.ofInt(2),
       1));
-    var frame = new SensorFrame(sensed.bindings.vacuumSensorId,
+    var frame = new SensorFrame(sensedVacuumSensorId,
       "tool_vacuum_kpa",
       "tool",
       Int64.ofInt(1),
@@ -641,7 +649,7 @@ class CadBridgeTests {
       null,
       null,
       "robotkit.monotonic");
-    check(sensorAdapter.apply(frame) && sensed.runtime.vacuum.isHolding(),
+    check(sensorAdapter.apply(frame) && sensedVacuum.isHolding(),
       "derived pressure sensor feeds active vacuum capability");
 
     var gripperSet = new EndEffectorSet();
@@ -1433,8 +1441,9 @@ class CadBridgeTests {
   static function testMobileBaseBridge():Void {
     var scene = SceneArtifact.decode(MobileBasePreview.base());
     var drive = scene.mobileBase;
-    if (drive == null || scene.assemblyDefinition == null) throw "Mobile base example should declare its drive";
-    var converted = AssemblySimulationBridge.toRobotModel(cast scene.assemblyDefinition,
+    var definition = scene.assemblyDefinition;
+    if (drive == null || definition == null) throw "Mobile base example should declare its drive";
+    var converted = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState,
       null,
@@ -1445,8 +1454,10 @@ class CadBridgeTests {
       "the mobile base is its chassis and two wheel links on the wheel joints");
     check(converted.profile.mobileBase != null, "the bridge configures the mobile base");
     var blueprint = robotkit.runtime.RobotRuntimeCompiler.compile(model, converted.profile);
-    var configuration:robotkit.runtime.RobotRuntimeConfiguration = cast blueprint.configuration;
-    var mobile:robotkit.runtime.RobotRuntimeMobileConfiguration = cast configuration.mobileBase;
+    var configuration = blueprint.configuration;
+    if (configuration == null) throw "Compiled mobile base blueprint should carry configuration";
+    var mobile = configuration.mobileBase;
+    if (mobile == null) throw "Compiled mobile base blueprint should carry mobile configuration";
     check(switch mobile.drive {
       case robotkit.runtime.RobotRuntimeDriveConfiguration.Differential(_, _, _, _, radius, track, left, right):
         left == 1 && right == -1 && approx(radius, 0.075, 1e-12) && approx(track, 0.38, 1e-12);
@@ -1464,6 +1475,7 @@ class CadBridgeTests {
     var base = robotkit.autonomy.mobile.MobileBase.fromBlueprint(robot, blueprint);
     var plant = new DifferentialDrivePlant(harness, 0, base);
     var odometry = base.driveModel.createOdometry();
+    if (odometry == null) throw "Differential mobile base should provide wheel odometry";
     var tick = 1;
     var snapshot = plant.step(std.Int64.ofInt(tick++));
     odometry.update(snapshot);
