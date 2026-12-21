@@ -738,11 +738,13 @@ import std.wire.MessagePack;
       case _:
         false;
     }, "holonomic drive submits all three wheel velocities as one atomic command");
-    var straightTargets = new robotkit.autonomy.mobile.HolonomicDrive([0, 1, 2], 0.05, 0.3).targets(new Twist2(1.0, 0.0));
+    var straightTargets = new robotkit.autonomy.mobile.HolonomicDrive([0, 1, 2], 0.05,
+      0.3).targets(new Twist2(1.0, 0.0));
     var sumOfSpeeds = straightTargets[0].target + straightTargets[1].target + straightTargets[2].target;
     check(Math.abs(sumOfSpeeds) < 1e-9,
       "holonomic wheel speeds sum to zero for pure translation (three wheels at 120 degrees)");
-    var lateralTargets = new robotkit.autonomy.mobile.HolonomicDrive([0, 1, 2], 0.05, 0.3).targets(new Twist2(0.0, 0.0, 1.0));
+    var lateralTargets = new robotkit.autonomy.mobile.HolonomicDrive([0, 1, 2], 0.05,
+      0.3).targets(new Twist2(0.0, 0.0, 1.0));
     for (i in 0...3) {
       var angle = Math.PI * 0.5 + i * Math.PI * 2.0 / 3.0;
       check(Math.abs(lateralTargets[i].target - Math.cos(angle) / 0.05) < 1e-9,

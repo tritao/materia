@@ -4,8 +4,8 @@ import robotkit.kinematics.GravityTorques;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeIdentity;
-import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.Simulation;
 
 /**
  * Gravity compensation for one simulated robot's servo drives, as a drive's model-based torque feedforward: before each

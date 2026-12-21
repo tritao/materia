@@ -9,6 +9,7 @@ import processkit.manipulation.WorkPatchPlanner;
 import processkit.work.CoverageMap;
 import processkit.work.Point2;
 import processkit.work.WorkSurface;
+import robotkit.autonomy.skill.GoTo;
 import robotkit.core.Robot;
 import robotkit.core.RobotSnapshot;
 import robotkit.localization.LocalizationState;

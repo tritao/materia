@@ -636,7 +636,7 @@ class ApplicationSimulation implements Observable {
         }
         if (tool.kind == "gripper") {
           if (tool.sensor == null) throw 'Gripper tool "${tool.channel}" has no jaw switch';
-          candidate.addStepObserver(candidateTools.addGripper(new robotkit.runtime
+          candidate.addStepObserver(candidateTools.addGripper(new robotkit.simulation
             .SimulatedPneumaticGripper(toolRobot.runtime,
             toolRobot.blueprint,
             tool.channel,

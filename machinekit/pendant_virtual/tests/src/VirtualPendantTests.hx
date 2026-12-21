@@ -113,7 +113,8 @@ class VirtualPendantTests {
     var before = machinekit.pendant.device.PendantDevice.active();
     var a = new machinekit.pendant.device.PendantDisplayDriver(config);
     var b = new machinekit.pendant.device.PendantDisplayDriver(config);
-    check(machinekit.pendant.device.PendantDevice.active() == before + 1, "two outputs of one pendant run one simulation");
+    check(machinekit.pendant.device.PendantDevice.active() == before + 1,
+      "two outputs of one pendant run one simulation");
     var inputs = restingInputs();
     var pa = a.advance(100, inputs);
     var pb = b.advance(100, inputs);

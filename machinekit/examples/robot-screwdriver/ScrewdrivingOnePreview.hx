@@ -1,7 +1,7 @@
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyPreview;
-import machinekit.robot.RobotScene;
 import machinekit.process.screwdriving.ScrewdrivingScene;
+import machinekit.robot.RobotScene;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;

@@ -5,9 +5,9 @@ import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
-import robotkit.simulation.SimulationHarness;
 import robotkit.runtime.VirtualDeviceOptions;
 import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulationHarness;
 import robotkit.time.SourceClock;
 import std.Int64;
 
