@@ -31,6 +31,25 @@ class KinematicBodyPairs {
         group[model.frameBody[model.closureFrameB[closure]]]
       ]);
     }
+    // Mechanically coupled joints sharing one rigid group (screw/nut, rack/pinion,
+    // meshing gears) form a drive closure between their other two rigid groups.
+    for (joint in 0...model.jointCount()) {
+      if (model.jointKind[joint] == JointKind.Fixed) continue;
+      if (model.jointSource[joint] == -1) continue;
+      var fP = group[model.jointParent[joint]], fC = group[model.jointChild[joint]];
+      function coupleWith(leader:Int):Void {
+        if (leader < 0 || leader == joint || model.jointKind[leader] == JointKind.Fixed) return;
+        var lP = group[model.jointParent[leader]], lC = group[model.jointChild[leader]];
+        if (fP == lP && fC != lC) groupClosure.push([fC, lC]);
+        else if (fP == lC && fC != lP) groupClosure.push([fC, lP]);
+        else if (fC == lP && fP != lC) groupClosure.push([fP, lC]);
+        else if (fC == lC && fP != lP) groupClosure.push([fP, lP]);
+      }
+      if (model.jointSource[joint] >= 0) coupleWith(model.jointSource[joint]);
+      for (term in model.jointTermStart[joint]...model.jointTermStart[joint + 1]) {
+        coupleWith(model.dofJoint[model.jointTermDof[term]]);
+      }
+    }
     for (a in 0...count) for (b in a + 1...count) {
       if (group[a] == group[b]) {
         mark(a, b, Rigid);
