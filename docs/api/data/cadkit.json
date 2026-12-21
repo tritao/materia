@@ -10753,20 +10753,17 @@
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "align",
@@ -10885,38 +10882,32 @@
       {
        "name": "x0",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "x1",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "y0",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "y1",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "z0",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "z1",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -11609,20 +11600,17 @@
       {
        "name": "radius",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "from",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "to",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -11677,20 +11665,17 @@
       {
        "name": "offset",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -11969,20 +11954,17 @@
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "amount",
@@ -12271,14 +12253,12 @@
       {
        "name": "spacingX",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "spacingY",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -12394,44 +12374,37 @@
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "diameter",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "depth",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "recessDiameter",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "recessDepth",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "includedAngle",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "thread",
@@ -12442,8 +12415,7 @@
       {
        "name": "threadDepth",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -12623,14 +12595,12 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "depth",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "base",
@@ -12647,14 +12617,12 @@
       {
        "name": "baseOffset",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "topOffset",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -12723,14 +12691,12 @@
       {
        "name": "baseOffset",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "topOffset",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -12800,26 +12766,22 @@
       {
        "name": "count",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "spacing",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "secondCount",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "secondSpacing",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -13059,20 +13021,17 @@
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "xDirection",
@@ -13263,26 +13222,22 @@
       {
        "name": "count",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "radius",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "startAngle",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "angularSpan",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -13516,20 +13471,17 @@
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -13647,44 +13599,37 @@
       {
        "name": "originX",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "originY",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "originZ",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "axisX",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "axisY",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "axisZ",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "angle",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -13850,14 +13795,12 @@
       {
        "name": "width",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "radius",
@@ -13939,26 +13882,22 @@
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "stroke",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "z0",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "z1",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "mirror",
@@ -13969,20 +13908,17 @@
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "rotation",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -16649,20 +16585,17 @@
       {
        "name": "gap",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "overlap",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "reliefSize",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -17125,50 +17058,42 @@
       {
        "name": "angle",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "length",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "radius",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "offset",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "gap1",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "gap2",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "extend1",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "extend2",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "lengthSpec",
@@ -17203,14 +17128,12 @@
       {
        "name": "reliefWidth",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "reliefDepth",
        "kind": "var",
-       "signature": ":Parameter",
-       "final": true
+       "signature": "(get, never):Parameter"
       },
       {
        "name": "new",
@@ -24143,8 +24066,7 @@
        "name": "make",
        "kind": "method",
        "signature": "(w:SketchDraftWriter, entity:SketchEntity, names:Map<String, String>, radius:Float, reflected:Bool = false):String",
-       "static": true,
-       "doc": "A new entity like `entity` on the copied points `names` (old point id to new), with `radius` for a circle's, an ellipse's (the minor) or an\narc's. `reflected` is a copy that turns the other way (a mirror image): arcs and elliptic arcs run the opposite sense. Returns the new id."
+       "static": true
       },
       {
        "name": "radiusIn",
