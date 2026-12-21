@@ -4785,15 +4785,12 @@ class ProjectSourceTests {
     // Where the plate stood as designed: the seam's start in the world is the start in the plate's frame placed by the plate's pose.
     var designed = new cadkit.modeling.AssemblyState(cast generated.assemblyDefinition,
       generated.assemblyState).worldPose("work/basePlate");
-    var moved = Math.sqrt(Math.pow(live.position[0] - designed.x * 0.001,
-      2) + Math.pow(live.position[1] - designed.y * 0.001,
+    var moved = Math.sqrt(Math.pow(live.x - designed.x * 0.001,
+      2) + Math.pow(live.y - designed.y * 0.001,
       2));
     check(moved > 0.005, 'the workpiece stands ${moved * 1000} mm from where it was designed');
     // The seam in the world as the plate really stands: the path's ends turned and placed by the plate's live pose.
-    function world(point:Array<Float>):Array<Float> {
-      var turned = AssemblyRobot.rotate(live.rotation, point);
-      return [for (axis in 0...3) turned[axis] + live.position[axis]];
-    }
+    function world(point:Array<Float>):Array<Float> return live.transformPoint(point[0], point[1], point[2]).toArray();
     var segment = weld.path[0];
     var from = world(segment.start.position), to = world(segment.stop.position);
     var along = [for (axis in 0...3) to[axis] - from[axis]];

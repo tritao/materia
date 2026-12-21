@@ -1,16 +1,16 @@
 package processkit.tool;
 
-import processkit.tool.GroundedWork.WeldBodyPose;
 import robotkit.tool.ConvexSolid;
+import spatialkit.Transform3;
 
 /** Deposited station triangles extruded along the seam; shared by sensing and clearance. */
 class WeldBeadWork implements WeldWork {
   public final bead:WeldBead;
-  final pose:Void->WeldBodyPose;
+  final pose:Void->Transform3;
   final sizes:Array<Float>;
   final solids:Array<Null<ConvexSolid>>;
 
-  public function new(bead:WeldBead, pose:Void->WeldBodyPose) {
+  public function new(bead:WeldBead, pose:Void->Transform3) {
     if (bead == null || pose == null) throw "Bead work needs a bead and its live frame";
     this.bead = bead;
     this.pose = pose;
@@ -42,7 +42,7 @@ class WeldBeadWork implements WeldWork {
   }
 
   public function distance(x:Float, y:Float, z:Float):Float {
-    var local = localPoint(pose(), x, y, z);
+    var local = pose().inverse().transformPoint(x, y, z).toArray();
     var along = progress(local);
     var nearest = Std.int(Math.max(0, Math.min(bead.count - 1, Math.floor(along / WeldBead.BIN))));
     var result = Math.POSITIVE_INFINITY;
@@ -69,8 +69,9 @@ class WeldBeadWork implements WeldWork {
   }
 
   public function ray(ox:Float, oy:Float, oz:Float, dx:Float, dy:Float, dz:Float, range:Float):Float {
-    var frame = pose();
-    var origin = localPoint(frame, ox, oy, oz), direction = turnBack(frame.rotation, dx, dy, dz);
+    var inverse = pose().inverse();
+    var origin = inverse.transformPoint(ox, oy, oz).toArray();
+    var direction = inverse.transformVector(dx, dy, dz).toArray();
     var first = progress(origin), alongDirection = 0.0;
     for (axis in 0...3) alongDirection += direction[axis] * bead.tangent[axis];
     var last = first + alongDirection * range;
@@ -84,16 +85,5 @@ class WeldBeadWork implements WeldWork {
         hull.ray(origin[0], origin[1], origin[2], direction[0], direction[1], direction[2], range));
     }
     return result;
-  }
-
-  static function localPoint(frame:WeldBodyPose, x:Float, y:Float, z:Float):Array<Float> return turnBack(frame.rotation,
-    x - frame.position[0],
-    y - frame.position[1],
-    z - frame.position[2]);
-
-  static function turnBack(q:Array<Float>, vx:Float, vy:Float, vz:Float):Array<Float> {
-    var x = -q[0], y = -q[1], z = -q[2], w = q[3];
-    var tx = 2 * (y * vz - z * vy), ty = 2 * (z * vx - x * vz), tz = 2 * (x * vy - y * vx);
-    return [vx + w * tx + y * tz - z * ty, vy + w * ty + z * tx - x * tz, vz + w * tz + x * ty - y * tx];
   }
 }

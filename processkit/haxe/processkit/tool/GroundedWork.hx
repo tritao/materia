@@ -1,9 +1,7 @@
 package processkit.tool;
 
 import robotkit.tool.*;
-
-/** Where a body is in the world: a position and an xyzw rotation, as a link pose is. */
-typedef WeldBodyPose = {position:Array<Float>, rotation:Array<Float>};
+import spatialkit.Transform3;
 
 /**
  * Grounded work made of convex solids, each carried by a body whose pose is read when asked, so the work
@@ -11,7 +9,7 @@ typedef WeldBodyPose = {position:Array<Float>, rotation:Array<Float>};
  */
 class GroundedWork implements WeldWork {
   final solids:Array<ConvexSolid> = [];
-  final poses:Array<Void->WeldBodyPose> = [];
+  final poses:Array<Void->Transform3> = [];
   final additions:Array<WeldWork> = [];
 
   public function new() {}
@@ -24,7 +22,7 @@ class GroundedWork implements WeldWork {
   }
 
   /** Adds a solid whose vertices are in the frame of the body `pose` reports. */
-  public function add(solid:ConvexSolid, pose:Void->WeldBodyPose):GroundedWork {
+  public function add(solid:ConvexSolid, pose:Void->Transform3):GroundedWork {
     if (solid == null || pose == null) throw "Grounded work needs a solid and its pose";
     solids.push(solid);
     poses.push(pose);
@@ -33,7 +31,7 @@ class GroundedWork implements WeldWork {
 
   /** A solid fixed in the world. */
   public function addFixed(solid:ConvexSolid):GroundedWork {
-    var pose:WeldBodyPose = {position: [0.0, 0.0, 0.0], rotation: [0.0, 0.0, 0.0, 1.0]};
+    var pose = Transform3.identity();
     return add(solid, () -> pose);
   }
 
@@ -42,8 +40,8 @@ class GroundedWork implements WeldWork {
   public function distance(x:Float, y:Float, z:Float):Float {
     var result = Math.POSITIVE_INFINITY;
     for (index in 0...solids.length) {
-      var local = toLocal(poses[index](), x, y, z);
-      result = Math.min(result, solids[index].distance(local[0], local[1], local[2]));
+      var local = poses[index]().inverse().transformPoint(x, y, z);
+      result = Math.min(result, solids[index].distance(local.x, local.y, local.z));
     }
     for (work in additions) result = Math.min(result, work.distance(x, y, z));
     return result;
@@ -52,26 +50,13 @@ class GroundedWork implements WeldWork {
   public function ray(ox:Float, oy:Float, oz:Float, dx:Float, dy:Float, dz:Float, range:Float):Float {
     var result = Math.POSITIVE_INFINITY;
     for (index in 0...solids.length) {
-      var pose = poses[index]();
-      var origin = toLocal(pose, ox, oy, oz);
-      var direction = turnBack(pose.rotation, dx, dy, dz);
+      var inverse = poses[index]().inverse();
+      var origin = inverse.transformPoint(ox, oy, oz);
+      var direction = inverse.transformVector(dx, dy, dz);
       result = Math.min(result,
-        solids[index].ray(origin[0], origin[1], origin[2], direction[0], direction[1], direction[2], range));
+        solids[index].ray(origin.x, origin.y, origin.z, direction.x, direction.y, direction.z, range));
     }
     for (work in additions) result = Math.min(result, work.ray(ox, oy, oz, dx, dy, dz, range));
     return result;
-  }
-
-  /** The world point in the body's frame. */
-  static function toLocal(pose:WeldBodyPose, x:Float, y:Float, z:Float):Array<Float> return turnBack(pose.rotation,
-    x - pose.position[0],
-    y - pose.position[1],
-    z - pose.position[2]);
-
-  /** `v` turned by the inverse of the xyzw quaternion `q`. */
-  static function turnBack(q:Array<Float>, vx:Float, vy:Float, vz:Float):Array<Float> {
-    var x = -q[0], y = -q[1], z = -q[2], w = q[3];
-    var tx = 2 * (y * vz - z * vy), ty = 2 * (z * vx - x * vz), tz = 2 * (x * vy - y * vx);
-    return [vx + w * tx + y * tz - z * ty, vy + w * ty + z * tx - x * tz, vz + w * tz + x * ty - y * tx];
   }
 }

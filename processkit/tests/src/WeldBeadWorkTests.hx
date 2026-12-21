@@ -1,8 +1,8 @@
+import processkit.tool.GroundedWork;
+import processkit.tool.WeldArcModel;
 import processkit.tool.WeldBead;
 import processkit.tool.WeldBeadWork;
-import processkit.tool.GroundedWork;
-import processkit.tool.GroundedWork.WeldBodyPose;
-import processkit.tool.WeldArcModel;
+import spatialkit.Transform3;
 
 class WeldBeadWorkTests {
   static var checks:Int = 0;
@@ -15,7 +15,7 @@ class WeldBeadWorkTests {
 
   public static function run():Void {
     var bead = new WeldBead([0.0, 0.0, 0.0], [0.01, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], 1.2, 0.95);
-    var frame:WeldBodyPose = {position: [0.0, 0.0, 0.0], rotation: [0.0, 0.0, 0.0, 1.0]};
+    var frame = Transform3.identity();
     var work = new WeldBeadWork(bead, () -> frame);
     var grounded = new GroundedWork().addWork(work);
     check(work.distance(0.005, 0.0025, 0.0025) == Math.POSITIVE_INFINITY, "bare seam adds no grounded metal");
@@ -46,8 +46,7 @@ class WeldBeadWorkTests {
     var reading = model.step(0.1, input);
     check(reading.arc && !reading.touch,
       'later pass strikes on the root without any base hull: arc=${reading.arc}, touch=${reading.touch}, fault=${reading.fault}');
-    frame.position = [0.012, -0.02, 0.03];
-    frame.rotation = [0.0, 0.0, Math.sqrt(0.5), Math.sqrt(0.5)];
+    frame = new Transform3(0.012, -0.02, 0.03, 0.0, 0.0, Math.sqrt(0.5), Math.sqrt(0.5));
     near(work.distance(0.0095, -0.0145, 0.0325), 0, "bead follows translated and rotated workpiece");
     near(work.ray(0.008, -0.0145, 0.034, Math.sqrt(0.5), 0, -Math.sqrt(0.5), 0.01),
       0.003 / Math.sqrt(2),

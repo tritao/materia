@@ -98,7 +98,10 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
     for (id in welding.groundedWork) {
       var body = parts.get("project:" + id);
       if (body.pieces.length == 0) throw 'Grounded work "$id" has no CAD collision hull';
-      for (piece in body.pieces) work.add(new ConvexSolid(piece), body.pose);
+      for (piece in body.pieces) work.add(new ConvexSolid(piece), () -> {
+        var live = body.pose();
+        return Transform3.fromArrays(live.position, live.rotation);
+      });
     }
     return new SimulatedWelder(simulation,
       robot.runtime,

@@ -13,7 +13,6 @@ import robotkit.tool.MassProperties;
 import robotkit.tool.Tool;
 import robotkit.tool.ToolGeometry;
 import spatialkit.Quat;
-import spatialkit.Transform3;
 import spatialkit.Vec3;
 
 /** Convert one end-effector working frame into a RobotKit tool. */
@@ -27,9 +26,7 @@ class EndEffectorBridge {
     if (endEffector == null) throw "End effector is required";
     endEffector.validate();
     var solved = endEffector.solve(state);
-    var converted = EndEffectorFrames.toRobotFrame(endEffector.mountTFrame(frameName, state, solved));
-    var transform = Transform3.from(new Vec3(converted.position.x, converted.position.y, converted.position.z),
-      new Quat(converted.quaternion.x, converted.quaternion.y, converted.quaternion.z, converted.quaternion.w));
+    var transform = EndEffectorFrames.toRobotFrame(endEffector.mountTFrame(frameName, state, solved));
     var properties = endEffector.massPropertiesAtMount(state, solved);
     if (properties.unaccounted.length
       != 0) throw 'End effector has unaccounted BOM mass: ${properties.unaccounted.join(", ")}';

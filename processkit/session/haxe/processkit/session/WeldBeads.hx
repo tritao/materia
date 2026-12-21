@@ -8,6 +8,7 @@ import processkit.simulation.SimulatedWelder;
 import processkit.tool.WeldBead;
 import processkit.tool.WeldPathBead;
 import robotkit.simulation.Simulation;
+import spatialkit.Transform3;
 import std.bytes.Bytes;
 
 /** The weld metal laid along one seam of the mission, and where it is shown. */
@@ -144,9 +145,10 @@ class WeldBeads implements SessionMember {
           if (points.length == 0) continue;
           var world:Array<Float> = [];
           for (index in 0...Std.int(points.length / 3)) {
-            var point = AssemblyRobot.rotate(frame.rotation,
-              [points[3 * index], points[3 * index + 1], points[3 * index + 2]]);
-            for (axis in 0...3) world.push(point[axis] + frame.position[axis]);
+            var point = frame.transformPoint(points[3 * index], points[3 * index + 1], points[3 * index + 2]);
+            world.push(point.x);
+            world.push(point.y);
+            world.push(point.z);
           }
           result.push({name: 'weld bead step ${entry.step} seam $number station $station', vertices: world});
         }
@@ -162,19 +164,15 @@ class WeldBeads implements SessionMember {
   }
 
   /** The pose of weld step `step`'s frame in the world now: its reference member's, or the world's own. */
-  function frameOf(entry:{step:Int, path:WeldPathBead, frame:Null<SimulationAssemblyPart>}):{
-    position:Array<Float>,
-    rotation:Array<Float>
-  } {
+  function frameOf(entry:{step:Int, path:WeldPathBead, frame:Null<SimulationAssemblyPart>}):Transform3 {
     var part = entry.frame;
-    return part == null ? {
-      position: [0.0, 0.0, 0.0], rotation: [0.0, 0.0, 0.0, 1.0]
-    }
-      : part.pose();
+    if (part == null) return Transform3.identity();
+    var live = part.pose();
+    return Transform3.fromArrays(live.position, live.rotation);
   }
 
   /** The world pose, in metres, of the frame weld step `step`'s seams are given in, now. */
-  public function referenceOf(step:Int):{position:Array<Float>, rotation:Array<Float>} {
+  public function referenceOf(step:Int):Transform3 {
     for (entry in paths) if (entry.step == step) return frameOf(entry);
     throw 'Mission step $step does not weld';
   }
@@ -185,10 +183,8 @@ class WeldBeads implements SessionMember {
     throw 'Mission step $step does not weld';
   }
 
-  static function intoFrame(frame:{position:Array<Float>, rotation:Array<Float>}, point:Array<Float>):Array<Float> {
-    var inverse = [-frame.rotation[0], -frame.rotation[1], -frame.rotation[2], frame.rotation[3]];
-    return AssemblyRobot.rotate(inverse, [for (axis in 0...3) point[axis] - frame.position[axis]]);
-  }
+  static function intoFrame(frame:Transform3,
+      point:Array<Float>):Array<Float> return frame.inverse().transformPoint(point[0], point[1], point[2]).toArray();
 
   /** Deposits what the welder melted in the tick that just ran, into the seam being welded. */
   public function feed():Void {
@@ -266,19 +262,18 @@ class WeldBeads implements SessionMember {
    */
   static function chunkGeometry(bead:WeldBead,
       chunk:Int,
-      frame:{position:Array<Float>, rotation:Array<Float>},
+      frame:Transform3,
       pose:{position:Array<Float>, rotation:Array<Float>},
       center:Array<Float>):GeometryData {
     var first = chunk * CHUNK, end = Std.int(Math.min(bead.count, first + CHUNK));
-    var inverse = [-pose.rotation[0], -pose.rotation[1], -pose.rotation[2], pose.rotation[3]];
+    var relative = Transform3.fromArrays(pose.position, pose.rotation).inverse().compose(frame);
     function local(point:Array<Float>):Array<Float> {
-      var world = AssemblyRobot.rotate(frame.rotation, point);
-      var turned = AssemblyRobot.rotate(inverse,
-        [for (axis in 0...3) world[axis] + frame.position[axis] - pose.position[axis]]);
-      return [for (axis in 0...3) turned[axis] - center[axis]];
+      var turned = relative.transformPoint(point[0], point[1], point[2]);
+      return [turned.x - center[0], turned.y - center[1], turned.z - center[2]];
     }
-    function turn(direction:Array<Float>):Array<Float> return AssemblyRobot.rotate(inverse,
-      AssemblyRobot.rotate(frame.rotation, direction));
+    function turn(direction:Array<Float>):Array<Float> return relative.transformVector(direction[0],
+      direction[1],
+      direction[2]).toArray();
     function leg(station:Int):Float return station < 0 || station >= bead.count ? 0.0 : bead.leg(station);
     // The leg of the section at the boundary before station `j`.
     function ring(j:Int):Float {

@@ -801,10 +801,10 @@ import robotkit.world.RobotWorld;
           body.qw));
         var after = frame.pose();
         var reference = mission.referenceFrame(step);
-        var deposited = beads.referenceOf(0);
+        var deposited = beads.referenceOf(0).positionArray();
         for (axis in 0...3) {
           var expected = before.position[axis] + [0.012, -0.008, 0.0][axis];
-          if (Math.abs(after.position[axis] - expected) > 1e-6 || Math.abs(deposited.position[axis] - expected)
+          if (Math.abs(after.position[axis] - expected) > 1e-6 || Math.abs(deposited[axis] - expected)
             > 1e-6) throw "External bead frame does not follow the live body";
         }
         if (Math.abs(reference.translation().x - after.position[0])

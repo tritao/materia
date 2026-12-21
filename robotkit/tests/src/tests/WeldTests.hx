@@ -160,10 +160,7 @@ class WeldTests {
   static function testWorkFollowsItsBody():Void {
     var body = {x: 0.0, turn: 0.0};
     var work = new GroundedWork().add(ConvexSolid.box(-1, -1, -1, 1, 1, 1),
-      function() return {
-        position: [body.x, 0.0, 0.0],
-        rotation: [0.0, 0.0, Math.sin(body.turn / 2), Math.cos(body.turn / 2)]
-      });
+      () -> Transform3.fromPlanar(body.x, 0.0, body.turn));
     near(work.distance(3, 0, 0), 2.0, "the work is where its body is", 1e-9);
     body.x = 4;
     near(work.distance(4, 0, 0), -1.0, "the work moved with its body: its centre is now at 4", 1e-9);
@@ -171,10 +168,7 @@ class WeldTests {
     body.turn = Math.PI / 2;
     // A box [-1, 1] x [-2, 2] turned a quarter about Z reaches 2 along X rather than Y.
     work = new GroundedWork().add(ConvexSolid.box(-1, -2, -1, 1, 2, 1),
-      function() return {
-        position: [body.x, 0.0, 0.0],
-        rotation: [0.0, 0.0, Math.sin(body.turn / 2), Math.cos(body.turn / 2)]
-      });
+      () -> Transform3.fromPlanar(body.x, 0.0, body.turn));
     near(work.distance(2, 0, 0), 0.0, "the turned box reaches 2 along X", 1e-9);
     near(work.distance(0, 2, 0), 1.0, "and only 1 along Y", 1e-9);
     near(work.ray(5, 0, 0, -1, 0, 0, 10), 3.0, "a ray meets the turned box", 1e-9);
