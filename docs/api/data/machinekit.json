@@ -19256,8 +19256,7 @@
       {
        "name": "flangeZero",
        "kind": "var",
-       "signature": ":AssemblyFrame",
-       "final": true
+       "signature": "(default, null):AssemblyFrame"
       },
       {
        "name": "railMargin",
@@ -22926,8 +22925,7 @@
       {
        "name": "ratio",
        "kind": "var",
-       "signature": ":Float",
-       "final": true,
+       "signature": "(default, null):Float",
        "doc": "Motor turns per spindle turn (the belt's reduction as the transmission solves it)."
       },
       {
@@ -64029,8 +64027,7 @@
       {
        "name": "collisionHullQualification",
        "kind": "var",
-       "signature": ":CastingCollisionQualification",
-       "final": true
+       "signature": "(default, null):CastingCollisionQualification"
       },
       {
        "name": "parameters",
