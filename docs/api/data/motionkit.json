@@ -618,17 +618,17 @@
       {
        "name": "forward",
        "kind": "method",
-       "signature": "(q:Array<Float>):Pose3"
+       "signature": "(q:Array<Float>):Transform3"
       },
       {
        "name": "solvePose",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
+       "signature": "(target:Transform3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
       },
       {
        "name": "sampleCandidates",
        "kind": "method",
-       "signature": "(target:Pose3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
+       "signature": "(target:Transform3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
       },
       {
        "name": "solveDifferential",
@@ -696,7 +696,7 @@
       {
        "name": "poses",
        "kind": "var",
-       "signature": ":Array<Pose3>",
+       "signature": ":Array<Transform3>",
        "final": true
       },
       {
@@ -745,7 +745,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(distances:Array<Float>, poses:Array<Pose3>, startQ:Array<Float>, tolerance:IkTolerance, maxJump:Array<Float>, velocity:Array<Float>, maxCandidates:Int = 32, ?freedoms:Array<OrientationPolicy>, ?drives:PathDriveLimits)"
+       "signature": "(distances:Array<Float>, poses:Array<Transform3>, startQ:Array<Float>, tolerance:IkTolerance, maxJump:Array<Float>, velocity:Array<Float>, maxCandidates:Int = 32, ?freedoms:Array<OrientationPolicy>, ?drives:PathDriveLimits)"
       },
       {
        "name": "followPointByPoint",
@@ -777,77 +777,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(configurations:Array<Null<Array<Float>>>, ?redundancyRates:Array<Array<Float>>)"
-      }
-     ]
-    },
-    {
-     "name": "Pose3",
-     "kind": "class",
-     "file": "motionkit/haxe/motionkit/kinematics/Pose3.hx",
-     "doc": "Immutable position in metres and unit quaternion in xyzw order.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qx",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qy",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qz",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qw",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, qx:Float = 0.0, qy:Float = 0.0, qz:Float = 0.0, qw:Float = 1.0)"
-      },
-      {
-       "name": "fromArrays",
-       "kind": "method",
-       "signature": "(position:Array<Float>, rotation:Array<Float>):Pose3",
-       "static": true
-      },
-      {
-       "name": "positionArray",
-       "kind": "method",
-       "signature": "():Array<Float>"
-      },
-      {
-       "name": "rotationArray",
-       "kind": "method",
-       "signature": "():Array<Float>"
       }
      ]
     },
@@ -2190,7 +2119,7 @@
       {
        "name": "orientation",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -2201,7 +2130,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(geometry:PathPrimitive, feed:Float, positionTolerance:Float, orientationTolerance:Float, ?orientation:Pose3)"
+       "signature": "(geometry:PathPrimitive, feed:Float, positionTolerance:Float, orientationTolerance:Float, ?orientation:Transform3)"
       },
       {
        "name": "length",
@@ -2337,13 +2266,13 @@
       {
        "name": "distance",
        "kind": "method",
-       "signature": "(a:Pose3, b:Pose3):Float",
+       "signature": "(a:Transform3, b:Transform3):Float",
        "static": true
       },
       {
        "name": "angle",
        "kind": "method",
-       "signature": "(a:Pose3, b:Pose3):Float",
+       "signature": "(a:Transform3, b:Transform3):Float",
        "static": true
       },
       {
@@ -2355,7 +2284,7 @@
       {
        "name": "angularRates",
        "kind": "method",
-       "signature": "(a:Pose3, b:Pose3, t:Float, policy:OrientationPolicy, length:Float):{first:Array<Float>, second:Array<Float>}",
+       "signature": "(a:Transform3, b:Transform3, t:Float, policy:OrientationPolicy, length:Float):{first:Array<Float>, second:Array<Float>}",
        "static": true,
        "doc": "Spatial angular derivatives of the exact interpolation used below."
       }
@@ -2450,7 +2379,7 @@
       {
        "name": "poseAt",
        "kind": "method",
-       "signature": "(distance:Float):Pose3"
+       "signature": "(distance:Float):Transform3"
       },
       {
        "name": "indexAt",
@@ -2638,7 +2567,7 @@
       {
        "name": "pose",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -2656,7 +2585,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(pose:Pose3, positionTolerance:Float, orientationTolerance:Float)"
+       "signature": "(pose:Transform3, positionTolerance:Float, orientationTolerance:Float)"
       }
      ]
     },
@@ -4510,12 +4439,12 @@
       {
        "name": "MoveL",
        "kind": "case",
-       "signature": "(pose:Pose3, frameId:String, feed:Float, blend:Blend, ?freedom:OrientationPolicy)"
+       "signature": "(pose:Transform3, frameId:String, feed:Float, blend:Blend, ?freedom:OrientationPolicy)"
       },
       {
        "name": "MoveC",
        "kind": "case",
-       "signature": "(via:Pose3, end:Pose3, frameId:String, feed:Float, blend:Blend, ?freedom:OrientationPolicy)"
+       "signature": "(via:Transform3, end:Transform3, frameId:String, feed:Float, blend:Blend, ?freedom:OrientationPolicy)"
       },
       {
        "name": "FollowPath",
@@ -4612,7 +4541,7 @@
       {
        "name": "PoseTarget",
        "kind": "case",
-       "signature": "(pose:Pose3, frameId:String, configurationHint:Null<Array<Float>>)"
+       "signature": "(pose:Transform3, frameId:String, configurationHint:Null<Array<Float>>)"
       }
      ]
     }
@@ -4684,12 +4613,12 @@
       {
        "name": "forward",
        "kind": "method",
-       "signature": "(q:Array<Float>):Pose3"
+       "signature": "(q:Array<Float>):Transform3"
       },
       {
        "name": "branches",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>"
+       "signature": "(target:Transform3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>"
       }
      ]
     },
@@ -4730,12 +4659,12 @@
       {
        "name": "orientationMotion",
        "kind": "method",
-       "signature": "(distance:Float, target:Pose3, freedom:OrientationPolicy, centreOmega:Array<Float>, centreAlpha:Array<Float>):OrientationMotion"
+       "signature": "(distance:Float, target:Transform3, freedom:OrientationPolicy, centreOmega:Array<Float>, centreAlpha:Array<Float>):OrientationMotion"
       },
       {
        "name": "refinedDerivatives",
        "kind": "method",
-       "signature": "(distance:Float, q:Array<Float>, target:Pose3, freedom:OrientationPolicy, centreVelocity:Array<Float>, centreAcceleration:Array<Float>):JointDerivatives",
+       "signature": "(distance:Float, q:Array<Float>, target:Transform3, freedom:OrientationPolicy, centreVelocity:Array<Float>, centreAcceleration:Array<Float>):JointDerivatives",
        "doc": "The supplied six-dimensional rates describe OrientationLattice.centre,\nincluding any changing cone axis. Spline swing/roll rates are added here."
       },
       {
@@ -4753,7 +4682,7 @@
       {
        "name": "sample",
        "kind": "method",
-       "signature": "(distance:Float, target:Pose3, freedom:OrientationPolicy, ?seed:Array<Float>, allowRelocation:Bool = false):LatticeCandidate"
+       "signature": "(distance:Float, target:Transform3, freedom:OrientationPolicy, ?seed:Array<Float>, allowRelocation:Bool = false):LatticeCandidate"
       }
      ]
     },
@@ -4924,12 +4853,12 @@
       {
        "name": "forward",
        "kind": "method",
-       "signature": "(q:Array<Float>):Pose3"
+       "signature": "(q:Array<Float>):Transform3"
       },
       {
        "name": "solvePose",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
+       "signature": "(target:Transform3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
       },
       {
        "name": "solvePath",
@@ -4940,7 +4869,7 @@
       {
        "name": "sampleCandidates",
        "kind": "method",
-       "signature": "(target:Pose3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
+       "signature": "(target:Transform3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
       },
       {
        "name": "fork",
@@ -5077,7 +5006,7 @@
       {
        "name": "target",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -5095,14 +5024,14 @@
       {
        "name": "lattice",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true,
        "doc": "The orientation lattice's centre: the target, turned to the predicted\nspin about a hard tool axis or into the start's frame for a free task."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(distance:Float, target:Pose3, freedom:OrientationPolicy, candidates:Array<LatticeCandidate>, lattice:Pose3)"
+       "signature": "(distance:Float, target:Transform3, freedom:OrientationPolicy, candidates:Array<LatticeCandidate>, lattice:Transform3)"
       }
      ]
     },
@@ -5214,7 +5143,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(group:KinematicGroup, request:PathRequest, ?options:CandidateSamplingOptions, boundedConstruction:Bool = false, ?weights:Array<Float>, ?spinPreference:(Pose3) -> Null<Pose3>)",
+       "signature": "(group:KinematicGroup, request:PathRequest, ?options:CandidateSamplingOptions, boundedConstruction:Bool = false, ?weights:Array<Float>, ?spinPreference:(Transform3) -> Null<Transform3>)",
        "doc": "`weights` are the search's joint motion weights; searched external grids\nfollow them. `spinPreference` gives the preferred tool orientation at a\ntarget, which centres a free spin's lattice."
       }
      ]
@@ -5257,7 +5186,7 @@
       {
        "name": "externalRule",
        "kind": "var",
-       "signature": ":Null<(Int, Float, Pose3) -> Array<ExternalAxisRange>>",
+       "signature": ":Null<(Int, Float, Transform3) -> Array<ExternalAxisRange>>",
        "final": true
       },
       {
@@ -5276,7 +5205,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8, pinStart:Bool = true, ?externalRanges:Array<ExternalAxisRange>, ?externalRule:(Int, Float, Pose3) -> Array<ExternalAxisRange>, ?configuration:SixAxisConfiguration, searchExternals:Bool = false)"
+       "signature": "(rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8, pinStart:Bool = true, ?externalRanges:Array<ExternalAxisRange>, ?externalRule:(Int, Float, Transform3) -> Array<ExternalAxisRange>, ?configuration:SixAxisConfiguration, searchExternals:Bool = false)"
       },
       {
        "name": "withPinStart",
@@ -5386,12 +5315,12 @@
       {
        "name": "forward",
        "kind": "method",
-       "signature": "(q:Array<Float>):Pose3"
+       "signature": "(q:Array<Float>):Transform3"
       },
       {
        "name": "branches",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>"
+       "signature": "(target:Transform3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>"
       }
      ]
     },
@@ -5415,7 +5344,7 @@
       {
        "name": "sample",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, freedom:OrientationPolicy, rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8):Array<LatticeCandidate>"
+       "signature": "(target:Transform3, seed:Array<Float>, freedom:OrientationPolicy, rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8):Array<LatticeCandidate>"
       },
       {
        "name": "compactLengths",
@@ -5652,7 +5581,7 @@
       {
        "name": "candidates",
        "kind": "method",
-       "signature": "(pose:Pose3, seed:Array<Float>):Array<Array<Float>>"
+       "signature": "(pose:Transform3, seed:Array<Float>):Array<Array<Float>>"
       },
       {
        "name": "accepts",
@@ -5893,12 +5822,12 @@
       {
        "name": "forward",
        "kind": "method",
-       "signature": "(q:Array<Float>):Pose3"
+       "signature": "(q:Array<Float>):Transform3"
       },
       {
        "name": "branches",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>"
+       "signature": "(target:Transform3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>"
       }
      ]
     },
@@ -5956,7 +5885,7 @@
       {
        "name": "localTarget",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>):mk_analytic_pose"
+       "signature": "(target:Transform3, seed:Array<Float>):mk_analytic_pose"
       }
      ]
     },
@@ -6042,22 +5971,22 @@
       {
        "name": "forward",
        "kind": "method",
-       "signature": "(q:Array<Float>):Pose3"
+       "signature": "(q:Array<Float>):Transform3"
       },
       {
        "name": "branches",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>"
+       "signature": "(target:Transform3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>"
       },
       {
        "name": "solvePose",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
+       "signature": "(target:Transform3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
       },
       {
        "name": "sampleCandidates",
        "kind": "method",
-       "signature": "(target:Pose3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
+       "signature": "(target:Transform3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
       },
       {
        "name": "solveDifferential",
@@ -6300,7 +6229,7 @@
       {
        "name": "homePose",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -6356,7 +6285,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(motion:ManipulatorMotion, channel:String, home:Array<Float>, homePose:Pose3, approachHeight:Float, travelSpeed:Float, contactSpeed:Float, dwell:Float, pressDepth:Float, openBeforePick:Bool = false)"
+       "signature": "(motion:ManipulatorMotion, channel:String, home:Array<Float>, homePose:Transform3, approachHeight:Float, travelSpeed:Float, contactSpeed:Float, dwell:Float, pressDepth:Float, openBeforePick:Bool = false)"
       },
       {
        "name": "run",
@@ -6821,7 +6750,7 @@
       {
        "name": "policy",
        "kind": "var",
-       "signature": ":Null<(Pose3) -> Bool>",
+       "signature": ":Null<(Transform3) -> Bool>",
        "final": true
       },
       {
@@ -6847,12 +6776,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(world:ClearanceWorld, path:JointPathSamples, tolerance:Array<Float>, contact:Bool, ?policy:(Pose3) -> Bool, ?guard:(Pose3, Float) -> Bool)"
+       "signature": "(world:ClearanceWorld, path:JointPathSamples, tolerance:Array<Float>, contact:Bool, ?policy:(Transform3) -> Bool, ?guard:(Transform3, Float) -> Bool)"
       },
       {
        "name": "samePolicy",
        "kind": "method",
-       "signature": "(world:ClearanceWorld, contact:Bool, policy:Null<(Pose3) -> Bool>, guard:Null<(Pose3, Float) -> Bool>):Bool"
+       "signature": "(world:ClearanceWorld, contact:Bool, policy:Null<(Transform3) -> Bool>, guard:Null<(Transform3, Float) -> Bool>):Bool"
       },
       {
        "name": "covers",
@@ -6964,17 +6893,17 @@
       {
        "name": "forward",
        "kind": "method",
-       "signature": "(q:Array<Float>):Pose3"
+       "signature": "(q:Array<Float>):Transform3"
       },
       {
        "name": "solvePose",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
+       "signature": "(target:Transform3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
       },
       {
        "name": "sampleCandidates",
        "kind": "method",
-       "signature": "(target:Pose3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
+       "signature": "(target:Transform3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
       },
       {
        "name": "solveDifferential",
@@ -7200,13 +7129,13 @@
       {
        "name": "orientationAt",
        "kind": "method",
-       "signature": "(target:Pose3):Null<Pose3>",
+       "signature": "(target:Transform3):Null<Transform3>",
        "doc": "The preferred tool orientation at a task target, if any."
       },
       {
        "name": "cost",
        "kind": "method",
-       "signature": "(group:KinematicGroup, target:Pose3, q:Array<Float>):Float"
+       "signature": "(group:KinematicGroup, target:Transform3, q:Array<Float>):Float"
       },
       {
        "name": "forProblem",
@@ -7498,7 +7427,7 @@
       {
        "name": "preferredOrientation",
        "kind": "var",
-       "signature": ":Null<Pose3>",
+       "signature": ":Null<Transform3>",
        "doc": "Soft tool orientation preference for reduced tasks; hard rows always win."
       },
       {
@@ -7550,17 +7479,17 @@
       {
        "name": "forward",
        "kind": "method",
-       "signature": "(q:Array<Float>):Pose3"
+       "signature": "(q:Array<Float>):Transform3"
       },
       {
        "name": "solvePose",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
+       "signature": "(target:Transform3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>"
       },
       {
        "name": "sampleCandidates",
        "kind": "method",
-       "signature": "(target:Pose3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
+       "signature": "(target:Transform3, maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>>"
       },
       {
        "name": "solvePath",
@@ -8742,17 +8671,17 @@
       {
        "name": "forward",
        "kind": "method",
-       "signature": "(q:Array<Float>):Pose3"
+       "signature": "(q:Array<Float>):Transform3"
       },
       {
        "name": "branches",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>"
+       "signature": "(target:Transform3, seed:Array<Float>, ?freedom:OrientationPolicy):Array<AnalyticBranch>"
       },
       {
        "name": "branchesFromNeighbours",
        "kind": "method",
-       "signature": "(target:Pose3, neighbours:Array<Array<Float>>, cell:Array<Float>, ?freedom:OrientationPolicy, includeFixedSeeds:Bool = true, ?heldJoints:Array<Int>):Array<AnalyticBranch>",
+       "signature": "(target:Transform3, neighbours:Array<Array<Float>>, cell:Array<Float>, ?freedom:OrientationPolicy, includeFixedSeeds:Bool = true, ?heldJoints:Array<Int>):Array<AnalyticBranch>",
        "doc": "Neighbour seeds precede the deterministic fixed set; external coordinates stay held."
       }
      ]
@@ -8765,7 +8694,7 @@
       {
        "name": "pose",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -8789,7 +8718,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(pose:Pose3, roll:Int, tilt:Int, azimuth:Int)"
+       "signature": "(pose:Transform3, roll:Int, tilt:Int, azimuth:Int)"
       }
      ]
     },
@@ -8823,7 +8752,7 @@
       {
        "name": "centre",
        "kind": "method",
-       "signature": "(target:Pose3, freedom:OrientationPolicy):Pose3",
+       "signature": "(target:Transform3, freedom:OrientationPolicy):Transform3",
        "static": true,
        "doc": "Align the cone axis while preserving the target's spin preference."
       },
@@ -8836,7 +8765,7 @@
       {
        "name": "sample",
        "kind": "method",
-       "signature": "(target:Pose3, freedom:OrientationPolicy, rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8):Array<OrientationCell>",
+       "signature": "(target:Transform3, freedom:OrientationPolicy, rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8):Array<OrientationCell>",
        "static": true
       }
      ]
@@ -8946,7 +8875,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(distance:Trajectory, path:Null<PosePath>, curve:Null<JointPathSamples>, distanceOffset:Float, feed:Float, opIndex:Int, shaped:Bool, ?authoredPolyline:Array<Pose3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget)",
+       "signature": "(distance:Trajectory, path:Null<PosePath>, curve:Null<JointPathSamples>, distanceOffset:Float, feed:Float, opIndex:Int, shaped:Bool, ?authoredPolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget)",
        "doc": "Owns normalized distance coefficients on success only."
       },
       {
@@ -8959,7 +8888,7 @@
       {
        "name": "capture",
        "kind": "method",
-       "signature": "(timing:PathTimingSnapshot, beginNs:std.Int64, endNs:std.Int64, lagNs:std.Int64, path:PosePath, curve:JointPathSamples, distanceOffset:Float, feed:Float, opIndex:Int, shaped:Bool, ?authoredPolyline:Array<Pose3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget):PathExecutionContext",
+       "signature": "(timing:PathTimingSnapshot, beginNs:std.Int64, endNs:std.Int64, lagNs:std.Int64, path:PosePath, curve:JointPathSamples, distanceOffset:Float, feed:Float, opIndex:Int, shaped:Bool, ?authoredPolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget):PathExecutionContext",
        "static": true,
        "doc": "Flatten the existing lag/clamp progress convention while its timing\nproducer is alive. Constant leading/final tails preserve the output clock."
       },
@@ -8986,7 +8915,7 @@
       {
        "name": "referencePolyline",
        "kind": "method",
-       "signature": "():Null<Array<Pose3>>"
+       "signature": "():Null<Array<Transform3>>"
       },
       {
        "name": "dispose",
@@ -9213,7 +9142,7 @@
       {
        "name": "authoredPolyline",
        "kind": "var",
-       "signature": ":Null<Array<Pose3>>",
+       "signature": ":Null<Array<Transform3>>",
        "final": true
       },
       {
@@ -9302,7 +9231,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(opIndex:Int, startQ:Array<Float>, endQ:Array<Float>, trajectory:Trajectory, events:Array<TimedEvent>, path:Null<PosePath>, distances:Null<Array<Float>>, ?times:Array<Float>, ?authoredPolyline:Array<Pose3>, blendTolerance:Float = 0.0, ?taskSampleDistances:Array<Float>, ?checkDistances:Array<Float>, ?checkTimes:Array<Float>)"
+       "signature": "(opIndex:Int, startQ:Array<Float>, endQ:Array<Float>, trajectory:Trajectory, events:Array<TimedEvent>, path:Null<PosePath>, distances:Null<Array<Float>>, ?times:Array<Float>, ?authoredPolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?taskSampleDistances:Array<Float>, ?checkDistances:Array<Float>, ?checkTimes:Array<Float>)"
       },
       {
        "name": "opDistances",
@@ -10870,7 +10799,7 @@
       {
        "name": "preferringOrientation",
        "kind": "method",
-       "signature": "(preference:Null<Pose3>, ?preferTarget:Bool):Void",
+       "signature": "(preference:Null<Transform3>, ?preferTarget:Bool):Void",
        "doc": "Sets the soft orientation preference; preferTarget uses each target when preference is null."
       },
       {
@@ -10894,13 +10823,13 @@
       {
        "name": "solveAt",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, values:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>",
+       "signature": "(target:Transform3, seed:Array<Float>, values:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>",
        "doc": "IK for the tool target with the redundancy held at `values`, seeded by `seed`; null if it does not solve."
       },
       {
        "name": "solveNear",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>",
+       "signature": "(target:Transform3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>",
        "doc": "IK keeping the redundancy as near the seed's as the target allows (where `solveAt` is blocked, e.g. by a limit)."
       },
       {
@@ -10933,14 +10862,8 @@
      "name": "RedundancyPoses",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/RedundancyPoses.hx",
-     "doc": "Conversions shared by the redundancy parameterizations.",
+     "doc": "Options helper shared by the redundancy parameterizations.",
      "fields": [
-      {
-       "name": "transform",
-       "kind": "method",
-       "signature": "(value:Pose3):Transform3",
-       "static": true
-      },
       {
        "name": "options",
        "kind": "method",
@@ -11041,7 +10964,7 @@
       {
        "name": "pose",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -11071,7 +10994,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(pose:Pose3, freedom:OrientationPolicy, velocity:Array<Float>, acceleration:Array<Float>, ?accelerationBefore:Array<Float>)"
+       "signature": "(pose:Transform3, freedom:OrientationPolicy, velocity:Array<Float>, acceleration:Array<Float>, ?accelerationBefore:Array<Float>)"
       }
      ]
     },
@@ -11304,7 +11227,7 @@
       {
        "name": "sample",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, freedom:OrientationPolicy, ranges:Array<ExternalAxisRange>, rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8, ?maxJump:Array<Float>, ?jointBounds:{lower:Array<Float>, upper:Array<Float>}):Array<LatticeCandidate>"
+       "signature": "(target:Transform3, seed:Array<Float>, freedom:OrientationPolicy, ranges:Array<ExternalAxisRange>, rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8, ?maxJump:Array<Float>, ?jointBounds:{lower:Array<Float>, upper:Array<Float>}):Array<LatticeCandidate>"
       }
      ]
     },
@@ -11921,7 +11844,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(timing:PathTimingStream, buffer:TimedMotionBuffer, path:PosePath, prepared:StreamingPathGeometry, startQ:Array<Float>, index:Int, feed:Float, offset:Float, authored:Array<PathEvent>, affine:Bool, ?mergeBudget:PathMergeBudget, ?referencePolyline:Array<Pose3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget)"
+       "signature": "(timing:PathTimingStream, buffer:TimedMotionBuffer, path:PosePath, prepared:StreamingPathGeometry, startQ:Array<Float>, index:Int, feed:Float, offset:Float, authored:Array<PathEvent>, affine:Bool, ?mergeBudget:PathMergeBudget, ?referencePolyline:Array<Transform3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget)"
       },
       {
        "name": "step",
@@ -11973,7 +11896,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(group:KinematicGroup, ?sampling:CandidateSamplingOptions, ?coarse:CoarseSearchOptions, ?clearance:ClearanceWorld, collisionRounds:Int = 8, contact:Bool = false, ?stateCost:(Int, LatticeCandidate) -> Float, ?retreat:Array<Float>, ?weights:Array<Float>, rollWeight:Float = 0, ?preferenceSource:ManipulatorKinematics, ?contactPose:(Pose3) -> Bool, ?contactGuard:(Pose3, Float) -> Bool)"
+       "signature": "(group:KinematicGroup, ?sampling:CandidateSamplingOptions, ?coarse:CoarseSearchOptions, ?clearance:ClearanceWorld, collisionRounds:Int = 8, contact:Bool = false, ?stateCost:(Int, LatticeCandidate) -> Float, ?retreat:Array<Float>, ?weights:Array<Float>, rollWeight:Float = 0, ?preferenceSource:ManipulatorKinematics, ?contactPose:(Transform3) -> Bool, ?contactGuard:(Transform3, Float) -> Bool)"
       },
       {
        "name": "forGroup",
@@ -12106,7 +12029,7 @@
       {
        "name": "preferringOrientation",
        "kind": "method",
-       "signature": "(preference:Null<Pose3>, preferTarget:Bool = false):Void",
+       "signature": "(preference:Null<Transform3>, preferTarget:Bool = false):Void",
        "doc": "Sets the soft orientation preference; preferTarget uses each target when preference is null."
       },
       {
@@ -12136,13 +12059,13 @@
       {
        "name": "solveAt",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, values:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>",
+       "signature": "(target:Transform3, seed:Array<Float>, values:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>",
        "doc": "IK for the tool target with the redundancy held at `values`, seeded by `seed`; null if it does not solve."
       },
       {
        "name": "solveNear",
        "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>",
+       "signature": "(target:Transform3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>",
        "doc": "IK keeping the redundancy as near the seed's as the target allows (where `solveAt` is blocked, e.g. by a limit)."
       },
       {
@@ -12473,7 +12396,7 @@
       {
        "name": "target",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -12491,13 +12414,13 @@
       {
        "name": "of",
        "kind": "method",
-       "signature": "(target:Pose3, policy:Null<OrientationPolicy>, tolerance:Float):ToolFreedom",
+       "signature": "(target:Transform3, policy:Null<OrientationPolicy>, tolerance:Float):ToolFreedom",
        "static": true
       },
       {
        "name": "options",
        "kind": "method",
-       "signature": "(tolerance:IkTolerance, ?preference:Pose3):IkOptions"
+       "signature": "(tolerance:IkTolerance, ?preference:Transform3):IkOptions"
       },
       {
        "name": "isFull",
@@ -12508,27 +12431,27 @@
       {
        "name": "orientationError",
        "kind": "method",
-       "signature": "(actual:Pose3, desired:Pose3, policy:OrientationPolicy):Float",
+       "signature": "(actual:Transform3, desired:Transform3, policy:OrientationPolicy):Float",
        "static": true
       },
       {
        "name": "twistRows",
        "kind": "method",
-       "signature": "(actual:Pose3, policy:Null<OrientationPolicy>):Array<Array<Float>>",
+       "signature": "(actual:Transform3, policy:Null<OrientationPolicy>):Array<Array<Float>>",
        "static": true,
        "doc": "Rows that project a six-component twist onto the hard task at this pose."
       },
       {
        "name": "requiredAngular",
        "kind": "method",
-       "signature": "(actual:Pose3, angular:Array<Float>, policy:Null<OrientationPolicy>):Array<Float>",
+       "signature": "(actual:Transform3, angular:Array<Float>, policy:Null<OrientationPolicy>):Array<Float>",
        "static": true,
        "doc": "Angular path rate that the hard task actually requires, in the path frame."
       },
       {
        "name": "toolAxis",
        "kind": "method",
-       "signature": "(pose:Pose3):Array<Float>",
+       "signature": "(pose:Transform3):Array<Float>",
        "static": true
       }
      ]

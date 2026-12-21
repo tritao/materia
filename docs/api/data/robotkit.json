@@ -2126,12 +2126,6 @@
        "kind": "method",
        "signature": "(makeWorld:() -> CollisionWorld):CollisionClearance",
        "doc": "The same geometry and named pair policy through RobotKit's process adapter."
-      },
-      {
-       "name": "pose",
-       "kind": "method",
-       "signature": "(value:Transform3):Transform3",
-       "static": true
       }
      ]
     },
@@ -4930,18 +4924,6 @@
        "signature": "(robot:RobotModel, positions:Array<Float>):KinematicState",
        "static": true,
        "doc": "Sensor positions at the scalar RobotModel boundary, converted once into full DOF state."
-      },
-      {
-       "name": "toTransform",
-       "kind": "method",
-       "signature": "(value:Transform3):Transform3",
-       "static": true
-      },
-      {
-       "name": "toTransform3",
-       "kind": "method",
-       "signature": "(value:Transform3):Transform3",
-       "static": true
       }
      ]
     }
@@ -22012,13 +21994,13 @@
       {
        "name": "attach",
        "kind": "method",
-       "signature": "(object:SimObject, worldPose:SimPose):Void",
+       "signature": "(object:SimObject, worldPose:Transform3):Void",
        "doc": "Attaches an explicitly identified screw or part using the same holding path as contact sealing."
       },
       {
        "name": "placeHeld",
        "kind": "method",
-       "signature": "(worldPose:SimPose):Void",
+       "signature": "(worldPose:Transform3):Void",
        "doc": "Changes the held part's pose through the existing link attachment."
       },
       {
@@ -22384,13 +22366,13 @@
       {
        "name": "objectPose",
        "kind": "method",
-       "signature": "(object:SimObject):SimPose",
+       "signature": "(object:SimObject):Transform3",
        "doc": "Where a session object is now."
       },
       {
        "name": "holdObjectOnLink",
        "kind": "method",
-       "signature": "(object:SimObject, robotIndex:Int, linkIndex:Int, relative:SimPose):Void",
+       "signature": "(object:SimObject, robotIndex:Int, linkIndex:Int, relative:Transform3):Void",
        "doc": "Carries a session object on a robot link at `relative`, its pose in the link's frame, until released."
       },
       {
@@ -22408,7 +22390,7 @@
       {
        "name": "holdObjectOnObject",
        "kind": "method",
-       "signature": "(object:SimObject, carrier:SimObject, relative:SimPose):Void",
+       "signature": "(object:SimObject, carrier:SimObject, relative:Transform3):Void",
        "doc": "Retains a part in an identified environment object's body frame."
       },
       {
@@ -22695,7 +22677,7 @@
       {
        "name": "retain",
        "kind": "method",
-       "signature": "(body:SimObject, world:SimPose):Void"
+       "signature": "(body:SimObject, world:Transform3):Void"
       },
       {
        "name": "retainRigid",
@@ -23476,246 +23458,45 @@
      ]
     },
     {
-     "name": "Quat",
+     "name": "SpatialOps",
      "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/spatial/Quat.hx",
-     "doc": "Immutable unit quaternion, component order x, y, z, w, matching\nARCHITECTURE.md. The constructor normalizes its input so every live Quat\nvalue is unit length.",
+     "file": "robotkit/core/haxe/robotkit/spatial/SpatialOps.hx",
+     "doc": "Rigid-body screw operations and planar bridges on `spatialkit.Transform3`.",
      "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "w",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, w:Float = 1.0)"
-      },
-      {
-       "name": "identity",
-       "kind": "method",
-       "signature": "():Quat",
-       "static": true
-      },
-      {
-       "name": "fromAxisAngle",
-       "kind": "method",
-       "signature": "(axis:Vec3, angleRadians:Float):Quat",
-       "static": true
-      },
-      {
-       "name": "multiply",
-       "kind": "method",
-       "signature": "(other:Quat):Quat",
-       "doc": "Hamilton product: applies `other` after this rotation (this * other)."
-      },
-      {
-       "name": "conjugate",
-       "kind": "method",
-       "signature": "():Quat"
-      },
-      {
-       "name": "normalize",
-       "kind": "method",
-       "signature": "():Quat",
-       "doc": "Normalized already; returns this value (kept for API symmetry with the plan)."
-      },
-      {
-       "name": "rotate",
-       "kind": "method",
-       "signature": "(v:Vec3):Vec3"
-      },
-      {
-       "name": "dot",
-       "kind": "method",
-       "signature": "(other:Quat):Float"
-      },
-      {
-       "name": "angularDistance",
-       "kind": "method",
-       "signature": "(other:Quat):Float",
-       "doc": "Angle in radians between the rotations represented by this and `other`."
-      },
-      {
-       "name": "slerp",
-       "kind": "method",
-       "signature": "(other:Quat, t:Float):Quat"
-      },
-      {
-       "name": "toRotationMatrix",
-       "kind": "method",
-       "signature": "():Array<Float>",
-       "doc": "Column-major 3x3 rotation matrix (9 values), matching ARCHITECTURE.md storage."
-      },
-      {
-       "name": "fromRotationMatrix",
-       "kind": "method",
-       "signature": "(m:Array<Float>):Quat",
-       "static": true,
-       "doc": "Builds from a column-major 3x3 rotation matrix (9 values)."
-      },
-      {
-       "name": "fromRollPitchYaw",
-       "kind": "method",
-       "signature": "(roll:Float, pitch:Float, yaw:Float):Quat",
-       "static": true,
-       "doc": "Roll about X, then pitch about Y, then yaw about Z (R = Rz * Ry * Rx)."
-      },
-      {
-       "name": "toRollPitchYaw",
-       "kind": "method",
-       "signature": "():RollPitchYaw"
-      },
-      {
-       "name": "toArray",
-       "kind": "method",
-       "signature": "():Array<Float>"
-      },
-      {
-       "name": "fromArray",
-       "kind": "method",
-       "signature": "(values:Array<Float>):Quat",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "RollPitchYaw",
-     "kind": "typedef",
-     "file": "robotkit/core/haxe/robotkit/spatial/Quat.hx",
-     "fields": [
-      {
-       "name": "pitch",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "roll",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "yaw",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Pure roll/pitch/yaw data, radians, ZYX intrinsic (see Quat.fromRollPitchYaw)."
-    },
-    {
-     "name": "Transform3",
-     "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/spatial/Transform3.hx",
-     "doc": "Immutable rigid transform: translation (meters) plus a unit quaternion\nrotation (x, y, z, w). By convention a value named `a_T_b` maps\ncoordinates expressed in frame `b` into frame `a`; composition follows\n`world_T_sensor = world_T_link * link_T_sensor` (ARCHITECTURE.md).",
-     "fields": [
-      {
-       "name": "translation",
-       "kind": "var",
-       "signature": ":Vec3",
-       "final": true
-      },
-      {
-       "name": "rotation",
-       "kind": "var",
-       "signature": ":Quat",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(translation:Vec3, rotation:Quat)"
-      },
-      {
-       "name": "identity",
-       "kind": "method",
-       "signature": "():Transform3",
-       "static": true
-      },
-      {
-       "name": "compose",
-       "kind": "method",
-       "signature": "(local:Transform3):Transform3",
-       "doc": "`this.compose(local)`: if this is `a_T_b` and local is `b_T_c`, returns `a_T_c`."
-      },
-      {
-       "name": "inverse",
-       "kind": "method",
-       "signature": "():Transform3"
-      },
-      {
-       "name": "transformPoint",
-       "kind": "method",
-       "signature": "(point:Vec3):Vec3",
-       "doc": "Maps a point expressed in this transform's local frame into its parent frame."
-      },
-      {
-       "name": "transformVector",
-       "kind": "method",
-       "signature": "(vector:Vec3):Vec3",
-       "doc": "Maps a free vector (direction, no translation) into the parent frame."
-      },
       {
        "name": "transformTwist",
        "kind": "method",
-       "signature": "(twist:Twist3):Twist3",
-       "doc": "Adjoint action: moves a twist expressed in this transform's local frame\ninto its parent frame. If this is `a_T_b`, a twist known in `b` becomes\nthe equivalent twist in `a`."
+       "signature": "(frame:Transform3, twist:Twist3):Twist3",
+       "static": true,
+       "doc": "Adjoint action: moves a twist expressed in `frame`'s local frame into its parent frame.\nIf `frame` is `a_T_b`, a twist known in `b` becomes the equivalent twist in `a`."
       },
       {
        "name": "transformWrench",
        "kind": "method",
-       "signature": "(wrench:Wrench3):Wrench3",
+       "signature": "(frame:Transform3, wrench:Wrench3):Wrench3",
+       "static": true,
        "doc": "Adjoint action for wrenches; same block structure as `transformTwist`."
       },
       {
        "name": "integrate",
        "kind": "method",
-       "signature": "(twist:Twist3, dt:Float):Transform3",
-       "doc": "First-order integration of a body-frame twist over `dt`: composes this\ntransform with the small motion the twist produces in its own frame.\nExact for a static twist only in the limit dt -> 0."
+       "signature": "(frame:Transform3, twist:Twist3, dt:Float):Transform3",
+       "static": true,
+       "doc": "First-order integration of a body-frame twist over `dt`: composes `frame`\nwith the small motion the twist produces in its own frame.\nExact for a static twist only in the limit dt -> 0."
       },
       {
        "name": "fromPose2",
        "kind": "method",
        "signature": "(pose:Pose2, z:Float = 0.0):Transform3",
        "static": true,
-       "doc": "Bridges to the planar stack: `Pose2` becomes a Transform3 at height `z`."
+       "doc": "Bridges from the planar stack: `Pose2` becomes a `Transform3` at height `z`."
       },
       {
        "name": "toPose2",
        "kind": "method",
-       "signature": "():Pose2",
-       "doc": "Lossy yaw projection for driving the planar stack from a 3D pose."
-      },
-      {
-       "name": "fromArrays",
-       "kind": "method",
-       "signature": "(position:Array<Float>, rotation:Array<Float>):Transform3",
+       "signature": "(frame:Transform3):Pose2",
        "static": true,
-       "doc": "Reads the raw `position`/`rotation` (xyzw) arrays used by Joint and Frame."
-      },
-      {
-       "name": "toColumnMajorArray",
-       "kind": "method",
-       "signature": "():Array<Float>",
-       "doc": "Column-major 4x4 matrix (16 values), matching ARCHITECTURE.md/SceneKit storage."
+       "doc": "Lossy yaw projection for driving the planar stack from a 3D pose."
       }
      ]
     },
@@ -23747,95 +23528,12 @@
        "kind": "method",
        "signature": "():Twist3",
        "static": true
-      }
-     ]
-    },
-    {
-     "name": "Vec3",
-     "kind": "class",
-     "file": "robotkit/core/haxe/robotkit/spatial/Vec3.hx",
-     "doc": "Immutable 3D vector in meters (or the caller's consistent SI unit).",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
       },
       {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
+       "name": "transformedBy",
        "kind": "method",
-       "signature": "(x:Float = 0.0, y:Float = 0.0, z:Float = 0.0)"
-      },
-      {
-       "name": "zero",
-       "kind": "method",
-       "signature": "():Vec3",
-       "static": true
-      },
-      {
-       "name": "add",
-       "kind": "method",
-       "signature": "(other:Vec3):Vec3"
-      },
-      {
-       "name": "sub",
-       "kind": "method",
-       "signature": "(other:Vec3):Vec3"
-      },
-      {
-       "name": "scale",
-       "kind": "method",
-       "signature": "(factor:Float):Vec3"
-      },
-      {
-       "name": "negate",
-       "kind": "method",
-       "signature": "():Vec3"
-      },
-      {
-       "name": "dot",
-       "kind": "method",
-       "signature": "(other:Vec3):Float"
-      },
-      {
-       "name": "cross",
-       "kind": "method",
-       "signature": "(other:Vec3):Vec3"
-      },
-      {
-       "name": "norm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "normalized",
-       "kind": "method",
-       "signature": "():Vec3",
-       "doc": "Returns a unit vector; throws for a zero (or near-zero) vector."
-      },
-      {
-       "name": "toArray",
-       "kind": "method",
-       "signature": "():Array<Float>"
-      },
-      {
-       "name": "fromArray",
-       "kind": "method",
-       "signature": "(values:Array<Float>):Vec3",
-       "static": true
+       "signature": "(frame:Transform3):Twist3",
+       "doc": "Adjoint action: expresses this local-frame twist in `frame`'s parent frame."
       }
      ]
     },
@@ -23867,6 +23565,12 @@
        "kind": "method",
        "signature": "():Wrench3",
        "static": true
+      },
+      {
+       "name": "transformedBy",
+       "kind": "method",
+       "signature": "(frame:Transform3):Wrench3",
+       "doc": "Adjoint action: expresses this local-frame wrench in `frame`'s parent frame."
       }
      ]
     }

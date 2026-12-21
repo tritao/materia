@@ -3605,7 +3605,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(session:SimSession, character:HumanCharacter, proxy:HumanBodyProxy, startPose:SimPose)"
+       "signature": "(session:SimSession, character:HumanCharacter, proxy:HumanBodyProxy, startPose:Transform3)"
       },
       {
        "name": "bindPick",
@@ -3698,7 +3698,7 @@
       {
        "name": "addRobotLinkPose",
        "kind": "method",
-       "signature": "(id:String, pose:() -> SimPose, radius:Float):Void",
+       "signature": "(id:String, pose:() -> Transform3, radius:Float):Void",
        "doc": "Samples a robot runtime link's collision center after each physics tick."
       },
       {
@@ -3897,7 +3897,7 @@
       {
        "name": "worldCenter",
        "kind": "method",
-       "signature": "(position:Array<Float>, rotation:Array<Float>, offset:Array<Float>):SimPose",
+       "signature": "(position:Array<Float>, rotation:Array<Float>, offset:Array<Float>):Transform3",
        "static": true,
        "doc": "Applies a link's world rotation to a link-local collision centre."
       }

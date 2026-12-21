@@ -71,7 +71,7 @@
       {
        "name": "pose",
        "kind": "var",
-       "signature": ":SimPose",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -530,7 +530,7 @@
       {
        "name": "pushKeyframe",
        "kind": "method",
-       "signature": "(time:Float, poses:Array<SimPose>):Void",
+       "signature": "(time:Float, poses:Array<Transform3>):Void",
        "doc": "Every part's pose at simulation time `time`. Ticks interpolate between\nkeyframes and hold the last one; a keyframe at or before an existing\none replaces it and every later one."
       },
       {
@@ -704,12 +704,12 @@
       {
        "name": "objectPose",
        "kind": "method",
-       "signature": "(object:SimObject):SimPose"
+       "signature": "(object:SimObject):Transform3"
       },
       {
        "name": "actorPose",
        "kind": "method",
-       "signature": "(actor:SimActor, part:Int):SimPose"
+       "signature": "(actor:SimActor, part:Int):Transform3"
       },
       {
        "name": "bodyState",
@@ -764,31 +764,31 @@
       {
        "name": "drive",
        "kind": "method",
-       "signature": "(pose:SimPose):Void",
+       "signature": "(pose:Transform3):Void",
        "doc": "Moves a kinematic object for the next tick, while stopped or running."
       },
       {
        "name": "teleport",
        "kind": "method",
-       "signature": "(pose:SimPose):Void",
+       "signature": "(pose:Transform3):Void",
        "doc": "Moves the object at rest while stopped; the pose becomes its reset pose."
       },
       {
        "name": "setPoseForNextTick",
        "kind": "method",
-       "signature": "(pose:SimPose):Void",
+       "signature": "(pose:Transform3):Void",
        "doc": "Places a free dynamic object on the next physics tick and clears its velocity."
       },
       {
        "name": "overlapsVolume",
        "kind": "method",
-       "signature": "(pose:SimPose, halfExtents:Array<Float>):Bool",
+       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
        "doc": "Whether this free dynamic body intersects an oriented volume."
       },
       {
        "name": "overlapsVolumeIncludingCarried",
        "kind": "method",
-       "signature": "(pose:SimPose, halfExtents:Array<Float>):Bool",
+       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
        "doc": "Whether this dynamic body intersects an oriented volume even while carried."
       },
       {
@@ -806,73 +806,28 @@
      ]
     },
     {
-     "name": "SimPose",
+     "name": "SimPoseNative",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimPose.hx",
-     "doc": "A rigid pose: position in metres and a unit x, y, z, w quaternion.",
+     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimPoseNative.hx",
+     "doc": "Converts between `spatialkit.Transform3` and the native `nksim_pose` FFI struct.",
      "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "z",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qx",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qy",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qz",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "qw",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, qx:Float = 0.0, qy:Float = 0.0, qz:Float = 0.0, qw:Float = 1.0)"
-      },
       {
        "name": "toNative",
        "kind": "method",
-       "signature": "():nksim_pose"
+       "signature": "(pose:Transform3):nksim_pose",
+       "static": true
       },
       {
        "name": "writeNative",
        "kind": "method",
-       "signature": "(value:nksim_pose):nksim_pose",
+       "signature": "(pose:Transform3, value:nksim_pose):nksim_pose",
+       "static": true,
        "doc": "Writes the pose into an existing native value, so a caller that sends poses every tick can reuse one."
       },
       {
        "name": "fromNative",
        "kind": "method",
-       "signature": "(value:nksim_pose):SimPose",
+       "signature": "(value:nksim_pose):Transform3",
        "static": true
       }
      ]
@@ -987,7 +942,7 @@
       {
        "name": "createObject",
        "kind": "method",
-       "signature": "(motion:MotionType, shape:SimShape, pose:SimPose, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):SimObject"
+       "signature": "(motion:MotionType, shape:SimShape, pose:Transform3, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):SimObject"
       },
       {
        "name": "createFixedJoint",
@@ -1016,7 +971,7 @@
       {
        "name": "holdObject",
        "kind": "method",
-       "signature": "(object:SimObject, carrier:nksim_body, ?offset:SimPose):Void",
+       "signature": "(object:SimObject, carrier:nksim_body, ?offset:Transform3):Void",
        "doc": "Drive a dynamic object from a carrier body's frame on every tick."
       },
       {
@@ -1027,25 +982,25 @@
       {
        "name": "objectPose",
        "kind": "method",
-       "signature": "(object:SimObject):SimPose",
+       "signature": "(object:SimObject):Transform3",
        "doc": "Read this object's measured world pose, including while stopped."
       },
       {
        "name": "bodyPose",
        "kind": "method",
-       "signature": "(body:nksim_body):SimPose",
+       "signature": "(body:nksim_body):Transform3",
        "doc": "Read a carrier's measured world pose from this shared world."
       },
       {
        "name": "holdObjectFromObject",
        "kind": "method",
-       "signature": "(object:SimObject, carrier:SimObject, offset:SimPose):Void",
+       "signature": "(object:SimObject, carrier:SimObject, offset:Transform3):Void",
        "doc": "Hold one session object from another's measured frame without exposing a body handle."
       },
       {
        "name": "holdObjectOnObject",
        "kind": "method",
-       "signature": "(object:SimObject, carrier:SimObject, offset:SimPose):Void",
+       "signature": "(object:SimObject, carrier:SimObject, offset:Transform3):Void",
        "doc": "Retains a dynamic part relative to an explicitly identified environment object."
       },
       {
@@ -1063,13 +1018,13 @@
       {
        "name": "createActor",
        "kind": "method",
-       "signature": "(shapes:Array<SimShape>, poses:Array<SimPose>):SimActor",
+       "signature": "(shapes:Array<SimShape>, poses:Array<Transform3>):SimActor",
        "doc": "Adds a group of kinematic parts, each starting at its pose."
       },
       {
        "name": "raycast",
        "kind": "method",
-       "signature": "(origin:SimPose, dirX:Float, dirY:Float, dirZ:Float, maxDistance:Float):Float",
+       "signature": "(origin:Transform3, dirX:Float, dirY:Float, dirZ:Float, maxDistance:Float):Float",
        "doc": "Distance along a unit direction to the nearest object or actor, up to maxDistance."
       },
       {

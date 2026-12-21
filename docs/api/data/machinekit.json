@@ -54772,14 +54772,14 @@
       {
        "name": "toMetres",
        "kind": "method",
-       "signature": "(frame:AssemblyFrame):RobotFrame",
+       "signature": "(frame:AssemblyFrame):Transform3",
        "static": true,
-       "doc": "Convert a millimetre frame to metres with a plain position and quaternion."
+       "doc": "Convert a millimetre frame to a metre rigid transform."
       },
       {
        "name": "toRobotFrame",
        "kind": "method",
-       "signature": "(frame:ConnectorFrame):RobotFrame",
+       "signature": "(frame:ConnectorFrame):Transform3",
        "static": true
       }
      ]
@@ -56572,24 +56572,6 @@
       }
      ],
      "doc": "ISO 9409-1 mechanical interface size: pitch circle d1, bolt count and thread, centring\ndiameter d2, and locating pin diameter d7, in millimetres."
-    },
-    {
-     "name": "RobotFrame",
-     "kind": "typedef",
-     "file": "machinekit/haxe/src/machinekit/robotics/RobotFrame.hx",
-     "fields": [
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":{x:Float, y:Float, z:Float}"
-      },
-      {
-       "name": "quaternion",
-       "kind": "var",
-       "signature": ":{w:Float, x:Float, y:Float, z:Float}"
-      }
-     ],
-     "doc": "Metre frame whose approach axis is +Z."
     },
     {
      "name": "RoboticsComponents",

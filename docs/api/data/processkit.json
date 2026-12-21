@@ -516,7 +516,7 @@
       {
        "name": "retreat",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true,
        "doc": "Where the torch ends up after the weld, and how it gets there."
       },
@@ -550,7 +550,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(plan:WeldPlan, rolls:Array<Float>, styles:Array<Int>, entry:WeldEntry, retreat:Pose3, exitName:String, checked:Int, endJoints:Array<Float>, selected:Bool = false)"
+       "signature": "(plan:WeldPlan, rolls:Array<Float>, styles:Array<Int>, entry:WeldEntry, retreat:Transform3, exitName:String, checked:Int, endJoints:Array<Float>, selected:Bool = false)"
       }
      ]
     },
@@ -1390,13 +1390,13 @@
       {
        "name": "moves",
        "kind": "var",
-       "signature": ":Array<Pose3>",
+       "signature": ":Array<Transform3>",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, joints:Array<Float>, moves:Array<Pose3>)"
+       "signature": "(name:String, joints:Array<Float>, moves:Array<Transform3>)"
       }
      ]
     },
@@ -1649,19 +1649,19 @@
       {
        "name": "lift",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
        "name": "approach",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
        "name": "retreat",
        "kind": "var",
-       "signature": ":Pose3",
+       "signature": ":Transform3",
        "final": true
       },
       {
@@ -1712,13 +1712,13 @@
       {
        "name": "contact",
        "kind": "method",
-       "signature": "(pose:Pose3):Bool",
+       "signature": "(pose:Transform3):Bool",
        "doc": "Geometric contact permission, evaluated at actual TCP poses in the task\nframe. It also covers the nearby approach and burnback lift."
       },
       {
        "name": "contactNeighborhood",
        "kind": "method",
-       "signature": "(pose:Pose3, displacement:Float):Bool",
+       "signature": "(pose:Transform3, displacement:Float):Bool",
        "doc": "Distance to a fixed seam is 1-Lipschitz in TCP position."
       },
       {
@@ -6980,12 +6980,6 @@
        "static": true
       },
       {
-       "name": "pose",
-       "kind": "method",
-       "signature": "(value:Transform3):SimPose",
-       "static": true
-      },
-      {
        "name": "plan",
        "kind": "method",
        "signature": "(job:SceneScrew, presenter:Null<Transform3>, work:Transform3, ?finalContact:ScrewFinalContact, stopAtSeat:Bool = false, slot:Int = 0):ScrewPlan",
@@ -11339,7 +11333,7 @@
       {
        "name": "overlapsVolume",
        "kind": "method",
-       "signature": "(pose:SimPose, halfExtents:Array<Float>):Bool",
+       "signature": "(pose:Transform3, halfExtents:Array<Float>):Bool",
        "doc": "Whether this exact free body overlaps an oriented volume, using SimKit's shape-level test."
       },
       {
@@ -11369,7 +11363,7 @@
       {
        "name": "retain",
        "kind": "method",
-       "signature": "(body:SimObject, world:SimPose):Void",
+       "signature": "(body:SimObject, world:Transform3):Void",
        "doc": "Fasten at the actual seated pose, preserving the member's live carrier and all offsets."
       },
       {
@@ -11473,7 +11467,7 @@
       {
        "name": "referenceOf",
        "kind": "method",
-       "signature": "(step:Int):{position:Array<Float>, rotation:Array<Float>}",
+       "signature": "(step:Int):Transform3",
        "doc": "The world pose, in metres, of the frame weld step `step`'s seams are given in, now."
       },
       {
@@ -11715,7 +11709,7 @@
       {
        "name": "head",
        "kind": "var",
-       "signature": ":SimPose"
+       "signature": ":Transform3"
       },
       {
        "name": "hole",
@@ -11725,7 +11719,7 @@
       {
        "name": "screwPose",
        "kind": "var",
-       "signature": ":SimPose"
+       "signature": ":Transform3"
       }
      ],
      "doc": "Starting head/socket frame (+Z into the screw), body pose and lead-in point, following the live work in metres."
@@ -13927,7 +13921,7 @@
       {
        "name": "add",
        "kind": "method",
-       "signature": "(solid:ConvexSolid, pose:() -> WeldBodyPose):GroundedWork",
+       "signature": "(solid:ConvexSolid, pose:() -> Transform3):GroundedWork",
        "doc": "Adds a solid whose vertices are in the frame of the body `pose` reports."
       },
       {
@@ -14381,7 +14375,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(bead:WeldBead, pose:() -> WeldBodyPose)"
+       "signature": "(bead:WeldBead, pose:() -> Transform3)"
       },
       {
        "name": "vertices",
@@ -14402,24 +14396,6 @@
        "doc": "Where the ray from `o` along the unit vector `d` first meets grounded metal within `range`, or positive infinity."
       }
      ]
-    },
-    {
-     "name": "WeldBodyPose",
-     "kind": "typedef",
-     "file": "processkit/haxe/processkit/tool/GroundedWork.hx",
-     "fields": [
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "rotation",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ],
-     "doc": "Where a body is in the world: a position and an xyzw rotation, as a link pose is."
     },
     {
      "name": "WeldChannelPolicy",
