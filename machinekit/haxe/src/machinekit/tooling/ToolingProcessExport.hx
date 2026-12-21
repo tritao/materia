@@ -45,16 +45,17 @@ class ToolingProcessExport {
         Unsupported,
         "No exact fill region is available for comparison against foundation CAD.",
         []));
-      sys.io.File.saveContent(dir + "/fill-foundation-cad-check.json", "null\n");
+      std.fs.Files.writeText(dir + "/fill-foundation-cad-check.json", "null\n").unwrap();
     }
     writeCastability(report.castability, report.sections, report.fill, dir);
     if (report.aggregate != null) writeAggregate(p, report.aggregate, dir);
-    sys.io.File.saveContent(dir + "/fill-analysis.json", ToolingCodec.canonical(report.fill) + "\n");
-    sys.io.File.saveContent(dir + "/casting-process-spec.json", ToolingCodec.canonical(report.spec) + "\n");
-    sys.io.File.saveContent(dir + "/compound-datasheet-check.json", ToolingCodec.canonical(report.compound) + "\n");
-    sys.io.File.saveContent(dir + "/junction-thickness.json",
-      ToolingCodec.canonical(report.sections == null ? null : report.sections.junction) + "\n");
-    sys.io.File.saveContent(dir + "/section-geometry.json", ToolingCodec.canonical(report.sections) + "\n");
+    std.fs.Files.writeText(dir + "/fill-analysis.json", ToolingCodec.canonical(report.fill) + "\n").unwrap();
+    std.fs.Files.writeText(dir + "/casting-process-spec.json", ToolingCodec.canonical(report.spec) + "\n").unwrap();
+    std.fs.Files.writeText(dir + "/compound-datasheet-check.json",
+      ToolingCodec.canonical(report.compound) + "\n").unwrap();
+    std.fs.Files.writeText(dir + "/junction-thickness.json",
+      ToolingCodec.canonical(report.sections == null ? null : report.sections.junction) + "\n").unwrap();
+    std.fs.Files.writeText(dir + "/section-geometry.json", ToolingCodec.canonical(report.sections) + "\n").unwrap();
     writePour(report, dir);
     return checks;
   }
@@ -65,7 +66,7 @@ class ToolingProcessExport {
         groups:Array<Array<String>>,
         witnesses:Array<Array<String>>
       } {
-    sys.io.File.saveContent(dir + "/aggregate-wall-review.json", ToolingCodec.canonical(report) + "\n");
+    std.fs.Files.writeText(dir + "/aggregate-wall-review.json", ToolingCodec.canonical(report) + "\n").unwrap();
     var groups:Array<Array<String>> = [[
       "casting",
       "rule_class",
@@ -166,8 +167,10 @@ class ToolingProcessExport {
       row.push(gap.method);
       witnesses.push(row);
     }
-    sys.io.File.saveContent(dir + "/aggregate-groups.csv", materia.tooling.export.ToolingFabrication.csv(groups));
-    sys.io.File.saveContent(dir + "/aggregate-witnesses.csv", materia.tooling.export.ToolingFabrication.csv(witnesses));
+    std.fs.Files.writeText(dir + "/aggregate-groups.csv",
+      materia.tooling.export.ToolingFabrication.csv(groups)).unwrap();
+    std.fs.Files.writeText(dir + "/aggregate-witnesses.csv",
+      materia.tooling.export.ToolingFabrication.csv(witnesses)).unwrap();
     var text = [
       "# Aggregate wall, flow and steel clearance review",
       "",
@@ -180,7 +183,7 @@ class ToolingProcessExport {
     ];
     for (check in report.validation) text.push("- " + check.rule + " (" + check.status + "): " + check.message);
     text.push("\nNo source geometry change is authorised by this report.");
-    sys.io.File.saveContent(dir + "/aggregate-wall-review.md", text.join("\n") + "\n");
+    std.fs.Files.writeText(dir + "/aggregate-wall-review.md", text.join("\n") + "\n").unwrap();
     return {groups: groups, witnesses: witnesses};
   }
 
@@ -188,7 +191,7 @@ class ToolingProcessExport {
       sections:Null<materia.tooling.process.OrthogonalSections.OrthogonalSectionReport>,
       fill:Null<materia.tooling.process.FillAnalysis.FillReport>,
       dir:String):Void {
-    sys.io.File.saveContent(dir + "/castability-analysis.json", ToolingCodec.canonical(castability) + "\n");
+    std.fs.Files.writeText(dir + "/castability-analysis.json", ToolingCodec.canonical(castability) + "\n").unwrap();
     var text = [
       "# Casting design feedback",
       "",
@@ -215,7 +218,7 @@ class ToolingProcessExport {
         + proposal.measuredMm + " mm; target: " + proposal.targetMm + " mm; axis: " + proposal.axis + ".");
       if (proposal.point != null) text.push("  Candidate point: " + ToolingCodec.canonical(proposal.point) + ".");
     }
-    sys.io.File.saveContent(dir + "/castability-review.md", text.join("\n") + "\n");
+    std.fs.Files.writeText(dir + "/castability-review.md", text.join("\n") + "\n").unwrap();
   }
 
   static function cadVolume(p:CastingMoldPlan,
@@ -232,7 +235,7 @@ class ToolingProcessExport {
         ToolingCheckStatus.Pending,
         "No source foundation geometry was supplied for the independent CAD comparison.",
         []));
-      sys.io.File.saveContent(dir + "/fill-foundation-cad-check.json", "null\n");
+      std.fs.Files.writeText(dir + "/fill-foundation-cad-check.json", "null\n").unwrap();
     } else {
       if (review != null && review.fingerprint != sourceFingerprint) throw "Stale process CAD review";
       var actualInput = FoundationToolingAdapter.snapshot(foundation,
@@ -264,12 +267,12 @@ class ToolingProcessExport {
         throw error;
       }
       for (part in resources) part.close();
-      sys.io.File.saveContent(dir + "/fill-foundation-cad-check.json",
+      std.fs.Files.writeText(dir + "/fill-foundation-cad-check.json",
         ToolingCodec.canonical({
           sourceFingerprint: sourceFingerprint,
           reference: "foundation.body.asCastGeometry() transformed to mold coordinates",
           symmetricDifferenceMm3: difference
-        }) + "\n");
+        }) + "\n").unwrap();
       checks.push(FillAnalysis.check("process.fill.cad-volume-agreement",
         [p.document.input.id],
         ToolingCheckStatus.Pass,
@@ -283,19 +286,22 @@ class ToolingProcessExport {
       dir:String):Void {
     var pour = report.pour;
     if (pour == null) {
-      sys.io.File.saveContent(dir + "/pour-plan.json", "null\n");
-      sys.io.File.saveContent(dir + "/pour-quantities.csv", "ingredient_id,material_reference,mass_kg\n");
-      sys.io.File.saveContent(dir + "/pour-batches.csv",
-        "batch,mass_kg,from_level_mm,to_level_mm,mixing_start_s,pour_start_s,pour_end_s\n");
-      sys.io.File.saveContent(dir + "/pour-batch-quantities.csv", "batch,ingredient_id,material_reference,mass_kg\n");
-      sys.io.File.saveContent(dir + "/pour-plan.md",
-        "# Pour plan\n\nUnsupported until the exact non-box fill curve is available. No material quantities or batch schedule are credited.\n");
+      std.fs.Files.writeText(dir + "/pour-plan.json", "null\n").unwrap();
+      std.fs.Files.writeText(dir + "/pour-quantities.csv", "ingredient_id,material_reference,mass_kg\n").unwrap();
+      std.fs.Files.writeText(dir + "/pour-batches.csv",
+        "batch,mass_kg,from_level_mm,to_level_mm,mixing_start_s,pour_start_s,pour_end_s\n").unwrap();
+      std.fs.Files.writeText(dir + "/pour-batch-quantities.csv",
+        "batch,ingredient_id,material_reference,mass_kg\n").unwrap();
+      std.fs.Files.writeText(dir + "/pour-plan.md",
+        "# Pour plan\n\nUnsupported until the exact non-box fill curve is available. No material quantities or batch schedule are credited.\n")
+        .unwrap();
       return;
     }
-    sys.io.File.saveContent(dir + "/pour-plan.json", ToolingCodec.canonical(pour) + "\n");
+    std.fs.Files.writeText(dir + "/pour-plan.json", ToolingCodec.canonical(pour) + "\n").unwrap();
     var quantities:Array<Array<String>> = [["ingredient_id", "material_reference", "mass_kg"]];
     for (q in pour.quantities) quantities.push([q.ingredientId, q.materialReference, Std.string(q.massKg)]);
-    sys.io.File.saveContent(dir + "/pour-quantities.csv", materia.tooling.export.ToolingFabrication.csv(quantities));
+    std.fs.Files.writeText(dir + "/pour-quantities.csv",
+      materia.tooling.export.ToolingFabrication.csv(quantities)).unwrap();
     var batches:Array<Array<String>> = [[
       "batch",
       "mass_kg",
@@ -344,9 +350,9 @@ class ToolingProcessExport {
     }
     text.push("");
     for (check in pour.validation) text.push("- `" + check.rule + "` (" + check.status + "): " + check.message);
-    sys.io.File.saveContent(dir + "/pour-batches.csv", materia.tooling.export.ToolingFabrication.csv(batches));
-    sys.io.File.saveContent(dir + "/pour-batch-quantities.csv",
-      materia.tooling.export.ToolingFabrication.csv(batchQuantities));
-    sys.io.File.saveContent(dir + "/pour-plan.md", text.join("\n") + "\n");
+    std.fs.Files.writeText(dir + "/pour-batches.csv", materia.tooling.export.ToolingFabrication.csv(batches)).unwrap();
+    std.fs.Files.writeText(dir + "/pour-batch-quantities.csv",
+      materia.tooling.export.ToolingFabrication.csv(batchQuantities)).unwrap();
+    std.fs.Files.writeText(dir + "/pour-plan.md", text.join("\n") + "\n").unwrap();
   }
 }

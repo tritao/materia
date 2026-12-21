@@ -74,7 +74,6 @@ import app.editor.SceneModel.SceneRecordChange;
 import app.editor.ObjectKindRegistry;
 import app.editor.WorkerVisual;
 import app.editor.HumanWorkerKind;
-import haxe.io.Path as FilePath;
 import app.ApplicationSimulation.SimulationPoseVisual;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
@@ -203,7 +202,7 @@ class EditorScene implements Observable {
 
   function trackCadDisplayGeometry(geometry:Geometry, cad:Null<CadGeometryData>):Void {
     // Generation-bearing resource IDs distinguish disposed handles and shared CAD geometry.
-    var key = haxe.Int64.toStr(geometry.id().get_value());
+    var key = std.Int64.toStr(geometry.id().get_value());
     if (cad != null) cadDisplayGeometry.set(key, {geometry: geometry, data: cad});
     else cadDisplayGeometry.remove(key);
   }
@@ -968,7 +967,7 @@ class EditorScene implements Observable {
   /** Export current developed geometry without changing the document or its history. */
   public function exportSelectedSheet(path:String, svg:Bool = false):Void {
     var drawing = Drawing2D.of(selectedSheetFlatPattern());
-    sys.io.File.saveContent(path, svg ? Svg.write(drawing) : Dxf.write(drawing));
+    std.fs.Files.writeText(path, svg ? Svg.write(drawing) : Dxf.write(drawing)).unwrap();
   }
 
   public function canCreateExtrusion():Bool {
@@ -1419,7 +1418,7 @@ class EditorScene implements Observable {
     model.close();
     var data = records();
     var id = allocateId("step");
-    var fileName = FilePath.withoutDirectory(path);
+    var fileName = std.fs.Path.of(path).name();
     var extension = fileName.lastIndexOf(".");
     var sourceName = extension <= 0 ? fileName : fileName.substr(0, extension);
     data.push({
@@ -3768,7 +3767,7 @@ class SceneBridge {
 
   public function idForNode(node:NodeId):Null<String> return nodeEntries.get(nodeKey(node));
 
-  public static function nodeKey(node:NodeId):String return haxe.Int64.toStr(node.stableValue());
+  public static function nodeKey(node:NodeId):String return std.Int64.toStr(node.stableValue());
 
   public function copyEntries():Map<String, EditorSceneRuntimeObject> {
     var result:Map<String, EditorSceneRuntimeObject> = new Map();

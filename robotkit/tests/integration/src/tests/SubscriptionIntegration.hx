@@ -1,6 +1,6 @@
 package tests;
 
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import robotkit.client.RobotClient;
 
 /** Two observers request different RKF1 families from one real robotd. */

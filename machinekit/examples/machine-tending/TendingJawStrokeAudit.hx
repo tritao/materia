@@ -11,8 +11,8 @@ import materia.project.SceneArtifact.SceneArtifactData;
 class TendingJawStrokeAudit {
   public static function checkConstruction():Array<Dynamic> {
     var result:Array<Dynamic> = [];
-    var reference:Dynamic = haxe.Json.parse(sys.io.File.getContent(DhGripperPreview.directory()
-      + "/build/reference-frame.json"));
+    var reference:Dynamic = haxe.Json.parse(std.fs.Files.readText(DhGripperPreview.directory()
+      + "/build/reference-frame.json").unwrap());
     var offset:Array<Dynamic> = cast reference.offset;
     for (variant in ["cnc-aluminium", "sls-pa12"]) for (left in [true, false]) {
       var part = new machinekit.robotics.OffsetGripperFinger(left, variant).geometry(),

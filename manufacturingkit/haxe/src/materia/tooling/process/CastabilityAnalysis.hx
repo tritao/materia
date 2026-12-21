@@ -391,7 +391,8 @@ class CastabilityAnalysis {
     for (key in geometryOwners.keys()) {
       var parents = geometryOwners.get(key), messages = geometryMessages.get(key);
       messages.sort(Reflect.compare);
-      var suffix = parents.length == 1 ? parents[0] : "group." + haxe.crypto.Sha256.encode(key).substr(0, 20);
+      var suffix = parents.length == 1
+        ? parents[0] : "group." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 20);
       checks.push(FillAnalysis.check("process.level1.geometry." + suffix,
         parents, Unsupported, messages.join(" "), []));
     }

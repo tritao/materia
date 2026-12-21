@@ -1,22 +1,22 @@
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
-import haxe.crypto.Sha256;
+import std.crypto.Sha256;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.milling.*;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import sys.FileSystem;
-import sys.io.File;
 
 /** Posed geometry and physical datums only: no mesh, contacts or structural solution. */
 class MillFemExport {
   public static inline var DIRECTORY = "machinekit/examples/bench-mill";
 
   public static function root():String {
-    var path = FileSystem.fullPath(Sys.getCwd());
-    while (!FileSystem.exists(path + "/machinekit/examples/bench-mill")) {
-      var parent = haxe.io.Path.directory(path);
+    var path = std.fs.Files.canonical(Sys.getCwd()).unwrap().toString();
+    while (!std.fs.Files.metadata(path + "/machinekit/examples/bench-mill").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(path).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == path || parent.length == 0) throw "Run the FEM exporter inside the materia repository";
       path = parent;
     }
@@ -87,34 +87,37 @@ class MillFemExport {
   ].indexOf(id) >= 0;
 
   public static function coordinate(text:String):Float {
-    if (!~/^[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?$/
-      .match(text)) throw "FEM coordinates must be numeric millimetres without a unit suffix";
+    if (!std.regex.Regex.compile("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?$").unwrap().isMatch(text))
+      throw "FEM coordinates must be numeric millimetres without a unit suffix";
     var value = Std.parseFloat(text);
     if (!Math.isFinite(value)) throw "FEM coordinate must be finite";
     return value;
   }
 
   static function command(root:String, args:Array<String>):String {
-    var process = new sys.io.Process("git", ["-C", root].concat(args));
-    var output = process.stdout.readAll().toString(), code = process.exitCode();
-    process.close();
-    if (code != 0) throw 'Cannot obtain FEM source provenance: git ${args[0]}';
-    return output;
+    var result = new std.process.Command("git").args(["-C", root].concat(args)).output().unwrap();
+    if (!result.succeeded()) throw 'Cannot obtain FEM source provenance: git ${args[0]}';
+    return result.stdoutText();
   }
 
   static function ensure(path:String):Void {
-    if (FileSystem.exists(path)) return;
-    ensure(haxe.io.Path.directory(path));
-    FileSystem.createDirectory(path);
+    if (std.fs.Files.metadata(path).isOk()) return;
+    ensure(({var _p = std.fs.Path.of(path).parent();
+    _p == null ? "" : _p.toString();
+    }));
+    std.fs.Files.createDirectory(path).unwrap();
   }
 
   static function sourceBuildProvenance(repository:String, folder:String):Dynamic {
     ensure(folder + "/provenance");
-    var paths = [FileSystem.fullPath(Sys.programPath()), FileSystem.fullPath(Sys.executablePath())];
-    var reader = new sys.io.Process("cat", [FileSystem.fullPath("/proc/self/maps")]);
-    var mappings = reader.stdout.readAll().toString(), status = reader.exitCode();
-    reader.close();
-    if (status != 0) throw "Cannot read loaded geometry-generation build identities";
+    var paths = [
+      std.fs.Files.canonical(Sys.programPath()).unwrap().toString(),
+      std.fs.Files.canonical(Sys.executablePath()).unwrap().toString()
+    ];
+    var reader = new std.process.Command("cat").arg(std.fs.Files.canonical("/proc/self/maps").unwrap().toString())
+      .output().unwrap();
+    if (!reader.succeeded()) throw "Cannot read loaded geometry-generation build identities";
+    var mappings = reader.stdoutText();
     for (line in mappings.split("\n")) {
       var start = line.indexOf("/");
       if (start < 0) continue;
@@ -122,13 +125,11 @@ class MillFemExport {
       if ((path.indexOf(".so") >= 0 || path.indexOf(".hdll") >= 0) && paths.indexOf(path) < 0) paths.push(path);
     }
     var runtime = folder + "/provenance/runtime.json", file = folder + "/provenance/source-build.json";
-    File.saveContent(runtime, haxe.Json.stringify(paths));
-    var process = new sys.io.Process("python3",
-      [repository + "/" + DIRECTORY + "/fem/provenance.py", repository, runtime, file]);
-    var output = process.stdout.readAll().toString(), code = process.exitCode();
-    process.close();
-    if (code != 0) throw 'Cannot capture source/build provenance: $output';
-    return haxe.Json.parse(File.getContent(file));
+    std.fs.Files.writeText(runtime, haxe.Json.stringify(paths)).unwrap();
+    var result = new std.process.Command("python3")
+      .args([repository + "/" + DIRECTORY + "/fem/provenance.py", repository, runtime, file]).output().unwrap();
+    if (!result.succeeded()) throw 'Cannot capture source/build provenance: ${result.stdoutText()}';
+    return haxe.Json.parse(std.fs.Files.readText(file).unwrap());
   }
 
 
@@ -140,12 +141,12 @@ class MillFemExport {
       ?conceptPath:String):Dynamic {
     var zLayout:MillZAxisLayout = frame.zAxis;
     var referencePath = conceptPath == null ? root() + "/" + DIRECTORY + "/build/mill-frame-concept.json" : conceptPath;
-    var referenceText = File.getContent(referencePath);
+    var referenceText = std.fs.Files.readText(referencePath).unwrap();
     var repository = root();
     ensure(folder);
     var manifestPath = folder + "/manifest.json";
     // A failed export must not leave a previous manifest referring to partly replaced files.
-    if (FileSystem.exists(manifestPath)) FileSystem.deleteFile(manifestPath);
+    if (std.fs.Files.metadata(manifestPath).isOk()) std.fs.Files.delete(manifestPath).unwrap();
     var exported = machinekit.structural.fem.AssemblyFemExport.bodies(assembly, state, folder, exportSolid);
     var parts = exported.parts,
       materials = exported.materials,
@@ -213,9 +214,10 @@ class MillFemExport {
     var identity:Dynamic = capturedProvenance;
     if (identity == null) identity = {
       revision: StringTools.trim(command(repository, ["rev-parse", "HEAD"])),
-      trackedDiffSha256: Sha256.encode(command(repository,
-        ["diff", "--binary", "HEAD", "--", "machinekit", "cadkit", "projectkit", "haxeon"])),
-      exporterSha256: Sha256.encode(File.getContent(repository + "/" + DIRECTORY + "/MillFemExport.hx")),
+      trackedDiffSha256: Sha256.digest(std.bytes.Bytes.ofString(command(repository,
+        ["diff", "--binary", "HEAD", "--", "machinekit", "cadkit", "projectkit", "haxeon"]))).toHex(),
+      exporterSha256: Sha256.digest(std.bytes.Bytes
+        .ofString(std.fs.Files.readText(repository + "/" + DIRECTORY + "/MillFemExport.hx").unwrap())).toHex(),
       sourceBuild: sourceBuildProvenance(repository, folder)
     };
     var result = {
@@ -250,7 +252,10 @@ class MillFemExport {
         seatWidth: frame.layout.seatWidth,
         insertThickness: frame.layout.insertThickness
       },
-      conceptReference: {file: "mill-frame-concept.json", sha256: Sha256.encode(referenceText)},
+      conceptReference: {
+        file: "mill-frame-concept.json",
+        sha256: Sha256.digest(std.bytes.Bytes.ofString(referenceText)).toHex()
+      },
       datums: datums(state),
       totalComponentMassKg: totalMass,
       solidMassKg: solidMass,
@@ -271,8 +276,8 @@ class MillFemExport {
         "cutting contact and workpiece attachment"
       ]
     };
-    File.saveContent(manifestPath, haxe.Json.stringify(result, null, "  ") + "\n");
-    File.saveContent(folder + "/mill-frame-concept.json", referenceText);
+    std.fs.Files.writeText(manifestPath, haxe.Json.stringify(result, null, "  ") + "\n").unwrap();
+    std.fs.Files.writeText(folder + "/mill-frame-concept.json", referenceText).unwrap();
     return result;
   }
 
@@ -312,7 +317,7 @@ class MillFemExport {
         "source remains open pending physical joint evidence"
       ]
     };
-    File.saveContent(folder + "/column.json", haxe.Json.stringify(packet, null, "  ") + "\n");
+    std.fs.Files.writeText(folder + "/column.json", haxe.Json.stringify(packet, null, "  ") + "\n").unwrap();
     Sys.println("Column torsion packet: " + folder + "/column.json");
   }
 
@@ -374,7 +379,7 @@ class MillFemExport {
           "no shrinkage, thermal-cycle or aggregate-scale/resin-rich-fillet model; conditional continuum comparison only"
         ]
       };
-      File.saveContent(folder + "/column.json", haxe.Json.stringify(packet, null, "  ") + "\n");
+      std.fs.Files.writeText(folder + "/column.json", haxe.Json.stringify(packet, null, "  ") + "\n").unwrap();
       Sys.println("Column foot corner packet: " + folder + "/column.json");
     }
   }
@@ -415,7 +420,8 @@ class MillFemExport {
           throw 'Unknown FEM option $flag';
       }
     }
-    if (!~/^[A-Za-z0-9_-]+$/.match(name)) throw "FEM packet name must contain letters, digits, underscores or hyphens";
+    if (!std.regex.Regex.compile("^[A-Za-z0-9_-]+$").unwrap().isMatch(name))
+      throw "FEM packet name must contain letters, digits, underscores or hyphens";
     var folder = root() + "/" + DIRECTORY + "/build/fem/" + name;
     if (poseMatrix) {
       ensure(folder);
@@ -438,35 +444,35 @@ class MillFemExport {
           folder + "/mill-frame-concept.json");
         Sys.println('FEM pose packet: $target/manifest.json');
       }
-      File.saveContent(folder + "/poses.json", haxe.Json.stringify(entries, null, "  ") + "\n");
+      std.fs.Files.writeText(folder + "/poses.json", haxe.Json.stringify(entries, null, "  ") + "\n").unwrap();
       return;
     }
     var repeatPath = folder + "/repeat-verification.json";
-    if (FileSystem.exists(repeatPath)) FileSystem.deleteFile(repeatPath);
+    if (std.fs.Files.metadata(repeatPath).isOk()) std.fs.Files.delete(repeatPath).unwrap();
     var pose = state(mill.assembly, x, y, z);
     ensure(folder);
     MillFramePreview.writeReport(mill.assembly, mill.frame, folder, false, {x: x, y: y, z: z});
     var conceptPath = folder + "/mill-frame-concept.json";
     var result = write(mill.assembly, mill.frame, pose, folder, null, conceptPath);
     if (verifyRepeat) {
-      var before = File.getContent(folder + "/manifest.json");
-      File.saveContent(folder + "/repeat-first-manifest.json", before);
+      var before = std.fs.Files.readText(folder + "/manifest.json").unwrap();
+      std.fs.Files.writeText(folder + "/repeat-first-manifest.json", before).unwrap();
       // Both exports execute the same loaded build; preserve its captured identity
       // even if another session changes unrelated working-tree files meanwhile.
       result = write(mill.assembly, mill.frame, pose, folder, result.provenance, conceptPath);
-      var after = File.getContent(folder + "/manifest.json");
+      var after = std.fs.Files.readText(folder + "/manifest.json").unwrap();
       if (before
         != after)
         throw "Repeat export changed: inspect source/build provenance and geometry before qualifying the packet";
-      File.saveContent(repeatPath,
+      std.fs.Files.writeText(repeatPath,
         haxe.Json.stringify({
           passed: true,
-          manifestSha256: Sha256.encode(after),
+          manifestSha256: Sha256.digest(std.bytes.Bytes.ofString(after)).toHex(),
           sourceRevision: result.provenance.revision,
           method: "Two exports from the same loaded build and posed assembly; complete manifest and STEP hashes identical"
         },
         null,
-        "  ") + "\n");
+        "  ") + "\n").unwrap();
       Sys.println("Complete manifest and STEP hash repeat verification passed");
     }
     var parts:Array<Dynamic> = result.parts;

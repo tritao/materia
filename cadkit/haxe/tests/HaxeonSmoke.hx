@@ -23,9 +23,8 @@ import cadkit.parametric.features.ToolCollectionFeature;
 import cadkit.parametric.TopologyReference;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyResolver;
-import sys.FileSystem;
 
-import haxeon.test.Shards;
+import std.test.Shards;
 
 class HaxeonSmoke {
   static function historyRelationIsMapped(operation:Operation, relation:CadKit.HistoryRelation):Bool {
@@ -54,7 +53,7 @@ class HaxeonSmoke {
   }
 
   static function main():Int {
-    // Each smoke is a group: "-- --only NamingSmoke", "-- --list", "-- --keep-going" (haxeon.test.Shards). The checks after
+    // Each smoke is a group: "-- --only NamingSmoke", "-- --list", "-- --keep-going" (std.test.Shards). The checks after
     // the groups run only when every group ran.
     if (!Shards.run([
       {name: "PlanarRegionSmoke", run: PlanarRegionSmoke.run},
@@ -112,14 +111,14 @@ class HaxeonSmoke {
     var bounds = box.bounds();
     if (bounds.get_max().get_z() != 30.0) return 1;
     var stepPath = "/tmp/cadkit-haxeon-smoke.step";
-    if (FileSystem.exists(stepPath)) FileSystem.deleteFile(stepPath);
+    if (std.fs.Files.metadata(stepPath).isOk()) std.fs.Files.delete(stepPath).unwrap();
     box.exportStep(stepPath);
-    if (!FileSystem.exists(stepPath)) return 79;
+    if (!std.fs.Files.metadata(stepPath).isOk()) return 79;
     var importedStep = Shape.importStep(stepPath);
     if (Math.abs(importedStep.volume() - box.volume()) > 0.000001
       || importedStep.bounds().get_max().get_z() != 30.0) return 80;
     importedStep.close();
-    FileSystem.deleteFile(stepPath);
+    std.fs.Files.delete(stepPath).unwrap();
     if (box.kind() != CadKit.ShapeKind.Solid) return 2;
     var faces = box.faces();
     if (faces.count() != 6) return 3;

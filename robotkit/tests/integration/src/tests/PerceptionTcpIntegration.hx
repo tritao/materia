@@ -1,7 +1,6 @@
 package tests;
 
-import haxe.Int64;
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import robotkit.behavior.WorldBehavior;
 import robotkit.behavior.WorldBehaviorContext;
 import robotkit.behavior.WorldBehaviorRunner;
@@ -11,6 +10,7 @@ import robotkit.recording.RecordingRobot;
 import robotkit.recording.ReplayRobot;
 import robotkit.recording.RobotRecording;
 import robotkit.worldd.WorldHost;
+import std.Int64;
 
 private class DetectionBehavior implements WorldBehavior {
   public var count:Int = 0;

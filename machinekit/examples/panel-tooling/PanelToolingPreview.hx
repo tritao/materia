@@ -43,9 +43,9 @@ class PanelToolingPreview {
       }
       drawing = new Drawing2D(entities);
     }
-    sys.io.File.saveContent(dir + "/" + p.id + ".svg", Svg.write(drawing));
-    sys.io.File.saveContent(dir + "/" + p.id + ".dxf", Dxf.write(drawing));
-    sys.io.File.saveContent(dir + "/" + p.id + ".panel.json", PanelCodec.encode(p));
+    std.fs.Files.writeText(dir + "/" + p.id + ".svg", Svg.write(drawing)).unwrap();
+    std.fs.Files.writeText(dir + "/" + p.id + ".dxf", Dxf.write(drawing)).unwrap();
+    std.fs.Files.writeText(dir + "/" + p.id + ".panel.json", PanelCodec.encode(p)).unwrap();
     var shape = ToolingPanel.fromPlan(p).geometry();
     try shape.shape.exportStep(dir + "/" + p.id + ".step") catch (e:Dynamic) {
       shape.close();
@@ -88,9 +88,9 @@ class PanelToolingPreview {
     var t = 18.0;
     for (arg in Sys.args()) if (StringTools.startsWith(arg, "--thickness=")) t = Std.parseFloat(arg.substr(12));
     var stock = PanelJoints.stock(t), cwd = Sys.getCwd();
-    var dir = sys.FileSystem.exists(cwd + "/machinekit")
+    var dir = std.fs.Files.metadata(cwd + "/machinekit").isOk()
       ? cwd + "/machinekit/examples/panel-tooling/build/review" : cwd + "/build/review";
-    sys.FileSystem.createDirectory(dir);
+    std.fs.Files.createDirectory(dir).unwrap();
     var keyed = PanelJoints.tabSlot({
       id: "keyed",
       fixedStock: stock,
@@ -172,11 +172,11 @@ class PanelToolingPreview {
     scene.presentation = machinekit.tooling.ToolingExplode.presentation(scene.assemblyDefinition,
       "panel-tooling",
       offsets);
-    sys.io.File.saveBytes(dir + "/panel-joinery.mtrg", SceneArtifact.encode(scene));
+    std.fs.Files.write(dir + "/panel-joinery.mtrg", SceneArtifact.encode(scene)).unwrap();
     var saved = assembled.encode();
     MachineAssembly.decode(saved).validate();
-    sys.io.File.saveContent(dir + "/panel-joinery.assembly.json", saved);
-    sys.io.File.saveContent(dir + "/review.json",
+    std.fs.Files.writeText(dir + "/panel-joinery.assembly.json", saved).unwrap();
+    std.fs.Files.writeText(dir + "/review.json",
       Json.stringify({
         phase: 2,
         stock: stock,
@@ -185,7 +185,7 @@ class PanelToolingPreview {
         qualification: "Geometry review and calibration specimens; physical fit, material and load qualification pending."
       },
       null,
-      "\t") + "\n");
+      "\t") + "\n").unwrap();
     Sys.println("Panel tooling review: " + dir);
   }
 }

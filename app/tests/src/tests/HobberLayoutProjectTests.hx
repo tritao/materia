@@ -4,7 +4,6 @@ import app.EditorScene.EditorSceneObject;
 import app.MateriaProjectRunner;
 import app.ProjectDocumentSession;
 import cadkit.parametric.InstanceElement;
-import sys.io.File;
 
 /**
  * The hobber's layout inputs edited as an editor user would: on the X carriage's recipe, through the project session.
@@ -90,12 +89,13 @@ class HobberLayoutProjectTests {
       "a refused edit keeps the layout and the geometry");
 
     session.save(destination);
-    check(File.getContent(destination).indexOf("recipeDocument") >= 0, "the saved project keeps the layout recipe");
+    check(std.fs.Files.readText(destination).unwrap().indexOf("recipeDocument") >= 0,
+      "the saved project keeps the layout recipe");
     session.open(destination);
     var reopened = layout(session);
     check(reopened.resolved("xCarriageThickness") == 25 && reopened.resolved("bedRailCentre") == 230,
       "the reopened project keeps its layout overrides");
     check(snapshot(session, OCCURRENCE) == before, "the reopened machine is the edited one");
-    sys.FileSystem.deleteFile(destination);
+    std.fs.Files.delete(destination).unwrap();
   }
 }

@@ -1,11 +1,11 @@
 package humanoid;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import robotkit.model.RobotModelCodec;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.runtime.SimulationSpace;
+import std.Int64;
 
 /**
  * Drops an imported floating-base robot onto a floor in MuJoCo and reports
@@ -28,7 +28,7 @@ class DropCheck {
       Sys.println("usage: drop <robot.json> [drop-height]");
       Sys.exit(2);
     }
-    var model = RobotModelCodec.decode(sys.io.File.getBytes(args[0]));
+    var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
     if (!model.floatingBase) throw "DropCheck needs a floating-base robot";
     var height = args.length > 1 ? Std.parseFloat(args[1]) : 0.8;
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());

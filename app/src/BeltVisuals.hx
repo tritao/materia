@@ -9,7 +9,6 @@ import materia.project.SceneArtifact.SceneArtifactBeltVisual;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingBelt.BeltWrap;
 import machinekit.transmission.PackedTimingBeltMesh;
-import haxe.io.Bytes;
 import robotkit.runtime.SimulationPresentationSnapshot;
 import nativekit.scene.GeometryData;
 

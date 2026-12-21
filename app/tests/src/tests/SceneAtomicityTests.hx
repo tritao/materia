@@ -26,7 +26,7 @@ class SceneAtomicityTests {
     }
   }
 
-  static function runtimeRevision(scene:EditorScene):haxe.Int64 {
+  static function runtimeRevision(scene:EditorScene):Int64 {
     var snapshot = scene.bridge.scene.snapshot();
     try {
       var result = snapshot.revision();

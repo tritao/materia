@@ -1,10 +1,10 @@
 package tests;
 
 import haxe.Json;
-import haxeon.platform.Runtime;
-import haxeon.platform.Surface;
-import haxeon.platform.SurfaceOptions;
-import haxeon.platform.WindowOptions;
+import haxeon.platform.app.Runtime;
+import haxeon.platform.window.Surface;
+import haxeon.platform.window.SurfaceOptions;
+import haxeon.platform.window.WindowOptions;
 import haxeon.ui.FrameInfo;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Renderer;
@@ -16,7 +16,6 @@ import nativekit.ffi.NativeKitTypes.Result;
 import nativekit.ffi.NativeKitTypes.SurfaceFlags;
 import nativekit.ffi.NativeKitTypes.SurfaceFrameMode;
 import nativekit.ffi.NativeKitTypes.WindowFlags;
-import sys.io.File;
 
 /** Optional real GPU submission for the otherwise headless editor scenarios. */
 class UiRenderProfileHost {
@@ -135,14 +134,14 @@ class UiRenderProfileHost {
   }
 
   public function save(path:String):Void {
-    File.saveContent(path, frames.join("\n") + "\n");
-    File.saveContent(path + ".config.json", Json.stringify({
+    std.fs.Files.writeText(path, frames.join("\n") + "\n").unwrap();
+    std.fs.Files.writeText(path + ".config.json", Json.stringify({
       logicalWidth: frameInfo.logicalWidth, logicalHeight: frameInfo.logicalHeight,
       framebufferWidth: frameInfo.framebufferWidth, framebufferHeight: frameInfo.framebufferHeight,
       pixelScale: frameInfo.pixelScale,
       api: "OpenGL", hidden: false,
       boundary: "GPU submission in the surface frame callback, without 3D viewport rendering"
-    }));
+    })).unwrap();
   }
 
   public function dispose():Void {

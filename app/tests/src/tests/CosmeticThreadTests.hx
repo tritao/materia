@@ -9,7 +9,7 @@ import app.PerspectiveCamera;
 import app.SceneObjectData;
 import app.editor.CosmeticThreadMesh;
 import app.editor.CosmeticThreadTexture;
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import cadkit.threads.ThreadSpec;

@@ -1,7 +1,6 @@
 package app.editor;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /**
  * One captured depth image of a perspective viewport and the projection that
  * produced it. Window depth is the depth-tested pick pass's value per pixel

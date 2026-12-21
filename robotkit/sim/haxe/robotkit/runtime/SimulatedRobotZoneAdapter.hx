@@ -6,10 +6,10 @@ import collisionkit.CollisionPairRule;
 import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionPose;
 import collisionkit.CollisionWorld;
-import haxe.Int64;
 import nativekit.sim.SimObject;
 import robotkit.mobile.Pose3;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
+import std.Int64;
 
 /** Another controller's mechanism whose links a robot zone watches. */
 typedef RobotZoneMechanism = {

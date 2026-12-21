@@ -1,10 +1,10 @@
 package app;
 
 import haxe.Json;
-import haxe.crypto.Sha256;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import robotkit.runtime.RobotRuntimeCompiler;
+import std.crypto.Sha256;
 
 typedef ScriptMaterialization = {
   var scene:EditorScene;
@@ -233,7 +233,7 @@ class ScriptOwnership {
       backend: value.backend,
       timestep: value.timestep
     }));
-    return Sha256.encode(ScriptCanonicalJson.encode(normalized));
+    return Sha256.digest(std.bytes.Bytes.ofString(ScriptCanonicalJson.encode(normalized))).toHex();
   }
   function verifyIdentity(record:ScriptOwnershipRecord):Void {
     var packageIdentity = SetupScriptRegistry.identity(reference);

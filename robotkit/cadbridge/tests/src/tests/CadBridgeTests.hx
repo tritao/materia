@@ -70,13 +70,12 @@ import robotkit.spatial.Inertia3;
 import robotkit.execution.FiredProcessEvent;
 import robotkit.execution.ProcessEventValue;
 import robotkit.core.SensorFrame;
-import haxe.Int64;
+import std.Int64;
 import robotkit.material.LoadLimits;
 import robotkit.runtime.RobotRuntimeCompiler;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyFrames;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** M6 acceptance tests for robotkit/cadbridge: CadKit Face and BimKit wall -> WorkSurface, and BIM hierarchy -> FrameTree3. */
 class CadBridgeTests {
   static var assertions = 0;
@@ -1437,11 +1436,11 @@ class CadBridgeTests {
     var plant = new DifferentialDrivePlant(harness, 0, base);
     var odometry = base.driveModel.createOdometry();
     var tick = 1;
-    var snapshot = plant.step(haxe.Int64.ofInt(tick++));
+    var snapshot = plant.step(std.Int64.ofInt(tick++));
     odometry.update(snapshot);
     // 0.5 m/s for ten 0.02 s ticks: 0.1 m straight ahead, each wheel turning 0.1 / 0.075 rad its own way.
     base.command(new Twist2(0.5, 0.0));
-    for (_ in 0...10) odometry.update(snapshot = plant.step(haxe.Int64.ofInt(tick++)));
+    for (_ in 0...10) odometry.update(snapshot = plant.step(std.Int64.ofInt(tick++)));
     check(approx(plant.pose.x, 0.1, 1e-9) && approx(plant.pose.y, 0.0, 1e-9) && approx(plant.pose.yaw, 0.0, 1e-9),
       "the chassis rolls straight ahead at the commanded speed");
     var chassis = harness.simulation.linkPose(0, 0);
@@ -1452,7 +1451,7 @@ class CadBridgeTests {
       "the wheel joints spin at v / r, the right one negative");
     // A positive yaw rate turns the base counter-clockwise in place.
     base.command(new Twist2(0.0, 1.0));
-    for (_ in 0...10) odometry.update(snapshot = plant.step(haxe.Int64.ofInt(tick++)));
+    for (_ in 0...10) odometry.update(snapshot = plant.step(std.Int64.ofInt(tick++)));
     check(approx(plant.pose.yaw, 0.2, 1e-9) && approx(plant.pose.x, 0.1, 1e-9),
       "the base turns in place counter-clockwise at the commanded rate");
     var estimate = odometry.current();

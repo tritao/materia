@@ -1,5 +1,4 @@
-import haxe.Int64;
-import haxe.io.Bytes;
+import std.Int64;
 import motionkit.Feed;
 import motionkit.MotionOptions;
 import motionkit.Pose;

@@ -1,7 +1,7 @@
 package processkit.feeding;
 
-import haxe.Int64;
 import processkit.feeding.ScrewFeederDevice.ScrewFeederReading;
+import std.Int64;
 
 /** Latched acquisition faults stop feeding; a new owner is required to recover. */
 class DiscreteScrewFeeder implements ScrewFeederDevice {

@@ -139,7 +139,8 @@ class ReplicationJigs {
         var jig = jigs.filter(jig -> jig.id == id)[0];
         result.push(ReplicationRelationships.check(jig, instance.id, instance.relationship, context));
       }
-      var rule = "tooling.replication.relationship-frame." + haxe.crypto.Sha256.encode(instance.id);
+      var rule = "tooling.replication.relationship-frame."
+        + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex();
       result.push(common.length == 0 ? ToolingReadiness.pending(rule,
         [input.id],
         instance.id + ": declare one common jig frame carrying every interface and axis master in the relationship.")

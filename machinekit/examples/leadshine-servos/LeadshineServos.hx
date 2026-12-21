@@ -1,9 +1,9 @@
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.motion.LeadshineServo;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Small and large frames, without and with brake, in separate rows. */
 class LeadshineServos {
@@ -51,7 +51,7 @@ class LeadshineServos {
       != 52) throw "Leadshine gallery is missing motor or shaft occurrences";
     var directory = Sys.getEnv("LEADSHINE_STEP_DIR");
     if (directory != null) {
-      if (!sys.FileSystem.exists(directory)) sys.FileSystem.createDirectory(directory);
+      if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
       for (name in LeadshineServo.catalog().designations()) {
         var motor = LeadshineServo.model(name), housing = motor.geometry(), shaft = motor.shaft().geometry();
         housing.exportStep(directory + "/" + name + "-housing.step");

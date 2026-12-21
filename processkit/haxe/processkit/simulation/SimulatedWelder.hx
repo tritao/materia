@@ -2,7 +2,7 @@ package processkit.simulation;
 
 import robotkit.runtime.*;
 
-import haxe.Int64;
+import std.Int64;
 import processkit.tool.WeldArcModel.WeldArcConfig;
 import processkit.tool.WeldArcModel;
 import processkit.tool.WeldSensor.WeldReading;

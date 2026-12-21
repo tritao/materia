@@ -1,6 +1,8 @@
 package cadkit.parametric;
 
+
 import cadkit.Shape;
+import std.text.StringBuilder;
 
 /**
  * Where a document's pinned assets (`PinnedAssetFeature`) are found. A document names an asset by its library and the
@@ -11,7 +13,7 @@ import cadkit.Shape;
 class PinnedAssets {
   static var resolver:Null<String->String->String> = null;
   static final loaded:Map<String, Shape> = new Map();
-  static final lock = new sys.thread.Mutex();
+  static final lock = new std.thread.Mutex();
 
   /** Install how a library and digest become a file path (the host's supplier libraries). */
   public static function setResolver(resolve:String->String->String):Void resolver = resolve;
@@ -44,9 +46,9 @@ class PinnedAssets {
   }
 
   static function read(file:String, sha256:String):Shape {
-    if (!sys.FileSystem.exists(file)) throw new ParametricError('pinned asset $sha256 is missing: $file');
-    var digest = haxe.crypto.Sha256.make(sys.io.File.getBytes(file)), hex = new StringBuf();
-    for (i in 0...digest.length) hex.add(StringTools.hex(digest.get(i), 2).toLowerCase());
+    if (!std.fs.Files.metadata(file).isOk()) throw new ParametricError('pinned asset $sha256 is missing: $file');
+    var digest = std.crypto.Sha256.digest(std.fs.Files.read(file).unwrap()), hex = new StringBuilder();
+    for (i in 0...digest.length) hex.append(StringTools.hex(digest.get(i), 2).toLowerCase());
     if (hex.toString() != sha256) throw new ParametricError('pinned asset $file does not match its digest $sha256');
     var shape = Shape.importStep(file);
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0) {

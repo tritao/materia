@@ -1,6 +1,8 @@
 package app.editor;
 
+
 import std.Observable;
+import std.text.StringBuilder;
 
 import gearkit.GearMeasurement;
 import gearkit.GearTrace;
@@ -40,8 +42,8 @@ class HobbingReportData implements Observable {
 
   /** Lossless sample coverage: every tooth, both trace families, raw and filtered deviations. */
   public function csv():String {
-    var out = new StringBuf();
-    out.add("trace,tooth,flank,position_mm,raw_um,filtered_um\n");
+    var out = new StringBuilder();
+    out.append("trace,tooth,flank,position_mm,raw_um,filtered_um\n");
     var measured = measurement;
     if (measured != null) {
       appendCsv(out, "profile", measured.profiles);
@@ -50,9 +52,9 @@ class HobbingReportData implements Observable {
     return out.toString();
   }
 
-  static function appendCsv(out:StringBuf, kind:String, traces:Array<GearTrace>):Void {
+  static function appendCsv(out:StringBuilder, kind:String, traces:Array<GearTrace>):Void {
     for (trace in traces) for (i in 0...trace
-      .x.length) out.add('$kind,${trace.tooth},${trace.flank},${trace.x[i]},${trace.raw[i]},${trace.filtered[i]}\n');
+      .x.length) out.append('$kind,${trace.tooth},${trace.flank},${trace.x[i]},${trace.raw[i]},${trace.filtered[i]}\n');
   }
 }
 

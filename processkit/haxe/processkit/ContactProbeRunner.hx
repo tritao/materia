@@ -1,6 +1,5 @@
 package processkit;
 
-import haxe.Int64;
 import motionkit.event.EventValue;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
@@ -15,6 +14,7 @@ import robotkit.manipulation.ClearanceScene;
 import robotkit.manipulation.ClearanceViolation;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
+import std.Int64;
 
 private enum ProbePhase {
   Idle;

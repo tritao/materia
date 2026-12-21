@@ -1,7 +1,6 @@
 package robotkit.policy;
 
-import haxe.Int64;
-
+import std.Int64;
 /** A planar velocity command: forward, lateral (m/s) and yaw rate (rad/s), in the robot's base frame. */
 typedef VelocityCommand = {vx:Float, vy:Float, wz:Float};
 

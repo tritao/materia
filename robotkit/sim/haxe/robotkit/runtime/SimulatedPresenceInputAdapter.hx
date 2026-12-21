@@ -1,9 +1,9 @@
 package robotkit.runtime;
 
-import haxe.Int64;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import robotkit.mobile.Pose3;
+import std.Int64;
 
 /** Samples authored cabinet presence inputs from free-object geometry after each physics tick. */
 class SimulatedPresenceInputAdapter implements SimulationStepObserver {

@@ -1,6 +1,5 @@
 package processkit.simulation;
 
-import haxe.Int64;
 import processkit.WelderDeviceOwner;
 import processkit.WelderChannelBinding;
 import processkit.WelderRuntimeBinding;

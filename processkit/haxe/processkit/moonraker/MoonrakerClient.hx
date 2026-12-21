@@ -1,14 +1,16 @@
 package processkit.moonraker;
 
+
+import std.text.StringBuilder;
 import haxe.Json;
-import haxe.io.Bytes;
-import haxe.io.BytesBuffer;
+import std.bytes.Bytes;
+import std.bytes.BytesBuffer;
 import nativekit.ffi.NativeKitTypes;
 import haxeon.platform.NativeKitError;
 import haxeon.platform.event.EventPump;
-import haxeon.platform.http.HttpClient;
-import haxeon.platform.http.HttpExchange;
-import haxeon.platform.http.HttpRequest;
+import haxeon.http.HttpClient;
+import haxeon.http.HttpExchange;
+import haxeon.http.HttpRequest;
 import nativekit.ffi.NativeKitNetTypes;
 import std.async.Outcome;
 import processkit.moonraker.HttpResponse;
@@ -143,13 +145,13 @@ class MoonrakerClient {
 
   /** A query value with every byte outside the unreserved set as %XX (the name is UTF-8). */
   static function percentEncode(text:String):String {
-    var bytes = Bytes.ofString(text), out = new StringBuf();
+    var bytes = Bytes.ofString(text), out = new StringBuilder();
     for (index in 0...bytes.length) {
       var code = bytes.get(index);
       var plain = (code >= 48 && code <= 57) || (code >= 65
         && code <= 90) || (code >= 97 && code <= 122) || code == 45 || code == 46 || code == 95 || code == 126;
-      if (plain) out.addChar(code);
-      else out.add("%" + StringTools.hex(code, 2));
+      if (plain) out.appendChar(code);
+      else out.append("%" + StringTools.hex(code, 2));
     }
     return out.toString();
   }

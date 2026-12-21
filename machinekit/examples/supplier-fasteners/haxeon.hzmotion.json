@@ -1,5 +1,21 @@
 {
- "version":1,"nullSafety":"warn","package":{"name":"machinekit-hzmotion"},"entry":"HzMotionChecks",
- "sourceRoots":["."],"dependencies":{"machinekit":{"path":"../.."}},
- "target":"host","outputDir":"../../../build/suppliers/hzmotion-checks"
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "machinekit-hzmotion"
+  },
+  "entry": "HzMotionChecks",
+  "sourceRoots": [
+    "."
+  ],
+  "dependencies": {
+    "machinekit": {
+      "path": "../.."
+    }
+  },
+  "target": "host",
+  "outputDir": "../../../build/suppliers/hzmotion-checks",
+  "compat": [
+    "haxe"
+  ]
 }

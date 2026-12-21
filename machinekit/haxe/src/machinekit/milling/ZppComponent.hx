@@ -79,7 +79,7 @@ class ZppComponent extends MachineComponent {
     "ar-") ? "AR155_I" : role == "plate" ? "TS52-108" : role == "stud" ? "ps16f" : "CV15075";
   static function source(model:String):Shape return sources.get(model, () -> {
     var path = directory() + "/" + model + ".stp";
-    if (!sys.FileSystem.exists(path)) throw "Missing ZPP CAD; run python3 tools/suppliers/zppcnc.py --prepare";
+    if (!std.fs.Files.metadata(path).isOk()) throw "Missing ZPP CAD; run python3 tools/suppliers/zppcnc.py --prepare";
     if (machinekit.catalog.PinnedCad.sha256(path) != hash(model)) throw "Unreviewed ZPP STEP: " + model;
     return machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
   });

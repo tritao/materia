@@ -1,11 +1,11 @@
 package processkit.moonraker;
 
 import haxe.Json;
-import haxe.io.Bytes;
 import haxeon.platform.event.EventPump;
 import haxeon.platform.event.EventSubscription;
 import haxeon.platform.interop.TransportInterop;
 import nativekit.ffi.NativeKitTypes;
+import std.bytes.Bytes;
 
 private class Call {
   public final id:Int;

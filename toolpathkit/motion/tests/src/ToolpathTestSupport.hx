@@ -1,4 +1,4 @@
-import haxe.Int64;
+import std.Int64;
 import cnckit.CncCompiler;
 import motionkit.event.EventValue;
 import toolpathkit.motion.ToolpathMotion;

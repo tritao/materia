@@ -63,7 +63,7 @@ class WristPlugCandidate {
     }
     var definition = model.definition("unqualified-wrist-plug-layout");
     for (d in definition.definitions) d.collisionHulls = [];
-    sys.io.File.saveBytes(file,
+    std.fs.Files.write(file,
       SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
@@ -71,7 +71,7 @@ class WristPlugCandidate {
         assemblyDefinition: definition,
         assemblyState: model.initialState("unqualified-wrist-plug-layout").record(),
         recipeDiagnostics: ["COMMERCIAL CANDIDATE ONLY: seating, key clocking, electrical mapping and cable suitability unqualified. No tool or flexible cable modeled."]
-      }));
+      })).unwrap();
   }
   static function collisionMesh(mesh:cadkit.Mesh, scale:Float):CollisionGeometry {
     var vertices:Array<Float> = [], indices:Array<Int> = [];
@@ -105,7 +105,7 @@ class WristPlugCandidate {
       qw: frame.qw
     };
     var file = root + "/" + binding.sourceStep;
-    if (ReferenceWristInterfaces.digest(sys.io.File.getBytes(file))
+    if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
       != binding.sourceStepSha256) throw "Changed robot STEP";
     var step = Shape.importStep(file), terminal = step.subshape(CadKit.ShapeKind.Solid, 36);
     var shift = new Vector(820, -50, -102), wrist = terminal.translate(shift.native());
@@ -136,7 +136,7 @@ class WristPlugCandidate {
         || z > bodyHigh.get_z() + 0.001) throw "Exterior clip truncated the connector envelope";
     }
     if (Sys.args().indexOf("--exterior-check-only") >= 0) {
-      sys.io.File.saveContent(directory + "/exterior-envelope-check.json",
+      std.fs.Files.writeText(directory + "/exterior-envelope-check.json",
         haxe.Json.stringify({
           candidate: config.id,
           cutoffZMm: config.externalBodyStartZMm,
@@ -147,7 +147,7 @@ class WristPlugCandidate {
           allExteriorSourceVerticesContained: true
         },
         null,
-        "  "));
+        "  ")).unwrap();
       body.close();
       wrist.close();
       step.close();
@@ -269,7 +269,7 @@ class WristPlugCandidate {
     body.close();
     wrist.close();
     step.close();
-    sys.io.File.saveContent(directory + "/layout-report.json",
+    std.fs.Files.writeText(directory + "/layout-report.json",
       haxe.Json.stringify({
         status: "Unqualified commercial candidate envelope study",
         candidate: config.id,
@@ -288,14 +288,14 @@ class WristPlugCandidate {
         matingFrameQualified: false
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println("Saved candidate/wrist scenes, static supplier-CAD separation checks and "
       + screens.length + " representative-pose mesh screens; mating remains unqualified");
   }
   public static function inspectFile(file:String,
       directory:String,
       name:String = "Binder five-pin M12-A straight plug candidate"):Shape {
-    sys.FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     var source = Shape.importStep(file), bounds = source.bounds();
     var cylinders:Array<Dynamic> = [], planes:Array<Dynamic> = [];
     for (i in 0...source.subshapeCount(CadKit.ShapeKind.Face)) {
@@ -322,8 +322,8 @@ class WristPlugCandidate {
       face.close();
     }
     var mesh = source.tessellate(0.1);
-    sys.io.File.saveBytes(directory + "/plug.vertices", mesh.vertices);
-    sys.io.File.saveBytes(directory + "/plug.indices", mesh.indices);
+    std.fs.Files.write(directory + "/plug.vertices", mesh.vertices).unwrap();
+    std.fs.Files.write(directory + "/plug.indices", mesh.indices).unwrap();
     var part:SceneArtifactPart = {
       id: "binder-candidate",
       name: name,
@@ -348,17 +348,17 @@ class WristPlugCandidate {
     model.ground(part.id);
     var definition = model.definition("binder-plug-candidate");
     for (d in definition.definitions) d.collisionHulls = [];
-    sys.io.File.saveBytes(directory + "/supplier-plug.mtrg",
+    std.fs.Files.write(directory + "/supplier-plug.mtrg",
       SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
         parts: [part],
         assemblyDefinition: definition,
         assemblyState: model.initialState("binder-plug-candidate").record()
-      }));
-    sys.io.File.saveContent(directory + "/supplier-geometry.json",
+      })).unwrap();
+    std.fs.Files.writeText(directory + "/supplier-geometry.json",
       haxe.Json.stringify({
-        sha256: ReferenceWristInterfaces.digest(sys.io.File.getBytes(file)),
+        sha256: ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap()),
         low: vector(bounds.get_min()),
         high: vector(bounds.get_max()),
         solids: source.subshapeCount(CadKit.ShapeKind.Solid),
@@ -367,14 +367,14 @@ class WristPlugCandidate {
         planes: planes
       },
       null,
-      "  "));
+      "  ")).unwrap();
     return source;
   }
   public static function main():Void {
     var root = ReferenceAssetLocation.DIRECTORY;
     var file = root + "/cad/binder-m12-candidate/binder-7734290000200050500.step";
     var directory = root + "/wrist-plug-candidate";
-    if (ReferenceWristInterfaces.digest(sys.io.File.getBytes(file))
+    if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
       != "a732683ed40958c19c86017b76da9bcf731ece1b4655a8ea8e82e2a6e9f377c1") throw "Changed Binder STEP candidate";
     var source = inspectFile(file, directory);
     if (source.subshapeCount(CadKit.ShapeKind.Solid) != 1

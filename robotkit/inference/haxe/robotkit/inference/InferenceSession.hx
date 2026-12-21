@@ -1,10 +1,11 @@
 package robotkit.inference;
 
+
 import RobotKitInference;
 import RobotKitRuntime;
-import haxe.Int64;
-import haxe.io.Bytes;
-
+import std.Int64;
+import std.bytes.Bytes;
+import std.text.StringBuilder;
 typedef InferenceTensor = {name:String, elementType:Int, shape:Array<Int64>, byteOffset:Int64, byteCount:Int64};
 
 class InferenceResult {
@@ -86,11 +87,11 @@ class InferenceSession {
     value.set_struct_size(rk_inference_tensor.byteSize());
     check(RobotKitInference.rk_inference_get_tensor(owner.borrow(),
       direction, index, value).status, "inference.tensor");
-    var name = new StringBuf();
+    var name = new StringBuilder();
     for (i in 0...128) {
       var code = value.get_name(i);
       if (code == 0) break;
-      name.addChar(code);
+      name.appendChar(code);
     }
     return {
       name: name.toString(),

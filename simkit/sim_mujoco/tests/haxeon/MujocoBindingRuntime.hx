@@ -24,7 +24,7 @@ class MujocoBindingRuntime {
     for (index in 0...300) {
       var step = world.step();
       if (index == 0
-        && (haxe.Int64.toInt(step.stepIndex) != 1 || step.physicsSubsteps != 2 || step.simulationTime <= 0.0)) return 1;
+        && (std.Int64.toInt(step.stepIndex) != 1 || step.physicsSubsteps != 2 || step.simulationTime <= 0.0)) return 1;
       step.sceneChanges.dispose();
     }
 

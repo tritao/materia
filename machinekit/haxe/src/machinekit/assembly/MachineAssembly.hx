@@ -551,8 +551,8 @@ typedef MachineAssemblyMassProperties = {
       ?stiffness:Float,
       ?backlash:Float,
       ?drag:Float,
-      ?assumed:haxe.ds.ReadOnlyArray<String>,
-      ?assumptions:haxe.ds.ReadOnlyArray<materia.assembly.AssemblyDefinition.QuantityAssumption>,
+      ?assumed:Array<String>,
+      ?assumptions:Array<materia.assembly.AssemblyDefinition.QuantityAssumption>,
       ?dampingRatio:Float,
       ?stiffnessLaw:Array<materia.assembly.AssemblyDefinition.AssemblyComplianceSpring>,
       ?calibration:materia.assembly.BeltCalibration):Void {

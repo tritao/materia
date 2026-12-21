@@ -39,7 +39,8 @@ class ReplicationContactCad {
         continue;
       }
       for (member in master.members) {
-        var key = R.memberKey(member), rule = prefix + ".coverage." + haxe.crypto.Sha256.encode(key);
+        var key = R.memberKey(member),
+          rule = prefix + ".coverage." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
         var sources = context.sources
           .filter(source -> materia.casting.CastingInterfaceContext.CastingInterfaceContexts.sourceKey(source) == key);
         if (sources.length != 1) {

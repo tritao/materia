@@ -1,6 +1,6 @@
 package machinekit.cache;
 
-import sys.thread.Mutex;
+import std.thread.Mutex;
 
 /**
  * One build-time memo: a bounded, thread-safe map from a stable text key to a value computed from nothing but what the key

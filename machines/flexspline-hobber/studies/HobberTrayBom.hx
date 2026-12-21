@@ -11,17 +11,19 @@ class HobberTrayBom {
   }
   static function main():Void {
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machines/flexspline-hobber/studies/data/tray-bom.json")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-bom.json").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Cannot find tray BOM";
       root = parent;
     }
     var folder = root + "/machines/flexspline-hobber";
-    var data:Dynamic = haxe.Json.parse(sys.io.File.getContent(folder + "/studies/data/tray-bom.json"));
+    var data:Dynamic = haxe.Json.parse(std.fs.Files.readText(folder + "/studies/data/tray-bom.json").unwrap());
     var sources:Dynamic =
-      haxe.Json.parse(sys.io.File.getContent(folder + "/studies/data/tray-anchor-sourcing.json"));
+      haxe.Json.parse(std.fs.Files.readText(folder + "/studies/data/tray-anchor-sourcing.json").unwrap());
     var proposal:Dynamic =
-      haxe.Json.parse(sys.io.File.getContent(folder + "/studies/data/tray-mounting-proposal.json"));
+      haxe.Json.parse(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
     if (data.revision != proposal.revision) throw "Stale tray BOM revision";
     var items:Array<Dynamic> = data.items,
       bom = new Bom(),
@@ -87,8 +89,8 @@ class HobberTrayBom {
     if (sleeve.offers.length != 1 || sleeve.offers[0].supplierSku != "007.66.089" || sleeve.offers[0]
       .compatibilityVerified) throw "Spacer candidate must retain its SKU and unverified compatibility";
     var out = folder + "/build/tray-mounting";
-    sys.FileSystem.createDirectory(out);
-    sys.io.File.saveContent(out + "/tray-bom-sourced.json",
+    std.fs.Files.createDirectory(out).unwrap();
+    std.fs.Files.writeText(out + "/tray-bom-sourced.json",
       haxe.Json.stringify({
         scope: data.scope,
         revision: data.revision,
@@ -101,7 +103,7 @@ class HobberTrayBom {
         availabilityPolicy: sources.availabilityPolicy
       },
       null,
-      "  "));
+      "  ")).unwrap();
     var table =
       ["part_number,description,quantity,unit,material,sourcing_status,supplier_references,source_urls,review_status"];
     for (row in rows) {
@@ -118,7 +120,7 @@ class HobberTrayBom {
         Std.string(notes.status)
       ]) csv(v)].join(","));
     }
-    sys.io.File.saveContent(out + "/tray-bom.csv", table.join("\n") + "\n");
+    std.fs.Files.writeText(out + "/tray-bom.csv", table.join("\n") + "\n").unwrap();
     Sys.println('Tray BOM: ${rows.length} requirements, ${offers.length} supplier candidates; hardware quantities, units and unverified spacer mapping checked.');
   }
 }

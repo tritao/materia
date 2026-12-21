@@ -9,14 +9,16 @@ class FairinoAdapterPreview {
     if (!ok) throw label;
   }
   public static function main():Void {
-    var root = sys.FileSystem.fullPath(Sys.getCwd());
-    while (!sys.FileSystem.exists(root + "/machinekit/examples/tool-service/haxeon.fairino-adapters.json")) {
-      var parent = haxe.io.Path.directory(root);
+    var root = std.fs.Files.canonical(Sys.getCwd()).unwrap().toString();
+    while (!std.fs.Files.metadata(root + "/machinekit/examples/tool-service/haxeon.fairino-adapters.json").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent == "") throw "Cannot locate Materia repository";
       root = parent;
     }
     var dir = root + "/machinekit/examples/tool-service/build/fairino-adapters";
-    sys.FileSystem.createDirectory(dir);
+    std.fs.Files.createDirectory(dir).unwrap();
     var assembly = new MachineAssembly();
     assembly.group("Tool adapters");
     var records:Array<{
@@ -49,8 +51,8 @@ class FairinoAdapterPreview {
       single.addComponent("adapter", adapter);
       single.exposePort("robotSignal", "adapter", "robotSignal");
       single.exposePort("powerIn", "adapter", "powerIn");
-      sys.io.File.saveBytes(dir + "/" + variant.toLowerCase() + ".mtrg",
-        SceneArtifact.encode(AssemblyPreview.scene(single, "Fairino " + variant + " estimated layout")));
+      std.fs.Files.write(dir + "/" + variant.toLowerCase() + ".mtrg",
+        SceneArtifact.encode(AssemblyPreview.scene(single, "Fairino " + variant + " estimated layout"))).unwrap();
       assembly.addComponent(variant, adapter, AssemblyFrames.translation(variant == "Expert" ? 100 : 0, 0, 0));
       records.push({
         variant: variant,
@@ -74,13 +76,13 @@ class FairinoAdapterPreview {
     check(selectedBom.lines().length == 1
       && selectedBom.quantity("ICACX1500GSCEXP") == 1 && selectedBom.quantity("ICACX1500GSCSTA") == 0,
       "Dual PGC selection must purchase one Expert");
-    sys.io.File.saveContent(dir + "/selected-dual-gripper-bom.json",
-      haxe.Json.stringify(selectedBom.lines(), null, "  "));
+    std.fs.Files.writeText(dir + "/selected-dual-gripper-bom.json",
+      haxe.Json.stringify(selectedBom.lines(), null, "  ")).unwrap();
     var bom = assembly.billOfMaterials();
     check(bom.lines().length == 2 && bom.quantity("ICACX1500GSCSTA") == 2 && bom.quantity("ICACX1500GSCEXP") == 1,
       "Assembly BOM aggregation");
-    sys.io.File.saveContent(dir + "/bom-check.json", haxe.Json.stringify(bom.lines(), null, "  "));
-    sys.io.File.saveContent(dir + "/products.json", haxe.Json.stringify(records, null, "  "));
+    std.fs.Files.writeText(dir + "/bom-check.json", haxe.Json.stringify(bom.lines(), null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/products.json", haxe.Json.stringify(records, null, "  ")).unwrap();
     Sys.println("Both adapter CAD exports, recipe round trips, power endpoints and assembly BOM aggregation passed: "
       + dir);
   }

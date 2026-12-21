@@ -3,12 +3,12 @@ package nativekit.scene;
 import NativeKitScene;
 import NativeKitSceneRender;
 import NativeKitSceneRenderConstants;
-import haxe.io.Bytes;
-import haxeon.platform.GraphicsImageRef;
-import haxeon.platform.SurfaceFrameStep;
+import haxeon.platform.interop.GraphicsImageRef;
+import haxeon.platform.window.SurfaceFrameStep;
 import nativekit.ffi.NativeKit;
-import nativekit.ffi.NativeKitTypes.GraphicsImage;
 import nativekit.ffi.NativeKitGpu;
+import nativekit.ffi.NativeKitTypes.GraphicsImage;
+import std.bytes.Bytes;
 
 /**
  * Keeps render-plan and NativeKit GPU synchronization behind one explicit
@@ -203,7 +203,8 @@ class SceneRenderer {
       NativeKit.nk_graphics_image_release_checked(new GraphicsImage(id));
     }
     checkGpu(value.get_result(), "sceneRenderer.renderedImage");
-    return new RenderedSceneImage(image, value.get_sample_count(), value.get_max_sample_count(), value.get_pending() > 0);
+    return new RenderedSceneImage(image, value.get_sample_count(), value.get_max_sample_count(),
+      value.get_pending() > 0);
   }
 
   function prepare(snapshot:SceneSnapshot, view:SceneView, changes:Null<ChangeSet>):Void {

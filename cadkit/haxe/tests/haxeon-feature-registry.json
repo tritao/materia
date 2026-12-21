@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "compat": ["haxe"],
   "package": {"name": "cadkit-feature-registry"},
   "entry": "FeatureRegistrySmoke",
   "sourceRoots": [".", "../../examples/modeling"],

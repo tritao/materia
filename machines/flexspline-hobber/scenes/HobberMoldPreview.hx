@@ -13,9 +13,9 @@ class HobberMoldPreview {
         throw "Unknown hobber mold casting: " + casting;
     };
 
-  public static function plinthScene():haxe.io.Bytes return linkedScene(HobberMoldCasting.Plinth);
-  public static function columnScene():haxe.io.Bytes return linkedScene(HobberMoldCasting.Column);
-  static function linkedScene(casting:HobberMoldCasting):haxe.io.Bytes {
+  public static function plinthScene():std.bytes.Bytes return linkedScene(HobberMoldCasting.Plinth);
+  public static function columnScene():std.bytes.Bytes return linkedScene(HobberMoldCasting.Column);
+  static function linkedScene(casting:HobberMoldCasting):std.bytes.Bytes {
     var data = materia.project.SceneArtifact.decode(scene(casting));
     var project:materia.project.SceneArtifact.SceneArtifactProject = cast data.project;
     project.navigation = [{
@@ -27,7 +27,7 @@ class HobberMoldPreview {
     return materia.project.SceneArtifact.encode(data);
   }
 
-  public static function scene(casting:HobberMoldCasting = HobberMoldCasting.Plinth):haxe.io.Bytes {
+  public static function scene(casting:HobberMoldCasting = HobberMoldCasting.Plinth):std.bytes.Bytes {
     var foundation = foundation(casting);
     var document = HobberMoldSetup.document(foundation, casting);
     var plan = machinekit.tooling.CastingMoldCad.plan(document, HobberMoldSetup.options(document.input));
@@ -39,7 +39,7 @@ class HobberMoldPreview {
       >= 0 ? HobberMoldCasting.Column : HobberMoldCasting.Plinth;
     var foundation = foundation(casting);
     var document = HobberMoldSetup.document(foundation, casting), cwd = Sys.getCwd();
-    var root = sys.FileSystem.exists(cwd + "/machinekit") ? cwd + "/machines/flexspline-hobber" : cwd;
+    var root = std.fs.Files.metadata(cwd + "/machinekit").isOk() ? cwd + "/machines/flexspline-hobber" : cwd;
     CastingShopExport.write(document,
       HobberMoldSetup.options(document.input),
       foundation,

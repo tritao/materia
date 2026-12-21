@@ -100,7 +100,7 @@ class SceneInteraction {
     var count = NativeKitSceneInteraction.nkscene_interaction_get_selection_count(owner.borrow());
     check(count.status, "sceneInteraction.selected");
     var result:Array<NodeId> = [];
-    for (index in 0...haxe.Int64.toInt(count.out_count)) {
+    for (index in 0...std.Int64.toInt(count.out_count)) {
       var value = NativeKitSceneInteraction.nkscene_interaction_get_selected(owner.borrow(), index);
       check(value.status, "sceneInteraction.selectedNode");
       result.push(NodeId.fromNative(value.out_node));

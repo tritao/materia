@@ -1,5 +1,25 @@
 {
-  "version":1,"nullSafety":"warn","package":{"name":"machinekit-linear-module-checks"},
-  "entry":"ScrewLinearModuleChecks","sourceRoots": ["src", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"],
-  "dependencies":{"machinekit":{"path":"../.."}},"target":"host","outputDir":"build"
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "machinekit-linear-module-checks"
+  },
+  "entry": "ScrewLinearModuleChecks",
+  "sourceRoots": [
+    "src",
+    "../../../machines/flexspline-hobber/machine",
+    "../../../machines/flexspline-hobber/scenes",
+    "../../../machines/flexspline-hobber/checks",
+    "../../../machines/flexspline-hobber/studies"
+  ],
+  "dependencies": {
+    "machinekit": {
+      "path": "../.."
+    }
+  },
+  "target": "host",
+  "outputDir": "build",
+  "compat": [
+    "haxe"
+  ]
 }

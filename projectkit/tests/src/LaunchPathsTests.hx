@@ -1,6 +1,4 @@
 import materia.project.LaunchPaths;
-import sys.FileSystem;
-import sys.io.File;
 
 /** Command-line paths mean the directory the user started from, not the directory `haxeon run` gives the program. */
 class LaunchPathsTests {
@@ -48,16 +46,17 @@ class LaunchPathsTests {
       if (tmp == null || tmp == "") tmp = "/tmp";
       var start = tmp + "/materia-launchpaths-test-" + Sys.getPid();
       var elsewhere = start + "/project-dir";
-      FileSystem.createDirectory(start);
-      FileSystem.createDirectory(elsewhere);
-      File.saveContent(start + "/p.json", "{}");
+      std.fs.Files.createDirectory(start).unwrap();
+      std.fs.Files.createDirectory(elsewhere).unwrap();
+      std.fs.Files.writeText(start + "/p.json", "{}").unwrap();
       Sys.putEnv(LaunchPaths.variable, start);
       Sys.setCwd(elsewhere);
       same(LaunchPaths.existing("p.json"),
-        FileSystem.fullPath(start + "/p.json"),
+        std.fs.Files.canonical(start + "/p.json").unwrap().toString(),
         "an existing file is found from the start directory, not the working directory");
       assertions++;
-      if (FileSystem.exists("p.json")) throw "the working directory must not hold the file for this to prove anything";
+      if (std.fs.Files.metadata("p.json").isOk())
+        throw "the working directory must not hold the file for this to prove anything";
     } catch (error:Dynamic) {
       Sys.setCwd(home);
       Sys.putEnv(LaunchPaths.variable, saved == null ? "" : saved);

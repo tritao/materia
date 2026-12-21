@@ -15,8 +15,7 @@ import motionkit.path.CornerBlender;
 import motionkit.path.GeometricPath;
 import motionkit.path.PathPoint;
 import motionkit.path.ArcSegment;
-import haxe.Int64;
-
+import std.Int64;
 class ToolpathMotionTests {
   static function acceptsBinding(binding:ToolpathMotionBinding):Void {}
   static function pathProgram(ops:Array<ToolpathOp>):ToolpathProgram return new ToolpathProgram(ops,

@@ -20,7 +20,7 @@ typedef RobotContact = {
   /** Held session object whose contact loads this link (a carried payload), or 0 for the link's own geometry. */
   carriedObject:Int,
   active:Bool,
-  stepIndex:haxe.Int64,
+  stepIndex:Int64,
   otherKind:RobotContactOtherKind,
   otherRobot:Int,
   otherLink:Int

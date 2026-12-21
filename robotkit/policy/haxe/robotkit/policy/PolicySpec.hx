@@ -151,7 +151,7 @@ class PolicySpec {
 
   // ---- JSON -------------------------------------------------------------
 
-  public static function load(path:String):PolicySpec return parse(sys.io.File.getContent(path));
+  public static function load(path:String):PolicySpec return parse(std.fs.Files.readText(path).unwrap());
 
   public static function parse(text:String):PolicySpec {
     var root:Dynamic = Json.parse(text);

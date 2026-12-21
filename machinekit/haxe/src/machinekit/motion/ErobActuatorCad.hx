@@ -14,7 +14,7 @@ class ErobActuatorCad {
   public static function path():String return SupplierLibraries.asset(SupplierLibraries.zeroerr(),
     ErobActuatorData.STEP_SHA256);
 
-  public static function available():Bool return sys.FileSystem.exists(path());
+  public static function available():Bool return std.fs.Files.metadata(path()).isOk();
 
   /** The pinned CAD, or null when the file has not been prepared. A file that differs from the pin throws. The caller closes it. */
   public static function load():Null<SupplierCadComponent> {

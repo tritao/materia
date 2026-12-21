@@ -1,6 +1,5 @@
 package processkit.modbus;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Bounded TCP reassembly; a receive can split or coalesce MBAP records. */
 class ModbusFrameStream {
   var buffered:Array<Int> = [];

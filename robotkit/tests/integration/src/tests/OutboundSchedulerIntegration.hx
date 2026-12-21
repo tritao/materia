@@ -1,10 +1,10 @@
 package tests;
 
-import haxe.Int64;
-import haxe.io.Bytes;
+import std.Int64;
+import std.bytes.Bytes;
 import nativekit.ffi.NativeKitTypes;
 import haxeon.platform.event.PlatformEvent;
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import robotd.OutboundScheduler.OutboundScheduler;
 import robotd.OutboundFamily;
 import robotkit.protocol.RobotFrame;

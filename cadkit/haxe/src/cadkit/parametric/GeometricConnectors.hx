@@ -281,7 +281,7 @@ class GeometricConnectors {
     shape,
     "",
     () -> computeDescribeFaces(shape),
-    text -> haxe.io.Bytes.ofString(text),
+    text -> std.bytes.Bytes.ofString(text),
     bytes -> bytes.toString());
 
   static function computeDescribeFaces(shape:Shape):String {

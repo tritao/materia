@@ -15,7 +15,7 @@ interface Robot {
   function capabilities():RobotCapabilities;
   function snapshot():RobotSnapshot;
   function streams():robotkit.streams.SensorStreams;
-  function events(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent>;
+  function events(afterOrdinal:Int64, max:Int):Array<RobotEvent>;
   function fault():Null<RobotFault>;
   function submit(command:RobotCommand):Void;
   function stop(mode:StopMode):Void;

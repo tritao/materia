@@ -132,7 +132,7 @@ class MachinedPackageExport {
     faces: [for (f in route.machinedFaces()) {name: f.name, tolerance: f.tolerance, roughnessRa: f.roughnessRa}]
   };
 
-  static function floats(bytes:haxe.io.Bytes, count:Int,
+  static function floats(bytes:std.bytes.Bytes, count:Int,
       digits:Int):Array<Float> return [for (i in 0...count) r(bytes.getDouble(i * 8), digits)];
 
   /** One part: STEP, JSON entry. `holes` are in the authored frame; both are moved into the part's drawing frame. */
@@ -219,8 +219,8 @@ class MachinedPackageExport {
     var args = Sys.args();
     if (args.length != 1) throw "usage: hl main.hl <output dir>";
     var dir = args[0];
-    sys.FileSystem.createDirectory(dir);
-    sys.FileSystem.createDirectory(dir + "/step");
+    std.fs.Files.createDirectory(dir).unwrap();
+    std.fs.Files.createDirectory(dir + "/step").unwrap();
     var parts:Array<Dynamic> = [];
     // The parts of the built machine: the holes its bolted joints derive (BOM_PLAN F1) are cut into them.
     var machine = new FlexsplineHobber();
@@ -295,7 +295,7 @@ class MachinedPackageExport {
       limits: {maxSetups: ManufacturingRoute.MAX_SETUPS, maxExtent: ManufacturingRoute.MAX_EXTENT},
       parts: parts
     };
-    sys.io.File.saveContent('$dir/machined-package.json', haxe.Json.stringify(data));
+    std.fs.Files.writeText('$dir/machined-package.json', haxe.Json.stringify(data)).unwrap();
     Sys.println('wrote $dir/machined-package.json with ${parts.length} parts');
   }
 }

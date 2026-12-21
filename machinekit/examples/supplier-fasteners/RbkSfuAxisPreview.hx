@@ -9,7 +9,7 @@ class RbkSfuAxisPreview {
     if (root == null) root = Sys.getCwd();
     var directory = root + "/build/suppliers/vallder/";
     machinekit.catalog.SupplierLibraries.setVallderDirectory(directory);
-    var assembly = MachineAssembly.decode(sys.io.File.getContent(directory + "rbk-sfu1605-axis.assembly.json"),
+    var assembly = MachineAssembly.decode(std.fs.Files.readText(directory + "rbk-sfu1605-axis.assembly.json").unwrap(),
       RbkSfuAxis.registry());
     var scene = AssemblyPreview.scene(assembly, "vallder-rbk-sfu1605-axis");
     var definition = scene.assemblyDefinition;
@@ -45,7 +45,7 @@ class RbkSfuAxisPreview {
       case _:
         throw "Axis preview lost its framing camera";
     }
-    sys.io.File.saveBytes(output, bytes);
+    std.fs.Files.write(output, bytes).unwrap();
     Sys.println("Exported Materia assembly: " + output);
   }
 }

@@ -2,7 +2,6 @@ package cadbridge;
 
 import cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle;
 import cadkit.modeling.AssemblyState;
-import haxe.Int64;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.robotics.EndEffectorSet;
 import robotkit.runtime.RobotRuntime;
@@ -10,6 +9,7 @@ import robotkit.runtime.Simulation;
 import robotkit.runtime.SimulationStepObserver;
 import robotkit.tool.SimulatedVacuum;
 import robotkit.tool.ToolRuntimeSelection;
+import std.Int64;
 
 /** Deterministic pressure feedback from simulation contact on one cup piece.
  * Geometric touch is a seal proxy; this model has no leakage or evacuation time.

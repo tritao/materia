@@ -6,7 +6,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
 import robotkit.spatial.Vec3;
-import haxe.Int64;
+import std.Int64;
 import machinekit.assembly.LinearAxis;
 import motionkit.MotionOptions;
 import motionkit.program.Blend;

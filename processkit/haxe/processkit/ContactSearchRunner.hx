@@ -1,11 +1,11 @@
 package processkit;
 
-import haxe.Int64;
 import motionkit.kinematics.Twist6;
 import motionkit.robot.ServoSession;
 import processkit.perception.ContactSearch;
 import robotkit.core.SensorFrame;
 import robotkit.spatial.Vec3;
+import std.Int64;
 
 /** Executes one prepared arc-off probe through the arm's exclusive servo owner. */
 class ContactSearchRunner {

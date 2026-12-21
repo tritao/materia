@@ -1,6 +1,5 @@
 package processkit.feeding;
 
-import haxe.Int64;
 
 typedef ScrewFeederIoSample = {
   var sequence:Int64;

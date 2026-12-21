@@ -8,13 +8,16 @@ import machinekit.assembly.PosedParts;
 class HobberTrayClearanceStudy {
   static function main():Void {
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json").isOk())
+      {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Cannot find tray proposal";
       root = parent;
     }
     var folder = root + "/machines/flexspline-hobber",
-      p:Dynamic = haxe.Json.parse(sys.io.File.getContent(folder + "/studies/data/tray-mounting-proposal.json"));
+      p:Dynamic = haxe.Json.parse(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
     var blank:Array<Float> = p.tray.blankMm, opening:Array<Float> = p.tray.openingBoundsMm;
     var z = hobber.HobberSkeleton.reference().foundationDimensions("bed")[2];
     var raw = Part.box(blank[0], blank[1], blank[2]),
@@ -72,7 +75,7 @@ class HobberTrayClearanceStudy {
       posed.close();
       throw error;
     }
-    sys.io.File.saveContent(folder + "/studies/data/tray-clearance-screen.json",
+    std.fs.Files.writeText(folder + "/studies/data/tray-clearance-screen.json",
       haxe.Json.stringify({
         revision: p.revision,
         samples: samples,
@@ -81,7 +84,7 @@ class HobberTrayClearanceStudy {
         scope: "Rectangular sheet vs existing machine at X/Y/Z endpoints and three A positions. No continuous sweep, gasket, frame, supports or sleeve/anchor assembly acceptance."
       },
       null,
-      "  "));
+      "  ")).unwrap();
     if (conflicts.length > 0) throw "Rectangular tray clashes: " + haxe.Json.stringify(conflicts);
     Sys.println('Rectangular tray clears machine in $samples sampled states, $exact unique exact pairs.');
   }

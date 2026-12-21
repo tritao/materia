@@ -1,7 +1,7 @@
 package materia.project;
 
-import haxe.io.Path;
-import sys.FileSystem;
+import std.fs.Files;
+import std.fs.Path;
 
 /**
  * Paths given on a program's command line mean the directory the user started it from. `haxeon run` runs a program with its
@@ -17,11 +17,27 @@ class LaunchPaths {
     return value != null && value != "" ? value : Sys.getCwd();
   }
 
+  /** Lexically normalizes `path`, collapsing `.` and `..` segments without touching the filesystem. */
+  public static function normalize(path:String):String {
+    var normalized = Path.of(path).toString();
+    var absolute = StringTools.startsWith(normalized, "/");
+    var stack:Array<String> = [];
+    for (part in normalized.split("/")) {
+      if (part == "" || part == ".") continue;
+      if (part == "..") {
+        if (stack.length > 0 && stack[stack.length - 1] != "..") stack.pop();
+        else if (!absolute) stack.push("..");
+      } else stack.push(part);
+    }
+    var joined = stack.join("/");
+    return absolute ? "/" + joined : (joined == "" ? "." : joined);
+  }
+
   /** `path` as an absolute, normalised path, taking a relative one from the start directory. A path that does not exist still resolves. */
   public static function resolve(path:String):String {
     if (path == null || path == "") return "";
-    var absolute = Path.isAbsolute(path) ? path : Path.join([invokedFrom(), path]);
-    var result = Path.normalize(absolute);
+    var absolute = Path.of(path).isAbsolute() ? path : Path.of(invokedFrom()).join(path).toString();
+    var result = normalize(absolute);
     while (result.length > 1 && StringTools.endsWith(result, "/")) result = result.substr(0, result.length - 1);
     return result;
   }
@@ -29,7 +45,7 @@ class LaunchPaths {
   /** The real path of `path` when it exists, else what `resolve` gives: never null, so a message about a missing file can name it. */
   public static function existing(path:String):String {
     var resolved = resolve(path);
-    if (resolved == "" || !FileSystem.exists(resolved)) return resolved;
-    return FileSystem.fullPath(resolved);
+    if (resolved == "" || !Files.metadata(resolved).isOk()) return resolved;
+    return Files.canonical(resolved).unwrap().toString();
   }
 }

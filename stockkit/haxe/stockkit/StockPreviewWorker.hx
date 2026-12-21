@@ -1,7 +1,7 @@
 package stockkit;
 
-import sys.thread.Condition;
-import sys.thread.Thread;
+import std.thread.Condition;
+import std.thread.Thread;
 
 /**
   A `StockPreview` contoured on a worker thread, so cutting never waits for
@@ -28,7 +28,7 @@ class StockPreviewWorker {
     this.coloring = coloring;
     this.chunkTiles = chunkTiles;
     var self = this;
-    Thread.create(() -> self.work());
+    Thread.spawn("StockPreviewWorker", () -> self.work());
   }
 
   /** Starts a refresh of what `source` is now, unless one is under way; returns whether it started. */

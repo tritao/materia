@@ -246,8 +246,8 @@ class SheetRouterSizing {
     }
     var output = Sys.getEnv("SHEET_ROUTER_SIZING_OUTPUT");
     if (output == null) output = "build/sheet-router-sr4";
-    if (!sys.FileSystem.exists(output)) sys.FileSystem.createDirectory(output);
-    sys.io.File.saveContent(output + "/sizing.json",
+    if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
+    std.fs.Files.writeText(output + "/sizing.json",
       haxe.Json.stringify({
         basis: "assumed preliminary screening, not supplier qualification",
         loadSharing: "equal nominal Y motor shares; eccentric guide reactions/yaw loads remain SR5",
@@ -269,6 +269,6 @@ class SheetRouterSizing {
         variants: reports
       },
       null,
-      "  "));
+      "  ")).unwrap();
   }
 }

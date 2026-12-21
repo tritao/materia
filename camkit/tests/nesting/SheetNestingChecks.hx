@@ -2,7 +2,6 @@ import camkit.*;
 import camkit.CamSheetNester.CamNestResult;
 import materia.sheet.*;
 import materia.sheet.SheetPolygon.SheetShape;
-import sys.io.File;
 
 class SheetNestingChecks {
   static var assertions = 0;
@@ -49,8 +48,8 @@ class SheetNestingChecks {
   static function saveLayout(result:CamNestResult, stock:SheetStockSpec, name:String):Void {
     if (outputDirectory == null) return;
     var plan = result.plans[0], checked = SheetPlanValidator.validate(plan, stock, result.requirements);
-    File.saveContent(outputDirectory + "/" + name + ".svg",
-      SheetPlanExporter.svg(plan, stock, result.requirements, checked));
+    std.fs.Files.writeText(outputDirectory + "/" + name + ".svg",
+      SheetPlanExporter.svg(plan, stock, result.requirements, checked)).unwrap();
   }
   static function legacyFingerprint():Void {
     var legacy = req("legacy-panel", 700, 750, 3);
@@ -261,14 +260,16 @@ class SheetNestingChecks {
   }
   static function main():Void {
     var args = Sys.args();
-    if (args.length > 0) outputDirectory = haxe.io.Path.directory(args[0]);
+    if (args.length > 0) outputDirectory = ({var _p = std.fs.Path.of(args[0]).parent();
+    _p == null ? "" : _p.toString();
+    });
     legacyFingerprint();
     basic();
     shapes();
     rotationAndSheets();
     var results = cabinet();
-    if (args.length > 0) File.saveContent(args[0],
-      haxe.Json.stringify({assertions: assertions, cabinet: results}, null, "  ") + "\n");
+    if (args.length > 0) std.fs.Files.writeText(args[0],
+      haxe.Json.stringify({assertions: assertions, cabinet: results}, null, "  ") + "\n").unwrap();
     Sys.println('Sheet nesting checks passed ($assertions assertions)');
   }
 }

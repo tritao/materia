@@ -4,8 +4,8 @@ import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspacePersistence;
 import haxeon.ui.docking.DockWorkspaceSnapshot;
 import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspaceSnapshotCodec;
 #if !wasm
-import sys.thread.Condition;
-import sys.thread.Thread;
+import std.thread.Condition;
+import std.thread.Thread;
 #end
 
 #if wasm
@@ -81,7 +81,7 @@ class WorkspaceSaveWorker {
   public function new(storage:DockWorkspacePersistence, key:String) {
     this.storage = storage;
     this.key = key;
-    Thread.create(run);
+    Thread.spawn("WorkspaceSaveWorker", run);
   }
 
   /** The snapshot is already detached from the live workspace model. */
@@ -168,7 +168,7 @@ class WorkspaceSaveWorker {
         while (!urgent && !closing && requestedGeneration == observed) {
           var remaining = deadline - Sys.time();
           if (remaining <= 0) break;
-          state.timedWait(remaining);
+          state.wait(remaining);
         }
         if (requestedGeneration != observed && !urgent && !closing) {
           state.release();

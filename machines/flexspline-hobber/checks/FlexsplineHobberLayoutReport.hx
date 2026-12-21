@@ -3,7 +3,7 @@ import hobber.HobberDrives;
 import materia.assembly.AssemblyFrames as F;
 class FlexsplineHobberLayoutReport {
   public static function sceneBounds(path:String):Dynamic {
-    var data = materia.project.SceneArtifact.decode(sys.io.File.getBytes(path));
+    var data = materia.project.SceneArtifact.decode(std.fs.Files.read(path).unwrap());
     var definition = data.assemblyDefinition;
     if (definition == null) throw "scene definition required";
     var state = cadkit.modeling.AssemblyState.fromModel(cadkit.modeling.CompiledAssembly.takeOwnership(definition),
@@ -124,7 +124,7 @@ class FlexsplineHobberLayoutReport {
         + '</text>');
     }
     lines.push('</g></svg>');
-    sys.io.File.saveContent(path, lines.join("\n"));
+    std.fs.Files.writeText(path, lines.join("\n")).unwrap();
   }
   public static function measure(machine:FlexsplineHobber):Dynamic {
     var poses = machine.solvedPoses(),

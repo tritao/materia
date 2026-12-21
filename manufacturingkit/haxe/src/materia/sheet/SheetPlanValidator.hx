@@ -1,10 +1,10 @@
 package materia.sheet;
 
 import haxe.Json;
-import haxe.crypto.Sha256;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import materia.units.LengthUnit;
+import std.crypto.Sha256;
 
 private typedef Rect = {
   var x:Float;
@@ -27,7 +27,7 @@ class SheetPlanValidator {
 
   public static function stockFingerprint(stock:SheetStockSpec):String {
     if (stock == null) return "";
-    return Sha256.encode(Json.stringify({
+    return Sha256.digest(std.bytes.Bytes.ofString(Json.stringify({
       id: stock.id,
       revision: stock.revision,
       materialId: stock.materialId,
@@ -37,7 +37,7 @@ class SheetPlanValidator {
       thickness: stock.thickness,
       supplier: stock.supplier,
       supplierCode: stock.supplierCode
-    }));
+    }))).toHex();
   }
 
   public static function requirementFingerprint(requirement:SheetPartRequirement):String {
@@ -64,7 +64,7 @@ class SheetPlanValidator {
     };
     if (requirement.shape != null) Reflect.setField(payload, "shape", requirement.shape);
     if (requirement.allowedAngles != null) Reflect.setField(payload, "allowedAngles", requirement.allowedAngles);
-    return Sha256.encode(Json.stringify(payload));
+    return Sha256.digest(std.bytes.Bytes.ofString(Json.stringify(payload))).toHex();
   }
 
   public static function captureRequirements(items:Array<SheetPartRequirement>):Array<SheetRequirementReference> {

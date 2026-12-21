@@ -4,8 +4,7 @@ import CadKit;
 import cadkit.Operation;
 import cadkit.Shape;
 import cadkit.ShapeKey;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /**
  * The persistent cache of boolean operations (`Shape.fuse`, `cut`, `common`) under construction keys (`ShapeKey`): the result of
  * a boolean is a function of the keys of its two inputs, the operation, the native build and this module's code, so it is kept
@@ -39,7 +38,7 @@ class OpCache {
   static function tierIdentity():Null<String> {
     if (!identityResolved) {
       identityResolved = true;
-      var native = NativeIdentity.get(), code = haxeon.build.CodeIdentity.ofModule("cadkit.Shape");
+      var native = NativeIdentity.get(), code = std.build.CodeIdentity.ofModule("cadkit.Shape");
       identity = native == null || code == null ? null : "code:" + code + "|" + native;
     }
     return identity;
@@ -152,7 +151,7 @@ class OpCache {
   /** The text a stored query is keyed under besides its shape key: the code of the module that computes it and the native build. */
   static function queryIdentity(module:String):Null<String> {
     if (queryIdentities.exists(module)) return queryIdentities.get(module);
-    var native = NativeIdentity.get(), code = haxeon.build.CodeIdentity.ofModule(module);
+    var native = NativeIdentity.get(), code = std.build.CodeIdentity.ofModule(module);
     var result = native == null || code == null ? null : "code:" + code + "|" + native;
     queryIdentities.set(module, result);
     return result;
@@ -284,7 +283,7 @@ private class Counters {
   final sizes:Map<String, OpGap> = [];
   final historyGaps:Map<String, OpGap> = [];
   final queries:Map<String, OpQuery> = [];
-  final lock = new sys.thread.Mutex();
+  final lock = new std.thread.Mutex();
 
   public function new() {}
 

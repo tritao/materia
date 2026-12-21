@@ -294,7 +294,7 @@ class SceneView {
   }
 
   /** Adds or replaces a source-level visibility rule. */
-  public function setSourceVisibility(source:haxe.Int64, visible:Bool):SceneView {
+  public function setSourceVisibility(source:Int64, visible:Bool):SceneView {
     for (override in sourceVisibilityOverrides) {
       if (override.get_source().get_value() == source) {
         override.set_visible(visible ? 1 : 0);
@@ -313,7 +313,7 @@ class SceneView {
   }
 
   /** Adds or replaces a source-level base material rule. */
-  public function setSourceMaterial(source:haxe.Int64, material:Material):SceneView {
+  public function setSourceMaterial(source:Int64, material:Material):SceneView {
     for (override in sourceMaterialOverrides) {
       if (override.get_source().get_value() == source) {
         override.set_material(material.id());
@@ -332,7 +332,7 @@ class SceneView {
   }
 
   /** Adds or removes a source from the declarative isolation set. */
-  public function setIsolatedSource(source:haxe.Int64, isolated:Bool):SceneView {
+  public function setIsolatedSource(source:Int64, isolated:Bool):SceneView {
     for (index in 0...isolatedSources.length) {
       if (isolatedSources[index].get_value() == source) {
         if (!isolated) isolatedSources.splice(index, 1);

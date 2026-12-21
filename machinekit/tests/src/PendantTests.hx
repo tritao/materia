@@ -3,7 +3,6 @@ import cadkit.modeling.RoundedRectangle;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.hmi.*;
 import machinekit.pendant.*;
-import sys.io.File;
 
 class PendantTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;
@@ -337,8 +336,8 @@ class PendantTests {
     shell.close();
     plate.close();
     var drawing = Sys.getEnv("PENDANT_SVG");
-    if (drawing != null && drawing != "") File.saveContent(drawing,
-      PanelLayoutSvg.render(layout, 4.0, pendantCase.marks()));
+    if (drawing != null && drawing != "") std.fs.Files.writeText(drawing,
+      PanelLayoutSvg.render(layout, 4.0, pendantCase.marks())).unwrap();
 
     rejects("no room for posts",
       () -> PendantCase.plan(new PanelLayout(60.0,

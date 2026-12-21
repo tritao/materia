@@ -1,8 +1,8 @@
 package motionkit.planner;
 
-import haxe.Int64;
 import motionkit.planner.BindingConstraint.BindingConstraintKind;
 import motionkit.trajectory.Trajectory;
+import std.Int64;
 
 /** Deterministic reference timer using conservative trapezoids in path distance. */
 class SimplePathTiming implements PathTimingBackend {

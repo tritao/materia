@@ -1,7 +1,6 @@
 package robotkit.time;
 
-import haxe.Int64;
-
+import std.Int64;
 private class ClockRoute {
   public final clockId:String;
   public final valueNs:Int64;

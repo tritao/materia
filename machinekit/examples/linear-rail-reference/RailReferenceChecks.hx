@@ -33,13 +33,15 @@ class RailReferenceChecks {
   }
   static function main():Void {
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machinekit/examples/linear-rail-reference")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machinekit/examples/linear-rail-reference").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent == "") throw "Repository not found";
       root = parent;
     }
     var output = root + "/machinekit/examples/linear-rail-reference/build/";
-    if (!sys.FileSystem.exists(output)) sys.FileSystem.createDirectory(output);
+    if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var cache = machinekit.catalog.SupplierLibraries.hg();
     // Recipes and part identities need no supplier files; only a supplier drawing reads them.
     var configured = Sys.getEnv("MATERIA_HG_REFERENCE");
@@ -59,16 +61,20 @@ class RailReferenceChecks {
     // A file whose digest differs from its review is rejected.
     var tampered = output + "tampered",
       file = machinekit.catalog.SupplierLibraries.asset(tampered, machinekit.motion.HgReferenceData.hash("HGH15CA"));
-    for (dir in [tampered, tampered + "/cad", haxe.io.Path.directory(file)]) if (!sys.FileSystem.exists(dir))
-      sys.FileSystem.createDirectory(dir);
-    sys.io.File.saveContent(file, "ISO-10303-21; unreviewed replacement");
+    for (dir in [tampered, tampered + "/cad", ({var _p = std.fs.Path.of(file).parent();
+    _p == null ? "" : _p.toString();
+    })]) if (!std.fs.Files.metadata(dir).isOk())
+      std.fs.Files.createDirectory(dir).unwrap();
+    std.fs.Files.writeText(file, "ISO-10303-21; unreviewed replacement").unwrap();
     Sys.putEnv("MATERIA_HG_REFERENCE", tampered);
     var rejected = false;
     try {
       LinearRailBlock.metric("HGH15CA", LinearRailBlock.SUPPLIER).geometry();
     } catch (_:Dynamic) rejected = true;
-    sys.FileSystem.deleteFile(file);
-    for (dir in [haxe.io.Path.directory(file), tampered + "/cad", tampered]) sys.FileSystem.deleteDirectory(dir);
+    std.fs.Files.delete(file).unwrap();
+    for (dir in [({var _p = std.fs.Path.of(file).parent();
+    _p == null ? "" : _p.toString();
+    }), tampered + "/cad", tampered]) std.fs.Files.delete(dir).unwrap();
     check(rejected, "Reject unreviewed supplier bytes");
     Sys.putEnv("MATERIA_HG_REFERENCE", configured == null || configured == "" ? cache : configured);
     var report:Array<Dynamic> = [];
@@ -186,8 +192,8 @@ class RailReferenceChecks {
         comparison.include("nominal", nominal, AssemblyFrames.translation(-55, 0, 0));
         comparison.include("measured", measured);
         comparison.include("supplier", supplier, AssemblyFrames.translation(55, 0, 0));
-        sys.io.File.saveBytes(output + "comparison.mtrg",
-          SceneArtifact.encode(AssemblyPreview.scene(comparison, "HGR15-HGH15CA-reference")));
+        std.fs.Files.write(output + "comparison.mtrg",
+          SceneArtifact.encode(AssemblyPreview.scene(comparison, "HGR15-HGH15CA-reference"))).unwrap();
       }
       nominalPreview.close();
       nominalEnvelope.close();
@@ -196,7 +202,7 @@ class RailReferenceChecks {
       preview.close();
       envelope.close();
     }
-    sys.io.File.saveContent(output + "comparison.json",
+    std.fs.Files.writeText(output + "comparison.json",
       haxe.Json.stringify({
         sizes: report,
         checkedLengths: [150,
@@ -207,7 +213,7 @@ class RailReferenceChecks {
         ]
       },
       null,
-      "  "));
+      "  ")).unwrap();
     trace("One rail and one carriage recipe: measured sections, supplier exteriors, bores, tapped holes, envelopes and comparison export passed");
   }
 }

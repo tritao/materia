@@ -1,10 +1,10 @@
 package robotkit.runtime;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import robotkit.core.ImmutableFloatArray;
 import robotkit.core.ImmutableSensorArray;
 import robotkit.core.SensorFrame;
+import std.Int64;
 
 /**
  * Immutable-by-ownership copy of one robot runtime observation.

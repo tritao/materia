@@ -451,7 +451,7 @@ private class DoubleClicks {
   public function new() {}
 
   public function complete(event:haxeon.ui.core.UiEvent):Bool {
-    var now = event.timestamp >= 0 ? event.timestamp : haxeon.platform.PlatformClock.now();
+    var now = event.timestamp >= 0 ? event.timestamp : haxeon.platform.app.PlatformClock.now();
     var dx = event.x - previousX, dy = event.y - previousY;
     var double = event.button == 0 && previousTime >= 0 && now >= previousTime && now - previousTime <= 0.5
       && dx * dx + dy * dy <= 25;

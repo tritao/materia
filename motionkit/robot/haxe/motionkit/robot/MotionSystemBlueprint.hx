@@ -45,8 +45,8 @@ class MotionSystemBlueprint {
   }
 
   /** The robot owner's control period, seconds: the runtime's, or the fixed timestep where the runtime leaves it to that. */
-  public function ownerPeriodSeconds():Float return haxe.Int64.compare(runtime.ownerPeriodNs,
-    haxe.Int64.ofInt(0)) > 0 ? haxe.Int64.toFloat(runtime.ownerPeriodNs) / 1e9 : fixedTimestepSeconds;
+  public function ownerPeriodSeconds():Float return std.Int64.compare(runtime.ownerPeriodNs,
+    std.Int64.ofInt(0)) > 0 ? std.Int64.toFloat(runtime.ownerPeriodNs) / 1e9 : fixedTimestepSeconds;
 
   public static function fromRobotModel(model:RobotModel,
       axes:Array<MotionAxisBlueprint>,

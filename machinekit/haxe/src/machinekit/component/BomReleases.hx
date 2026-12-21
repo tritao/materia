@@ -17,9 +17,10 @@ class BomReleases {
     if (records == null) throw "Release records are required";
     for (record in records) {
       if (record == null || record.partNumber == null || record.partNumber == ""
-        || record.revision == null || !~/^[A-Z]+$/.match(record.revision)
-        || record.fingerprint == null || !~/^[0-9a-f]{64}$/.match(record.fingerprint)
-        || record.date == null || !~/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.match(record.date))
+        || record.revision == null || !std.regex.Regex.compile("^[A-Z]+$").unwrap().isMatch(record.revision)
+        || record.fingerprint == null || !std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(record.fingerprint)
+        || record.date == null
+        || !std.regex.Regex.compile("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").unwrap().isMatch(record.date))
         throw "Invalid BOM release record";
       var key = record.partNumber + "|" + record.revision;
       if (seen.exists(key)) throw 'Duplicate BOM release: $key';

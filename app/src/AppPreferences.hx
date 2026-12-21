@@ -4,11 +4,8 @@ import std.Observable;
 
 import haxeon.ui.Path;
 
-import haxe.io.Path as PreferencesPath;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.settings.SettingsStore;
-import sys.FileSystem;
-import sys.io.File;
 import std.json.JsonValue;
 
 /**
@@ -32,7 +29,8 @@ class AppPreferences implements Observable {
   final recentAvailability:Map<String, RecentAvailability> = new Map();
 
   public function new(file:String, ?legacyFile:String) {
-    var imported = !FileSystem.exists(file) && legacyFile != null && FileSystem.exists(legacyFile);
+    var imported = !std.fs.Files.metadata(file).isOk() && legacyFile != null
+      && std.fs.Files.metadata(legacyFile).isOk();
     store = new SettingsStore(AppSettings.registry(), file);
     if (imported) importLegacy(legacyFile);
     showStartPage = store.getBool(AppSettings.SHOW_START_PAGE);
@@ -43,9 +41,11 @@ class AppPreferences implements Observable {
   }
 
   public static function besideWorkspace(workspacePath:String):AppPreferences {
-    var directory = PreferencesPath.directory(workspacePath);
-    return new AppPreferences(PreferencesPath.join([directory, "settings.json"]),
-      PreferencesPath.join([directory, "preferences.json"]));
+    var directory = ({var _p = std.fs.Path.of(workspacePath).parent();
+    _p == null ? "" : _p.toString();
+    });
+    return new AppPreferences(std.fs.Path.of(directory).join("settings.json").toString(),
+      std.fs.Path.of(directory).join("preferences.json").toString());
   }
 
   function get_antialiasing():Int return store.getInt(AppSettings.ANTIALIASING);
@@ -58,7 +58,7 @@ class AppPreferences implements Observable {
   /** Moves the path to the front of the recent list, dropping duplicates and the oldest entries. */
   public function addRecent(path:String):Void {
     if (path == null || path.length == 0) return;
-    var absolute = FileSystem.exists(path) ? FileSystem.fullPath(path) : path;
+    var absolute = std.fs.Files.metadata(path).isOk() ? std.fs.Files.canonical(path).unwrap().toString() : path;
     var next = recent.copy();
     next.remove(absolute);
     next.unshift(absolute);
@@ -79,7 +79,7 @@ class AppPreferences implements Observable {
   public function recentExists(path:String):Bool {
     var state = recentAvailability.get(path);
     if (state == null) {
-      state = new RecentAvailability(FileSystem.exists(path));
+      state = new RecentAvailability(std.fs.Files.metadata(path).isOk());
       recentAvailability.set(path, state);
     }
     return state.exists;
@@ -88,7 +88,7 @@ class AppPreferences implements Observable {
   public function refreshRecentAvailability():Void {
     for (path in recent) {
       var state = recentAvailability.get(path);
-      if (state != null) state.exists = FileSystem.exists(path);
+      if (state != null) state.exists = std.fs.Files.metadata(path).isOk();
     }
   }
 
@@ -109,7 +109,7 @@ class AppPreferences implements Observable {
   /** Copies the values earlier builds kept in preferences.json; unusable values are skipped. */
   function importLegacy(legacyFile:String):Void {
     var text:Null<String> = null;
-    try text = File.getContent(legacyFile) catch (_:Dynamic) return;
+    try text = std.fs.Files.readText(legacyFile).unwrap() catch (_:Dynamic) return;
     var data = text == null ? null : switch std.json.Json.parse(text) {
       case Ok(value): value.asObject();
       case Err(_): null;

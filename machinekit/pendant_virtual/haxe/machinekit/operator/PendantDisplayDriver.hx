@@ -1,7 +1,7 @@
 package machinekit.operator;
 
-import haxe.io.Bytes;
 import materia.project.LiveDisplay;
+import std.bytes.Bytes;
 
 /**
  * Fills a pendant's OLED with what the pendant firmware's own core draws. The pendant itself is a `PendantDevice`, shared with the

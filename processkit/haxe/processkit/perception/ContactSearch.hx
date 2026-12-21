@@ -1,12 +1,12 @@
 package processkit.perception;
 
-import haxe.Int64;
 import processkit.tool.WeldSensor;
 import robotkit.core.SensorFrame;
 import robotkit.spatial.Vec3;
 import robotkit.time.ClockMapping;
 import robotkit.time.ClockMappings;
 import robotkit.time.MappedTimestamp;
+import std.Int64;
 
 /** Bounded contact probing policy. Motion and joint FK remain with the caller. */
 class ContactSearch {

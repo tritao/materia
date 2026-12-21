@@ -6,8 +6,6 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.electrical.BoardEnvelope;
 import machinekit.hmi.PanelSolid;
 import machinekit.pendant.*;
-import sys.FileSystem;
-import sys.io.File;
 
 /** machinekit.electrical.BoardEnvelope on a small assembly, and the pendant board's record kept current. */
 class BoardEnvelopeTests {
@@ -75,8 +73,8 @@ class BoardEnvelopeTests {
     var text = BoardEnvelope.write(ReferencePendant.assembly(),
       pendantCase.boardEnvelope("ReferencePendant, reference layout"));
     var path = repoRoot() + "/machinekit/examples/pendant/electronics/pendant/pendant.envelope.json";
-    if (Sys.getEnv("PENDANT_ENVELOPE") == "write") File.saveContent(path, text);
-    else if (!FileSystem.exists(path) || File.getContent(path)
+    if (Sys.getEnv("PENDANT_ENVELOPE") == "write") std.fs.Files.writeText(path, text).unwrap();
+    else if (!std.fs.Files.metadata(path).isOk() || std.fs.Files.readText(path).unwrap()
       != text)
       throw "The pendant board's envelope differs from the case model; review and run with PENDANT_ENVELOPE=write:\n"
         + text;
@@ -85,7 +83,7 @@ class BoardEnvelopeTests {
   static function repoRoot():String {
     var dir = Sys.getCwd();
     for (_ in 0...8) {
-      if (FileSystem.exists(dir + "/machinekit/examples/pendant")) return dir;
+      if (std.fs.Files.metadata(dir + "/machinekit/examples/pendant").isOk()) return dir;
       dir = dir + "/..";
     }
     throw "Cannot find machinekit/examples/pendant";

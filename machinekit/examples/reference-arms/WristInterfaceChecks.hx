@@ -190,7 +190,7 @@ class WristInterfaceChecks {
     check(savedCable.selector == cable.selector && savedCable.keyClockingRad == null,
       "Cable evidence typed round trip preserves unknowns");
     var output = root + "/wrist-interface-review";
-    sys.FileSystem.createDirectory(output);
+    std.fs.Files.createDirectory(output).unwrap();
     for (robot in [ur, fr]) {
       var definition:materia.assembly.AssemblyDefinition = robot.scene.assemblyDefinition;
       var state = new AssemblyState(definition);
@@ -220,8 +220,8 @@ class WristInterfaceChecks {
       var savedDiagnostics:Array<String> = restored.recipeDiagnostics,
         originalDiagnostics:Array<String> = robot.scene.recipeDiagnostics;
       check(savedDiagnostics.length == originalDiagnostics.length, "Saved scene lost wrist qualification diagnostics");
-      sys.io.File.saveBytes(output + "/" + robot.manifest.id + ".mtrg", bytes);
-      sys.io.File.saveContent(output + "/" + robot.manifest.id + ".wrist-interfaces.json",
+      std.fs.Files.write(output + "/" + robot.manifest.id + ".mtrg", bytes).unwrap();
+      std.fs.Files.writeText(output + "/" + robot.manifest.id + ".wrist-interfaces.json",
         haxe.Json.stringify({
           model: robot.manifest.id,
           catalogSha256: robot.manifest.wristInterfaceCatalogSha256,
@@ -229,9 +229,9 @@ class WristInterfaceChecks {
           selection: "No hardware revision/power-rating edition selected; connector mating poses not qualified"
         },
         null,
-        "  "));
+        "  ")).unwrap();
     }
-    sys.io.File.saveContent(output + "/report.json",
+    std.fs.Files.writeText(output + "/report.json",
       haxe.Json.stringify({
         status: "documented electrical profiles checked; physical socket pose/key orientation unqualified",
         models: ["ur5e", "fairino5_v6"],
@@ -243,7 +243,7 @@ class WristInterfaceChecks {
         qualifiedSocketMatingFrames: 0
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println("UR5e/FR5 wrist interfaces: pinouts, source-specific power limits, multiplexing, provenance, save/load and unchanged source FK passed");
   }
 }

@@ -1,8 +1,8 @@
 package robotkit.tool;
 
-import haxe.Int64;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.SensorFrame;
+import std.Int64;
 
 private typedef ToolFeedbackBinding = {
   var runtime:ToolRuntime;

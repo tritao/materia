@@ -13,8 +13,7 @@ import robotkit.world.RobotWorldEvent;
 import robotkit.world.RobotWorldSubscription;
 import robotkit.world.WorldSnapshot;
 
-import haxe.Int64;
-
+import std.Int64;
 /** In-memory deterministic log used by tests, diagnostics, and replay tools. */
 class RobotRecording implements RobotRecordingSink {
   public final commands:Array<RobotCommand> = [];

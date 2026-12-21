@@ -25,7 +25,8 @@ class SourcingPlan {
   public function add(offer:SupplierOffer, item:Item):Void {
     if (offer == null
       || !text(offer.id) || !text(offer.partNumber) || !text(offer.supplierId) || !text(offer.supplierSku)
-      || !text(offer.productUrl) || !text(offer.observedAt) || !~/^[A-Z]{3}$/.match(offer.currency)
+      || !text(offer.productUrl) || !text(offer.observedAt)
+      || !std.regex.Regex.compile("^[A-Z]{3}$").unwrap().isMatch(offer.currency)
       || offer.currencyMinorUnit < 0 || offer.currencyMinorUnit > 6 || (offer.unitPriceMinor != null
       && offer.unitPriceMinor < 0) || !text(offer.taxBasis)) throw "Incomplete supplier offer";
     if (offer.partNumber != item.partNumber) throw "Supplier offer does not match BOM part";

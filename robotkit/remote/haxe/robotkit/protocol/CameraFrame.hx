@@ -1,13 +1,13 @@
 package robotkit.protocol;
 
 @:wire class CameraFrame {
-  @:id(1) public var robotId:haxe.Int64;
+  @:id(1) public var robotId:Int64;
   @:id(2) public var sensorId:String;
   @:id(3) public var kind:String;
   @:id(4) public var frameId:String;
-  @:id(5) public var sequence:haxe.Int64;
-  @:id(6) public var sourceTimestampNs:haxe.Int64;
-  @:id(7) public var receivedTimestampNs:haxe.Int64;
+  @:id(5) public var sequence:Int64;
+  @:id(6) public var sourceTimestampNs:Int64;
+  @:id(7) public var receivedTimestampNs:Int64;
   @:id(8) public var width:Int;
   @:id(9) public var height:Int;
   @:id(10) public var format:PixelFormat;
@@ -18,13 +18,13 @@ package robotkit.protocol;
   @:id(15) public var sourceClockId:String;
   @:id(16) public var receivedClockId:String;
 
-  public function new(?robotId:haxe.Int64 = null,
+  public function new(?robotId:Int64 = null,
       ?sensorId:String = "",
       ?kind:String = "camera",
       ?frameId:String = "",
-      ?sequence:haxe.Int64 = null,
-      ?sourceTimestampNs:haxe.Int64 = null,
-      ?receivedTimestampNs:haxe.Int64 = null,
+      ?sequence:Int64 = null,
+      ?sourceTimestampNs:Int64 = null,
+      ?receivedTimestampNs:Int64 = null,
       ?width:Int = 0,
       ?height:Int = 0,
       ?format:PixelFormat = PixelFormat.RGB8,
@@ -34,13 +34,13 @@ package robotkit.protocol;
       ?mountRotation:Array<Float>,
       ?sourceClockId:String = "unspecified",
       ?receivedClockId:String = "robotkit.monotonic") {
-    this.robotId = robotId == null ? haxe.Int64.ofInt(0) : robotId;
+    this.robotId = robotId == null ? std.Int64.ofInt(0) : robotId;
     this.sensorId = sensorId;
     this.kind = kind;
     this.frameId = frameId;
-    this.sequence = sequence == null ? haxe.Int64.ofInt(0) : sequence;
-    this.sourceTimestampNs = sourceTimestampNs == null ? haxe.Int64.ofInt(0) : sourceTimestampNs;
-    this.receivedTimestampNs = receivedTimestampNs == null ? haxe.Int64.ofInt(0) : receivedTimestampNs;
+    this.sequence = sequence == null ? std.Int64.ofInt(0) : sequence;
+    this.sourceTimestampNs = sourceTimestampNs == null ? std.Int64.ofInt(0) : sourceTimestampNs;
+    this.receivedTimestampNs = receivedTimestampNs == null ? std.Int64.ofInt(0) : receivedTimestampNs;
     this.width = width;
     this.height = height;
     this.format = format;

@@ -1,11 +1,11 @@
-import haxe.io.Bytes;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Isolates binary decoding from disk I/O, compilation, geometry preparation and rendering. */
 class ArtifactDecodingBenchmark {
   static var source:Bytes;
   static function main():Void {
-    source = sys.io.File.getBytes(Sys.args()[0]);
+    source = std.fs.Files.read(Sys.args()[0]).unwrap();
     for (borrow in [false, true]) for (round in 0...5) {
       var allocated = hl.Gc.totalAllocated(), start = Sys.time();
       var decoded = borrow ? SceneArtifact.decodeView(source) : SceneArtifact.decode(source);

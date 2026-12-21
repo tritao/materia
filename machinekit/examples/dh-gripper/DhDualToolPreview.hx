@@ -5,17 +5,17 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import haxe.io.Bytes;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import std.bytes.Bytes;
 
 /** Isolated, visual-only dual electric wrist. No pneumatic controller or reach certificate is reused. */
 class DhDualToolPreview {
   // Optimal OCCT bounds of imported spline faces are expensive. Cache source
   // bounds and transform their eight corners conservatively for each placement.
-  static var envelopes:haxe.ds.ObjectMap<Shape, {low:Vector, high:Vector}> = new haxe.ds.ObjectMap();
+  static var envelopes:Map<Shape, {low:Vector, high:Vector}> = new Map();
   static function envelope(shape:Shape):{low:Vector, high:Vector} {
     var found = envelopes.get(shape);
     if (found != null) return found;
@@ -225,10 +225,10 @@ class DhDualToolPreview {
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
   public static function preview():Bytes {
-    envelopes = new haxe.ds.ObjectMap();
+    envelopes = new Map();
     var source = SceneArtifact.decode(DhGripperPreview.previewCustom());
     var directory = DhGripperPreview.directory() + "/build/dual";
-    sys.FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     var frame = DhGripperPreview.referenceFrame;
     if (frame == null) throw "Single-gripper build did not publish its reference frame";
     var flange = AssemblyFrames.translation(frame.flange[0], frame.flange[1], frame.flange[2]);
@@ -481,8 +481,8 @@ class DhDualToolPreview {
       var servicePurchases = new machinekit.assembly.MachineAssembly();
       servicePurchases.group("Tool services");
       machinekit.robotics.DhDualGripperServices.addPurchases(servicePurchases);
-      sys.io.File.saveContent(directory + "/service-bom.json",
-        haxe.Json.stringify(servicePurchases.billOfMaterials().lines(), null, "  "));
+      std.fs.Files.writeText(directory + "/service-bom.json",
+        haxe.Json.stringify(servicePurchases.billOfMaterials().lines(), null, "  ")).unwrap();
       var report = {
         selectedServiceAdapter: {
           manufacturerPartNumber: serviceAdapter.manufacturerPartNumber,
@@ -524,7 +524,7 @@ class DhDualToolPreview {
           "Machine/vise access and full tending reach/collision certificate"
         ]
       };
-      sys.io.File.saveContent(directory + "/report.json", haxe.Json.stringify(report, null, "  "));
+      std.fs.Files.writeText(directory + "/report.json", haxe.Json.stringify(report, null, "  ")).unwrap();
       var bytes = SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
@@ -532,14 +532,14 @@ class DhDualToolPreview {
         assemblyDefinition: dual,
         assemblyState: state.record()
       });
-      sys.io.File.saveBytes(directory + "/dual-electric-tool.mtrg", bytes);
+      std.fs.Files.write(directory + "/dual-electric-tool.mtrg", bytes).unwrap();
       Sys.println('Dual wrist: 121 jaw combinations checked; minimum cross-tool clearance >= $minimum mm; loaded budget $mass kg; gravity moment bound $moment Nm');
       for (shape in owned) shape.close();
-      envelopes = new haxe.ds.ObjectMap();
+      envelopes = new Map();
       return bytes;
     } catch (error:Dynamic) {
       for (shape in owned) shape.close();
-      envelopes = new haxe.ds.ObjectMap();
+      envelopes = new Map();
       throw error;
     }
   }

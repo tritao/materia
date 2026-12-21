@@ -1,5 +1,7 @@
 package tests;
 
+
+import std.text.StringBuilder;
 import app.editor.HobbingGearReport;
 import app.editor.HobbingReportData;
 import tests.UiQuery.PaintMark;
@@ -64,11 +66,11 @@ import haxeon.ui.host.*;
     return result;
   }
   static function words(root:RenderNode):String {
-    var out = new StringBuf();
+    var out = new StringBuilder();
     root.walk(node -> {
       if (node.text != "") {
-        out.add(node.text);
-        out.add("\n");
+        out.append(node.text);
+        out.append("\n");
       }
     });
     return out.toString();

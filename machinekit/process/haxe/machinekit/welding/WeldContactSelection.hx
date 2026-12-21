@@ -17,7 +17,7 @@ import processkit.perception.ContactRegistrationSequence;
 import processkit.perception.ContactRegistrationSequence.ContactRegistrationStage;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import haxe.io.BytesOutput;
+import std.bytes.BytesBuffer;
 import machinekit.welding.WeldProbePatterns.WeldProbeStage;
 
 /** Bridge saved nominal CAD patches to measured registration and checked arm probe preparation. */
@@ -279,10 +279,10 @@ class WeldContactSelection {
   }
 
   static function pointKey(face:Int, point:Vector):String {
-    var output = new BytesOutput();
-    output.writeDouble(point.x);
-    output.writeDouble(point.y);
-    output.writeDouble(point.z);
+    var output = new BytesBuffer();
+    output.addDouble(point.x);
+    output.addDouble(point.y);
+    output.addDouble(point.z);
     var bytes = output.getBytes();
     var result = face + ":";
     for (i in 0...24) result += bytes.get(i) + ":";

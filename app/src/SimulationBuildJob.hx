@@ -1,8 +1,8 @@
 package app;
 
-import sys.thread.Mutex;
+import std.thread.Mutex;
 #if !wasm
-import sys.thread.Thread;
+import std.thread.Thread;
 #end
 
 /** Prepares an isolated simulation while the editor continues rendering and handling input. */
@@ -51,7 +51,7 @@ class SimulationBuildJob {
     #if wasm
     prepare();
     #else
-    Thread.create(prepare);
+    Thread.spawn("SimulationBuildJob", prepare);
     #end
   }
 

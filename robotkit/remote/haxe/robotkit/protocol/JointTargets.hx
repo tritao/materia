@@ -1,7 +1,6 @@
 package robotkit.protocol;
 
-import haxe.Int64;
-
+import std.Int64;
 /** One atomic, sequenced command containing one or more joint targets. */
 @:wire class JointTargets {
   @:id(1) public var robotId:Int64;

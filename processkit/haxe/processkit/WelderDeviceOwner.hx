@@ -1,8 +1,8 @@
 package processkit;
 
-import sys.thread.Mutex;
-import sys.thread.Lock;
-import sys.thread.Thread;
+import std.thread.Mutex;
+import std.thread.Semaphore;
+import std.thread.Thread;
 import processkit.tool.WeldSensor;
 import processkit.tool.WeldSensor.WeldReading;
 import processkit.tool.WeldFault;
@@ -13,7 +13,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback {
   final clock:Void->Float;
   final period:Float;
   final mutex = new Mutex();
-  final ended = new Lock();
+  final ended = new Semaphore();
   var closing = false;
   var closed = false;
   var inhibited = true;
@@ -35,7 +35,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback {
     #if wasm
     throw "Welder device owner requires a threaded host";
     #else
-    Thread.create(run);
+    Thread.spawn("WelderDeviceOwner", run);
     #end
   }
 
@@ -115,7 +115,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback {
     closing = true;
     inhibit();
     mutex.release();
-    ended.wait();
+    ended.acquire();
   }
   function inhibit():Void {
     inhibited = true;

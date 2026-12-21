@@ -1,7 +1,6 @@
 package motionkit.robot;
 
 import TrajectoryCore;
-import haxe.Int64;
 import motionkit.Feed;
 import motionkit.MotionOptions;
 import motionkit.axis.MotionAxis;
@@ -18,6 +17,7 @@ import motionkit.planner.PathTimingLimits;
 import motionkit.planner.ToppraPathTiming;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
+import std.Int64;
 
 typedef PathPlanRequest = {
   var path:GeometricPath;

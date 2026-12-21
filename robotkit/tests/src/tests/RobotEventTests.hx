@@ -1,6 +1,5 @@
 package tests;
 
-import haxe.Int64;
 import robotkit.behavior.WorldBehavior;
 import robotkit.behavior.WorldBehaviorContext;
 import robotkit.behavior.WorldBehaviorRunner;
@@ -18,6 +17,7 @@ import robotkit.recording.RobotRecording;
 import robotkit.remote.RemoteRobot;
 import robotkit.streams.ImageDetection;
 import robotkit.streams.ImageDetectionObservation;
+import std.Int64;
 
 private class EventBehavior implements WorldBehavior {
   public var seen:Int = 0;
@@ -137,7 +137,7 @@ class RobotEventTests {
       case _:
         false;
     }, "MCAP persists the typed detection channel and ordinal");
-    sys.FileSystem.deleteFile(path);
+    std.fs.Files.delete(path).unwrap();
     var replay = new ReplayRobot("robot-events", memory);
     check(replay.events(Int64.ofInt(0), 10).length == 0, "replay waits for recorded event");
     check(replay.advance(), "replay advances to event");

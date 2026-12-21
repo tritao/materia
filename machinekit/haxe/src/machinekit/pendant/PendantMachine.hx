@@ -1,7 +1,6 @@
 package machinekit.pendant;
 
 import cadkit.threads.SurfaceDetail.DisplayBinding;
-import haxe.io.Bytes;
 import machinekit.assembly.MachineAssembly;
 import machinekit.operator.OperatorAxis;
 import machinekit.operator.OperatorKey;

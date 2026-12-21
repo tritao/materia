@@ -1,7 +1,7 @@
 package machinekit.transmission;
 
-import haxe.io.Bytes;
 import machinekit.transmission.TimingBelt.BeltPoint;
+import std.bytes.Bytes;
 
 /** Reusable display mesh storage. SceneKit copies these streams when publishing geometry. */
 class PackedTimingBeltMesh {

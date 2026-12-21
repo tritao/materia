@@ -1,4 +1,4 @@
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import materia.drawing.DrawingProjection;
 import materia.drawing.DrawingSvgExporter;
 import materia.drawing.DrawingProjection.DrawingViewSpec;

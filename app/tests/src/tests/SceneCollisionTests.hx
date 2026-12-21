@@ -154,7 +154,7 @@ import nativekit.scene.Transform;
   /** CL8b in the editor: the setting turns it on and off, and a simulation hides it. */
   static function editor():Void {
     var directory = "build/collision-ui-test-" + Std.string(Sys.time());
-    sys.FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     var app = new ReferenceEditorApp(null, directory + "/workspace.json");
     var ids:Array<String> = [];
     for (x in [0.0, 0.08]) {

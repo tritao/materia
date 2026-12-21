@@ -1,21 +1,22 @@
 package cadkit.drawing;
 
-import cadkit.sheetmetal.Segment;
-import haxe.io.Bytes;
 
+import cadkit.sheetmetal.Segment;
+import std.bytes.Bytes;
+import std.text.StringBuilder;
 /** ASCII R12 drawing writer. Curves remain exact; clockwise arcs use the negative-Z OCS. */
 class Dxf {
   public static function read(source:String,
       ?options:cadkit.drawing.DxfReader.DxfReadOptions):cadkit.drawing.DxfReader
     .DxfDocument return DxfReader.read(source,
     options);
-  static function pair(output:StringBuf, code:Int, value:String):Void {
-    output.add(code);
-    output.add("\n");
-    output.add(value);
-    output.add("\n");
+  static function pair(output:StringBuilder, code:Int, value:String):Void {
+    output.append(Std.string(code));
+    output.append("\n");
+    output.append(value);
+    output.append("\n");
   }
-  static function number(output:StringBuf, code:Int, value:Float):Void {
+  static function number(output:StringBuilder, code:Int, value:Float):Void {
     if (!Math.isFinite(value)) throw "DXF coordinate must be finite";
     pair(output, code, Std.string(value == 0 ? 0.0 : value));
   }
@@ -23,7 +24,7 @@ class Dxf {
     var result = angle * 180 / Math.PI % 360;
     return result < 0 ? result + 360 : result;
   }
-  static function curve(output:StringBuf, layer:DrawingLayer, segment:Segment):Void {
+  static function curve(output:StringBuilder, layer:DrawingLayer, segment:Segment):Void {
     if (segment.isLine()) {
       pair(output, 0, "LINE");
       pair(output, 8, Drawing2D.layerName(layer));
@@ -58,7 +59,7 @@ class Dxf {
     }
   }
   public static function write(drawing:Drawing2D):String {
-    var output = new StringBuf();
+    var output = new StringBuilder();
     pair(output, 999, "Materia exact drawing; coordinates in millimetres");
     pair(output, 0, "SECTION");
     pair(output, 2, "HEADER");

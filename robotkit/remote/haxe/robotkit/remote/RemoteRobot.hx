@@ -18,13 +18,13 @@ import robotkit.core.TimingCapabilities;
 import trajectorykit.validation.ValidationGuarantee;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import haxeon.platform.event.EventPump;
 import nativekit.ffi.NativeKit;
 import robotkit.client.RobotClient;
 import robotkit.protocol.CameraFrameData;
 import robotkit.protocol.RobotStateMsg;
 import robotkit.protocol.SensorFrameMsg;
+import std.Int64;
 
 /** Live robot adapter reached through RobotClient/RobotProtocol. */
 class RemoteRobot implements Robot {

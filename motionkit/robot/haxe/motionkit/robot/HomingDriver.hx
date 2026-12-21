@@ -1,7 +1,6 @@
 package motionkit.robot;
 
-import haxe.Int64;
-
+import std.Int64;
 /** The runtime boundary used by homing; all commands are classified as homing motion. */
 interface HomingDriver {
   function observe(joint:Int):HomingObservation;

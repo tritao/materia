@@ -71,7 +71,7 @@ class ToolingFabricationExport {
     return {classification: UnsupportedHardware, lengthMm: null, diameterMm: null};
   }
 
-  static function text(dir:String, name:String, s:String):Void sys.io.File.saveContent(dir + "/" + name, s);
+  static function text(dir:String, name:String, s:String):Void std.fs.Files.writeText(dir + "/" + name, s).unwrap();
 
   static function data(dir:String, name:String, v:Dynamic):Void text(dir,
     name,
@@ -501,7 +501,7 @@ class ToolingFabricationExport {
             jig.id,
             "",
             "metrology-instrument",
-            "instrument-" + haxe.crypto.Sha256.encode(instrument),
+            "instrument-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instrument)).toHex(),
             instrument,
             "1",
             "pending"
@@ -540,7 +540,7 @@ class ToolingFabricationExport {
     var unknown:Array<{memberId:String, typeId:Null<String>}> = [];
     if (f.sourceFingerprint
       != materia.tooling.casting.CastingMoldPlanner.fingerprint(p)) throw "Stale fabrication plan";
-    sys.FileSystem.createDirectory(dir);
+    std.fs.Files.createDirectory(dir).unwrap();
     var formerShop = formerReport == null ? FormerShopExport.build(p) : formerReport;
     FormerShopExport.applyValidation(formerShop, f, p);
     FormerShopExport.write(formerShop, dir);

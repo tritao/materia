@@ -133,7 +133,7 @@ class SheetSimulationChecks {
     var clock = session.stepIndex(), loaded = part.measuredAngle(bend.id);
     var released = part.release();
     checks++;
-    if (part.root.handle != root || haxe.Int64.compare(session.stepIndex(),
+    if (part.root.handle != root || std.Int64.compare(session.stepIndex(),
       clock) != 0) throw "Springback must preserve the root object and shared clock";
     var releasedBody = NativeKitSim.nksim_session_get_object_body(session.nativeHandle(), part.root.handle);
     checks++;

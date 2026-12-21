@@ -1,6 +1,5 @@
 package app;
 
-import haxe.Int64;
 import materia.project.SceneArtifact.SceneArtifactAxisProgram;
 import motionkit.MotionOptions;
 import motionkit.event.EventValue;
@@ -16,6 +15,7 @@ import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
 import motionkit.trajectory.ValidationLimits;
 import nativekit.sim.SimSession;
+import std.Int64;
 
 /** Executes the generated independent-axis program through the normal robot plan stream. */
 class MachineProgramPlayer implements SessionMember {

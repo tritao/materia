@@ -1,3 +1,4 @@
+import std.text.StringBuilder;
 import gearkit.*;
 import stockkit.*;
 import stockkit.ring.*;
@@ -41,7 +42,7 @@ class FlexsplineHobberBudget {
   }
   public static function run(args:Array<String>):Void {
     if (args.length != 3) throw "reference-budget INPUTS.json OUTPUT_DIRECTORY pilot|engaged|baseline|SOURCE|all";
-    var inputs:Dynamic = haxe.Json.parse(sys.io.File.getContent(args[0]));
+    var inputs:Dynamic = haxe.Json.parse(std.fs.Files.readText(args[0]).unwrap());
     var output = args[1],
       mode = args[2],
       machine = new FlexsplineHobber(),
@@ -111,8 +112,8 @@ class FlexsplineHobberBudget {
       supportStiffnessNPerMm: support.stiffness,
       scope: "complete HB8 feed stroke; fixed baseline HB10 load history; simulated HB7 servo, assumed plant; m0.3 ISO extrapolation only"
     };
-    sys.io.File.saveContent(output + "/" + (mode == "all" ? "settings" : mode + "-settings") + ".json",
-      haxe.Json.stringify(metadata));
+    std.fs.Files.writeText(output + "/" + (mode == "all" ? "settings" : mode + "-settings") + ".json",
+      haxe.Json.stringify(metadata)).unwrap();
     Sys.println("REFERENCE_BUDGET_SETTINGS " + haxe.Json.stringify(metadata));
     Sys.stdout().flush();
     if (mode == "geometry-speed") {
@@ -223,7 +224,7 @@ class FlexsplineHobberBudget {
         maxArcDifferenceMm: maxArc,
         scope: "paired interleaved engaged reference-geometry fixture with common coarse-precut seed; all inspected domains and physical ends; not full-stroke acceptance"
       };
-      sys.io.File.saveContent(output + "/" + mode + ".json", haxe.Json.stringify(report));
+      std.fs.Files.writeText(output + "/" + mode + ".json", haxe.Json.stringify(report)).unwrap();
       Sys.println("GEOMETRY_SPEED " + haxe.Json.stringify(report));
       baselineSweep.dispose();
       candidateSweep.dispose();
@@ -264,13 +265,13 @@ class FlexsplineHobberBudget {
         var label = mode.substr(5),
           ids = label == "baseline" ? [] : label == "combined" ? [for (source in sources) source.id] : [label];
         var lead = endJob.run(ids);
-        sys.io.File.saveContent(output + "/lead-" + label + ".json", haxe.Json.stringify(measurement(lead)));
+        std.fs.Files.writeText(output + "/lead-" + label + ".json", haxe.Json.stringify(measurement(lead))).unwrap();
         return;
       }
       var base = endJob.run([]);
-      sys.io.File.saveContent(output + "/face-end-baseline.json", haxe.Json.stringify(measurement(base)));
+      std.fs.Files.writeText(output + "/face-end-baseline.json", haxe.Json.stringify(measurement(base))).unwrap();
       var combined = endJob.run([for (source in sources) source.id]);
-      sys.io.File.saveContent(output + "/face-end-combined.json", haxe.Json.stringify(measurement(combined)));
+      std.fs.Files.writeText(output + "/face-end-combined.json", haxe.Json.stringify(measurement(combined))).unwrap();
       for (m in [base, combined]) if (m.warnings.indexOf("Face endpoints not sampled; end excess material unchecked")
         >= 0) throw "face-end coverage was not measured";
       var leadKeys = ["Fbeta",
@@ -278,7 +279,7 @@ class FlexsplineHobberBudget {
         failed = [for (key in leadKeys) if (combined.value(key) > Iso1328.tolerance(s,
           key,
           6)) key];
-      sys.io.File.saveContent(output + "/face-end-result.json",
+      std.fs.Files.writeText(output + "/face-end-result.json",
         haxe.Json.stringify({
           baseline: measurement(base),
           combined: measurement(combined),
@@ -289,7 +290,7 @@ class FlexsplineHobberBudget {
           endpointZMm: [0.0,
             s.faceWidth],
           scope: "complete HB8 stroke; lead-only baseline and combined physical inspections with exact face-end samples; profile budget and per-source end superposition are separate"
-        }));
+        })).unwrap();
       Sys.println("FACE_END_ACCEPTANCE " + haxe.Json.stringify({
         failedClass6LeadParameters: failed,
         baselineFbetaUm: base.value("Fbeta"),
@@ -357,9 +358,9 @@ class FlexsplineHobberBudget {
         if (cross != null) cross.dispose();
         throw e;
       }
-      var elapsed = Sys.time() - started, hashes = new StringBuf();
+      var elapsed = Sys.time() - started, hashes = new StringBuilder();
       for (r in 0...stock.grid.radialCount) {
-        var row = new StringBuf();
+        var row = new StringBuilder();
         for (z in 0...stock.grid.axialCount) {
           if (cross != null && !cross.contains(r, z)) continue;
           var circles = stock.circle(r, z);
@@ -372,10 +373,10 @@ class FlexsplineHobberBudget {
                 || a.hiPass != b.hiPass) throw "reference inspection cross endpoint/provenance differs";
             }
           }
-          row.add('$z:${circles.length};');
-          for (a in circles) row.add('${a.lo},${a.hi},${a.loGash},${a.loPass},${a.hiGash},${a.hiPass};');
+          row.append('$z:${circles.length};');
+          for (a in circles) row.append('${a.lo},${a.hi},${a.loGash},${a.loPass},${a.hiGash},${a.hiPass};');
         }
-        hashes.add(haxe.crypto.Sha256.encode(row.toString()));
+        hashes.append(std.crypto.Sha256.digest(std.bytes.Bytes.ofString(row.toString())).toHex());
       }
       var report = {
         firstWindow: first,
@@ -390,11 +391,11 @@ class FlexsplineHobberBudget {
         crossSeconds: crossSeconds,
         crossExact: cross != null,
         hashScope: cross == null ? "all circles" : "all inspected circles verified against dense stock",
-        stockHash: haxe.crypto.Sha256.encode(hashes.toString()),
+        stockHash: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hashes.toString())).toHex(),
         intervalCount: stock.intervalCount(),
         scope: "common-precut entry band on full fine grid; all endpoints/provenance hashed; performance/equality fixture, not complete-stroke acceptance"
       };
-      sys.io.File.saveContent(output + "/engaged.json", haxe.Json.stringify(report));
+      std.fs.Files.writeText(output + "/engaged.json", haxe.Json.stringify(report)).unwrap();
       Sys.println("ENGAGED_RESULT " + haxe.Json.stringify(report));
       if (cross != null) {
         cross.assertOverlap();
@@ -448,7 +449,7 @@ class FlexsplineHobberBudget {
       faceEndpoints);
     function runCut(ids:Array<String>):GearMeasurement {
       var label = ids.length == 0 ? "baseline" : ids.length == 1 ? ids[0] : "combined", measured = job.run(ids);
-      sys.io.File.saveContent(output + "/" + label + ".json", haxe.Json.stringify(measurement(measured)));
+      std.fs.Files.writeText(output + "/" + label + ".json", haxe.Json.stringify(measurement(measured))).unwrap();
       Sys.stdout().flush();
       return measured;
     }
@@ -459,12 +460,12 @@ class FlexsplineHobberBudget {
     var budget = new ErrorBudget([for (source in sources) {
       id: source.id, part: source.part, basis: source.basis
     }], runCut);
-    sys.io.File.saveContent(output + "/budget.txt", budget.report());
+    std.fs.Files.writeText(output + "/budget.txt", budget.report()).unwrap();
     var dominant:Dynamic = {}, interaction:Dynamic = {};
     for (k in budget.dominant.keys()) Reflect.setField(dominant, k, budget.dominant.get(k));
     for (k in budget.interaction.keys()) Reflect.setField(interaction, k, budget.interaction.get(k));
     var failures = [for (k in Iso1328.parameters) if (budget.combined.value(k) > Iso1328.tolerance(s, k, 6)) k];
-    sys.io.File.saveContent(output + "/result.json",
+    std.fs.Files.writeText(output + "/result.json",
       haxe.Json.stringify({
         additive: budget.additive,
         dominant: dominant,
@@ -476,7 +477,7 @@ class FlexsplineHobberBudget {
         acceptance: failures.length
           == 0 ? "extrapolated class-6 parameter limits fit; qualification warnings and assumptions remain"
           : "open: combined parameters exceed class-6 limits"
-      }));
+      })).unwrap();
     Sys.println(budget.report());
   }
 }

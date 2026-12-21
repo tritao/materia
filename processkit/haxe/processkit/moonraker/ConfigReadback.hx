@@ -59,7 +59,7 @@ class ConfigReadback {
         if (Std.isOfType(actual, Array)) {
           // A list Klipper parsed (`gear_ratio: 54:18` is [[54, 18]]): the same numbers in the same order.
           var values = flatten(actual);
-          var parts = [for (part in ~/[,:\n]/g.split(wanted)) number(part)];
+          var parts = [for (part in std.regex.Regex.compile("[,:\\n]").unwrap().split(wanted)) number(part)];
           same = parts.length == values.length;
           for (index in 0...parts.length) {
             var part = parts[index];

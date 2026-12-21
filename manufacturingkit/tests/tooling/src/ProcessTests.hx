@@ -38,7 +38,7 @@ class ProcessTests {
   public static function spec():CastingProcessSpec return {
     id: "process-test",
     revision: 1,
-    recipeFingerprint: haxe.crypto.Sha256.encode("test-recipe"),
+    recipeFingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("test-recipe")).toHex(),
     pourRateMm3PerSecond: null,
     maximumAirEscapeWidthMm: null,
     mixComposition: null,
@@ -366,7 +366,7 @@ class ProcessTests {
     var raw:Dynamic = haxe.Json.parse(ToolingCodec.canonical(s));
     Reflect.setField(raw, "solver", {});
     rejects(() -> ProcessSpecs.fromRecord(raw), "Unexpected casting record fields");
-    s.recipeFingerprint = haxe.crypto.Sha256.encode("stale");
+    s.recipeFingerprint = std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex();
     rejects(() -> CastingProcessAnalysis.analyze(p, s, 9.80665), "Stale process recipe");
     JunctionTests.run();
     CastabilityTests.run(p, spec());

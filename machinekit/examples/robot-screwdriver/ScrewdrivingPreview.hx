@@ -1,9 +1,9 @@
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robot.RobotScene;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 /** Equipment preview only; the tightening process and mission are later steps. */
 class ScrewdrivingPreview {
   public static function state(cell:ScrewdrivingCell, assemblyId:String = "screwdriving-cell"):AssemblyState {

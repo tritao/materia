@@ -1,7 +1,7 @@
 package tests;
 
 import RobotKitRuntime;
-import haxe.Int64;
+import std.Int64;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.ProcessEventValue;
 import robotkit.execution.ProcessTimedEvent;

@@ -3,7 +3,7 @@ import machinekit.cache.Memo;
 import machinekit.cache.Memos;
 import machinekit.cache.Once;
 import machinekit.cache.Parallel;
-import sys.thread.Mutex;
+import std.thread.Mutex;
 
 /** The build-time cache facility: bounds, copy-out, counters, and exclusion under real threads. */
 class MemoTests {

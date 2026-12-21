@@ -1,7 +1,6 @@
 package app;
 
 import haxe.Json;
-import sys.io.File;
 
 typedef ProjectJob = {
   var id:String;
@@ -12,7 +11,8 @@ typedef ProjectJob = {
 
 /** Legacy project scene presets. New projects declare typed ProjectVariants instead. */
 class ProjectJobs {
-  public static function read(path:String):Array<ProjectJob> return decode(Json.parse(File.getContent(path)));
+  public static function read(path:String):Array<ProjectJob> return decode(Json.parse(std.fs.Files.readText(path)
+    .unwrap()));
 
   public static function decode(root:Dynamic):Array<ProjectJob> {
     var raw:Dynamic = Reflect.field(root, "jobs");

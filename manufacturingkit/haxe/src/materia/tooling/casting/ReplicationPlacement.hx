@@ -36,7 +36,8 @@ class ReplicationPlacement {
       context:CastingInterfaceContext):ToolingValidation {
     var key = CastingInterfaceContexts.sourceKey(source);
     var rule = "tooling.replication.jig."
-      + jig.id + ".master." + master.id + ".placement." + haxe.crypto.Sha256.encode(key);
+      + jig.id + ".master." + master.id + ".placement."
+      + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex();
     var ids = [jig.id, master.id];
     switch source {
       case Precision(owner, requirement, _):

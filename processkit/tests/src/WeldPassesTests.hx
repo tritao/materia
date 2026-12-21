@@ -38,7 +38,7 @@ class WeldPassesTests {
       false;
   };
   public static function run():Void {
-    var snapshot = new RobotSnapshot("weld", haxe.Int64.ofInt(0), haxe.Int64.ofInt(0), [], [], [], 0, 0);
+    var snapshot = new RobotSnapshot("weld", std.Int64.ofInt(0), std.Int64.ofInt(0), [], [], [], 0, 0);
     var root = new PassFixture(), fill = new PassFixture(), cap = new PassFixture();
     var weld = new WeldPasses([() -> root, () -> {
       check(root.updates > 0, "fill factory reads the completed root");

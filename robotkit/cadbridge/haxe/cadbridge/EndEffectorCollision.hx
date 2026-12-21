@@ -2,7 +2,7 @@ package cadbridge;
 
 import cadkit.ConvexHullVertices;
 import cadkit.modeling.AssemblyState;
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import machinekit.component.ComponentDetail;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffector.EndEffectorSolvedContext;

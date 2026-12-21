@@ -1,5 +1,7 @@
 package machinekit.component;
 
+
+import std.text.StringBuilder;
 /** Compact geometry identities; human role text and exact defining inputs have separate jobs. */
 class PartNumbers {
   public static function geometry(family:String, role:String, definingKey:String):String {
@@ -11,7 +13,8 @@ class PartNumbers {
     if (purpose.length > available) purpose = purpose.substr(0, available);
     while (StringTools.endsWith(purpose, "-")) purpose = purpose.substr(0, purpose.length - 1);
     if (purpose.length == 0) throw "Part-number role must not be empty";
-    return prefix + "-" + purpose + "-" + haxe.crypto.Sha256.encode(definingKey).substr(0, 8).toUpperCase();
+    return prefix + "-" + purpose + "-"
+      + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(definingKey)).toHex().substr(0, 8).toUpperCase();
   }
 
   /**
@@ -22,7 +25,8 @@ class PartNumbers {
     if (readable.length <= PartNumberLint.MAX_LENGTH) return readable;
     var start = readable.substr(0, PartNumberLint.MAX_LENGTH - 9);
     while (StringTools.endsWith(start, "-")) start = start.substr(0, start.length - 1);
-    return start + "-" + haxe.crypto.Sha256.encode(readable).substr(0, 8).toUpperCase();
+    return start + "-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(readable)).toHex().substr(0,
+      8).toUpperCase();
   }
 
   /** Canonical records of defining scalar inputs; binary64 numbers never use display rounding. */
@@ -46,14 +50,14 @@ class PartNumbers {
 
   static function token(text:String):String {
     if (text == null || text.length == 0) throw "Part-number family and role must not be empty";
-    var result = new StringBuf();
+    var result = new StringBuilder();
     var separator = false;
     for (index in 0...text.length) {
       var c = text.charAt(index).toUpperCase();
       var code = StringTools.fastCodeAt(c, 0);
       if ((code >= 65 && code <= 90) || (code >= 48 && code <= 57)) {
-        if (separator && result.length > 0) result.add("-");
-        result.add(c);
+        if (separator && result.length > 0) result.append("-");
+        result.append(c);
         separator = false;
       } else separator = true;
     }

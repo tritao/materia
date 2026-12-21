@@ -2,8 +2,8 @@ package tests;
 
 import app.editor.ViewportDepth;
 import app.editor.ViewportState;
-import haxe.io.Bytes;
 import nativekit.scene.DepthPrecision;
+import std.bytes.Bytes;
 
 /**
  * Replays a viewport state copied in the editor ("Copy view state") and writes
@@ -63,10 +63,10 @@ import nativekit.scene.DepthPrecision;
         else launch.push(arg);
     }
     if (statePath == null || out == null) throw "DepthCapture requires --state=FILE and --out=DIR";
-    var state = ViewportStates.decode(sys.io.File.getContent(statePath));
+    var state = ViewportStates.decode(std.fs.Files.readText(statePath).unwrap());
     if (state.project != null) launch.push("--project=" + state.project);
     var outDir:String = out;
-    sys.FileSystem.createDirectory(outDir);
+    std.fs.Files.createDirectory(outDir).unwrap();
 
     var live = app.Main.open(launch), started = Sys.time();
     var phase = 0, settleFrames = 0, summary:Null<ViewportDepthSummary> = null;
@@ -118,36 +118,36 @@ import nativekit.scene.DepthPrecision;
               + Math.abs(t.element(8 + r)) * hz];
             Sys.println('bounds ${item.id}: x ${c[0] - e[0]}..${c[0] + e[0]} y ${c[1] - e[1]}..${c[1] + e[1]} z ${c[2] - e[2]}..${c[2] + e[2]}');
           }
-          sys.io.File.saveBytes(outDir + "/depth.png", depthImage(depth));
-          sys.io.File.saveBytes(outDir + "/steps.png", stepImage(depth, limit));
-          sys.io.File.saveBytes(outDir + "/window-depth.f32", depth.windowBytes());
-          if (depth.hasSurfaceIds()) sys.io.File.saveBytes(outDir + "/faces.png", faceImage(depth));
-          sys.io.File.saveBytes(outDir + "/frame.png",
-            materia.image.Png.rgba(width, height, viewport.captureFrame(width, height)));
+          std.fs.Files.write(outDir + "/depth.png", depthImage(depth)).unwrap();
+          std.fs.Files.write(outDir + "/steps.png", stepImage(depth, limit)).unwrap();
+          std.fs.Files.write(outDir + "/window-depth.f32", depth.windowBytes()).unwrap();
+          if (depth.hasSurfaceIds()) std.fs.Files.write(outDir + "/faces.png", faceImage(depth)).unwrap();
+          std.fs.Files.write(outDir + "/frame.png",
+            materia.image.Png.rgba(width, height, viewport.captureFrame(width, height))).unwrap();
           // The same frame without edge strokes separates stroke artefacts from surface ones.
           var edges = editor.scene.cadEdgeMode;
           editor.scene.setCadEdgeMode(Shaded);
-          sys.io.File.saveBytes(outDir + "/frame-shaded.png",
-            materia.image.Png.rgba(width, height, viewport.captureFrame(width, height)));
+          std.fs.Files.write(outDir + "/frame-shaded.png",
+            materia.image.Png.rgba(width, height, viewport.captureFrame(width, height))).unwrap();
           editor.scene.setCadEdgeMode(edges);
           var density = strokeDensity(editor, viewport, depth);
-          sys.io.File.saveBytes(outDir + "/density.png", density.image);
-          sys.io.File.saveContent(outDir + "/density.json", haxe.Json.stringify({
+          std.fs.Files.write(outDir + "/density.png", density.image).unwrap();
+          std.fs.Files.writeText(outDir + "/density.json", haxe.Json.stringify({
             pixels: density.pixels,
             single: density.single,
             shared: density.shared,
             crowded: density.crowded
-          }, null, "  "));
+          }, null, "  ")).unwrap();
           Sys.println('stroke density: ${density.pixels} stroke pixels, ${density.shared} with two or more edges, ${density.crowded} with four or more');
           var result = depth.summary(limit);
-          sys.io.File.saveContent(outDir + "/summary.json", haxe.Json.stringify(result, null, "  "));
+          std.fs.Files.writeText(outDir + "/summary.json", haxe.Json.stringify(result, null, "  ")).unwrap();
           var replayed = viewport.viewState();
           replayed.width = state.width;
           replayed.height = state.height;
           if (state.project != null) replayed.project = state.project;
           if (state.variant != null) replayed.variant = state.variant;
           if (state.document != null) replayed.document = state.document;
-          sys.io.File.saveContent(outDir + "/state.json", ViewportStates.encode(replayed));
+          std.fs.Files.writeText(outDir + "/state.json", ViewportStates.encode(replayed)).unwrap();
           Sys.println("depth-capture " + haxe.Json.stringify(result));
           summary = result;
           break;
@@ -204,7 +204,7 @@ import nativekit.scene.DepthPrecision;
     for (item in scene.items()) {
       var runtime = try scene.runtimeFor(item.id) catch (_:Dynamic) null;
       if (runtime == null) continue;
-      var entry = scene.cadDisplayGeometry.get(haxe.Int64.toStr(runtime.geometry.id().get_value()));
+      var entry = scene.cadDisplayGeometry.get(std.Int64.toStr(runtime.geometry.id().get_value()));
       if (entry == null) continue;
       var t = viewport.displayTransform(item), tm = [for (i in 0...16) t.element(i)];
       var scale = (Math.sqrt(tm[0] * tm[0] + tm[1] * tm[1] + tm[2] * tm[2])
@@ -283,7 +283,7 @@ import nativekit.scene.DepthPrecision;
       var runtime = try scene.runtimeFor(item.id) catch (_:Dynamic) null;
       if (runtime == null) continue;
       withRuntime++;
-      var entry = scene.cadDisplayGeometry.get(haxe.Int64.toStr(runtime.geometry.id().get_value()));
+      var entry = scene.cadDisplayGeometry.get(std.Int64.toStr(runtime.geometry.id().get_value()));
       if (entry == null) continue;
       withCad++;
       var t = viewport.displayTransform(item);

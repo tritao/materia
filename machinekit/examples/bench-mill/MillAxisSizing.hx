@@ -409,8 +409,8 @@ class MillAxisSizing {
     };
     var dir = Sys.getEnv("MILL_AXIS_SIZING_OUTPUT");
     if (dir == null) dir = Sys.getCwd() + "/build/axis-sizing";
-    if (!sys.FileSystem.exists(dir)) sys.FileSystem.createDirectory(dir);
-    sys.io.File.saveContent(dir + "/axis-sizing.json", Json.stringify(report, null, "  "));
+    if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
+    std.fs.Files.writeText(dir + "/axis-sizing.json", Json.stringify(report, null, "  ")).unwrap();
     Sys.println("Axis sizing model checks passed: XYZ loads, nesting, spindle mass alternatives and drive speed");
     Sys.println("Axis sizing report: " + dir + "/axis-sizing.json");
   }

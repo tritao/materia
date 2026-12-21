@@ -1,7 +1,7 @@
 package robotkit.runtime;
 
-import haxe.Int64;
 import robotkit.model.SwitchReading;
+import std.Int64;
 
 /** Publish mechanical switch observations after each simulation tick.
  * The reader supplies actual joint coordinates, including any simulated slip. */

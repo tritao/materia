@@ -1,5 +1,7 @@
 package machinekit.assembly;
 
+
+import std.text.StringBuilder;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.Part;
 import cadkit.threads.Threads;
@@ -174,9 +176,9 @@ class AssemblyPreview {
 
   static function displayMesh(part:SceneArtifactPart,
       mesh:machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData):Void {
-    var vertices = haxe.io.Bytes.alloc(mesh.positions.length * 8),
-      normals = haxe.io.Bytes.alloc(mesh.normals.length * 8);
-    var indices = haxe.io.Bytes.alloc(mesh.indices.length * 4);
+    var vertices = std.bytes.Bytes.alloc(mesh.positions.length * 8),
+      normals = std.bytes.Bytes.alloc(mesh.normals.length * 8);
+    var indices = std.bytes.Bytes.alloc(mesh.indices.length * 4);
     for (i in 0...mesh.positions.length) vertices.setDouble(i * 8, mesh.positions[i]);
     for (i in 0...mesh.normals.length) normals.setDouble(i * 8, mesh.normals[i]);
     for (i in 0...mesh.indices.length) indices.setInt32(i * 4, mesh.indices[i]);
@@ -325,9 +327,9 @@ class AssemblyPreview {
    */
   static function partKey(part:Part,
       materialId:String, deflection:Null<Float>, mass:Null<MassProperties>, maxFaces:Int):String {
-    var digest = haxe.crypto.Sha256.make(part.shape.toBytes());
-    var hex = new StringBuf();
-    for (index in 0...digest.length) hex.add(StringTools.hex(digest.get(index), 2));
+    var digest = std.crypto.Sha256.digest(part.shape.toBytes());
+    var hex = new StringBuilder();
+    for (index in 0...digest.length) hex.append(StringTools.hex(digest.get(index), 2));
     var massText = massKey(mass);
     return hex.toString() + "|" + materialId + "|" + (deflection
       == null ? "relative" : ComponentNumberKey.encode(deflection)) + "|" + massText + "|" + maxFaces;

@@ -1,5 +1,6 @@
 package bimkit;
 
+
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Definition;
@@ -18,7 +19,7 @@ import cadkit.parametric.TypedProperty;
 import cadkit.parametric.UnitConversion;
 import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.LevelBoxFeature;
-import sys.io.File;
+import std.text.StringBuilder;
 
 /** IFC4 STEP export for the BIM object, type, spatial, containment, and hosting subset. */
 class IfcExporter {
@@ -27,7 +28,7 @@ class IfcExporter {
 
   public static function save(document:Document, path:String, ?timestamp:String):Void {
     if (path == null || StringTools.trim(path) == "") throw new BimError("IFC export path must not be empty");
-    File.saveContent(path, encode(document, timestamp));
+    std.fs.Files.writeText(path, encode(document, timestamp)).unwrap();
   }
 }
 
@@ -97,14 +98,15 @@ private class Ifc4Document {
   }
 
   static function timestampToUnix(value:String):String {
-    var pattern = ~/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/;
-    if (!pattern.match(value)) throw new BimError("IFC timestamp must use YYYY-MM-DDTHH:MM:SS");
-    var year = Std.parseInt(pattern.matched(1));
-    var month = Std.parseInt(pattern.matched(2));
-    var day = Std.parseInt(pattern.matched(3));
-    var hour = Std.parseInt(pattern.matched(4));
-    var minute = Std.parseInt(pattern.matched(5));
-    var second = Std.parseInt(pattern.matched(6));
+    var pattern = std.regex.Regex.compile("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})$").unwrap();
+    var matched = pattern.find(value);
+    if (matched == null) throw new BimError("IFC timestamp must use YYYY-MM-DDTHH:MM:SS");
+    var year = Std.parseInt(matched.group(1));
+    var month = Std.parseInt(matched.group(2));
+    var day = Std.parseInt(matched.group(3));
+    var hour = Std.parseInt(matched.group(4));
+    var minute = Std.parseInt(matched.group(5));
+    var second = Std.parseInt(matched.group(6));
     if (year == null || month == null || day == null || hour == null
       || minute == null || second == null || year < 1 || month < 1 || month > 12 || day < 1 || day > daysInMonth(year,
       month) || hour > 23
@@ -589,7 +591,8 @@ private class Ifc4Document {
     if (value != null && Reflect.isObject(value)
       && Reflect.hasField(value, "wrappedValue")) value = Reflect.field(value,
       "wrappedValue");
-    if (Std.isOfType(sourceType, String) && ~/^Ifc[A-Za-z0-9]+$/.match(cast sourceType)) return cast(sourceType,
+    if (Std.isOfType(sourceType, String)
+      && std.regex.Regex.compile("^Ifc[A-Za-z0-9]+$").unwrap().isMatch(cast sourceType)) return cast(sourceType,
       String).toUpperCase() + "(" + rawStepValue(value) + ")";
     return switch property.type {
       case TypedProperty.TypeBoolean:
@@ -823,7 +826,7 @@ private class Ifc4Document {
 
   /** A compressed IFC GUID from `key`: the first 128 bits of its SHA-256, as 22 base-64 digits (the first holds two bits). */
   static function ifcGuid(key:String):String {
-    var digest = haxe.crypto.Sha256.encode(key), result = new StringBuf();
+    var digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex(), result = new StringBuilder();
     for (character in 0...22) {
       var value = 0;
       for (bit in 0...6) {
@@ -834,12 +837,13 @@ private class Ifc4Document {
           value = value | ((nibble >> (3 - (sourceBit & 3))) & 1);
         }
       }
-      result.add(Alphabet.charAt(value));
+      result.append(Alphabet.charAt(value));
     }
     return result.toString();
   }
 
-  static function validIfcGuid(value:String):Bool return value != null && ~/^[0-3][0-9A-Za-z_$]{21}$/.match(value);
+  static function validIfcGuid(value:String):Bool return value != null
+    && std.regex.Regex.compile("^[0-3][0-9A-Za-z_$]{21}$").unwrap().isMatch(value);
 
   static function toMeters(value:Float, unit:Null<String>):Float {
     if (unit == null) throw new BimError("IFC length value is missing its unit");
@@ -904,31 +908,31 @@ private class IfcStepWriter {
   }
 
   public function render(timestamp:String):String {
-    var output = new StringBuf();
-    output.add("ISO-10303-21;\nHEADER;\n");
-    output.add("FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\n");
-    output.add("FILE_NAME('cadkit.ifc',"
+    var output = new StringBuilder();
+    output.append("ISO-10303-21;\nHEADER;\n");
+    output.append("FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\n");
+    output.append("FILE_NAME('cadkit.ifc',"
       + string(timestamp) + ",('CadKit'),('CadKit'),'CadKit BIM exporter','CadKit','');\n");
-    output.add("FILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n");
+    output.append("FILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n");
     for (entity in entities) {
-      output.add(entity);
-      output.add("\n");
+      output.append(entity);
+      output.append("\n");
     }
-    output.add("ENDSEC;\nEND-ISO-10303-21;\n");
+    output.append("ENDSEC;\nEND-ISO-10303-21;\n");
     return output.toString();
   }
 
   public static function string(value:String):String {
-    var output = new StringBuf();
-    output.add("'");
-    var unicode = new StringBuf();
+    var output = new StringBuilder();
+    output.append("'");
+    var unicode = new StringBuilder();
     function flushUnicode():Void {
       var contents = unicode.toString();
       if (contents.length > 0) {
-        output.add("\\X2\\");
-        output.add(contents);
-        output.add("\\X0\\");
-        unicode = new StringBuf();
+        output.append("\\X2\\");
+        output.append(contents);
+        output.append("\\X0\\");
+        unicode = new StringBuilder();
       }
     }
     for (index in 0...value.length) {
@@ -936,19 +940,19 @@ private class IfcStepWriter {
       if (code >= 32 && code <= 126) {
         flushUnicode();
         var character = value.charAt(index);
-        if (character == "'") output.add("''");
-        else if (character == "\\") output.add("\\\\");
-        else output.add(character);
+        if (character == "'") output.append("''");
+        else if (character == "\\") output.append("\\\\");
+        else output.append(character);
       } else if (code == 10 || code == 13 || code == 9) {
         flushUnicode();
-        output.add(code == 9 ? "\\X09\\" : code == 10 ? "\\X0A\\" : "\\X0D\\");
+        output.append(code == 9 ? "\\X09\\" : code == 10 ? "\\X0A\\" : "\\X0D\\");
       } else {
         var hex = StringTools.hex(code, 4);
-        unicode.add(hex.toUpperCase());
+        unicode.append(hex.toUpperCase());
       }
     }
     flushUnicode();
-    output.add("'");
+    output.append("'");
     return output.toString();
   }
 }

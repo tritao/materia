@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "compat": ["haxe"],
   "package": {"name": "cadkit-parameter-role"},
   "entry": "ParameterRoleSmoke",
   "sourceRoots": [".", "../../examples/modeling"],

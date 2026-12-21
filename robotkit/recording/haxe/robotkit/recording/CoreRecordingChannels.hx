@@ -4,7 +4,6 @@ import robotkit.core.RobotId;
 import robotkit.core.RobotSnapshot;
 import std.wire.WireFailure;
 
-import haxe.io.Bytes;
 import robotkit.protocol.RecordingCommandMsg;
 import robotkit.protocol.RecordingFaultMsg;
 import robotkit.protocol.RecordingProcessEventMsg;
@@ -12,6 +11,7 @@ import robotkit.protocol.RecordingSensorMsg;
 import robotkit.protocol.RecordingSnapshotMsg;
 import robotkit.protocol.RecordingWorldEventMsg;
 import robotkit.protocol.RecordingWorldMsg;
+import std.bytes.Bytes;
 import std.wire.MessagePack;
 
 /** Core channels use the same registration interface as external channels. */

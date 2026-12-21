@@ -1,6 +1,6 @@
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.AssemblyPreview;
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;

@@ -58,7 +58,8 @@ class InsertMountHoleRequirements {
       CastingRecordCodec.referencePath(component);
       if (component.length > 512) throw "Mounting component path is too long: " + id;
       var fingerprint = CastingRecordCodec.string(row, "componentFingerprint");
-      if (!~/^[a-f0-9]{64}$/.match(fingerprint)) throw "Invalid mounting component fingerprint: " + id;
+      if (!std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(fingerprint))
+        throw "Invalid mounting component fingerprint: " + id;
       var connector = CastingRecordCodec.string(row, "connectorId");
       CastingFeatureCodec.identifier(connector);
       var reference = CastingInput.CastingInputs.text(Reflect.field(row, "clearanceReference"));

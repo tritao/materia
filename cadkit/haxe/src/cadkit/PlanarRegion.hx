@@ -1,8 +1,6 @@
 package cadkit;
 
 import CadKit;
-import haxe.io.Bytes;
-
 /** One piece of a planar boundary, in the plane's units: a line, or an arc about (cx, cy) running `sweep` radians from `startAngle`. */
 class PlanarSegment {
   public final arc:Bool;

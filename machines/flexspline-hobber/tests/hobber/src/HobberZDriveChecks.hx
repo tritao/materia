@@ -127,7 +127,7 @@ class HobberZDriveChecks {
       scope: "Geometry, mechanical travel and thread sign only; structural stiffness and brake performance unqualified."
     };
     var output = Sys.getEnv("HOBBER_Z_DRIVE_EVIDENCE");
-    if (output != null) sys.io.File.saveContent(output, haxe.Json.stringify(report));
+    if (output != null) std.fs.Files.writeText(output, haxe.Json.stringify(report)).unwrap();
     Sys.println("HOBBER_Z_DRIVE_PASS " + haxe.Json.stringify(report));
   }
 }

@@ -5,7 +5,6 @@ import std.Observable;
 import RobotKitRuntime;
 import app.AssemblyRobot.AssemblyPart;
 import app.CncProgramPlayer.CncJob;
-import haxe.Int64;
 import humankit.sim.HumanWorker;
 import humankit.sim.HumanWorkerSignals;
 import materia.assembly.AssemblyFrames;
@@ -30,10 +29,11 @@ import robotkit.runtime.SimulationSpace;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.world.RobotWorld;
 import robotkit.world.WorldSnapshot;
-import sys.thread.Mutex;
+import std.Int64;
+import std.thread.Mutex;
 #if !wasm
-import sys.thread.Lock;
-import sys.thread.Thread;
+import std.thread.Semaphore;
+import std.thread.Thread;
 #end
 
 typedef SimulationRobotVisual = {
@@ -130,7 +130,7 @@ class ApplicationSimulation implements Observable {
   var playbackFrame:Null<ApplicationPresentationSnapshot>;
   var presentedPlaybackRevision = -1;
   #if !wasm
-  var playbackDone:Null<Lock>;
+  var playbackDone:Null<Semaphore>;
   #end
   /** Wall-clock stamp of the previous pump, or negative when pacing restarts. */
   var pumpStamp:Float = -1.0;
@@ -267,7 +267,7 @@ class ApplicationSimulation implements Observable {
         break;
       }
       var assembly = session == null ? null : session.projectAssemblyDefinition;
-      var restContactGroup = haxe.Int64.ofInt(1); // This session contains one generated assembly.
+      var restContactGroup = std.Int64.ofInt(1); // This session contains one generated assembly.
       if (models.length == 0
         && assembly == null && participants.length == 0 && !hasWorkers) throw "Nothing to simulate";
       for (configured in models) {
@@ -1256,7 +1256,7 @@ class ApplicationSimulation implements Observable {
     var elapsed = pumpStamp < 0.0 ? 0.0 : Math.max(0.0, now - pumpStamp);
     pumpStamp = now;
     if (hobbing != null) hobbing.advanceHandling(elapsed);
-    var due = active.session.dueTicks(haxe.Int64.fromFloat(elapsed * 1.0e9), MAX_TICKS_PER_PUMP);
+    var due = active.session.dueTicks(std.Int64.fromFloat(elapsed * 1.0e9), MAX_TICKS_PER_PUMP);
     runOwnerTicks(due, present);
   }
 
@@ -1287,10 +1287,10 @@ class ApplicationSimulation implements Observable {
     playbackFrame = captureOwnerSnapshot();
     playbackStop = false;
     playbackFailure = null;
-    playbackDone = new Lock();
+    playbackDone = new Semaphore();
     playbackActive = true;
     var done = playbackDone;
-    Thread.create(() -> {
+    Thread.spawn("ApplicationSimulation", () -> {
       try {
         active.session.stop(); // Transfer the prepared world to the playback owner.
         var previous = -1;
@@ -1303,7 +1303,7 @@ class ApplicationSimulation implements Observable {
           for (command in commands) command();
           if (stop) break;
           pumpOwner(false);
-          var revision = haxe.Int64.toInt(active.session.stepIndex());
+          var revision = std.Int64.toInt(active.session.stepIndex());
           if (revision != previous) {
             var frame = captureOwnerSnapshot();
             playbackMutex.acquire();
@@ -1329,7 +1329,7 @@ class ApplicationSimulation implements Observable {
     playbackMutex.acquire();
     playbackStop = true;
     playbackMutex.release();
-    playbackDone.wait();
+    playbackDone.acquire();
     playbackDone = null;
     playbackActive = false;
     playbackFrame = null;

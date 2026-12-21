@@ -1,6 +1,5 @@
 package robotkit.runtime;
 
-import haxe.Int64;
 
 /** Physical device observation; timestamps share the endpoint snapshot's source clock. */
 class DeviceInputReading {

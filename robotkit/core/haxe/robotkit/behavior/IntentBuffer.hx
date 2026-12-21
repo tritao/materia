@@ -1,7 +1,6 @@
 package robotkit.behavior;
 
-import haxe.Int64;
-
+import std.Int64;
 /** Bounded latest-intent buffer; stale behavior output is discarded. */
 class IntentBuffer {
   var latest:Null<JointTargetIntent> = null;

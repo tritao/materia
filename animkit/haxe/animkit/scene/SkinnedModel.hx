@@ -2,7 +2,6 @@ package animkit.scene;
 
 import NativeKitScene;
 
-import haxe.io.Bytes;
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import nativekit.scene.Geometry;
@@ -16,6 +15,7 @@ import nativekit.scene.Scene;
 import nativekit.scene.Texture;
 import nativekit.scene.TextureData;
 import nativekit.scene.Transform;
+import std.bytes.Bytes;
 
 /**
  * Presents an animation instance in a SceneKit scene: one root node with a

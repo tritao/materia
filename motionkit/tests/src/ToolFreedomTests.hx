@@ -1,4 +1,3 @@
-import haxe.Int64;
 import kinematicskit.LinearAlgebra;
 import motionkit.kinematics.IkTolerance;
 import motionkit.kinematics.PathRequest;
@@ -27,6 +26,7 @@ import robotkit.model.RobotModel;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
+import std.Int64;
 
 /** Tool freedom reaches pose IK, differential IK, path search and checked plans. */
 class ToolFreedomTests extends MotionKitTestSupport {

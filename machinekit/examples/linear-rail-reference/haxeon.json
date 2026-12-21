@@ -1,1 +1,21 @@
-{"version":1,"nullSafety":"warn","package":{"name":"machinekit-linear-rail-reference"},"entry":"RailReferenceChecks","sourceRoots":["."],"dependencies":{"machinekit":{"path":"../.."}},"target":"host","outputDir":"build"}
+{
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "machinekit-linear-rail-reference"
+  },
+  "entry": "RailReferenceChecks",
+  "sourceRoots": [
+    "."
+  ],
+  "dependencies": {
+    "machinekit": {
+      "path": "../.."
+    }
+  },
+  "target": "host",
+  "outputDir": "build",
+  "compat": [
+    "haxe"
+  ]
+}

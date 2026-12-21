@@ -22,8 +22,6 @@ import nativekit.scene.SceneView;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.Transform;
 import robotkit.model.CollisionApproximation;
-import sys.FileSystem;
-import sys.io.File;
 
 private class ActionCensusCalibrationMarker {
   public var stamp:Int;
@@ -167,7 +165,7 @@ private typedef InputProbe = {
         && Sys.args()[2] != "tab-inspector") throw "Unknown headless scenario: " + Sys.args()[2];
       var heapDumpPath = Sys.args().length == 4 ? Sys.args()[3] : Sys.args().length == 3
         && Sys.args()[2] != scenario ? Sys.args()[2] : null;
-      if (!FileSystem.exists(output)) FileSystem.createDirectory(output);
+      if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
       run(output, cycles, scenario, heapDumpPath);
       return 0;
     } catch (error:Dynamic) {
@@ -179,7 +177,7 @@ private typedef InputProbe = {
   static function run(output:String, cycles:Int, scenario:String, heapDumpPath:Null<String>):Void {
     profileSpans = Sys.getEnv("HAXEON_PROFILE_SPANS") == "1";
     var fontPath = TestPaths.font();
-    if (!FileSystem.exists(fontPath)) throw "Benchmark font is unavailable: " + fontPath;
+    if (!std.fs.Files.metadata(fontPath).isOk()) throw "Benchmark font is unavailable: " + fontPath;
     var fonts = FontCollection.create();
     fonts.add(fontPath);
     // The scenarios drive the starter objects ("box", "tower"); a plain editor starts with an empty scene.
@@ -273,12 +271,12 @@ private typedef InputProbe = {
       }
       if (actionCensusFilter != null && !actionCensusCaptured)
         throw "Requested action census did not capture its second occurrence: " + actionCensusFilter;
-      File.saveContent(output + "/frame-timeline.jsonl", frames.join("\n") + "\n");
-      File.saveContent(output + "/actions.jsonl", actions.join("\n") + "\n");
-      File.saveContent(output + "/retained.jsonl", retained.join("\n") + "\n");
+      std.fs.Files.writeText(output + "/frame-timeline.jsonl", frames.join("\n") + "\n").unwrap();
+      std.fs.Files.writeText(output + "/actions.jsonl", actions.join("\n") + "\n").unwrap();
+      std.fs.Files.writeText(output + "/retained.jsonl", retained.join("\n") + "\n").unwrap();
       if (renderHost != null) renderHost.save(output + "/render-timeline.jsonl");
-      File.saveContent(output + "/app-state.json", editor.diagnosticState().toString());
-      File.saveContent(output + "/frame-gc.json",
+      std.fs.Files.writeText(output + "/app-state.json", editor.diagnosticState().toString()).unwrap();
+      std.fs.Files.writeText(output + "/frame-gc.json",
         Json.stringify({
           enabled: frameGc.enabled,
           idleCollections: frameGc.idleCollections,
@@ -288,7 +286,7 @@ private typedef InputProbe = {
           totalCollections: hl.Gc.collections(),
           totalMarkMicros: hl.Gc.markMicros(),
           maxPauseMicros: hl.Gc.maxPauseMicros()
-        }));
+        })).unwrap();
       if (censusInterval > 0) {
         hl.Gc.censusStop();
         hl.Gc.censusDump(output + "/census.json");
@@ -680,10 +678,10 @@ private typedef InputProbe = {
     }
     unregisterCensusEditor(cameraEditor);
     cameraEditor.dispose();
-    var recent = FileSystem.fullPath(output) + "/recent-file.materia";
+    var recent = std.fs.Files.canonical(output).unwrap().toString() + "/recent-file.materia";
     // The bundled examples are found from the repository root, where the editor is launched.
     var started = Sys.getCwd();
-    Sys.setCwd(FileSystem.fullPath(".."));
+    Sys.setCwd(std.fs.Files.canonical("..").unwrap().toString());
     for (cycle in 0...cycles) {
       showPanel(editor, frame, frames, "start");
       var browser = editor.startExamples;
@@ -719,12 +717,12 @@ private typedef InputProbe = {
       editor.preferences.setShowStartPage(true);
       editor.invalidateView();
       submit(editor, frame, frames, "start-startup-on", cycle);
-      File.saveContent(recent, "recent");
+      std.fs.Files.writeText(recent, "recent").unwrap();
       editor.preferences.addRecent(recent);
       editor.invalidateView();
       submit(editor, frame, frames, "start-recent", cycle);
       if (!showsText(editor, "recent-file.materia")) throw "The Start page does not list a recent file";
-      FileSystem.deleteFile(recent);
+      std.fs.Files.delete(recent).unwrap();
       editor.invalidateView();
       submit(editor, frame, frames, "start-recent-gone", cycle);
       if (showsText(editor, "recent-file.materia"))
@@ -927,14 +925,14 @@ private typedef InputProbe = {
       if ((cycle == 1 || cycle == 7) && (only == null || only.length == 0)) {
         // The event dispatcher writes hover and press flags onto live nodes, and a fresh build only sets them on widgets that read
         // them, so those two annotations are not compared; everything else (structure, text, geometry, focus) is.
-        var pointerFlags = ~/ ?(states=)?(hovered|pressed)/g;
+        var pointerFlags = std.regex.Regex.compile(" ?(states=)?(hovered|pressed)").unwrap();
         var patched = pointerFlags.replace(editor.ui.dumpTree(), "");
         editor.ui.setTheme(editor.ui.buildContext.theme);
         submit(editor, frame, frames, "verify:rebuild");
         var rebuilt = pointerFlags.replace(editor.ui.dumpTree(), "");
         if (patched != rebuilt) {
-          File.saveContent(output + "/patched.tree", patched);
-          File.saveContent(output + "/rebuilt.tree", rebuilt);
+          std.fs.Files.writeText(output + "/patched.tree", patched).unwrap();
+          std.fs.Files.writeText(output + "/rebuilt.tree", rebuilt).unwrap();
           throw "An in-place patch and a full rebuild produced different trees (see patched.tree and rebuilt.tree)";
         }
       }
@@ -954,7 +952,7 @@ private typedef InputProbe = {
         cycles: cycles
       });
     }
-    File.saveContent(output + "/interaction.json", Json.stringify(lines));
+    std.fs.Files.writeText(output + "/interaction.json", Json.stringify(lines)).unwrap();
   }
 
   /** The tab group holding `panelId`, or null when it is not docked. */
@@ -1240,7 +1238,7 @@ private typedef InputProbe = {
     if (!projectHistory.undo() || !projectHistory.redo() || projectHistory.estimatedRetainedBytes
       != budgetedEstimatedBytes) throw "Project history budget accounting changed across undo/redo";
     action(actions, "project-history-budget", 0);
-    File.saveContent(output + "/architecture-summary.json",
+    std.fs.Files.writeText(output + "/architecture-summary.json",
       haxe.Json.stringify({
         sceneObjects: records.length,
         movingObjects: 500,
@@ -1267,7 +1265,7 @@ private typedef InputProbe = {
         spatialSnapshotMedianSeconds: spatialSnapshotMedianSeconds,
         spatialIndexMedianSeconds: spatialIndexMedianSeconds,
         spatialCacheSamples: snapshotSamples.length
-      }));
+      })).unwrap();
   }
 
   static function medianDuration(samples:Array<Float>):Float {
@@ -1302,7 +1300,7 @@ private typedef InputProbe = {
         nodeCount: nodes
       });
     };
-    if (profileSpans && input != null) haxeon.ProfileSpan.begin("tab/" + actionName + "/frame");
+    if (profileSpans && input != null) std.profile.ProfileSpan.begin("tab/" + actionName + "/frame");
     // Scalar counters bracket every frame, including pilot frames without an input probe.
     var frameCollectionsBefore = hl.Gc.collections();
     var framePauseBefore = hl.Gc.markMicros();
@@ -1317,7 +1315,7 @@ private typedef InputProbe = {
     var framePauseAfter = hl.Gc.markMicros();
     editor.ui.buildContext.buildProbe = null;
     var elapsed = Sys.time() - started;
-    if (profileSpans && input != null) haxeon.ProfileSpan.end("tab/" + actionName + "/frame");
+    if (profileSpans && input != null) std.profile.ProfileSpan.end("tab/" + actionName + "/frame");
     var metrics:UiFrameMetrics = cast editor.ui.frameMetrics;
     if (metrics == null) throw "UI frame metrics are unavailable";
     var allocatedBytes:Null<Float> = null;
@@ -1391,11 +1389,11 @@ private typedef InputProbe = {
     var allocatedBefore = hl.Gc.totalAllocated();
     var collectionsBefore = hl.Gc.collections();
     var markBefore = hl.Gc.markMicros();
-    if (profileSpans) haxeon.ProfileSpan.begin("tab/" + actionName + "/input");
+    if (profileSpans) std.profile.ProfileSpan.begin("tab/" + actionName + "/input");
     var started = Sys.time();
     var phases = click(editor, target);
     var seconds = Sys.time() - started;
-    if (profileSpans) haxeon.ProfileSpan.end("tab/" + actionName + "/input");
+    if (profileSpans) std.profile.ProfileSpan.end("tab/" + actionName + "/input");
     return {
       seconds: seconds,
       phases: phases,

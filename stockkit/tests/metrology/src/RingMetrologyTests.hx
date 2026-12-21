@@ -68,14 +68,14 @@ class RingMetrologyTests {
         Sys.stdout().flush();
         if (event.phase == "comparison") {
           comparisons.push(event);
-          sys.io.File.saveContent(output + "/convergence.json", haxe.Json.stringify(comparisons));
+          std.fs.Files.writeText(output + "/convergence.json", haxe.Json.stringify(comparisons)).unwrap();
         }
       });
     cross.assertOverlap();
     var report = GearMeasurement.fromRings(ends, spec, cfg);
     check(report.warnings.indexOf("Face endpoints not sampled; end excess material unchecked") < 0,
       "reference physically samples both face ends");
-    sys.io.File.saveContent(output + "/result.json",
+    std.fs.Files.writeText(output + "/result.json",
       haxe.Json.stringify({
         threads: 8,
         pairedDomains: Sys.getEnv("STOCKKIT_RAKE_BATCH_DOMAINS") == "1",
@@ -93,7 +93,7 @@ class RingMetrologyTests {
         warnings: report.warnings,
         extrapolation: report.extrapolation,
         sampling: "exact inspection circles plus physical face endpoints; complete HB4 stroke; unchanged fine grid and convergence tolerance"
-      }));
+      })).unwrap();
     for (k in Iso1328.parameters) {
       var grade = report.grades.get(k);
       Sys.println('$k: ${report.value(k)} um, extrapolated grade $grade');

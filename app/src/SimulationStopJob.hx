@@ -1,8 +1,8 @@
 package app;
 
-import sys.thread.Mutex;
+import std.thread.Mutex;
 #if !wasm
-import sys.thread.Thread;
+import std.thread.Thread;
 #end
 
 /** Joins playback, detaches on the UI owner, then releases native resources on a worker. */
@@ -34,7 +34,7 @@ class SimulationStopJob {
     #if wasm
     work();
     #else
-    Thread.create(work);
+    Thread.spawn("SimulationStopJob", work);
     #end
   }
 

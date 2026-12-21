@@ -108,7 +108,7 @@ import nativekit.scene.SceneRenderer;
   /** Depth images invert the GL projection and measure steps in pixel footprints. */
   static function capturedDepth():Void {
     var near = 0.01, far = 10.0, depths = [0.5, 2.0, -1.0, 8.0];
-    var window = haxe.io.Bytes.alloc(16);
+    var window = std.bytes.Bytes.alloc(16);
     for (index in 0...4) {
       var d = depths[index];
       // Window depth of view depth d: ((f + n) d - 2 f n) / ((f - n) d), mapped from NDC.

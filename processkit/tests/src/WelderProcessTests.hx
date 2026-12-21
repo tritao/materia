@@ -1,4 +1,4 @@
-import haxe.Int64;
+import std.Int64;
 import motionkit.event.EventValue;
 import motionkit.kinematics.Pose3;
 import motionkit.path.OrientationPolicy;

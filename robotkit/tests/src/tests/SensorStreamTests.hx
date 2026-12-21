@@ -1,10 +1,10 @@
 package tests;
-import haxe.Int64;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.SensorFrame;
 import robotkit.streams.CameraImage;
 import robotkit.streams.SensorStreamSample;
 import robotkit.streams.SensorStreams;
+import std.Int64;
 class SensorStreamTests {
   static var assertions:Int;
   static function check(value:Bool):Void {
@@ -27,7 +27,7 @@ class SensorStreamTests {
       null,
       "camera.clock",
       "host.clock",
-      new CameraImage(4, 4, "rgb8", haxe.io.Bytes.alloc(48)));
+      new CameraImage(4, 4, "rgb8", std.bytes.Bytes.alloc(48)));
     var snapshot = new RobotSnapshot("robot",
       Int64.ofInt(1),
       Int64.ofInt(10),

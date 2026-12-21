@@ -10,9 +10,9 @@ class OriginalArmReview {
   public static function run():Void {
     var root = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm";
     var probePath = root + "/build/straight/required-probes.json";
-    var probes:Array<Array<Float>> = haxe.Json.parse(sys.io.File.getContent(probePath));
+    var probes:Array<Array<Float>> = haxe.Json.parse(std.fs.Files.readText(probePath).unwrap());
     var loadProbePath = root + "/build/original-evaluation/load-probes.json";
-    var loadProbes:Array<Array<Float>> = haxe.Json.parse(sys.io.File.getContent(loadProbePath));
+    var loadProbes:Array<Array<Float>> = haxe.Json.parse(std.fs.Files.readText(loadProbePath).unwrap());
     var reports:Array<Dynamic> = [];
     for (id in ["zeroerr-original", "zeroerr"]) {
       var source = ComparisonProject.source(id), fingerprint = ComparisonReview.fingerprint(source);
@@ -63,15 +63,18 @@ class OriginalArmReview {
     var result = {
       status: "equal_pose_hull_diagnostics_not_hardware_limits",
       marginMetres: 0.0005,
-      probeSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(probePath)),
+      probeSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(probePath).unwrap()))
+        .toHex(),
       models: reports,
-      loadProbeSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(loadProbePath)),
-      producerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
-        + "/../OriginalArmReview.hx")),
+      loadProbeSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(loadProbePath).unwrap()))
+        .toHex(),
+      producerSha256: std.crypto.Sha256
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY
+        + "/../OriginalArmReview.hx").unwrap())).toHex(),
       scope: "Same 60 source-zero joint configurations; enclosing visual hulls and standard adjacent-body exclusions. Modified-arm restrictions removed only for this diagnostic. No tool or fixtures."
     };
-    sys.io.File.saveContent(root + "/build/original-evaluation/hull-comparison.json",
-      haxe.Json.stringify(result, null, "  "));
+    std.fs.Files.writeText(root + "/build/original-evaluation/hull-comparison.json",
+      haxe.Json.stringify(result, null, "  ")).unwrap();
     for (r in reports) Sys.println(r.model + ": " + r.clearPoses + "/" + r.poses + " hull-clear poses");
   }
 }

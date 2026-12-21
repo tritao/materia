@@ -1,6 +1,6 @@
 import camkit.CamContour;
 import camkit.CamJob;
-import haxe.Int64;
+import std.Int64;
 import motionkit.event.EventValue;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;

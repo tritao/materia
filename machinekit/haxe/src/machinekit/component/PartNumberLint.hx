@@ -8,12 +8,14 @@ class PartNumberLint {
     var result:Array<String> = [];
     if (number == null || number.length == 0) return ["empty part number"];
     if (number.length > MAX_LENGTH) result.push("longer than " + MAX_LENGTH + " characters");
-    if (!~/^[A-Z0-9][A-Z0-9.\-x\/]*$/.match(number)) result.push("invalid characters");
+    if (!std.regex.Regex.compile("^[A-Z0-9][A-Z0-9.\\-x/]*$").unwrap().isMatch(number))
+      result.push("invalid characters");
     if (number.toLowerCase().indexOf("null") >= 0) result.push("contains null");
     // Dimension.format rounds to at most three fractional places. This check
     // detects long decimal renderings bounded as a dimension. Dotted catalogue
     // identifiers such as 10.08.02.00203 are not decimal dimensions.
-    if (~/(^|[-x\/A-Z])[0-9]+\.[0-9]{4,}($|[-x\/A-Z])/.match(number)) result.push("unformatted decimal");
+    if (std.regex.Regex.compile("(^|[-x/A-Z])[0-9]+\\.[0-9]{4,}($|[-x/A-Z])").unwrap().isMatch(number))
+      result.push("unformatted decimal");
     return result;
   }
 }

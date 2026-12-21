@@ -3,8 +3,7 @@ package robotkit.recording;
 import robotkit.core.RobotSnapshot;
 
 import RobotKitRuntime;
-import haxe.Int64;
-
+import std.Int64;
 /** Incremental v8 MCAP cursor. Unknown channels can be skipped or rejected. */
 class McapRecordingReader {
   final owner:Ownedrk_recording_reader_handle;
@@ -94,7 +93,7 @@ class McapRecordingReader {
       if (code == 0) break;
       length++;
     }
-    var bytes = haxe.io.Bytes.alloc(length);
+    var bytes = std.bytes.Bytes.alloc(length);
     for (index in 0...length) bytes.set(index, message.get_topic(index));
     var topic = bytes.toString();
     if (topic.indexOf("robotkit/") != 0 || topic.length <= 9) return topic;
@@ -128,9 +127,9 @@ class McapRecordingReader {
   /** Terminal writer status survives process restart in a companion status record. */
   public static function status(path:String):Null<McapRecordingStatus> {
     var statusPath = path + ".incomplete.status";
-    if (!sys.FileSystem.exists(statusPath)) return null;
+    if (!std.fs.Files.metadata(statusPath).isOk()) return null;
     var fields = new Map<String, String>();
-    for (line in sys.io.File.getContent(statusPath).split("\n")) {
+    for (line in std.fs.Files.readText(statusPath).unwrap().split("\n")) {
       var separator = line.indexOf("=");
       if (separator > 0) fields.set(line.substr(0, separator), line.substr(separator + 1));
     }

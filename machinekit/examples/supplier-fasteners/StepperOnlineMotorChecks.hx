@@ -5,6 +5,7 @@ import machinekit.component.ComponentValues;
 import machinekit.motion.NemaStepper;
 import machinekit.motion.StepperOnline23Geometry;
 import machinekit.standard.FlatWasher;
+import std.text.StringBuilder;
 
 
 /** Audits the exact public supplier reference before using it in a machine. */
@@ -23,8 +24,8 @@ class StepperOnlineMotorChecks {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT";
     var path = root + "/build/suppliers/stepperonline/cad/23HS22-2804S.step";
-    var bytes = sys.io.File.getBytes(path), sha = haxe.crypto.Sha256.make(bytes), hex = new StringBuf();
-    for (i in 0...sha.length) hex.add(StringTools.hex(sha.get(i), 2).toLowerCase());
+    var bytes = std.fs.Files.read(path).unwrap(), sha = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+    for (i in 0...sha.length) hex.append(StringTools.hex(sha.get(i), 2).toLowerCase());
     check(hex.toString() == StepperOnline23Geometry.REFERENCE_SHA256, "Only the pinned reference can qualify geometry");
     var s = Shape.importStep(root + "/build/suppliers/stepperonline/cad/23HS22-2804S.step");
     var b = s.bounds(), lo = b.get_min(), hi = b.get_max();
@@ -63,7 +64,7 @@ class StepperOnlineMotorChecks {
       }
       f.close();
     }
-    sys.io.File.saveContent(root + "/build/suppliers/stepperonline/raw-audit.json",
+    std.fs.Files.writeText(root + "/build/suppliers/stepperonline/raw-audit.json",
       haxe.Json.stringify({
         solids: solids,
         planes: planes,
@@ -73,7 +74,7 @@ class StepperOnlineMotorChecks {
         max: [hi.get_x(), hi.get_y(), hi.get_z()]
       },
       null,
-      "  "));
+      "  ")).unwrap();
     var raw = new Part(s), reference = raw.translated(new Vector(0, 0, -56));
     raw.close();
     var motor = NemaStepper.model("23HS22-2804S"), generated = motor.geometry();
@@ -125,7 +126,7 @@ class StepperOnlineMotorChecks {
     check(difference < 0.005,
       "Native mechanical exterior agrees with pinned CAD within 0.5% symmetric-difference volume including omitted leads/details");
     generated.shape.exportStep(root + "/build/suppliers/stepperonline/23HS22-2804S-generated.step");
-    sys.io.File.saveContent(root + "/build/suppliers/stepperonline/geometry-checks.json",
+    std.fs.Files.writeText(root + "/build/suppliers/stepperonline/geometry-checks.json",
       haxe.Json.stringify({
         checks: checks,
         sourceSha256: hex.toString(),
@@ -138,7 +139,7 @@ class StepperOnlineMotorChecks {
         nativeWasherClashesMm3: generatedWasherClashes
       },
       null,
-      "  "));
+      "  ")).unwrap();
     generated.close();
     reference.close();
     Sys.println("StepperOnline motor checks passed: " + checks);

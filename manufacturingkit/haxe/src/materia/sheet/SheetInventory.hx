@@ -1,13 +1,11 @@
 package materia.sheet;
 
 import haxe.Json;
-import haxe.crypto.Sha256;
-import haxe.io.Path as InventoryPath;
 import materia.project.AtomicWrite;
 import materia.sheet.SheetCutExecution.SheetBlankOutput;
 import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
-import sys.io.File;
+import std.crypto.Sha256;
 
 /** Local, atomic inventory workflow for registering, allocating, previewing and executing cuts. */
 class SheetInventory {
@@ -19,7 +17,8 @@ class SheetInventory {
     this.path = path == null ? null : absolutePath(path);
   }
 
-  public static function open(path:String):SheetInventory return new SheetInventory(SheetProjectCodec.decode(File.getContent(path)),
+  public static function open(path:String):SheetInventory return new SheetInventory(SheetProjectCodec.decode(std.fs
+    .Files.readText(path).unwrap()),
     path);
 
   public function save(?destination:String):Void {
@@ -238,11 +237,8 @@ class SheetInventory {
 
   static function cloneRecord(value:SheetProjectRecord):SheetProjectRecord return SheetProjectCodec.decode(SheetProjectCodec.encode(value));
 
-  static function absolutePath(value:String):String return InventoryPath.normalize(InventoryPath.isAbsolute(value)
-    ? value : InventoryPath.join([
-      Sys.getCwd(),
-      value
-    ]));
+  static function absolutePath(value:String):String return materia.project.LaunchPaths
+    .normalize(std.fs.Path.of(value).isAbsolute() ? value : std.fs.Path.of(Sys.getCwd()).join(value).toString());
 
   static function findPiece(value:SheetProjectRecord, id:String):StockPiece {
     for (item in value.stockPieces) if (item.id == id) return item;
@@ -254,21 +250,26 @@ class SheetInventory {
     var requirementFingerprints:Array<String> = [];
     for (item in requirements) requirementFingerprints.push(SheetPlanValidator.requirementFingerprint(item));
     var stableSource = sourceFingerprint(source);
-    return Sha256.encode(Json.stringify({plan: plan, source: stableSource, requirements: requirementFingerprints}));
+    return Sha256.digest(std.bytes.Bytes.ofString(Json.stringify({
+      plan: plan,
+      source: stableSource,
+      requirements: requirementFingerprints
+    }))).toHex();
   }
 
-  static function sourceFingerprint(source:StockPiece):String return Sha256.encode(Json.stringify({
-    id: source.id,
-    stockSpecId: source.stockSpecId,
-    materialId: source.materialId,
-    lengthUnit: source.lengthUnit,
-    width: source.width,
-    height: source.height,
-    thickness: source.thickness,
-    batch: source.batch,
-    location: source.location,
-    parentPieceId: source.parentPieceId,
-    sourceExecutionId: source.sourceExecutionId
-  }));
+  static function sourceFingerprint(source:StockPiece):String return Sha256.digest(std.bytes.Bytes
+    .ofString(Json.stringify({
+      id: source.id,
+      stockSpecId: source.stockSpecId,
+      materialId: source.materialId,
+      lengthUnit: source.lengthUnit,
+      width: source.width,
+      height: source.height,
+      thickness: source.thickness,
+      batch: source.batch,
+      location: source.location,
+      parentPieceId: source.parentPieceId,
+      sourceExecutionId: source.sourceExecutionId
+    }))).toHex();
 
 }

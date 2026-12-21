@@ -1,7 +1,6 @@
 package robotkit.time;
 
-import haxe.Int64;
-
+import std.Int64;
 /** A timestamp in the requested clock and the accumulated mapping error. */
 class MappedTimestamp {
   public final valueNs:Int64;

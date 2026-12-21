@@ -3,7 +3,6 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.TypedProperty;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.component.ComponentDetail;
 import machinekit.document.MachineKitDocuments;
@@ -12,6 +11,7 @@ import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.units.LengthUnit;
+import std.bytes.Bytes;
 
 /** Materia project entrypoint for the MachineKit motor/shaft/bearing assembly. */
 class MotorShaftBearingsPreview {

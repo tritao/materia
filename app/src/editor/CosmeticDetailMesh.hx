@@ -3,9 +3,9 @@ package app.editor;
 import NativeKitScene;
 
 import app.CadGeometryData.CadDetailGeometry;
-import haxe.io.Bytes;
 import materia.project.SurfaceDetailRenderData.SurfaceDetailKinds;
 import nativekit.scene.GeometryData;
+import std.bytes.Bytes;
 
 /**
  * A detailed face's overlay geometry: the base mesh's own triangles for that face, with texture coordinates made from the

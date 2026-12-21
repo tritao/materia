@@ -1,12 +1,10 @@
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import machinekit.operator.*;
 import machinekit.operator.wire.PendantConfig;
 import machinekit.operator.wire.OperatorState;
 import machinekit.operator.wire.PendantEvent;
 import machinekit.operator.wire.PendantProfile;
 import machinekit.operator.wire.PendantState;
-import sys.FileSystem;
-import sys.io.File;
 
 class PendantCompilerTests {
   static function rejects(message:String, body:() -> Void):Void {
@@ -30,7 +28,7 @@ class PendantCompilerTests {
     var dir = Sys.getCwd();
     for (_ in 0...8) {
       var path = dir + "/machinekit/operator_link/vectors/" + name + ".txt";
-      if (FileSystem.exists(dir + "/machinekit/operator_link")) return path;
+      if (std.fs.Files.metadata(dir + "/machinekit/operator_link").isOk()) return path;
       dir = dir + "/..";
     }
     throw "Cannot find machinekit/operator_link";
@@ -42,8 +40,8 @@ class PendantCompilerTests {
 
   static function check(name:String, content:String):Void {
     var path = vectorPath(name);
-    if (Sys.getEnv("PENDANT_VECTORS") == "write") File.saveContent(path, content);
-    else if (!FileSystem.exists(path) || File.getContent(path)
+    if (Sys.getEnv("PENDANT_VECTORS") == "write") std.fs.Files.writeText(path, content).unwrap();
+    else if (!std.fs.Files.metadata(path).isOk() || std.fs.Files.readText(path).unwrap()
       != content)
       throw 'Compiled output differs from operator_link/vectors/$name.txt; run with PENDANT_VECTORS=write after reviewing:\n'
         + content;

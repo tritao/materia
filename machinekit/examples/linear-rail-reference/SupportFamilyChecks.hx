@@ -69,8 +69,8 @@ class SupportFamilyChecks {
       rows.push({model: model, sha256: s.sha256, boreProbeMm3: shaft, holes: holes});
       part.close();
     }
-    sys.io.File.saveContent(machinekit.catalog.SupplierLibraries.vallder() + "/support-bore-checks.json",
-      haxe.Json.stringify(rows, null, "  "));
+    std.fs.Files.writeText(machinekit.catalog.SupplierLibraries.vallder() + "/support-bore-checks.json",
+      haxe.Json.stringify(rows, null, "  ")).unwrap();
     trace("Support bore probe report written");
   }
 }

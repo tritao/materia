@@ -2,8 +2,7 @@ package robotkit.core;
 
 import robotkit.streams.CameraImage;
 
-import haxe.Int64;
-
+import std.Int64;
 /** One immutable sensor observation shared by simulated and remote robots. */
 class SensorFrame {
   public final sensorId:String;

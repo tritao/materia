@@ -34,7 +34,7 @@ class HobberXCarriage extends HobberMadePart {
   static function partNumber(skeleton:HobberSkeleton):String {
     var key = skeleton.key();
     return key == "reference" ? "HOBBER-GE-X-CARRIAGE" : "HOBBER-GE-X-CARRIAGE-"
-      + haxe.crypto.Sha256.encode(key).substr(0, 8).toUpperCase();
+      + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 8).toUpperCase();
   }
 
   /** The layout this carriage is made for. */

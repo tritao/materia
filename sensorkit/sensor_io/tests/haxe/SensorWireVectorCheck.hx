@@ -1,13 +1,12 @@
-import haxe.Int64;
-import haxe.io.Bytes;
 import materia.sensor.wire.ImuSampleMessage;
 import materia.sensor.wire.LidarScanMessage;
 import materia.sensor.wire.MessageType;
 import materia.sensor.wire.PackedFrameMessage;
 import materia.sensor.wire.PixelFormat;
 import materia.sensor.wire.SensorWireCodec;
+import std.Int64;
+import std.bytes.Bytes;
 import std.wire.MessagePackFrame;
-import sys.io.File;
 
 /** Generated interop check. Compile with Haxeon and pass the generated TSV path. */
 class SensorWireVectorCheck {
@@ -97,7 +96,7 @@ class SensorWireVectorCheck {
 
   static function readVectors(path:String):Map<String, Bytes> {
     var result:Map<String, Bytes> = [];
-    for (line in File.getContent(path).split("\n")) {
+    for (line in std.fs.Files.readText(path).unwrap().split("\n")) {
       var text = StringTools.trim(line);
       if (text == "" || StringTools.startsWith(text, "#")) continue;
       var pair = text.split("\t");

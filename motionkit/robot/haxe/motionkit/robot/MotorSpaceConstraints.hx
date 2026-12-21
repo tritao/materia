@@ -1,6 +1,5 @@
 package motionkit.robot;
 
-import haxe.Int64;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingBackend;
 import motionkit.planner.PathTimingLimits;
@@ -10,6 +9,7 @@ import motionkit.planner.ToppraPathTiming;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.model.RobotModel;
+import std.Int64;
 
 /** Linear velocity limits in motor coordinates, including shared CoreXY drives. */
 class MotorSpaceConstraints {

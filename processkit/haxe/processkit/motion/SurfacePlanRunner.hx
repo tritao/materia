@@ -2,7 +2,6 @@ package processkit.motion;
 
 import motionkit.robot.*;
 
-import haxe.Int64;
 import motionkit.MotionOptions;
 import motionkit.event.HoldPolicy;
 import motionkit.event.PathEvent;

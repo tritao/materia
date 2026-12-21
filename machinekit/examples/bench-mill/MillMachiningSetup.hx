@@ -57,7 +57,7 @@ class MillMachiningSetup {
 
   }
 
-  public function scene(id:String, notes:Array<String>):haxe.io.Bytes {
+  public function scene(id:String, notes:Array<String>):std.bytes.Bytes {
     var data:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(MillProject.scene(assembly,
       id,
       notes));

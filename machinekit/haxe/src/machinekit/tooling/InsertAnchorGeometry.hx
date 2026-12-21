@@ -19,7 +19,7 @@ import materia.tooling.ToolingDiagnostic.ToolingSeverity;
 import materia.tooling.ToolingValidation;
 import materia.tooling.casting.CastingToolingInput;
 
-class InsertAnchorScreenDefect extends haxe.Exception {}
+class InsertAnchorScreenDefect extends Exception {}
 
 /** A remembered derivation: the anchored source's values, or why no pattern fits. */
 enum InsertAnchorDerivation {

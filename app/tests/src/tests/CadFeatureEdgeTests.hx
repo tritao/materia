@@ -5,8 +5,8 @@ import app.CadGeometryData;
 import app.CadSceneGeometry;
 import app.EditorScene;
 import cadkit.modeling.Part;
-import haxe.io.Bytes;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import std.bytes.Bytes;
 
 @:access(nativekit.scene.GeometryData) @:access(app.EditorScene) class CadFeatureEdgeTests {
   static var checks = 0;

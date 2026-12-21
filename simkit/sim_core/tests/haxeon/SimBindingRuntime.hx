@@ -19,9 +19,9 @@ class SimBindingRuntime {
     var world = new SimWorld(scene, {timestep: 0.1, physicsSubsteps: 2, gravity: [0.0, 0.0, -9.81]});
     var body = world.createBody(node, MotionType.Dynamic, 1.0);
     var step = world.step();
-    if (haxe.Int64.toInt(step.stepIndex) != 1 || step.physicsSubsteps != 2) return 1;
+    if (std.Int64.toInt(step.stepIndex) != 1 || step.physicsSubsteps != 2) return 1;
     if (step.simulationTime <= 0.0) return 2;
-    if (haxe.Int64.toInt(step.sceneChanges.revision()) < 2) return 3;
+    if (std.Int64.toInt(step.sceneChanges.revision()) < 2) return 3;
     step.sceneChanges.dispose();
 
     var state = body.state();
@@ -48,7 +48,7 @@ class SimBindingRuntime {
     walker.pushKeyframe(0.0, [new SimPose(0.0, 0.0, 0.6)]);
     walker.pushKeyframe(1.0, [new SimPose(1.0, 0.0, 0.6)]);
     for (_ in 0...50) session.step();
-    if (haxe.Int64.toInt(session.stepIndex()) != 50 || Math.abs(session.simulationTime() - 0.5) > 1e-9) return 10;
+    if (std.Int64.toInt(session.stepIndex()) != 50 || Math.abs(session.simulationTime() - 0.5) > 1e-9) return 10;
     var frame = session.capture();
     var walked = frame.actorPose(walker, 0);
     if (Math.abs(walked.x - 0.5) > 1e-6 || Math.abs(walked.z - 0.6) > 1e-6) return 11;

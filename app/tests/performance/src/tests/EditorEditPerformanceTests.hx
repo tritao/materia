@@ -48,7 +48,7 @@ import nativekit.scene.SceneView;
       renderer.render(scene.renderSnapshot(), view, changes);
       var update = renderer.lastUpdate();
       check(update != null
-        && update.get_plan_rebuilt() == 0 && haxe.Int64.toInt(update.get_updated_material_resources()) <= 1,
+        && update.get_plan_rebuilt() == 0 && std.Int64.toInt(update.get_updated_material_resources()) <= 1,
         "renderer applies one incremental material update");
       changes.dispose();
       var content = scene.revision;

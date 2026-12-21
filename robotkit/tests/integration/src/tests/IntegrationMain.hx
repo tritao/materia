@@ -25,16 +25,18 @@ class IntegrationMain {
   }
 
   static function runFixture():Void {
-    var directory = sys.FileSystem.fullPath(Sys.getCwd());
+    var directory = std.fs.Files.canonical(Sys.getCwd()).unwrap().toString();
     while (true) {
-      var script = haxe.io.Path.join([directory, "robotkit", "tests", "world-tcp.sh"]);
-      if (sys.FileSystem.exists(script)) {
+      var script = std.fs.Path.of(directory).join("robotkit").join("tests").join("world-tcp.sh").toString();
+      if (std.fs.Files.metadata(script).isOk()) {
         Sys.println("RobotKit TCP integration: starting the managed robotd fixture");
         var status = Sys.command("bash", [script]);
         if (status != 0) Sys.exit(status);
         return;
       }
-      var parent = haxe.io.Path.directory(directory);
+      var parent = ({var _p = std.fs.Path.of(directory).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == directory || parent.length
         == 0) throw "Cannot locate robotkit/tests/world-tcp.sh; run the integration suite inside the repository";
       directory = parent;

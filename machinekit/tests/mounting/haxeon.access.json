@@ -1,6 +1,21 @@
 {
- "version":1,"nullSafety":"warn","package":{"name":"machinekit-linear-mount-access"},
- "entry":"LinearMountAccessTests","sourceRoots":["src"],
- "dependencies":{"machinekit":{"path":"../.."}},"target":"host",
- "outputDir":"../../../build/sheet-router-work/shared-mount-build"
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "machinekit-linear-mount-access"
+  },
+  "entry": "LinearMountAccessTests",
+  "sourceRoots": [
+    "src"
+  ],
+  "dependencies": {
+    "machinekit": {
+      "path": "../.."
+    }
+  },
+  "target": "host",
+  "outputDir": "../../../build/sheet-router-work/shared-mount-build",
+  "compat": [
+    "haxe"
+  ]
 }

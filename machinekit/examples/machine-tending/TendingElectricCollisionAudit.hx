@@ -93,7 +93,7 @@ class TendingElectricCollisionAudit {
     var calibrated = calibration();
     Sys.println("Mesh and solid-convex calibration passed; mesh zero is ambiguous, solid penetration is signed");
     var reportFile = Sys.args().length > 0 ? Sys.args()[0] : directory + "/report.json";
-    var reportText = sys.io.File.getContent(reportFile);
+    var reportText = std.fs.Files.readText(reportFile).unwrap();
     var report:Dynamic = haxe.Json.parse(reportText);
     var rows:Array<Dynamic> = cast Reflect.field(report, "results");
     var chosen:Dynamic = null, toolName = "", armName = "", reportedDistance = 0.0;
@@ -124,8 +124,8 @@ class TendingElectricCollisionAudit {
     var placement = frame(Reflect.field(report, "armPlacement")),
       wrist = AssemblyFrames.compose(placement,
         state.worldPose("toolFlange"));
-    var tool = SceneArtifact.decode(sys.io.File.getBytes(DhGripperPreview.directory()
-      + "/build/dual/dual-electric-tool.mtrg"));
+    var tool = SceneArtifact.decode(std.fs.Files.read(DhGripperPreview.directory()
+      + "/build/dual/dual-electric-tool.mtrg").unwrap());
     var ts = new AssemblyState(tool.assemblyDefinition, tool.assemblyState);
     // Check the revised static service geometry against actual robot solids at this
     // solved pose. This is an independent CAD check, not a convex-hull verdict.
@@ -170,17 +170,17 @@ class TendingElectricCollisionAudit {
       service.close();
     }
     for (entry in armSolids) entry.shape.close();
-    sys.io.File.saveContent(directory + "/service-cad-audit.json",
+    std.fs.Files.writeText(directory + "/service-cad-audit.json",
       haxe.Json.stringify({
         scope: "One solved robot pose; actual static service cable/support CAD. No flexible harness or motion clearance certification.",
         profile: Reflect.field(chosen, "profile"),
         station: Reflect.field(chosen, "station"),
         side: Reflect.field(chosen, "side"),
-        sourceReportSha256: haxe.crypto.Sha256.encode(reportText),
+        sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(reportText)).toHex(),
         pairs: serviceChecks
       },
       null,
-      "  "));
+      "  ")).unwrap();
     var cableLocal = Shape.importStep(DhGripperPreview.directory() + "/build/electrical-cable-local.step");
     var cableCheck = new Part(cableLocal.cloneShape());
     if (!cableCheck.valid() || cableCheck.solidCount() != 1) throw "Cable CAD audit needs one valid solid";
@@ -203,11 +203,11 @@ class TendingElectricCollisionAudit {
     var conclusion = overlap > 1 ? "CAD confirms physical interference"
       : exactDistance < 0.01 ? "CAD confirms touch or very small interference; no cable clearance" : exactDistance < 5
       ? "No solid overlap; CAD confirms less than 5 mm clearance" : "Conservative hull flag; actual CAD clears 5 mm";
-    sys.io.File.saveContent(directory + "/collision-audit.json",
+    std.fs.Files.writeText(directory + "/collision-audit.json",
       haxe.Json.stringify({
         calibration: calibrated,
         sourceReport: reportFile,
-        sourceReportSha256: haxe.crypto.Sha256.encode(reportText),
+        sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(reportText)).toHex(),
         profile: Reflect.field(chosen, "profile"),
         station: Reflect.field(chosen, "station"),
         side: Reflect.field(chosen, "side"),
@@ -219,7 +219,7 @@ class TendingElectricCollisionAudit {
         conclusion: conclusion
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println('$conclusion: $toolName / $armName; CAD gap $exactDistance mm, overlap $overlap mm3; hull result $reportedDistance mm');
   }
 }

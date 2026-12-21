@@ -1,5 +1,6 @@
 package machinekit.robotics;
 
+
 import cadkit.Shape;
 import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
@@ -7,6 +8,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.text.StringBuilder;
 
 typedef ZeroErrAsset = {
   var id:String;
@@ -57,12 +59,12 @@ class ZeroErrReferenceArm extends MachineAssembly {
 
   public function new(layoutPath:String, vendorDirectory:String) {
     super();
-    layout = decode(sys.io.File.getContent(layoutPath));
+    layout = decode(std.fs.Files.readText(layoutPath).unwrap());
     if (layout.schema != 1) throw "Unsupported ZeroErr reference layout";
     try {
       for (asset in layout.assets) {
         var path = vendorDirectory + "/" + asset.id + ".STEP";
-        if (!sys.FileSystem.exists(path)) throw "Missing ZeroErr CAD; run zeroerr-arm/prepare-reference.py";
+        if (!std.fs.Files.metadata(path).isOk()) throw "Missing ZeroErr CAD; run zeroerr-arm/prepare-reference.py";
         if (fileDigest(path) != asset.sha256) throw 'ZeroErr CAD changed: ${asset.id}';
         var shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
         sourceShapes.set(asset.id, shape);
@@ -71,10 +73,10 @@ class ZeroErrReferenceArm extends MachineAssembly {
         assetCounts.set(asset.id, asset.solidCount);
       }
       var preparedPath = vendorDirectory + "/repairs.json";
-      if (!sys.FileSystem
-        .exists(preparedPath)) throw "Prepare native CAD first: run prepare-reference.py --repair after building";
+      if (!std.fs.Files.metadata(preparedPath)
+        .isOk()) throw "Prepare native CAD first: run prepare-reference.py --repair after building";
       {
-        var records:Array<Dynamic> = haxe.Json.parse(sys.io.File.getContent(preparedPath));
+        var records:Array<Dynamic> = haxe.Json.parse(std.fs.Files.readText(preparedPath).unwrap());
         for (r in records) {
           var asset = Std.string(r.asset), index = Std.int(r.solid), key = asset + '-solid$index';
           var original = [for (a in layout.assets) if (a.id == asset) a];
@@ -99,8 +101,8 @@ class ZeroErrReferenceArm extends MachineAssembly {
         }
       }
       var derivedPath = vendorDirectory + "/derived-links.json";
-      if (sys.FileSystem.exists(derivedPath)) {
-        var records:Array<Dynamic> = haxe.Json.parse(sys.io.File.getContent(derivedPath));
+      if (std.fs.Files.metadata(derivedPath).isOk()) {
+        var records:Array<Dynamic> = haxe.Json.parse(std.fs.Files.readText(derivedPath).unwrap());
         for (record in records) {
           var asset = Std.string(record.asset);
           var originals = [for (a in layout.assets) if (a.id == asset) a];
@@ -182,8 +184,8 @@ class ZeroErrReferenceArm extends MachineAssembly {
   }
 
   static function fileDigest(path:String):String {
-    var digest = haxe.crypto.Sha256.make(sys.io.File.getBytes(path)), hex = new StringBuf();
-    for (i in 0...digest.length) hex.add(StringTools.hex(digest.get(i), 2).toLowerCase());
+    var digest = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), hex = new StringBuilder();
+    for (i in 0...digest.length) hex.append(StringTools.hex(digest.get(i), 2).toLowerCase());
     return hex.toString();
   }
 

@@ -290,19 +290,21 @@ class TendingTableChecks {
       }
     }
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machinekit/examples/machine-tending")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machinekit/examples/machine-tending").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Could not locate repository";
       root = parent;
     }
     var output = root + "/machinekit/examples/machine-tending/build/";
-    sys.io.File.saveBytes(output + "tslot-tables.mtrg",
-      SceneArtifact.encode(AssemblyPreview.scene(banks, "tslot-tray-tables")));
+    std.fs.Files.write(output + "tslot-tables.mtrg",
+      SceneArtifact.encode(AssemblyPreview.scene(banks, "tslot-tray-tables"))).unwrap();
     var sizing = new MachineAssembly();
     for (i in 0...tables.length) sizing.include('size-$i', tables[i], AssemblyFrames.translation(i * 2000, 0, 0));
-    sys.io.File.saveBytes(output + "tslot-table-sizing.mtrg",
-      SceneArtifact.encode(AssemblyPreview.scene(sizing, "tslot-table-sizing")));
-    sys.io.File.saveContent(output + "tslot-table-manufacturing.json", haxe.Json.stringify([for (table in tables) {
+    std.fs.Files.write(output + "tslot-table-sizing.mtrg",
+      SceneArtifact.encode(AssemblyPreview.scene(sizing, "tslot-table-sizing"))).unwrap();
+    std.fs.Files.writeText(output + "tslot-table-manufacturing.json", haxe.Json.stringify([for (table in tables) {
       profile: table.profile.designation, width: table.width, depth: table.depth, height: table.height, base: {
         width: table.baseWidth,
         depth: table.baseDepth,
@@ -311,7 +313,7 @@ class TendingTableChecks {
       }, cuts: table.memberCuts(), topHoles: table.topMounts(),
       footMountMachining: table.machining(), footAdjustment: table.footAdjustment(),
       bom: table.billOfMaterials().lines()
-    }], null, "  "));
+    }], null, "  ")).unwrap();
     Sys.println('TendingTableChecks: $assertions assertions passed; seven size/footprint/hardware variants');
   }
 }

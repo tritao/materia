@@ -1,7 +1,6 @@
 package app;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import materia.project.SceneArtifact.SceneArtifactDigitalProgram;
 import robotkit.core.RobotCommand;
 import robotkit.core.StopMode;
@@ -9,6 +8,7 @@ import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.ProcessEventValue;
 import robotkit.execution.ProcessTimedEvent;
 import robotkit.execution.TrajectorySegment;
+import std.Int64;
 
 /** Executes timed machine outputs while the runtime owns passive and process-driven joints. */
 class MachineDigitalProgramPlayer implements SessionMember {

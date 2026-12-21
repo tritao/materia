@@ -1,9 +1,7 @@
 package cadkit.cache;
 
-import haxe.crypto.Sha256;
-import haxe.io.Bytes;
-import sys.FileSystem;
-import sys.io.File;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
 
 /**
  * The disk store behind the kernel operation cache (`OpCache`) and the generated artifacts of Materia projects: one file per entry in a directory, named by the SHA-256 of the full key, with a
@@ -93,17 +91,21 @@ class DiskStore {
   }
 
   /** The file name for a key. */
-  public function fileFor(key:String):String return directory + "/" + Sha256.encode(key) + ".memo";
+  public function fileFor(key:String):String return directory + "/"
+    + Sha256.digest(std.bytes.Bytes.ofString(key)).toHex() + ".memo";
 
   public function read(key:String):Null<Bytes> {
     var path = fileFor(key);
     try {
-      var meta = FileSystem.exists(path) ? FileSystem.stat(path) : null;
+      var meta = switch std.fs.Files.metadata(path) {
+        case Ok(m): m;
+        case Err(_): null;
+      };
       if (meta == null) return null;
-      var stored = File.getBytes(path);
+      var stored = std.fs.Files.read(path).unwrap();
       if (stored.length < headerBytes || stored.getInt32(0) != magic
         || stored.getInt32(4) != stored.length - headerBytes) return null;
-      if (Std.int(Sys.time()) - Std.int(meta.mtime.getTime() / 1000.0) > refreshSeconds) publish(path, stored);
+      if (Std.int(Sys.time()) - Std.int(meta.modified) > refreshSeconds) publish(path, stored);
       return stored.sub(headerBytes, stored.length - headerBytes);
     } catch (error:Dynamic) {
       return null;
@@ -114,8 +116,8 @@ class DiskStore {
   static function publish(path:String, content:Bytes):Void {
     var temporary = path + "." + Std.random(1 << 30) + "." + Math.round(Sys.time() * 1000) + ".tmp";
     try {
-      File.saveBytes(temporary, content);
-      FileSystem.rename(temporary, path);
+      std.fs.Files.write(temporary, content).unwrap();
+      std.fs.Files.rename(temporary, path).unwrap();
     } catch (error:Dynamic) {
       deleteQuietly(temporary);
       throw error;
@@ -152,8 +154,11 @@ class DiskStore {
   public function usage():Float {
     var total = 0.0;
     for (name in entries()) {
-      var meta = FileSystem.exists(directory + "/" + name) ? FileSystem.stat(directory + "/" + name) : null;
-      if (meta != null) total += meta.size;
+      var meta = switch std.fs.Files.metadata(directory + "/" + name) {
+        case Ok(m): m;
+        case Err(_): null;
+      };
+      if (meta != null) total += meta.size.toFloat();
     }
     return total;
   }
@@ -162,14 +167,17 @@ class DiskStore {
 
   /** Drops the least recently used entries until the store is at 90 % of its cap (or under it already). */
   public function evict():Void {
-    var items:Array<{path:String, size:Int, modified:Int}> = [];
+    var items:Array<{path:String, size:Float, modified:Int}> = [];
     var total = 0.0;
     for (name in entries()) {
       var path = directory + "/" + name;
-      var meta = FileSystem.exists(path) ? FileSystem.stat(path) : null;
+      var meta = switch std.fs.Files.metadata(path) {
+        case Ok(m): m;
+        case Err(_): null;
+      };
       if (meta == null) continue;
-      items.push({path: path, size: meta.size, modified: Std.int(meta.mtime.getTime() / 1000.0)});
-      total += meta.size;
+      items.push({path: path, size: meta.size.toFloat(), modified: Std.int(meta.modified)});
+      total += meta.size.toFloat();
     }
     if (total <= capBytes) return;
     items.sort((a, b) -> a.modified < b.modified ? -1 : a.modified > b.modified ? 1 : Reflect.compare(a.path, b.path));
@@ -182,23 +190,24 @@ class DiskStore {
   }
 
   function entries():Array<String> {
-    if (!FileSystem.exists(directory)) return [];
+    if (!std.fs.Files.metadata(directory).isOk()) return [];
     var result = [];
-    for (name in FileSystem.readDirectory(directory)) if (StringTools.endsWith(name, ".memo")) result.push(name);
+    for (name in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) if (StringTools.endsWith(name, ".memo"))
+      result.push(name);
     return result;
   }
 
   function ensureDirectory():Void {
-    if (FileSystem.exists(directory)) return;
+    if (std.fs.Files.metadata(directory).isOk()) return;
     var parts = directory.split("/");
     var path = "";
     for (part in parts) {
       path = path == "" ? (part == "" ? "/" : part) : (path == "/" ? "/" + part : path + "/" + part);
-      if (part != "" && !FileSystem.exists(path)) FileSystem.createDirectory(path);
+      if (part != "" && !std.fs.Files.metadata(path).isOk()) std.fs.Files.createDirectory(path).unwrap();
     }
   }
 
   static function deleteQuietly(path:String):Void {
-    try FileSystem.deleteFile(path) catch (error:Dynamic) {}
+    try std.fs.Files.delete(path).unwrap() catch (error:Dynamic) {}
   }
 }

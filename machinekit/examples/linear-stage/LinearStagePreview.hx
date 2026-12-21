@@ -1,8 +1,8 @@
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.pendant.PendantScene;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Materia project entrypoints for the single-axis stage. */
 class LinearStagePreview {
@@ -20,8 +20,8 @@ class LinearStagePreview {
 
   public static function main():Void {
     var bytes = stage();
-    sys.FileSystem.createDirectory("build");
-    sys.io.File.saveBytes("build/linear-stage.scene", bytes);
+    std.fs.Files.createDirectory("build").unwrap();
+    std.fs.Files.write("build/linear-stage.scene", bytes).unwrap();
     Sys.println("Linear stage scene written: " + bytes.length + " bytes");
   }
 }

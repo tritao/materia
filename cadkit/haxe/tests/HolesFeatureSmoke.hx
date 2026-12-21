@@ -74,7 +74,8 @@ class HolesFeatureSmoke {
     near(direct.volume(), shape.volume(), "same volume as the direct cut");
     var directNames = direct.shape.elementNames(CadKit.ShapeKind.Face).join(" ");
     // The document prefixes each name with the feature that made it (f1:, f2:); the rest is the same name.
-    var unprefixed = [for (name in names.split(" ")) ~/^f[0-9]+:/.replace(name, "")].join(" ");
+    var unprefixed = [for (name in names.split(" ")) std.regex.Regex.compile("^f[0-9]+:").unwrap().replace(name,
+      "")].join(" ");
     check(unprefixed == directNames, 'same face names as the direct cut: $unprefixed vs $directNames');
     direct.close();
     body.close();

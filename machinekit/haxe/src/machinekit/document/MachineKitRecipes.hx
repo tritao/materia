@@ -172,8 +172,8 @@ class MachineKitRecipes {
     register();
     var tracePath = Sys.getEnv("MATERIA_RECONCILE_TRACE");
     if (tracePath != null && tracePath.length > 0) {
-      var previous = sys.FileSystem.exists(tracePath) ? sys.io.File.getContent(tracePath) : "";
-      sys.io.File.saveContent(tracePath, previous + "reconcile\n");
+      var previous = std.fs.Files.metadata(tracePath).isOk() ? std.fs.Files.readText(tracePath).unwrap() : "";
+      std.fs.Files.writeText(tracePath, previous + "reconcile\n").unwrap();
     }
     var saved:cadkit.parametric.Document;
     saved = decode(savedText);

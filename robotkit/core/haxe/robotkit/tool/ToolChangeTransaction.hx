@@ -1,7 +1,6 @@
 package robotkit.tool;
 
-import haxe.Int64;
-
+import std.Int64;
 /** Confirmed stages of one physical tool exchange. */
 enum ToolChangePhase {
   Idle;

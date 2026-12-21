@@ -1,5 +1,6 @@
 package machinekit.electrical;
 
+
 import cadkit.PlanarRegion;
 import cadkit.modeling.Part;
 import machinekit.assembly.MachineAssembly;
@@ -8,6 +9,7 @@ import machinekit.component.MachineComponent;
 import machinekit.document.CanonicalJson;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.text.StringBuilder;
 
 /** Where a value comes from: a document (its URL and where in it), or a placeholder that says what is assumed. */
 class EnvelopeSource {
@@ -452,10 +454,10 @@ class BoardEnvelope {
 
   /** A member path as a record key: lower case, every other character a dash. */
   static function name(id:String):String {
-    var out = new StringBuf();
+    var out = new StringBuilder();
     for (i in 0...id.length) {
       var c = id.charAt(i).toLowerCase();
-      out.add((c >= "a" && c <= "z") || (c >= "0" && c <= "9") || c == "_" ? c : "-");
+      out.append((c >= "a" && c <= "z") || (c >= "0" && c <= "9") || c == "_" ? c : "-");
     }
     return out.toString();
   }

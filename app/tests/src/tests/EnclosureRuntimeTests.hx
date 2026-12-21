@@ -22,7 +22,7 @@ class EnclosureRuntimeTests {
   }
   public static function main():Int {
     try {
-      var runtime = haxeon.platform.Runtime.start();
+      var runtime = haxeon.platform.app.Runtime.start();
       try {
         run(runtime.events);
       } catch (error:Dynamic) {

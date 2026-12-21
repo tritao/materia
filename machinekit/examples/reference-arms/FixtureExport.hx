@@ -11,19 +11,20 @@ import materia.project.SceneArtifact;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Grasp;
 import robotkit.spatial.Vec3;
+import std.text.StringBuilder;
 
 /** Current tending fixtures/tool only; never imports or regenerates the generic arm certificate. */
 class FixtureExport {
-  static function digest(bytes:haxe.io.Bytes):String {
-    var hash = haxe.crypto.Sha256.make(bytes), result = new StringBuf();
-    for (i in 0...hash.length) result.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+  static function digest(bytes:std.bytes.Bytes):String {
+    var hash = std.crypto.Sha256.digest(bytes), result = new StringBuilder();
+    for (i in 0...hash.length) result.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     return result.toString();
   }
   public static function main():Void {
     var directory = ReferenceAssetLocation.DIRECTORY + "/cell-registration";
-    sys.FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     var configPath = ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json";
-    var config:Dynamic = haxe.Json.parse(sys.io.File.getContent(configPath));
+    var config:Dynamic = haxe.Json.parse(std.fs.Files.readText(configPath).unwrap());
     var mill = new EnclosedBenchMill();
     var scene = AssemblyPreview.scene(mill, "tending-fixture-reference");
     var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition);
@@ -32,7 +33,7 @@ class FixtureExport {
     state.setJoint("mill/vise/jaw", 0);
     scene.assemblyState = state.record();
     var bytes = SceneArtifact.encode(scene);
-    sys.io.File.saveBytes(directory + "/mill.mtrg", bytes);
+    std.fs.Files.write(directory + "/mill.mtrg", bytes).unwrap();
     var tool = new DualArmGripperTool(32,
       BenchMill.STOCK_WIDTH,
       60,
@@ -50,7 +51,7 @@ class FixtureExport {
     assembly.connectPorts("tool-air", "airSupply", "air", "tool", "compressedAir");
     var toolScene = AssemblyPreview.scene(assembly, "tending-dual-tool-template");
     var toolBytes = SceneArtifact.encode(toolScene);
-    sys.io.File.saveBytes(directory + "/tool.mtrg", toolBytes);
+    std.fs.Files.write(directory + "/tool.mtrg", toolBytes).unwrap();
     var toolStates:Array<Dynamic> = [];
     for (holding in ["empty", "A", "B", "AB"]) {
       var gripState = new cadkit.modeling.AssemblyState(toolScene.assemblyDefinition);
@@ -60,7 +61,7 @@ class FixtureExport {
       toolScene.assemblyState = gripState.record();
       var packed = SceneArtifact.encode(toolScene);
       var name = 'tool-$holding.mtrg';
-      sys.io.File.saveBytes(directory + "/" + name, packed);
+      std.fs.Files.write(directory + "/" + name, packed).unwrap();
       toolStates.push({holding: holding, file: name, sha256: digest(packed)});
     }
     toolScene.assemblyState = null;
@@ -148,7 +149,7 @@ class FixtureExport {
       });
     }
     var trayBytes = SceneArtifact.encode(AssemblyPreview.scene(trays, "candidate-tending-trays"));
-    sys.io.File.saveBytes(directory + "/trays.mtrg", trayBytes);
+    std.fs.Files.write(directory + "/trays.mtrg", trayBytes).unwrap();
     var production = TendingCyclePlan.bearingBlocks();
     var transfers = [for (request in production.transferRequests()) {
       station: request.station, tool: request.tool, fromTool: request.fromTool,
@@ -160,7 +161,7 @@ class FixtureExport {
       mass.centreOfMass.x,
       mass.centreOfMass.y,
       mass.centreOfMass.z);
-    sys.io.File.saveContent(directory + "/fixtures.json",
+    std.fs.Files.writeText(directory + "/fixtures.json",
       haxe.Json.stringify({
         status: "current_fixture_geometry_not_registered_arm",
         lengthUnit: "mm",
@@ -171,8 +172,9 @@ class FixtureExport {
         doorStroke: mill.doorStroke,
         toolMountBasis: "Existing tending dual gripper with generic 50-4-M6 plate; ZeroErr adapter fit is unverified",
         stockDimensionsMm: [BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, BenchMill.STOCK_HEIGHT],
-        exportBytecodeSha256: digest(sys.io.File.getBytes(Sys.programPath())),
-        configSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(configPath)),
+        exportBytecodeSha256: digest(std.fs.Files.read(Sys.programPath()).unwrap()),
+        configSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(configPath).unwrap()))
+          .toHex(),
         toolStates: toolStates,
         trayArtifactSha256: digest(trayBytes),
         traySeats: seats,
@@ -190,7 +192,7 @@ class FixtureExport {
         scope: "Current CAD mill loading state and tool; proposed native tray layout; open and held jaw states; source production transfers. No arm mission or reach certificate reused."
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println("Exported current tending mill and physical dual-tool template to " + directory);
   }
 }

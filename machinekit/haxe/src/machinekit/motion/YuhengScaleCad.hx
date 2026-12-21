@@ -33,7 +33,7 @@ class YuhengScaleCad {
 
   public static function sha256(ml:Float):String return entry(ml).sha256;
   public static function path(ml:Float):String return SupplierLibraries.yuheng() + "/" + entry(ml).file;
-  public static function available(ml:Float):Bool return sys.FileSystem.exists(path(ml));
+  public static function available(ml:Float):Bool return std.fs.Files.metadata(path(ml)).isOk();
 
   /** The pinned CAD of the JFT-40 with measuring length `ml`, or null when the file has not been prepared. A file that differs from the pin throws. The caller closes it. */
   public static function load(ml:Float):Null<SupplierCadComponent> {

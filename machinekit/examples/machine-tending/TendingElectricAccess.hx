@@ -7,7 +7,6 @@ import cadkit.modeling.Vector;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.control.DigitalSensor;
@@ -23,6 +22,8 @@ import robotkit.model.Frame;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
+import std.bytes.Bytes;
+import std.text.StringBuilder;
 
 private typedef AccessStation = {
   var id:String;
@@ -69,8 +70,8 @@ class TendingElectricAccess {
   // Both members can have 0.15 mm mesh deviation; also cover the hull inflation tolerance.
   static final EXACT_QUERY_RESERVE = 0.35;
   static function digest(bytes:Bytes):String {
-    var value = haxe.crypto.Sha256.make(bytes), out = new StringBuf();
-    for (i in 0...value.length) out.add(StringTools.hex(value.get(i), 2).toLowerCase());
+    var value = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
+    for (i in 0...value.length) out.append(StringTools.hex(value.get(i), 2).toLowerCase());
     return out.toString();
   }
   static function cp(f:AssemblyFrame):CollisionPose return new CollisionPose(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
@@ -176,14 +177,14 @@ class TendingElectricAccess {
     add(tool, ts, "tool/", wrist);
     var definition = model.definition("electric-access-static-snapshot");
     for (d in definition.definitions) d.collisionHulls = [];
-    sys.io.File.saveBytes(path,
+    std.fs.Files.write(path,
       SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
         parts: parts,
         assemblyDefinition: definition,
         assemblyState: model.initialState("electric-access-static-snapshot").record()
-      }));
+      })).unwrap();
   }
   /** Same physical 60 x 60 x 20 blank, turned within the existing finger pair for top entry. */
   static function topEntry(tool:SceneArtifactData, offset:Array<Float>):Void {
@@ -300,7 +301,7 @@ class TendingElectricAccess {
     var baseDirectory = directory;
     if (clearanceFirst) directory += "-clearance-first";
     if (selectedCase != null) directory += "-case-" + selectedCase.split("/").join("-");
-    sys.FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     var proposalFile = (clearanceFirst ? baseDirectory : directory) + "/report.json";
     for (arg in Sys.args()) if (StringTools.startsWith(arg,
       "--proposal-report=")) proposalFile = arg.substr("--proposal-report=".length);
@@ -308,29 +309,29 @@ class TendingElectricAccess {
     if (Sys.args().indexOf("--reuse-endpoints") >= 0) for (folder in [
       "electric-expert-vise",
       "electric-expert-access",
-      haxe.io.Path.withoutDirectory(baseDirectory)
+      std.fs.Path.of(baseDirectory).name()
     ]) {
       var path = DhGripperPreview.directory() + "/../machine-tending/build/" + folder + "/report.json";
-      if (sys.FileSystem.exists(path)) {
-        var prior:Dynamic = haxe.Json.parse(sys.io.File.getContent(path));
+      if (std.fs.Files.metadata(path).isOk()) {
+        var prior:Dynamic = haxe.Json.parse(std.fs.Files.readText(path).unwrap());
         var rows:Array<Dynamic> = cast prior.results;
         for (row in rows) priorRows.push(row);
       }
     }
-    if (Sys.args().indexOf("--reuse-endpoints") >= 0 && sys.FileSystem.exists(directory + "/progress.json")) {
-      var progress:Dynamic = haxe.Json.parse(sys.io.File.getContent(directory + "/progress.json"));
+    if (Sys.args().indexOf("--reuse-endpoints") >= 0 && std.fs.Files.metadata(directory + "/progress.json").isOk()) {
+      var progress:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/progress.json").unwrap());
       var rows:Array<Dynamic> = cast progress.results;
       for (row in rows) priorRows.unshift(row);
     }
     var geometryStarted = Sys.time(), geometryCache = new TendingGeometryCache(true);
     progress("Building current dual tool and live cell geometry");
     var cachedExpert = Sys.args().indexOf("--cached-expert") >= 0;
-    var toolBytes = cachedExpert ? sys.io.File.getBytes(DhGripperPreview.directory()
-      + "/build/expert/dual-expert-tool.mtrg") : DhExpertToolPreview.preview();
+    var toolBytes = cachedExpert ? std.fs.Files.read(DhGripperPreview.directory()
+      + "/build/expert/dual-expert-tool.mtrg").unwrap() : DhExpertToolPreview.preview();
     var reference = DhGripperPreview.referenceFrame;
     if (cachedExpert) {
-      var saved:Dynamic = haxe.Json.parse(sys.io.File.getContent(DhGripperPreview.directory()
-        + "/build/reference-frame.json"));
+      var saved:Dynamic = haxe.Json.parse(std.fs.Files.readText(DhGripperPreview.directory()
+        + "/build/reference-frame.json").unwrap());
       function numbers(name:String):Array<Float> {
         var values:Array<Dynamic> = cast Reflect.field(saved, name);
         return [for (value in values) Std.parseFloat(Std.string(value))];
@@ -382,8 +383,8 @@ class TendingElectricAccess {
     fixtures.addComponent("armRiser",
       new TendingCellRiser(layout.riser),
       AssemblyFrames.translation(layout.armPlacement.x, layout.armPlacement.y, 0));
-    var fixtureScene = clearanceFirst ? SceneArtifact.decode(sys.io.File.getBytes(snapshotRoot
-      + "electric-simulation-inputs/fixtures.mtrg"))
+    var fixtureScene = clearanceFirst ? SceneArtifact.decode(std.fs.Files.read(snapshotRoot
+      + "electric-simulation-inputs/fixtures.mtrg").unwrap())
       : geometryCache.scene("electric-access-fixtures-setback-" + setback + "-inventory-" + fillOutfeed,
       () -> AssemblyPreview.scene(fixtures, "electric-access-fixtures")).data;
     var fs = new AssemblyState(fixtureScene.assemblyDefinition);
@@ -401,11 +402,12 @@ class TendingElectricAccess {
       if (stations.length != 1) throw "Unknown selected station";
     }
     var arm = new CobotArm(Reach1300),
-      armScene = clearanceFirst ? SceneArtifact.decode(sys.io.File.getBytes(snapshotRoot
-        + "electric-simulation-inputs/arm.mtrg")) : geometryCache.scene("electric-access-bare-arm",
+      armScene = clearanceFirst ? SceneArtifact.decode(std.fs.Files.read(snapshotRoot
+        + "electric-simulation-inputs/arm.mtrg").unwrap()) : geometryCache.scene("electric-access-bare-arm",
         () -> AssemblyPreview.scene(arm, "electric-access-bare-arm")).data;
     if (clearanceFirst) {
-      var reviewed:Dynamic = haxe.Json.parse(sys.io.File.getContent(snapshotRoot + "electric-cycle-review.json"));
+      var reviewed:Dynamic =
+        haxe.Json.parse(std.fs.Files.readText(snapshotRoot + "electric-cycle-review.json").unwrap());
       if (digest(toolBytes) != reviewed.provenance.toolSha256 || digest(SceneArtifact.encode(armScene))
         != reviewed.provenance.armSha256 || digest(SceneArtifact.encode(fixtureScene))
         != reviewed.provenance.fixtureSha256) throw "Clearance-first planning needs the exact baseline review geometry";
@@ -592,12 +594,13 @@ class TendingElectricAccess {
         return out;
       }
       if (Sys.args().indexOf("--plan-saved") >= 0) {
-        var sourceBytes = sys.io.File.getBytes(proposalFile), saved:Dynamic = haxe.Json.parse(sourceBytes.toString());
+        var sourceBytes = std.fs.Files.read(proposalFile).unwrap(),
+          saved:Dynamic = haxe.Json.parse(sourceBytes.toString());
         var currentProvenance = {
           toolSha256: digest(toolBytes),
           fixtureSha256: digest(SceneArtifact.encode(fixtureScene)),
           armSha256: digest(SceneArtifact.encode(armScene)),
-          placementSeedSha256: haxe.crypto.Sha256.encode(TendingReachCertificate.JSON)
+          placementSeedSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(TendingReachCertificate.JSON)).toHex()
         };
         for (key in ["toolSha256", "placementSeedSha256"]) if (Reflect.field(saved.provenance, key)
           != Reflect.field(currentProvenance,
@@ -1038,8 +1041,8 @@ class TendingElectricAccess {
         if (clearanceFirst) {
           proposalFile = directory + "/clearance-proposal.json";
           saved.placementStrategy = "clearance-first with bounded end-stop locating";
-          sourceBytes = haxe.io.Bytes.ofString(haxe.Json.stringify(saved, null, "  "));
-          sys.io.File.saveBytes(proposalFile, sourceBytes);
+          sourceBytes = std.bytes.Bytes.ofString(haxe.Json.stringify(saved, null, "  "));
+          std.fs.Files.write(proposalFile, sourceBytes).unwrap();
         }
         if (Sys.args().indexOf("--audit-process") >= 0) {
           var door = TendingDoorSweepAudit.run(fs,
@@ -1050,7 +1053,7 @@ class TendingElectricAccess {
             hullCache,
             layout.parkPose,
             cell.doorStroke);
-          sys.io.File.saveContent(directory + "/process-report.json",
+          std.fs.Files.writeText(directory + "/process-report.json",
             haxe.Json.stringify({
               provenance: currentProvenance,
               sourceReport: proposalFile,
@@ -1060,7 +1063,7 @@ class TendingElectricAccess {
               doorSweep: door
             },
             null,
-            "  "));
+            "  ")).unwrap();
           progress('Door full sweep at park: ${door.clear}; ${door.failure}');
           if (exact != null) exact.close();
           world.dispose();
@@ -1068,7 +1071,7 @@ class TendingElectricAccess {
         }
         for (space in transportWorlds) space.close();
         if (planned.length == 0) throw "No current solved routes available for automatic planning";
-        sys.io.File.saveContent(directory
+        std.fs.Files.writeText(directory
           + (Sys.args().indexOf("--approaches-only") >= 0 ? "/approach-report.json" : "/planner-report.json"),
           haxe.Json.stringify({
             planner: "RRT-Connect",
@@ -1093,9 +1096,9 @@ class TendingElectricAccess {
             ]
           },
           null,
-          "  "));
+          "  ")).unwrap();
         if (exact != null) {
-          sys.io.File.saveContent(directory + "/planner-stock-targets.json",
+          std.fs.Files.writeText(directory + "/planner-stock-targets.json",
             haxe.Json.stringify({
               purpose: "Exact static stock/fixture fit before pickup",
               nativeCadDirectory: "planner-native",
@@ -1103,7 +1106,7 @@ class TendingElectricAccess {
               checks: exact.checks
             },
             null,
-            "  "));
+            "  ")).unwrap();
           exact.close();
         }
         world.dispose();
@@ -1213,14 +1216,14 @@ class TendingElectricAccess {
           [],
           true,
           null);
-        sys.io.File.saveContent(directory + "/geometry-report.json",
+        std.fs.Files.writeText(directory + "/geometry-report.json",
           haxe.Json.stringify({
             status: "Tool/fixture screen only; no IK or arm motion approval",
             traySetbackMm: setback,
             results: results
           },
           null,
-          "  "));
+          "  ")).unwrap();
         if (exact != null) exact.close();
         world.dispose();
         return;
@@ -1467,20 +1470,20 @@ class TendingElectricAccess {
           world.setBodyStatic(body.body, true);
           world.setBodyRule(toolBody, body.body, Allow, Allowed);
         }
-        sys.io.File.saveContent(directory + "/progress.json",
+        std.fs.Files.writeText(directory + "/progress.json",
           haxe.Json.stringify({
             status: "partial sampled study; proposals only",
             traySetbackMm: setback,
             results: results
           },
           null,
-          "  "));
+          "  ")).unwrap();
         progress('$profile ${station.id}/$side: ${selected.geometricClear ? "geometry clear" : selected.hits.length+" conservative clearance flags"}; ${selected.ikStatus}');
       }
       if (exact != null) {
-        sys.io.File.saveContent(directory + "/exact-vise-checks.json",
+        std.fs.Files.writeText(directory + "/exact-vise-checks.json",
           haxe.Json.stringify({toolSha256: digest(toolBytes), sources: exact.sources, checks: exact.checks}, null,
-          "  "));
+          "  ")).unwrap();
         exact.close();
       }
       world.dispose();
@@ -1506,7 +1509,7 @@ class TendingElectricAccess {
         toolSha256: digest(toolBytes),
         fixtureSha256: digest(SceneArtifact.encode(fixtureScene)),
         armSha256: digest(SceneArtifact.encode(armScene)),
-        placementSeedSha256: haxe.crypto.Sha256.encode(TendingReachCertificate.JSON)
+        placementSeedSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(TendingReachCertificate.JSON)).toHex()
       },
       limitations: [
         "Fixture convex hulls are conservative; tool meshes are surfaces with 0.15 mm tessellation tolerance",
@@ -1518,7 +1521,7 @@ class TendingElectricAccess {
         "Cable assembly, connector compatibility, lead fixation and flexible motion remain unverified"
       ]
     };
-    sys.io.File.saveContent(directory + "/report.json", haxe.Json.stringify(report, null, "  "));
+    std.fs.Files.writeText(directory + "/report.json", haxe.Json.stringify(report, null, "  ")).unwrap();
     progress('Access study exported $directory/report.json');
   }
 }

@@ -3,9 +3,9 @@ package app;
 import app.PreparedProjectPart;
 import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
 import haxe.Json;
-import haxe.crypto.Sha256;
-import haxe.io.Bytes;
-import haxe.io.BytesOutput;
+import std.bytes.Bytes;
+import std.bytes.BytesBuffer;
+import std.crypto.Sha256;
 
 /** Validated portable binary data shared by cache storage and worker messages. */
 class PreparedSceneCodec {
@@ -15,7 +15,7 @@ class PreparedSceneCodec {
     if (bytes.length > LIMIT) throw "Prepared cache is too large";
     if (bytes.length < 40 || bytes.getInt32(0) != 0x5052544d) throw "Invalid prepared cache header";
     var end = bytes.length - 32;
-    var digest = Sha256.make(Bytes.view(bytes, 0, end));
+    var digest = Sha256.digest(Bytes.view(bytes, 0, end));
     for (i in 0...32) if (bytes.get(end + i) != digest.get(i)) throw "Prepared cache checksum mismatch";
     var length = bytes.getInt32(4);
     if (length <= 0 || length > end - 8) throw "Invalid prepared cache metadata";
@@ -85,11 +85,10 @@ class PreparedSceneCodec {
       };
     }];
     var metadata = Bytes.ofString(Json.stringify(entries));
-    var output = new BytesOutput();
-    output.bigEndian = false;
-    output.writeInt32(0x5052544d);
-    output.writeInt32(metadata.length);
-    output.write(metadata);
+    var output = new BytesBuffer();
+    output.addInt32(0x5052544d);
+    output.addInt32(metadata.length);
+    output.add(metadata);
     for (part in parts) {
       var errorRatio = part.physical.collisionErrorRatio;
       var hull = part.physical.collisionHull;
@@ -102,15 +101,15 @@ class PreparedSceneCodec {
         part.physical.centerOfMass,
         part.physical.inertia,
         hull
-      ]) for (value in values) output.writeDouble(value);
-      output.write(part.geometry.positions);
-      output.write(part.geometry.normals);
+      ]) for (value in values) output.addDouble(value);
+      output.add(part.geometry.positions);
+      output.add(part.geometry.normals);
     }
     var payload = output.getBytes();
     if (payload.length > LIMIT - 32) throw "Prepared data is too large";
     var bytes = Bytes.alloc(payload.length + 32);
     bytes.blit(0, payload, 0, payload.length);
-    bytes.blit(payload.length, Sha256.make(payload), 0, 32);
+    bytes.blit(payload.length, Sha256.digest(payload), 0, 32);
     return bytes;
   }
 

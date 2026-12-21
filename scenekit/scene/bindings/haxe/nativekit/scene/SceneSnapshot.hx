@@ -22,7 +22,7 @@ class SceneSnapshot {
     return owner.borrow();
   }
 
-  public function revision():haxe.Int64 {
+  public function revision():Int64 {
     ensureLive();
     var result = NativeKitScene.nkscene_snapshot_get_revision(owner.borrow());
     check(result.status, "snapshot.revision");
@@ -33,7 +33,7 @@ class SceneSnapshot {
     ensureLive();
     var result = NativeKitScene.nkscene_snapshot_get_node_count(owner.borrow());
     check(result.status, "snapshot.nodeCount");
-    return haxe.Int64.toInt(result.out_count);
+    return std.Int64.toInt(result.out_count);
   }
 
   public function nodeAt(index:Int):SceneNode {
@@ -71,10 +71,10 @@ class SceneSnapshot {
   }
 
   /** Returns nodes associated with one source entity. */
-  public function nodesForSource(source:haxe.Int64):Array<NodeId> {
+  public function nodesForSource(source:Int64):Array<NodeId> {
     ensureLive();
     if (sourceNodeIndex == null) sourceNodeIndex = new Map();
-    var sourceKey = haxe.Int64.toStr(source), cached = sourceNodeIndex.get(sourceKey);
+    var sourceKey = std.Int64.toStr(source), cached = sourceNodeIndex.get(sourceKey);
     if (cached != null) return cached;
 
     var entity = new nkscene_entity_id();
@@ -82,7 +82,7 @@ class SceneSnapshot {
     var countResult = NativeKitScene.nkscene_snapshot_get_source_node_count(owner.borrow(), entity);
     check(countResult.status, "snapshot.sourceNodeCount");
     var result:Array<NodeId> = [];
-    for (index in 0...haxe.Int64.toInt(countResult.out_count)) {
+    for (index in 0...std.Int64.toInt(countResult.out_count)) {
       var value = NativeKitScene.nkscene_snapshot_get_source_node(owner.borrow(), entity, index);
       check(value.status, "snapshot.sourceNode");
       result.push(NodeId.fromNative(value.out_node));
@@ -95,13 +95,13 @@ class SceneSnapshot {
   public function nodesForGeometry(geometry:Geometry):Array<NodeId> {
     ensureLive();
     if (geometryNodeIndex == null) geometryNodeIndex = new Map();
-    var geometryKey = haxe.Int64.toStr(geometry.id().get_value()), cached = geometryNodeIndex.get(geometryKey);
+    var geometryKey = std.Int64.toStr(geometry.id().get_value()), cached = geometryNodeIndex.get(geometryKey);
     if (cached != null) return cached;
 
     var countResult = NativeKitScene.nkscene_snapshot_get_geometry_node_count(owner.borrow(), geometry.id());
     check(countResult.status, "snapshot.geometryNodeCount");
     var result:Array<NodeId> = [];
-    for (index in 0...haxe.Int64.toInt(countResult.out_count)) {
+    for (index in 0...std.Int64.toInt(countResult.out_count)) {
       var value = NativeKitScene.nkscene_snapshot_get_geometry_node(owner.borrow(), geometry.id(), index);
       check(value.status, "snapshot.geometryNode");
       result.push(NodeId.fromNative(value.out_node));
@@ -114,13 +114,13 @@ class SceneSnapshot {
   public function nodesForMaterial(material:Material):Array<NodeId> {
     ensureLive();
     if (materialNodeIndex == null) materialNodeIndex = new Map();
-    var materialKey = haxe.Int64.toStr(material.id().get_value()), cached = materialNodeIndex.get(materialKey);
+    var materialKey = std.Int64.toStr(material.id().get_value()), cached = materialNodeIndex.get(materialKey);
     if (cached != null) return cached;
 
     var countResult = NativeKitScene.nkscene_snapshot_get_material_node_count(owner.borrow(), material.id());
     check(countResult.status, "snapshot.materialNodeCount");
     var result:Array<NodeId> = [];
-    for (index in 0...haxe.Int64.toInt(countResult.out_count)) {
+    for (index in 0...std.Int64.toInt(countResult.out_count)) {
       var value = NativeKitScene.nkscene_snapshot_get_material_node(owner.borrow(), material.id(), index);
       check(value.status, "snapshot.materialNode");
       result.push(NodeId.fromNative(value.out_node));
@@ -185,5 +185,5 @@ class SceneSnapshot {
     return result;
   }
 
-  static function key(node:NodeId):String return haxe.Int64.toStr(node.stableValue());
+  static function key(node:NodeId):String return std.Int64.toStr(node.stableValue());
 }

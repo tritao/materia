@@ -8,7 +8,6 @@ import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.GridFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
-import sys.io.File;
 
 /** Reusable document example: dimensions, hole spacing, thickness and fillets are parameters. */
 class EditableMountingPlate {
@@ -70,13 +69,13 @@ class EditableMountingPlate {
     var model = new EditableMountingPlate();
     try {
       model.resize(100, 60, 70, 40);
-      File.saveContent("editable-mounting-plate.json", DocumentCodec.encode(model.document));
+      std.fs.Files.writeText("editable-mounting-plate.json", DocumentCodec.encode(model.document)).unwrap();
       model.finish.currentShape().exportStep("editable-mounting-plate.step");
       model.document.undo();
       model.document.recompute();
       model.document.redo();
       model.document.recompute();
-      var loaded = DocumentCodec.decode(File.getContent("editable-mounting-plate.json"));
+      var loaded = DocumentCodec.decode(std.fs.Files.readText("editable-mounting-plate.json").unwrap());
       try {
         loaded.featureAt(loaded.featureCount() - 1).currentShape().exportStep("editable-mounting-plate-reloaded.step");
         loaded.close();

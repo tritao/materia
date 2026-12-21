@@ -1,10 +1,10 @@
 package robotkit.localization;
 
-import haxe.Int64;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.SensorFrame;
 import robotkit.mobile.Pose2;
 import robotkit.model.RobotModel;
+import std.Int64;
 
 /**
  * Converts a dual-antenna GNSS pose fix into a local ENU frame.

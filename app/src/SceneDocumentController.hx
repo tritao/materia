@@ -3,7 +3,6 @@ package app;
 import std.Observable;
 
 import haxe.Json;
-import sys.io.File;
 
 /** Document workflow shared by commands, native close requests and confirmation UI. */
 class SceneDocumentController implements Observable {
@@ -76,7 +75,7 @@ class SceneDocumentController implements Observable {
         changed();
         return;
       }
-      var root:Dynamic = Json.parse(File.getContent(path));
+      var root:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
       var project = SceneCodec.decodeProjectRoot(root);
       var script = project == null ? SceneCodec.decodeScriptRoot(root) : null;
       if (project != null && ProjectSourceLoader.isPrebuilt(Reflect.field(project, "reference"))) {

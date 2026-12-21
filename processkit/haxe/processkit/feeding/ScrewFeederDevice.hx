@@ -1,6 +1,5 @@
 package processkit.feeding;
 
-import haxe.Int64;
 
 /** Atomic source observations; absent empty/jam sensors remain unknown. */
 typedef ScrewFeederReading = {

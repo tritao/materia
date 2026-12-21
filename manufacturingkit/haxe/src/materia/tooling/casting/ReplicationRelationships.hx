@@ -34,7 +34,7 @@ class ReplicationRelationships {
   static inline var DIRECTION_ROUNDOFF = 1e-10;
   public static function ruleId(instanceId:String,
       jigId:String):String return "tooling.replication.relationship-geometry."
-    + haxe.crypto.Sha256.encode(instanceId + "/" + jigId);
+    + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instanceId + "/" + jigId)).toHex();
   public static function check(jig:ReplicationJig,
       instanceId:String,
       authored:InterfaceRelationship,

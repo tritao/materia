@@ -1,8 +1,39 @@
 {
-  "version": 1,"nullSafety":"warn", "package": {"name": "machinekit-hobber-checks"},
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "machinekit-hobber-checks"
+  },
   "entry": "FlexsplineHobberChecks",
-  "format": {"indent": "spaces", "indentWidth": 2, "lineWidth": 120},
-  "sourceRoots": ["src", "../../machine", "../../scenes", "../../checks", "../../studies"],
-  "dependencies": {"toolpathkit-motion": {"path": "../../../../toolpathkit/motion"}, "machinekit": {"path": "../../../../machinekit"}, "stockkit": {"path": "../../../../stockkit"}, "camkit": {"path": "../../../../camkit"}},
-  "target": "host", "outputDir": "build"
+  "format": {
+    "indent": "spaces",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "sourceRoots": [
+    "src",
+    "../../machine",
+    "../../scenes",
+    "../../checks",
+    "../../studies"
+  ],
+  "dependencies": {
+    "toolpathkit-motion": {
+      "path": "../../../../toolpathkit/motion"
+    },
+    "machinekit": {
+      "path": "../../../../machinekit"
+    },
+    "stockkit": {
+      "path": "../../../../stockkit"
+    },
+    "camkit": {
+      "path": "../../../../camkit"
+    }
+  },
+  "target": "host",
+  "outputDir": "build",
+  "compat": [
+    "haxe"
+  ]
 }

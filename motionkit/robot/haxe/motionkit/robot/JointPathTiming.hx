@@ -1,8 +1,8 @@
 package motionkit.robot;
 
-import haxe.Int64;
 import motionkit.robot.JointMotionPolicy.JointMotionRates;
 import motionkit.trajectory.Trajectory;
+import std.Int64;
 
 /** Time certified straight joint edges with synchronized, jerk-limited stops. */
 class JointPathTiming {

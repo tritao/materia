@@ -2,7 +2,6 @@ package robotkit.recording;
 
 
 
-import haxe.Int64;
 
 class McapRecordingStatus {
   public final state:Int;

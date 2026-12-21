@@ -95,7 +95,8 @@ class FoundationJointCad {
       poses.set(row.member, F.compose(row.bearingFrame, F.inverse(bearing)));
     }
     for (instance in context.foundationJoints) {
-      var prefix = "tooling.foundation-joint.cad." + haxe.crypto.Sha256.encode(instance.id);
+      var prefix = "tooling.foundation-joint.cad."
+        + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex();
       for (contact in contacts(source, instance.joint, id -> {
         var screw = screws.get(id);
         if (screw != null) return screw.geometry();

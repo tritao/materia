@@ -1,8 +1,9 @@
+import std.text.StringBuilder;
 import cadkit.Shape;
 import cadkit.cache.DiskStore;
 import cadkit.cache.OpCache;
 import gearkit.*;
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import machinekit.hobbing.*;
 
 /**
@@ -31,8 +32,8 @@ class CacheGateTests {
   }
 
   static function hex(bytes:Bytes):String {
-    var digest = haxe.crypto.Sha256.make(bytes), out = new StringBuf();
-    for (i in 0...digest.length) out.add(StringTools.hex(digest.get(i), 2));
+    var digest = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
+    for (i in 0...digest.length) out.append(StringTools.hex(digest.get(i), 2));
     return out.toString();
   }
 

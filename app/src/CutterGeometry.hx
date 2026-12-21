@@ -2,8 +2,8 @@ package app;
 
 import NativeKitScene;
 
-import haxe.io.Bytes;
 import nativekit.scene.GeometryData;
+import std.bytes.Bytes;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.CutterSegment;
 

@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-import haxe.Int64;
 
 /**
  * A tool that works against a standoff distance from a work surface and can

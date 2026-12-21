@@ -5,8 +5,6 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.ElementId;
 import cadkit.parametric.InstanceElement;
 import machinekit.document.MachineKitRecipes;
-import sys.FileSystem;
-import sys.io.File;
 
 /** Focused generated-project persistence check for editable MachineKit recipes. */
 class MachineKitRecipeProjectTests {
@@ -202,16 +200,16 @@ class MachineKitRecipeProjectTests {
       var afterObjectValue:EditorSceneObject = cast afterObject;
       check(afterObjectValue.meshSnapshot != before, "app refreshes geometry after a recipe edit");
       session.save(destination);
-      check(File.getContent(destination).indexOf("recipeDocument") >= 0,
+      check(std.fs.Files.readText(destination).unwrap().indexOf("recipeDocument") >= 0,
         "saved project retains the editable recipe document");
       // Simulate a project saved before typed tool inputs were added. Reconciliation
       // must preserve its existing edits and leave new definition inputs at defaults.
-      File.saveContent(destination, removeToolInputs(File.getContent(destination)));
+      std.fs.Files.writeText(destination, removeToolInputs(std.fs.Files.readText(destination).unwrap())).unwrap();
       session.open(destination);
       var reopened = session.recipeDocument;
       var persisted = occurrence(reopened, "bearingB").resolvedToken("designation") == "6000";
       check(persisted, "reopened project retains edited dimensions");
-      var project:Dynamic = haxe.Json.parse(File.getContent(destination));
+      var project:Dynamic = haxe.Json.parse(std.fs.Files.readText(destination).unwrap());
       var saved:Dynamic = haxe.Json.parse(Reflect.field(project, "recipeDocument"));
       var elements:Array<Dynamic> = cast Reflect.field(saved, "elements");
       var bearingA:Dynamic = null;
@@ -235,7 +233,7 @@ class MachineKitRecipeProjectTests {
       kept.push(orphan);
       Reflect.setField(saved, "elements", kept);
       Reflect.setField(project, "recipeDocument", haxe.Json.stringify(saved));
-      File.saveContent(destination, haxe.Json.stringify(project));
+      std.fs.Files.writeText(destination, haxe.Json.stringify(project)).unwrap();
       session.open(destination);
       var reconciled = session.recipeDocument;
       check(occurrence(reconciled, "bearingB").resolvedToken("designation") == "6000",
@@ -256,19 +254,19 @@ class MachineKitRecipeProjectTests {
           "bearingA");
       }
       Reflect.setField(project, "recipeDocument", haxe.Json.stringify(saved));
-      File.saveContent(destination, haxe.Json.stringify(project));
+      std.fs.Files.writeText(destination, haxe.Json.stringify(project)).unwrap();
       var duplicateRejected = false;
       try session.open(destination) catch (_:Dynamic) duplicateRejected = true;
       check(duplicateRejected, "duplicate occurrence IDs are rejected on load");
     } catch (error:Dynamic) {
       session.dispose();
-      if (FileSystem.exists(destination)) FileSystem.deleteFile(destination);
-      if (FileSystem.exists(tracePath)) FileSystem.deleteFile(tracePath);
+      if (std.fs.Files.metadata(destination).isOk()) std.fs.Files.delete(destination).unwrap();
+      if (std.fs.Files.metadata(tracePath).isOk()) std.fs.Files.delete(tracePath).unwrap();
       throw error;
     }
     session.dispose();
-    if (FileSystem.exists(destination)) FileSystem.deleteFile(destination);
-    if (FileSystem.exists(tracePath)) FileSystem.deleteFile(tracePath);
+    if (std.fs.Files.metadata(destination).isOk()) std.fs.Files.delete(destination).unwrap();
+    if (std.fs.Files.metadata(tracePath).isOk()) std.fs.Files.delete(tracePath).unwrap();
     return 0;
   }
 }

@@ -1,6 +1,5 @@
 package robotkit.behavior;
 
-import haxe.Int64;
 import robotkit.core.RobotCommand;
 import robotkit.core.RobotEvent;
 import robotkit.core.RobotSnapshot;

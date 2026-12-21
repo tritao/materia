@@ -114,7 +114,8 @@ class FoundationJointAnalysis {
       for (reference in anchor.through) {
         var clearance = hole(source, reference);
         add("anchor-clearance",
-          anchor.id + "-" + haxe.crypto.Sha256.encode(reference.member + "/" + reference.feature),
+          anchor.id + "-"
+          + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(reference.member + "/" + reference.feature)).toHex(),
           clearance.diameter > fastener.thread.majorDiameter
           && clearance.diameter + 1e-8 >= clearance.clearanceDiameter,
           "Anchor bore must provide the source's declared screw clearance: "

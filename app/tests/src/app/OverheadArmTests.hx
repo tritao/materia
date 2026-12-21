@@ -13,7 +13,8 @@ import robotkit.world.RobotWorld;
   }
 
   public static function run(root:String):Void {
-    var manifest = sys.FileSystem.fullPath(root + "/machinekit/examples/overhead-arm/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/overhead-arm/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     // Like G17, handling needs MuJoCo's compound-body contacts: the table is
     // part of the fixed gantry body, rather than an independent box obstacle.

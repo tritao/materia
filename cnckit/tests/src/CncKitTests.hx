@@ -18,7 +18,6 @@ import motionkit.kinematics.Pose3;
 import motionkit.path.PosePrimitive;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
-import sys.io.File;
 
 class CncKitTests {
   static var assertions = 0;
@@ -501,7 +500,8 @@ class CncKitTests {
     near(compensatedMachine.toolLibrary.tool(2).diameter, 0.002, "tool table stores cutter diameter");
     compensatedMachine.controller.setToolLength(2, 0.013);
     near(compensatedMachine.toolLibrary.tool(2).diameter, 0.002, "legacy tool-length setter preserves cutter diameter");
-    var inside = new CncTestCompiler(compensatedMachine).compileDetailed(File.getContent("fixtures/comp-inside.ngc"));
+    var inside = new CncTestCompiler(compensatedMachine)
+      .compileDetailed(std.fs.Files.readText("fixtures/comp-inside.ngc").unwrap());
     check(inside.diagnostics.length == 0, "inside cutter fixture compiles");
     var insideFirst = switch inside.ops[1] {
       case ToolpathOp.Move(Cut, g, _, _, _):
@@ -519,7 +519,8 @@ class CncKitTests {
     };
     near(insideSecond.x, insideFirst.x, "inside corner remains connected X");
     near(insideSecond.y, insideFirst.y, "inside corner remains connected Y");
-    var outside = new CncTestCompiler(compensatedMachine).compileDetailed(File.getContent("fixtures/comp-outside.ngc"));
+    var outside = new CncTestCompiler(compensatedMachine)
+      .compileDetailed(std.fs.Files.readText("fixtures/comp-outside.ngc").unwrap());
     check(outside.diagnostics.length == 0 && outside.ops.length == 6, "outside corner adds a round cutter-radius join");
     var outsideJoin = switch outside.ops[2] {
       case ToolpathOp.Move(Cut, PathGeometry.Arc(_, radius, _, sweep), _, _, _):
@@ -545,7 +546,8 @@ class CncKitTests {
       .compileDetailed("G21 F600 G41 D2 G1 X10\nM8\nG1 X20\nG40\nM9\nG1 X30\nM2");
     check(withControls.diagnostics.length == 0 && withControls.ops.length == 6,
       "coolant operations remain ordered around compensated motion");
-    var arcComp = new CncTestCompiler(compensatedMachine).compileDetailed(File.getContent("fixtures/comp-arc.ngc"));
+    var arcComp =
+      new CncTestCompiler(compensatedMachine).compileDetailed(std.fs.Files.readText("fixtures/comp-arc.ngc").unwrap());
     check(arcComp.diagnostics.length == 0, "arc compensation fixture compiles");
     var arcRadius = switch arcComp.ops[1] {
       case ToolpathOp.Move(Cut, PathGeometry.Arc(_, radius, _, _), _, _, _):
@@ -555,7 +557,8 @@ class CncKitTests {
     };
     near(arcRadius, 0.009, "G41 offsets CCW arc inward");
     var mixedComp =
-      new CncTestCompiler(compensatedMachine).compileDetailed(File.getContent("fixtures/comp-line-arc.ngc"));
+      new CncTestCompiler(compensatedMachine)
+      .compileDetailed(std.fs.Files.readText("fixtures/comp-line-arc.ngc").unwrap());
     check(mixedComp.diagnostics.length == 0, "inside line-to-arc corner offsets without gouging");
     var mixedLineEnd = switch mixedComp.ops[1] {
       case ToolpathOp.Move(Cut, g, _, _, _):
@@ -738,7 +741,7 @@ class CncKitTests {
   }
 
   static function fixture(name:String, machine:CncTestRig):Void {
-    var result = new CncTestCompiler(machine).compileDetailed(File.getContent('fixtures/$name'));
+    var result = new CncTestCompiler(machine).compileDetailed(std.fs.Files.readText('fixtures/$name').unwrap());
     check(result.diagnostics.length == 0, '$name diagnostics: ${result.diagnostics}');
     var program:motionkit.program.MotionProgram = cast result.program;
     var motions = 0, length = 0.0;

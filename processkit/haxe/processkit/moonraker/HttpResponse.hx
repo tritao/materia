@@ -1,7 +1,6 @@
 package processkit.moonraker;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** A response: status, headers and body. */
 class HttpResponse {
   public final status:Int;

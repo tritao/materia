@@ -23,7 +23,7 @@ class HB4BoundaryProbe {
     if (output == null) throw "HB4_BOUNDARY_EVIDENCE required";
     var inputPath = Sys.getEnv("HB4_BOUNDARY_INPUT");
     if (inputPath == null) inputPath = output + "/input.json";
-    var raw:Dynamic = haxe.Json.parse(sys.io.File.getContent(inputPath));
+    var raw:Dynamic = haxe.Json.parse(std.fs.Files.readText(inputPath).unwrap());
     var rawPasses:Array<Dynamic> = cast raw.passes, rawExpected:Array<Dynamic> = cast raw.expected;
     var input:BoundaryProbeInput = {
       radius: raw.radius,
@@ -87,12 +87,12 @@ class HB4BoundaryProbe {
           fullStrokeEndpointValidated: level < input.expected.length
         };
         results.push(row);
-        sys.io.File.saveContent(output + "/levels.json", haxe.Json.stringify(results));
+        std.fs.Files.writeText(output + "/levels.json", haxe.Json.stringify(results)).unwrap();
         Sys.println("HB4_BOUNDARY " + haxe.Json.stringify(row));
         Sys.stdout().flush();
         previous = interval;
       }
-      sys.io.File.saveContent(output + "/result.json",
+      std.fs.Files.writeText(output + "/result.json",
         haxe.Json.stringify({
           levels: results,
           seconds: Sys.time() - began,
@@ -102,7 +102,7 @@ class HB4BoundaryProbe {
           sweepToleranceMm: 0.00005,
           source: input.source,
           scope: "one boundary neighbourhood, diagnostic only; no full-circle convergence or reference acceptance claim"
-        }));
+        })).unwrap();
     } catch (error:Dynamic) {
       initial.dispose();
       stock.dispose();

@@ -1,6 +1,5 @@
 package materia.drawing;
 
-import haxe.io.Bytes;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.ThreadRenderData;
 import materia.project.ThreadRenderData.ThreadRenderDataValues;

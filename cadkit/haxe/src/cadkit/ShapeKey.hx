@@ -1,8 +1,10 @@
 package cadkit;
 
+
 import CadKit;
-import haxe.crypto.Sha256;
 import runtime.FloatBits;
+import std.crypto.Sha256;
+import std.text.StringBuilder;
 
 /**
  * Construction-history keys. A shape's key is the hash of how it was made: an operation's name and parameters and the keys of
@@ -18,17 +20,17 @@ import runtime.FloatBits;
  */
 class ShapeKey {
   /** A float's exact bits: -0.0 and 0.0 are different keys (a miss, never a wrong hit). */
-  public static function number(value:Float):String return haxe.Int64.toStr(FloatBits.toInt64(value));
+  public static function number(value:Float):String return std.Int64.toStr(FloatBits.toInt64(value));
 
   public static function vec(value:CadKit.Vec3):String return number(value.get_x())
     + "," + number(value.get_y()) + "," + number(value.get_z());
 
-  public static function hash(text:String):String return Sha256.encode(text);
+  public static function hash(text:String):String return Sha256.digest(std.bytes.Bytes.ofString(text)).toHex();
 
   /** SHA-256 of `bytes` as hex text. */
-  public static function bytesHash(bytes:haxe.io.Bytes):String {
-    var digest = Sha256.make(bytes), out = new StringBuf();
-    for (index in 0...digest.length) out.add(StringTools.hex(digest.get(index), 2));
+  public static function bytesHash(bytes:std.bytes.Bytes):String {
+    var digest = Sha256.digest(bytes), out = new StringBuilder();
+    for (index in 0...digest.length) out.append(StringTools.hex(digest.get(index), 2));
     return out.toString();
   }
 

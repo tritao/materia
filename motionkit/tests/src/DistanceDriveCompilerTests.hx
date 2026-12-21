@@ -1,4 +1,4 @@
-import haxe.Int64;
+import std.Int64;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.Pose3;

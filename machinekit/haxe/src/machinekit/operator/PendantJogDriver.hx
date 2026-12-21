@@ -1,9 +1,9 @@
 package machinekit.operator;
 
-import haxe.io.Bytes;
 import machinekit.operator.wire.OperatorState;
 import machinekit.operator.wire.PendantEvent;
 import machinekit.operator.wire.PendantRefusal;
+import std.bytes.Bytes;
 
 /**
  * The host's side of the pendant: turns the controller's `PendantEvent`s into jog distances, tracks

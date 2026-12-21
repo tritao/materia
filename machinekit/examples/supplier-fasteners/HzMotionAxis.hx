@@ -134,10 +134,11 @@ class HzMotionAxis extends MachineAssembly {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to the repository root";
     var dir = root + "/build/suppliers/hzmotion";
-    if (!sys.FileSystem.exists(dir)) sys.FileSystem.createDirectory(dir);
-    sys.io.File.saveContent(dir + "/y-drive.assembly.json", saved);
-    sys.io.File.saveContent(dir + "/y-drive.bom.json", haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  "));
-    sys.io.File.saveContent(dir + "/checks.json",
+    if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
+    std.fs.Files.writeText(dir + "/y-drive.assembly.json", saved).unwrap();
+    std.fs.Files.writeText(dir + "/y-drive.bom.json",
+      haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/checks.json",
       haxe.Json.stringify({
         status: "nominal drawing-based geometry checks only; procurement and manufacturing not qualified",
         catalog: catalogRows,
@@ -172,6 +173,6 @@ class HzMotionAxis extends MachineAssembly {
         ]
       },
       null,
-      "  "));
+      "  ")).unwrap();
   }
 }

@@ -13,7 +13,7 @@ class HobberInstallationChecks {
   }
   static function near(a:Float, b:Float, label:String):Void check(Math.abs(a - b) < 1e-8, '$label: $a vs $b');
   static function scene(path:String):Void {
-    var data = materia.project.SceneArtifact.decode(sys.io.File.getBytes(path));
+    var data = materia.project.SceneArtifact.decode(std.fs.Files.read(path).unwrap());
     var definition = data.assemblyDefinition, record = data.assemblyState;
     if (definition == null || record == null) throw "installed scene needs assembly topology and state";
     var actual = cadkit.modeling.AssemblyState.fromModel(cadkit.modeling.CompiledAssembly.takeOwnership(definition),
@@ -70,7 +70,7 @@ class HobberInstallationChecks {
       scope: "exported reference setup and detailed mesh enclosed by audited conservative cylinder"
     };
     var output = Sys.getEnv("HOBBER_INSTALLATION_EVIDENCE");
-    if (output != null) sys.io.File.saveContent(output + "/scene.json", haxe.Json.stringify(report));
+    if (output != null) std.fs.Files.writeText(output + "/scene.json", haxe.Json.stringify(report)).unwrap();
     Sys.println("HOBBER_INSTALLED_SCENE_PASS " + haxe.Json.stringify(report));
   }
   public static function run():Void {
@@ -213,7 +213,7 @@ class HobberInstallationChecks {
       configurations: rows
     };
     var output = Sys.getEnv("HOBBER_INSTALLATION_EVIDENCE");
-    if (output != null) sys.io.File.saveContent(output + "/installation.json", haxe.Json.stringify(report));
+    if (output != null) std.fs.Files.writeText(output + "/installation.json", haxe.Json.stringify(report)).unwrap();
     Sys.println("HOBBER_INSTALLATION_PASS " + haxe.Json.stringify(report));
   }
 }

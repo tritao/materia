@@ -1,6 +1,5 @@
 package tests;
 
-import haxe.Int64;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimPose;
@@ -11,6 +10,7 @@ import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.Simulation;
 import robotkit.runtime.SimulationPresentationSnapshot;
 import robotkit.runtime.SimulationStepObserver;
+import std.Int64;
 
 private class TickRecorder implements SimulationStepObserver {
   public final times:Array<Int64> = [];

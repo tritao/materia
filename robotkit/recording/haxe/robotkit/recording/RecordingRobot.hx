@@ -20,7 +20,7 @@ class RecordingRobot implements Robot {
   public var recordingError(default, null):Null<String> = null;
 
   var lastRecordedFaultCode:Int = 0;
-  var lastRecordedEventOrdinal:haxe.Int64 = haxe.Int64.ofInt(0);
+  var lastRecordedEventOrdinal:Int64 = std.Int64.ofInt(0);
 
   var streamRecording:robotkit.streams.SensorStreamSubscription;
 
@@ -53,7 +53,7 @@ class RecordingRobot implements Robot {
   }
 
   public function streams():robotkit.streams.SensorStreams return source.streams();
-  public function events(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent> {
+  public function events(afterOrdinal:Int64, max:Int):Array<RobotEvent> {
     captureEvents();
     return source.events(afterOrdinal, max);
   }

@@ -1,13 +1,10 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import haxe.io.Bytes;
 import machinekit.printing.KlipperConfig;
 import materia.project.SceneArtifact;
 import motionkit.robot.MotorSpaceConstraints;
 import robotkit.device.DeviceBinding;
 import robotkit.model.SteadyLoads;
-import sys.FileSystem;
-import sys.io.File;
 
 /**
  * The printer's Klipper config against the model it was made from: the rotation distances of its belts, screws and
@@ -252,9 +249,9 @@ class PrinterKlipperTests {
       cartesian,
       inscribed);
     check(written.length == 3, "the export writes three files");
-    for (path in written) check(FileSystem.exists(path) && File.getContent(path).length > 100,
+    for (path in written) check(std.fs.Files.metadata(path).isOk() && std.fs.Files.readText(path).unwrap().length > 100,
       'the export wrote $path');
-    var gcode = File.getContent(directory + "/" + CoreXyPrinterExport.BRACKET);
+    var gcode = std.fs.Files.readText(directory + "/" + CoreXyPrinterExport.BRACKET).unwrap();
     var materialBracket = CoreXyPrinterExport.bracketProgram(customJob);
     var defaultBracket = cnckit.CncCompiler.compileDetailed(gcode, new cnckit.CncController(Printer));
     var customBracket = cnckit.CncCompiler.compileDetailed(materialBracket, materialController);
@@ -262,7 +259,7 @@ class PrinterKlipperTests {
       "Bracket export uses the job material instead of a default filament");
     check(gcode.indexOf("M83") >= 0 && gcode.indexOf("EXCLUDE_OBJECT_DEFINE") >= 0 && gcode.indexOf("M109 S210") >= 0,
       "the bracket is Klipper G-code: relative extrusion, excluded objects, a wait for the hotend");
-    check(File.getContent(directory + "/" + CoreXyPrinterExport.CONFIG) == text,
+    check(std.fs.Files.readText(directory + "/" + CoreXyPrinterExport.CONFIG).unwrap() == text,
       "the written config is the rendered one");
     Sys.println('klipper export: ${written.length} files in $directory, bracket ${gcode.split("\n").length} lines');
     Sys.println('Printer Klipper tests passed ($assertions assertions)');

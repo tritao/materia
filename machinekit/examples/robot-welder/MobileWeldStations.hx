@@ -1,6 +1,6 @@
 import robotkit.collision.CollisionSceneBuilder;
 import cadbridge.CellCollisionSnapshot;
-import haxe.Int64;
+import std.Int64;
 import collisionkit.native.NativeCollisionWorld;
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
@@ -497,7 +497,7 @@ class MobileWeldStations {
         new motionkit.MotionOptions(),
         motionkit.program.Blend.ExactStop)]),
         from,
-        haxe.Int64.ofInt(1));
+        std.Int64.ofInt(1));
       for (block in program.blocks) for (trajectory in block.plans) {
         var proof = motionkit.robot.TrajectoryClearanceProof.run(clearance,
           trajectory,

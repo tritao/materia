@@ -5,8 +5,9 @@ class OccurrenceNames {
   public static function problems(id:String):Array<String> {
     var result:Array<String> = [];
     if (id == null || id.length == 0) return ["empty occurrence id"];
-    if (~/[0-9a-fA-F]{8,}/.match(id)) result.push("hexadecimal run of eight or more characters");
-    if (~/([0-9]+\.[0-9]*|\.[0-9]+)/.match(id)) result.push("decimal coordinate");
+    if (std.regex.Regex.compile("[0-9a-fA-F]{8,}").unwrap().isMatch(id))
+      result.push("hexadecimal run of eight or more characters");
+    if (std.regex.Regex.compile("([0-9]+\\.[0-9]*|\\.[0-9]+)").unwrap().isMatch(id)) result.push("decimal coordinate");
     return result;
   }
 

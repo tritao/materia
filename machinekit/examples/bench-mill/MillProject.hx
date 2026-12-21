@@ -1,4 +1,4 @@
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import machinekit.milling.*;
 import machinekit.motion.*;
 import machinekit.assembly.*;
@@ -133,7 +133,7 @@ class MillProject {
 
   public static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT"), dir = root + "/machinekit/examples/bench-mill/build/mill";
-    sys.FileSystem.createDirectory(dir);
+    std.fs.Files.createDirectory(dir).unwrap();
     var assembly = smallAssembly(), reference = new BenchMill(false, false), f = MillFramePreview.layout(reference);
     var z = MillFramePreview.zLayout(reference, f, LinearRailBlock.metric(BenchMill.RAIL, LinearRailBlock.SUPPLIER));
     MillSpindleIntegrity.checkPayload(assembly, z).throwIfErrors();
@@ -158,11 +158,11 @@ class MillProject {
         != 1) throw "Unified small scene lost assembly ownership for " + occurrence.id;
     }
     if (owned == 0) throw "Unified small scene ownership check needs authored subassemblies";
-    sys.io.File.saveBytes(dir + "/small.mtrg", bytes);
-    sys.io.File.saveContent(dir + "/small.assembly.json", assembly.encode());
+    std.fs.Files.write(dir + "/small.mtrg", bytes).unwrap();
+    std.fs.Files.writeText(dir + "/small.assembly.json", assembly.encode()).unwrap();
     Sys.println("Unified small mill payload, motor removal and scene completeness passed");
     MillCapacityStudy.main();
-    sys.io.File.saveBytes(dir + "/large.mtrg", large());
+    std.fs.Files.write(dir + "/large.mtrg", large()).unwrap();
     Sys.println("Unified mill project: small and large scenes generated");
   }
 }

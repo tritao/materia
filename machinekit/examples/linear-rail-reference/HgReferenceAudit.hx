@@ -33,7 +33,7 @@ class HgReferenceAudit {
       rows.push(row);
       raw.close();
     }
-    sys.io.File.saveContent(cache + "geometry-audit.json", haxe.Json.stringify(rows, null, "  "));
+    std.fs.Files.writeText(cache + "geometry-audit.json", haxe.Json.stringify(rows, null, "  ")).unwrap();
     trace("Audited 18 HG references and extracted six exact rail sections");
   }
 }

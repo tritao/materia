@@ -1,7 +1,6 @@
 package cadbridge;
 
 import cadkit.modeling.AssemblyState;
-import haxe.Int64;
 import machinekit.component.PortKind;
 import machinekit.component.PortRole;
 import machinekit.pneumatic.VacuumPressureSensorFacet;
@@ -19,6 +18,7 @@ import robotkit.tool.SimulatedVacuum;
 import robotkit.tool.ToolChangeTransaction;
 import robotkit.tool.ToolRuntime;
 import robotkit.tool.ToolRuntimeSelection;
+import std.Int64;
 
 typedef EndEffectorRuntimeBindings = {
   var controls:Array<EndEffectorControlBinding>;

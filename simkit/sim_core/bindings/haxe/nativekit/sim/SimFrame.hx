@@ -16,7 +16,7 @@ class SimFrame {
     return owner.borrow();
   }
 
-  public function stepIndex():haxe.Int64 return clock().get_step_index();
+  public function stepIndex():Int64 return clock().get_step_index();
 
   public function simulationTime():Float return clock().get_time();
 

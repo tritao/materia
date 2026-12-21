@@ -2,8 +2,7 @@ package motionkit.trajectory;
 
 import MotionKitNative;
 import TrajectoryCore;
-import haxe.Int64;
-
+import std.Int64;
 /** Owns a native piecewise-polynomial joint trajectory. */
 @:allow(motionkit.trajectory.ExecutionPlan) @:allow(motionkit.path
   .NativeJointPath) class Trajectory implements TimedJointTrajectory {

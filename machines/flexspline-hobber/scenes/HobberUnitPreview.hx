@@ -1,6 +1,6 @@
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Each assembly in isolation, with the production machine's installed parts. */
 class HobberUnitPreview {

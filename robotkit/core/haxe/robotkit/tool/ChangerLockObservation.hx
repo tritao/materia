@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-import haxe.Int64;
 
 /** One timestamped observation of the changer's physical lock and mounted tool. */
 typedef ChangerLockObservation = {

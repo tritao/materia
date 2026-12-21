@@ -16,7 +16,7 @@ import machinekit.pneumatic.VacuumGenerator;
 import machinekit.pneumatic.VacuumPressureSensor;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffectorSet;
-import haxe.Int64;
+import std.Int64;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.SimulationHarness;

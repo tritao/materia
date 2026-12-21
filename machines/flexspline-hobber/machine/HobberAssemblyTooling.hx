@@ -1,5 +1,3 @@
-import sys.io.File;
-
 typedef HobberToolRow = {
   id:String, category:String, description:String, quantity:Int,
   unitPriceEur:Float, basis:String
@@ -149,6 +147,6 @@ class HobberAssemblyTooling {
       r.basis,
       [for (s in declarations) if (s.tools.contains(r.id)) s.id].join("; ")
     ].map(csv).join(","));
-    File.saveContent(path, lines.join("\n") + "\n");
+    std.fs.Files.writeText(path, lines.join("\n") + "\n").unwrap();
   }
 }

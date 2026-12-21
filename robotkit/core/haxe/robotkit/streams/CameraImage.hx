@@ -2,8 +2,7 @@ package robotkit.streams;
 
 
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /**
  * Immutable camera pixels carried with a sensor observation.
  *

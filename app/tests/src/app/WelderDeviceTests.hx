@@ -1,30 +1,30 @@
 package app;
 
-import sys.FileSystem;
 import app.GeneratedAssemblyScene;
-import robotkit.world.RobotWorld;
-import nativekit.ffi.NativeKit;
-import nativekit.ffi.NativeKitTypes;
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.interop.TransportInterop;
+import nativekit.ffi.NativeKit;
+import nativekit.ffi.NativeKitTypes;
+import processkit.WelderDeviceOwner;
+import processkit.modbus.ModbusRegister;
 import processkit.modbus.ModbusTcpClient;
 import processkit.modbus.ModbusWelder;
 import processkit.modbus.ModbusWelderMap;
-import processkit.modbus.ModbusRegister;
 import processkit.simulation.ModbusWelderSupply;
 import processkit.testing.FakeModbusServer;
 import processkit.testing.FakeModbusServer.FakeModbusOwner;
-import processkit.WelderDeviceOwner;
+import robotkit.world.RobotWorld;
 
 /** Focused integration gate: an unchanged CAD weld mission with device feedback driving its bead. */
 class WelderDeviceTests {
-  public static function main():Void run(FileSystem.fullPath("."));
+  public static function main():Void run(std.fs.Files.canonical(".").unwrap().toString());
   public static function run(root:String):Void {
     var selected = Sys.getEnv("WELDER_DEVICE_ONLY");
     var onlyShutdown = Sys.getEnv("WELDER_DEVICE_SHUTDOWN_ONLY");
     if (selected != "modbus") {
-      var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.seam.project.json");
+      var manifest = std.fs.Files.canonical(root
+        + "/machinekit/examples/robot-welder/materia.seam.project.json").unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
       if (onlyShutdown == null) runMission(root, true, null, generated);
       for (mode in ["stop",
@@ -37,12 +37,13 @@ class WelderDeviceTests {
     if (selected != "rkd6") runModbus(root);
 
   }
-  static function clock():Float return haxe.Int64.toFloat(NativeKit.nk_time_now_ns()) * 1.0e-9;
+  static function clock():Float return std.Int64.toFloat(NativeKit.nk_time_now_ns()) * 1.0e-9;
 
   static function runModbus(root:String):Void {
     // CAD compilation can take longer than the device's response deadline.
     // Establish the live connection only after the static artifact is available.
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.seam.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var native = Runtime.start();
     var listener = TransportInterop.listen(36278);
@@ -122,7 +123,8 @@ class WelderDeviceTests {
       ?prepared:GeneratedAssemblyScene,
       ?shutdown:String,
       ?hardware:FakeModbusOwner):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.seam.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.json").unwrap().toString();
     var generated = prepared == null ? MateriaProjectRunner.loadProject(manifest) : prepared;
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);

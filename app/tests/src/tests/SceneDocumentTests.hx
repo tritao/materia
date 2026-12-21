@@ -11,8 +11,6 @@ import haxe.Json;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyValue;
-import sys.FileSystem;
-import sys.io.File;
 
 class SceneDocumentTests {
   public static function main():Void {
@@ -42,7 +40,7 @@ class SceneDocumentTests {
 
   public static function run():Void {
     var directory = "build/document-tests-" + Std.random(100000000);
-    FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     var first = directory + "/scene.materia.json";
     var second = directory + "/copy.materia.json";
     var bad = directory + "/invalid.materia.json";
@@ -52,7 +50,7 @@ class SceneDocumentTests {
       edit(session, 1.25);
       session.save(first);
       check(!session.scene.document.isDirty && session.path != null, "save establishes path and savepoint");
-      var saved = File.getContent(first);
+      var saved = std.fs.Files.readText(first).unwrap();
       edit(session, 2.5);
       check(session.scene.document.history.undoCount == 2, "edits cannot coalesce across a savepoint");
       session.scene.document.undo();
@@ -67,9 +65,9 @@ class SceneDocumentTests {
       var originalPath = session.path;
       rejects(() -> session.save(first + "/cannot-write.json"), "failed write is reported");
       check(session.path == originalPath && session.scene.document.isDirty, "failed save retains path and dirty state");
-      check(File.getContent(first) == saved, "failed save preserves original file");
+      check(std.fs.Files.readText(first).unwrap() == saved, "failed save preserves original file");
       session.save(second);
-      check(File.getContent(first) == saved, "Save As preserves original document");
+      check(std.fs.Files.readText(first).unwrap() == saved, "Save As preserves original document");
       check(session.path != originalPath && !session.scene.document.isDirty, "Save As adopts new path");
 
       session.scene.select("tower");
@@ -127,7 +125,7 @@ class SceneDocumentTests {
       check(empty.items().length == 0 && empty.selectedId == "scene", "empty scene opens safely");
       empty.dispose();
 
-      File.saveContent(bad, "{ broken JSON");
+      std.fs.Files.writeText(bad, "{ broken JSON").unwrap();
       edit(session, 4.0);
       var previousScene = session.scene;
       var previousHistory = session.scene.document.history.undoCount;
@@ -205,8 +203,9 @@ class SceneDocumentTests {
       controller.resolve("discard");
       near(session.scene.info("box").localTransform().element(12), 1.25, "Open loads chosen scene");
       check(!controller.blocked() && !session.scene.document.isDirty, "Open resets workflow and dirty state");
-      File.saveContent(codeOwned,
-        '{"project":{"version":1,"reference":"missing-project.py",' + '"overrides":[],"removed":[],"instances":[]}}');
+      std.fs.Files.writeText(codeOwned,
+        '{"project":{"version":1,"reference":"missing-project.py",'
+        + '"overrides":[],"removed":[],"instances":[]}}').unwrap();
       chosen = codeOwned;
       var beforeTrust = session.scene;
       controller.requestOpen();
@@ -298,11 +297,11 @@ class SceneDocumentTests {
         SceneFileDialogs.localPath("file:///tmp/%00");
       }, "NUL URI rejected");
       session.dispose();
-      FileSystem.deleteFile(first);
-      FileSystem.deleteFile(second);
-      FileSystem.deleteFile(bad);
-      FileSystem.deleteFile(codeOwned);
-      FileSystem.deleteDirectory(directory);
+      std.fs.Files.delete(first).unwrap();
+      std.fs.Files.delete(second).unwrap();
+      std.fs.Files.delete(bad).unwrap();
+      std.fs.Files.delete(codeOwned).unwrap();
+      std.fs.Files.delete(directory).unwrap();
       Sys.println("Scene document tests passed");
     } catch (error:Dynamic) {
       session.dispose();

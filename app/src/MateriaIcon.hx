@@ -1,6 +1,6 @@
-import haxe.io.Bytes;
 import haxeon.ui.host.UiHostOptions.ApplicationIconSet;
 import haxeon.ui.host.UiHostOptions.WindowIcon;
+import std.bytes.Bytes;
 
 /** Small vector drawing rasterized into the executable at startup. */
 class MateriaIcon {

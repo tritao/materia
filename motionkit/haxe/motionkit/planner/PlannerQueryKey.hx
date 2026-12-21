@@ -1,7 +1,6 @@
 package motionkit.planner;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Exact IEEE-754 keys: nearby configurations must never share collision answers. */
 class PlannerQueryKey {
   public static function of(values:Array<Float>, start:Int = 0, ?count:Int):String {
@@ -12,6 +11,6 @@ class PlannerQueryKey {
       if (!Math.isFinite(value)) throw "Planner query coordinates must be finite";
       bytes.setDouble(i * 8, value);
     }
-    return haxe.crypto.Base64.encode(bytes);
+    return std.encoding.Base64.encode(bytes);
   }
 }

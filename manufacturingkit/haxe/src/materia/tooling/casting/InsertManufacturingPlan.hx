@@ -138,7 +138,7 @@ class InsertManufacturingPlan {
       }
       var stage = routes[0].route
         == InsertHoleRoute.BeforeCasting ? InsertOperationStage.BeforeCasting : InsertOperationStage.AfterCasting;
-      var suffix = haxe.crypto.Sha256.encode(hole.id).substr(0, 12);
+      var suffix = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex().substr(0, 12);
       add("drill-" + suffix, stage == InsertOperationStage.BeforeCasting ? Drill : TransferDrill, stage, [hole.id]);
       if (hole.thread != null) add("tap-" + suffix, Tap, stage, [hole.id]);
     }
@@ -159,20 +159,22 @@ class InsertManufacturingPlan {
         default:
           throw "Unknown source finishing route";
       };
-      if (kind != null) add("finish-" + haxe.crypto.Sha256.encode(requirement.id).substr(0, 12),
-        kind,
-        InsertOperationStage.AfterCasting,
-        [requirement.id]);
+      if (kind != null)
+        add("finish-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(requirement.id)).toHex().substr(0, 12),
+          kind,
+          InsertOperationStage.AfterCasting,
+          [requirement.id]);
     }
     add("deburr", Deburr, InsertOperationStage.BeforeCasting, [insert.id]);
     add("clean", Clean, InsertOperationStage.BeforeCasting, [insert.id]);
     add("bond", PrepareBondSurface, InsertOperationStage.BeforeCasting, [insert.id]);
     switch insert.anchorage {
       case Bolted(_, anchors):
-        for (anchor in anchors) add("anchor-" + haxe.crypto.Sha256.encode(anchor.id).substr(0, 12),
-          FitAnchors,
-          InsertOperationStage.BeforeCasting,
-          [anchor.id, anchor.holeId]);
+        for (anchor in anchors)
+          add("anchor-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(anchor.id)).toHex().substr(0, 12),
+            FitAnchors,
+            InsertOperationStage.BeforeCasting,
+            [anchor.id, anchor.holeId]);
       case Undeclared, CatalogueRetention:
     }
     add("inspect", Inspect, InsertOperationStage.BeforeCasting, [insert.id]);

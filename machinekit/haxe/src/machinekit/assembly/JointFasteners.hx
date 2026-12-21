@@ -1,7 +1,9 @@
 package machinekit.assembly;
 
+
 import cadkit.modeling.Part;
 import machinekit.component.Solids;
+import std.text.StringBuilder;
 
 import machinekit.component.BoltedFace;
 import machinekit.component.BoltedFace.BoltHole;
@@ -1104,12 +1106,12 @@ class JointFasteners {
    */
   public static function cutName(joint:String, hole:Int, role:String):String {
     var id = StringTools.replace(StringTools.replace(StringTools.replace(joint, " -> ", ".."), " ~ ", ".."), "#", ".");
-    var out = new StringBuf();
+    var out = new StringBuilder();
     for (i in 0...id.length) {
       var c = id.charCodeAt(i);
       var ok = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 46 || c == 95 || c == 43
         || c == 45;
-      out.add(ok ? id.charAt(i) : "_");
+      out.append(ok ? id.charAt(i) : "_");
     }
     return out.toString() + ".h" + hole + "." + role;
   }

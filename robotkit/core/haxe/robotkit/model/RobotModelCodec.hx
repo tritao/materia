@@ -7,7 +7,7 @@ import std.wire.WireFailure;
 import haxe.Json;
 import std.wire.JsonWire;
 import collisionkit.CollisionGeometry;
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import robotkit.model.ActuatorDrive;
 import robotkit.model.ActuatorDrive.HydraulicDrive;
 import robotkit.model.ProcessVelocityDrive;

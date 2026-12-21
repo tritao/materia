@@ -2,18 +2,16 @@ import app.MateriaProjectRunner;
 import app.PreparedProjectCache;
 import app.editor.ExampleCatalog;
 import haxe.Json;
-import haxe.crypto.Sha256;
-import haxe.io.Bytes;
 import materia.project.AtomicWrite;
-import sys.FileSystem;
-import sys.io.File;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
 
 /** Publish the desktop catalog as immutable, independently downloadable example resources. */
 class WebExampleExport {
   static var destination:String;
   static function asset(bytes:Bytes, path:String, extension:String):Dynamic {
     if (bytes.length == 0 || bytes.length > 150000000) throw "Example resource exceeds its size limit";
-    var digest = PreparedProjectCache.hex(Sha256.make(bytes));
+    var digest = PreparedProjectCache.hex(Sha256.digest(bytes));
     var object = "objects/" + digest + extension;
     AtomicWrite.bytes(destination + "/" + object, bytes);
     return {
@@ -27,9 +25,9 @@ class WebExampleExport {
   public static function main():Int {
     var args = Sys.args();
     if (args.length < 1) throw "Usage: WebExampleExport OUTPUT_DIRECTORY [ID,...]";
-    FileSystem.createDirectory(args[0]);
-    destination = FileSystem.fullPath(args[0]);
-    FileSystem.createDirectory(destination + "/objects");
+    std.fs.Files.createDirectory(args[0]).unwrap();
+    destination = std.fs.Files.canonical(args[0]).unwrap().toString();
+    std.fs.Files.createDirectory(destination + "/objects").unwrap();
     var only = args.length > 1 ? args[1].split(",") : null;
     var published:Array<Dynamic> = [];
     for (entry in ExampleCatalog.entries) {
@@ -48,7 +46,7 @@ class WebExampleExport {
           var path = entry.id
             == "worker-gallery" ? "app/examples/worker-gallery.materia" : "app/examples/worker-rack-to-table.materia";
           source = "/" + path;
-          var content = File.getBytes(path);
+          var content = std.fs.Files.read(path).unwrap();
           files.push(asset(content, source, ".materia"));
           var root:Dynamic = Json.parse(content.toString());
           var assets = new Map<String, Bool>();
@@ -56,7 +54,7 @@ class WebExampleExport {
             // Character data is nested under the human component in saved documents.
             collectAssets(object, assets);
           }
-          for (path in assets.keys()) files.push(asset(File.getBytes(path), "/" + path, ".glb"));
+          for (path in assets.keys()) files.push(asset(std.fs.Files.read(path).unwrap(), "/" + path, ".glb"));
       }
       published.push({id: entry.id, source: source, files: files});
     }

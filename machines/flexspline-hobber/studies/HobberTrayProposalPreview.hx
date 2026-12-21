@@ -36,13 +36,16 @@ class HobberTrayProposalPreview {
   }
   static function main():Void {
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-mounting-proposal.json").isOk())
+      {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Cannot find tray proposal";
       root = parent;
     }
     var folder = root + "/machines/flexspline-hobber",
-      p:Dynamic = haxe.Json.parse(sys.io.File.getContent(folder + "/studies/data/tray-mounting-proposal.json"));
+      p:Dynamic = haxe.Json.parse(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
     var loops:Array<Array<Array<Float>>> = p.tray.outlineLoopsMm,
       points:Array<Array<Float>> = p.sockets.positionsMm;
     var outer = [for (l in loops) if (area(l) > 0) l][0], inner = [for (l in loops) if (area(l) < 0) l][0];
@@ -135,10 +138,10 @@ class HobberTrayProposalPreview {
       ]
     };
     var out = folder + "/build/tray-mounting";
-    sys.FileSystem.createDirectory(out);
+    std.fs.Files.createDirectory(out).unwrap();
     var bytes = SceneArtifact.encode(scene), decoded = SceneArtifact.decode(bytes);
     if (decoded.parts.length != parts.length) throw "Tray proposal save/reopen lost parts";
-    sys.io.File.saveBytes(out + "/tray-proposal.mtrg", bytes);
+    std.fs.Files.write(out + "/tray-proposal.mtrg", bytes).unwrap();
     var detailParts:Array<SceneArtifactPart> = [];
     var detailBody = AssemblyPreview.part("cast-in-socket",
       "M6 x 40 crimped fixing socket; nominal OD/tail, a=25 e=6",
@@ -150,7 +153,7 @@ class HobberTrayProposalPreview {
     detailModel.ground(detailBody.id);
     var detailDefinition = detailModel.definition("cast-in-socket-detail");
     for (d in detailDefinition.definitions) d.collisionHulls = [];
-    sys.io.File.saveBytes(out + "/anchor-detail.mtrg",
+    std.fs.Files.write(out + "/anchor-detail.mtrg",
       SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
@@ -158,7 +161,7 @@ class HobberTrayProposalPreview {
         assemblyDefinition: detailDefinition,
         assemblyState: detailModel.initialState("cast-in-socket-detail").record(),
         recipeDiagnostics: ["PFEIFER M6 x 40 reference: a=25 / e=6. OD8 and tail shape are nominal study assumptions, not manufacturer CAD."]
-      }));
+      })).unwrap();
     Sys.println('Tray proposal scene: ${parts.length} parts; one solid sheet, routed holes, gasket loops, sleeves and nominal crimped sockets; cavity, closed tail, recipe and scene save/reopen passed.');
   }
 }

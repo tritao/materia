@@ -156,6 +156,6 @@ class WalkTests {
       'replay differs from the recording by ${replayed.worstJoint} rad');
     Sys.println('recorded ${recording.snapshots.length} snapshots and ${recording.commands.length} servo batches; replay differs by ${replayed.worstJoint} rad');
     for (leftover in [path,
-      path + ".incomplete.status"]) if (sys.FileSystem.exists(leftover)) sys.FileSystem.deleteFile(leftover);
+      path + ".incomplete.status"]) if (std.fs.Files.metadata(leftover).isOk()) std.fs.Files.delete(leftover).unwrap();
   }
 }

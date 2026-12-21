@@ -1,9 +1,8 @@
 package processkit.moonraker;
 
-import haxe.crypto.Base64;
-import haxe.io.Bytes;
-import haxe.io.BytesBuffer;
-
+import std.bytes.Bytes;
+import std.bytes.BytesBuffer;
+import std.encoding.Base64;
 /** One WebSocket message: text (opcode 1), binary (2), close (8), ping (9) or pong (10); fragments are already joined. */
 class WebSocketMessage {
   public static inline var TEXT:Int = 1;

@@ -1,5 +1,7 @@
 package machinekit.document;
 
+
+import std.text.StringBuilder;
 /** A JSON value built in code, written with sorted keys so a record's text depends only on its content. */
 enum JsonValue {
   JNull;
@@ -66,26 +68,26 @@ class CanonicalJson {
   }
 
   static function quote(s:String):String {
-    var out = new StringBuf();
-    out.add('"');
+    var out = new StringBuilder();
+    out.append('"');
     for (i in 0...s.length) {
       var c = s.charCodeAt(i);
       switch c {
         case 0x22:
-          out.add('\\"');
+          out.append('\\"');
         case 0x5C:
-          out.add("\\\\");
+          out.append("\\\\");
         case 0x0A:
-          out.add("\\n");
+          out.append("\\n");
         case 0x0D:
-          out.add("\\r");
+          out.append("\\r");
         case 0x09:
-          out.add("\\t");
+          out.append("\\t");
         default:
-          if (c < 0x20) out.add("\\u" + StringTools.hex(c, 4)) else out.addChar(c);
+          if (c < 0x20) out.append("\\u" + StringTools.hex(c, 4)) else out.appendChar(c);
       }
     }
-    out.add('"');
+    out.append('"');
     return out.toString();
   }
 }

@@ -11,10 +11,10 @@ class SceneViewPolicy {
   final visibility:VisibilityFilter;
   final materialNodes:Array<NodeId> = [];
   final materialValues:Array<Material> = [];
-  final isolatedSources:Array<haxe.Int64> = [];
-  final sourceVisibilitySources:Array<haxe.Int64> = [];
+  final isolatedSources:Array<Int64> = [];
+  final sourceVisibilitySources:Array<Int64> = [];
   final sourceVisibilityValues:Array<Bool> = [];
-  final sourceMaterialSources:Array<haxe.Int64> = [];
+  final sourceMaterialSources:Array<Int64> = [];
   final sourceMaterialValues:Array<Material> = [];
 
   public function new() {
@@ -50,7 +50,7 @@ class SceneViewPolicy {
   }
 
   /** Adds or replaces a source-level visibility rule. */
-  public function setSourceVisibility(source:haxe.Int64, visible:Bool):SceneViewPolicy {
+  public function setSourceVisibility(source:Int64, visible:Bool):SceneViewPolicy {
     for (index in 0...sourceVisibilitySources.length) {
       if (sourceVisibilitySources[index] == source) {
         sourceVisibilityValues[index] = visible;
@@ -63,7 +63,7 @@ class SceneViewPolicy {
   }
 
   /** Adds or replaces a source-level base material rule. */
-  public function setSourceMaterial(source:haxe.Int64, material:Material):SceneViewPolicy {
+  public function setSourceMaterial(source:Int64, material:Material):SceneViewPolicy {
     for (index in 0...sourceMaterialSources.length) {
       if (sourceMaterialSources[index] == source) {
         sourceMaterialValues[index] = material;
@@ -76,14 +76,14 @@ class SceneViewPolicy {
   }
 
   /** Replaces the source isolation set with one source. */
-  public function isolateSource(source:haxe.Int64):SceneViewPolicy {
+  public function isolateSource(source:Int64):SceneViewPolicy {
     isolatedSources.truncate(0);
     isolatedSources.push(source);
     return this;
   }
 
   /** Replaces the source isolation set with the supplied sources. */
-  public function isolateSources(sources:Array<haxe.Int64>):SceneViewPolicy {
+  public function isolateSources(sources:Array<Int64>):SceneViewPolicy {
     isolatedSources.truncate(0);
     for (source in sources) {
       var found = false;

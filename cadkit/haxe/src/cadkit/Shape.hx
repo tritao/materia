@@ -61,7 +61,7 @@ class Shape {
 
   public static function importStep(path:String):Shape {
     // The key is the file's content, so the same file elsewhere (or edited in place) is the right entry.
-    var content = sys.io.File.getBytes(path);
+    var content = std.fs.Files.read(path).unwrap();
     return primitive(new Shape(CadKit.stepImportChecked(path)), "step", ShapeKey.bytesHash(content));
   }
 
@@ -69,7 +69,7 @@ class Shape {
   public static function importStepText(text:String):Shape {
     return primitive(new Shape(CadKit.stepImportTextChecked(text)),
       "step",
-      ShapeKey.bytesHash(haxe.io.Bytes.ofString(text)));
+      ShapeKey.bytesHash(std.bytes.Bytes.ofString(text)));
   }
 
   public function exportStep(path:String):Void {
@@ -706,7 +706,7 @@ class Shape {
   }
 
   /** Exact boundary segments of a horizontal planar region: see `cad_planar_copy_boundary_bytes` (14 doubles per segment). */
-  public function planarBoundary(chordTolerance:Float):haxe.io.Bytes {
+  public function planarBoundary(chordTolerance:Float):std.bytes.Bytes {
     return CadKit.planarCopyBoundaryBytesChecked(native.borrow(), chordTolerance);
   }
 
@@ -715,16 +715,16 @@ class Shape {
    * attributes CadKit keeps in Haxe. Triangulations are not kept, so a restored shape meshes as a fresh one does. The bytes
    * are the canonical form (see `canonical`), so they read back to a shape that writes exactly them again.
    */
-  public function toBytes():haxe.io.Bytes {
+  public function toBytes():std.bytes.Bytes {
     var nativeBytes = CadKit.shapeWriteBytesChecked(native.borrow());
     var attributes = cadkit.threads.FaceAttributeCodec.encode(threadAttributes);
-    var out = new haxe.io.BytesOutput();
-    out.writeInt32(shapeBytesVersion);
-    out.writeInt32(nativeBytes.length);
-    out.write(nativeBytes);
-    out.writeInt32(attributes.length);
-    out.write(attributes);
-    out.writeInt32(adler(attributes));
+    var out = new std.bytes.BytesBuffer();
+    out.addInt32(shapeBytesVersion);
+    out.addInt32(nativeBytes.length);
+    out.add(nativeBytes);
+    out.addInt32(attributes.length);
+    out.add(attributes);
+    out.addInt32(adler(attributes));
     return out.getBytes();
   }
 
@@ -751,20 +751,26 @@ class Shape {
   }
 
   /** A shape from `toBytes`; damaged, truncated or foreign bytes throw. */
-  public static function fromBytes(bytes:haxe.io.Bytes):Shape {
-    var input = new haxe.io.BytesInput(bytes);
-    if (input.readInt32() != shapeBytesVersion) throw "Unsupported shape bytes";
-    var nativeLength = input.readInt32();
-    if (nativeLength < 0 || nativeLength > bytes.length) throw "Damaged shape bytes";
-    var nativeBytes = input.read(nativeLength);
-    var attributeLength = input.readInt32();
-    if (attributeLength < 0 || attributeLength > bytes.length) throw "Damaged shape bytes";
-    var attributeBytes = input.read(attributeLength);
-    if (input.readInt32() != adler(attributeBytes)) throw "Damaged shape bytes (attribute checksum)";
+  public static function fromBytes(bytes:std.bytes.Bytes):Shape {
+    var pos = 0;
+    function readInt32():Int {
+      if (pos + 4 > bytes.length) throw "Damaged shape bytes";
+      var value = bytes.getInt32(pos);
+      pos += 4;
+      return value;
+    }
+    if (readInt32() != shapeBytesVersion) throw "Unsupported shape bytes";
+    var nativeLength = readInt32();
+    if (nativeLength < 0 || nativeLength > bytes.length - pos) throw "Damaged shape bytes";
+    var nativeBytes = bytes.sub(pos, nativeLength);
+    pos += nativeLength;
+    var attributeLength = readInt32();
+    if (attributeLength < 0 || attributeLength > bytes.length - pos) throw "Damaged shape bytes";
+    var attributeBytes = bytes.sub(pos, attributeLength);
+    pos += attributeLength;
+    if (readInt32() != adler(attributeBytes)) throw "Damaged shape bytes (attribute checksum)";
     var attributes = cadkit.threads.FaceAttributeCodec.decode(attributeBytes);
-    var trailing = true;
-    try input.readByte() catch (error:Dynamic) trailing = false;
-    if (trailing) throw "Damaged shape bytes";
+    if (pos != bytes.length) throw "Damaged shape bytes";
     var shape = new Shape(CadKit.shapeReadBytesChecked(nativeBytes));
     shape.setThreadedFaces(attributes);
     return shape;
@@ -773,7 +779,7 @@ class Shape {
   static final shapeBytesVersion = 1;
 
   /** Adler-32 of the attribute section (the native section carries its own checksum). */
-  static function adler(bytes:haxe.io.Bytes):Int {
+  static function adler(bytes:std.bytes.Bytes):Int {
     var a = 1, b = 0;
     for (index in 0...bytes.length) {
       a = (a + bytes.get(index)) % 65521;

@@ -1,8 +1,7 @@
 package motionkit.trajectory;
 
 import TrajectoryCore;
-import haxe.Int64;
-
+import std.Int64;
 /** Explicit claims about one native trajectory. Each derivative claim carries its presence separately from its value. */
 class ValidationLimits {
   public final jointCount:Int;

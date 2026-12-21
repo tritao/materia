@@ -1,11 +1,11 @@
 package humanoid;
 
-import haxe.Int64;
 import robotkit.core.JointTarget;
 import robotkit.model.RobotModelCodec;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.runtime.SimulationSpace;
+import std.Int64;
 
 /**
  * Sim-to-sim conformance (robotkit/plans/HUMANOID.md, HU-D5). Replays the
@@ -30,8 +30,9 @@ class Conformance {
         + "<position-tolerance-m> <angle-tolerance-rad> [<poses.json> <pose>]");
       Sys.exit(2);
     }
-    var model = RobotModelCodec.decode(sys.io.File.getBytes(args[0]));
-    var rows = [for (line in sys.io.File.getContent(args[1]).split("\n")) if (StringTools.trim(line) != "") line];
+    var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
+    var rows =
+      [for (line in std.fs.Files.readText(args[1]).unwrap().split("\n")) if (StringTools.trim(line) != "") line];
     var header = rows.shift().split(",");
     var reference = [for (row in rows)[for (value in row.split(",")) Std.parseFloat(value)]];
     var period = Std.parseFloat(args[2]);

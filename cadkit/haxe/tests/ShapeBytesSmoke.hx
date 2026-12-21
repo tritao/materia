@@ -6,8 +6,7 @@ import cadkit.threads.SurfaceDetail.DisplayBinding;
 import cadkit.threads.SurfaceDetail.DisplaySpec;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Shapes as bytes (OC5): a restored shape equals the original in everything a cache consumer reads. */
 class ShapeBytesSmoke {
   static var passed = 0;
@@ -326,7 +325,7 @@ class ShapeBytesSmoke {
     built.exportStep(path);
     var paths = [path];
     var supplied = Sys.getEnv("CADKIT_SHAPE_BYTES_STEP");
-    if (supplied != null && supplied != "" && sys.FileSystem.exists(supplied)) paths.push(supplied);
+    if (supplied != null && supplied != "" && std.fs.Files.metadata(supplied).isOk()) paths.push(supplied);
     for (file in paths) {
       var part = Shape.importStep(file);
       var restored = roundTrip(part, "imported STEP part " + file.substr(file.lastIndexOf("/") + 1));
@@ -336,7 +335,7 @@ class ShapeBytesSmoke {
       part.close();
       restored.close();
     }
-    sys.FileSystem.deleteFile(path);
+    std.fs.Files.delete(path).unwrap();
     built.close();
   }
 

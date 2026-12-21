@@ -1,6 +1,6 @@
 package machinekit.cache;
 
-import sys.thread.Mutex;
+import std.thread.Mutex;
 
 /**
  * A value built on first use, exactly once, for any number of threads: the lazily built recipes, catalogues and axes that

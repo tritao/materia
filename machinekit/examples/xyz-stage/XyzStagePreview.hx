@@ -1,7 +1,7 @@
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.pendant.PendantScene;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Materia project entrypoint for the table-top XYZ stage. */
 class XyzStagePreview {
@@ -20,8 +20,8 @@ class XyzStagePreview {
     var problems = new XyzStage().check();
     if (problems.hasErrors()) throw "The XYZ stage is not a valid machine";
     var bytes = stage();
-    sys.FileSystem.createDirectory("build");
-    sys.io.File.saveBytes("build/xyz-stage.scene", bytes);
+    std.fs.Files.createDirectory("build").unwrap();
+    std.fs.Files.write("build/xyz-stage.scene", bytes).unwrap();
     Sys.println("XYZ stage scene written: " + bytes.length + " bytes");
   }
 }

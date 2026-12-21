@@ -1,6 +1,6 @@
 package tests;
 
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import visionkit.CameraCalibration;
 import visionkit.CameraModel;
 import visionkit.ImageView;

@@ -1,6 +1,5 @@
 package machinekit.transmission;
 
-import haxe.ds.ReadOnlyArray;
 
 /** Resolved motion and engineering allowances, in the coupling's units. */
 class TransmissionRelation {
@@ -17,7 +16,7 @@ class TransmissionRelation {
   final bases:Map<String, ValueBasis> = [];
   final labels:Map<String, String> = [];
   /** Assumptions are a projection of the field bases, so a stated override removes its label. */
-  public var assumed(get, never):ReadOnlyArray<String>;
+  public var assumed(get, never):Array<String>;
 
   public function setBasis(field:String, basis:ValueBasis, ?label:String):Void {
     if (!switch field {
@@ -36,7 +35,7 @@ class TransmissionRelation {
     return value == null ? Derived : value;
   }
 
-  function get_assumed():ReadOnlyArray<String> {
+  function get_assumed():Array<String> {
     var result:Array<String> = [];
     for (field in labels.keys()) {
       var label = labels.get(field);

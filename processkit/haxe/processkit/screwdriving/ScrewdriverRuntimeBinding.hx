@@ -1,10 +1,10 @@
 package processkit.screwdriving;
 
-import haxe.Int64;
 import processkit.screwdriving.ScrewdriverAcquisitionSource.ScrewdriverAcquisition;
 import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
 import robotkit.execution.FiredProcessEvent;
 import robotkit.runtime.RobotRuntime;
+import std.Int64;
 
 /** Binds commissioned controller channels and measured frames to the existing mission runtime.
     The owner publishes acquisitions independently of planning, without synthesizing sensor time. */

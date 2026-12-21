@@ -55,7 +55,7 @@ class LinearMountContactTests {
       return p;
     }
     var output = Sys.getEnv("LINEAR_MOUNT_EXPORT");
-    if (output != null && !sys.FileSystem.exists(output)) sys.FileSystem.createDirectory(output);
+    if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var bolts:Array<Dynamic> = [], contacts:Array<Dynamic> = [];
     var minimumClearance = 1e30;
     try {
@@ -82,7 +82,8 @@ class LinearMountContactTests {
       var fem = machinekit.structural.fem.AssemblyFemExport.bodies(assembly, state, ".", _ -> false);
       check(fem.parts.length == 1 && Math.abs(fem.totalMassKg - member.massProperties().mass) < 1e-12,
         "shared receiver mass and inertia enter existing FEM export exactly once");
-      if (output != null) sys.io.File.saveContent(output + '/fem-mass.json', haxe.Json.stringify(fem, null, "  "));
+      if (output != null) std.fs.Files.writeText(output + '/fem-mass.json',
+        haxe.Json.stringify(fem, null, "  ")).unwrap();
       var model:machinekit.structural.LinearMountCompliance.MountComplianceRecord = {
         schema: 1,
         host: "pad",
@@ -136,8 +137,8 @@ class LinearMountContactTests {
         ".",
         _ -> false) catch (_:Dynamic) refused = true;
       check(refused, "FEM rejects a missing load-path member instead of exporting a hidden rigid support");
-      if (output != null) sys.io.File.saveContent(output + '/fem-compliance.json',
-        haxe.Json.stringify(supportedFem, null, "  "));
+      if (output != null) std.fs.Files.writeText(output + '/fem-compliance.json',
+        haxe.Json.stringify(supportedFem, null, "  ")).unwrap();
 
       var raw = own(rack.geometry()), placed = own(PosedParts.moved(raw, pose));
       check(receiver.valid() && placed.valid(), "receiver and supplier rack are valid native solids");
@@ -226,7 +227,7 @@ class LinearMountContactTests {
       if (output != null) {
         receiver.shape.exportStep(output + '/receiver.step');
         placed.shape.exportStep(output + '/rack.step');
-        sys.io.File.saveContent(output + '/contact.json',
+        std.fs.Files.writeText(output + '/contact.json',
           haxe.Json.stringify({
             reviewOnly: true,
             scope: "One sourced 500 mm section; no host brackets, adjustment bar, joints, replication, modes or fatigue qualified",
@@ -240,7 +241,7 @@ class LinearMountContactTests {
             contacts: contacts
           },
           null,
-          "  "));
+          "  ")).unwrap();
       }
     } catch (error:Dynamic) {
       for (p in parts) p.close();

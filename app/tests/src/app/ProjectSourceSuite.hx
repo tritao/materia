@@ -99,8 +99,8 @@ class ProjectSourceSuite {
   static function residentMegabytes():{rss:Int, peak:Int} {
     var rss = -1, peak = -1;
     try {
-      for (line in sys.io.File.getContent("/proc/self/status").split("\n")) {
-        var fields = [for (field in ~/\s+/g.split(line)) if (field.length > 0) field];
+      for (line in std.fs.Files.readText("/proc/self/status").unwrap().split("\n")) {
+        var fields = [for (field in std.regex.Regex.compile("\\s+").unwrap().split(line)) if (field.length > 0) field];
         if (fields.length < 2) continue;
         if (fields[0] == "VmRSS:") rss = Math.round(Std.parseFloat(fields[1]) / 1024);
         if (fields[0] == "VmHWM:") peak = Math.round(Std.parseFloat(fields[1]) / 1024);

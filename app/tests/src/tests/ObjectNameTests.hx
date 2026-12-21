@@ -18,8 +18,8 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
     var session = editor.session;
     var fixture = "/tmp/materia-object-name-fixture-" + Std.random(1000000000) + ".mtrg";
     try {
-      var vertices = haxe.io.Bytes.alloc(96), normals = haxe.io.Bytes.alloc(96);
-      var indices = haxe.io.Bytes.alloc(48);
+      var vertices = std.bytes.Bytes.alloc(96), normals = std.bytes.Bytes.alloc(96);
+      var indices = std.bytes.Bytes.alloc(48);
       vertices.setDouble(24, 1);
       vertices.setDouble(56, 1);
       vertices.setDouble(88, 1);
@@ -43,7 +43,7 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
         }]
       };
       var bytes = materia.project.SceneArtifact.encode(artifact);
-      sys.io.File.saveBytes(fixture, bytes);
+      std.fs.Files.write(fixture, bytes).unwrap();
       var generated = new app.ProjectArtifactLoader().load(bytes);
       session.openGeneratedProject(generated, fixture);
       editor.documentChanged();
@@ -135,10 +135,10 @@ import app.ProjectSceneRecord.ProjectFieldOverride;
       check(tree.matches("project:right/bolt") && !tree.matches("project:left/bolt"),
         "Search distinguishes complete occurrence paths for shared definitions");
       editor.dispose();
-      if (sys.FileSystem.exists(fixture)) sys.FileSystem.deleteFile(fixture);
+      if (std.fs.Files.metadata(fixture).isOk()) std.fs.Files.delete(fixture).unwrap();
     } catch (error:Dynamic) {
       editor.dispose();
-      if (sys.FileSystem.exists(fixture)) sys.FileSystem.deleteFile(fixture);
+      if (std.fs.Files.metadata(fixture).isOk()) std.fs.Files.delete(fixture).unwrap();
       throw error;
     }
     Sys.println('Object names: $assertions assertions passed');

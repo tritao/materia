@@ -1,8 +1,8 @@
 package robotkit.behavior;
 
-import haxe.Int64;
 import robotkit.core.RobotEvent;
 import robotkit.runtime.RobotSnapshot;
+import std.Int64;
 
 /** Read-only snapshot plus bounded intent output exposed to a behavior. */
 class RobotContext {

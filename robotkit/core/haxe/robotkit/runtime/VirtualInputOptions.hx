@@ -1,6 +1,5 @@
 package robotkit.runtime;
 
-import haxe.Int64;
 
 /** A physical virtual switch bound to an actuator's actual step counter. */
 class VirtualInputOptions {

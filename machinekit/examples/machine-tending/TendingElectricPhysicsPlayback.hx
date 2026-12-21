@@ -1,45 +1,48 @@
+import std.text.StringBuilder;
 import TendingSeatPolicy.TendingSeatOrientation;
 import materia.project.SceneArtifact;
 import robotkit.runtime.*;
 
 /** Headless electric playback in the same SimKit/RobotKit world used by Materia. */
 class TendingElectricPhysicsPlayback {
-  static function digest(bytes:haxe.io.Bytes):String {
-    var hash = haxe.crypto.Sha256.make(bytes), out = new StringBuf();
-    for (i in 0...hash.length) out.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+  static function digest(bytes:std.bytes.Bytes):String {
+    var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
+    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     return out.toString();
   }
   static function fileDigest(path:String):String {
-    var process = new sys.io.Process("sha256sum", [path]);
-    var output = process.stdout.readAll().toString(), status = process.exitCode();
-    process.close();
-    if (status != 0 || output.length < 64) throw "Cannot hash simulation input";
+    var result = new std.process.Command("sha256sum").arg(path).output().unwrap();
+    var output = result.stdoutText();
+    if (!result.succeeded() || output.length < 64) throw "Cannot hash simulation input";
     return output.substr(0, 64);
   }
   public static function main():Void {
     Sys.println("Electric physics playback: locating inputs");
     var repo = Sys.getCwd();
-    while (!sys.FileSystem.exists(repo + "/machinekit/examples/machine-tending")) {
-      var parent = haxe.io.Path.directory(StringTools.endsWith(repo, "/") ? repo.substr(0, repo.length - 1) : repo);
+    while (!std.fs.Files.metadata(repo + "/machinekit/examples/machine-tending").isOk()) {
+      var parent =
+        ({var _p = std.fs.Path.of(StringTools.endsWith(repo, "/") ? repo.substr(0, repo.length - 1) : repo).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == repo || parent.length == 0) throw "Run playback within the Materia checkout";
       repo = parent;
     }
     Sys.setCwd(repo);
     var clearanceFirst = Sys.args().indexOf("--clearance-first") >= 0;
     var root = "machinekit/examples/machine-tending/build/",
-      review:Dynamic = haxe.Json.parse(sys.io.File.getContent(root + (clearanceFirst
-        ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json")));
+      review:Dynamic = haxe.Json.parse(std.fs.Files.readText(root + (clearanceFirst
+        ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json")).unwrap());
     var profileRows:Array<Dynamic> = cast review.runtimeProfiles;
     if (review.modelSimulationReady != true || profileRows == null
       || profileRows.length != 28) throw "Playback requires the passing full electric cycle review";
     Sys.println("Review loaded; reading geometry");
-    var armBytes = sys.io.File.getBytes(root + "electric-simulation-inputs/arm.mtrg"),
-      toolBytes = sys.io.File.getBytes(root + "electric-simulation-inputs/tool.mtrg");
+    var armBytes = std.fs.Files.read(root + "electric-simulation-inputs/arm.mtrg").unwrap(),
+      toolBytes = std.fs.Files.read(root + "electric-simulation-inputs/tool.mtrg").unwrap();
     Sys.println("Geometry loaded; checking hashes");
     if (fileDigest(root + "electric-simulation-inputs/arm.mtrg") != review.provenance.armSha256
       || fileDigest(root + "electric-simulation-inputs/tool.mtrg")
       != review.provenance.toolSha256) throw "Playback geometry differs from reviewed routes";
-    var fixtureBytes = sys.io.File.getBytes(root + "electric-simulation-inputs/fixtures.mtrg");
+    var fixtureBytes = std.fs.Files.read(root + "electric-simulation-inputs/fixtures.mtrg").unwrap();
     if (fileDigest(root + "electric-simulation-inputs/fixtures.mtrg")
       != review.provenance.fixtureSha256) throw "Playback fixtures differ from reviewed geometry";
     var sources:Array<Dynamic> = cast review.sources;
@@ -48,15 +51,13 @@ class TendingElectricPhysicsPlayback {
       if (fileDigest(source.path) != source.sha256) throw "Reviewed process/route source changed";
     }
     // Read only placement metadata in Python; avoid materializing the multi-megabyte collision witnesses twice in the VM.
-    var reader = new sys.io.Process("python3",
-      [
-        "-c",
-        "import json,sys; r=json.load(open(sys.argv[1])); p=json.load(open(r['sourceReport'])); print(json.dumps({'path':r['sourceReport'],'sha':r['sourceReportSha256'],'armPlacement':p['armPlacement'],'millLoadPosition':p['millLoadPosition']}))",
-        Std.string(sources[0].path)
-      ]);
-    var proposalText = reader.stdout.readAll().toString(), readStatus = reader.exitCode();
-    reader.close();
-    if (readStatus != 0) throw "Cannot read reviewed placement metadata";
+    var reader = new std.process.Command("python3").args([
+      "-c",
+      "import json,sys; r=json.load(open(sys.argv[1])); p=json.load(open(r['sourceReport'])); print(json.dumps({'path':r['sourceReport'],'sha':r['sourceReportSha256'],'armPlacement':p['armPlacement'],'millLoadPosition':p['millLoadPosition']}))",
+      Std.string(sources[0].path)
+    ]).output().unwrap();
+    if (!reader.succeeded()) throw "Cannot read reviewed placement metadata";
+    var proposalText = reader.stdoutText();
     var proposal:Dynamic = haxe.Json.parse(proposalText);
     if (fileDigest(proposal.path) != proposal.sha) throw "Placement proposal changed";
     Sys.println("Input hashes verified; building the physical electric scene");
@@ -519,7 +520,7 @@ class TendingElectricPhysicsPlayback {
       }
     } catch (error:Dynamic) {
       failure = Std.string(error);
-      failureStack = haxe.CallStack.toString(haxe.CallStack.exceptionStack(true));
+      failureStack = std.StackTrace.toString(std.StackTrace.exceptionStack());
       Sys.println(failureStack);
       cell.driver.stopAndHold();
     }
@@ -626,7 +627,7 @@ class TendingElectricPhysicsPlayback {
           "Hardware force/speed limits remain unqualified"
         ]
       };
-    sys.io.File.saveContent(root + reportFile, haxe.Json.stringify(report, null, "  "));
+    std.fs.Files.writeText(root + reportFile, haxe.Json.stringify(report, null, "  ")).unwrap();
     cell.dispose();
     Sys.println(haxe.Json.stringify(report));
     if (!passed) Sys.exit(1);

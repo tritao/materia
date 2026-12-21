@@ -75,10 +75,10 @@ class RackMountInterfaces {
   /** These groups select their own fit tolerances; they never exempt solid
   * intersections. Independent groups retain the 1.5 mm installation envelope. */
   public static function sameFitAssembly(machine:AxisBuilder, a:String, b:String):Bool {
-    var section = ~/^(rackMount(?:X|YLeft|YRight)Section[0-9]+)/;
-    var first:Null<String> = null, second:Null<String> = null;
-    if (section.match(a)) first = section.matched(1);
-    if (section.match(b)) second = section.matched(1);
+    var section = std.regex.Regex.compile("^(rackMount(?:X|YLeft|YRight)Section[0-9]+)").unwrap();
+    var firstMatch = section.find(a), secondMatch = section.find(b);
+    var first:Null<String> = firstMatch == null ? null : firstMatch.group(1);
+    var second:Null<String> = secondMatch == null ? null : secondMatch.group(1);
     if (first != null && first == second) return true;
     for (suffix in ["X", "YLeft", "YRight"]) {
       var prefix = "pinion" + suffix;

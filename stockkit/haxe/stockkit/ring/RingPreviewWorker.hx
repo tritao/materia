@@ -1,8 +1,8 @@
 package stockkit.ring;
 
+import std.thread.Condition;
+import std.thread.Thread;
 import stockkit.StockMesh;
-import sys.thread.Condition;
-import sys.thread.Thread;
 
 /** Single-flight, bounded snapshot preview. Worker owns its contour stock and only transfers buffers. */
 class RingPreviewWorker {
@@ -16,7 +16,7 @@ class RingPreviewWorker {
   var stopped = false;
   public function new(source:RingStock) {
     this.source = source;
-    Thread.create(work);
+    Thread.spawn("RingPreviewWorker", work);
   }
   public function refresh():Bool {
     condition.acquire();

@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-import haxe.Int64;
 
 /** Two-state gripper controls and observed grasp outcome. */
 interface Gripper {

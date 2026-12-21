@@ -1,9 +1,9 @@
 package motionkit.robot;
 
-import haxe.Int64;
 import motionkit.robot.TimedMotionTransforms.MotionFilterSettings;
 import motionkit.trajectory.ShaperImpulses;
 import motionkit.trajectory.Trajectory;
+import std.Int64;
 
 private class BufferRevision {
   public function new() {}

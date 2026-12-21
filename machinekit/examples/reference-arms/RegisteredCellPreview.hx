@@ -19,7 +19,7 @@ class RegisteredCellPreview {
     qw: f.qw
   };
   static function frozen(file:String, toolOnly:Bool = false):SceneArtifactData {
-    var scene = SceneArtifact.decode(sys.io.File.getBytes(ROOT + "/" + file));
+    var scene = SceneArtifact.decode(std.fs.Files.read(ROOT + "/" + file).unwrap());
     var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
     var flat = AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition);
     var definition:AssemblyDefinition = {
@@ -103,9 +103,9 @@ class RegisteredCellPreview {
       points.push(p[1]);
       points.push(z);
     }
-    var vertices = haxe.io.Bytes.alloc(24 * 8),
-      normals = haxe.io.Bytes.alloc(24 * 8),
-      indices = haxe.io.Bytes.alloc(36 * 4);
+    var vertices = std.bytes.Bytes.alloc(24 * 8),
+      normals = std.bytes.Bytes.alloc(24 * 8),
+      indices = std.bytes.Bytes.alloc(36 * 4);
     for (i in 0...24) vertices.setDouble(i * 8, points[i]);
     for (i in 0...8) normals.setDouble(i * 24 + 16, points[i * 3 + 2] == 0 ? -1 : 1);
     for (i in 0...36) indices.setInt32(i * 4, faces[i]);
@@ -233,14 +233,14 @@ class RegisteredCellPreview {
     var savedTcp = actual.worldConnector("eoat/tool/gripperA/body", "tcp");
     if (Math.abs(expectedTcp.x - savedTcp.x) + Math.abs(expectedTcp.y
       - savedTcp.y) + Math.abs(expectedTcp.z - savedTcp.z) > 1e-8) throw "Registered saved tool TCP differs";
-    sys.io.File.saveBytes(ROOT + "/" + id + "-cell.mtrg", bytes);
+    std.fs.Files.write(ROOT + "/" + id + "-cell.mtrg", bytes).unwrap();
     var meshDirectory = ROOT + "/" + id + "-preview";
-    sys.FileSystem.createDirectory(meshDirectory);
+    std.fs.Files.createDirectory(meshDirectory).unwrap();
     var entries:Array<Dynamic> = [];
     for (part in saved.parts) {
       var stem = part.id.split("/").join("_");
-      sys.io.File.saveBytes(meshDirectory + "/" + stem + ".vertices", part.vertices);
-      sys.io.File.saveBytes(meshDirectory + "/" + stem + ".indices", part.indices);
+      std.fs.Files.write(meshDirectory + "/" + stem + ".vertices", part.vertices).unwrap();
+      std.fs.Files.write(meshDirectory + "/" + stem + ".indices", part.indices).unwrap();
     }
     for (o in (cast saved.assemblyDefinition:AssemblyDefinition).occurrences) {
       var part = [for (p in saved.parts) if (p.id == o.definition) p][0];
@@ -251,7 +251,7 @@ class RegisteredCellPreview {
         color: [part.red, part.green, part.blue]
       });
     }
-    sys.io.File.saveContent(meshDirectory + "/meshes.json", haxe.Json.stringify(entries));
+    std.fs.Files.writeText(meshDirectory + "/meshes.json", haxe.Json.stringify(entries)).unwrap();
     Sys.println(id + " saved registered CAD review with checked physical tool TCP");
   }
 }

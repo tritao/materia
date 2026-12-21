@@ -11,7 +11,7 @@ class PacedStepTests {
     var poses:Array<Array<Float>> = [];
     var frame = 0;
     while (poses.length < 900 && !scenario.worker.currentJobDone()) {
-      var elapsed = haxe.Int64.ofInt(framePattern[frame++ % framePattern.length] * TICK_NS);
+      var elapsed = std.Int64.ofInt(framePattern[frame++ % framePattern.length] * TICK_NS);
       var due = scenario.session.dueTicks(elapsed, 1000);
       for (_ in 0...due) poses.push(scenario.tick());
     }

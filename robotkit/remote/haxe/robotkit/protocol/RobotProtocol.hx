@@ -1,7 +1,7 @@
 package robotkit.protocol;
 
-import haxe.io.Bytes;
 import robotkit.streams.CameraImage;
+import std.bytes.Bytes;
 import std.wire.MessagePack;
 import std.wire.WireError;
 import std.wire.WireFailure;
@@ -10,7 +10,7 @@ import std.wire.WireFailure;
 /** Typed RobotKit message helpers; the frame envelope remains independent. */
 class RobotProtocol {
   public static function imageDetectionObservation(value:ImageDetectionObservationMsg,
-      ?sessionId:haxe.Int64):RobotFrame return message(RobotMessageType.ImageDetectionObservation,
+      ?sessionId:Int64):RobotFrame return message(RobotMessageType.ImageDetectionObservation,
     MessagePack.encode(value),
     sessionId,
     value.ordinal,
@@ -24,100 +24,100 @@ class RobotProtocol {
     };
   }
   public static function hello(value:Hello,
-      ?sessionId:haxe.Int64 = null):RobotFrame return message(RobotMessageType.Hello,
+      ?sessionId:Int64 = null):RobotFrame return message(RobotMessageType.Hello,
     MessagePack.encode(value),
     sessionId);
 
   public static function welcome(value:Welcome,
-      ?sessionId:haxe.Int64 = null):RobotFrame return message(RobotMessageType.Welcome,
+      ?sessionId:Int64 = null):RobotFrame return message(RobotMessageType.Welcome,
     MessagePack.encode(value),
     sessionId);
 
   public static function description(value:RobotDescription,
-      ?sessionId:haxe.Int64 = null):RobotFrame return message(RobotMessageType.RobotDescription,
+      ?sessionId:Int64 = null):RobotFrame return message(RobotMessageType.RobotDescription,
     MessagePack.encode(value),
     sessionId);
 
   public static function capabilities(value:RobotCapabilities,
-      ?sessionId:haxe.Int64 = null):RobotFrame return message(RobotMessageType.RobotCapabilities,
+      ?sessionId:Int64 = null):RobotFrame return message(RobotMessageType.RobotCapabilities,
     MessagePack.encode(value),
     sessionId);
 
   public static function state(value:RobotStateMsg,
-      ?sessionId:haxe.Int64 = null,
-      ?sequence:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null):RobotFrame return message(RobotMessageType.RobotState,
+      ?sessionId:Int64 = null,
+      ?sequence:Int64 = null,
+      ?timestampNs:Int64 = null):RobotFrame return message(RobotMessageType.RobotState,
     MessagePack.encode(value),
     sessionId,
     sequence,
     timestampNs);
 
   public static function jointTarget(value:JointTarget,
-      ?sessionId:haxe.Int64 = null,
-      ?sequence:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null):RobotFrame return message(RobotMessageType.JointTarget,
+      ?sessionId:Int64 = null,
+      ?sequence:Int64 = null,
+      ?timestampNs:Int64 = null):RobotFrame return message(RobotMessageType.JointTarget,
     MessagePack.encode(value),
     sessionId,
     sequence,
     timestampNs);
 
   public static function jointTargets(value:JointTargets,
-      ?sessionId:haxe.Int64 = null,
-      ?sequence:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null):RobotFrame return message(RobotMessageType.JointTargets,
+      ?sessionId:Int64 = null,
+      ?sequence:Int64 = null,
+      ?timestampNs:Int64 = null):RobotFrame return message(RobotMessageType.JointTargets,
     MessagePack.encode(value),
     sessionId,
     sequence,
     timestampNs);
 
   public static function planSubmission(value:PlanSubmission,
-      ?sessionId:haxe.Int64 = null,
-      ?sequence:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null):RobotFrame return message(RobotMessageType.PlanSubmission,
+      ?sessionId:Int64 = null,
+      ?sequence:Int64 = null,
+      ?timestampNs:Int64 = null):RobotFrame return message(RobotMessageType.PlanSubmission,
     MessagePack.encode(value),
     sessionId,
     sequence,
     timestampNs);
 
   public static function pathControl(value:PathControl,
-      ?sessionId:haxe.Int64 = null,
-      ?sequence:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null):RobotFrame return message(RobotMessageType.PathControl,
+      ?sessionId:Int64 = null,
+      ?sequence:Int64 = null,
+      ?timestampNs:Int64 = null):RobotFrame return message(RobotMessageType.PathControl,
     MessagePack.encode(value),
     sessionId,
     sequence,
     timestampNs);
 
   public static function stop(value:Stop,
-      ?sessionId:haxe.Int64 = null,
-      ?sequence:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null):RobotFrame return message(RobotMessageType.Stop,
+      ?sessionId:Int64 = null,
+      ?sequence:Int64 = null,
+      ?timestampNs:Int64 = null):RobotFrame return message(RobotMessageType.Stop,
     MessagePack.encode(value),
     sessionId,
     sequence,
     timestampNs);
 
   public static function safetyReset(value:SafetyReset,
-      ?sessionId:haxe.Int64 = null,
-      ?sequence:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null):RobotFrame return message(RobotMessageType.SafetyReset,
+      ?sessionId:Int64 = null,
+      ?sequence:Int64 = null,
+      ?timestampNs:Int64 = null):RobotFrame return message(RobotMessageType.SafetyReset,
     MessagePack.encode(value),
     sessionId,
     sequence,
     timestampNs);
 
   public static function controlHeartbeat(value:ControlHeartbeat,
-      ?sessionId:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null):RobotFrame return message(RobotMessageType.ControlHeartbeat,
+      ?sessionId:Int64 = null,
+      ?timestampNs:Int64 = null):RobotFrame return message(RobotMessageType.ControlHeartbeat,
     MessagePack.encode(value),
     sessionId,
     null,
     timestampNs);
 
   public static function sensorFrame(value:SensorFrameMsg,
-      ?sessionId:haxe.Int64 = null,
-      ?sequence:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null):RobotFrame return message(RobotMessageType.SensorFrame,
+      ?sessionId:Int64 = null,
+      ?sequence:Int64 = null,
+      ?timestampNs:Int64 = null):RobotFrame return message(RobotMessageType.SensorFrame,
     MessagePack.encode(value),
     sessionId,
     sequence,
@@ -126,9 +126,9 @@ class RobotProtocol {
   /** Encodes image metadata separately from the potentially large pixel buffer. */
   public static function cameraFrame(value:CameraFrame,
       pixels:Bytes,
-      ?sessionId:haxe.Int64 = null,
-      ?sequence:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null):RobotFrame {
+      ?sessionId:Int64 = null,
+      ?sequence:Int64 = null,
+      ?timestampNs:Int64 = null):RobotFrame {
     validateCameraMetadata(value);
     if (pixels == null) throw new WireFailure(Malformed("CameraFrame pixels are required"));
     // CameraImage applies the same dimension and raw-format size checks used by
@@ -325,9 +325,9 @@ class RobotProtocol {
 
   static function message(type:RobotMessageType,
       payload:Bytes,
-      ?sessionId:haxe.Int64 = null,
-      ?sequence:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null):RobotFrame return new RobotFrame(type,
+      ?sessionId:Int64 = null,
+      ?sequence:Int64 = null,
+      ?timestampNs:Int64 = null):RobotFrame return new RobotFrame(type,
     payload,
     0,
     null,
@@ -348,10 +348,10 @@ class RobotProtocol {
       throw new WireFailure(Malformed("CameraFrame mount position must be finite"));
     for (component in value.mountRotation) if (!Math.isFinite(component))
       throw new WireFailure(Malformed("CameraFrame mount rotation must be finite"));
-    if (haxe.Int64.compare(value.robotId, haxe.Int64.ofInt(0)) < 0 || haxe.Int64.compare(value.sequence,
-      haxe.Int64.ofInt(0)) < 0 || haxe.Int64.compare(value.sourceTimestampNs,
-      haxe.Int64.ofInt(0)) < 0 || haxe.Int64.compare(value.receivedTimestampNs,
-      haxe.Int64.ofInt(0)) < 0)
+    if (std.Int64.compare(value.robotId, std.Int64.ofInt(0)) < 0 || std.Int64.compare(value.sequence,
+      std.Int64.ofInt(0)) < 0 || std.Int64.compare(value.sourceTimestampNs,
+      std.Int64.ofInt(0)) < 0 || std.Int64.compare(value.receivedTimestampNs,
+      std.Int64.ofInt(0)) < 0)
       throw new WireFailure(Malformed("CameraFrame IDs, sequence, and timestamps must be non-negative"));
   }
 

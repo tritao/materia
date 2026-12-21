@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-import haxe.Int64;
 
 /** Rotary/orbital sander controls: pad speed and commanded contact force. */
 interface Sander {

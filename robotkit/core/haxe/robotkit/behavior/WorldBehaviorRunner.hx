@@ -1,7 +1,7 @@
 package robotkit.behavior;
 
-import haxe.Int64;
 import robotkit.core.Robot;
+import std.Int64;
 
 /** Runs identical application behavior against simulated or remote adapters. */
 class WorldBehaviorRunner {

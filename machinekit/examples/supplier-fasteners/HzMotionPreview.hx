@@ -1,4 +1,4 @@
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import cadkit.modeling.AssemblyModel;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
@@ -97,7 +97,7 @@ class HzMotionPreview {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to the repository root";
     var dir = root + "/build/suppliers/hzmotion";
-    if (!sys.FileSystem.exists(dir)) sys.FileSystem.createDirectory(dir);
+    if (!std.fs.Files.metadata(dir).isOk()) std.fs.Files.createDirectory(dir).unwrap();
     var gallery = preview(), decoded = SceneArtifact.decode(gallery);
     if (decoded.parts.length != HzMotionCatalog.models().length
       || decoded.recipeDocument == null) throw "Catalog preview lost editable parts";
@@ -126,8 +126,8 @@ class HzMotionPreview {
     MachineKitRecipes.forget(returned);
     returned.close();
     if (!retained) throw "Saved preview lost selected model or bearing grade";
-    sys.io.File.saveBytes(dir + "/catalog.mtrg", gallery);
-    sys.io.File.saveBytes(dir + "/y-drive.mtrg", axisPreview());
+    std.fs.Files.write(dir + "/catalog.mtrg", gallery).unwrap();
+    std.fs.Files.write(dir + "/y-drive.mtrg", axisPreview()).unwrap();
     Sys.println("HZMotion gallery, saved preview and Y-drive artifacts passed");
   }
 }

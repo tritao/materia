@@ -1,7 +1,6 @@
 import CollisionFixture;
 import robotkit.collision.CollisionClearance;
-import haxe.Int64;
-import haxe.io.Bytes;
+import std.Int64;
 import motionkit.AxisTarget;
 import motionkit.MotionOptions;
 import motionkit.axis.MotionAxisBlueprint;
@@ -73,8 +72,8 @@ class KinematicsTests extends MotionKitTestSupport {
     var arm = buildContractArmFixture().arm;
     var configurations = [for (k in 0...64)[for (j in 0...6) 0.3 * Math.sin(0.7 * k + j)]];
     var expected = [for (q in configurations) arm.tcpPose(q).translation];
-    var mismatches = [0, 0, 0, 0], done = new sys.thread.Lock();
-    for (t in 0...4) sys.thread.Thread.create(() -> {
+    var mismatches = [0, 0, 0, 0], done = new std.thread.Semaphore();
+    for (t in 0...4) std.thread.Thread.spawn("KinematicsTests", () -> {
       for (round in 0...200) for (k in 0...configurations.length) {
         var reached = arm.tcpPose(configurations[(k + t * 7) % configurations.length]).translation;
         var wanted = expected[(k + t * 7) % configurations.length];
@@ -83,7 +82,7 @@ class KinematicsTests extends MotionKitTestSupport {
       }
       done.release();
     });
-    for (_ in 0...4) done.wait();
+    for (_ in 0...4) done.acquire();
     for (t in 0...4) check(mismatches[t] == 0,
       'thread $t evaluates the shared arm as one thread does (${mismatches[t]} off)');
     var own = arm.newData();
@@ -94,14 +93,14 @@ class KinematicsTests extends MotionKitTestSupport {
     arm.solve(arm.tcpPose(configurations[5], own), configurations[5], null, own);
     check(arm.numericSolveCount(own) == 1 && arm.numericSolveCount() == 0,
       "numeric IK diagnostics stay with their caller-owned context");
-    var countDone = new sys.thread.Lock();
+    var countDone = new std.thread.Semaphore();
     var workerCount = [0];
-    sys.thread.Thread.create(() -> {
+    std.thread.Thread.spawn("KinematicsTests", () -> {
       arm.solve(arm.tcpPose(configurations[5]), configurations[5]);
       workerCount[0] = arm.numericSolveCount();
       countDone.release();
     });
-    countDone.wait();
+    countDone.acquire();
     check(workerCount[0] == 1 && arm.numericSolveCount() == 0,
       "numeric IK diagnostics stay isolated between planning threads");
   }

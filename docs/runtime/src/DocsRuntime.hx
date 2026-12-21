@@ -1,7 +1,6 @@
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDiagnostic;
-import haxe.Json;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive.StepperDrive;
 import robotkit.model.Joint;
@@ -13,6 +12,12 @@ import robotkit.model.RobotModel;
 import robotkit.model.SteadyLoads;
 import robotkit.model.TorqueSpeedCurve;
 import robotkit.model.Transmission;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+import std.text.StringBuilder;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.ToolpathOp;
@@ -28,12 +33,12 @@ typedef BeltJson = {teeth:Int, velocity:Float, acceleration:Float};
  * an operation; the operation prints one JSON line with the result, which the page's print hook receives.
  */
 class DocsRuntime {
-  static var input = new StringBuf();
+  static var input = new StringBuilder();
 
   static function main() {}
 
   /** Appends one character code to the pending input. */
-  @:expose("docs_char") static function char(code:Int):Void input.addChar(code);
+  @:expose("docs_char") static function char(code:Int):Void input.appendChar(code);
 
   /**
 	 * Compiles the pending input as LinuxCNC G-code with CncKit and prints the result: every diagnostic with
@@ -42,27 +47,35 @@ class DocsRuntime {
 	 */
   @:expose("docs_gcode") static function gcode():Int {
     var source = input.toString();
-    input = new StringBuf();
+    input = new StringBuilder();
     var result = CncCompiler.compileDetailed(source, new CncController());
     var errors = 0;
-    var diagnostics:Array<DiagnosticJson> = [];
+    var diagnostics:Array<JsonValue> = [];
     for (diagnostic in result.diagnostics) {
       if (diagnostic.severity == Error) errors++;
-      diagnostics.push({
-        severity: diagnostic.severity == Error ? "error" : "warning",
-        code: diagnostic.code,
-        line: diagnostic.span.line,
-        column: diagnostic.span.column,
-        message: diagnostic.message
-      });
+      diagnostics.push(Object(JsonObject.of([
+        new JsonField("severity", Text(diagnostic.severity == Error ? "error" : "warning")),
+        new JsonField("code", Text(diagnostic.code)),
+        new JsonField("line", Integer(Int64.ofInt(diagnostic.span.line))),
+        new JsonField("column", Integer(Int64.ofInt(diagnostic.span.column))),
+        new JsonField("message", Text(diagnostic.message))
+      ])));
     }
-    var moves:Array<MoveJson> = [];
+    var moves:Array<JsonValue> = [];
     for (op in result.program.ops) switch op {
       case Move(kind, geometry, _, _, provenance):
-        moves.push({kind: Std.string(kind).toLowerCase(), line: provenance.line, points: polyline(geometry)});
+        moves.push(Object(JsonObject.of([
+          new JsonField("kind", Text(Std.string(kind).toLowerCase())),
+          new JsonField("line", Integer(Int64.ofInt(provenance.line))),
+          new JsonField("points",
+            List([for (p in polyline(geometry)) List([for (c in p) Number(c)])]))
+        ])));
       case _:
     }
-    Sys.println(Json.stringify({diagnostics: diagnostics, moves: moves}));
+    Sys.println(Json.print(Object(JsonObject.of([
+      new JsonField("diagnostics", List(diagnostics)),
+      new JsonField("moves", List(moves))
+    ]))));
     return errors;
   }
 
@@ -72,14 +85,18 @@ class DocsRuntime {
 	 * a stepper with `holding` N m up to `corner` rad/s, falling as 1 / speed beyond it. Returns the number of rows.
 	 */
   @:expose("docs_belt") static function belt(mass:Float, holding:Float, corner:Float):Int {
-    var rows:Array<BeltJson> = [];
+    var rows:Array<JsonValue> = [];
     var teeth = 12;
     while (teeth <= 60) {
       var limits = beltAxis(teeth, mass, holding, corner).coupledLimits("carriage", new SteadyLoads());
-      rows.push({teeth: teeth, velocity: limits.requireVelocity(), acceleration: limits.requireAcceleration()});
+      rows.push(Object(JsonObject.of([
+        new JsonField("teeth", Integer(Int64.ofInt(teeth))),
+        new JsonField("velocity", Number(limits.requireVelocity())),
+        new JsonField("acceleration", Number(limits.requireAcceleration()))
+      ])));
       teeth += 2;
     }
-    Sys.println(Json.stringify({rows: rows}));
+    Sys.println(Json.print(Object(JsonObject.of([new JsonField("rows", List(rows))]))));
     return rows.length;
   }
 

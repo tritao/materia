@@ -1,6 +1,6 @@
 package humanoid;
 
-import haxe.Int64;
+import std.Int64;
 import robotkit.model.RobotModel;
 import robotkit.model.RobotModelCodec;
 import robotkit.policy.OnnxPolicy;
@@ -85,10 +85,12 @@ class WalkRun {
   static inline final PHYSICS_STEP = 0.002;
 
   static function build(scenario:WalkScenario):WalkRig {
-    var model = RobotModelCodec.decode(sys.io.File.getBytes(scenario.model));
+    var model = RobotModelCodec.decode(std.fs.Files.read(scenario.model).unwrap());
     var spec = PolicySpec.load(scenario.spec);
-    var specDirectory = haxe.io.Path.directory(scenario.spec);
-    var policy = OnnxPolicy.load(haxe.io.Path.join([specDirectory, spec.model]));
+    var specDirectory = ({var _p = std.fs.Path.of(scenario.spec).parent();
+    _p == null ? "" : _p.toString();
+    });
+    var policy = OnnxPolicy.load(std.fs.Path.of(specDirectory).join(spec.model).toString());
     PolicyController.prepareModel(model, spec);
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     // A compliant stop always gives a little; the policy leans on its stops.

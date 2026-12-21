@@ -775,7 +775,7 @@ class ToolingCodec {
 
   static function checkSize(text:String):Void {
     if (text == null || text.length > MAX_TEXT_BYTES
-      || haxe.io.Bytes.ofString(text).length > MAX_TEXT_BYTES) throw "Tooling document exceeds size limit";
+      || std.bytes.Bytes.ofString(text).length > MAX_TEXT_BYTES) throw "Tooling document exceeds size limit";
   }
 
   static function unique<T>(items:Array<T>, key:T->String, label:String):Void {

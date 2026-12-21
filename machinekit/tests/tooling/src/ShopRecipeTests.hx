@@ -19,7 +19,7 @@ class ShopRecipeTests {
   }
   static function main():Void {
     if (Sys.args().length != 1) throw "Supply machinekit/tests/tooling/shop-recipe-reference.json";
-    var reference:Dynamic = haxe.Json.parse(sys.io.File.getContent(Sys.args()[0]));
+    var reference:Dynamic = haxe.Json.parse(std.fs.Files.readText(Sys.args()[0]).unwrap());
     var base = CastingShopRecipe.tooling("mill-base-panel-eps-review");
     for (name in ["base", "column"]) {
       var expected:Dynamic = Reflect.field(reference, name + "Recipe");

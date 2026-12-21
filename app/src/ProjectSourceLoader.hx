@@ -1,9 +1,7 @@
 package app;
 
 import app.MateriaProjectRunner.ProjectExecutionRequirement;
-import haxe.io.Bytes;
-import sys.FileSystem;
-import sys.io.File;
+import std.bytes.Bytes;
 
 /** Selects the artifact producer. Shared materialization never interprets source paths. */
 class ProjectSourceLoader {
@@ -13,7 +11,7 @@ class ProjectSourceLoader {
     if (!isPrebuilt(path)) return MateriaProjectRunner.executionRequirement(path, variantId);
     return {
       kind: "prebuilt-artifact",
-      projectPath: FileSystem.fullPath(path),
+      projectPath: std.fs.Files.canonical(path).unwrap().toString(),
       entrypoint: "",
       module: "",
       reconcilesSavedRecipe: false
@@ -22,13 +20,17 @@ class ProjectSourceLoader {
 
   /** Paths have already been checked by SceneArtifactProgram; bound reads before allocating. */
   public static function programReader(artifactPath:String):String->Bytes {
-    var root = haxe.io.Path.directory(FileSystem.fullPath(artifactPath));
+    var parent = std.fs.Path.of(std.fs.Files.canonical(artifactPath).unwrap().toString()).parent();
+    var root = parent == null ? "" : parent.toString();
     return function(relative:String):Bytes {
       var path = root + "/" + relative;
-      var metadata = FileSystem.exists(path) ? FileSystem.stat(path) : null;
-      if (metadata == null || FileSystem.isDirectory(path) || metadata.size > materia.project.SceneArtifactProgram
+      var metadata = switch std.fs.Files.metadata(path) {
+        case Ok(m): m;
+        case Err(_): null;
+      };
+      if (metadata == null || metadata.isDirectory() || metadata.size.toFloat() > materia.project.SceneArtifactProgram
         .MAX_BYTES) throw "Machining program is missing or too large: " + relative;
-      return File.getBytes(path);
+      return std.fs.Files.read(path).unwrap();
     };
   }
 
@@ -41,10 +43,14 @@ class ProjectSourceLoader {
       control.throwIfCancelled();
       control.phase("Reading the artifact");
     }
-    var metadata = FileSystem.exists(path) ? FileSystem.stat(path) : null;
+    var metadata = switch std.fs.Files.metadata(path) {
+      case Ok(m): m;
+      case Err(_): null;
+    };
     if (metadata == null
-      || FileSystem.isDirectory(path) || metadata.size > 150000000) throw "Project artifact is missing or too large";
-    var bytes = File.getBytes(path);
+      || metadata.isDirectory()
+      || metadata.size.toFloat() > 150000000) throw "Project artifact is missing or too large";
+    var bytes = std.fs.Files.read(path).unwrap();
     var generated = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader(path)).load(bytes, control);
     if (variantId != null && (generated.projectVariant ?? generated.projectJob)
       != variantId) throw "A prebuilt artifact cannot select a different source project variant";

@@ -1,6 +1,6 @@
 package tests;
 
-import haxe.Int64;
+import std.Int64;
 import robotkit.model.RobotModelCodec;
 import robotkit.policy.GravityEstimator;
 import robotkit.policy.ObservationBuilder;
@@ -40,7 +40,7 @@ class PolicyRuntimeTests {
     if (spec.kp[3] != 150.0 || spec.kd[3] != 4.0
       || spec.defaultPose[3] != 0.3 || spec.actionScale != 0.25) throw "the G1 spec gains or default pose are wrong";
     if (spec.source.get("licence").indexOf("BSD-3-Clause") < 0) throw "the spec must name the policy's licence";
-    var text = sys.io.File.getContent(specPath());
+    var text = std.fs.Files.readText(specPath()).unwrap();
     expectThrow(() -> PolicySpec.parse(StringTools.replace(text, "\"version\": 1", "\"version\": 2")),
       "an unknown version");
     expectThrow(() -> PolicySpec.parse(StringTools.replace(text, "\"jointVelocity\"", "\"jointJerk\"")),
@@ -102,7 +102,7 @@ class PolicyRuntimeTests {
   }
 
   static function historyStacksOldestFirst():Void {
-    var text = sys.io.File.getContent(specPath());
+    var text = std.fs.Files.readText(specPath()).unwrap();
     var spec = PolicySpec.parse(StringTools.replace(text, "\"historyLength\": 1", "\"historyLength\": 3"));
     var builder = new ObservationBuilder(spec);
     var frame = (gyro:Float) -> builder.build({
@@ -210,8 +210,8 @@ class PolicyRuntimeTests {
 
   static function controllerChecksSpecAgainstModelAndNetwork():Void {
     var spec = g1Spec();
-    var model = RobotModelCodec.decode(sys.io.File
-      .getBytes(Files.robotkit("tests/fixtures/humanoid/unitree-g1-12dof.robot.json")));
+    var model = RobotModelCodec.decode(std.fs.Files
+      .read(Files.robotkit("tests/fixtures/humanoid/unitree-g1-12dof.robot.json")).unwrap());
     var policy = robotkit.policy.OnnxPolicy.load(Files.robotkit("tools/humanoid/policies/unitree-g1/policy.onnx"));
     expectThrow(() -> new PolicyController(spec, policy, model), "a model with no IMU");
     PolicyController.prepareModel(model, spec);
@@ -223,7 +223,7 @@ class PolicyRuntimeTests {
       || stand[3].stiffness != 150.0 || stand[3].target != 0.3) throw "stand targets are not the default pose";
     RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()); // the prepared model compiles
     // A spec naming a joint the model lacks, and a network that does not fit.
-    var text = sys.io.File.getContent(specPath());
+    var text = std.fs.Files.readText(specPath()).unwrap();
     var wrongJoint = PolicySpec.parse(StringTools.replace(text, "joint/left_knee_joint", "joint/no_such_joint"));
     expectThrow(() -> new PolicyController(wrongJoint, policy, model), "a spec joint the model lacks");
     var wrongTensor = PolicySpec.parse(StringTools.replace(text,

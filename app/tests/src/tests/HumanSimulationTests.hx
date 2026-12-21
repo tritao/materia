@@ -5,7 +5,6 @@ import app.examples.TwoRobotSetupScript;
 import haxeon.ui.FontCollection;
 import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
-import sys.FileSystem;
 
 /** A humanoid character preview takes part in the application simulation as a person. */
 class HumanSimulationTests {
@@ -24,7 +23,7 @@ class HumanSimulationTests {
 
   public static function run():Void {
     var directory = "build/human-simulation-test";
-    if (!FileSystem.exists(directory)) FileSystem.createDirectory(directory);
+    if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     var fonts = FontCollection.create();
     fonts.add(requirePath(TestPaths.font()));
     var editor = new ReferenceEditorApp(fonts,
@@ -67,7 +66,7 @@ class HumanSimulationTests {
     10.0);
 
   static function requirePath(path:String):String {
-    if (!FileSystem.exists(path)) throw "Missing test file: " + path;
+    if (!std.fs.Files.metadata(path).isOk()) throw "Missing test file: " + path;
     return path;
   }
 }

@@ -16,7 +16,7 @@ class StructuredLadder {
       ?blockedEdges:Array<BlockedLadderEdge>):Array<LadderSelection> {
     if (problem == null || count < 1) throw "Alternative starts require a problem and positive count";
     var routes:Array<LadderSelection> = [];
-    var excluded = new haxe.ds.ObjectMap<LatticeCandidate, Bool>();
+    var excluded = new Map<LatticeCandidate, Bool>();
     for (_ in 0...count) {
       var route = search(problem,
         weights,

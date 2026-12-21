@@ -8,7 +8,7 @@ import materia.assembly.AssemblyDefinitionCodec;
   /** Checks the artifact at `path` on the caller's event runtime. */
   public static function run(path:String, events:haxeon.platform.event.EventPump):Void {
     var session = new app.ProjectDocumentSession(null, false);
-    session.openGeneratedProject(new app.ProjectArtifactLoader().load(sys.io.File.getBytes(path)), path);
+    session.openGeneratedProject(new app.ProjectArtifactLoader().load(std.fs.Files.read(path).unwrap()), path);
     var definition = session.projectAssemblyDefinition,
       state = session.projectAssemblyState,
       record = session.presentation;

@@ -75,7 +75,7 @@ class ReplayRobot implements Robot {
     if (source.length > 0) sensorStreams.publishFrames(source[index].frames);
     return sensorStreams;
   }
-  public function events(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent> return eventRing.events(afterOrdinal, max);
+  public function events(afterOrdinal:Int64, max:Int):Array<RobotEvent> return eventRing.events(afterOrdinal, max);
 
   public function fault():Null<RobotFault> {
     ensureLive();
@@ -123,7 +123,7 @@ class ReplayRobot implements Robot {
     var nextSnapshot:Null<RobotSnapshot> = null;
     for (offset in 0...recording.entries.length) {
       var entry = recording.entries[recording.entries.length - offset - 1];
-      if (nextSnapshot != null) nextSnapshots.set(haxe.Int64.toStr(entry.ordinal), nextSnapshot);
+      if (nextSnapshot != null) nextSnapshots.set(std.Int64.toStr(entry.ordinal), nextSnapshot);
       switch entry.event {
         case RobotSnapshot(value) if (value.id == logicalId):
           nextSnapshot = value;
@@ -154,14 +154,14 @@ class ReplayRobot implements Robot {
         }
         if (!replaced) sensors.push(value.copy());
         frames = sensors;
-        var upcoming = nextSnapshots.get(haxe.Int64.toStr(entry.ordinal));
+        var upcoming = nextSnapshots.get(std.Int64.toStr(entry.ordinal));
         var belongsToNext = false;
         if (upcoming != null) for (sequence in upcoming.streamSequences) if (sequence.streamId == value.sensorId
-          && sequence.sourceClockId == value.sourceClockId && haxe.Int64.compare(sequence.sequence,
+          && sequence.sourceClockId == value.sourceClockId && std.Int64.compare(sequence.sequence,
           value.sequence) == 0) belongsToNext = true;
         if (hasSnapshot
           && !belongsToNext && source.length > 0
-          && (value.sourceClockId != current.sourceClockId || haxe.Int64.compare(value.sourceTimestampNs,
+          && (value.sourceClockId != current.sourceClockId || std.Int64.compare(value.sourceTimestampNs,
           current.sourceTimestampNs) <= 0)) {
           // Bulk delivery is independent of control observation boundaries.
           var previous = source[source.length - 1];
@@ -193,8 +193,8 @@ class ReplayRobot implements Robot {
   }
 
   function emptySnapshot():RobotSnapshot return new RobotSnapshot(logicalId,
-    haxe.Int64.ofInt(0),
-    haxe.Int64.ofInt(0),
+    std.Int64.ofInt(0),
+    std.Int64.ofInt(0),
     [],
     [],
     [],

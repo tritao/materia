@@ -3,7 +3,6 @@ package tests;
 import motionkit.robot.PlanningLimits;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import motionkit.planner.SimplePathTiming;
 import motionkit.robot.ProgramCompiler;
 import processkit.manipulation.WorkPatchPlanner;
@@ -59,6 +58,7 @@ import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import robotkit.tool.ChannelToolAdapter;
 import robotkit.tool.SimulatedSprayer;
+import std.Int64;
 
 /**
  * M9 acceptance test: a simulated wall-finishing robot (omni base + UR-class
@@ -529,9 +529,9 @@ class WallFinishingScenarioTests {
 
     robot.close();
     simulationHarness.dispose();
-    if (sys.FileSystem.exists(recordingPath)) sys.FileSystem.deleteFile(recordingPath);
-    if (sys.FileSystem.exists(recordingPath
-      + ".incomplete.status")) sys.FileSystem.deleteFile(recordingPath + ".incomplete.status");
+    if (std.fs.Files.metadata(recordingPath).isOk()) std.fs.Files.delete(recordingPath).unwrap();
+    if (std.fs.Files.metadata(recordingPath
+      + ".incomplete.status").isOk()) std.fs.Files.delete(recordingPath + ".incomplete.status").unwrap();
   }
 
   // Link order fixed by buildWallFinishingRobotModel's addLink calls:

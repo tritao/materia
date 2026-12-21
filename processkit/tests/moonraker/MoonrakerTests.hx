@@ -1,6 +1,5 @@
 import haxe.Json;
-import haxe.io.Bytes;
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import nativekit.ffi.NativeKitTypes;
 import processkit.moonraker.ConfigInstaller;
 import processkit.moonraker.ConfigReadback;
@@ -11,6 +10,8 @@ import processkit.moonraker.MoonrakerStatus;
 import processkit.moonraker.Sha1;
 import processkit.moonraker.WebSocketFrames;
 import processkit.testing.FakeMoonrakerServer;
+import std.bytes.Bytes;
+import std.text.StringBuilder;
 
 /**
  * The Moonraker client against a fake server on a real socket: the HTTP and WebSocket framing, the status it reads
@@ -84,10 +85,10 @@ class MoonrakerTests {
   }
 
   static function hex(bytes:Bytes):String {
-    var digits = "0123456789abcdef", out = new StringBuf();
+    var digits = "0123456789abcdef", out = new StringBuilder();
     for (index in 0...bytes.length) {
-      out.add(digits.charAt(bytes.get(index) >> 4));
-      out.add(digits.charAt(bytes.get(index) & 15));
+      out.append(digits.charAt(bytes.get(index) >> 4));
+      out.append(digits.charAt(bytes.get(index) & 15));
     }
     return out.toString();
   }

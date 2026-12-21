@@ -24,16 +24,14 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
-import sys.FileSystem;
-import sys.io.File;
 
 /** End-to-end parametric plate edit, history, persistence, and interchange. */
 class CadPlateWorkflowTests {
   /** The suite runs from either the repository root or app/tests; artifacts stay in this worktree. */
   static function artifactRoot():String {
-    var repository = FileSystem.exists("cadkit/haxeon.json") ? "." : "../..";
-    if (!FileSystem.exists(repository + "/cadkit/haxeon.json")) throw "Cannot locate the CAD test worktree";
-    return FileSystem.fullPath(repository) + "/app/build";
+    var repository = std.fs.Files.metadata("cadkit/haxeon.json").isOk() ? "." : "../..";
+    if (!std.fs.Files.metadata(repository + "/cadkit/haxeon.json").isOk()) throw "Cannot locate the CAD test worktree";
+    return std.fs.Files.canonical(repository).unwrap().toString() + "/app/build";
   }
   static function check(value:Bool, message:String):Void if (!value) throw message;
   static function object(scene:EditorScene, id:String):app.EditorScene.EditorSceneObject return scene.object(id);
@@ -261,7 +259,7 @@ class CadPlateWorkflowTests {
 
   static function sketchDraftPersistenceWorkflow():Void {
     var file = "/tmp/cadkit-sketch-draft-roundtrip.scene";
-    if (FileSystem.exists(file)) FileSystem.deleteFile(file);
+    if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
     var session = new ProjectDocumentSession();
     try {
       var scene = session.scene;
@@ -297,11 +295,11 @@ class CadPlateWorkflowTests {
         "saving a cancelled draft removes its checkpoint on reopen");
     } catch (error:Dynamic) {
       session.dispose();
-      if (FileSystem.exists(file)) FileSystem.deleteFile(file);
+      if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
       throw error;
     }
     session.dispose();
-    if (FileSystem.exists(file)) FileSystem.deleteFile(file);
+    if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
   }
 
   static function sheetEditorWorkflow():Void {
@@ -352,18 +350,19 @@ class CadPlateWorkflowTests {
       }
       flatShape.close();
       scene.exportSelectedSheet(file);
-      check(File.getContent(file).indexOf("AC1009") >= 0 && File.getContent(file).indexOf("BEND_UP") >= 0,
+      check(std.fs.Files.readText(file).unwrap().indexOf("AC1009") >= 0
+        && std.fs.Files.readText(file).unwrap().indexOf("BEND_UP") >= 0,
         "editor exports P2 DXF with bend layer");
       scene.setSelectedSheetFlatView(false);
       check(!scene.cadSession(id).sheetFlatView && scene.currentCadGraph(id) == encoded,
         "folded view restores without authoring changes");
     } catch (error:Dynamic) {
       scene.dispose();
-      if (FileSystem.exists(file)) FileSystem.deleteFile(file);
+      if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
       throw error;
     }
     scene.dispose();
-    if (FileSystem.exists(file)) FileSystem.deleteFile(file);
+    if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
   }
 
   static function sketchExtrusionWorkflow():Void {
@@ -906,7 +905,7 @@ class CadPlateWorkflowTests {
   static function stepImportWorkflow():Void {
     var session = new ProjectDocumentSession();
     var root = TestPaths.of("app/build-cad");
-    if (!FileSystem.exists(root)) FileSystem.createDirectory(root);
+    if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     var sourceFile = root + "/generic-import.step";
     var sceneFile = root + "/generic-import.scene";
     var exportFile = root + "/generic-import-roundtrip.step";
@@ -944,19 +943,20 @@ class CadPlateWorkflowTests {
         "scene save and reopen retain a generic imported CAD body");
       scene.select(id);
       scene.exportSelectedCad(exportFile);
-      check(FileSystem.exists(exportFile) && File.getContent(exportFile).indexOf("ISO-10303-21") >= 0,
+      check(std.fs.Files.metadata(exportFile).isOk()
+        && std.fs.Files.readText(exportFile).unwrap().indexOf("ISO-10303-21") >= 0,
         "generic imported body exports STEP after reopening");
     } catch (error:Dynamic) {
       session.dispose();
-      if (FileSystem.exists(sourceFile)) FileSystem.deleteFile(sourceFile);
-      if (FileSystem.exists(sceneFile)) FileSystem.deleteFile(sceneFile);
-      if (FileSystem.exists(exportFile)) FileSystem.deleteFile(exportFile);
+      if (std.fs.Files.metadata(sourceFile).isOk()) std.fs.Files.delete(sourceFile).unwrap();
+      if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
+      if (std.fs.Files.metadata(exportFile).isOk()) std.fs.Files.delete(exportFile).unwrap();
       throw error;
     }
     session.dispose();
-    if (FileSystem.exists(sourceFile)) FileSystem.deleteFile(sourceFile);
-    if (FileSystem.exists(sceneFile)) FileSystem.deleteFile(sceneFile);
-    if (FileSystem.exists(exportFile)) FileSystem.deleteFile(exportFile);
+    if (std.fs.Files.metadata(sourceFile).isOk()) std.fs.Files.delete(sourceFile).unwrap();
+    if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
+    if (std.fs.Files.metadata(exportFile).isOk()) std.fs.Files.delete(exportFile).unwrap();
   }
 
   static function sketchDraftWorkflow():Void {
@@ -1001,7 +1001,7 @@ class CadPlateWorkflowTests {
   static function run():Void {
     var session = new ProjectDocumentSession();
     var root = TestPaths.of("app/build-cad");
-    if (!FileSystem.exists(root)) FileSystem.createDirectory(root);
+    if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     var sceneFile = root + "/plate-workflow.scene";
     var stepFile = root + "/plate-workflow.step";
     try {
@@ -1067,24 +1067,25 @@ class CadPlateWorkflowTests {
       near(parameter(scene, CadPlateModel.WIDTH), 0.1, "reopen restores width parameter");
       near(parameter(scene, CadPlateModel.HOLE_X), 0.02, "reopen restores hole position");
       scene.exportSelectedCad(stepFile);
-      check(FileSystem.exists(stepFile) && File.getContent(stepFile).indexOf("ISO-10303-21") >= 0,
+      check(std.fs.Files.metadata(stepFile).isOk()
+        && std.fs.Files.readText(stepFile).unwrap().indexOf("ISO-10303-21") >= 0,
         "selected plate exports STEP");
       check(!session.isDirty(), "STEP export does not dirty the document");
     } catch (error:Dynamic) {
       session.dispose();
-      if (FileSystem.exists(sceneFile)) FileSystem.deleteFile(sceneFile);
-      if (FileSystem.exists(stepFile)) FileSystem.deleteFile(stepFile);
+      if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
+      if (std.fs.Files.metadata(stepFile).isOk()) std.fs.Files.delete(stepFile).unwrap();
       throw error;
     }
     session.dispose();
-    if (FileSystem.exists(sceneFile)) FileSystem.deleteFile(sceneFile);
-    if (FileSystem.exists(stepFile)) FileSystem.deleteFile(stepFile);
+    if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
+    if (std.fs.Files.metadata(stepFile).isOk()) std.fs.Files.delete(stepFile).unwrap();
   }
 
   static function faceHoleWorkflow():Void {
     var session = new ProjectDocumentSession();
     var root = TestPaths.of("app/build-cad");
-    if (!FileSystem.exists(root)) FileSystem.createDirectory(root);
+    if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     var sceneFile = root + "/face-hole-workflow.scene";
     try {
       var scene = session.scene;
@@ -1131,17 +1132,17 @@ class CadPlateWorkflowTests {
       check(!session.isDirty(), "reopen preserves clean savepoint");
     } catch (error:Dynamic) {
       session.dispose();
-      if (FileSystem.exists(sceneFile)) FileSystem.deleteFile(sceneFile);
+      if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
       throw error;
     }
     session.dispose();
-    if (FileSystem.exists(sceneFile)) FileSystem.deleteFile(sceneFile);
+    if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
   }
 
   static function bracketWorkflow():Void {
     var session = new ProjectDocumentSession();
     var root = TestPaths.of("app/build-cad");
-    if (!FileSystem.exists(root)) FileSystem.createDirectory(root);
+    if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     var sceneFile = root + "/bracket-workflow.scene";
     try {
       var scene = session.scene;
@@ -1264,11 +1265,11 @@ class CadPlateWorkflowTests {
       near(reopenedBracket.holeRadius(), 0.00175, "save and reopen preserve the supported pocket dimension");
     } catch (error:Dynamic) {
       session.dispose();
-      if (FileSystem.exists(sceneFile)) FileSystem.deleteFile(sceneFile);
+      if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
       throw error;
     }
     session.dispose();
-    if (FileSystem.exists(sceneFile)) FileSystem.deleteFile(sceneFile);
+    if (std.fs.Files.metadata(sceneFile).isOk()) std.fs.Files.delete(sceneFile).unwrap();
   }
 
   static function latestOnlyPublication():Void {

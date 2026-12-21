@@ -1,6 +1,6 @@
 package cadkit.threads;
 
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import materia.project.ThreadSpecData;
 import materia.project.ThreadSpecData.ThreadProfile;
 

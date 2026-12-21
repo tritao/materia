@@ -57,7 +57,7 @@ class Scene {
     var result:Array<Geometry> = [];
     for (index in 0...data.length) {
       var id = new nkscene_geometry_id();
-      id.set_value(haxe.Int64.add(first, haxe.Int64.ofInt(index)));
+      id.set_value(std.Int64.add(first, std.Int64.ofInt(index)));
       result.push(new Geometry(this, id));
     }
     return result;
@@ -82,7 +82,7 @@ class Scene {
     var result:Array<Material> = [];
     for (index in 0...data.length) {
       var id = new nkscene_material_id();
-      id.set_value(haxe.Int64.add(first, haxe.Int64.ofInt(index)));
+      id.set_value(std.Int64.add(first, std.Int64.ofInt(index)));
       result.push(new Material(this, id));
     }
     return result;

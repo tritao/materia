@@ -17,7 +17,7 @@ class HobberEnclosurePreview {
    * recipe as the editor last saved it: its values win over the defaults, so editing a layout input in the Inspector
    * rebuilds the whole machine from a skeleton with that input.
    */
-  public static function scene(?savedDocument:String):haxe.io.Bytes {
+  public static function scene(?savedDocument:String):std.bytes.Bytes {
     var t0 = Sys.time();
     hobber.HobberComponents.install();
     machinekit.document.MachineKitRecipes.register();
@@ -64,15 +64,19 @@ class HobberEnclosurePreview {
   public static function main():Void {
     var bytes = scene();
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machines/flexspline-hobber/machine/FlexsplineHobber.hx")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/machine/FlexsplineHobber.hx").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Cannot locate hobber worktree";
       root = parent;
     }
     var output = root + "/machines/flexspline-hobber/build/hobber";
-    sys.FileSystem.createDirectory(haxe.io.Path.directory(output));
-    sys.FileSystem.createDirectory(output);
-    sys.io.File.saveBytes(output + "/hobber.mtrg", bytes);
+    std.fs.Files.createDirectory(({var _p = std.fs.Path.of(output).parent();
+    _p == null ? "" : _p.toString();
+    })).unwrap();
+    std.fs.Files.createDirectory(output).unwrap();
+    std.fs.Files.write(output + "/hobber.mtrg", bytes).unwrap();
     Sys.println("Unified hobber scene written");
   }
 }

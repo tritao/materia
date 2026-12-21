@@ -3,8 +3,7 @@ package processkit.skill;
 import processkit.feeding.ScrewFeederDevice;
 import robotkit.skill.*;
 import robotkit.core.RobotSnapshot;
-import haxe.Int64;
-
+import std.Int64;
 /** Wait for actual receipt before the robot starts its unchanged pickup skill. */
 class WaitForScrewFeeder implements Skill {
   final feeder:ScrewFeederDevice;

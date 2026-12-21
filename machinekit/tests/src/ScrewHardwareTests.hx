@@ -1,5 +1,5 @@
-import haxe.Int64;
-import haxe.io.Bytes;
+import std.Int64;
+import std.bytes.Bytes;
 import processkit.screwdriving.*;
 import processkit.screwdriving.openprotocol.*;
 import processkit.screwdriving.ScrewdriverIo.ScrewdriverIoSample;

@@ -1,4 +1,3 @@
-import haxe.io.Bytes;
 import machinekit.operator.*;
 
 class OperatorProfileTests {

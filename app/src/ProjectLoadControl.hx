@@ -1,9 +1,6 @@
 package app;
 
-#if !wasm
-import sys.io.Process;
-#end
-import sys.thread.Mutex;
+import std.thread.Mutex;
 
 /**
  * Shared between a project load running on a worker thread and the UI thread that watches it: the worker
@@ -91,15 +88,6 @@ class ProjectLoadControl {
   }
 
   #if !wasm
-  /** Called by the worker around each child process so cancel() can reach it. */
-  public function attach(process:Process):Void {
-    mutex.acquire();
-    running = () -> process.kill();
-    var stop = cancelRequested;
-    mutex.release();
-    if (stop) try process.kill() catch (_:Dynamic) {}
-  }
-
   public function attachChild(process:std.process.Child):Void {
     mutex.acquire();
     running = () -> process.terminate();

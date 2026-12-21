@@ -111,13 +111,13 @@ class RingStock implements gearkit.GearRings {
     alive();
     var result = StockKitNative.sk_ring_stock_get_info(owner.borrow());
     check(result.status, "info");
-    return haxe.Int64.toFloat(result.out_info.get_bytes());
+    return std.Int64.toFloat(result.out_info.get_bytes());
   }
   public function intervalCount():Float {
     alive();
     var result = StockKitNative.sk_ring_stock_get_info(owner.borrow());
     check(result.status, "info");
-    return haxe.Int64.toFloat(result.out_info.get_interval_count());
+    return std.Int64.toFloat(result.out_info.get_interval_count());
   }
   public function compareStock(target:RingStock):RingComparison {
     alive();

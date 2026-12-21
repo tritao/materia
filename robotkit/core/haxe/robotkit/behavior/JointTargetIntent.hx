@@ -1,6 +1,5 @@
 package robotkit.behavior;
 
-import haxe.Int64;
 
 /** One expiring joint command emitted by a Haxeon behavior. */
 class JointTargetIntent {

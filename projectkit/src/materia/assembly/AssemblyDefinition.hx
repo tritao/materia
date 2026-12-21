@@ -2,7 +2,6 @@ package materia.assembly;
 
 import materia.assembly.AssemblyJointStop;
 
-import haxe.ds.ReadOnlyArray;
 
 import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -72,12 +71,12 @@ enum abstract AssemblyMateKind(String) from String to String {
   @:id(6) @:optional var acceleration:Null<Float>;
   /** Permitted dual-drive displacement disagreement, in the joint coordinate units. */
   @:id(8) @:optional var rackingTolerance:Null<Float>;
-  @:id(7) @:optional var assumptions:Null<ReadOnlyArray<QuantityAssumption>>;
+  @:id(7) @:optional var assumptions:Null<Array<QuantityAssumption>>;
   /**
 	 * The fixed positions the joint rests at, ascending, in the joint's units (a rotary switch's clicks). Editors place a
 	 * detented joint only at one of them unless the user asks for free motion (see `JointDetents`).
 	 */
-  @:id(9) @:optional var detents:Null<ReadOnlyArray<Float>>;
+  @:id(9) @:optional var detents:Null<Array<Float>>;
   /**
 	 * The position a spring returns the joint to when nothing holds it (a momentary push button), in the joint's units. A drag
 	 * that ends leaves the joint here, so what the joint did is what it read while held, not a state that is saved.
@@ -182,8 +181,8 @@ enum abstract AssemblyMateKind(String) from String to String {
   /** Constant resisting effort the coupling adds at the target while it moves (N m for a turning target). */
   @:id(9) @:optional var drag:Null<Float>;
   /** Engineering inputs assumed by the source of this coupling; absent when none. */
-  @:id(10) @:optional var assumed:Null<ReadOnlyArray<String>>;
-  @:id(11) @:optional var assumptions:Null<ReadOnlyArray<QuantityAssumption>>;
+  @:id(10) @:optional var assumed:Null<Array<String>>;
+  @:id(11) @:optional var assumptions:Null<Array<QuantityAssumption>>;
   /** How damped the coupling's response is, as a ratio of critical damping (a timing belt's is about 0.1); absent is critical. */
   @:id(12) @:optional var dampingRatio:Null<Float>;
   /** Reciprocal affine compliances in the leader's units per effort, evaluated at physical assembly joint coordinates. */
@@ -276,11 +275,11 @@ typedef AssemblyComplianceCoordinate = AssemblyElasticTerm;
   @:id(18) @:optional var gearRatio:Null<Float>;
   @:id(19) @:optional var gearEfficiency:Null<Float>;
   /** Engineering inputs assumed by this motor's rating or curve; absent when none. */
-  @:id(20) @:optional var assumed:Null<ReadOnlyArray<String>>;
+  @:id(20) @:optional var assumed:Null<Array<String>>;
   /** Driver setting and input ceiling; required for step/dir actuators and absent for other drives. */
   @:id(21) @:optional var microsteps:Null<Int>;
   @:id(22) @:optional var maxStepRate:Null<Float>;
-  @:id(23) @:optional var assumptions:Null<ReadOnlyArray<QuantityAssumption>>;
+  @:id(23) @:optional var assumptions:Null<Array<QuantityAssumption>>;
   /** Servo driver position-loop frequency in Hz; absent for other actuators. */
   @:id(24) @:optional var positionLoopRate:Null<Float>;
   @:id(25) @:optional var pneumatic:Null<AssemblyPneumaticDrive>;

@@ -1,10 +1,11 @@
 /** Headless driver-contract check; reads the electric review's bound profiles. */
 class TendingElectricRuntimeChecksMain {
   public static function main():Void {
-    var file = Sys.args()[0], text = sys.io.File.getContent(file), report:Dynamic = haxe.Json.parse(text);
+    var file = Sys.args()[0], text = std.fs.Files.readText(file).unwrap(), report:Dynamic = haxe.Json.parse(text);
     var sources:Array<Dynamic> = cast report.sources;
-    for (source in sources) if (haxe.crypto.Sha256.encode(sys.io.File.getContent(source.path))
-      != source.sha256) throw "Runtime review source changed";
+    for (source in sources)
+      if (std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(source.path).unwrap())).toHex()
+        != source.sha256) throw "Runtime review source changed";
     var profiles:Array<Dynamic> = cast report.runtimeProfiles;
     if (profiles == null || profiles.length != 28) throw "All 28 electric profiles are required";
     var supportProfiles = 0;
@@ -72,15 +73,17 @@ class TendingElectricRuntimeChecksMain {
     Reflect.setField(checks, "locatingChecks", TendingContactSearchAction.checks());
     Reflect.setField(checks, "stockDatumChecks", TendingStockDatum.checks());
     Reflect.setField(checks, "seatingConstraintChecks", TendingSeatPolicy.checks());
-    sys.io.File.saveContent(haxe.io.Path.directory(file) + "/electric-runtime-checks.json",
+    std.fs.Files.writeText(({var _p = std.fs.Path.of(file).parent();
+    _p == null ? "" : _p.toString();
+    }) + "/electric-runtime-checks.json",
       haxe.Json.stringify({
         checks: checks,
-        reviewSha256: haxe.crypto.Sha256.encode(text),
+        reviewSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex(),
         hardwareReady: false,
         physicsPlayback: false
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println(haxe.Json.stringify(checks));
   }
 }

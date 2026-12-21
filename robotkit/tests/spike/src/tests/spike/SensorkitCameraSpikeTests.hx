@@ -1,7 +1,5 @@
 package tests.spike;
 
-import haxe.Int64;
-import haxe.io.Bytes;
 import materia.sensor.wire.SensorWireCodec;
 import robotkit.inference.InferenceSession;
 import robotkit.inference.ObjectDetectorPipeline;
@@ -10,8 +8,9 @@ import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.model.Sensor;
 import robotkit.perception.PerceptionHost;
+import std.Int64;
+import std.bytes.Bytes;
 import std.wire.MessagePackFrame;
-import sys.io.File;
 
 class SensorkitCameraSpikeTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw message;
@@ -23,8 +22,8 @@ class SensorkitCameraSpikeTests {
   public static function run():Int {
     var root = Sys.getCwd();
     var prefix = root + "/robotkit";
-    if (!sys.FileSystem.exists(prefix + "/tests/fixtures/sensorkit-camera.hmpk")) prefix = root + "/../..";
-    var wire = File.getBytes(prefix + "/tests/fixtures/sensorkit-camera.hmpk");
+    if (!std.fs.Files.metadata(prefix + "/tests/fixtures/sensorkit-camera.hmpk").isOk()) prefix = root + "/../..";
+    var wire = std.fs.Files.read(prefix + "/tests/fixtures/sensorkit-camera.hmpk").unwrap();
     var model = new RobotModel("spike");
     var link = model.addLink(new Link("base", "link/base"));
     var mount = model.addFrame(new Frame("camera", link, "frame/front-camera"));

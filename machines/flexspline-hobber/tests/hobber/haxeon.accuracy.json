@@ -1,7 +1,37 @@
 {
-  "version": 1,"nullSafety":"warn", "package": {"name": "machinekit-hobber-accuracy"},
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "machinekit-hobber-accuracy"
+  },
   "entry": "HobberAccuracyChecks",
-  "sourceRoots": ["src", "../../machine", "../../scenes", "../../checks", "../../studies"],
-  "dependencies": {"toolpathkit-motion": {"path": "../../../../toolpathkit/motion"}, "machinekit": {"path": "../../../../machinekit"}, "stockkit": {"path": "../../../../stockkit"}, "camkit": {"path": "../../../../camkit"}, "gearkit": {"path": "../../../../gearkit"}},
-  "target": "host", "outputDir": "build/accuracy"
+  "sourceRoots": [
+    "src",
+    "../../machine",
+    "../../scenes",
+    "../../checks",
+    "../../studies"
+  ],
+  "dependencies": {
+    "toolpathkit-motion": {
+      "path": "../../../../toolpathkit/motion"
+    },
+    "machinekit": {
+      "path": "../../../../machinekit"
+    },
+    "stockkit": {
+      "path": "../../../../stockkit"
+    },
+    "camkit": {
+      "path": "../../../../camkit"
+    },
+    "gearkit": {
+      "path": "../../../../gearkit"
+    }
+  },
+  "target": "host",
+  "outputDir": "build/accuracy",
+  "compat": [
+    "haxe"
+  ]
 }

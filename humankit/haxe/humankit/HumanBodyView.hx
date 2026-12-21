@@ -2,7 +2,6 @@ package humankit;
 
 import NativeKitScene;
 
-import haxe.io.Bytes;
 import haxeon.animation.rig.HumanBone;
 import haxeon.animation.rig.HumanPose;
 import haxeon.animation.rig.HumanoidRig;
@@ -11,6 +10,7 @@ import nativekit.scene.MaterialData;
 import nativekit.scene.NodeId;
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
+import std.bytes.Bytes;
 
 /**
  * Draws a human's collision capsules or skeleton beneath its root node, for

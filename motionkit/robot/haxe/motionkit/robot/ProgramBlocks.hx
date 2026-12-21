@@ -1,6 +1,5 @@
 package motionkit.robot;
 
-import haxe.Int64;
 import motionkit.trajectory.ExecutionPlan;
 
 /**

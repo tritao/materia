@@ -10,6 +10,7 @@ import robotkit.manipulation.Manipulator;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
+import std.text.StringBuilder;
 
 /** Standalone arm diagnostics; no cell, trays, production plan or physical gripper. */
 class ArmDesignReview {
@@ -40,13 +41,15 @@ class ArmDesignReview {
     };
   }
   public static function run():Void {
-    var inputText = sys.io.File.getContent(ROOT + "/inputs.json"), input:Dynamic = haxe.Json.parse(inputText);
+    var inputText = std.fs.Files.readText(ROOT + "/inputs.json").unwrap(), input:Dynamic = haxe.Json.parse(inputText);
     var rows:Array<Dynamic> = input.models, targets:Array<Dynamic> = input.targets, tasks:Array<Dynamic> = input.paths;
-    var moduleHash = haxe.crypto.Sha256.make(sys.io.File.getBytes(Sys.programPath())), moduleHex = new StringBuf();
-    for (i in 0...moduleHash.length) moduleHex.add(StringTools.hex(moduleHash.get(i), 2).toLowerCase());
+    var moduleHash = std.crypto.Sha256.digest(std.fs.Files.read(Sys.programPath()).unwrap()),
+      moduleHex = new StringBuilder();
+    for (i in 0...moduleHash.length) moduleHex.append(StringTools.hex(moduleHash.get(i), 2).toLowerCase());
     var dependencies = [for (name in ["ComparisonProject.hx", "ReferenceRobot.hx", "ReferenceKinematics.hx"]) {
       name: name,
-      sha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY + "/../" + name))
+      sha256: std.crypto.Sha256.digest(std.bytes.Bytes
+        .ofString(std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../" + name).unwrap())).toHex()
     }];
     for (row in rows) {
       var id = Std.string(row.id), raw = ComparisonProject.source(id), sourceHash = ComparisonReview.fingerprint(raw);
@@ -202,16 +205,17 @@ class ArmDesignReview {
       var joints = [for (j in definition.joints) if (j.type != "fixed") j];
       for (i in 0...6) state.setJoint(joints[i].id, initial[i]);
       scene.assemblyState = state.record();
-      sys.io.File.saveBytes(ROOT + "/" + id + ".mtrg", SceneArtifact.encode(scene));
+      std.fs.Files.write(ROOT + "/" + id + ".mtrg", SceneArtifact.encode(scene)).unwrap();
       var result = {
         model: id,
         collisionMarginMetres: input.collisionMarginMetres,
         sourceFingerprint: sourceHash,
         moduleSha256: moduleHex.toString(),
         dependencies: dependencies,
-        inputSha256: haxe.crypto.Sha256.encode(inputText),
-        producerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
-          + "/../ArmDesignReview.hx")),
+        inputSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(inputText)).toHex(),
+        producerSha256: std.crypto.Sha256
+          .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY
+          + "/../ArmDesignReview.hx").unwrap())).toHex(),
         observations: observations,
         targets: queries,
         paths: paths,
@@ -220,7 +224,7 @@ class ArmDesignReview {
         ikBackend: solver.exact == null ? "numeric_fallback" : "analytic_with_numeric_fallback",
         scope: "Standalone arm with common 40x40x150 mm tool box, configured margin, standard articulation exclusions. No fixtures, gripper, cell or hardware qualification."
       };
-      sys.io.File.saveContent(ROOT + "/" + id + "-native.json", haxe.Json.stringify(result, null, "  "));
+      std.fs.Files.writeText(ROOT + "/" + id + "-native.json", haxe.Json.stringify(result, null, "  ")).unwrap();
       Sys.println(id + ": " + observations.length + " standalone probes; " + [for (q in queries) if (q.clear
         == true) q].length + "/" + queries.length + " target solutions; " + [for (p in paths) if (p.continuous.clear
         == true) p].length + "/" + paths.length + " continuous basic paths");

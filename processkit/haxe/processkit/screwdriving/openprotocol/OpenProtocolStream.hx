@@ -1,7 +1,6 @@
 package processkit.screwdriving.openprotocol;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Bounded byte reassembly for fragmented and coalesced TCP messages. */
 class OpenProtocolStream {
   var buffered:Array<Int> = [];

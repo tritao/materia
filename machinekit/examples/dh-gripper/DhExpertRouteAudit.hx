@@ -8,11 +8,12 @@ import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
+import std.text.StringBuilder;
 
 /** Exact static service CAD at previously solved tending joint configurations.
     Does not inherit their collision verdicts or claim a new reach certificate. */
 class DhExpertRouteAudit {
-  static var boundsCache:haxe.ds.ObjectMap<Shape, {low:Vector, high:Vector}> = new haxe.ds.ObjectMap();
+  static var boundsCache:Map<Shape, {low:Vector, high:Vector}> = new Map();
   static function bounds(s:Shape):{low:Vector, high:Vector} {
     var b = boundsCache.get(s);
     if (b != null) return b;
@@ -32,8 +33,8 @@ class DhExpertRouteAudit {
     return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
   static function hashFile(path:String):String {
-    var bytes = haxe.crypto.Sha256.make(sys.io.File.getBytes(path)), out = new StringBuf();
-    for (i in 0...bytes.length) out.add(StringTools.hex(bytes.get(i), 2).toLowerCase());
+    var bytes = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), out = new StringBuilder();
+    for (i in 0...bytes.length) out.append(StringTools.hex(bytes.get(i), 2).toLowerCase());
     return out.toString();
   }
   static function n(v:Dynamic):Float return Std.parseFloat(Std.string(v));
@@ -67,7 +68,7 @@ class DhExpertRouteAudit {
     var sourceReport = DhGripperPreview.directory() + "/../machine-tending/build/" + (viseAccess
       ? "electric-expert-vise" : currentAccess ? "electric-expert-access" : "electric-access") + "/report.json";
     var armDirectory = viseAccess ? "robot-source-vise" : currentAccess ? "robot-source-current" : "robot-source";
-    var text = sys.io.File.getContent(sourceReport);
+    var text = std.fs.Files.readText(sourceReport).unwrap();
     var report:Dynamic = haxe.Json.parse(text), rows:Array<Dynamic> = cast Reflect.field(report, "results");
     if (currentAccess && Sys.args().indexOf("--approved-only") >= 0) {
       var provenance:Dynamic = Reflect.field(report, "provenance");
@@ -80,19 +81,19 @@ class DhExpertRouteAudit {
     var state = model.initialState("expert-service-audit"), placement = f(Reflect.field(report, "armPlacement"));
     var services:Array<{id:String, shape:Shape}> = [];
     var sourceHashes:Array<{id:String, sha256:String}> = [];
-    for (file in sys.FileSystem.readDirectory(directory)) if (StringTools.endsWith(file, ".step")) {
+    for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) if (StringTools.endsWith(file, ".step")) {
       services.push({id: file.substr(0, file.length - 5), shape: Shape.importStep(directory + "/" + file)});
       sourceHashes.push({id: file, sha256: hashFile(directory + "/" + file)});
     }
     var checks:Array<{pose:String,
       service:String, arm:String, distanceMm:Float, distanceKind:String, overlapMm3:Float}> = [];
     if (Sys.args().indexOf("--poses-only") >= 0) {
-      var prior:Dynamic = haxe.Json.parse(sys.io.File.getContent(directory + "/tool-cad-audit.json"));
+      var prior:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/tool-cad-audit.json").unwrap());
       if (Std.string(Reflect.field(prior, "sourceSceneSha256")) != hashFile(directory
         + "/dual-expert-tool.mtrg")) throw "Retained tool audit does not match current Expert scene";
     } else {
       // Independently check the installed service against actual retained tool CAD at three jaw openings.
-      var toolScene = SceneArtifact.decode(sys.io.File.getBytes(directory + "/dual-expert-tool.mtrg"));
+      var toolScene = SceneArtifact.decode(std.fs.Files.read(directory + "/dual-expert-tool.mtrg").unwrap());
       var toolDefinition:materia.assembly.AssemblyDefinition = toolScene.assemblyDefinition;
       var ts = new AssemblyState(toolDefinition, toolScene.assemblyState);
       var toolCad = new Map<String, Shape>();
@@ -148,14 +149,14 @@ class DhExpertRouteAudit {
         }
       }
       for (raw in toolCad) raw.close();
-      sys.io.File.saveContent(directory + "/tool-cad-audit.json",
+      std.fs.Files.writeText(directory + "/tool-cad-audit.json",
         haxe.Json.stringify({
           sourceSceneSha256: hashFile(directory + "/dual-expert-tool.mtrg"),
           scope: "Retained tool CAD at three jaw openings; supplier housing is a surface reference",
           checks: toolChecks
         },
         null,
-        "  "));
+        "  ")).unwrap();
     }
     if (Sys.args().indexOf("--tool-only") >= 0) {
       for (s in services) s.shape.close();
@@ -164,10 +165,13 @@ class DhExpertRouteAudit {
     }
     var armParts:Array<{id:String, shape:Shape}> = [];
     var armHashes:Array<{id:String, sha256:String}> = [];
-    sys.FileSystem.createDirectory(directory + "/" + armDirectory);
+    std.fs.Files.createDirectory(directory + "/" + armDirectory).unwrap();
     for (e in arm.components()) if (e.id != "powerSupply" && !StringTools.startsWith(e.id, "driver")) {
       var p = e.component.geometry();
-      sys.FileSystem.createDirectory(haxe.io.Path.directory(directory + "/" + armDirectory + "/" + e.id + ".step"));
+      std.fs.Files
+        .createDirectory(({var _p = std.fs.Path.of(directory + "/" + armDirectory + "/" + e.id + ".step").parent();
+      _p == null ? "" : _p.toString();
+      })).unwrap();
       p.exportStep(directory + "/" + armDirectory + "/" + e.id + ".step");
       armHashes.push({id: e.id, sha256: hashFile(directory + "/" + armDirectory + "/" + e.id + ".step")});
       armParts.push({id: e.id, shape: p.shape.cloneShape()});
@@ -233,7 +237,7 @@ class DhExpertRouteAudit {
     for (s in services) s.shape.close();
     for (a in armParts) a.shape.close();
     if (count == 0) throw "No solved tending poses to audit";
-    sys.io.File.saveContent(directory + (viseAccess ? "/vise-tending-pose-audit.json"
+    std.fs.Files.writeText(directory + (viseAccess ? "/vise-tending-pose-audit.json"
       : currentAccess ? "/current-tending-pose-audit.json" : "/tending-pose-audit.json"),
       haxe.Json.stringify({
         status: "CAD service checks at saved solved poses; bounds separation beyond 5 mm, exact CAD for closer pairs; no full-motion or flexible-cable certificate",
@@ -244,13 +248,13 @@ class DhExpertRouteAudit {
         armSources: armHashes,
         sources: sourceHashes,
         sourceSceneSha256: hashFile(directory + "/dual-expert-tool.mtrg"),
-        sourceReportSha256: haxe.crypto.Sha256.encode(text),
+        sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex(),
         profileSelection: Sys.args().indexOf("--all-profiles") < 0 ? "tending-top-entry" : "all",
         uniquePoses: count,
         checks: checks
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println('Audited $count poses, ${checks.length} CAD pairs');
   }
 }

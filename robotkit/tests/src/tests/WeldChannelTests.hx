@@ -1,7 +1,6 @@
 package tests;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import processkit.tool.WeldChannels;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.ProcessEventValue;
@@ -16,6 +15,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.tool.GripperChannels;
 import robotkit.tool.SuctionChannels;
+import std.Int64;
 
 /**
  * The welder, gripper and suction channels in the real RobotKit runtime, set up by adding tools (`RobotRuntimeBlueprint.addTool`):

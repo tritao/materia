@@ -12,7 +12,6 @@ import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectCodec;
 import materia.sheet.SheetProjectRecord;
 import materia.sheet.SheetStockSpec;
-import sys.FileSystem;
 
 class SheetCuttingTests {
   static var assertions = 0;
@@ -198,7 +197,7 @@ class SheetCuttingTests {
 
   static function inventoryAtomicityAndRemnantReuse():Void {
     var path = "/tmp/materia-sheet-cut-" + Sys.getPid() + ".json";
-    if (FileSystem.exists(path)) FileSystem.deleteFile(path);
+    if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
     try {
       var inventory = new SheetInventory(fixture(), path);
       inventory.registerSheet("sheet-a", "small-sheet");
@@ -236,10 +235,10 @@ class SheetCuttingTests {
       check(reopened.piece("exec-2/remnant/right-b").state == "available",
         "cancelling an allocation releases the remnant");
     } catch (error:Dynamic) {
-      if (FileSystem.exists(path)) FileSystem.deleteFile(path);
+      if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
       throw error;
     }
-    if (FileSystem.exists(path)) FileSystem.deleteFile(path);
+    if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
 
     var changed = new SheetInventory(fixture(), null);
     changed.registerSheet("sheet-changed", "small-sheet");

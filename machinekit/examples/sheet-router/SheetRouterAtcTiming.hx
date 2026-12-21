@@ -1,4 +1,4 @@
-import sys.io.Process;
+import std.process.Command;
 
 /** Independent seven-phase estimate checked against native Ruckig samples.
  * Straight moves use a scalar path whose largest axis displacement is length.
@@ -53,23 +53,19 @@ class SheetRouterAtcTiming {
     }
     // The retained sampler has its own native-library RUNPATH. The host's
     // HashLink provider path must not override it with another ABI.
-    var process = new Process("/usr/bin/env",
-      [
-        "-u",
-        "LD_LIBRARY_PATH",
-        sampler,
-        "ruckig",
-        Std.string(length / 1000),
-        Std.string(speed / 1000),
-        Std.string(initialSpeedMmPerS / 1000),
-        "0",
-        "0.005"
-      ]);
-    var output = process.stdout.readAll().toString(),
-      errors = process.stderr.readAll().toString(),
-      code = process.exitCode();
-    process.close();
-    if (code != 0) throw 'Native ATC planner failed: $errors';
+    var result = new Command("/usr/bin/env").args([
+      "-u",
+      "LD_LIBRARY_PATH",
+      sampler,
+      "ruckig",
+      Std.string(length / 1000),
+      Std.string(speed / 1000),
+      Std.string(initialSpeedMmPerS / 1000),
+      "0",
+      "0.005"
+    ]).output().unwrap();
+    if (!result.succeeded()) throw 'Native ATC planner failed: ${result.stderrText()}';
+    var output = result.stdoutText();
     var duration = Math.NaN;
     for (line in output.split("\n")) {
       line = StringTools.trim(line);

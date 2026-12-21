@@ -5,9 +5,9 @@ import std.wire.WireFailure;
 import nativekit.ffi.NativeKit;
 import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.event.EventSubscription;
-import haxeon.platform.Runtime;
-import haxe.Int64;
-import haxe.io.Bytes;
+import haxeon.platform.app.Runtime;
+import std.Int64;
+import std.bytes.Bytes;
 import std.wire.MessagePack;
 import robotkit.model.RobotModel;
 import robotkit.runtime.RobotRuntimeBlueprint;
@@ -76,7 +76,7 @@ class RobotServer {
   var client:Null<TransportHandle>;
   final observers:Array<TransportHandle> = [];
   final observerStreams:Map<Int, RobotFrameStream> = new Map<Int, RobotFrameStream>();
-  final observerSessions:Map<Int, haxe.Int64> = new Map<Int, haxe.Int64>();
+  final observerSessions:Map<Int, Int64> = new Map<Int, Int64>();
   final observerHello:Map<Int, Bool> = new Map<Int, Bool>();
   final outbound:Map<Int, OutboundScheduler> = new Map<Int, OutboundScheduler>();
   final bulkBudgetBytes:Int;
@@ -89,12 +89,12 @@ class RobotServer {
   final hostedRobot:RuntimeRobotAdapter;
   var stream:RobotFrameStream;
   final snapshots = new RobotSnapshotMailbox();
-  var sessionId:haxe.Int64 = haxe.Int64.ofInt(0);
-  var nextSessionId:haxe.Int64 = haxe.Int64.ofInt(1);
+  var sessionId:Int64 = std.Int64.ofInt(0);
+  var nextSessionId:Int64 = std.Int64.ofInt(1);
   var controllerGranted:Bool = false;
-  var lastRequestSequence:haxe.Int64 = haxe.Int64.ofInt(0);
-  var lastSentSnapshotSequence:haxe.Int64 = haxe.Int64.ofInt(-1);
-  var lastPublishedSnapshotSequence:haxe.Int64 = haxe.Int64.ofInt(-1);
+  var lastRequestSequence:Int64 = std.Int64.ofInt(0);
+  var lastSentSnapshotSequence:Int64 = std.Int64.ofInt(-1);
+  var lastPublishedSnapshotSequence:Int64 = std.Int64.ofInt(-1);
   var helloComplete:Bool = false;
   var servedState:Bool = false;
   var onceMode:Bool = false;
@@ -315,22 +315,22 @@ class RobotServer {
       helloComplete = false;
       controllerGranted = false;
       sessionId = nextSessionId;
-      nextSessionId = haxe.Int64.add(nextSessionId, haxe.Int64.ofInt(1));
-      lastRequestSequence = haxe.Int64.ofInt(0);
-      lastSentSnapshotSequence = haxe.Int64.ofInt(-1);
+      nextSessionId = std.Int64.add(nextSessionId, std.Int64.ofInt(1));
+      lastRequestSequence = std.Int64.ofInt(0);
+      lastSentSnapshotSequence = std.Int64.ofInt(-1);
     } else {
       observers.push(accepted);
       outbound.set(accepted.rawValue, scheduler);
       observerStreams.set(accepted.rawValue, new RobotFrameStream());
       observerSessions.set(accepted.rawValue, nextSessionId);
       observerHello.set(accepted.rawValue, false);
-      nextSessionId = haxe.Int64.add(nextSessionId, haxe.Int64.ofInt(1));
+      nextSessionId = std.Int64.add(nextSessionId, std.Int64.ofInt(1));
     }
   }
 
   function receive(transport:TransportHandle):Void {
     while (true) {
-      var bytes:haxe.io.Bytes;
+      var bytes:std.bytes.Bytes;
       try {
         bytes = TransportInterop.receive(transport);
       } catch (_:Dynamic) {
@@ -346,7 +346,7 @@ class RobotServer {
     var observerStream = observerStreams.get(transport.rawValue);
     if (observerStream == null) return;
     while (true) {
-      var bytes:haxe.io.Bytes;
+      var bytes:std.bytes.Bytes;
       try {
         bytes = TransportInterop.receive(transport);
       } catch (_:Dynamic) {
@@ -817,7 +817,7 @@ class RobotServer {
     runtime.submitStop64(nextRuntimeSequence(), true);
   }
 
-  function sameRobot(value:haxe.Int64):Bool return Int64.compare(value, Int64.ofInt(robotId)) == 0;
+  function sameRobot(value:Int64):Bool return Int64.compare(value, Int64.ofInt(robotId)) == 0;
 
   function publishSnapshot(forceSend:Bool):Void {
     var snapshot = runtime.snapshot().withRobotId(Int64.ofInt(robotId));
@@ -888,7 +888,7 @@ class RobotServer {
     sendStateTo(client, sessionId, snapshot);
   }
 
-  function sendStateTo(target:Null<TransportHandle>, targetSession:haxe.Int64, snapshot:RobotSnapshot):Void {
+  function sendStateTo(target:Null<TransportHandle>, targetSession:Int64, snapshot:RobotSnapshot):Void {
     if (target == null) return;
     var message = new RobotStateMsg(snapshot.robotId,
       snapshot.sequence,
@@ -989,7 +989,7 @@ class RobotServer {
     sendTo(currentClient, sessionId, frame);
   }
 
-  function sendTo(target:Null<TransportHandle>, targetSession:haxe.Int64, frame:RobotFrame):Void {
+  function sendTo(target:Null<TransportHandle>, targetSession:Int64, frame:RobotFrame):Void {
     if (target == null) return;
     if (OutboundPolicy.family(frame.messageType)
       != OutboundFamily.Essential) throw "bulk RKF1 frames must use the outbound scheduler";

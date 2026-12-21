@@ -1,6 +1,6 @@
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Materia project entrypoint for the belt-driven Cartesian picker. */
 class GantryPickerPreview {

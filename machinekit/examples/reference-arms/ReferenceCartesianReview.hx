@@ -97,7 +97,7 @@ class ReferenceCartesianReview {
       clearanceScope: "sampled enclosing source collision hulls; articulation pair policy; no tool body, fixtures or swept proof",
       dynamicQualification: false
     };
-    sys.io.File.saveContent(directory + "/cartesian-report.json", haxe.Json.stringify(report, null, "  "));
+    std.fs.Files.writeText(directory + "/cartesian-report.json", haxe.Json.stringify(report, null, "  ")).unwrap();
     // A prebuilt review artifact plays the checked joint samples slowly. Linear
     // key playback is an illustration, not a jerk-limited hardware trajectory.
     var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition);
@@ -115,7 +115,7 @@ class ReferenceCartesianReview {
         }]
       }]
     };
-    sys.io.File.saveBytes(directory + "/" + id + "-cartesian.mtrg", SceneArtifact.encode(scene));
+    std.fs.Files.write(directory + "/" + id + "-cartesian.mtrg", SceneArtifact.encode(scene)).unwrap();
     Sys.println('$id Cartesian review: ${samples.length} samples, position error=$positionError m, orientation error=$angleError rad, ${violations.length} sampled hull violations');
   }
 }

@@ -9,22 +9,28 @@ class StraightArmPreparation {
   public static final DIRECTORY = "machinekit/examples/zeroerr-arm";
   public static function paths():StraightArmPaths {
     var path = DIRECTORY + "/build/straight/current.json";
-    if (!sys.FileSystem.exists(path)) throw "Prepare the straight variant first: run zeroerr-arm/prepare-straight.py";
-    var raw:Dynamic = haxe.Json.parse(sys.io.File.getContent(path));
+    if (!std.fs.Files.metadata(path).isOk())
+      throw "Prepare the straight variant first: run zeroerr-arm/prepare-straight.py";
+    var raw:Dynamic = haxe.Json.parse(std.fs.Files.readText(path).unwrap());
     var result:StraightArmPaths = {
       layoutPath: Std.string(raw.layoutPath),
       vendorDirectory: Std.string(raw.vendorDirectory),
       preparationPath: Std.string(raw.preparationPath)
     };
-    var record:Dynamic = haxe.Json.parse(sys.io.File.getContent(result.preparationPath));
+    var record:Dynamic = haxe.Json.parse(std.fs.Files.readText(result.preparationPath).unwrap());
     if (Std.string(record.inputs.configSha256)
-      != haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/straight-link-config.json"))
-      || Std.string(record.inputs.generatorSha256) != haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY
-      + "/straight-link.cpp")) || Std.string(record.inputs.preparerSha256)
-      != haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/prepare-straight.py"))
-      || Std.string(record.inputs.baselineLayoutSha256) != haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY
-      + "/revised-layout.json")) || Std.string(Reflect.field(record.files,
-      "layout.json")) != haxe.crypto.Sha256.encode(sys.io.File.getContent(result.layoutPath)))
+      != std.crypto.Sha256.digest(std.bytes.Bytes
+      .ofString(std.fs.Files.readText(DIRECTORY + "/straight-link-config.json").unwrap())).toHex()
+      || Std.string(record.inputs.generatorSha256)
+      != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
+      + "/straight-link.cpp").unwrap())).toHex() || Std.string(record.inputs.preparerSha256)
+      != std.crypto.Sha256
+      .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/prepare-straight.py").unwrap())).toHex()
+      || Std.string(record.inputs.baselineLayoutSha256)
+      != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
+      + "/revised-layout.json").unwrap())).toHex() || Std.string(Reflect.field(record.files,
+      "layout.json"))
+      != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(result.layoutPath).unwrap())).toHex())
       throw "Straight variant is stale or changed; rerun prepare-straight.py";
     return result;
   }

@@ -34,12 +34,12 @@ class SimSession {
   }
 
   /** Advances exactly one fixed tick and returns the new simulation time. */
-  public function step(?ownerTimeNs:haxe.Int64):Float {
+  public function step(?ownerTimeNs:Int64):Float {
     ensureLive();
     var clock = new nksim_clock();
     clock.set_struct_size(nksim_clock.byteSize());
     var result = NativeKitSim.nksim_session_step(owner.borrow(),
-      ownerTimeNs == null ? haxe.Int64.ofInt(0) : ownerTimeNs,
+      ownerTimeNs == null ? std.Int64.ofInt(0) : ownerTimeNs,
       clock);
     SimWorld.check(result.status, "session.step");
     notifyStepObservers();
@@ -60,7 +60,7 @@ class SimSession {
      * owner slows simulation time). Run each with `stepPaced`, acting on the
      * session between them.
      */
-  public function dueTicks(elapsedNs:haxe.Int64, maxTicks:Int):Int {
+  public function dueTicks(elapsedNs:Int64, maxTicks:Int):Int {
     ensureLive();
     var result = NativeKitSim.nksim_session_due_ticks(owner.borrow(), elapsedNs, maxTicks);
     SimWorld.check(result.status, "session.dueTicks");
@@ -134,7 +134,7 @@ class SimSession {
 
   public function isSealed():Bool return status().get_sealed() != 0;
 
-  public function stepIndex():haxe.Int64 return status().get_step_index();
+  public function stepIndex():Int64 return status().get_step_index();
 
   public function simulationTime():Float return status().get_simulation_time();
 
@@ -155,7 +155,7 @@ class SimSession {
       shape:SimShape,
       pose:SimPose,
       mass:Float = 0.0,
-      ?restContactGroup:haxe.Int64,
+      ?restContactGroup:Int64,
       ?surface:SimContactSurface,
       ?inertial:SimInertialProperties):SimObject {
     ensureLive();
@@ -404,10 +404,10 @@ class SimSession {
       var count = NativeKitSim.nksim_frame_get_contact_count(frame.nativeHandle());
       SimWorld.check(count.status, "session.contactCount");
       var result:Array<SimContact> = [];
-      for (i in 0...haxe.Int64.toInt(count.out_count)) {
+      for (i in 0...std.Int64.toInt(count.out_count)) {
         var value = new nksim_contact();
         value.set_struct_size(nksim_contact.byteSize());
-        var fetched = NativeKitSim.nksim_frame_get_contact(frame.nativeHandle(), haxe.Int64.ofInt(i), value);
+        var fetched = NativeKitSim.nksim_frame_get_contact(frame.nativeHandle(), std.Int64.ofInt(i), value);
         SimWorld.check(fetched.status, "session.contact");
         value = fetched.out_contact;
         result.push({

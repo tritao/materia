@@ -1,7 +1,6 @@
 package cadkit;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 private typedef EdgeSides = {
   var normals:Array<Array<Float>>;
 }

@@ -1,7 +1,6 @@
 package materia.project;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 typedef MeshMassData = {
   var volume:Float;
   var centerOfMass:Array<Float>;

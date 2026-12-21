@@ -16,7 +16,7 @@ class PickResult {
   /** Picked scene node. */
   public function node():NodeId return pickedNode;
 
-  public function sourceValue():haxe.Int64 return picked.get_source().get_value();
+  public function sourceValue():Int64 return picked.get_source().get_value();
 
   /** Face/edge id, or a negative cap tag. Use capPlane() to identify a cap. */
   public function subelement():Int return picked.get_subelement();

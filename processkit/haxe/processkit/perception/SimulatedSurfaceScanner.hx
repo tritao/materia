@@ -2,7 +2,6 @@ package processkit.perception;
 
 import robotkit.perception.*;
 
-import haxe.Int64;
 import processkit.work.Point2;
 import processkit.work.WorkSurface;
 import robotkit.spatial.Transform3;

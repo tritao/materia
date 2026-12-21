@@ -87,7 +87,7 @@ class WeldPlanning {
     var program = new WeldPathProgram(selected.problem,
       selected.curves,
       {arc: "station.arc", wireSpeed: "station.wire", voltage: "station.voltage"});
-    var compiled = program.compile(compiler, group, start, haxe.Int64.ofInt(1), clearance);
+    var compiled = program.compile(compiler, group, start, std.Int64.ofInt(1), clearance);
     compiled.dispose();
     return selected;
   }
@@ -187,7 +187,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       Blend.ExactStop,
       OrientationPolicy.FreeAboutTool));
     ops.push(MotionOp.MoveL(planned.retreat, FRAME, APPROACH_SPEED, Blend.ExactStop, OrientationPolicy.FreeAboutTool));
-    return compiler.compile(new MotionProgram(ops), start, haxe.Int64.ofInt(1));
+    return compiler.compile(new MotionProgram(ops), start, std.Int64.ofInt(1));
   }
 
   /** The same complete-motion planner used by execution, without a robot or channel owner. */

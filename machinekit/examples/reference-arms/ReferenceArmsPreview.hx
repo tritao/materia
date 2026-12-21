@@ -67,9 +67,9 @@ class ReferenceArmsPreview {
     var models = [for (arg in Sys.args()) if (!StringTools.startsWith(arg, "--")) arg];
     if (models.length == 0) models = ["ur5e", "fairino5_v6"];
     for (id in models) {
-      check(~/^[a-zA-Z0-9_]+$/.match(id), "Invalid model ID");
+      check(std.regex.Regex.compile("^[a-zA-Z0-9_]+$").unwrap().isMatch(id), "Invalid model ID");
       var source = new ReferenceRobot(ROOT + id);
-      sys.io.File.saveContent(ROOT + id + "/" + id + ".wrist-interfaces.json",
+      std.fs.Files.writeText(ROOT + id + "/" + id + ".wrist-interfaces.json",
         haxe.Json.stringify({
           model: id,
           catalogSha256: source.manifest.wristInterfaceCatalogSha256,
@@ -77,11 +77,11 @@ class ReferenceArmsPreview {
           selection: "No hardware revision or power-rating edition automatically selected"
         },
         null,
-        "  "));
+        "  ")).unwrap();
       // Exercise the exact saved format consumed by the application.
       var bytes = SceneArtifact.encode(source.scene);
-      sys.io.File.saveBytes(ROOT + id + "/" + id + ".scene", bytes);
-      sys.io.File.saveBytes(ROOT + id + "/" + id + ".mtrg", bytes);
+      std.fs.Files.write(ROOT + id + "/" + id + ".scene", bytes).unwrap();
+      std.fs.Files.write(ROOT + id + "/" + id + ".mtrg", bytes).unwrap();
       var scene = SceneArtifact.decode(bytes);
       var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
         AssemblyPhysicalPartView.fromSceneArtifact(scene));
@@ -180,11 +180,11 @@ class ReferenceArmsPreview {
         tipStatus: source.manifest.tipStatus,
         hardwareConnected: false
       };
-      sys.io.File.saveContent(ROOT + id + "/validation.json", haxe.Json.stringify(report, null, "  "));
+      std.fs.Files.writeText(ROOT + id + "/validation.json", haxe.Json.stringify(report, null, "  ")).unwrap();
       Sys.println(haxe.Json.stringify(report));
       if (Sys.args().indexOf("--cartesian") >= 0) ReferenceCartesianReview.run(id);
       var review = ReferenceArmsProject.artifact(id);
-      sys.io.File.saveBytes(ROOT + id + "/" + id + "-review.mtrg", review);
+      std.fs.Files.write(ROOT + id + "/" + id + "-review.mtrg", review).unwrap();
     }
   }
 }

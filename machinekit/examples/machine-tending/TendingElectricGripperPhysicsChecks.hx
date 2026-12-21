@@ -204,7 +204,8 @@ class TendingElectricGripperPhysicsChecks {
         worldContacts: worldContacts.length,
         scope: "Parallel-jaw physics contract; simplified pads, simulation force/friction assumptions"
       };
-      sys.io.File.saveContent("build/electric-gripper-physics-checks.json", haxe.Json.stringify(result, null, "  "));
+      std.fs.Files.writeText("build/electric-gripper-physics-checks.json",
+        haxe.Json.stringify(result, null, "  ")).unwrap();
       Sys.println(haxe.Json.stringify(result));
       harness.dispose();
     } catch (error:Dynamic) {

@@ -6,21 +6,21 @@ import NativeKitScene;
 class SceneNode {
   final nodeValue:NodeId;
   final parentValue:Null<NodeId>;
-  final sourceId:haxe.Int64;
-  final geometryId:haxe.Int64;
-  final materialId:haxe.Int64;
-  final cameraId:haxe.Int64;
-  final lightId:haxe.Int64;
+  final sourceId:Int64;
+  final geometryId:Int64;
+  final materialId:Int64;
+  final cameraId:Int64;
+  final lightId:Int64;
   final visibleValue:Bool;
   final localTransformValue:Transform;
   final worldTransformValue:Transform;
-  final worldTransformRevisionValue:haxe.Int64;
+  final worldTransformRevisionValue:Int64;
   final boundsValue:Bounds;
 
   @:allow(nativekit.scene.SceneSnapshot) private function new(value:nkscene_snapshot_node) {
     nodeValue = NodeId.fromNative(value.get_node());
     var parent = value.get_parent();
-    parentValue = haxe.Int64.toInt(parent.get_value()) == 0 ? null : NodeId.fromNative(parent);
+    parentValue = std.Int64.toInt(parent.get_value()) == 0 ? null : NodeId.fromNative(parent);
     sourceId = value.get_source().get_value();
     geometryId = value.get_geometry().get_value();
     materialId = value.get_material().get_value();
@@ -37,15 +37,15 @@ class SceneNode {
 
   public function parent():Null<NodeId> return parentValue;
 
-  public function sourceValue():haxe.Int64 return sourceId;
+  public function sourceValue():Int64 return sourceId;
 
-  public function geometryValue():haxe.Int64 return geometryId;
+  public function geometryValue():Int64 return geometryId;
 
-  public function materialValue():haxe.Int64 return materialId;
+  public function materialValue():Int64 return materialId;
 
-  public function cameraValue():haxe.Int64 return cameraId;
+  public function cameraValue():Int64 return cameraId;
 
-  public function lightValue():haxe.Int64 return lightId;
+  public function lightValue():Int64 return lightId;
 
   public function visible():Bool return visibleValue;
 
@@ -53,7 +53,7 @@ class SceneNode {
 
   public function worldTransform():Transform return worldTransformValue;
 
-  public function worldTransformRevision():haxe.Int64 return worldTransformRevisionValue;
+  public function worldTransformRevision():Int64 return worldTransformRevisionValue;
 
   public function bounds():Bounds return boundsValue;
 }

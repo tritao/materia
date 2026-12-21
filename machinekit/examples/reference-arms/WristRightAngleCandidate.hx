@@ -3,7 +3,7 @@ class WristRightAngleCandidate {
   public static function main():Void {
     var root = ReferenceAssetLocation.DIRECTORY;
     var file = root + "/cad/right-angle-candidate/889D-E5AC-2.stp";
-    if (ReferenceWristInterfaces.digest(sys.io.File.getBytes(file))
+    if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
       != "30ab9dd25f3605885a66fd69ff466d67a67fce81725dd07c7e1832100ef08ea1") throw "Changed right-angle supplier STEP";
     var directory = root + "/wrist-right-angle-candidate";
     var shape = WristPlugCandidate.inspectFile(file, directory, "Rockwell 889D-E5AC-* right-angle supplier reference");
@@ -23,8 +23,8 @@ class WristRightAngleCandidate {
     if (!check.valid() || check.solidCount() != 1) throw "Derived right-angle connector must remain one valid solid";
     check.close();
     var mesh = normalized.tessellate(0.1);
-    sys.io.File.saveBytes(directory + "/layout-plug.vertices", mesh.vertices);
-    sys.io.File.saveBytes(directory + "/layout-plug.indices", mesh.indices);
+    std.fs.Files.write(directory + "/layout-plug.vertices", mesh.vertices).unwrap();
+    std.fs.Files.write(directory + "/layout-plug.indices", mesh.indices).unwrap();
     normalized.exportStep(directory + "/connector-with-short-stub.step");
     WristPlugCandidate.layout(root,
       directory,

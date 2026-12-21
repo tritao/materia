@@ -6,7 +6,6 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import sys.FileSystem;
 
 private typedef ExcavatorHole = {
   var x:Float;
@@ -494,7 +493,7 @@ class ProceduralExcavator {
 
   public static function main():Void {
     var output = Sys.args().length == 0 ? "procedural-excavator" : Sys.args()[0];
-    if (!FileSystem.exists(output)) FileSystem.createDirectory(output);
+    if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var components = build();
     var metrics:Array<Dynamic> = [];
     try {

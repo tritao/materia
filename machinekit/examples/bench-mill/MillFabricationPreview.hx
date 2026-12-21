@@ -18,7 +18,7 @@ class MillFabricationPreview {
       ?extraChecks:materia.tooling.casting.CastingMoldPlan->machinekit.tooling.CastingMoldCad
     .CastingMoldReview->Void):Void {
     var cwd = Sys.getCwd();
-    var root = sys.FileSystem.exists(cwd + "/machinekit") ? cwd + "/machinekit/examples/bench-mill" : cwd;
+    var root = std.fs.Files.metadata(cwd + "/machinekit").isOk() ? cwd + "/machinekit/examples/bench-mill" : cwd;
     CastingShopExport.write(document, options, foundation, stem, processId, root, extraChecks);
   }
 }

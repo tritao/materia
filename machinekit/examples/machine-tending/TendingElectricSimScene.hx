@@ -46,7 +46,7 @@ class TendingElectricSimScene {
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(toolScene);
     var inflation:Map<String, Float> = [];
     var reference:Dynamic =
-      haxe.Json.parse(sys.io.File.getContent("machinekit/examples/dh-gripper/build/reference-frame.json"));
+      haxe.Json.parse(std.fs.Files.readText("machinekit/examples/dh-gripper/build/reference-frame.json").unwrap());
     var offset:Array<Float> = cast reference.offset;
     for (d in definition.definitions) {
       var part = [for (p in physical.parts) if (p.id == d.id) p][0];
@@ -80,8 +80,8 @@ class TendingElectricSimScene {
         var indices = [for (i in 0...rendered.indexCount) rendered.indices.getInt32(i * 4)];
         var cache = "machinekit/examples/machine-tending/build/electric-simulation-inputs/convex-v1-"
           + toolSha256 + "-" + d.id + ".json";
-        if (sys.FileSystem.exists(cache)) {
-          var saved:Dynamic = haxe.Json.parse(sys.io.File.getContent(cache));
+        if (std.fs.Files.metadata(cache).isOk()) {
+          var saved:Dynamic = haxe.Json.parse(std.fs.Files.readText(cache).unwrap());
           d.collisionHulls = cast saved.pieces;
           inflation.set(d.id, saved.inflationMm);
         } else {
@@ -89,8 +89,8 @@ class TendingElectricSimScene {
           var decomposed = new collisionkit.native.NativeConvexDecomposer().decompose(vertices, indices, 32, 0);
           d.collisionHulls = decomposed.pieces;
           inflation.set(d.id, decomposed.inflation);
-          sys.io.File.saveContent(cache,
-            haxe.Json.stringify({pieces: decomposed.pieces, inflationMm: decomposed.inflation}));
+          std.fs.Files.writeText(cache,
+            haxe.Json.stringify({pieces: decomposed.pieces, inflationMm: decomposed.inflation})).unwrap();
         }
       } else {
         var rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];
@@ -153,7 +153,7 @@ class TendingElectricSimScene {
           && (name.indexOf("Bolt") >= 0 || name.indexOf("bolt") >= 0 || name.indexOf("screw") >= 0)) {
           var points:Array<Float> = [];
           for (shape in values) for (v in shape.convexVertices()) points.push(v);
-          var bytes = haxe.io.Bytes.alloc(points.length * 8);
+          var bytes = std.bytes.Bytes.alloc(points.length * 8);
           for (i in 0...points.length) bytes.setDouble(i * 8, points[i]);
           var hull = cadkit.ConvexHullVertices.enclosingFromMesh(bytes, Std.int(points.length / 3), 0.000001, 0);
           var shape = new CollisionShape(Convex(hull.vertices));

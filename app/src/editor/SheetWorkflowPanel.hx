@@ -2,7 +2,6 @@ package app.editor;
 
 import haxeon.ui.Path;
 
-import haxe.io.Path as SheetPath;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import materia.project.MaterialLibrary;
@@ -26,7 +25,6 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
-import sys.FileSystem;
 import materia.project.AtomicWrite;
 import app.Main.ReferenceEditorApp;
 
@@ -36,7 +34,7 @@ import app.Main.ReferenceEditorApp;
     var projectReference = app.session.projectReference;
     if (projectReference == null) return null;
     var path = projectReference + ".sheet.json";
-    if (!FileSystem.exists(path)) return null;
+    if (!std.fs.Files.metadata(path).isOk()) return null;
     try {
       if (app.sheetInventory == null || app.sheetInventoryPath != path) {
         app.sheetInventory = SheetInventory.open(path);
@@ -149,7 +147,9 @@ import app.Main.ReferenceEditorApp;
       var stock = inventory.stockSpec(selectedPlan.stockSpecId);
       var requirements =
         [for (requirementReference in selectedPlan.requirements) inventory.requirement(requirementReference.id)];
-      var prefix = SheetPath.join([SheetPath.directory(path), selectedPlan.id]);
+      var prefix = std.fs.Path.of(({var _p = std.fs.Path.of(path).parent();
+      _p == null ? "" : _p.toString();
+      })).join(selectedPlan.id).toString();
       AtomicWrite.text(prefix + ".csv",
         SheetPlanExporter.csv(selectedPlan,
         stock,

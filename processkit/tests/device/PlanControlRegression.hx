@@ -1,6 +1,6 @@
-import haxe.Int64;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.TrajectorySegment;
+import std.Int64;
 
 class PlanControlRegression {
   public static function main():Void {

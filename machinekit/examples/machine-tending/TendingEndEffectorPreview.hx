@@ -1,10 +1,10 @@
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.pneumatic.AirSupply;
 import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** The tending cell's actual tool, isolated for close inspection of its services and guides. */
 class TendingEndEffectorPreview {
@@ -36,7 +36,7 @@ class TendingEndEffectorPreview {
 
   public static function main():Void {
     var path = Sys.args().length > 0 ? Sys.args()[0] : "end-effector.mtrg";
-    sys.io.File.saveBytes(path, preview());
+    std.fs.Files.write(path, preview()).unwrap();
     Sys.println('Exported $path');
   }
 }

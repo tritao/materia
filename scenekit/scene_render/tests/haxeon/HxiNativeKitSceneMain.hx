@@ -1,18 +1,17 @@
 import compiler.Compiler;
 import compiler.hl.HlWriter;
 import compiler.runtime.CompilerIntrinsics;
-import sys.io.File;
 
 class HxiNativeKitSceneMain {
   static function main():Void {
     var output = Sys.args()[0],
-      sceneHxi = File.getContent(Sys.args()[1]),
-      renderHxi = File.getContent(Sys.args()[2]),
-      interactionHxi = File.getContent(Sys.args()[3]),
+      sceneHxi = std.fs.Files.readText(Sys.args()[1]).unwrap(),
+      renderHxi = std.fs.Files.readText(Sys.args()[2]).unwrap(),
+      interactionHxi = std.fs.Files.readText(Sys.args()[3]).unwrap(),
       haxeonRoot = Sys.args()[4],
       scenekitRoot = Sys.args()[5],
-      nativekitHxi = File.getContent(Sys.args()[6]),
-      gpuHxi = File.getContent(Sys.args()[7]),
+      nativekitHxi = std.fs.Files.readText(Sys.args()[6]).unwrap(),
+      gpuHxi = std.fs.Files.readText(Sys.args()[7]).unwrap(),
       compiler = new Compiler();
     CompilerIntrinsics.register(compiler);
     compiler.addSourceRoot(Sys.getCwd() + "/stdlib");
@@ -22,22 +21,22 @@ class HxiNativeKitSceneMain {
     compiler.addSourceRoot(scenekitRoot + "/scene_render/bindings/haxe");
     compiler.addSourceRoot(scenekitRoot + "/scene_interaction/bindings/haxe");
     compiler.update("haxeon/platform/Window.hx",
-      File.getContent(haxeonRoot + "/packages/platform/src/haxeon/platform/Window.hx"));
+      std.fs.Files.readText(haxeonRoot + "/packages/platform/src/haxeon/platform/Window.hx").unwrap());
     compiler.addFfiProjection("NativeKit.hxmap",
-      File.getContent(haxeonRoot + "/packages/platform/bindings/nativekit.hxmap"));
+      std.fs.Files.readText(haxeonRoot + "/packages/platform/bindings/nativekit.hxmap").unwrap());
     compiler.addFfiProjection("NativeKitGpu.hxmap",
-      File.getContent(haxeonRoot + "/packages/gpu/bindings/nativekit-gpu.hxmap"));
+      std.fs.Files.readText(haxeonRoot + "/packages/gpu/bindings/nativekit-gpu.hxmap").unwrap());
     compiler.addFfiProjection("NativeKitSceneRender.hxmap",
-      File.getContent(scenekitRoot + "/scene_render/bindings/nativekit-scene-render.hxmap"));
+      std.fs.Files.readText(scenekitRoot + "/scene_render/bindings/nativekit-scene-render.hxmap").unwrap());
     compiler.addFfiProjection("NativeKitSceneInteraction.hxmap",
-      File.getContent(scenekitRoot + "/scene_interaction/bindings/nativekit-scene-interaction.hxmap"));
+      std.fs.Files.readText(scenekitRoot + "/scene_interaction/bindings/nativekit-scene-interaction.hxmap").unwrap());
     compiler.addFfiInterface("NativeKit.hxi", nativekitHxi);
     compiler.addFfiInterface("NativeKitGpu.hxi", gpuHxi);
     compiler.addFfiInterface("NativeKitScene.hxi", sceneHxi);
     compiler.addFfiInterface("NativeKitSceneRender.hxi", renderHxi);
     compiler.addFfiInterface("NativeKitSceneInteraction.hxi", interactionHxi);
     compiler.update("Main.hx", source());
-    File.saveBytes(output, HlWriter.encode(compiler.compile("Main").module));
+    std.fs.Files.write(output, HlWriter.encode(compiler.compile("Main").module)).unwrap();
   }
 
   static function source():String return '
@@ -48,7 +47,7 @@ import nativekit.ffi.NativeKitGpu;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes;
 import haxeon.platform.event.PlatformEvent;
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import nativekit.scene.Scene;
 import nativekit.scene.SceneView;
 import nativekit.scene.SceneViewPolicy;
@@ -74,9 +73,8 @@ import nativekit.scene.SceneInteraction;
 import nativekit.scene.ScenePresentation;
 import nativekit.scene.SelectionMode;
 import haxeon.gpu.Renderer;
-import haxeon.platform.Surface;
-import haxe.io.Bytes;
-
+import haxeon.platform.window.Surface;
+import std.bytes.Bytes;
 class Main {
 	static function main():Int {
 		var scene = Scene.create(),
@@ -122,13 +120,13 @@ class Main {
 		transaction.setParent(first, group);
 		transaction.setParent(second, group);
 		transaction.setName(group, "World");
-		transaction.setEntityName(haxe.Int64.ofInt(42), "Panda");
+		transaction.setEntityName(std.Int64.ofInt(42), "Panda");
 		transaction.setGeometry(first, geometry);
 		transaction.setGeometry(second, geometry);
 		transaction.setMaterial(first, material);
 		transaction.setMaterial(second, material);
-		transaction.setSourceEntity(first, haxe.Int64.ofInt(42));
-		transaction.setSourceEntity(second, haxe.Int64.ofInt(84));
+		transaction.setSourceEntity(first, std.Int64.ofInt(42));
+		transaction.setSourceEntity(second, std.Int64.ofInt(84));
 		transaction.setCamera(cameraNode, camera);
 		transaction.setLight(lightNode, light);
 		transaction.setTransforms([
@@ -189,7 +187,7 @@ class Main {
 			|| spatialRay.length != 1
 			|| !spatialRay[0].equals(first)
 			|| !spatialPick.node().equals(first)
-			|| spatialPick.sourceValue() != haxe.Int64.ofInt(42)
+			|| spatialPick.sourceValue() != std.Int64.ofInt(42)
 			|| spatialPick.subelement() != 42
 			|| Math.abs(spatialPick.depth() - 1.0) > 0.0001) return 25;
 		var ffiSpatialIndex = NativeKitSceneRender.nkscene_render_spatial_index_create(snapshot.nativeHandle());
@@ -217,8 +215,8 @@ class Main {
 			|| secondParent == null
 			|| !secondParent.equals(group)
 			|| !firstInfo.visible()
-			|| firstInfo.sourceValue() != haxe.Int64.ofInt(42)
-			|| secondInfo.sourceValue() != haxe.Int64.ofInt(84)
+			|| firstInfo.sourceValue() != std.Int64.ofInt(42)
+			|| secondInfo.sourceValue() != std.Int64.ofInt(84)
 			|| Math.abs(firstInfo.worldTransform().element(12) + 0.65) > 0.0001
 			|| Math.abs(secondInfo.worldTransform().element(12) - 0.65) > 0.0001)
 			return 10;
@@ -251,9 +249,9 @@ class Main {
 
 		var sceneRenderer = SceneRenderer.createHeadless(),
 			execution = sceneRenderer.render(snapshot, view);
-		if (haxe.Int64.toInt(execution.get_commands()) != 2
-			|| haxe.Int64.toInt(execution.get_draw_calls()) != 2
-			|| haxe.Int64.toInt(execution.get_geometry_resources_created()) != 1) return 11;
+		if (std.Int64.toInt(execution.get_commands()) != 2
+			|| std.Int64.toInt(execution.get_draw_calls()) != 2
+			|| std.Int64.toInt(execution.get_geometry_resources_created()) != 1) return 11;
 		var filter = new VisibilityFilter().hide(first),
 			hiddenView = new SceneView().setRoot(group).applyVisibilityFilter(filter);
 		var hiddenExecution = sceneRenderer.render(snapshot, hiddenView),
@@ -262,8 +260,8 @@ class Main {
 			|| hiddenView.visibilityOverrideCount() != 1
 			|| hiddenUpdate == null
 			|| hiddenUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(hiddenUpdate.get_patched_visibility()) != 1
-			|| haxe.Int64.toInt(hiddenExecution.get_commands()) != 1) return 12;
+			|| std.Int64.toInt(hiddenUpdate.get_patched_visibility()) != 1
+			|| std.Int64.toInt(hiddenExecution.get_commands()) != 1) return 12;
 		var selection = new SelectionSet().add(second),
 			materialView = new SceneView().setRoot(group).applySelection(selection, highlight);
 		var materialExecution = sceneRenderer.render(snapshot, materialView),
@@ -273,16 +271,16 @@ class Main {
 			|| materialView.selectionOverrideCount() != 1
 			|| materialUpdate == null
 			|| materialUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(materialUpdate.get_patched_visibility()) != 1
-			|| haxe.Int64.toInt(materialUpdate.get_patched_materials()) != 1
-			|| haxe.Int64.toInt(materialExecution.get_commands()) != 2) return 13;
+			|| std.Int64.toInt(materialUpdate.get_patched_visibility()) != 1
+			|| std.Int64.toInt(materialUpdate.get_patched_materials()) != 1
+			|| std.Int64.toInt(materialExecution.get_commands()) != 2) return 13;
 		var refreshView = new SceneView().setRoot(group).setViewProjection(Transform.identity());
 		refreshView.setIncludeInvisible(true);
 		var refreshedExecution = sceneRenderer.render(snapshot, refreshView),
 			refreshed = sceneRenderer.lastUpdate();
 		if (refreshed == null || refreshed.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(refreshed.get_patched_materials()) != 1
-			|| haxe.Int64.toInt(refreshedExecution.get_commands()) != 2) return 14;
+			|| std.Int64.toInt(refreshed.get_patched_materials()) != 1
+			|| std.Int64.toInt(refreshedExecution.get_commands()) != 2) return 14;
 		var subtreePolicy = new SceneViewPolicy().hideSubtree(group),
 			subtreeView = new SceneView().setRoot(group).setViewProjection(Transform.identity())
 			.applyPolicy(subtreePolicy),
@@ -292,11 +290,11 @@ class Main {
 			|| subtreeView.visibilityOverrideCount() != 1
 			|| subtreeUpdate == null
 			|| subtreeUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(subtreeUpdate.get_patched_visibility()) != 2
-			|| haxe.Int64.toInt(subtreeExecution.get_commands()) != 0) return 29;
+			|| std.Int64.toInt(subtreeUpdate.get_patched_visibility()) != 2
+			|| std.Int64.toInt(subtreeExecution.get_commands()) != 0) return 29;
 		var sourceFilter = new SourceEntityFilter()
-			.hideSource(haxe.Int64.ofInt(84))
-			.setSourceMaterial(haxe.Int64.ofInt(42), highlight),
+			.hideSource(std.Int64.ofInt(84))
+			.setSourceMaterial(std.Int64.ofInt(42), highlight),
 			sourcePolicy = new SceneViewPolicy().applySourceFilter(snapshot, sourceFilter),
 			sourceView = new SceneView().setRoot(group).setViewProjection(Transform.identity())
 			.applyPolicy(sourcePolicy),
@@ -310,12 +308,12 @@ class Main {
 			|| sourceView.sourceMaterialOverrideCount() != 1
 			|| sourceUpdate == null
 			|| sourceUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(sourceUpdate.get_patched_visibility()) != 1
-			|| haxe.Int64.toInt(sourceUpdate.get_patched_materials()) != 1
-			|| haxe.Int64.toInt(sourceUpdate.get_updated_geometry_resources()) != 0
-			|| haxe.Int64.toInt(sourceUpdate.get_updated_material_resources()) != 0
-			|| haxe.Int64.toInt(sourceExecution.get_commands()) != 1) return 30;
-		var isolationFilter = new SourceEntityFilter().isolateSource(haxe.Int64.ofInt(42)),
+			|| std.Int64.toInt(sourceUpdate.get_patched_visibility()) != 1
+			|| std.Int64.toInt(sourceUpdate.get_patched_materials()) != 1
+			|| std.Int64.toInt(sourceUpdate.get_updated_geometry_resources()) != 0
+			|| std.Int64.toInt(sourceUpdate.get_updated_material_resources()) != 0
+			|| std.Int64.toInt(sourceExecution.get_commands()) != 1) return 30;
+		var isolationFilter = new SourceEntityFilter().isolateSource(std.Int64.ofInt(42)),
 			isolationPolicy = new SceneViewPolicy().applySourceFilter(snapshot, isolationFilter),
 			isolationView = new SceneView().setRoot(group).setViewProjection(Transform.identity())
 			.applyPolicy(isolationPolicy),
@@ -331,45 +329,45 @@ class Main {
 			|| isolationView.sourceVisibilityOverrideCount() != 0
 			|| isolationUpdate == null
 			|| isolationUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(isolationUpdate.get_patched_visibility()) != 1
-			|| haxe.Int64.toInt(isolationExecution.get_commands()) != 1
-			|| haxe.Int64.toInt(isolationBaseExecution.get_commands()) != 2) return 31;
+			|| std.Int64.toInt(isolationUpdate.get_patched_visibility()) != 1
+			|| std.Int64.toInt(isolationExecution.get_commands()) != 1
+			|| std.Int64.toInt(isolationBaseExecution.get_commands()) != 2) return 31;
 		isolationRenderer.dispose();
 		var presentationView = new SceneView().setRoot(group).setViewProjection(Transform.identity()),
 			presentationRenderer = SceneRenderer.createHeadless(),
 			sourcePresentation = ScenePresentation.create(presentationView, highlight, hoverHighlight);
 		sourcePresentation.select(first, SelectionMode.Replace);
-		presentationView.setSourceVisibility(haxe.Int64.ofInt(84), false);
+		presentationView.setSourceVisibility(std.Int64.ofInt(84), false);
 		var sourcePresentationExecution = sourcePresentation.render(presentationRenderer, snapshot),
 			sourcePresentationUpdate = presentationRenderer.lastUpdate();
 		if (presentationView.sourceVisibilityOverrideCount() != 1
 			|| presentationView.isolatedSourceCount() != 0
 			|| presentationView.selectionOverrideCount() != 1
 			|| sourcePresentationUpdate != null
-			|| haxe.Int64.toInt(sourcePresentationExecution.get_commands()) != 1) return 32;
-		presentationView.setIsolatedSource(haxe.Int64.ofInt(42), true);
+			|| std.Int64.toInt(sourcePresentationExecution.get_commands()) != 1) return 32;
+		presentationView.setIsolatedSource(std.Int64.ofInt(42), true);
 		var selectedIsolationExecution = sourcePresentation.render(presentationRenderer, snapshot),
 			selectedIsolationUpdate = presentationRenderer.lastUpdate();
 		if (presentationView.isolatedSourceCount() != 1
 			|| selectedIsolationUpdate == null
 			|| selectedIsolationUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(selectedIsolationUpdate.get_patched_visibility()) != 0
-			|| haxe.Int64.toInt(selectedIsolationExecution.get_commands()) != 1) return 32;
+			|| std.Int64.toInt(selectedIsolationUpdate.get_patched_visibility()) != 0
+			|| std.Int64.toInt(selectedIsolationExecution.get_commands()) != 1) return 32;
 		presentationView.clearIsolation();
 		var clearedIsolationExecution = sourcePresentation.render(presentationRenderer, snapshot),
 			clearedIsolationUpdate = presentationRenderer.lastUpdate();
 		if (presentationView.isolatedSourceCount() != 0
 			|| clearedIsolationUpdate == null
 			|| clearedIsolationUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(clearedIsolationExecution.get_commands()) != 1) return 32;
+			|| std.Int64.toInt(clearedIsolationExecution.get_commands()) != 1) return 32;
 		presentationView.clearSourceFilter();
 		var restoredPresentationExecution = sourcePresentation.render(presentationRenderer, snapshot),
 			restoredPresentationUpdate = presentationRenderer.lastUpdate();
 		if (presentationView.sourceVisibilityOverrideCount() != 0
 			|| restoredPresentationUpdate == null
 			|| restoredPresentationUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(restoredPresentationUpdate.get_patched_visibility()) != 1
-			|| haxe.Int64.toInt(restoredPresentationExecution.get_commands()) != 2) return 32;
+			|| std.Int64.toInt(restoredPresentationUpdate.get_patched_visibility()) != 1
+			|| std.Int64.toInt(restoredPresentationExecution.get_commands()) != 2) return 32;
 		sourcePresentation.clearSelection();
 		sourcePresentation.select(group, SelectionMode.Replace);
 		presentationView.setIsolatedNode(group, true);
@@ -379,7 +377,7 @@ class Main {
 			|| presentationView.isolatedNodeCount() != 1
 			|| fallbackIsolationUpdate == null
 			|| fallbackIsolationUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(fallbackIsolationExecution.get_commands()) != 2) return 33;
+			|| std.Int64.toInt(fallbackIsolationExecution.get_commands()) != 2) return 33;
 		presentationView.clearIsolation();
 		sourcePresentation.dispose();
 		presentationRenderer.dispose();
@@ -390,8 +388,8 @@ class Main {
 		if (clippedView.clipPlaneCount() != 1
 			|| clippedUpdate == null
 			|| clippedUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(clippedUpdate.get_patched_culling()) != 1
-			|| haxe.Int64.toInt(clippedExecution.get_commands()) != 1) return 15;
+			|| std.Int64.toInt(clippedUpdate.get_patched_culling()) != 1
+			|| std.Int64.toInt(clippedExecution.get_commands()) != 1) return 15;
 		var visibilityPolicy = new SceneViewPolicy().hide(first).show(first).hide(first),
 			materialPolicy = new SceneViewPolicy().setMaterial(second, material)
 			.setMaterial(second, highlight),
@@ -405,10 +403,10 @@ class Main {
 			|| materialPolicy.materialCount() != 1
 			|| composedUpdate == null
 			|| composedUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(composedUpdate.get_patched_visibility()) != 1
-			|| haxe.Int64.toInt(composedUpdate.get_patched_materials()) != 1
-			|| haxe.Int64.toInt(composedUpdate.get_patched_culling()) != 1
-			|| haxe.Int64.toInt(composedExecution.get_commands()) != 1) return 16;
+			|| std.Int64.toInt(composedUpdate.get_patched_visibility()) != 1
+			|| std.Int64.toInt(composedUpdate.get_patched_materials()) != 1
+			|| std.Int64.toInt(composedUpdate.get_patched_culling()) != 1
+			|| std.Int64.toInt(composedExecution.get_commands()) != 1) return 16;
 		view.setIncludeInvisible(true);
 
 		var movedTransaction = scene.beginTransaction(),
@@ -427,9 +425,9 @@ class Main {
 			|| movedChanges == null
 			|| update == null
 			|| update.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(update.get_patched_instances()) != 1
-			|| haxe.Int64.toInt(update.get_updated_geometry_resources()) != 0
-			|| haxe.Int64.toInt(movedExecution.get_commands()) != 2) return 17;
+			|| std.Int64.toInt(update.get_patched_instances()) != 1
+			|| std.Int64.toInt(update.get_updated_geometry_resources()) != 0
+			|| std.Int64.toInt(movedExecution.get_commands()) != 2) return 17;
 		var culledTransaction = scene.beginTransaction();
 		culledTransaction.setTransform(first, Transform.identity().translated(2.0, 0.0, 0.0));
 		var culledChanges = culledTransaction.commitWithChanges(),
@@ -438,11 +436,11 @@ class Main {
 			culledUpdate = sceneRenderer.lastUpdate();
 		if (culledUpdate == null
 			|| culledUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(culledUpdate.get_patched_instances()) != 1
-			|| haxe.Int64.toInt(culledUpdate.get_patched_culling()) != 1
-			|| haxe.Int64.toInt(culledUpdate.get_visible_items()) != 1
-			|| haxe.Int64.toInt(culledUpdate.get_culled_items()) != 1
-			|| haxe.Int64.toInt(culledExecution.get_commands()) != 1) return 22;
+			|| std.Int64.toInt(culledUpdate.get_patched_instances()) != 1
+			|| std.Int64.toInt(culledUpdate.get_patched_culling()) != 1
+			|| std.Int64.toInt(culledUpdate.get_visible_items()) != 1
+			|| std.Int64.toInt(culledUpdate.get_culled_items()) != 1
+			|| std.Int64.toInt(culledExecution.get_commands()) != 1) return 22;
 		var restoredTransaction = scene.beginTransaction();
 		restoredTransaction.setTransform(first, Transform.identity().translated(-0.55, 0.0, 0.0));
 		var restoredChanges = restoredTransaction.commitWithChanges(),
@@ -473,22 +471,22 @@ class Main {
 			realSceneRenderer = SceneRenderer.create(renderer.nativeHandle()),
 			realExecution = realSceneRenderer.render(snapshot, view);
 		if (realExecution.get_result() != NativeKitGpu.GpuStatus.Ok
-			|| haxe.Int64.toInt(realExecution.get_commands()) != 2
-			|| haxe.Int64.toInt(realExecution.get_draw_calls()) != 1
-			|| haxe.Int64.toInt(realExecution.get_geometry_resources_created()) != 1) return 19;
+			|| std.Int64.toInt(realExecution.get_commands()) != 2
+			|| std.Int64.toInt(realExecution.get_draw_calls()) != 1
+			|| std.Int64.toInt(realExecution.get_geometry_resources_created()) != 1) return 19;
 		var realMovedExecution = realSceneRenderer.render(movedSnapshot, view, movedChanges);
 		if (realMovedExecution.get_result() != NativeKitGpu.GpuStatus.Ok
-			|| haxe.Int64.toInt(realMovedExecution.get_commands()) != 2
-			|| haxe.Int64.toInt(realMovedExecution.get_draw_calls()) != 1
-			|| haxe.Int64.toInt(realMovedExecution.get_geometry_resources_created()) != 0
-			|| haxe.Int64.toInt(realMovedExecution.get_geometry_resources_updated()) != 0
-			|| haxe.Int64.toInt(realMovedExecution.get_instance_records_updated()) != 1) return 20;
+			|| std.Int64.toInt(realMovedExecution.get_commands()) != 2
+			|| std.Int64.toInt(realMovedExecution.get_draw_calls()) != 1
+			|| std.Int64.toInt(realMovedExecution.get_geometry_resources_created()) != 0
+			|| std.Int64.toInt(realMovedExecution.get_geometry_resources_updated()) != 0
+			|| std.Int64.toInt(realMovedExecution.get_instance_records_updated()) != 1) return 20;
 		var pickedFirst = realSceneRenderer.pickPixel(movedSnapshot, 64, 64, 16, 32),
 			pickedSecond = realSceneRenderer.pickPixel(movedSnapshot, 64, 64, 48, 32);
 		if (!pickedFirst.node().equals(first)
 			|| !pickedSecond.node().equals(second)
-			|| pickedFirst.sourceValue() != haxe.Int64.ofInt(42)
-			|| pickedSecond.sourceValue() != haxe.Int64.ofInt(84)
+			|| pickedFirst.sourceValue() != std.Int64.ofInt(42)
+			|| pickedSecond.sourceValue() != std.Int64.ofInt(84)
 			|| pickedFirst.subelement() != 42
 			|| pickedSecond.subelement() != 42) {
 			return 21;
@@ -512,7 +510,7 @@ class Main {
 		}
 		if (asyncPick == null
 			|| !asyncPick.node().equals(first)
-			|| asyncPick.sourceValue() != haxe.Int64.ofInt(42)
+			|| asyncPick.sourceValue() != std.Int64.ofInt(42)
 			|| asyncPick.subelement() != 42
 			|| Math.abs(asyncPick.worldX() + 0.484375) > 0.05
 			|| Math.abs(asyncPick.worldZ()) > 0.001
@@ -540,7 +538,7 @@ class Main {
 		}
 		var presentationUpdate = realSceneRenderer.lastUpdate();
 		var presentationPatchedMaterials = presentationUpdate == null
-			? -1 : haxe.Int64.toInt(presentationUpdate.get_patched_materials());
+			? -1 : std.Int64.toInt(presentationUpdate.get_patched_materials());
 		presentationSnapshot.dispose();
 		presentationFrameChanges.dispose();
 		var nextFrameTransaction = scene.beginTransaction(),
@@ -558,12 +556,12 @@ class Main {
 			&& presentationPatchedMaterials >= 1
 			&& presentationPatchedMaterials <= 2
 			&& presentationExecution.get_result() == NativeKitGpu.GpuStatus.Ok
-			&& haxe.Int64.toInt(presentationExecution.get_draw_calls()) == 2
+			&& std.Int64.toInt(presentationExecution.get_draw_calls()) == 2
 			&& nextFrameUpdate != null
 			&& nextFrameUpdate.get_plan_rebuilt() == 0
-			&& haxe.Int64.toInt(nextFrameUpdate.get_patched_materials()) == 0
+			&& std.Int64.toInt(nextFrameUpdate.get_patched_materials()) == 0
 			&& nextFrameExecution.get_result() == NativeKitGpu.GpuStatus.Ok
-			&& haxe.Int64.toInt(nextFrameExecution.get_draw_calls()) == 2;
+			&& std.Int64.toInt(nextFrameExecution.get_draw_calls()) == 2;
 		nextFrameChanges.dispose();
 		presentation.dispose();
 		if (!validPresentationFrames)
@@ -574,11 +572,11 @@ class Main {
 			gpuClippedUpdate = realSceneRenderer.lastUpdate();
 		if (gpuClippedUpdate == null
 			|| gpuClippedUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(gpuClippedExecution.get_commands()) != 2
-			|| haxe.Int64.toInt(gpuClippedExecution.get_draw_calls()) != 1) return 23;
+			|| std.Int64.toInt(gpuClippedExecution.get_commands()) != 2
+			|| std.Int64.toInt(gpuClippedExecution.get_draw_calls()) != 1) return 23;
 		var clippedLeft = realSceneRenderer.pickPixel(nextFrameSnapshot, 64, 64, 8, 32),
 			clippedRight = realSceneRenderer.pickPixel(nextFrameSnapshot, 64, 64, 16, 32);
-		if (clippedLeft.node().stableValue() != haxe.Int64.ofInt(0)
+		if (clippedLeft.node().stableValue() != std.Int64.ofInt(0)
 			|| !clippedRight.node().equals(first)
 			|| clippedRight.subelement() != 42) return 24;
 		realSceneRenderer.dispose();
@@ -627,8 +625,8 @@ class Main {
 			scaleInitialStats = scaleSession.render(scaleInitialFrame),
 			scaleUpdate = scaleSession.renderer().lastUpdate();
 		if (scaleLast == null
-			|| haxe.Int64.toInt(scaleInitialStats.get_commands()) != 50000
-			|| haxe.Int64.toInt(scaleInitialStats.get_draw_calls()) != 50000
+			|| std.Int64.toInt(scaleInitialStats.get_commands()) != 50000
+			|| std.Int64.toInt(scaleInitialStats.get_draw_calls()) != 50000
 			|| scaleUpdate != null) return 35;
 		var scaleMoveTransaction = scaleSession.beginTransaction();
 		scaleMoveTransaction.setTransform(scaleLast, Transform.identity().translated(0.25, 0.0, 0.0));
@@ -637,13 +635,13 @@ class Main {
 			scaleMovedUpdate = scaleSession.renderer().lastUpdate();
 		if (scaleMovedUpdate == null
 			|| scaleMovedUpdate.get_plan_rebuilt() != 0
-			|| haxe.Int64.toInt(scaleMovedUpdate.get_patched_instances()) != 1
-			|| haxe.Int64.toInt(scaleMovedUpdate.get_updated_geometry_resources()) != 0
-			|| haxe.Int64.toInt(scaleMovedUpdate.get_updated_material_resources()) != 0
-			|| haxe.Int64.toInt(scaleMovedStats.get_geometry_resources_created()) != 0
-			|| haxe.Int64.toInt(scaleMovedStats.get_geometry_resources_updated()) != 0
-			|| haxe.Int64.toInt(scaleMovedStats.get_material_resources_created()) != 0
-			|| haxe.Int64.toInt(scaleMovedStats.get_material_resources_updated()) != 0) return 35;
+			|| std.Int64.toInt(scaleMovedUpdate.get_patched_instances()) != 1
+			|| std.Int64.toInt(scaleMovedUpdate.get_updated_geometry_resources()) != 0
+			|| std.Int64.toInt(scaleMovedUpdate.get_updated_material_resources()) != 0
+			|| std.Int64.toInt(scaleMovedStats.get_geometry_resources_created()) != 0
+			|| std.Int64.toInt(scaleMovedStats.get_geometry_resources_updated()) != 0
+			|| std.Int64.toInt(scaleMovedStats.get_material_resources_created()) != 0
+			|| std.Int64.toInt(scaleMovedStats.get_material_resources_updated()) != 0) return 35;
 		scaleMovedFrame.dispose();
 		scaleInitialFrame.dispose();
 		scaleSession.dispose();

@@ -1,4 +1,4 @@
-import haxeon.test.Shards;
+import std.test.Shards;
 import CadKit;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.Location;
@@ -2800,7 +2800,7 @@ class MachineKitSmoke {
 
   /**
    * The groups of this suite, each independent of the others, so that the workspace can run them as parallel shards and one
-   * run can pick a few: `-- --only BomExampleTests,Pendant*`, `-- --list`, `-- --keep-going` (see `haxeon.test.Shards`).
+   * run can pick a few: `-- --only BomExampleTests,Pendant*`, `-- --list`, `-- --keep-going` (see `std.test.Shards`).
    */
   static function main():Void {
     var everything = Shards.run([{name: "PartRecordingTests", run: PartRecordingTests.run, weight: 0.01}, {

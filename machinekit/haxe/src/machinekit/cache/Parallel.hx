@@ -1,8 +1,8 @@
 package machinekit.cache;
 
-import sys.thread.Lock;
-import sys.thread.Mutex;
-import sys.thread.Thread;
+import std.thread.Mutex;
+import std.thread.Semaphore;
+import std.thread.Thread;
 
 /**
  * Independent build steps run side by side on a few worker threads, with results that do not depend on the scheduling:
@@ -48,7 +48,8 @@ class Parallel {
   static function cores():Int {
     try {
       var count = 0;
-      for (line in sys.io.File.getContent("/proc/cpuinfo").split("\n")) if (StringTools.startsWith(line, "processor"))
+      for (line in std.fs.Files.readText("/proc/cpuinfo").unwrap().split("\n")) if (StringTools.startsWith(line,
+        "processor"))
         count++;
       return count < 1 ? 1 : count;
     } catch (_:Dynamic) {
@@ -88,7 +89,7 @@ class Parallel {
       for (index in 0...tasks.length) results[index] = tasks[index]();
       return cast results;
     }
-    var queue = new Mutex(), next = 0, finished = new Lock();
+    var queue = new Mutex(), next = 0, finished = new Semaphore();
     function work():Void {
       while (true) {
         queue.acquire();
@@ -101,7 +102,7 @@ class Parallel {
         }
       }
     }
-    for (_ in 0...extra) Thread.create(() -> {
+    for (_ in 0...extra) Thread.spawn("Parallel", () -> {
       work();
       threadLock.acquire();
       helpers--;
@@ -110,7 +111,7 @@ class Parallel {
     });
     // The calling thread takes tasks too, so the step finishes even when every other thread is busy.
     work();
-    for (_ in 0...extra) finished.wait();
+    for (_ in 0...extra) finished.acquire();
     for (index in 0...tasks.length) if (failed[index]) throw errors[index];
     return cast results;
   }

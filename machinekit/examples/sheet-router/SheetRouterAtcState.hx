@@ -1,6 +1,4 @@
 import cnckit.CncController;
-import sys.FileSystem;
-import sys.io.File;
 
 /** Atomic saved tool inventory and measured H values. The host compiles the next
  * cutting segment after this checkpoint, using the updated controller table.
@@ -27,13 +25,13 @@ class SheetRouterAtcState {
       if (data.version != 1) throw "Unsupported ATC checkpoint";
       applyLengths(data, controller);
       var temporary = path + ".pending";
-      if (FileSystem.exists(temporary)) throw "Unresolved ATC checkpoint file requires recovery";
-      File.saveContent(temporary, json + "\n");
-      FileSystem.rename(temporary, path);
+      if (std.fs.Files.metadata(temporary).isOk()) throw "Unresolved ATC checkpoint file requires recovery";
+      std.fs.Files.writeText(temporary, json + "\n").unwrap();
+      std.fs.Files.rename(temporary, path).unwrap();
     };
   }
   public static function load(machine:SheetRouter, path:String, controller:CncController):SheetRouterAtc {
-    var writer = checkpoint(path, controller), json = File.getContent(path);
+    var writer = checkpoint(path, controller), json = std.fs.Files.readText(path).unwrap();
     var state = SheetRouterAtc.fromJson(machine, json, writer);
     // Rehydrate H values before any program segment is compiled. Do not
     // clear the persisted in-progress/recovery marker.

@@ -1,6 +1,6 @@
 package tests;
 
-import haxe.Int64;
+import std.Int64;
 import motionkit.event.EventValue;
 import processkit.motion.ToolpathPosePath;
 import processkit.path.Toolpath;

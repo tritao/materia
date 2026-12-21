@@ -1,12 +1,12 @@
 package robotkit.runtime;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorldOptions;
+import std.Int64;
 
 /**
  * Test/standalone convenience that owns a SimulationSpace and the Simulation

@@ -1,5 +1,6 @@
-import haxe.io.Bytes;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.bytes.Bytes;
+import std.text.StringBuilder;
 import std.wire.WireFailure;
 
 @:wire typedef WristPin = {
@@ -119,12 +120,14 @@ class ReferenceWristInterfaces {
     return cast value;
   }
   public static function digest(bytes:Bytes):String {
-    var hash = haxe.crypto.Sha256.make(bytes), out = new StringBuf();
-    for (i in 0...hash.length) out.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+    var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
+    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     return out.toString();
   }
   public static function load(directory:String, expected:String, model:String):Array<WristProfile> {
-    var bytes = sys.io.File.getBytes(haxe.io.Path.directory(directory) + "/assets/wrist-interfaces.wire.json");
+    var bytes = std.fs.Files.read(({var _p = std.fs.Path.of(directory).parent();
+    _p == null ? "" : _p.toString();
+    }) + "/assets/wrist-interfaces.wire.json").unwrap();
     if (digest(bytes) != expected) throw "Changed manufacturer wrist-interface catalog; prepare it again";
     var catalog:WristInterfaceCatalog = switch std.wire.JsonWire.decode<WristInterfaceCatalog>(bytes.toString()) {
       case Ok(value): value;
@@ -136,7 +139,7 @@ class ReferenceWristInterfaces {
       validate(p);
       for (port in p.ports) if (port.observedGeometry != null) {
         var binding:WristGeometryBinding = port.observedGeometry;
-        if (digest(sys.io.File.getBytes(directory + "/robot.urdf"))
+        if (digest(std.fs.Files.read(directory + "/robot.urdf").unwrap())
           != binding.parentUrdfSha256) throw "Changed wrist observation parent URDF; registration must be reviewed";
       }
     }
@@ -144,7 +147,8 @@ class ReferenceWristInterfaces {
   }
   /** Serial numbers stay strings: the published cutover exceeds a 32-bit integer. */
   public static function ur5eForSerial(profiles:Array<WristProfile>, serial:String):WristProfile {
-    if (serial == null || !~/^[0-9]{11}$/.match(serial)) throw "UR5e needs its documented 11-digit serial number";
+    if (serial == null || !std.regex.Regex.compile("^[0-9]{11}$").unwrap().isMatch(serial))
+      throw "UR5e needs its documented 11-digit serial number";
     var id = serial < "20245501103" ? "ur5e-m8-male" : "ur5e-m8-female";
     for (p in profiles) if (p.id == id && p.modelId == "ur5e") return p;
     throw "UR5e connector revision is not in the prepared catalog";
@@ -263,7 +267,8 @@ class ReferenceWristInterfaces {
     if (c.exactPartNumber == null || c.exactPartNumber.length == 0) gaps.push("exact cable/plug part number");
     if (c.drawingSource == null || c.drawingSource.length == 0) gaps.push("dimensioned supplier drawing");
     if (c.geometrySha256 == null
-      || !~/^[0-9a-f]{64}$/.match(c.geometrySha256)) gaps.push("verified plug CAD/envelope hash");
+      || !std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(c.geometrySha256))
+      gaps.push("verified plug CAD/envelope hash");
     if (c.seatingOffsetMm == null
       || !Math.isFinite(c.seatingOffsetMm)) gaps.push("seating offset from observed insert face");
     if (c.keyClockingRad == null || !Math.isFinite(c.keyClockingRad)) gaps.push("mechanical key clocking");

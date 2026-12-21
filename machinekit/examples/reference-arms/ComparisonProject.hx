@@ -1,4 +1,3 @@
-import haxe.io.Bytes;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
@@ -6,6 +5,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import std.bytes.Bytes;
+import std.text.StringBuilder;
 
 /** Metre-scale comparison of prepared arms with an identical synthetic tool. */
 class ComparisonProject {
@@ -36,44 +37,53 @@ class ComparisonProject {
     }
     if (id == "zeroerr-original") {
       var directory = ROOT + "/../../zeroerr-arm", stem = directory + "/build/zeroerr5";
-      var bytes = sys.io.File.getBytes(stem + ".mtrg");
-      var record:Dynamic = haxe.Json.parse(sys.io.File.getContent(stem + ".provenance.json"));
-      var hash = haxe.crypto.Sha256.make(bytes), hex = new StringBuf();
-      for (i in 0...hash.length) hex.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+      var bytes = std.fs.Files.read(stem + ".mtrg").unwrap();
+      var record:Dynamic = haxe.Json.parse(std.fs.Files.readText(stem + ".provenance.json").unwrap());
+      var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+      for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
       if (Std.string(record.artifactSha256) != hex.toString() || Std.string(record.layoutSha256)
-        != haxe.crypto.Sha256.encode(sys.io.File.getContent(directory + "/reference-layout.json"))
-        || Std.string(record.exporterSha256) != haxe.crypto.Sha256.encode(sys.io.File.getContent(directory
-        + "/ZeroErrArmPreview.hx")) || record.planningWindowSha256
+        != std.crypto.Sha256
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory + "/reference-layout.json").unwrap())).toHex()
+        || Std.string(record.exporterSha256)
+        != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
+        + "/ZeroErrArmPreview.hx").unwrap())).toHex() || record.planningWindowSha256
         != null) throw "Original supplier arm is stale or carries modified-arm restrictions";
       return SceneArtifact.decode(bytes);
     }
     if (id == "zeroerr") {
       var directory = ROOT + "/../../zeroerr-arm";
       var stem = directory + "/build/straight/zeroerr5-straight80";
-      var bytes = sys.io.File.getBytes(stem + ".mtrg");
-      var record:Dynamic = haxe.Json.parse(sys.io.File.getContent(stem + ".provenance.json"));
-      var current:Dynamic = haxe.Json.parse(sys.io.File.getContent(directory + "/build/straight/current.json"));
-      var preparation:Dynamic = haxe.Json.parse(sys.io.File.getContent(Std.string(current.preparationPath)));
-      var hash = haxe.crypto.Sha256.make(bytes), hex = new StringBuf();
-      for (i in 0...hash.length) hex.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+      var bytes = std.fs.Files.read(stem + ".mtrg").unwrap();
+      var record:Dynamic = haxe.Json.parse(std.fs.Files.readText(stem + ".provenance.json").unwrap());
+      var current:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/build/straight/current.json").unwrap());
+      var preparation:Dynamic = haxe.Json.parse(std.fs.Files.readText(Std.string(current.preparationPath)).unwrap());
+      var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+      for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
       if (Std.string(record.artifactSha256) != hex.toString() || Std.string(record.layoutSha256)
-        != haxe.crypto.Sha256.encode(sys.io.File.getContent(Std.string(current.layoutPath)))
-        || Std.string(record.exporterSha256) != haxe.crypto.Sha256.encode(sys.io.File.getContent(directory
-        + "/ZeroErrArmPreview.hx")) || Std.string(record.planningWindowSha256)
-        != haxe.crypto.Sha256.encode(sys.io.File.getContent(directory + "/straight-planning-window.json"))
-        || Std.string(preparation.inputs.configSha256) != haxe.crypto.Sha256.encode(sys.io.File.getContent(directory
-        + "/straight-link-config.json")) || Std.string(preparation.inputs.generatorSha256)
-        != haxe.crypto.Sha256.encode(sys.io.File.getContent(directory + "/straight-link.cpp"))
-        || Std.string(preparation.inputs.preparerSha256) != haxe.crypto.Sha256.encode(sys.io.File.getContent(directory
-        + "/prepare-straight.py")) || Std.string(preparation.inputs.baselineLayoutSha256)
-        != haxe.crypto.Sha256.encode(sys.io.File.getContent(directory
-        + "/revised-layout.json"))) throw "Straight comparison source is stale; prepare and export it again";
+        != std.crypto.Sha256
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(Std.string(current.layoutPath)).unwrap())).toHex()
+        || Std.string(record.exporterSha256)
+        != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
+        + "/ZeroErrArmPreview.hx").unwrap())).toHex() || Std.string(record.planningWindowSha256)
+        != std.crypto.Sha256.digest(std.bytes.Bytes
+        .ofString(std.fs.Files.readText(directory + "/straight-planning-window.json").unwrap())).toHex()
+        || Std.string(preparation.inputs.configSha256)
+        != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
+        + "/straight-link-config.json").unwrap())).toHex() || Std.string(preparation.inputs.generatorSha256)
+        != std.crypto.Sha256
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory + "/straight-link.cpp").unwrap())).toHex()
+        || Std.string(preparation.inputs.preparerSha256)
+        != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
+        + "/prepare-straight.py").unwrap())).toHex() || Std.string(preparation.inputs.baselineLayoutSha256)
+        != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
+        + "/revised-layout.json").unwrap())).toHex())
+        throw "Straight comparison source is stale; prepare and export it again";
       return SceneArtifact.decode(bytes);
     }
     return new ReferenceRobot(ROOT + "/" + id).scene;
   }
   public static function taskSamples(id:String):Array<Array<Float>> {
-    var raw:Dynamic = haxe.Json.parse(sys.io.File.getContent(ROOT + "/comparison/" + id + "-task.json"));
+    var raw:Dynamic = haxe.Json.parse(std.fs.Files.readText(ROOT + "/comparison/" + id + "-task.json").unwrap());
     var rows:Array<Array<Float>> = raw.samples;
     if (rows == null || rows.length != 21) throw "Comparison task requires 21 samples";
     for (row in rows) {
@@ -309,7 +319,8 @@ class ComparisonProject {
     var ids = ["zeroerr", "ur5e", "fairino5_v6"];
     for (i in 0...ids.length) {
       var raw = source(ids[i]);
-      var report:Dynamic = haxe.Json.parse(sys.io.File.getContent(ROOT + "/comparison/" + ids[i] + "-task.json"));
+      var report:Dynamic =
+        haxe.Json.parse(std.fs.Files.readText(ROOT + "/comparison/" + ids[i] + "-task.json").unwrap());
       if (Std.string(report.sourceFingerprint)
         != ComparisonReview.fingerprint(raw)) throw "Stale comparison task; rerun --comparison";
       var source = withTool(raw);

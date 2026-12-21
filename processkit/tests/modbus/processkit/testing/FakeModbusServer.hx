@@ -1,15 +1,15 @@
 package processkit.testing;
 
-import sys.thread.Lock;
-import sys.thread.Mutex;
-import sys.thread.Thread;
+import std.thread.Mutex;
+import std.thread.Semaphore;
+import std.thread.Thread;
 
-import haxe.io.Bytes;
 import haxeon.platform.interop.TransportInterop;
 import nativekit.ffi.NativeKitTypes;
 import processkit.modbus.ModbusFrame;
 import processkit.modbus.ModbusFrameStream;
 import processkit.modbus.ModbusWelderMap;
+import std.bytes.Bytes;
 
 /** In-process fake on a real TCP socket; watchdog clock advances even after the socket drops. */
 class FakeModbusServer {
@@ -104,13 +104,13 @@ class FakeModbusOwner {
   final server:FakeModbusServer;
   final clock:Void->Float;
   final mutex = new Mutex();
-  final ended = new Lock();
+  final ended = new Semaphore();
   var closing = false;
   var failure:Null<String> = null;
   public function new(server:FakeModbusServer, clock:Void->Float) {
     this.server = server;
     this.clock = clock;
-    Thread.create(run);
+    Thread.spawn("FakeModbusServer", run);
   }
   public function grounded(value:Bool):Void {
     mutex.acquire();
@@ -149,7 +149,7 @@ class FakeModbusOwner {
     mutex.acquire();
     closing = true;
     mutex.release();
-    ended.wait();
+    ended.acquire();
   }
   function run():Void {
     while (true) {

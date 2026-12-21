@@ -20,12 +20,12 @@ class SlotHardwareChecks {
     if (root == null) root = Sys.getCwd();
     var dir = root + "/build/suppliers/vallder/";
     var registry = MachineKitComponents.standard();
-    var hardware:Dynamic = haxe.Json.parse(sys.io.File.getContent(dir + "hardware.json"));
+    var hardware:Dynamic = haxe.Json.parse(std.fs.Files.readText(dir + "hardware.json").unwrap());
     var library = new SupplierRecipeLibrary(haxe.Json.stringify(hardware), registry);
     var recipes:Array<Dynamic> = hardware.recipes;
     var assembly = new MachineAssembly();
     var plan = new SourcingPlan();
-    var catalog:Dynamic = haxe.Json.parse(sys.io.File.getContent(dir + "catalog.json"));
+    var catalog:Dynamic = haxe.Json.parse(std.fs.Files.readText(dir + "catalog.json").unwrap());
     var variants:Array<Dynamic> = catalog.variants;
     for (r in recipes) {
       var nut = library.create("vallder", r.sku), shape = nut.geometry();
@@ -60,19 +60,20 @@ class SlotHardwareChecks {
       == haxe.Json.stringify(reloaded.billOfMaterials().lines()),
       "Saved nut assembly preserves BOM identities");
     check(saved.indexOf("vallder") < 0, "Nut assembly geometry has no supplier dependency");
-    sys.io.File.saveContent(dir + "slot-nuts.assembly.json", saved);
+    std.fs.Files.writeText(dir + "slot-nuts.assembly.json", saved).unwrap();
     var procurement = SourcingDocuments.procurement(assembly);
     for (line in procurement) {
       var intent = line.item.procurement;
       check(intent != null && intent.kind == "Buy" && line.item.maturity == "Assumed"
         && line.item.requirements.length == 6, "Slot nut exports purchase intent and dimensional requirements");
     }
-    sys.io.File.saveContent(dir + "slot-nuts.bom.json", haxe.Json.stringify(plan.lines(procurement), null, "  "));
+    std.fs.Files.writeText(dir + "slot-nuts.bom.json",
+      haxe.Json.stringify(plan.lines(procurement), null, "  ")).unwrap();
     if (Sys.args().indexOf("--recipes-only") >= 0) {
       trace('Slot nut geometry and assembly checks passed: ${recipes.length} recipes');
       return;
     }
-    var sections:Dynamic = haxe.Json.parse(sys.io.File.getContent(dir + "profiles.json"));
+    var sections:Dynamic = haxe.Json.parse(std.fs.Files.readText(dir + "profiles.json").unwrap());
     var profiles:Array<Dynamic> = sections.profiles;
     var results:Array<Dynamic> = [];
     for (section in profiles) {
@@ -137,7 +138,7 @@ class SlotHardwareChecks {
       scope: "Static position only; 0.25 mm depth search from 0 to 5 mm. No seating, insertion motion, tolerances, engagement or strength qualification.",
       results: results
     };
-    sys.io.File.saveContent(dir + "hardware-fit.json", haxe.Json.stringify(report, null, "  "));
+    std.fs.Files.writeText(dir + "hardware-fit.json", haxe.Json.stringify(report, null, "  ")).unwrap();
     trace('Slot hardware checks passed: ${recipes.length} recipes, ${results.length} measured slots');
   }
 }

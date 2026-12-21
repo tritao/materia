@@ -1,7 +1,7 @@
 package app;
 
 #if wasm
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import haxeon.platform.resource.Resource;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes;
@@ -33,20 +33,24 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
   /** Creates the directory `path` and those above it that are missing. */
   static function createDirectories(path:String):Void {
     if (path == "" || path == "/" || MemoryFileSystem.isDirectory(path)) return;
-    createDirectories(haxe.io.Path.directory(path));
+    createDirectories(({var _p = std.fs.Path.of(path).parent();
+    _p == null ? "" : _p.toString();
+    }));
     MemoryFileSystem.createDirectory(path);
   }
 
   /** Keeps a picked file's content at `path`. */
   public static function store(path:String, content:Bytes):Void {
-    createDirectories(haxe.io.Path.directory(path));
+    createDirectories(({var _p = std.fs.Path.of(path).parent();
+    _p == null ? "" : _p.toString();
+    }));
     MemoryFileSystem.saveBytes(path, content);
   }
 
   /** Immutable, content-addressed imports keep cancelling a replacement from overwriting the old source. */
   public static function storeArtifact(name:String, content:Bytes):String {
-    var file = haxe.io.Path.withoutDirectory(pathFor(name));
-    var path = DIRECTORY + "/artifacts/" + PreparedProjectCache.hex(haxe.crypto.Sha256.make(content)) + "/" + file;
+    var file = std.fs.Path.of(pathFor(name)).name();
+    var path = DIRECTORY + "/artifacts/" + PreparedProjectCache.hex(std.crypto.Sha256.digest(content)) + "/" + file;
     if (!MemoryFileSystem.exists(path)) store(path, content);
     return path;
   }
@@ -108,7 +112,7 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
     }
     var stream = opened.out_stream;
     var written = NativeKit.nk_resource_write(stream.borrow(), content);
-    if (written.status != Result.Ok || haxe.Int64.toInt(written.out_written) != content.length)
+    if (written.status != Result.Ok || std.Int64.toInt(written.out_written) != content.length)
       trace('Could not write ${path.substr(path.lastIndexOf("/") + 1)} to the chosen file: ${written.status}');
     // Committing hands the bytes to the file handle or starts the download; closing alone would only flush to a
     // file handle. NativeKit reports the outcome asynchronously.

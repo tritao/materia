@@ -3,14 +3,22 @@ package machinekit.tooling;
 /** Generated output trees also work in fresh checkouts with no prior tooling build. */
 class ToolingFiles {
   public static function directory(path:String):Void {
-    if (sys.FileSystem.exists(path)) {
-      if (!sys.FileSystem.isDirectory(path)) throw "Tooling output path is not a directory: " + path;
+    if (std.fs.Files.metadata(path).isOk()) {
+      if (!(switch std.fs.Files.metadata(path) {
+        case Ok(_m): _m.isDirectory();
+        case Err(_): false;
+      })) throw "Tooling output path is not a directory: " + path;
       return;
     }
-    var parent = haxe.io.Path.directory(path);
+    var parent = ({var _p = std.fs.Path.of(path).parent();
+    _p == null ? "" : _p.toString();
+    });
     if (parent != "" && parent != path) directory(parent);
-    sys.FileSystem.createDirectory(path);
-    if (!sys.FileSystem.exists(path)
-      || !sys.FileSystem.isDirectory(path)) throw "Could not create tooling output directory: " + path;
+    std.fs.Files.createDirectory(path).unwrap();
+    if (!std.fs.Files.metadata(path).isOk()
+      || !(switch std.fs.Files.metadata(path) {
+        case Ok(_m): _m.isDirectory();
+        case Err(_): false;
+      })) throw "Could not create tooling output directory: " + path;
   }
 }

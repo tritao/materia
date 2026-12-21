@@ -23,8 +23,6 @@ import robotkit.recording.McapRecordingReader;
 import robotkit.recording.McapRobotRecording;
 import robotkit.recording.ReplayRobot;
 import robotkit.world.RobotWorld;
-import sys.FileSystem;
-import sys.io.File;
 
 private class FailingReloadScript implements SetupScript {
   public function new() {}
@@ -107,13 +105,14 @@ class ScriptedSetupTests {
       "noiseStddev") == "override" && ownership.origin(sensorTarget, "noiseSeed") == "script",
       "origin is reported per property");
 
-    if (!FileSystem.exists("build")) FileSystem.createDirectory("build");
+    if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
     var directory = "build/scripted-setup-" + Std.random(100000000);
-    FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     var path = directory + "/scene.materia";
     session.save(path);
-    var encoded:Dynamic = Json.parse(File.getContent(path));
-    check(haxe.crypto.Sha256.encode("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    var encoded:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
+    check(std.crypto.Sha256.digest(std.bytes.Bytes.ofString("abc")).toHex()
+      == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
       "script content hash matches SHA-256 known vector");
     check(app.ScriptCanonicalJson.encode({b: 1, a: 2}) == app.ScriptCanonicalJson.encode({a: 2, b: 1}),
       "script content identity ignores object key order");
@@ -134,12 +133,12 @@ class ScriptedSetupTests {
     check(reopenedLidar.frame != null
       && reopenedLidar.frame.link.id == "arm" && reopenedLidar.frame.position[0] == 0.6 && reopenedLidar.rayCount == 17,
       "scripted sensor identity, link mount, and ray count survive reopen");
-    var incompatible:Dynamic = Json.parse(File.getContent(path));
+    var incompatible:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
     Reflect.setField(Reflect.field(incompatible, "script"),
       "configurationSha256",
       "0000000000000000000000000000000000000000000000000000000000000000");
     var incompatiblePath = directory + "/incompatible.materia";
-    File.saveContent(incompatiblePath, Json.stringify(incompatible));
+    std.fs.Files.writeText(incompatiblePath, Json.stringify(incompatible)).unwrap();
     reopened.open(incompatiblePath);
     var mismatchLidar:Sensor = reopened.sensors.selected();
     check(reopened.scriptOwnership != null
@@ -209,8 +208,8 @@ class ScriptedSetupTests {
         for (index in 0...expected.length) check(actual[index].sensorId == expected[index].sensorId
           && actual[index].linkId == expected[index].linkId
           && actual[index].mountPosition.get(0) == expected[index].mountPosition.get(0)
-          && haxe.Int64.compare(actual[index].sequence,
-          expected[index].sequence) == 0 && haxe.Int64.compare(actual[index].sourceTimestampNs,
+          && std.Int64.compare(actual[index].sequence,
+          expected[index].sequence) == 0 && std.Int64.compare(actual[index].sourceTimestampNs,
           expected[index].sourceTimestampNs) == 0 && actual[index].values.length == expected[index].values.length,
           "MCAP replay preserves sensor IDs, owning links, mounts, and measurements");
         for (index in 0...expected.length) for (sample in 0...expected[index].values.length)
@@ -228,9 +227,9 @@ class ScriptedSetupTests {
     var keepRecording = Sys.getEnv("MATERIA_KEEP_SCRIPT_MCAP") == "1";
     if (keepRecording) Sys.println("Materia scripted MCAP fixture: " + recordingPath);
     else {
-      FileSystem.deleteFile(recordingPath);
+      std.fs.Files.delete(recordingPath).unwrap();
       var recordingStatusPath = recordingPath + ".incomplete.status";
-      if (FileSystem.exists(recordingStatusPath)) FileSystem.deleteFile(recordingStatusPath);
+      if (std.fs.Files.metadata(recordingStatusPath).isOk()) std.fs.Files.delete(recordingStatusPath).unwrap();
     }
     simulation.start();
     var generation = session.generation;
@@ -260,7 +259,7 @@ class ScriptedSetupTests {
   static function inspectorInteraction(directory:String):Void {
     var workspacePath = directory + "/workspace.json";
     var fontPath = TestPaths.font();
-    check(FileSystem.exists(fontPath), "scripted inspector test font is available");
+    check(std.fs.Files.metadata(fontPath).isOk(), "scripted inspector test font is available");
     var fonts = FontCollection.create();
     fonts.add(cast fontPath);
     var editor = new ReferenceEditorApp(fonts, workspacePath, null, null, null, TwoRobotSetupScript.REFERENCE);
@@ -319,8 +318,9 @@ class ScriptedSetupTests {
     editor.dispose();
     fonts.dispose();
     if (Sys.getEnv("MATERIA_KEEP_INSPECTOR_WORKSPACE")
-      == "1") Sys.println("Materia scripted inspector workspace: " + FileSystem.fullPath(workspacePath));
-    else if (FileSystem.exists(workspacePath)) FileSystem.deleteFile(workspacePath);
+      == "1")
+      Sys.println("Materia scripted inspector workspace: " + std.fs.Files.canonical(workspacePath).unwrap().toString());
+    else if (std.fs.Files.metadata(workspacePath).isOk()) std.fs.Files.delete(workspacePath).unwrap();
   }
 
   static function click(editor:ReferenceEditorApp, frame:LayoutFrame, key:String):Void {

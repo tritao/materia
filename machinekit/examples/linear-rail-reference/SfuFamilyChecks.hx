@@ -131,7 +131,7 @@ class SfuFamilyChecks {
     check(loaded.components().length == assembly.components().length && bom(loaded) == bom(assembly),
       "SFU family recipes and engineering BOM survive reload");
     var output = Sys.getEnv("MATERIA_ROOT") + "/build/suppliers/vallder/";
-    sys.io.File.saveContent(output + "sfu-family-checks.json",
+    std.fs.Files.writeText(output + "sfu-family-checks.json",
       haxe.Json.stringify({
         checks: checks,
         models: rows,
@@ -141,10 +141,10 @@ class SfuFamilyChecks {
         ]
       },
       null,
-      "  "));
-    sys.io.File.saveContent(output + "sfu-family.assembly.json", encoded);
-    sys.io.File.saveBytes(output + "sfu-family.mtrg",
-      SceneArtifact.encode(AssemblyPreview.scene(assembly, "SFU and DSG family")));
+      "  ")).unwrap();
+    std.fs.Files.writeText(output + "sfu-family.assembly.json", encoded).unwrap();
+    std.fs.Files.write(output + "sfu-family.mtrg",
+      SceneArtifact.encode(AssemblyPreview.scene(assembly, "SFU and DSG family"))).unwrap();
     trace(checks + " SFU/DSG geometry, journal, screw, pattern and persistence checks passed");
   }
 }

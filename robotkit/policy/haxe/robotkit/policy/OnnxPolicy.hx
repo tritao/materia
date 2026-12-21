@@ -1,7 +1,9 @@
 package robotkit.policy;
 
+
 import RobotKitPolicy;
 import RobotKitRuntime;
+import std.text.StringBuilder;
 
 /** One named tensor of a loaded model. */
 typedef PolicyTensor = {name:String, elements:Int, offset:Int};
@@ -43,11 +45,11 @@ class OnnxPolicy {
     var value = new rk_policy_tensor();
     value.set_struct_size(rk_policy_tensor.byteSize());
     check(RobotKitPolicy.rk_policy_get_tensor(owner.borrow(), direction, index, value).status, "policy.tensor");
-    var name = new StringBuf();
+    var name = new StringBuilder();
     for (i in 0...64) {
       var code = value.get_name(i);
       if (code == 0) break;
-      name.addChar(code);
+      name.appendChar(code);
     }
     return {name: name.toString(), elements: value.get_elements(), offset: value.get_offset()};
   }

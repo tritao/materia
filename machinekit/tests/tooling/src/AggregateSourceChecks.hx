@@ -20,8 +20,9 @@ class AggregateSourceChecks {
     near(actual.z, expected[2], message + " Z");
   }
   static function main():Void {
-    var reference:Dynamic = haxe.Json.parse(sys.io.File
-      .getContent(RepositoryRoot.path("machinekit/tests/tooling/fixtures/foundation-design/aggregate-interface-reference.json")));
+    var reference:Dynamic = haxe.Json.parse(std.fs.Files
+      .readText(RepositoryRoot.path("machinekit/tests/tooling/fixtures/foundation-design/aggregate-interface-reference.json"))
+      .unwrap());
     check(reference.version == 1, "Functional reference version");
     var frame = MillProject.smallFrame(), poses = frame.solvedPoses();
     vector(F.transformPoint(poses.get("base/casting"), 0, 0, 0), [0, frame.layout.baseCentreY, 0], "Base source frame");

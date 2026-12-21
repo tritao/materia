@@ -1,8 +1,7 @@
 package cadkit.threads;
 
 import cadkit.modeling.StrokeText;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** A generated image with every mip level, largest first, RGBA8. */
 class DetailImage {
   public final width:Int;

@@ -57,8 +57,8 @@ class RobotHost {
     var controller = deployment == null ? null : deployment.controller;
     var binding = deployment == null ? null : deployment.binding;
     var targetError = deployment == null ? 0.0 : deployment.targetError;
-    var linkLossTimeoutNs = deployment == null ? haxe.Int64.ofInt(500000000) : deployment.linkLossTimeoutNs;
-    var clockSyncBoundNs = deployment == null ? haxe.Int64.ofInt(30000000) : deployment.clockSyncBoundNs;
+    var linkLossTimeoutNs = deployment == null ? std.Int64.ofInt(500000000) : deployment.linkLossTimeoutNs;
+    var clockSyncBoundNs = deployment == null ? std.Int64.ofInt(30000000) : deployment.clockSyncBoundNs;
     if (optionValue("--serial=") != null || optionValue("--controller=") != null || optionValue("--target-error=")
       != null || optionValue("--baud=") != null) throw "robotd: serial settings belong in --deployment";
     if (deployment != null
@@ -176,36 +176,36 @@ class RobotHost {
           var largeFixture = perceptionFixtureModel == null || args.indexOf("--perception-stall-large") >= 0;
           var fixtureWidth = largeFixture ? 640 : 8;
           var fixtureHeight = largeFixture ? 480 : 4;
-          var pixels = haxe.io.Bytes.alloc(fixtureWidth * fixtureHeight * 3);
+          var pixels = std.bytes.Bytes.alloc(fixtureWidth * fixtureHeight * 3);
           for (index in 0...pixels.length) pixels.set(index, perceptionFixtureModel == null ? index % 251 : 51);
           var image = new robotkit.streams.CameraImage(fixtureWidth, fixtureHeight, "rgb8", pixels);
           var oversizeImage = perceptionFixtureModel == null ? new robotkit.streams.CameraImage(1920,
             1080,
             "rgb8",
-            haxe.io.Bytes.alloc(1920 * 1080 * 3)) : null;
-          var fixtureSequence = haxe.Int64.ofInt(0);
-          var nextFixtureNs = haxe.Int64.ofInt(0);
+            std.bytes.Bytes.alloc(1920 * 1080 * 3)) : null;
+          var fixtureSequence = std.Int64.ofInt(0);
+          var nextFixtureNs = std.Int64.ofInt(0);
           fixtureTick = () -> {
             var now = nativekit.ffi.NativeKit.nk_time_now_ns();
-            if (haxe.Int64.compare(now, nextFixtureNs) < 0) return;
-            fixtureSequence = haxe.Int64.add(fixtureSequence, haxe.Int64.ofInt(1));
-            if (oversizeImage != null && haxe.Int64.compare(fixtureSequence,
-              haxe.Int64.ofInt(1)) == 0) hostedRuntime.publishCameraFrame("demo/camera-oversize",
+            if (std.Int64.compare(now, nextFixtureNs) < 0) return;
+            fixtureSequence = std.Int64.add(fixtureSequence, std.Int64.ofInt(1));
+            if (oversizeImage != null && std.Int64.compare(fixtureSequence,
+              std.Int64.ofInt(1)) == 0) hostedRuntime.publishCameraFrame("demo/camera-oversize",
               oversizeImage,
               fixtureSequence,
               now,
               "camera.fixture");
             hostedRuntime.publishCameraFrame("demo/camera", image, fixtureSequence, now, "camera.fixture");
             hostedRuntime.publishCameraFrame("demo/camera-right", image, fixtureSequence, now, "camera.fixture");
-            nextFixtureNs = haxe.Int64.add(now, haxe.Int64.ofInt(20000000));
+            nextFixtureNs = std.Int64.add(now, std.Int64.ofInt(20000000));
           };
         } else if (cameraFixture) {
-          var pixels = haxe.io.Bytes.alloc(6);
+          var pixels = std.bytes.Bytes.alloc(6);
           for (index in 0...6) pixels.set(index, index + 1);
           hostedRuntime.publishCameraFrame("demo/camera",
             new robotkit.streams.CameraImage(2, 1, "rgb8", pixels),
-            haxe.Int64.ofInt(1),
-            haxe.Int64.ofInt(1),
+            std.Int64.ofInt(1),
+            std.Int64.ofInt(1),
             "camera.fixture");
         }
         var server = new RobotServer(robot,
@@ -272,7 +272,7 @@ class RobotHost {
       Sys.sleep(0.02);
       runtime.stop();
     } else {
-      simulation.step(haxe.Int64.ofInt(1));
+      simulation.step(std.Int64.ofInt(1));
     }
     var snapshot = runtime.snapshot();
     var endpoint = serialPath != null ? "serial" : inMemory ? "in-memory" : "simkit";
@@ -319,7 +319,8 @@ class RobotHost {
     if (parts.length != 4) throw "robotd: --listen requires an IPv4 address";
     for (part in parts) {
       if (part.length == 0
-        || part.length > 3 || !~/^[0-9]+$/.match(part)) throw "robotd: --listen requires an IPv4 address";
+        || part.length > 3 || !std.regex.Regex.compile("^[0-9]+$").unwrap().isMatch(part))
+        throw "robotd: --listen requires an IPv4 address";
       var octet = Std.parseInt(part);
       if (octet == null || octet > 255) throw "robotd: --listen requires an IPv4 address";
     }

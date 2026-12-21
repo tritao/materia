@@ -18,9 +18,6 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 
-import sys.io.File;
-import sys.FileSystem;
-import haxe.io.Path as FilePath;
 import haxe.Json;
 import std.wire.JsonWire;
 import app.ScriptOwnership.ScriptMaterialization;
@@ -224,7 +221,8 @@ class ProjectDocumentSession implements Observable {
     }
     var text:String;
     try text =
-      File.getContent(absolute) catch (error:Dynamic) throw 'Could not read scene "$absolute": ${Std.string(error)}';
+      std.fs.Files.readText(absolute).unwrap() catch (error:Dynamic)
+      throw 'Could not read scene "$absolute": ${Std.string(error)}';
     openContent(absolute, text);
   }
 
@@ -232,7 +230,7 @@ class ProjectDocumentSession implements Observable {
   public function openExample(file:String):Void {
     var absolute = checkedPath(file);
     var text:String;
-    try text = File.getContent(absolute) catch (error:Dynamic)
+    try text = std.fs.Files.readText(absolute).unwrap() catch (error:Dynamic)
       throw 'Could not read scene example "$absolute": ${Std.string(error)}';
     openContent(absolute, text);
     path = null;
@@ -410,7 +408,8 @@ class ProjectDocumentSession implements Observable {
       ?print:materia.project.SceneArtifact.SceneArtifactPrinting):Void {
     if (data == null || data.length == 0) throw "Generated project preview contains no scene objects";
     // A generated project with no manifest on disk (a preview, a test's artifact) has no reference to save or reload.
-    var reference = manifestPath == null || !FileSystem.exists(manifestPath) ? null : FileSystem.fullPath(manifestPath);
+    var reference = manifestPath == null
+      || !std.fs.Files.metadata(manifestPath).isOk() ? null : std.fs.Files.canonical(manifestPath).unwrap().toString();
     var nextDocument = createDocument();
     var next = new EditorScene(data, nextDocument, null, geometryBySnapshot);
     if (reference != null) next.configureComponentFinishes(data);
@@ -462,11 +461,11 @@ class ProjectDocumentSession implements Observable {
 
   function openProjectDocument(absolute:String,
       root:Dynamic, project:ProjectSceneRecord, materials:Array<MaterialDef>):Void {
-    var reference = FilePath.isAbsolute(project.reference) ? project.reference : FilePath.join([
-      FilePath.directory(absolute),
-      project.reference
-    ]);
-    reference = FileSystem.fullPath(reference);
+    var reference = std.fs.Path.of(project.reference).isAbsolute()
+      ? project.reference : std.fs.Path.of(({var _p = std.fs.Path.of(absolute).parent();
+    _p == null ? "" : _p.toString();
+    })).join(project.reference).toString();
+    reference = std.fs.Files.canonical(reference).unwrap().toString();
     var savedRecipe:Null<String> = Reflect.field(root, "recipeDocument");
     var diagnostics:Array<String> = [];
     var projectRequirement = ProjectSourceLoader.executionRequirement(reference, (project.variantId ?? project.jobId));
@@ -1453,7 +1452,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   public function label():String {
-    var name = path == null ? "Untitled" : FilePath.withoutDirectory(path);
+    var name = path == null ? "Untitled" : std.fs.Path.of(path).name();
     return name + (isDirty() ? " *" : "");
   }
 
@@ -1627,7 +1626,7 @@ class ProjectDocumentSession implements Observable {
   static function checkedPath(value:String):String {
     if (StringTools.trim(value).length == 0 || SceneCodec.containsNul(value)) throw "Choose a valid scene filename";
     // fullPath/realpath requires an existing destination; Save As does not.
-    return FilePath.isAbsolute(value) ? value : Sys.getCwd() + "/" + value;
+    return std.fs.Path.of(value).isAbsolute() ? value : Sys.getCwd() + "/" + value;
   }
 
   function projectSaveData(destination:String):{record:ProjectSceneRecord, authored:Array<SceneObjectData>} {
@@ -1983,8 +1982,11 @@ class ProjectDocumentSession implements Observable {
   }
 
   static function relativeReference(destination:String, target:String):String {
-    var from = FilePath.normalize(FileSystem.fullPath(FilePath.directory(destination))).split("/");
-    var to = FilePath.normalize(target).split("/");
+    var from =
+      materia.project.LaunchPaths.normalize(std.fs.Files.canonical(({var _p = std.fs.Path.of(destination).parent();
+    _p == null ? "" : _p.toString();
+    })).unwrap().toString()).split("/");
+    var to = materia.project.LaunchPaths.normalize(target).split("/");
     if (from.length == 0 || to.length == 0 || from[0] != to[0]) return target;
     var index = 0;
     while (index < from.length && index < to.length && from[index] == to[index]) index++;

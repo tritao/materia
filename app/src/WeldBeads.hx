@@ -3,13 +3,13 @@ package app;
 import NativeKitScene;
 
 import app.SimulationAssemblyParts.SimulationAssemblyPart;
-import haxe.io.Bytes;
 import materia.project.SceneArtifact.SceneArtifactWeld;
 import nativekit.scene.GeometryData;
 import processkit.simulation.SimulatedWelder;
 import processkit.tool.WeldBead;
 import processkit.tool.WeldPathBead;
 import robotkit.runtime.Simulation;
+import std.bytes.Bytes;
 
 /** The weld metal laid along one seam of the mission, and where it is shown. */
 class SeamBead {

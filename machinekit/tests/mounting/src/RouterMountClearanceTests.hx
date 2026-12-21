@@ -15,7 +15,7 @@ class RouterMountClearanceTests {
   public static function main():Void {
     var input = Sys.getEnv("ROUTER_MOUNT_SCREEN"), output = Sys.getEnv("ROUTER_MOUNT_NATIVE");
     if (input == null || output == null) throw "Set absolute ROUTER_MOUNT_SCREEN and ROUTER_MOUNT_NATIVE paths";
-    var plan:Dynamic = haxe.Json.parse(sys.io.File.getContent(input)), rows:Array<Dynamic> = [];
+    var plan:Dynamic = haxe.Json.parse(std.fs.Files.readText(input).unwrap()), rows:Array<Dynamic> = [];
     var beds:Array<Dynamic> = plan.beds;
     for (bed in beds) {
       var router = new SheetRouter(new SheetRouterSpec(bed.bedMm));
@@ -78,10 +78,11 @@ class RouterMountClearanceTests {
       for (p in candidates) p.close();
       for (p in members) p.close();
     }
-    sys.io.File.saveContent(output,
+    std.fs.Files.writeText(output,
       haxe.Json.stringify({
         status: "Native profile/member check; detailed mount release remains open",
-        sourceScreenSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(input)),
+        sourceScreenSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(input).unwrap()))
+          .toHex(),
         rows: rows,
         limitations: [
           "Continuous candidate profiles omit detailed drilling and joints",
@@ -91,6 +92,6 @@ class RouterMountClearanceTests {
         ]
       },
       null,
-      "  "));
+      "  ")).unwrap();
   }
 }

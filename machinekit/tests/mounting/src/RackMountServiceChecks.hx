@@ -235,7 +235,7 @@ class RackMountServiceChecks {
       throw e;
     }
     closeChains();
-    sys.io.File.saveContent('build/router-mount-implementation/service-' + Std.int(bed) + '.json',
+    std.fs.Files.writeText('build/router-mount-implementation/service-' + Std.int(bed) + '.json',
       haxe.Json.stringify({
         bedMm: bed,
         toolTrials: tools,
@@ -260,7 +260,7 @@ class RackMountServiceChecks {
         ]
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println('Rack mount service ' + bed + ': ' + tools + ' tool trials, ' + rows.length + ' clashes');
     Sys.stdout().flush();
     if (rows.length > 0) throw "Mount service access fails; see report";

@@ -1,8 +1,7 @@
 package processkit.moonraker;
 
-import haxe.io.Bytes;
-import haxe.io.BytesBuffer;
-
+import std.bytes.Bytes;
+import std.bytes.BytesBuffer;
 /** A request as it goes on the wire: HTTP/1.1, the body (if any) sized by Content-Length. */
 class HttpRequest {
   /** The `Host` header's authority for a host and port: an IPv6 literal (it has a colon) goes in brackets. */

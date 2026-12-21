@@ -87,7 +87,7 @@ class RegionCorePlannerTests {
       FabricationTests.spec(),
       null,
       process));
-    var castability:Dynamic = haxe.Json.parse(sys.io.File.getContent(directory + "/castability-analysis.json"));
+    var castability:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/castability-analysis.json").unwrap());
     check(castability != null && (cast Reflect.field(castability, "proposals"):Array<Dynamic>).length > 0,
       "native process export retains the real castability report without orthogonal section support");
     check(Reflect.field(castability, "sourceFingerprint") == process.sourceFingerprint && Reflect.field(castability,
@@ -108,7 +108,7 @@ class RegionCorePlannerTests {
       process),
       "Stale process export report");
     process.processFingerprint = originalFingerprint;
-    var markdown = sys.io.File.getContent(directory + "/castability-review.md");
+    var markdown = std.fs.Files.readText(directory + "/castability-review.md").unwrap();
     check(markdown.indexOf("process.castability.release.") >= 0
       && markdown.indexOf("process.level1.lifting-points") >= 0,
       "human review includes available release and source findings rather than only an Unsupported note");

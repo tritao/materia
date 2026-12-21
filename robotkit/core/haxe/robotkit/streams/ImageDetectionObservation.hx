@@ -1,6 +1,5 @@
 package robotkit.streams;
 
-import haxe.Int64;
 
 /** Immutable model output with the source image's identity and distinct clocks. */
 class ImageDetectionObservation {
@@ -38,7 +37,8 @@ class ImageDetectionObservation {
       droppedFrames:Int) {
     if (producerId == null || producerId.length == 0
       || pipelineId == null || pipelineId.length == 0 || sensorId == null || sensorId.length == 0 || modelId == null
-      || modelId.length == 0 || modelDigest == null || !~/^[0-9a-f]{64}$/.match(modelDigest) || sourceFrameId == null
+      || modelId.length == 0 || modelDigest == null
+      || !std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(modelDigest) || sourceFrameId == null
       || sourceFrameId.length == 0 || sourceClockId == null || sourceClockId.length == 0 || receivedClockId == null
       || receivedClockId.length == 0 || completedClockId == null || completedClockId.length == 0 || detections == null
       || droppedFrames < 0) throw "ImageDetectionObservation requires provenance, clocks, and detections";

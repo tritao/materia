@@ -9,7 +9,7 @@ import cadbridge.AssemblySimulationBridge;
 import nativekit.sim.*;
 import robotkit.runtime.*;
 import robotkit.core.JointTarget;
-import haxe.Int64;
+import std.Int64;
 import RobotKitRuntime;
 
 /** Shared arm, electric jaws, fixtures and free stock in Materia's physics world. */
@@ -393,7 +393,7 @@ class TendingElectricSimCell {
         }
       }
       if (iteration % 100 == 0) {
-        sys.io.File.saveContent(progressPath,
+        std.fs.Files.writeText(progressPath,
           haxe.Json.stringify({
             caseReference: profile.caseReference,
             withdrawal: withdrawal,
@@ -403,7 +403,7 @@ class TendingElectricSimCell {
             joints: driver.joints(),
             stopped: executor.stopped,
             failure: executor.failure
-          }));
+          })).unwrap();
       }
       if (executor.stopped) throw executor.failure;
       if (executor.complete) return;
@@ -778,7 +778,7 @@ class TendingElectricSimCell {
           edgeStarted = true;
         }
       }
-      if (iteration % 100 == 0) sys.io.File.saveContent(progressPath,
+      if (iteration % 100 == 0) std.fs.Files.writeText(progressPath,
         haxe.Json.stringify({
           phase: "contact-search",
           caseReference: profile.caseReference,
@@ -788,7 +788,7 @@ class TendingElectricSimCell {
           travelMm: travel,
           forceN: force,
           holding: held
-        }));
+        })).unwrap();
       tick();
     }
     driver.stopAndHold();
@@ -857,7 +857,7 @@ class TendingElectricSimCell {
       tick();
       var contacts = harness.simulation.robotContacts(runtime);
       checkJawMotion(contacts, grip, object);
-      if (_ % 100 == 0) sys.io.File.saveContent(progressPath,
+      if (_ % 100 == 0) std.fs.Files.writeText(progressPath,
         haxe.Json.stringify({
           phase: "grasp",
           side: side,
@@ -866,7 +866,7 @@ class TendingElectricSimCell {
           commandComplete: grip.commandComplete(),
           openingMm: scene.jawOpeningMm(side, grip.opening()),
           objectPose: harness.simulation.objectPose(object)
-        }));
+        })).unwrap();
       // Transient first contact is not a completed clamp: finish the bounded force ramp first.
       if (grip.commandComplete()
         && grip.grippedObjects(contacts).indexOf(object.handle.rawValue) >= 0 && Math.abs(scene.jawOpeningMm(side,

@@ -88,7 +88,7 @@ class HobbingForceTests {
       };
       if (historyPath != null) {
         history.writeCsv(historyPath);
-        sys.io.File.saveContent(historyPath + ".json", haxe.Json.stringify(report));
+        std.fs.Files.writeText(historyPath + ".json", haxe.Json.stringify(report)).unwrap();
       }
       Sys.println('REFERENCE_FORCE ' + haxe.Json.stringify(report));
       Sys.stdout().flush();

@@ -24,7 +24,7 @@ class StepTicks {
    * plans, deploys and checks with that value, so no later stage has to mirror the device's rounding.
    */
   public static function wire(stepsPerUnit:Float):Float {
-    var wire = haxe.io.Bytes.alloc(4);
+    var wire = std.bytes.Bytes.alloc(4);
     wire.setFloat(0, stepsPerUnit);
     return wire.getFloat(0);
   }

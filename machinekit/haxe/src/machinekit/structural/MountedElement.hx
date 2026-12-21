@@ -68,11 +68,11 @@ class MountedElement {
     throw "Element recipe has no declared mounting drilling: " + component.designation;
   }
 
-  public function fingerprint(memberId:String):String return haxe.crypto.Sha256
-    .encode(materia.tooling.ToolingCodec.canonical({
+  public function fingerprint(memberId:String):String return std.crypto.Sha256
+    .digest(std.bytes.Bytes.ofString(materia.tooling.ToolingCodec.canonical({
       definition: machinekit.assembly.MachineAssembly.definitionKey(memberId, component),
       mountingHole: bore,
       thread: InsertHoles.threadRecord(thread),
       connectors: connectors
-    }));
+    }))).toHex();
 }

@@ -5,8 +5,6 @@ import machinekit.structural.RectTubeMember;
 import machinekit.structural.fem.AssemblyFemExport;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.MaterialLibrary;
-import sys.FileSystem;
-import sys.io.File;
 
 /** Geometry-backed inputs for the explicitly reduced SR5 structural screen. */
 class SheetRouterFemExport {
@@ -18,9 +16,9 @@ class SheetRouterFemExport {
   }
   static function vector(v:Dynamic):Array<Float> return [v.x, v.y, v.z];
   public static function packet(machine:SheetRouter, folder:String):Dynamic {
-    if (!FileSystem.exists(folder)) FileSystem.createDirectory(folder);
+    if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
     var path = folder + "/manifest.json";
-    if (FileSystem.exists(path)) FileSystem.deleteFile(path);
+    if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
     var state = new AssemblyState(machine.definition());
     var spec = machine.routerSpec;
     state.setJoint("x", spec.workX / 2);
@@ -164,7 +162,7 @@ class SheetRouterFemExport {
         "No damping, servo control, friction or pretension geometric stiffness; first modes are condensed estimates"
       ]
     };
-    File.saveContent(path, haxe.Json.stringify(result, null, "  ") + "\n");
+    std.fs.Files.writeText(path, haxe.Json.stringify(result, null, "  ") + "\n").unwrap();
     return result;
   }
   public static function main():Void {
@@ -174,7 +172,7 @@ class SheetRouterFemExport {
     }
     var root = Sys.getEnv("SHEET_ROUTER_FEM_OUTPUT");
     if (root == null) root = "build/sheet-router-sr6";
-    if (!FileSystem.exists(root)) FileSystem.createDirectory(root);
+    if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     for (length in [2600.0, 3150.0]) {
       var result = packet(new SheetRouter(new SheetRouterSpec(length)), root + "/y" + Std.int(length));
       var parts:Array<Dynamic> = result.parts, beams:Array<Dynamic> = result.beams;

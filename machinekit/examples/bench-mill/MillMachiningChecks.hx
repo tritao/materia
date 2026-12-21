@@ -23,7 +23,7 @@ class MillMachiningChecks {
   }
   public static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT"), dir = root + "/machinekit/examples/bench-mill/build/mill";
-    sys.FileSystem.createDirectory(dir);
+    std.fs.Files.createDirectory(dir).unwrap();
     for (id in ["small", "large"]) {
       var bytes = id == "small" ? MillProject.small() : MillProject.large();
       var data:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(bytes);
@@ -163,7 +163,7 @@ class MillMachiningChecks {
         }
       }
       check(moves > 10, id + " has actual cutting motion");
-      sys.io.File.saveBytes(dir + "/" + id + ".mtrg", bytes);
+      std.fs.Files.write(dir + "/" + id + ".mtrg", bytes).unwrap();
       Sys.println(id + " bearing-block mission: " + moves + " moves, correct datums and travel");
     }
     Sys.println("Mill machining missions: " + checks + " checks passed");

@@ -50,7 +50,7 @@ class Transaction {
     check(NativeKitScene.nkscene_tx_set_name(owner.borrow(), node.nativeValue(), name), "transaction.setName");
   }
 
-  public function setEntityName(entity:haxe.Int64, name:String):Void {
+  public function setEntityName(entity:Int64, name:String):Void {
     ensureOpen();
     var value = new nkscene_entity_id();
     value.set_value(entity);
@@ -88,7 +88,7 @@ class Transaction {
   }
 
   /** Associates an node with a source entity; zero clears the association. */
-  public function setSourceEntity(node:NodeId, source:haxe.Int64):Void {
+  public function setSourceEntity(node:NodeId, source:Int64):Void {
     ensureOpen();
     var entity = new nkscene_entity_id();
     entity.set_value(source);

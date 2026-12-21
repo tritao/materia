@@ -3,8 +3,6 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
-import sys.FileSystem;
-import sys.io.File;
 
 /** Project extension state is prepared by the owner, before tracked Inspector builds. */
 @:access(app.Main.ReferenceEditorApp) @:access(app.ProjectDocumentSession)
@@ -13,9 +11,9 @@ class ProjectUiFrameTests {
 
   public static function run():Void {
     var directory = "build/project-ui-frame-tests";
-    FileSystem.createDirectory(directory);
-    var manifest = FileSystem.fullPath(directory) + "/project.json";
-    File.saveContent(manifest, '{"uiExtension":{"kind":"unsupported"}}');
+    std.fs.Files.createDirectory(directory).unwrap();
+    var manifest = std.fs.Files.canonical(directory).unwrap().toString() + "/project.json";
+    std.fs.Files.writeText(manifest, '{"uiExtension":{"kind":"unsupported"}}').unwrap();
     var fonts = FontCollection.create();
     fonts.add(cast TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
@@ -32,8 +30,8 @@ class ProjectUiFrameTests {
       check(editor.projectUiError == "Unsupported project UI extension", "extension errors become panel state");
       editor.submit(frame);
 
-      var plain = FileSystem.fullPath(directory) + "/plain.json";
-      File.saveContent(plain, '{}');
+      var plain = std.fs.Files.canonical(directory).unwrap().toString() + "/plain.json";
+      std.fs.Files.writeText(plain, '{}').unwrap();
       editor.session.projectReference = plain;
       editor.submit(frame);
       check(editor.projectUiError == null && editor.projectUiExtension == null,

@@ -76,10 +76,11 @@ class CastingAggregateReview {
       if (entry.id == "base") aft(plan, frame, dir);
       Sys.println("DONE aggregate source " + entry.id + ": " + report.failures.length + " failing locations");
     }
-    sys.io.File.saveContent(out + "/summary.json", ToolingCodec.canonical(summary) + "\n");
-    sys.io.File.saveContent(out + "/aggregate-groups.csv", materia.tooling.export.ToolingFabrication.csv(allRows));
-    sys.io.File.saveContent(out + "/aggregate-witnesses.csv",
-      materia.tooling.export.ToolingFabrication.csv(allWitnesses));
+    std.fs.Files.writeText(out + "/summary.json", ToolingCodec.canonical(summary) + "\n").unwrap();
+    std.fs.Files.writeText(out + "/aggregate-groups.csv",
+      materia.tooling.export.ToolingFabrication.csv(allRows)).unwrap();
+    std.fs.Files.writeText(out + "/aggregate-witnesses.csv",
+      materia.tooling.export.ToolingFabrication.csv(allWitnesses)).unwrap();
   }
 
   static function aft(plan:CastingMoldPlan, frame:BenchMillFrame, dir:String):Void {
@@ -145,7 +146,7 @@ class CastingAggregateReview {
         validation: check,
         method: "Contained box supplies an inscribed-sphere lower bound; exact outer extents supply its upper bound. No non-box orthogonal/junction result is claimed."
       };
-      sys.io.File.saveContent(dir + "/mill-base-aft-section.json", ToolingCodec.canonical(record) + "\n");
+      std.fs.Files.writeText(dir + "/mill-base-aft-section.json", ToolingCodec.canonical(record) + "\n").unwrap();
       scope.close();
     } catch (error:Dynamic) {
       scope.close();

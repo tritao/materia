@@ -1,10 +1,10 @@
 import app.ProjectArtifactLoader;
 import app.ProjectScenePreparation;
-import haxe.io.Bytes;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactProgram;
+import std.bytes.Bytes;
 
 class SheetMachiningTests {
   static var assertions = 0;

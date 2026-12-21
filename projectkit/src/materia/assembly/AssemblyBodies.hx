@@ -1,9 +1,11 @@
 package materia.assembly;
 
+
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
+import std.text.StringBuilder;
 
 /**
  * A rigid body of an assembly: the occurrences that fixed joints hold together. Moving joints
@@ -109,12 +111,12 @@ class AssemblyBodies {
 
   /** Splits at a capital after a lower-case letter and at every letter/digit change. */
   static function words(segment:String):String {
-    var out = new StringBuf();
+    var out = new StringBuilder();
     var previous = "";
     for (index in 0...segment.length) {
       var c = segment.charAt(index);
       if (c == "-" || c == "_") {
-        out.add(" ");
+        out.append(" ");
         previous = " ";
         continue;
       }
@@ -122,8 +124,8 @@ class AssemblyBodies {
       var boundary = previous != ""
         && previous != " "
         && ((isUpper(c) && (!isUpper(previous) || next != next.toUpperCase())) || isDigit(c) != isDigit(previous));
-      if (boundary) out.add(" ");
-      out.add(c.toLowerCase());
+      if (boundary) out.append(" ");
+      out.append(c.toLowerCase());
       previous = c;
     }
     var tokens = [for (token in out.toString().split(" ")) if (token.length > 0)

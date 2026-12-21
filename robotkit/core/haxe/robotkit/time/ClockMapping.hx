@@ -1,7 +1,6 @@
 package robotkit.time;
 
-import haxe.Int64;
-
+import std.Int64;
 /** Explicit affine mapping between clocks whose timestamps are nanoseconds. */
 class ClockMapping {
   static final MAX_EXACT_DELTA = Int64.parseString("9007199254740991");

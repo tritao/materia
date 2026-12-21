@@ -187,10 +187,11 @@ class RealRackMountTests {
     var output = "build/router-mount-implementation", made = "";
     for (part in output.split("/")) {
       made = made == "" ? part : made + "/" + part;
-      if (!sys.FileSystem.exists(made)) sys.FileSystem.createDirectory(made);
+      if (!std.fs.Files.metadata(made).isOk()) std.fs.Files.createDirectory(made).unwrap();
     }
-    sys.io.File.saveContent(output + "/local-mass.json",
-      haxe.Json.stringify({massKg: total, members: masses, connectionScreens: built.connectionScreens}, null, "  "));
+    std.fs.Files.writeText(output + "/local-mass.json",
+      haxe.Json.stringify({massKg: total, members: masses, connectionScreens: built.connectionScreens}, null,
+      "  ")).unwrap();
 
     Sys.println("RealRackMountTests: " + assertions + " local source/contact assertions passed");
     if (Sys.args().indexOf("--fixture-only") >= 0) return;

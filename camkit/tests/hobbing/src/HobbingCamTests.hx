@@ -185,7 +185,7 @@ class HobbingCamTests {
       new robotkit.runtime.RobotRuntimeBlueprint(1, 6, 7),
       axes);
     var solver = new motionkit.robot.AxisKinematics(blueprint, "X", "Y", "Z");
-    var validation = new motionkit.trajectory.ValidationLimits(6, haxe.Int64.ofInt(1), haxe.Int64.ofInt(0));
+    var validation = new motionkit.trajectory.ValidationLimits(6, std.Int64.ofInt(1), std.Int64.ofInt(0));
     for (j in 0...6) {
       validation.position(j, -1, 1);
       validation.velocity(j, 1);
@@ -199,7 +199,7 @@ class HobbingCamTests {
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 10.0],
       motionkit.robot.StartTolerances.uniform(6, 0.00001, 0.01, 0.01));
-    var compiled = compiler.compile(program, [0.06, 0.0, 0.0, 0.2, 0.0, 0.7], haxe.Int64.ofInt(1));
+    var compiled = compiler.compile(program, [0.06, 0.0, 0.0, 0.2, 0.0, 0.7], std.Int64.ofInt(1));
     var cuttingPlans = 0;
     try {
       for (block in compiled.blocks) for (i in 0...block.plans.length) {

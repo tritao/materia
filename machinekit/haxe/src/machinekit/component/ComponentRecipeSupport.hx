@@ -48,7 +48,8 @@ class ComponentRecipeSupport {
     var key = Json.stringify([for (name in names) {
       name: name, value: Std.string(values.get(name))
     }]);
-    return id.toUpperCase() + "-" + tag.toUpperCase() + "-" + haxe.crypto.Sha256.encode(key).substr(0, 12);
+    return id.toUpperCase() + "-" + tag.toUpperCase() + "-"
+      + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 12);
   }
 
   /** A quantity whose engineering unit travels with its recipe schema. */

@@ -10,8 +10,7 @@ import motionkit.robot.PlanCheck;
 import motionkit.robot.PlanCheck.PlanCheckOptions;
 import motionkit.robot.TrajectoryStream.StreamSegments;
 import motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind;
-import haxe.Int64;
-
+import std.Int64;
 class SheetRouterSizingChecks {
   static var assertions = 0;
   static function check(ok:Bool, label:String):Void {

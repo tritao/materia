@@ -2,8 +2,7 @@ package robotkit.core;
 
 
 
-import haxe.Int64;
-
+import std.Int64;
 /** Transport-independent immutable observation of one logical robot. */
 class RobotSnapshot {
   public final id:RobotId;

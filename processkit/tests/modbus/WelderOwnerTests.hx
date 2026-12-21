@@ -2,7 +2,7 @@ import processkit.testing.FakeModbusServer;
 import processkit.testing.FakeModbusServer.FakeModbusOwner;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes;
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.interop.TransportInterop;
 import processkit.modbus.ModbusTcpClient;
@@ -12,7 +12,7 @@ import processkit.modbus.ModbusRegister;
 import processkit.WelderDeviceOwner;
 
 class WelderOwnerTests {
-  static function clock():Float return haxe.Int64.toFloat(NativeKit.nk_time_now_ns()) * 1e-9;
+  static function clock():Float return std.Int64.toFloat(NativeKit.nk_time_now_ns()) * 1e-9;
   static function await(test:Void->Bool, message:String):Void {
     var deadline = clock() + 3.0;
     while (!test() && clock() < deadline) Sys.sleep(0.002);

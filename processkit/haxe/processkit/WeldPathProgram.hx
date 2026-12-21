@@ -1,6 +1,5 @@
 package processkit;
 
-import haxe.Int64;
 import motionkit.MotionOptions;
 import motionkit.event.EventValue;
 import motionkit.event.PathEvent;

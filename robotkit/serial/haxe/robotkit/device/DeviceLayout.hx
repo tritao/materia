@@ -1,8 +1,8 @@
 package robotkit.device;
 
 import haxe.Json;
-import haxe.io.Bytes;
 import robotkit.model.RobotModel;
+import std.bytes.Bytes;
 
 /**
  * Physical-channel mapping and driver wiring, kept separate from the semantic RobotModel. Each

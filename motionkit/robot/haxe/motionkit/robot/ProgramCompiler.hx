@@ -1,6 +1,6 @@
 package motionkit.robot;
 
-import haxe.Int64;
+import std.Int64;
 import TrajectoryCore;
 import motionkit.kinematics.Twist6;
 import motionkit.path.PoseDerivatives;

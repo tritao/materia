@@ -176,7 +176,8 @@ class OrthogonalSections {
           var span = spans.get(key);
           if (span == null) {
             span = {
-              id: ToolingIds.derive("section-", haxe.crypto.Sha256.encode(key).substr(0, 20)),
+              id: ToolingIds.derive("section-",
+                std.crypto.Sha256.digest(std.bytes.Bytes.ofString(key)).toHex().substr(0, 20)),
               axis: axes[axis],
               startMm: run.start,
               endMm: run.end,

@@ -1,6 +1,6 @@
-import haxe.io.Bytes;
 import machinekit.operator.PendantDisplaySignals;
 import machinekit.operator.VirtualPendant;
+import std.bytes.Bytes;
 
 class VirtualPendantTests {
   static function check(condition:Bool, what:String):Void {
@@ -145,7 +145,7 @@ class VirtualPendantTests {
       led.advance(now, inputs);
     }
     var stopped = new PressedInputs(bindings.get(PendantDisplaySignals.ESTOP));
-    var lit:Null<haxe.io.Bytes> = null;
+    var lit:Null<std.bytes.Bytes> = null;
     for (_ in 0...20) {
       now += 16;
       var next = led.advance(now, stopped);

@@ -2,7 +2,7 @@ package app;
 
 import std.Observable;
 
-import haxe.Int64;
+import std.Int64;
 import camkit.*;
 import gearkit.*;
 import stockkit.hobbing.HobbingAxes;

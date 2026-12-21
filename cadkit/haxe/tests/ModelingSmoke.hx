@@ -19,8 +19,6 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.ImportedShapeFeature;
 import cadkit.parametric.features.SketchFeature;
-import sys.FileSystem;
-import sys.io.File;
 
 class ModelingSmoke {
   static function check(value:Bool, message:String):Void {
@@ -137,7 +135,7 @@ class ModelingSmoke {
     var imported = Shape.importStep(path);
     near(imported.volume(), rounded.volume());
     imported.close();
-    var stepText = File.getContent(path);
+    var stepText = std.fs.Files.readText(path).unwrap();
     var importedText = Shape.importStepText(stepText);
     near(importedText.volume(), rounded.volume());
     importedText.close();
@@ -149,7 +147,7 @@ class ModelingSmoke {
     near(reopenedImport.result().volume(), rounded.volume());
     reopenedImport.close();
     importedDocument.close();
-    FileSystem.deleteFile(path);
+    std.fs.Files.delete(path).unwrap();
     var generated = plate.generated(CadKit.ShapeKind.Face);
     check(generated.count() > 0, "extrusion history");
     generated.close();

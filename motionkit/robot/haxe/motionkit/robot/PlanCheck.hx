@@ -1,6 +1,6 @@
 package motionkit.robot;
 
-import haxe.Int64;
+import std.Int64;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.PlanDiagnostic;
 import motionkit.robot.TrajectoryStream.StreamSegments;
@@ -165,7 +165,7 @@ class PlanCheck {
     if (segments.jointCount() != jointIds.length) throw "Plan check joint count mismatch";
     var ordered = events == null ? [] : events.copy();
     // Stable order is essential for atomic begin/term/engage groups at one timestamp.
-    for (i in 1...ordered.length) if (haxe.Int64.compare(ordered[i - 1].timeNs,
+    for (i in 1...ordered.length) if (std.Int64.compare(ordered[i - 1].timeNs,
       ordered[i].timeNs) > 0) throw "Plan check needs ordered process events";
     var eventIndex = 0;
     var gearSpeedWorst:Map<String, PlanDiagnostic> = new Map();

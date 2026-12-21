@@ -33,7 +33,7 @@ class UnifiedHobberTests {
     if (args.length > 2 && args[2] != "cutting") throw "Expected optional scenario selection: cutting";
     var cuttingOnly = args.length > 2;
 
-    var data = args.length > 0 ? SceneArtifact.decode(sys.io.File.getBytes(args[0])) : {var machine =
+    var data = args.length > 0 ? SceneArtifact.decode(std.fs.Files.read(args[0]).unwrap()) : {var machine =
       new FlexsplineHobber(new gearkit.GearSpec(1, 40, 4, new gearkit.Involute(20 * Math.PI / 180)), 4);
     var fit = HobberCell.build(machine);
     HobberScenePresentation.build(fit.assembly, machine, fit.shell.layout.stroke, true);
@@ -180,12 +180,12 @@ class UnifiedHobberTests {
     visit("scene", "");
     var presentation = project.presentation;
     var views = presentation == null ? [] : [for (view in presentation.views) {id: view.id, label: view.label}];
-    sys.FileSystem.createDirectory(directory);
-    sys.io.File.saveContent(directory + "/hobber-ui-tree.json", haxe.Json.stringify({
+    std.fs.Files.createDirectory(directory).unwrap();
+    std.fs.Files.writeText(directory + "/hobber-ui-tree.json", haxe.Json.stringify({
       tree: rows,
       groups: groups,
       views: views
-    }, null, "  "));
+    }, null, "  ")).unwrap();
     Sys.println('HOBBER_UI_TREE ${rows.length} rows, ${groups.length} groups, ${views.length} views: $directory/hobber-ui-tree.json');
   }
 }

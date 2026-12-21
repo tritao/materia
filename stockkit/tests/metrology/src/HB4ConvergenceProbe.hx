@@ -52,7 +52,7 @@ class HB4ConvergenceProbe {
     var events:Array<Dynamic> = [], previous:Array<Array<RingInterval>> = [];
     function save(event:Dynamic):Void {
       events.push(event);
-      sys.io.File.saveContent(output + "/progress.json", haxe.Json.stringify(events));
+      std.fs.Files.writeText(output + "/progress.json", haxe.Json.stringify(events)).unwrap();
       Sys.println("HB4_PROBE " + haxe.Json.stringify(event));
       Sys.stdout().flush();
     }
@@ -96,7 +96,7 @@ class HB4ConvergenceProbe {
             });
           }
           save({phase: "endpoints", level: event.level, changes: changes, poses: event.poses, seconds: event.seconds});
-          sys.io.File.saveContent(output + '/circles-level-${event.level}.json', haxe.Json.stringify(current));
+          std.fs.Files.writeText(output + '/circles-level-${event.level}.json', haxe.Json.stringify(current)).unwrap();
           previous = current;
         }
         if (event.phase == "comparison") save(event);

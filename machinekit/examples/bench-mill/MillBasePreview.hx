@@ -1,6 +1,6 @@
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
+import std.bytes.Bytes;
 
 /** The actual enclosed mill support assembly, isolated for visual inspection. */
 class MillBasePreview {
@@ -17,8 +17,9 @@ class MillBasePreview {
   public static function main():Void {
     var root = Sys.getCwd();
     var relative = "machinekit/examples/bench-mill/build/mill-base.mtrg";
-    var path = sys.FileSystem.exists(root + "/machinekit") ? root + "/" + relative : root + "/build/mill-base.mtrg";
-    sys.io.File.saveBytes(path, base());
+    var path = std.fs.Files.metadata(root + "/machinekit").isOk()
+      ? root + "/" + relative : root + "/build/mill-base.mtrg";
+    std.fs.Files.write(path, base()).unwrap();
     Sys.println('Mill base preview: $path');
   }
 }

@@ -1,9 +1,9 @@
 package processkit;
 
-import haxe.Int64;
 import processkit.tool.WeldSensor;
 import robotkit.core.SensorFrame;
 import robotkit.runtime.RobotRuntime;
+import std.Int64;
 
 /** Process-owned bridge from executed channels and supply feedback to the authored tool sensor. */
 class WelderRuntimeBinding {

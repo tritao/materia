@@ -5,7 +5,6 @@ import cadkit.threads.ThreadSurface;
 import cadkit.threads.ThreadTexture;
 import cadkit.threads.Threads;
 import haxe.Json;
-import haxe.io.Bytes;
 import haxeon.editor.ViewportLook;
 import machinekit.catalog.CatalogMetadata;
 import machinekit.component.ComponentDetail;
@@ -19,8 +18,7 @@ import machinekit.component.MachineComponent;
 import machinekit.component.MachineKitComponents;
 import materia.image.Png;
 import materia.project.MaterialLibrary;
-import sys.FileSystem;
-import sys.io.File;
+import std.bytes.Bytes;
 
 /**
  * Exports MachineKit's component library for the docs site's component catalogue: every registered recipe with its
@@ -83,24 +81,24 @@ class DocsComponents {
       categories: registry.categoryNames(), components: entries}, null, " ") + "\n";
     var stale = 0;
     if (write) {
-      if (!FileSystem.exists("data")) FileSystem.createDirectory("data");
-      File.saveContent(DATA, text);
-      if (FileSystem.exists(MODELS)) {
-        for (name in FileSystem.readDirectory(MODELS)) if (StringTools.endsWith(name,
-          ".glb") && !models.exists(name)) FileSystem.deleteFile('$MODELS/$name');
+      if (!std.fs.Files.metadata("data").isOk()) std.fs.Files.createDirectory("data").unwrap();
+      std.fs.Files.writeText(DATA, text).unwrap();
+      if (std.fs.Files.metadata(MODELS).isOk()) {
+        for (name in [for (_e in std.fs.Files.list(MODELS).unwrap()) _e.name]) if (StringTools.endsWith(name,
+          ".glb") && !models.exists(name)) std.fs.Files.delete('$MODELS/$name').unwrap();
       } else {
-        FileSystem.createDirectory(MODELS);
+        std.fs.Files.createDirectory(MODELS).unwrap();
       }
       for (directory in [ENVIRONMENTS,
-        THREADS]) if (!FileSystem.exists(directory)) FileSystem.createDirectory(directory);
-      for (name => bytes in models) File.saveBytes('$MODELS/$name', bytes);
+        THREADS]) if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
+      for (name => bytes in models) std.fs.Files.write('$MODELS/$name', bytes).unwrap();
     } else {
-      if (!FileSystem.exists(DATA) || File.getContent(DATA) != text) {
+      if (!std.fs.Files.metadata(DATA).isOk() || std.fs.Files.readText(DATA).unwrap() != text) {
         Sys.println('$DATA is stale');
         stale++;
       }
-      for (name => bytes in models) if (!FileSystem.exists('$MODELS/$name')
-        || File.getBytes('$MODELS/$name').compare(bytes) != 0) {
+      for (name => bytes in models) if (!std.fs.Files.metadata('$MODELS/$name').isOk()
+        || std.fs.Files.read('$MODELS/$name').unwrap().compare(bytes) != 0) {
         Sys.println('$MODELS/$name is stale');
         stale++;
       }

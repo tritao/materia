@@ -1,7 +1,6 @@
 package app;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Disposable portable preparation blobs, addressed by a content-derived key. */
 interface PreparedSceneStore {
   public function read(key:String):Null<Bytes>;

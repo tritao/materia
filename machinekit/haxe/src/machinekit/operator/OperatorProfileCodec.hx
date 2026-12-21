@@ -1,8 +1,7 @@
 package machinekit.operator;
 
 import haxe.Json;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** The single saved operator profile format. Other schema versions are rejected. */
 class OperatorProfileCodec {
   static final FIELDS:Array<String> = [

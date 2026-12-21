@@ -53,7 +53,7 @@ class SheetRouterCuttingChecks {
       forceEnvelopeN: SheetRouterCutting.forceEnvelopeN(),
       acrylic: acrylic
     });
-    if (Sys.args().length > 0) sys.io.File.saveContent(Sys.args()[0], output + "\n");
+    if (Sys.args().length > 0) std.fs.Files.writeText(Sys.args()[0], output + "\n").unwrap();
     Sys.println(output);
   }
 }

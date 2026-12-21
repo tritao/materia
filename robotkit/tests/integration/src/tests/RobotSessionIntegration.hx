@@ -1,10 +1,10 @@
 package tests;
 
 import RobotKitRuntime;
-import haxe.Int64;
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import nativekit.ffi.NativeKit;
 import robotkit.client.RobotClient;
+import std.Int64;
 
 /** Exercises controller leases, observer fanout, and reconnect sessions. */
 class RobotSessionIntegration {

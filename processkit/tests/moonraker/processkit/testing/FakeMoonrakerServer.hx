@@ -1,14 +1,14 @@
 package processkit.testing;
 
 import haxe.Json;
-import haxe.io.Bytes;
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.interop.TransportInterop;
 import nativekit.ffi.NativeKitTypes;
 import processkit.moonraker.HttpFrames;
 import processkit.moonraker.MoonrakerStatus.MoonrakerHeater;
 import processkit.moonraker.WebSocketFrames;
+import std.bytes.Bytes;
 
 private class Link {
   public final transport:TransportHandle;
@@ -223,7 +223,7 @@ class FakeMoonrakerServer {
     }
     var first = WebSocketFrames.encode(WebSocketMessage.TEXT, payload.sub(0, 3));
     first.set(0, WebSocketMessage.TEXT); // FIN clear, followed by a control frame and a continuation.
-    var wire = new haxe.io.BytesBuffer();
+    var wire = new std.bytes.BytesBuffer();
     wire.add(first);
     wire.add(WebSocketFrames.encode(WebSocketMessage.PING, Bytes.ofString("alive")));
     wire.add(WebSocketFrames.encode(0, payload.sub(3, payload.length - 3)));
@@ -277,7 +277,7 @@ class FakeMoonrakerServer {
         continue;
       }
       if (received.status != Result.Ok) throw 'Fake Moonraker receive failed: ${received.status}';
-      var bytes = Bytes.view(buffer, 0, haxe.Int64.toInt(received.out_received));
+      var bytes = Bytes.view(buffer, 0, std.Int64.toInt(received.out_received));
       var socket = link.socket;
       if (socket != null) {
         socket.feed(bytes);
@@ -486,7 +486,7 @@ class FakeMoonrakerServer {
 
   /** A query value with its %XX escapes undone (UTF-8). */
   static function percentDecode(text:String):String {
-    var out = new haxe.io.BytesBuffer(), index = 0;
+    var out = new std.bytes.BytesBuffer(), index = 0;
     var bytes = Bytes.ofString(text);
     while (index < bytes.length) {
       var code = bytes.get(index);

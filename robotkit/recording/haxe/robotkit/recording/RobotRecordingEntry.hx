@@ -2,8 +2,7 @@ package robotkit.recording;
 
 import robotkit.core.RobotId;
 
-import haxe.Int64;
-
+import std.Int64;
 /** Versioned payload envelope with a recording-wide deterministic ordinal. */
 class RobotRecordingEntry {
   public static inline final VERSION:Int = 8;

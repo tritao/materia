@@ -1,10 +1,10 @@
 package machinekit.operator;
 
-import haxe.io.Bytes;
 import machinekit.operator.wire.ConfigKind;
 import machinekit.operator.wire.PendantConfig;
 import machinekit.operator.wire.PendantProfile;
 import machinekit.operator.wire.PendantReasonText;
+import std.bytes.Bytes;
 
 /**
  * Turns an OperatorProfile into the integer form the cabinet controller runs. An axis becomes its

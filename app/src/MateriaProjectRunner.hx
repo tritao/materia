@@ -6,22 +6,19 @@ import toolpathkit.tool.Tool;
 import cadkit.cache.DiskStore;
 import cadkit.modeling.AssemblyState;
 import haxe.Json;
-import haxe.crypto.Sha256;
-import haxe.io.Bytes;
-import haxe.io.Path as ProjectPath;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;
 import materia.project.LaunchPaths;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
 import std.fs.Files;
 import std.fs.Path;
 #if !wasm
 import std.process.Environment;
 #end
 import std.thread.Mutex;
-import sys.FileSystem;
-import sys.io.File;
 
 /** A closed triangle mesh whose triangles share vertices, in a part's frame and length unit. */
 
@@ -35,9 +32,12 @@ class MateriaProjectRunner {
   /** Inspect a project without compiling or executing its entrypoint. */
   public static function executionRequirement(projectPath:String, ?variantId:String):ProjectExecutionRequirement {
     var manifestPath = LaunchPaths.existing(projectPath);
-    if (!FileSystem.exists(manifestPath)
-      || FileSystem.isDirectory(manifestPath)) throw 'Materia project file not found: $manifestPath';
-    var root:Dynamic = Json.parse(File.getContent(manifestPath));
+    if (!std.fs.Files.metadata(manifestPath).isOk()
+      || (switch std.fs.Files.metadata(manifestPath) {
+        case Ok(_m): _m.isDirectory();
+        case Err(_): false;
+      })) throw 'Materia project file not found: $manifestPath';
+    var root:Dynamic = Json.parse(std.fs.Files.readText(manifestPath).unwrap());
     if (fieldText(root,
       "format") != "materia.project" || fieldInt(root, "version") != 1) throw "Unsupported Materia project format";
     var build = field(root, "build");
@@ -67,7 +67,7 @@ class MateriaProjectRunner {
       ?variantId:String):GeneratedAssemblyScene {
     var scene = loadGeneratedProject(projectPath, recipeDocument, control, variantId);
     var manifestPath = LaunchPaths.existing(projectPath);
-    var selected = ProjectVariants.selected(Json.parse(File.getContent(manifestPath)), variantId);
+    var selected = ProjectVariants.selected(Json.parse(std.fs.Files.readText(manifestPath).unwrap()), variantId);
     scene.projectVariant = selected == null || selected.kind == "job" ? null : selected.id;
     scene.projectJob = selected == null || selected.kind != "job" ? null : selected.id;
     var motion = motionDocument(manifestPath);
@@ -79,14 +79,17 @@ class MateriaProjectRunner {
 
   /** The project's motion file, or null when its manifest names none. */
   static function motionDocument(manifestPath:String):Dynamic {
-    var root:Dynamic = Json.parse(File.getContent(manifestPath));
+    var root:Dynamic = Json.parse(std.fs.Files.readText(manifestPath).unwrap());
     var reference:Dynamic = Reflect.field(root, "robotMotions");
     if (reference == null) return null;
     if (!Std.isOfType(reference,
       String) || StringTools.trim(reference).length == 0) throw 'Project field "robotMotions" must name a file';
     var file = resolveProjectPath(directory(manifestPath), reference);
-    if (!FileSystem.exists(file) || FileSystem.isDirectory(file)) throw 'Project robot motion file not found: $file';
-    var document:Dynamic = Json.parse(File.getContent(file));
+    if (!std.fs.Files.metadata(file).isOk() || (switch std.fs.Files.metadata(file) {
+      case Ok(_m): _m.isDirectory();
+      case Err(_): false;
+    })) throw 'Project robot motion file not found: $file';
+    var document:Dynamic = Json.parse(std.fs.Files.readText(file).unwrap());
     if (Reflect.field(document, "version") != 1 || !Std.isOfType(Reflect.field(document,
       "tracks"), Array)) throw "Unsupported project robot motion file";
     return document;
@@ -97,7 +100,7 @@ class MateriaProjectRunner {
    * bolting to their assembly, such as a workpiece; they need mass and must not be joined to anything.
    */
   static function applyDynamicParts(manifestPath:String, scene:GeneratedAssemblyScene):Void {
-    var root:Dynamic = Json.parse(File.getContent(manifestPath));
+    var root:Dynamic = Json.parse(std.fs.Files.readText(manifestPath).unwrap());
     var listed:Dynamic = Reflect.field(root, "dynamicParts");
     if (listed == null) return;
     if (!Std.isOfType(listed, Array)) throw 'Project field "dynamicParts" must be a list of part ids';
@@ -149,18 +152,25 @@ class MateriaProjectRunner {
       ?control:ProjectLoadControl,
       ?variantId:String):Bytes {
     var manifestPath = LaunchPaths.existing(projectPath);
-    if (!FileSystem.exists(manifestPath)
-      || FileSystem.isDirectory(manifestPath)) throw 'Materia project file not found: $manifestPath';
+    if (!std.fs.Files.metadata(manifestPath).isOk()
+      || (switch std.fs.Files.metadata(manifestPath) {
+        case Ok(_m): _m.isDirectory();
+        case Err(_): false;
+      })) throw 'Materia project file not found: $manifestPath';
     var projectRoot = directory(manifestPath), root:Dynamic;
-    try root = Json.parse(File.getContent(manifestPath)) catch (error:Dynamic) throw "Could not parse Materia project "
+    try root = Json.parse(std.fs.Files.readText(manifestPath).unwrap()) catch (error:Dynamic)
+      throw "Could not parse Materia project "
       + manifestPath + ": " + Std.string(error);
     if (fieldText(root,
       "format") != "materia.project" || fieldInt(root, "version") != 1) throw "Unsupported Materia project format";
     var build = field(root, "build");
     if (fieldText(build, "system") != "haxeon") throw "Materia project requires the Haxeon build system";
     var haxeonManifest = resolveProjectPath(projectRoot, fieldText(build, "manifest"));
-    if (!FileSystem.exists(haxeonManifest)
-      || FileSystem.isDirectory(haxeonManifest)) throw 'Haxeon project manifest not found: $haxeonManifest';
+    if (!std.fs.Files.metadata(haxeonManifest).isOk()
+      || (switch std.fs.Files.metadata(haxeonManifest) {
+        case Ok(_m): _m.isDirectory();
+        case Err(_): false;
+      })) throw 'Haxeon project manifest not found: $haxeonManifest';
     var entrypoints = field(root,
       "entrypoints"),
       entryId = ProjectVariants.entrypoint(root, variantId),
@@ -263,12 +273,12 @@ class MateriaProjectRunner {
       case Ok(text): fieldText(field(Json.parse(text), "package"), "name");
       case Err(error): throw 'Could not read $manifestPath: $error';
     };
-    var project = cache.join("materia/generators/" + Sha256.encode([
+    var project = cache.join("materia/generators/" + Sha256.digest(std.bytes.Bytes.ofString([
       manifestPath.toString(),
       module,
       functionName,
       Std.string(documentInput)
-    ].join("\n")));
+    ].join("\n"))).toHex());
     var config:Dynamic = {
       version: 1,
       entry: "MateriaGeneratedEntrypoint",
@@ -301,14 +311,14 @@ class MateriaProjectRunner {
   static function entrypointSource(module:String, functionName:String, documentInput:Bool):String {
     var call = module + "." + functionName;
     var invocation = documentInput
-      ? '(args.length == 2 ? $call(sys.io.File.getContent(args[1])) : $call())' : '$call()';
+      ? '(args.length == 2 ? $call(std.fs.Files.readText(args[1]).unwrap()) : $call())' : '$call()';
     return "class MateriaGeneratedEntrypoint {\n"
       + "  static function main():Void {\n"
       + "    var args = std.build.InputFiles.arguments();\n"
       + "    if (args.length != 1" + (documentInput ? " && args.length != 2" : "")
       + ") throw \"Project generator requires an output path\";\n"
       + (documentInput ? "    if (args.length == 2) std.build.InputFiles.ignoreFile(args[1]);\n" : "")
-      + "    sys.io.File.saveBytes(args[0], " + invocation + ");\n"
+      + "    std.fs.Files.write(args[0], " + invocation + ").unwrap();\n"
       + "    std.build.InputFiles.save();\n"
       + "  }\n"
       + "}\n";
@@ -369,7 +379,7 @@ class MateriaProjectRunner {
   public static function exportArtifact(projectPath:String, ?variantId:String):Bytes {
     var path = LaunchPaths.existing(projectPath);
     var artifact = SceneArtifact.decodeView(generateArtifact(path, null, null, variantId));
-    var manifest:Dynamic = Json.parse(File.getContent(path));
+    var manifest:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
     var selected = ProjectVariants.selected(manifest, variantId);
     var motion:Dynamic = motionDocument(path);
     mergeProjectSettings(artifact, manifest, selected, motion);
@@ -391,7 +401,7 @@ class MateriaProjectRunner {
       // Reserved top-level artifact name must never overwrite a dependency.
       if (job.programFile == "preview.mtrg") throw "Program path conflicts with the bundle artifact";
       files.set(job.programFile, program);
-      var manifest:Dynamic = Json.parse(File.getContent(path));
+      var manifest:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
       var selected = ProjectVariants.selected(manifest, variantId);
       var motion:Dynamic = motionDocument(path);
       mergeProjectSettings(artifact, manifest, selected, motion);
@@ -469,7 +479,7 @@ class MateriaProjectRunner {
       case Err(error): throw '$description (${error.describe()})';
     };
     if (control != null) control.attachChild(child);
-    var stdout = new haxe.io.BytesBuffer(), stderr = new haxe.io.BytesBuffer();
+    var stdout = new std.bytes.BytesBuffer(), stderr = new std.bytes.BytesBuffer();
     var buffer = Bytes.alloc(16384);
     var exit:Null<std.process.ExitStatus> = null;
     try {
@@ -509,7 +519,7 @@ class MateriaProjectRunner {
 
   #if !wasm
   /** Appends what `stream` has within a millisecond to `into`; false once the child has closed it. */
-  static function readSome(stream:Null<std.process.ChildOutput>, buffer:Bytes, into:haxe.io.BytesBuffer):Bool {
+  static function readSome(stream:Null<std.process.ChildOutput>, buffer:Bytes, into:std.bytes.BytesBuffer):Bool {
     if (stream == null) return false;
     return switch stream.readWithin(0.001, buffer) {
       case Ok(0): false;
@@ -636,10 +646,8 @@ class MateriaProjectRunner {
 
 
   static function resolveProjectPath(root:String,
-      relative:String):String return ProjectPath.isAbsolute(relative) ? relative : ProjectPath.join([
-        root,
-        relative
-      ]);
+      relative:String):String return std.fs.Path.of(relative).isAbsolute()
+    ? relative : std.fs.Path.of(root).join(relative).toString();
 
   /** The directory of the project whose manifest is `manifest`, which its generator runs in. */
   static function generatorDirectory(manifest:String):Path {

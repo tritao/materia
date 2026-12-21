@@ -11,8 +11,6 @@ import haxe.Json;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
-import sys.FileSystem;
-import sys.io.File;
 
 @:access(app.Main.ReferenceEditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {
@@ -37,7 +35,7 @@ import sys.io.File;
 
   static function run():Void {
     var manifest = app.RepositoryFiles.resolve("machinekit/examples/robot-welder/materia.project.json");
-    var root:Dynamic = Json.parse(File.getContent(manifest));
+    var root:Dynamic = Json.parse(std.fs.Files.readText(manifest).unwrap());
     var jobs = ProjectJobs.decode(root);
     check(jobs.length == 5, "one welding project exposes five jobs");
     check(ProjectJobs.entrypoint(root, null) == "cell", "default job preserves the full weldment");
@@ -70,11 +68,11 @@ import sys.io.File;
     check(ProjectJobs.entrypoint({defaultEntrypoint: "legacy"}, null) == "legacy", "legacy entrypoints still work");
 
     var directory = "build/mission-jobs-" + Std.random(100000000);
-    FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     // A source that can be inspected but cannot build exercises replacement failure without invoking a compiler.
     Reflect.setField(root, "build", {system: "haxeon", manifest: "missing-haxeon.json"});
     var source = directory + "/materia.project.json";
-    File.saveContent(source, Json.stringify(root));
+    std.fs.Files.writeText(source, Json.stringify(root)).unwrap();
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json", null, null, null, null, null, null, true);
@@ -98,7 +96,7 @@ import sys.io.File;
     check(controller.snapshot().variants.length == 5, "controller exposes project jobs");
     var saved = directory + "/selected.materia";
     editor.session.save(saved);
-    var record = SceneCodec.decodeProjectRoot(Json.parse(File.getContent(saved)));
+    var record = SceneCodec.decodeProjectRoot(Json.parse(std.fs.Files.readText(saved).unwrap()));
     check(record != null && record.jobId == "single-seam", "saved documents retain job selection");
     var frame = new LayoutFrame(800, 600);
     var panel = editor.ui.submit(new MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
@@ -138,8 +136,8 @@ import sys.io.File;
       "cancelled job cannot replace the scene");
     editor.dispose();
     fonts.dispose();
-    FileSystem.deleteFile(saved);
-    FileSystem.deleteFile(source);
+    std.fs.Files.delete(saved).unwrap();
+    std.fs.Files.delete(source).unwrap();
     if (Sys.getEnv("MISSION_JOBS_INTEGRATION") == "1") integration(manifest, directory);
   }
 
@@ -171,7 +169,7 @@ import sys.io.File;
     check(editor.session.projectJob == "multipass" && editor.session.missions != null,
       "reopening saved document regenerates the selected job");
     editor.dispose();
-    FileSystem.deleteFile(file);
+    std.fs.Files.delete(file).unwrap();
     Sys.println("Real welding job switch and saved-document reopen passed");
   }
 }

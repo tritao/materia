@@ -36,7 +36,9 @@ class FoundationJointQualification {
       == process.jointId).length != 1) throw "Unknown source foundation joint process: " + process.jointId;
     if (context == null) return result;
     for (instance in context.foundationJoints) {
-      var prefix = "tooling.foundation-joint." + haxe.crypto.Sha256.encode(instance.id), ids = [input.id];
+      var prefix = "tooling.foundation-joint."
+        + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex(),
+        ids = [input.id];
       for (finding in FoundationJointAnalysis.check(context.jointSources, instance.joint)) {
         var status = finding.passed ? ToolingCheckStatus.Pass : ToolingCheckStatus.Fail;
         result.push({

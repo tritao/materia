@@ -1,5 +1,6 @@
 {
     "version": 1,
+    "compat": ["haxe"],
     "package": {"name": "cadkit-drawing-tests"},
     "entry": "SheetDrawingSmoke",
     "sourceRoots": ["."],

@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "compat": ["haxe"],
   "package": { "name": "machinekit-rotary-head-tests" },
   "entry": "RotaryHeadCheck",
   "sourceRoots": ["src", "../../machines/flexspline-hobber/machine", "../../machines/flexspline-hobber/scenes", "../../machines/flexspline-hobber/checks", "../../machines/flexspline-hobber/studies"],

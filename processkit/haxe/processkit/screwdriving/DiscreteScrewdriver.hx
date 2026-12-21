@@ -1,8 +1,8 @@
 package processkit.screwdriving;
 
-import haxe.Int64;
 import processkit.screwdriving.ScrewdriverAcquisitionSource.ScrewdriverAcquisition;
 import robotkit.tool.ScrewdriverContract;
+import std.Int64;
 
 /** Discrete controller outputs with fresh measured feedback and explicit readiness.
     A latched link/acquisition fault requires a new device owner; it cannot restart itself. */

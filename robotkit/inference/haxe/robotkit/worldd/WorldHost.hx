@@ -1,6 +1,5 @@
 package robotkit.worldd;
 
-import haxe.Int64;
 import robotkit.deployment.PerceptionPipelineConfig;
 import robotkit.deployment.SerialDeployment;
 import robotkit.model.RobotModel;
@@ -11,6 +10,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.world.RobotWorld;
+import std.Int64;
 
 /** Headless composition of the existing RobotWorld and a shared Simulation
  * this host owns end to end (through a SimulationHarness). */
@@ -20,7 +20,7 @@ class WorldHost {
   var closed:Bool = false;
   final perceptionHosts:Map<String, PerceptionHost> = new Map<String, PerceptionHost>();
   final remoteRobots:Map<String, RemoteRobot> = new Map<String, RemoteRobot>();
-  final perceptionSequences:Map<String, haxe.Int64> = new Map<String, haxe.Int64>();
+  final perceptionSequences:Map<String, Int64> = new Map<String, Int64>();
 
   public function new(?fixedTimestep:Float = 0.01, ?physicsSubsteps:Int = 1) {
     world = new RobotWorld();

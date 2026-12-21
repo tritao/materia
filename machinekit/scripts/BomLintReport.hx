@@ -29,7 +29,7 @@ class BomLintReport {
     }
     Sys.println('recipes: $checked checked, $bad invalid, $unavailable defaults unavailable');
     for (path in Sys.args()) {
-      var doc:Dynamic = machinekit.component.BomJson.parse(sys.io.File.getContent(path));
+      var doc:Dynamic = machinekit.component.BomJson.parse(std.fs.Files.readText(path).unwrap());
       var engineering = new LintCounts();
       lintNode(doc.assembly, path, engineering);
       var lines:Array<Dynamic> = doc.procurement;

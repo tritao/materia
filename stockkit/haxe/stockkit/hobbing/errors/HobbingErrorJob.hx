@@ -148,18 +148,19 @@ class HobbingErrorJob {
     var sampling = cross == null ? "dense" : "exact inspection circles; unobserved circles omitted";
     var computedCircles = 0;
     for (stock in stocks) computedCircles += stock.grid.radialCount * stock.grid.axialCount;
-    Sys.println("HOBBING_ERROR_SETTINGS " + haxe.Json.stringify({
-      sources: enabled,
-      threads: threads,
-      sweepToleranceMm: tolerance,
-      pathToleranceMm: tolerance / 16,
-      radialStepMm: radialStep,
-      axialStepMm: axialStep,
-      sampling: sampling,
-      computedCircles: computedCircles,
-      faceEndpoints: faceEndpoints,
-      scope: "physical metrology source cut; grading tolerance unchanged"
-    }));
+    Sys.println("HOBBING_ERROR_SETTINGS " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("sources", std.json.JsonValue.List([for (s in enabled) std.json.JsonValue.Text(s)])),
+      new std.json.JsonField("threads", std.json.JsonValue.Integer(std.Int64.ofInt(threads))),
+      new std.json.JsonField("sweepToleranceMm", std.json.JsonValue.Number(tolerance)),
+      new std.json.JsonField("pathToleranceMm", std.json.JsonValue.Number(tolerance / 16)),
+      new std.json.JsonField("radialStepMm", std.json.JsonValue.Number(radialStep)),
+      new std.json.JsonField("axialStepMm", std.json.JsonValue.Number(axialStep)),
+      new std.json.JsonField("sampling", std.json.JsonValue.Text(sampling)),
+      new std.json.JsonField("computedCircles", std.json.JsonValue.Integer(std.Int64.ofInt(computedCircles))),
+      new std.json.JsonField("faceEndpoints", std.json.JsonValue.Bool(faceEndpoints)),
+      new std.json.JsonField("scope",
+        std.json.JsonValue.Text("physical metrology source cut; grading tolerance unchanged"))
+    ]))));
     var sweep:Null<HobbingSweep> = null;
     var started = Sys.time();
     try {
@@ -183,31 +184,33 @@ class HobbingErrorJob {
         sweep.cutPassMany(stocks, motion, pass, tolerance / 16, 0.001, local);
         done++;
         if (done % 100 == 0) {
-          Sys.println("HOBBING_ERROR_PROGRESS " + haxe.Json.stringify({
-            sources: enabled,
-            windows: done,
-            total: passes.length,
-            wallSeconds: Sys.time() - started
-          }));
+          Sys.println("HOBBING_ERROR_PROGRESS " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+            new std.json.JsonField("sources", std.json.JsonValue.List([for (s in enabled) std.json.JsonValue.Text(s)])),
+            new std.json.JsonField("windows", std.json.JsonValue.Integer(std.Int64.ofInt(done))),
+            new std.json.JsonField("total", std.json.JsonValue.Integer(std.Int64.ofInt(passes.length))),
+            new std.json.JsonField("wallSeconds", std.json.JsonValue.Number(Sys.time() - started))
+          ]))));
           Sys.stdout().flush();
         }
       }
 
       if (cross != null) cross.assertOverlap();
       var measured = GearMeasurement.fromRings(rings, spec, inspection);
-      Sys.println("HOBBING_ERROR_RESULT " + haxe.Json.stringify({
-        sources: enabled,
-        threads: threads,
-        sweepToleranceMm: tolerance,
-        pathToleranceMm: tolerance / 16,
-        windows: passes.length,
-        wallSeconds: Sys.time() - started,
-        isoClass: measured.isoClass,
-        sampling: sampling,
-        computedCircles: computedCircles,
-        faceEndpoints: faceEndpoints,
-        scope: "physical source cut; grading tolerance unchanged"
-      }));
+      Sys.println("HOBBING_ERROR_RESULT " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("sources", std.json.JsonValue.List([for (s in enabled) std.json.JsonValue.Text(s)])),
+        new std.json.JsonField("threads", std.json.JsonValue.Integer(std.Int64.ofInt(threads))),
+        new std.json.JsonField("sweepToleranceMm", std.json.JsonValue.Number(tolerance)),
+        new std.json.JsonField("pathToleranceMm", std.json.JsonValue.Number(tolerance / 16)),
+        new std.json.JsonField("windows", std.json.JsonValue.Integer(std.Int64.ofInt(passes.length))),
+        new std.json.JsonField("wallSeconds", std.json.JsonValue.Number(Sys.time() - started)),
+        new std.json.JsonField("isoClass",
+          measured.isoClass == null ? std.json.JsonValue.Null
+          : std.json.JsonValue.Integer(std.Int64.ofInt(measured.isoClass))),
+        new std.json.JsonField("sampling", std.json.JsonValue.Text(sampling)),
+        new std.json.JsonField("computedCircles", std.json.JsonValue.Integer(std.Int64.ofInt(computedCircles))),
+        new std.json.JsonField("faceEndpoints", std.json.JsonValue.Bool(faceEndpoints)),
+        new std.json.JsonField("scope", std.json.JsonValue.Text("physical source cut; grading tolerance unchanged"))
+      ]))));
       sweep.dispose();
       for (stock in stocks) stock.dispose();
       return measured;

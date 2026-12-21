@@ -1,7 +1,7 @@
 package motionkit.robot;
 
-import haxe.Int64;
 import motionkit.robot.HomingDriver.HomingObservation;
+import std.Int64;
 
 private enum HomingPhase {
   Idle;

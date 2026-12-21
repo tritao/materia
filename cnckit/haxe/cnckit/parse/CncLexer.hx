@@ -1,5 +1,7 @@
 package cnckit.parse;
 
+
+import std.text.StringBuilder;
 import toolpathkit.path.Provenance;
 import cnckit.CncDiagnostic;
 import cnckit.CncDiagnostic.CncSeverity;
@@ -176,17 +178,17 @@ class CncLexer {
 
   /** Whitespace-separated arguments, where a quoted value or a bracketed list may hold spaces. */
   static function splitArguments(body:String):Array<String> {
-    var tokens:Array<String> = [], current = new StringBuf(), quote = "", depth = 0, any = false;
+    var tokens:Array<String> = [], current = new StringBuilder(), quote = "", depth = 0, any = false;
     for (index in 0...body.length) {
       var ch = body.charAt(index);
       if (quote != "") {
-        current.add(ch);
+        current.append(ch);
         if (ch == quote) quote = "";
         continue;
       }
       if (ch == '"' || ch == "'") {
         quote = ch;
-        current.add(ch);
+        current.append(ch);
         any = true;
         continue;
       }
@@ -194,11 +196,11 @@ class CncLexer {
       if (ch == "]") depth--;
       if ((ch == " " || ch == "\t" || ch == "\r") && depth <= 0) {
         if (any) tokens.push(current.toString());
-        current = new StringBuf();
+        current = new StringBuilder();
         any = false;
         continue;
       }
-      current.add(ch);
+      current.append(ch);
       any = true;
     }
     if (any) tokens.push(current.toString());

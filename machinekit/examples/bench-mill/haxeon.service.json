@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "compat": ["haxe"],
   "nullSafety": "warn",
   "package": {
     "name": "machinekit-bench-mill-service"

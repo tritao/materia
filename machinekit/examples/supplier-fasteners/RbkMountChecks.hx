@@ -140,12 +140,12 @@ class RbkMountChecks {
       roundtrip.close();
       shape.close();
       index++;
-      sys.io.File.saveContent(dir + "rbk-interface-checks.json",
-        haxe.Json.stringify({schema_version: 1, checks: report, failures: failures}, null, "  "));
+      std.fs.Files.writeText(dir + "rbk-interface-checks.json",
+        haxe.Json.stringify({schema_version: 1, checks: report, failures: failures}, null, "  ")).unwrap();
       trace('Measured interfaces checked: $model; accumulated failures: $failures');
     }
-    if (!persistenceOnly) sys.io.File.saveContent(dir + "rbk-interface-checks.json",
-      haxe.Json.stringify({schema_version: 1, checks: report, failures: failures}, null, "  "));
+    if (!persistenceOnly) std.fs.Files.writeText(dir + "rbk-interface-checks.json",
+      haxe.Json.stringify({schema_version: 1, checks: report, failures: failures}, null, "  ")).unwrap();
     check(failures == 0, "RBK hole/pilot/motor/base checks need review; see rbk-interface-checks.json");
     var saved = assembly.encode(), loaded = MachineAssembly.decode(saved), poses = loaded.solvedPoses();
     for (model in MotorMount.rbkModels()) {
@@ -172,7 +172,7 @@ class RbkMountChecks {
     MachineKitRecipes.forget(reloaded);
     document.close();
     reloaded.close();
-    sys.io.File.saveContent(dir + "rbk-mounted-motors.assembly.json", saved);
+    std.fs.Files.writeText(dir + "rbk-mounted-motors.assembly.json", saved).unwrap();
     trace(persistenceOnly ? "RBK named mating, assembly and editable document persistence checks passed"
       : "RBK interface geometry, named mating and assembly persistence checks passed");
   }

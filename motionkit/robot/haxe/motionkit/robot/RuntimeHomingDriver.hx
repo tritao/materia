@@ -1,6 +1,5 @@
 package motionkit.robot;
 
-import haxe.Int64;
 import motionkit.AxisTarget;
 import motionkit.MotionOptions;
 import motionkit.axis.MotionAxis;
@@ -11,6 +10,7 @@ import robotkit.core.RobotCommand;
 import robotkit.core.StopMode;
 import robotkit.execution.ExecutionPlanPurpose;
 import robotkit.runtime.RobotRuntime;
+import std.Int64;
 
 /** Execute seek/backoff/approach as bounded homing plans and native controlled stops. */
 class RuntimeHomingDriver implements HomingDriver {

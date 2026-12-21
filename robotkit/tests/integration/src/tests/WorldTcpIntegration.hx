@@ -1,8 +1,8 @@
 package tests;
 
 import RobotKitRuntime;
-import haxeon.platform.Runtime;
-import haxe.Int64;
+import haxeon.platform.app.Runtime;
+import std.Int64;
 import motionkit.trajectory.Trajectory;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.TrajectorySegment;
@@ -149,7 +149,7 @@ class WorldTcpIntegration {
         [for (link in model.links) link.name],
         [for (joint in model.joints) joint.name]);
       if (cameraFixture) {
-        var pixels = haxe.io.Bytes.alloc(6);
+        var pixels = std.bytes.Bytes.alloc(6);
         for (index in 0...6) pixels.set(index, index + 1);
         localRuntime.publishCameraFrame("demo/camera",
           new robotkit.streams.CameraImage(2, 1, "rgb8", pixels),
@@ -320,7 +320,7 @@ class WorldTcpIntegration {
           recordedTargets[index])).update(replay) != 1) throw "replayed observation changed behavior output";
       }
       replay.close();
-      sys.FileSystem.deleteFile(recordingPath);
+      std.fs.Files.delete(recordingPath).unwrap();
       remote.submit(robotkit.core.RobotCommand.JointTargets([
         robotkit.core.JointTarget.position(0, 0.25),
         robotkit.core.JointTarget.velocity(1, 0.5),

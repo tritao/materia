@@ -4,7 +4,6 @@ import camkit.CamSheetOrder.CamSheetOperation;
 import stockkit.*;
 import toolpathkit.geometry.Point3;
 import toolpathkit.tool.Tool;
-import sys.io.File;
 
 /** Both-bed cabinet retention check using generated CAM, native cuts and the SR8 component/pressure model. */
 class SheetRouterSheetChecks {
@@ -147,7 +146,7 @@ class SheetRouterSheetChecks {
     }
     var output = {assertions: assertions, reports: reports};
     var args = Sys.args();
-    if (args.length > 0) File.saveContent(args[0], haxe.Json.stringify(output, null, "  ") + "\n");
+    if (args.length > 0) std.fs.Files.writeText(args[0], haxe.Json.stringify(output, null, "  ") + "\n").unwrap();
     Sys.println('Router cabinet checks passed ($assertions assertions)');
   }
 }

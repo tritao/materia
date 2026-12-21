@@ -45,7 +45,7 @@ class LazyCollisionLadder {
       rollWeight:Float = 0):LadderSelection {
     if (problem == null || check == null
       || rounds < 1) throw "Lazy collision selection requires a problem, checker and positive round budget";
-    var blocked = [for (_ in problem.samples) new haxe.ds.ObjectMap<LatticeCandidate, Bool>()];
+    var blocked = [for (_ in problem.samples) new Map<LatticeCandidate, Bool>()];
     var edges:Array<BlockedLadderEdge> = [];
     var last:Null<ClearanceViolation> = null, lastSample = -1;
     for (round in 0...rounds) {

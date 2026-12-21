@@ -69,7 +69,7 @@ class HobberInterferenceChecks {
       z: z,
       a: a
     });
-    function save():Void sys.io.File.saveContent(output + "/overlaps.json",
+    function save():Void std.fs.Files.writeText(output + "/overlaps.json",
       haxe.Json.stringify({
         reference: reference,
         scope: sweep
@@ -83,7 +83,7 @@ class HobberInterferenceChecks {
         unexpected: unexpected,
         seconds: Sys.time() - began,
         overlaps: overlaps
-      }));
+      })).unwrap();
     try {
       for (index in 0...samples.length) {
         var s = samples[index];

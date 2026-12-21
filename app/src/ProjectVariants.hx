@@ -1,7 +1,6 @@
 package app;
 
 import haxe.Json;
-import sys.io.File;
 
 typedef ProjectVariant = {
   var id:String;
@@ -14,7 +13,8 @@ typedef ProjectVariant = {
 
 /** Authored scene variants are independent of runtime missions and their programs. */
 class ProjectVariants {
-  public static function read(path:String):Array<ProjectVariant> return decode(Json.parse(File.getContent(path)));
+  public static function read(path:String):Array<ProjectVariant> return decode(Json.parse(std.fs.Files.readText(path)
+    .unwrap()));
 
   public static function decode(root:Dynamic):Array<ProjectVariant> {
     var raw:Dynamic = Reflect.field(root, "variants");

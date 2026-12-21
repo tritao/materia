@@ -1,21 +1,21 @@
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.AssemblyPreview;
+import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import machinekit.component.Bom;
 import machinekit.structural.InsertBodies;
 import machinekit.tooling.SocketFixtureCad;
-import machinekit.tooling.ToolingSourceCasting;
 import machinekit.tooling.SweptRemoval;
-import materia.tooling.casting.InsertFixturePlanner;
-import materia.tooling.casting.InsertFixturePlanner.InsertPlatePlan;
-import materia.tooling.ToolingValidation.ToolingReadiness;
-import materia.tooling.ToolingCodec;
-import materia.tooling.panel.PanelCodec;
-import materia.tooling.panel.PanelAssemblyPlan;
+import machinekit.tooling.ToolingSourceCasting;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.SceneArtifact;
+import materia.tooling.ToolingCodec;
+import materia.tooling.ToolingValidation.ToolingReadiness;
+import materia.tooling.casting.InsertFixturePlanner;
+import materia.tooling.casting.InsertFixturePlanner.InsertPlatePlan;
+import materia.tooling.panel.PanelAssemblyPlan;
+import materia.tooling.panel.PanelCodec;
 
 /** The coupon uses the same source inserts, neutral carrier and exact graph as machine tooling. */
 class HobberSocketFixture {
@@ -36,13 +36,15 @@ class HobberSocketFixture {
 
   static function main():Void {
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machines/flexspline-hobber/studies/HobberSocketFixture.hx")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/HobberSocketFixture.hx").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Cannot find socket coupon source";
       root = parent;
     }
     var out = root + "/machines/flexspline-hobber/build/socket-fixture";
-    sys.FileSystem.createDirectory(out);
+    std.fs.Files.createDirectory(out).unwrap();
     var plan = HobberSocketFixtureSetup.plan(hobber.HobberSkeleton.reference()),
       document = HobberSocketFixtureSetup.document(hobber.HobberSkeleton.reference());
     check(plan.sites.length == 2 && plan.masks.length == 0,
@@ -213,19 +215,19 @@ class HobberSocketFixture {
       steps.push({id: "withdraw-" + id, kind: "translate", members: [id], after: [previous]});
       previous = "withdraw-" + id;
     }
-    sys.io.File.saveContent(out + "/fixture-plan.json", ToolingCodec.canonical(plan) + "\n");
-    sys.io.File.saveContent(out + "/demolding-steps.json",
-      haxe.Json.stringify({steps: steps, geometry: removal.removal}, null, "  "));
-    sys.io.File.saveContent(out + "/bom.json",
+    std.fs.Files.writeText(out + "/fixture-plan.json", ToolingCodec.canonical(plan) + "\n").unwrap();
+    std.fs.Files.writeText(out + "/demolding-steps.json",
+      haxe.Json.stringify({steps: steps, geometry: removal.removal}, null, "  ")).unwrap();
+    std.fs.Files.writeText(out + "/bom.json",
       haxe.Json.stringify({permanentSockets: permanent.lines(), mixKg: mix, reusableTooling: reusable.lines()},
       null,
-      "  "));
-    sys.io.File.saveContent(out + "/fixture.assembly.json", assembly.encode());
+      "  ")).unwrap();
+    std.fs.Files.writeText(out + "/fixture.assembly.json", assembly.encode()).unwrap();
     for (member in plan.assembly.members) {
       var drawing = machinekit.tooling.PanelDrawing.drawing(member.panel);
-      sys.io.File.saveContent(out + "/" + member.panel.id + ".panel.json", PanelCodec.encode(member.panel));
-      sys.io.File.saveContent(out + "/" + member.panel.id + ".svg", cadkit.drawing.Svg.write(drawing));
-      sys.io.File.saveContent(out + "/" + member.panel.id + ".dxf", cadkit.drawing.Dxf.write(drawing));
+      std.fs.Files.writeText(out + "/" + member.panel.id + ".panel.json", PanelCodec.encode(member.panel)).unwrap();
+      std.fs.Files.writeText(out + "/" + member.panel.id + ".svg", cadkit.drawing.Svg.write(drawing)).unwrap();
+      std.fs.Files.writeText(out + "/" + member.panel.id + ".dxf", cadkit.drawing.Dxf.write(drawing)).unwrap();
     }
     var scene = AssemblyPreview.scene(assembly, "blind-socket-fixture");
     var views = SocketFixtureCad.presentation(plan, scene.assemblyDefinition);
@@ -314,9 +316,9 @@ class HobberSocketFixture {
     check(stale.evidence == "Stale", "Changed plate thickness makes cached evidence Stale");
     var bytes = SceneArtifact.encode(scene);
     check(SceneArtifact.decode(bytes).parts.length == scene.parts.length, "Scene save/reopen");
-    sys.io.File.saveBytes(out + "/socket-fixture-assembled.mtrg", bytes);
+    std.fs.Files.write(out + "/socket-fixture-assembled.mtrg", bytes).unwrap();
 
-    sys.io.File.saveContent(out + "/review.json",
+    std.fs.Files.writeText(out + "/review.json",
       haxe.Json.stringify({
         status: "Geometry review; not fabrication release",
         assertions: assertions,
@@ -328,7 +330,7 @@ class HobberSocketFixture {
         blocking: removal.removal.blocking
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println('Socket fixture: $assertions assertions, $exactPairs exact initial pairs; source-derived carrier and removal order exported.');
   }
 }

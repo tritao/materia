@@ -1,11 +1,13 @@
 {
   "version": 1,
+  "compat": ["haxe"],
   "format": {"indent": "spaces", "indentWidth": 2, "lineWidth": 120},
   "nullSafety": "warn",
   "package": { "name": "processkit" },
   "sourceRoots": ["haxe"],
   "scopeSourceRoots": false,
   "dependencies": {
+    "haxeon-http": { "path": "../haxeon/packages/http" },
     "haxeon-platform": { "path": "../haxeon/packages/platform" },
     "projectkit": { "path": "../projectkit" },
     "motionkit": { "path": "../motionkit" },

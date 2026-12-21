@@ -1,6 +1,5 @@
 package robotkit.runtime;
 import RobotKitRuntime;
-import haxe.Int64;
 import runtime.memory.NativeSpan;
 /** Endpoint contract shared by cyclic and scheduled transports. Status codes are RK_*.
     Arrays/spans are borrowed only for a submit call; observations are copied out. */

@@ -27,7 +27,7 @@ class SpatialIndex {
     return new SpatialIndex(owner);
   }
 
-  public function sourceRevision():haxe.Int64 {
+  public function sourceRevision():Int64 {
     ensureLive();
     var result = NativeKitSceneRender.nkscene_render_spatial_index_get_revision(owner.borrow());
     check(result.status, "spatialIndex.sourceRevision");
@@ -149,8 +149,8 @@ class SpatialIndex {
 
   public function isDisposed():Bool return disposed;
 
-  function readNodes(count:haxe.Int64):Array<NodeId> {
-    var result:Array<NodeId> = [], total = haxe.Int64.toInt(count);
+  function readNodes(count:Int64):Array<NodeId> {
+    var result:Array<NodeId> = [], total = std.Int64.toInt(count);
     for (index in 0...total) {
       var node = NativeKitSceneRender.nkscene_render_spatial_index_get_node(owner.borrow(), index);
       check(node.status, "spatialIndex.getNode");

@@ -97,7 +97,7 @@ class HoleClearanceBudgetTests {
     var requirement:materia.casting.InsertMountHoleRequirement = {
       holeId: "rail-mount-1",
       componentPath: "xyStage/railYLeft",
-      componentFingerprint: haxe.crypto.Sha256.encode("test rail recipe"),
+      componentFingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("test rail recipe")).toHex(),
       connectorId: "mount1",
       connectorFrame: F.alongY(0, 200, 35, 0, 0, 1),
       clearanceReference: materia.casting.CastingInput.CastingTextInput.Known("test reference"),

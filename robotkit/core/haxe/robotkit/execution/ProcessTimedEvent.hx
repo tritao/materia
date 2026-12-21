@@ -2,8 +2,7 @@ package robotkit.execution;
 
 
 
-import haxe.Int64;
-
+import std.Int64;
 /** Output change scheduled in plan-relative trajectory time. */
 class ProcessTimedEvent {
   public final timeNs:Int64;

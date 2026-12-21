@@ -1,22 +1,19 @@
-import sys.FileSystem;
-import sys.io.File;
-
 /** Initial SR6 shop packet, authored stock/joints plus geometry-derived seam candidates. */
 class SheetRouterFabrication {
   static function point(v:cadkit.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
   public static function main():Void {
     var root = Sys.getEnv("SHEET_ROUTER_FABRICATION_OUTPUT");
     if (root == null) root = "build/sheet-router-work/sr6/native";
-    if (!FileSystem.exists(root)) FileSystem.createDirectory(root);
+    if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     for (length in [2600.0, 3150.0]) {
       var report = root + '/y' + Std.int(length) + '.json';
-      if (FileSystem.exists(report)) FileSystem.deleteFile(report);
+      if (std.fs.Files.metadata(report).isOk()) std.fs.Files.delete(report).unwrap();
       var machine = new SheetRouter(new SheetRouterSpec(length)), base = machine.base;
       var prep = new SheetRouterFramePreparation(machine);
       prep.findSeams();
       var service = SheetRouterServiceChecks.check(machine, prep);
       var folder = root + '/y' + Std.int(length);
-      if (!FileSystem.exists(folder)) FileSystem.createDirectory(folder);
+      if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
       var members:Array<Dynamic> = [];
       for (piece in prep.pieces) {
         var path = folder + '/' + piece.id + '.step';
@@ -61,7 +58,7 @@ class SheetRouterFabrication {
         railPadDatumsMm: [machine.zeroPose("railPadYLeft"), machine.zeroPose("railPadYRight")],
         source: "Frozen SheetRouter envelopes; continuous stringers, coped/intersection-trimmed pieces"
       };
-      File.saveContent(report, haxe.Json.stringify(result, null, "  ") + "\n");
+      std.fs.Files.writeText(report, haxe.Json.stringify(result, null, "  ") + "\n").unwrap();
       Sys.println('SR6 Y=$length: ' + members.length + ' prepared pieces, '
         + prep.joints.length + ' joints, ' + prep.seams.length + ' seams, ' + prep.failures.length + ' findings');
       for (failure in prep.failures) Sys.println("SR6: " + failure);

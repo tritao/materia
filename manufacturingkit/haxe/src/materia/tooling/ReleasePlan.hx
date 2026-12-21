@@ -250,7 +250,8 @@ class ReleasePlans {
       plan.faces.filter(face -> face.needsSealing).length > 0,
       eps.length > 0,
       expectedCoated.length > 0)) {
-      result.push(ToolingLoads.check("fabrication.release.input." + haxe.crypto.Sha256.encode(input.reason).substr(0,
+      result.push(ToolingLoads.check("fabrication.release.input."
+        + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(input.reason)).toHex().substr(0,
         16),
         ids,
         Pending,

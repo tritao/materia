@@ -2,7 +2,7 @@ package motionkit.trajectory;
 
 import TrajectoryCore;
 #if (target.threaded && !eval)
-import sys.thread.Mutex;
+import std.thread.Mutex;
 #end
 
 /**

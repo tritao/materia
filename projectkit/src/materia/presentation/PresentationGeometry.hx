@@ -1,9 +1,11 @@
 package materia.presentation;
 
-import haxe.io.Bytes;
-import haxe.io.BytesBuffer;
+
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.project.SceneArtifact.SceneArtifactData;
+import std.bytes.Bytes;
+import std.bytes.BytesBuffer;
+import std.text.StringBuilder;
 
 /** A producer and viewer share this fingerprint; presentation records are deliberately excluded. */
 class PresentationGeometry {
@@ -24,8 +26,8 @@ class PresentationGeometry {
       chunk(part.vertices);
       chunk(part.indices);
     }
-    var digest = haxe.crypto.Sha256.make(bytes.getBytes()), hex = new StringBuf();
-    for (index in 0...digest.length) hex.add(StringTools.hex(digest.get(index), 2).toLowerCase());
+    var digest = std.crypto.Sha256.digest(bytes.getBytes()), hex = new StringBuilder();
+    for (index in 0...digest.length) hex.append(StringTools.hex(digest.get(index), 2).toLowerCase());
     return hex.toString();
   }
 }

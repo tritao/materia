@@ -22,7 +22,7 @@ class VallderCatalogAxisChecks {
     var root = Sys.getEnv("MATERIA_ROOT"),
       directory = root + "/build/suppliers/vallder/",
       registry = MachineKitComponents.standard();
-    var text = sys.io.File.getContent(directory + "recipes.json"),
+    var text = std.fs.Files.readText(directory + "recipes.json").unwrap(),
       bindings = new SupplierRecipeLibrary(text,
         registry),
       data:Dynamic = haxe.Json.parse(text),
@@ -101,12 +101,13 @@ class VallderCatalogAxisChecks {
     }
     check(count == 2, "Vallder offers selected for shared rail/block recipes");
     var output = root + "/build/suppliers/configurable-axis/";
-    sys.io.File.saveContent(output + "vallder-catalog.assembly.json", saved);
-    sys.io.File.saveContent(output + "vallder-catalog.bom.json",
-      haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  "));
-    sys.io.File.saveContent(output + "vallder-catalog.sourcing.json", haxe.Json.stringify(sourcing, null, "  "));
-    sys.io.File.saveContent(output + "vallder-catalog.checks.json",
-      haxe.Json.stringify({checks: checks, boundRecipes: bound, clearances: clearances}, null, "  "));
+    std.fs.Files.writeText(output + "vallder-catalog.assembly.json", saved).unwrap();
+    std.fs.Files.writeText(output + "vallder-catalog.bom.json",
+      haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  ")).unwrap();
+    std.fs.Files.writeText(output + "vallder-catalog.sourcing.json",
+      haxe.Json.stringify(sourcing, null, "  ")).unwrap();
+    std.fs.Files.writeText(output + "vallder-catalog.checks.json",
+      haxe.Json.stringify({checks: checks, boundRecipes: bound, clearances: clearances}, null, "  ")).unwrap();
     var scene = AssemblyPreview.scene(loaded, "vallder-catalog-axis"), definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing axis definition";
     for (joint in definition.joints) if (joint.id == "travel") joint.driven = true;
@@ -114,7 +115,7 @@ class VallderCatalogAxisChecks {
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
       "supplier-fasteners");
-    sys.io.File.saveBytes(output + "vallder-catalog.mtrg", SceneArtifact.encode(scene));
+    std.fs.Files.write(output + "vallder-catalog.mtrg", SceneArtifact.encode(scene)).unwrap();
     trace(checks + " catalog recipe, saved axis, sourcing and installation checks passed");
   }
 }

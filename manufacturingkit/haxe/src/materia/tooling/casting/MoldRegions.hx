@@ -229,7 +229,7 @@ class MoldVolumeRecords {
 	 * separately versioned intermediate volume document. */
   static function raw(volume:MoldVolume):Dynamic {
     var text = ToolingCodec.canonical(volume);
-    if (haxe.io.Bytes.ofString(text).length > 524288) throw "Mold volume exceeds limit";
+    if (std.bytes.Bytes.ofString(text).length > 524288) throw "Mold volume exceeds limit";
     return haxe.Json.parse(text);
   }
   public static function copy(volume:MoldVolume):MoldVolume return snapshot(raw(volume));

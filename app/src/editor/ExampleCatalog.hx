@@ -11,9 +11,6 @@ import app.Main.ReferenceEditorApp;
 import app.ProjectSourceLoader;
 import app.SetupScriptRegistry;
 import haxe.Json;
-import haxe.io.Path;
-import sys.FileSystem;
-import sys.io.File;
 
 enum ExampleKind {
   /** A Materia project manifest, compiled and run by Haxeon. */
@@ -342,12 +339,14 @@ typedef ExampleEntry = {
 
   /** The manifest's own name, or its folder name when the manifest cannot be read yet. */
   static function projectTitle(projectPath:String):String {
-    if (ProjectSourceLoader.isPrebuilt(projectPath)) return Path.withoutDirectory(projectPath);
+    if (ProjectSourceLoader.isPrebuilt(projectPath)) return std.fs.Path.of(projectPath).name();
     try {
-      var name:Dynamic = Reflect.field(Json.parse(File.getContent(projectPath)), "name");
+      var name:Dynamic = Reflect.field(Json.parse(std.fs.Files.readText(projectPath).unwrap()), "name");
       if (Std.isOfType(name, String) && StringTools.trim(name).length > 0) return name;
     } catch (_:Dynamic) {}
-    var folder = Path.withoutDirectory(Path.directory(projectPath));
+    var folder = std.fs.Path.of(({var _p = std.fs.Path.of(projectPath).parent();
+    _p == null ? "" : _p.toString();
+    })).name();
     return folder.length > 0 ? folder : projectPath;
   }
 

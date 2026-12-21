@@ -6,9 +6,10 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import haxe.io.Bytes;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import std.bytes.Bytes;
+import std.text.StringBuilder;
 
 /** Pinned supplier reference with a separately routed electrical cable; synchronized reference jaw motion. */
 class DhGripperPreview {
@@ -22,12 +23,14 @@ class DhGripperPreview {
   public static final RETURN_MM = 40.0;
   public static final DIAMETER_MM = 6.4;
   public static function directory():String {
-    var current = sys.FileSystem.fullPath(Sys.getCwd());
+    var current = std.fs.Files.canonical(Sys.getCwd()).unwrap().toString();
     while (true) {
       var candidate = current + "/" + DIRECTORY;
-      if (sys.FileSystem.exists(candidate + "/build/vendor/PGC-140-50.step")) return candidate;
-      if (sys.FileSystem.exists(current + "/build/vendor/PGC-140-50.step")) return current;
-      var parent = haxe.io.Path.directory(current);
+      if (std.fs.Files.metadata(candidate + "/build/vendor/PGC-140-50.step").isOk()) return candidate;
+      if (std.fs.Files.metadata(current + "/build/vendor/PGC-140-50.step").isOk()) return current;
+      var parent = ({var _p = std.fs.Path.of(current).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == current || parent == "") throw "Run prepare-reference.py before building the DH reference";
       current = parent;
     }
@@ -138,8 +141,8 @@ class DhGripperPreview {
   public static function previewSls():Bytes return build(true, "sls-pa12");
   static function build(custom:Bool, variant:String = "cnc-aluminium"):Bytes {
     var file = directory() + "/build/vendor/PGC-140-50.step";
-    var digest = haxe.crypto.Sha256.make(sys.io.File.getBytes(file)), hex = new StringBuf();
-    for (i in 0...digest.length) hex.add(StringTools.hex(digest.get(i), 2).toLowerCase());
+    var digest = std.crypto.Sha256.digest(std.fs.Files.read(file).unwrap()), hex = new StringBuilder();
+    for (i in 0...digest.length) hex.append(StringTools.hex(digest.get(i), 2).toLowerCase());
     if (hex.toString() != HASH) throw "Supplier STEP revision changed";
     var source = Shape.importStep(file);
     var owned:Array<Shape> = [source];
@@ -266,8 +269,8 @@ class DhGripperPreview {
         flange: [194.503081202068 + offset.x, -100.27830199531 + offset.y, 307.089453582398 + offset.z],
         grasp: [194.503081202068 + offset.x, 60 + offset.y, 307.089453582398 + offset.z]
       };
-      sys.io.File.saveContent(directory() + "/build/reference-frame.json",
-        haxe.Json.stringify(referenceFrame, null, "  "));
+      std.fs.Files.writeText(directory() + "/build/reference-frame.json",
+        haxe.Json.stringify(referenceFrame, null, "  ")).unwrap();
       var parts:Array<SceneArtifactPart> = [];
       var shapes = [body, cableShape];
       var ids = ["pgc-140-50", "electrical-cable", "cable-end-connector"];
@@ -343,7 +346,7 @@ class DhGripperPreview {
           model.connector(id, "mount", materia.assembly.AssemblyFrames.identity());
           model.mate(id + "-mount", "fixed", jaw, id, id, "mount");
         }
-        sys.FileSystem.createDirectory(directory() + "/build/" + variant);
+        std.fs.Files.createDirectory(directory() + "/build/" + variant).unwrap();
         for (i in 0...2) {
           var id = i == 0 ? "finger-left" : "finger-right", jaw = i == 0 ? "jaw-left" : "jaw-right";
           var finger = (i == 0 ? fingerLeft : fingerRight).translate(offset.native());
@@ -420,7 +423,7 @@ class DhGripperPreview {
       var variant = family.variant(id);
       var bom = [for (side in ["left", "right"]) family.create(id,
         new machinekit.component.ComponentValues().setToken("side", side)).bom];
-      sys.io.File.saveContent(directory() + '/build/$prefix-manufacturing.json', haxe.Json.stringify({
+      std.fs.Files.writeText(directory() + '/build/$prefix-manufacturing.json', haxe.Json.stringify({
         family: family.id,
         interfaceId: family.interfaceId,
         variant: variant.id,
@@ -435,10 +438,10 @@ class DhGripperPreview {
           quantity: item.quantity * 2
         }],
         fingerStepFiles: ['build/$id/finger-left.step', 'build/$id/finger-right.step']
-      }, null, "  "));
+      }, null, "  ")).unwrap();
     }
     var bytes = custom ? (sls ? previewSls() : previewCustom()) : preview();
-    sys.io.File.saveBytes(output, bytes);
+    std.fs.Files.write(output, bytes).unwrap();
     Sys.println('Exported $output');
     for (opening in (custom ? [26, 60, 76] : [0, 25, 50])) {
       var scene = SceneArtifact.decode(bytes);
@@ -456,7 +459,7 @@ class DhGripperPreview {
           || details[0].sections.length != 1) throw "Jaw detail requires exactly one guide section";
         scene.presentation = DhGripperPresentation.build(definition, details[0].sections[0].point);
       }
-      sys.io.File.saveBytes(directory() + '/build/$prefix-opening-$opening.mtrg', SceneArtifact.encode(scene));
+      std.fs.Files.write(directory() + '/build/$prefix-opening-$opening.mtrg', SceneArtifact.encode(scene)).unwrap();
     }
   }
 }

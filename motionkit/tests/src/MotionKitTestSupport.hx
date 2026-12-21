@@ -1,6 +1,5 @@
 import motionkit.path.OrientationPolicy;
-import haxe.Int64;
-import haxe.io.Bytes;
+import std.Int64;
 import machinekit.assembly.LinearAxis;
 import motionkit.AxisTarget;
 import motionkit.MotionOptions;

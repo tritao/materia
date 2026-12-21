@@ -1,7 +1,9 @@
 package machinekit.component;
 
+
 import cadkit.Shape;
 import cadkit.modeling.Part;
+import std.text.StringBuilder;
 
 /** Local, hash-pinned supplier geometry. Has no inferred mounting connectors or mechanical ratings.
  * Prefer an existing parametric recipe when one describes the required part.
@@ -34,8 +36,8 @@ class SupplierCadComponent extends MachineComponent {
     () -> importChecked(path, expectedSha256));
 
   static function importChecked(path:String, expectedSha256:String):Shape {
-    var bytes = sys.io.File.getBytes(path), digest = haxe.crypto.Sha256.make(bytes), hex = new StringBuf();
-    for (i in 0...digest.length) hex.add(StringTools.hex(digest.get(i), 2).toLowerCase());
+    var bytes = std.fs.Files.read(path).unwrap(), digest = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+    for (i in 0...digest.length) hex.append(StringTools.hex(digest.get(i), 2).toLowerCase());
     if (hex.toString() != expectedSha256) throw "Supplier STEP hash differs from pinned asset";
     var shape = machinekit.cache.Parallel.serialized(() -> Shape.importStep(path));
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0) {

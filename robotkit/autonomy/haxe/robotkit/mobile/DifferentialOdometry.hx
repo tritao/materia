@@ -1,7 +1,7 @@
 package robotkit.mobile;
 
-import haxe.Int64;
 import robotkit.core.RobotSnapshot;
+import std.Int64;
 
 /** Wheel-position odometry that resets its integration baseline on source-clock changes. */
 class DifferentialOdometry {

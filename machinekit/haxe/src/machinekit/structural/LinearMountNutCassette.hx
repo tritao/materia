@@ -43,7 +43,8 @@ class LinearMountNutCassette extends MachineComponent {
       null,
       false,
       new ComponentValues().setToken("sourceFingerprint",
-      haxe.crypto.Sha256.encode("metadata-only; derive production source from MountedElement")).setToken("stations",
+      std.crypto.Sha256.digest(std.bytes.Bytes.ofString("metadata-only; derive production source from MountedElement"))
+      .toHex()).setToken("stations",
       '[{"connector":"metadata-example","x":0,"y":0}]'))
       .numbered(v -> 'NUT-CASSETTE-${v.token("size")}-${v.token("layout").toUpperCase()}').purchaseKeyed(v -> {
         var rows:Array<Dynamic> = haxe.Json.parse(v.token("stations"));
@@ -66,7 +67,8 @@ class LinearMountNutCassette extends MachineComponent {
     nut = machinekit.standard.HexNut.metric(v.token("size"));
     washer = machinekit.standard.FlatWasher.metric(v.token("size"));
     sourceFingerprint = v.token("sourceFingerprint");
-    if (!~/^[0-9a-f]{64}$/.match(sourceFingerprint)) throw "Nut cassette needs its mounted-element source identity";
+    if (!std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(sourceFingerprint))
+      throw "Nut cassette needs its mounted-element source identity";
     if (!Math.isFinite(length) || !Math.isFinite(width)
       || length <= 0 || width < washer.outerDiameter + 4) throw "Nut cassette stock does not enclose its hardware";
     stations = [];

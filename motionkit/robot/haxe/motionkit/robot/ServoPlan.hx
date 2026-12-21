@@ -1,10 +1,10 @@
 package motionkit.robot;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.TrajectorySegment;
 import robotkit.manipulation.Manipulator;
+import std.Int64;
 
 /** Settings for servoing through streamed plan chunks (see `ServoSession`). */
 class ServoPlanOptions {

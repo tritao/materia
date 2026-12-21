@@ -15,7 +15,7 @@ import motionkit.planner.MotionPlanner;
 import motionkit.planner.RrtConnect;
 import app.SimulatedTools.GripObject;
 import cadkit.modeling.AssemblyState;
-import haxe.Int64;
+import std.Int64;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;

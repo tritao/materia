@@ -1,11 +1,11 @@
 package humanoid;
 
-import haxe.Int64;
 import robotkit.core.JointTarget;
 import robotkit.model.RobotModelCodec;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
 import robotkit.runtime.SimulationSpace;
+import std.Int64;
 
 /**
  * Starts an imported humanoid in a pose on a floor and holds that pose with
@@ -22,7 +22,7 @@ class StandCheck {
         + "<integrator> <solver-iterations> <line-search-iterations>");
       Sys.exit(2);
     }
-    var model = RobotModelCodec.decode(sys.io.File.getBytes(args[0]));
+    var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
     var pose = Pose.load(args[1], args[2]);
     var seconds = Std.parseFloat(args[3]), period = Std.parseFloat(args[4]);
     var harness = new SimulationHarness(period,

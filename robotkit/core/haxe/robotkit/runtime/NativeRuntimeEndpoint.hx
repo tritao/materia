@@ -1,6 +1,5 @@
 package robotkit.runtime;
 import RobotKitRuntime;
-import haxe.Int64;
 import runtime.memory.NativeSpan;
 /** Owns the native endpoint handle. In-memory, serial and simulation factories share its ABI. */
 class NativeRuntimeEndpoint implements RuntimeEndpoint {

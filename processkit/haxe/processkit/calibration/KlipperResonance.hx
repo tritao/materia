@@ -1,7 +1,7 @@
 package processkit.calibration;
 
-import haxe.crypto.Sha256;
 import materia.assembly.BeltCalibration.ResonanceMeasurement;
+import std.crypto.Sha256;
 
 /** A fit to an explicitly identified free-decay interval of a Klipper accelerometer capture.
  * A sweep PSD or recommended shaper frequency alone does not identify damping. */
@@ -14,7 +14,7 @@ class KlipperResonance {
   static function csv(text:String):Csv {
     if (text.length > 16 * 1024 * 1024) throw "Klipper calibration artifact exceeds 16 MiB";
     var header:Array<String> = [], rows:Array<Array<Float>> = [];
-    var number = ~/^[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?$/;
+    var number = std.regex.Regex.compile("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?$").unwrap();
     for (line in text.split("\n")) {
       var clean = StringTools.trim(line);
       if (clean.length == 0) continue;
@@ -31,7 +31,7 @@ class KlipperResonance {
       var row:Array<Float> = [];
       for (column in columns) {
         var token = StringTools.trim(column);
-        if (!number.match(token)) throw "Invalid numeric Klipper CSV cell";
+        if (!number.isMatch(token)) throw "Invalid numeric Klipper CSV cell";
         var value = Std.parseFloat(token);
         if (!Math.isFinite(value)) throw "Non-finite Klipper CSV value";
         row.push(value);
@@ -171,8 +171,8 @@ class KlipperResonance {
       frequencyHz: frequency,
       dampingRatio: damping,
       fitError: error,
-      spectrumSource: spectrumPath + "#sha256=" + Sha256.encode(spectrum),
-      decaySource: decayPath + "#sha256=" + Sha256.encode(decay),
+      spectrumSource: spectrumPath + "#sha256=" + Sha256.digest(std.bytes.Bytes.ofString(spectrum)).toHex(),
+      decaySource: decayPath + "#sha256=" + Sha256.digest(std.bytes.Bytes.ofString(decay)).toHex(),
       decayStart: start,
       decayEnd: end
     };

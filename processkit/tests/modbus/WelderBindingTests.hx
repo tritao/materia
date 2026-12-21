@@ -85,16 +85,16 @@ class WelderBindingTests {
       supply,
       supply.poll);
     var bridge = new processkit.WelderRuntimeBinding(runtime, binding, "weld", "test.supply");
-    var frame = bridge.update(0.0, haxe.Int64.ofInt(100));
+    var frame = bridge.update(0.0, std.Int64.ofInt(100));
     if (frame.kind != "tool_weld" || frame.frameId != "tip"
       || frame.linkId != "torch_link" || frame.values.length != 6 || frame.mountPosition.get(0) != 0.01
       || frame.sourceClockId != "test.supply") throw "Supply publication lost authored welding sensor metadata";
     supply.fault = 2;
-    frame = bridge.update(0.01, haxe.Int64.ofInt(200));
-    if (frame.values.get(4) != 2.0 || haxe.Int64.toInt(frame.sequence) != 2 || supply.arcs[supply.arcs.length - 1]
+    frame = bridge.update(0.01, std.Int64.ofInt(200));
+    if (frame.values.get(4) != 2.0 || std.Int64.toInt(frame.sequence) != 2 || supply.arcs[supply.arcs.length - 1]
       || supply.wires[supply.wires.length - 1] != 0.0) throw "Supply fault did not publish or safe outputs";
     var rejected = false;
-    try bridge.update(0.02, haxe.Int64.ofInt(50)) catch (_:Dynamic) rejected = true;
+    try bridge.update(0.02, std.Int64.ofInt(50)) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "Supply bridge accepted a backward source clock";
     runtime.dispose();
   }

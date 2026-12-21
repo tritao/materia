@@ -1,6 +1,6 @@
 package processkit.simulation;
 
-import haxe.Int64;
+import std.Int64;
 import NativeKitSim;
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;

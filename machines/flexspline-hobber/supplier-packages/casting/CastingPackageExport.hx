@@ -117,8 +117,8 @@ class CastingPackageExport {
     if (args.length != 2
       || (args[1] != "bed" && args[1] != "column")) throw "usage: hl main.hl <output dir> bed|column";
     var dir = args[0], kind = args[1];
-    sys.FileSystem.createDirectory(dir);
-    sys.FileSystem.createDirectory(dir + "/inserts");
+    std.fs.Files.createDirectory(dir).unwrap();
+    std.fs.Files.createDirectory(dir + "/inserts").unwrap();
     var began = Sys.time();
     var foundation:MineralFoundation = kind == "bed"
       ? new MineralCastBed(HobberSkeleton.reference()) : new MineralCastColumn(HobberSkeleton.reference());
@@ -350,7 +350,7 @@ class CastingPackageExport {
       insertSteps: steps,
       liftingPoints: lifting,
       sections: sections};
-    sys.io.File.saveContent('$dir/$kind-package.json', haxe.Json.stringify(data, null, " "));
+    std.fs.Files.writeText('$dir/$kind-package.json', haxe.Json.stringify(data, null, " ")).unwrap();
     for (p in closers) p.close();
     cache.close();
     Sys.println('wrote $dir/$kind: ${mass} kg, ${inserts.length} inserts, ${cavities.length} cavities, ${sections.length} sections');

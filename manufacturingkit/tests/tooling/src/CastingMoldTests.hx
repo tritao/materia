@@ -102,7 +102,7 @@ class CastingMoldTests {
       holeId: hole.id,
       componentPath: "rail",
       connectorId: "mount1",
-      componentFingerprint: haxe.crypto.Sha256.encode("test rail"),
+      componentFingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("test rail")).toHex(),
       connectorFrame: F.alongY(0, 0, 20, 0, 0, 1),
       clearanceReference: materia.casting.CastingInput.CastingTextInput.Known("test clearance reference"),
       permittedRoutes: [],

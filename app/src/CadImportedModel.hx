@@ -6,7 +6,6 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.features.ImportedShapeFeature;
 import nativekit.scene.GeometryData;
-import sys.io.File;
 
 /** Adapter for a self-contained STEP-import feature graph in an editor session. */
 class CadImportedModel implements CadSessionModel {
@@ -17,7 +16,7 @@ class CadImportedModel implements CadSessionModel {
   function new(document:Document) this.document = document;
 
   public static function create(path:String):CadImportedModel {
-    var stepText = File.getContent(path);
+    var stepText = std.fs.Files.readText(path).unwrap();
     var document = new Document();
     try {
       document.setOutput(document.add(new ImportedShapeFeature(stepText)));

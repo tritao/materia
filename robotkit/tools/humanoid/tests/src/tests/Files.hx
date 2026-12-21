@@ -1,6 +1,5 @@
 package tests;
 
-import sys.FileSystem;
 
 /** Finds checked-in files whether tests run from the repository root or a project directory. */
 class Files {
@@ -9,7 +8,7 @@ class Files {
     var cwd = Sys.getCwd();
     for (prefix in ["/robotkit/", "/", "/../", "/../../", "/../../../", "/../../../../"]) {
       var candidate = cwd + prefix + relative;
-      if (FileSystem.exists(candidate)) return candidate;
+      if (std.fs.Files.metadata(candidate).isOk()) return candidate;
     }
     throw 'cannot find robotkit/$relative from $cwd';
   }

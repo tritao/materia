@@ -1,7 +1,6 @@
 package robotkit.tool;
 
-import haxe.Int64;
-
+import std.Int64;
 /** In-memory changer lock state driven by a digital output. */
 class SimulatedChangerLock implements ChangerLock {
   public final history:Array<{locked:Bool, timestampNs:Int64}> = [];

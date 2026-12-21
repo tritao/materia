@@ -109,7 +109,7 @@ class MachineGroupTreeTests {
     verify(MillFramePreview.concept(reference, frame), "Framed mill", "XY stage/xyStage/X axis", "xyStage/railXFront",
       "xyStage/table");
     var report = evidence.join("\n") + "\n";
-    if (Sys.args().length > 0) sys.io.File.saveContent(Sys.args()[0], report);
+    if (Sys.args().length > 0) std.fs.Files.writeText(Sys.args()[0], report).unwrap();
     else Sys.println(report);
     Sys.println("Real-machine editor tree: " + checks + " checks passed");
   }

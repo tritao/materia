@@ -1,5 +1,6 @@
-import haxe.Int64;
 import motionkit.robot.MachineKitRobotCompiler;
+import std.Int64;
+import std.text.StringBuilder;
 
 /**
   CNC geometry through ProgramCompiler on a gantry: a 1 mm radius circle and a
@@ -41,13 +42,13 @@ class ToolpathAccuracyTests {
     assertions++;
 
     // A 96-gon of 2 mm radius blended at 10 um: 96 short sides and fillets, one path.
-    var gcode = new StringBuf();
-    gcode.add("G21 G90 G17\nG1 F300 X22 Y20\nG64 P0.01\n");
+    var gcode = new StringBuilder();
+    gcode.append("G21 G90 G17\nG1 F300 X22 Y20\nG64 P0.01\n");
     for (side in 1...97) {
       var angle = 2 * Math.PI * side / 96;
-      gcode.add('G1 X${20 + 2 * Math.cos(angle)} Y${20 + 2 * Math.sin(angle)}\n');
+      gcode.append('G1 X${20 + 2 * Math.cos(angle)} Y${20 + 2 * Math.sin(angle)}\n');
     }
-    gcode.add("G61\nG1 X22.5 Y20\nM2\n");
+    gcode.append("G61\nG1 X22.5 Y20\nM2\n");
     var polygon = ToolpathTestSupport.compileCnc(binding, cnc, gcode.toString(), start, Int64.ofInt(20));
     var plans = 0;
     for (block in polygon.blocks) plans += block.plans.length;

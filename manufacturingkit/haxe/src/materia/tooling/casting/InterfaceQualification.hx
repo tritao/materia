@@ -144,7 +144,7 @@ class InterfaceQualification {
     }
     var checks:Array<ToolingValidation> = [];
     for (instance in context.relationships) {
-      var key = haxe.crypto.Sha256.encode(instance.id);
+      var key = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex();
       var affected = [input.id];
       for (reference in instance.relationship.members) switch reference {
         case ComponentInterface(part, _):

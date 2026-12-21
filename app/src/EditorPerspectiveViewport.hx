@@ -15,7 +15,7 @@ import materia.presentation.PresentationEvaluator.PresentationCursor;
 import materia.presentation.PresentationEvaluator.PresentationFrame;
 
 import haxeon.editor.ViewportLook;
-import haxeon.platform.SurfaceFrameStep;
+import haxeon.platform.window.SurfaceFrameStep;
 import haxeon.ui.Canvas;
 import app.MissionPlayer.MissionOverlay;
 import haxeon.ui.Color;
@@ -106,7 +106,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     var geometry = benchmarkGeometry;
     if (geometry == null) return;
     // On the platform clock, as the host's frame timeline and the renderer's timings are, so a report can match them.
-    var started = haxeon.platform.PlatformClock.now();
+    var started = haxeon.platform.app.PlatformClock.now();
     if (!benchmarkDragging) {
       var point = geometry.localToViewport(new haxeon.ui.Point(geometry.width / 2, geometry.height / 2));
       benchmarkX = point.x;
@@ -119,7 +119,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     context.pointerMove(benchmarkX, benchmarkY, haxeon.ui.core.UiEvent.UiModifier.empty(), BENCHMARK_POINTER_ID);
     benchmarkInputs.push({
       startedAtSeconds: started,
-      inputMilliseconds: (haxeon.platform.PlatformClock.now() - started) * 1000,
+      inputMilliseconds: (haxeon.platform.app.PlatformClock.now() - started) * 1000,
       yaw: camera.yaw,
       pitch: camera.pitch,
       orbiting: orbiting(),
@@ -1733,7 +1733,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       var view = prepareRenderView(camera.viewProjection(aspect(), -1, -1, readOnly ? fov : 0));
       var snapshot = scene.renderSnapshot();
       var window = target.captureDepth(snapshot, view, width, height);
-      var objects = haxe.io.Bytes.alloc(width * height * 4), faces = haxe.io.Bytes.alloc(width * height * 4);
+      var objects = std.bytes.Bytes.alloc(width * height * 4), faces = std.bytes.Bytes.alloc(width * height * 4);
       target.captureSurfaceIds(snapshot, view, width, height, objects, faces);
       var focus = centreFocusDepth();
       result = new app.editor.ViewportDepth(width, height, window, camera.clipNear, camera.clipFar, fov,
@@ -1752,7 +1752,7 @@ class EditorPerspectiveViewport implements View implements Observable {
    * The displayed frame as RGBA8 from this camera at `width` x `height`, with the
    * viewport's own lighting, edges and sample count; an empty background is transparent.
    */
-  public function captureFrame(width:Int, height:Int):haxe.io.Bytes {
+  public function captureFrame(width:Int, height:Int):std.bytes.Bytes {
     ensureRenderer();
     var target = renderer;
     if (target == null) throw "The viewport has no renderer to capture a frame with";
@@ -1760,7 +1760,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     updateViewportSize(width, height);
     var fov = !readOnly ? nativekit.scene.PerspectiveCamera.FOV_Y : Math.max(5,
       Math.min(110, nativekit.scene.PerspectiveCamera.FOV_Y * inspectionZoom));
-    var pixels:haxe.io.Bytes;
+    var pixels:std.bytes.Bytes;
     try {
       fitCameraClipRange();
       var view = prepareRenderView(camera.viewProjection(aspect(), -1, -1, readOnly ? fov : 0));

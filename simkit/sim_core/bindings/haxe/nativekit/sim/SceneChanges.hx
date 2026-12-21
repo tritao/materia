@@ -11,7 +11,7 @@ class SceneChanges {
     this.value = value;
   }
 
-  public function revision():haxe.Int64 {
+  public function revision():Int64 {
     ensureLive();
     var result = NativeKitScene.nkscene_change_set_get_revision(value);
     if (result.status != NativeKitSceneConstants.NKS_OK)

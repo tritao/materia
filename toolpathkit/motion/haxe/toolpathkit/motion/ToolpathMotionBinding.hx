@@ -1,12 +1,12 @@
 package toolpathkit.motion;
 
-import haxe.Int64;
 import motionkit.robot.AxisKinematics;
 import motionkit.robot.CompiledProgram;
 import motionkit.robot.MotionSystemBlueprint;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
 import motionkit.trajectory.ValidationLimits;
+import std.Int64;
 import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.TravelEnvelope;

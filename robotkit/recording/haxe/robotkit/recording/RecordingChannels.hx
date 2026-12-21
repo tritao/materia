@@ -3,7 +3,6 @@ package robotkit.recording;
 import robotkit.core.RobotId;
 import robotkit.core.RobotSnapshot;
 
-import haxe.io.Bytes;
 import robotkit.recording.CoreRecordingChannels.CoreCommandChannel;
 import robotkit.recording.CoreRecordingChannels.CoreFaultChannel;
 import robotkit.recording.CoreRecordingChannels.CoreProcessEventChannel;
@@ -11,6 +10,7 @@ import robotkit.recording.CoreRecordingChannels.CoreSensorChannel;
 import robotkit.recording.CoreRecordingChannels.CoreSnapshotChannel;
 import robotkit.recording.CoreRecordingChannels.CoreWorldChannel;
 import robotkit.recording.CoreRecordingChannels.CoreWorldEventChannel;
+import std.bytes.Bytes;
 
 class DecodedRecordingPayload {
   public final robotId:RobotId;

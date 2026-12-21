@@ -1,8 +1,8 @@
-import haxe.io.Bytes;
 import processkit.modbus.ModbusFrame;
 import processkit.modbus.ModbusFrameStream;
 import processkit.modbus.ModbusRegister;
 import processkit.modbus.ModbusWelderMap;
+import std.bytes.Bytes;
 
 class ModbusTests {
   static var count = 0;

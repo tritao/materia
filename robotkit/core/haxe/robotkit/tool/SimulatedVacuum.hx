@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-import haxe.Int64;
 
 /** In-memory vacuum pickup driven by measured vacuum magnitude. */
 class SimulatedVacuum implements Vacuum {

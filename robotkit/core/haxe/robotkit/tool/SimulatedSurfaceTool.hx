@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-import haxe.Int64;
 
 /** In-memory `SurfaceTool` that records every commanded state change with its timestamp. */
 class SimulatedSurfaceTool implements SurfaceTool {

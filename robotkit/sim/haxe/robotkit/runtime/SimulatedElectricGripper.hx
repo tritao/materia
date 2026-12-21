@@ -13,7 +13,7 @@ class SimulatedElectricGripper implements SimulationStepObserver {
   final maxSpeed:Float;
   var commanded:Float;
   var desired:Float;
-  var lastTime:Null<haxe.Int64> = null;
+  var lastTime:Null<Int64> = null;
   final observer:Int;
   public var closed(default, null) = false;
   public var stopped(default, null) = false;
@@ -62,8 +62,8 @@ class SimulatedElectricGripper implements SimulationStepObserver {
     stopped = true;
     desired = commanded;
   }
-  public function afterSimulationStep(sourceTimestampNs:haxe.Int64):Void {
-    var dt = lastTime == null ? simulation.fixedTimestepSeconds : haxe.Int64.toFloat(haxe.Int64.sub(sourceTimestampNs,
+  public function afterSimulationStep(sourceTimestampNs:Int64):Void {
+    var dt = lastTime == null ? simulation.fixedTimestepSeconds : std.Int64.toFloat(std.Int64.sub(sourceTimestampNs,
       cast lastTime)) * 1e-9;
     lastTime = sourceTimestampNs;
     if (stopped || !(dt > 0) || desired == commanded) return;

@@ -353,7 +353,7 @@ class SensorConfiguration implements Observable {
   function loadRobot(data:Dynamic):Void {
     robotId = requiredString(data, "robotId");
     if (Reflect.field(data, "schemaVersion") != 1) throw "Unsupported robot authoring schema version";
-    active = new robotkit.model.RobotDefinition(RobotModelCodec.decode(haxe.io.Bytes
+    active = new robotkit.model.RobotDefinition(RobotModelCodec.decode(std.bytes.Bytes
       .ofString(haxe.Json.stringify(Reflect.field(data, "model")))),
       robotkit.profile.RobotProfileCodec.fromRecord(Reflect.field(data, "profile")));
     var pose:Dynamic = Reflect.field(data, "pose");

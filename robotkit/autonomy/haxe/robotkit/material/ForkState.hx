@@ -1,6 +1,5 @@
 package robotkit.material;
 
-import haxe.Int64;
 import robotkit.core.RobotId;
 
 /** Immutable fork observation derived from one RobotSnapshot. */

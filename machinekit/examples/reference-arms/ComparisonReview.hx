@@ -101,8 +101,8 @@ class ComparisonReview {
       task: "Common base-relative TCP (0.45 to 0.47, 0.15, 0.45)m, downward orientation",
       scope: "Sampled source collision hulls plus physical tool envelope; standard articulation exclusions; no fixture or hardware qualification"
     };
-    sys.io.File.saveContent(ComparisonProject.ROOT + "/comparison/" + id + "-task.json",
-      haxe.Json.stringify(output, null, "  "));
+    std.fs.Files.writeText(ComparisonProject.ROOT + "/comparison/" + id + "-task.json",
+      haxe.Json.stringify(output, null, "  ")).unwrap();
     Sys.println(id
       + " common-tool task: " + samples.length + " samples, " + violations.length + " sampled hull violations");
   }
@@ -110,8 +110,8 @@ class ComparisonReview {
     var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
     var entries:Array<Dynamic> = [];
     for (part in scene.parts) {
-      sys.io.File.saveBytes(stem + "/" + part.id.split("/").join("_") + ".vertices", part.vertices);
-      sys.io.File.saveBytes(stem + "/" + part.id.split("/").join("_") + ".indices", part.indices);
+      std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".vertices", part.vertices).unwrap();
+      std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".indices", part.indices).unwrap();
     }
     for (occurrence in (cast scene.assemblyDefinition:AssemblyDefinition).occurrences) {
       var part = [for (p in scene.parts) if (p.id == occurrence.definition) p][0];
@@ -123,7 +123,7 @@ class ComparisonReview {
         pose: state.worldPose(occurrence.id)
       });
     }
-    sys.io.File.saveContent(stem + "/meshes.json", haxe.Json.stringify(entries));
+    std.fs.Files.writeText(stem + "/meshes.json", haxe.Json.stringify(entries)).unwrap();
   }
   static function validate(scene:SceneArtifactData, mounting:String):Void {
     // Validate the saved binary, rather than only the in-memory construction.
@@ -216,7 +216,7 @@ class ComparisonReview {
   }
   public static function run():Void {
     var directory = ComparisonProject.ROOT + "/comparison";
-    sys.FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     for (id in IDS) task(id);
     for (mounting in ["floor", "wall", "ceiling"]) {
       var scene = ComparisonProject.scene(mounting);
@@ -227,14 +227,14 @@ class ComparisonReview {
         == 18,
         "Unexpected combined joint count");
       validate(scene, mounting);
-      sys.io.File.saveBytes(directory + "/" + mounting + ".mtrg", SceneArtifact.encode(scene));
+      std.fs.Files.write(directory + "/" + mounting + ".mtrg", SceneArtifact.encode(scene)).unwrap();
       var meshDirectory = directory + "/" + mounting;
-      sys.FileSystem.createDirectory(meshDirectory);
+      std.fs.Files.createDirectory(meshDirectory).unwrap();
       meshExport(scene, meshDirectory);
       Sys.println(mounting + ": saved and checked " + scene.parts.length
         + " geometries, " + (cast scene.assemblyDefinition:AssemblyDefinition).occurrences.length + " occurrences");
     }
-    sys.io.File.saveContent(directory + "/validation.json",
+    std.fs.Files.writeText(directory + "/validation.json",
       haxe.Json.stringify({
         status: "passed",
         mountings: ["floor",
@@ -252,6 +252,6 @@ class ComparisonReview {
         scope: "Static geometry and common-task kinematics; sampled hull checks include the tool envelope; no cell or dynamic qualification"
       },
       null,
-      "  "));
+      "  ")).unwrap();
   }
 }

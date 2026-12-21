@@ -1,9 +1,11 @@
 package materia.sheet;
 
+
 import materia.project.MaterialDef;
 import materia.sheet.SheetPolygon.SheetRemnant;
 import materia.sheet.SheetPolygon.SheetShape;
 import materia.sheet.SheetPolygon.SheetShapePlacement;
+import std.text.StringBuilder;
 
 /** Independent polygon validation for version-2 free-form layouts; no nesting heuristic is trusted here. */
 class SheetFreeLayout {
@@ -64,21 +66,21 @@ class SheetFreeLayout {
     return rows.join("\n") + "\n";
   }
   public static function svg(plan:SheetCutPlan, width:Float, height:Float):String {
-    var out = new StringBuf();
-    out.add('<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 $width $height"><title>${xml(plan.id)} · free-form planning layout</title>');
-    out.add('<g transform="translate(0,$height) scale(1,-1)"><rect width="$width" height="$height" fill="#eee"/>');
+    var out = new StringBuilder();
+    out.append('<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 $width $height"><title>${xml(plan.id)} · free-form planning layout</title>');
+    out.append('<g transform="translate(0,$height) scale(1,-1)"><rect width="$width" height="$height" fill="#eee"/>');
     for (p in placements(plan)) {
-      var path = new StringBuf();
+      var path = new StringBuilder();
       for (loop in p.loops) {
-        path.add('M ${loop[0].x} ${loop[0].y}');
-        for (i in 1...loop.length) path.add(' L ${loop[i].x} ${loop[i].y}');
-        path.add(" Z ");
+        path.append('M ${loop[0].x} ${loop[0].y}');
+        for (i in 1...loop.length) path.append(' L ${loop[i].x} ${loop[i].y}');
+        path.append(" Z ");
       }
-      out.add('<path d="${path.toString()}" fill="#b9d8ec" fill-rule="evenodd" stroke="#234" stroke-width="0.2"><title>${xml(p.id)}</title></path>');
+      out.append('<path d="${path.toString()}" fill="#b9d8ec" fill-rule="evenodd" stroke="#234" stroke-width="0.2"><title>${xml(p.id)}</title></path>');
     }
     for (r in remnants(plan))
-      out.add('<rect x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" fill="#cce6c2" stroke="#463" stroke-width="0.2"/>');
-    out.add("</g></svg>\n");
+      out.append('<rect x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" fill="#cce6c2" stroke="#463" stroke-width="0.2"/>');
+    out.append("</g></svg>\n");
     return out.toString();
   }
   public static function validate(plan:SheetCutPlan,

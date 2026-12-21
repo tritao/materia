@@ -1,6 +1,6 @@
 package app;
 
-import haxe.Int64;
+import std.Int64;
 import processkit.feeding.ScrewFeederDevice;
 import processkit.feeding.ScrewFeederDevice.ScrewFeederReading;
 import processkit.feeding.ScrewFeederModel;

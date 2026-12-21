@@ -138,22 +138,25 @@ class TendingElectricCycleReview {
       geometry:Null<String> = null,
       park:Array<Float> = [];
     for (file in files) {
-      var text = sys.io.File.getContent(file), report:Dynamic = haxe.Json.parse(text);
+      var text = std.fs.Files.readText(file).unwrap(), report:Dynamic = haxe.Json.parse(text);
       var key = haxe.Json.stringify(report.provenance);
       if (geometry != null && geometry != key) throw "Cycle review requires one current collision geometry";
       geometry = key;
       if (report.traySetbackMm != 50) throw "Cycle review requires the common 50 mm layout";
-      var proposal = sys.io.File.getContent(Std.string(report.sourceReport));
-      if (haxe.crypto.Sha256.encode(proposal)
+      var proposal = std.fs.Files.readText(Std.string(report.sourceReport)).unwrap();
+      if (std.crypto.Sha256.digest(std.bytes.Bytes.ofString(proposal)).toHex()
         != report.sourceReportSha256) throw "Proposal report changed after validation";
-      sources.push({path: file, sha256: haxe.crypto.Sha256.encode(text)});
+      sources.push({path: file, sha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex()});
       var raw:Dynamic = haxe.Json.parse(proposal), rawRows:Array<Dynamic> = cast raw.results;
-      var processFile = haxe.io.Path.directory(file) + "/process-report.json",
-        processText = sys.io.File.getContent(processFile),
+      var processFile = ({var _p = std.fs.Path.of(file).parent();
+      _p == null ? "" : _p.toString();
+      }) + "/process-report.json",
+        processText = std.fs.Files.readText(processFile).unwrap(),
         process:Dynamic = haxe.Json.parse(processText);
       if (haxe.Json.stringify(process.provenance) != geometry || process.sourceReportSha256
         != report.sourceReportSha256) throw "Process checks and route checks do not share geometry/proposals";
-      sources.push({path: processFile, sha256: haxe.crypto.Sha256.encode(processText)});
+      sources.push({path: processFile,
+        sha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(processText)).toHex()});
       var processRows:Array<Dynamic> = cast process.results, processCases:Map<String, Dynamic> = [];
       for (value in processRows) processCases.set(Std.string(value.station) + "/" + Std.string(value.side),
         value.jawStroke);
@@ -319,9 +322,9 @@ class TendingElectricCycleReview {
       ],
       scope: "Discrete four-part electric sequence, full jaw/door sweeps, stock ownership and real CNC PLC interlocks; no physics playback or hardware I/O"
     };
-    sys.io.File.saveContent(root
+    std.fs.Files.writeText(root
       + (clearanceFirst ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json"),
-      haxe.Json.stringify(report, null, "  "));
+      haxe.Json.stringify(report, null, "  ")).unwrap();
     Sys.println('Reviewed ${steps.length} production operations, $cuts cuts, ${blocked.length} access/withdrawal blockers; model simulation passed=${simulation.passed}; programReady=false');
   }
 }

@@ -15,7 +15,7 @@ class NodeId {
     nativekit.scene.SceneSnapshot) static function fromNative(value:nkscene_node_id):NodeId return new NodeId(value);
 
   /** Returns the stable 64-bit node value for logging or maps. */
-  public function stableValue():haxe.Int64 return value.get_value();
+  public function stableValue():Int64 return value.get_value();
 
   public function equals(other:NodeId):Bool return stableValue() == other.stableValue();
 

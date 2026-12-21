@@ -1,4 +1,3 @@
-import haxe.io.Bytes;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
@@ -6,6 +5,8 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import std.bytes.Bytes;
+import std.text.StringBuilder;
 
 @:wire typedef ReferenceDigests = {
   @:id(1) var vertices:String;
@@ -96,14 +97,14 @@ class ReferenceRobot {
   }
 
   static function digest(bytes:Bytes):String {
-    var hash = haxe.crypto.Sha256.make(bytes), result = new StringBuf();
-    for (i in 0...hash.length) result.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+    var hash = std.crypto.Sha256.digest(bytes), result = new StringBuilder();
+    for (i in 0...hash.length) result.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     return result.toString();
   }
 
   function stream(mesh:ReferenceMesh, extension:String, size:Int):Bytes {
-    if (!~/^[a-zA-Z0-9_-]+$/.match(mesh.stem)) throw "Unsafe mesh stream path";
-    var bytes = sys.io.File.getBytes(directory + "/" + mesh.stem + "." + extension);
+    if (!std.regex.Regex.compile("^[a-zA-Z0-9_-]+$").unwrap().isMatch(mesh.stem)) throw "Unsafe mesh stream path";
+    var bytes = std.fs.Files.read(directory + "/" + mesh.stem + "." + extension).unwrap();
     var expected = extension
       == "vertices" ? mesh.sha256.vertices : extension == "normals" ? mesh.sha256.normals : mesh.sha256.indices;
     if (bytes.length != size || digest(bytes) != expected) throw 'Changed mesh stream: ${mesh.stem}.$extension';
@@ -113,11 +114,13 @@ class ReferenceRobot {
   public function new(directory:String) {
     this.directory = directory;
     manifest =
-      switch std.wire.JsonWire.decode<ReferenceManifest>(sys.io.File.getContent(directory + "/manifest.wire.json")) {
+      switch std.wire.JsonWire
+      .decode<ReferenceManifest>(std.fs.Files.readText(directory + "/manifest.wire.json").unwrap()) {
         case Ok(value): value;
         case Err(error): throw new std.wire.WireFailure(error);
       }
-    if (manifest.schema != 1 || manifest.metresPerUnit != 1 || digest(sys.io.File.getBytes(directory + "/robot.urdf"))
+    if (manifest.schema != 1 || manifest.metresPerUnit != 1
+      || digest(std.fs.Files.read(directory + "/robot.urdf").unwrap())
       != manifest.urdfSha256) throw "Changed or unsupported reference description";
     wristInterfaces = manifest.wristInterfaceCatalogSha256 == null ? [] : ReferenceWristInterfaces.load(directory,
       manifest.wristInterfaceCatalogSha256,

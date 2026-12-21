@@ -1,6 +1,5 @@
 package machinekit.power;
 
-import haxe.Int64;
 
 /** Local simulation observation of a battery pack; transport clocks are added by its runtime adapter. */
 class BatteryReading {

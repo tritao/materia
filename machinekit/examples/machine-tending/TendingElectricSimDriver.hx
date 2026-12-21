@@ -1,7 +1,7 @@
 import TendingElectricEdgeExecutor.TendingElectricEdgeDriver;
 import TendingElectricEdgeExecutor.TendingElectricEdgeFeedback;
 import robotkit.runtime.*;
-import haxe.Int64;
+import std.Int64;
 import runtime.memory.NativeArena;
 import runtime.memory.RawPtr;
 import runtime.memory.NativeSpan;

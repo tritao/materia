@@ -177,7 +177,7 @@ class AxisPlanner {
       maxAcceleration,
       maxJerk);
     var lowered = native.segments();
-    var physical:Array<{timeFromStartNs:haxe.Int64, durationNs:haxe.Int64, coefficients:Array<Array<Float>>}> = [];
+    var physical:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
     for (segment in lowered) {
       var coefficients:Array<Array<Float>> = [for (_ in start)[]];
       for (power in 0...segment.coefficients[0].length) {

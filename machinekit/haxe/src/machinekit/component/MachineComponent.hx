@@ -191,7 +191,7 @@ class MachineComponent {
   final recipeInputs:Null<ComponentValues>;
   static var nextInstanceId = 0;
   /** Components are built on several threads (sizing runs in parallel): each takes its id under this lock. */
-  static final instanceIdLock = new sys.thread.Mutex();
+  static final instanceIdLock = new std.thread.Mutex();
 
   /** Tells this component from every other, including ones built from the same recipe. */
   public final instanceId:Int;

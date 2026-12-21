@@ -8,7 +8,6 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import sys.FileSystem;
 
 @:access(app.Main.ReferenceEditorApp) class StartPageTests {
   static function check(value:Bool, message:String):Void {
@@ -83,7 +82,7 @@ import sys.FileSystem;
     check(gears.length == 1 && gears[0].examples[0].id == "flexspline-hobber",
       "hobber is directly accessible under Gear cutting");
     var hobber = ExampleCatalog.find("flexspline-hobber");
-    check(hobber != null && FileSystem.exists("machines/flexspline-hobber/materia.project.json"),
+    check(hobber != null && std.fs.Files.metadata("machines/flexspline-hobber/materia.project.json").isOk(),
       "hobber project exists");
     browser.selectCategory("All");
 
@@ -95,10 +94,10 @@ import sys.FileSystem;
       "a family works even when its primary example is absent");
 
     var directory = TestPaths.of("build/start-page-test");
-    FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     var fonts = FontCollection.create();
     var font = TestPaths.font();
-    check(FileSystem.exists(font), "test font exists");
+    check(std.fs.Files.metadata(font).isOk(), "test font exists");
     fonts.add(font);
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
     editor.commands.execute("start.show");

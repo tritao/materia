@@ -1,7 +1,6 @@
 package materia.tooling;
 
-import haxe.crypto.Sha256;
-
+import std.crypto.Sha256;
 /** IDs share one ASCII vocabulary across source and generated tooling records. */
 class ToolingIds {
   public static function validate(value:String):Void {
@@ -14,7 +13,8 @@ class ToolingIds {
   public static function derive(prefix:String, source:String, suffix:String = ""):String {
     validate(source);
     var result = prefix + source + suffix;
-    if (result.length > 128) result = result.substr(0, 63) + "-" + Sha256.encode(result);
+    if (result.length > 128) result = result.substr(0,
+      63) + "-" + Sha256.digest(std.bytes.Bytes.ofString(result)).toHex();
     validate(result);
     return result;
   }

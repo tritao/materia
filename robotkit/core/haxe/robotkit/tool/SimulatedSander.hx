@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-import haxe.Int64;
 
 /** In-memory `Sander` that records every commanded state change with its timestamp. */
 class SimulatedSander implements Sander {

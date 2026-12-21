@@ -251,19 +251,19 @@ class MoldPlayback {
         parts.push(part);
       }
       var filename = (frame.phase:String) + "-" + StringTools.lpad(Std.string(++index), "0", 3) + ".mtrg";
-      sys.io.File.saveBytes(folder + "/" + filename,
-        SceneArtifact.encode(scene(parts, "playback-" + index, frame, liftedEPS)));
+      std.fs.Files.write(folder + "/" + filename,
+        SceneArtifact.encode(scene(parts, "playback-" + index, frame, liftedEPS))).unwrap();
       records.push({file: "sequence/" + filename, frame: frame});
       instructions.push("- [" + filename + "](" + filename + "): " + frame.stepId + " (" + frame.status + ")");
     }
-    sys.io.File.saveContent(dir + "/sequence-playback.json",
+    std.fs.Files.writeText(dir + "/sequence-playback.json",
       ToolingCodec.canonical({
         version: 1,
         sourceFingerprint: review.fingerprint,
         limitation: "Static checked-order snapshots. Loose hardware, bond release, EPS breakup and lifting/flip qualification remain manual/pending. No new trajectory simulation.",
         frames: records
-      }) + "\n");
-    sys.io.File.saveContent(folder + "/README.md", instructions.join("\n") + "\n");
+      }) + "\n").unwrap();
+    std.fs.Files.writeText(folder + "/README.md", instructions.join("\n") + "\n").unwrap();
     return sequence;
   }
 }

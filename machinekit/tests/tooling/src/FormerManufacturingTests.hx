@@ -233,7 +233,7 @@ class FormerManufacturingTests {
     var directory = Sys.getCwd() + "/build/former-manufacturing-review";
     machinekit.tooling.ToolingFiles.directory(directory);
     machinekit.tooling.FormerShopExport.write(report, directory);
-    var encoded = sys.io.File.getContent(directory + "/" + report.formers[0].id + ".assembly.json");
+    var encoded = std.fs.Files.readText(directory + "/" + report.formers[0].id + ".assembly.json").unwrap();
     var restored = machinekit.assembly.MachineAssembly.decode(encoded,
       machinekit.component.MachineKitComponents.standard());
     check(restored.components().length == 5, "finished clipped boards restore as a repairable assembly");

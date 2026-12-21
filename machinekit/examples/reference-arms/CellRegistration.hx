@@ -1,4 +1,5 @@
-import haxe.io.Bytes;
+import std.text.StringBuilder;
+import std.bytes.Bytes;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -75,8 +76,8 @@ class CellRegistration {
     return {x: n("x"), y: n("y"), z: n("z"), qx: n("qx"), qy: n("qy"), qz: n("qz"), qw: n("qw")};
   }
   static function digest(bytes:Bytes):String {
-    var hash = haxe.crypto.Sha256.make(bytes), hex = new StringBuf();
-    for (i in 0...hash.length) hex.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+    var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+    for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     return hex.toString();
   }
   static function scaled(f:AssemblyFrame, s:Float):AssemblyFrame return {
@@ -120,12 +121,12 @@ class CellRegistration {
     return result;
   }
   static function readScene(file:String, expected:String):SceneArtifactData {
-    var bytes = sys.io.File.getBytes(ROOT + "/" + file);
+    var bytes = std.fs.Files.read(ROOT + "/" + file).unwrap();
     if (digest(bytes) != expected) throw "Changed registered fixture artifact: " + file;
     return SceneArtifact.decode(bytes);
   }
   public static function properties():Void {
-    var raw = sys.io.File.getContent(ROOT + "/fixtures.json"), data:Dynamic = haxe.Json.parse(raw);
+    var raw = std.fs.Files.readText(ROOT + "/fixtures.json").unwrap(), data:Dynamic = haxe.Json.parse(raw);
     var states:Array<Dynamic> = data.toolStates, output:Array<Dynamic> = [];
     for (entry in states) {
       var scene = readScene(Std.string(entry.file), Std.string(entry.sha256));
@@ -157,9 +158,9 @@ class CellRegistration {
     var stockInertia:Array<Float> = stock.physicalInertiaKgM2;
     if (stockInertia == null) stockInertia = [for (v in stock.inertia) v * stock.density * Math.pow(unit,
       5) * stockMass / geometricMass];
-    sys.io.File.saveContent(ROOT + "/tool-properties.json",
+    std.fs.Files.writeText(ROOT + "/tool-properties.json",
       haxe.Json.stringify({
-        fixtureSha256: haxe.crypto.Sha256.encode(raw),
+        fixtureSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(raw)).toHex(),
         states: output,
         stock: {
           massKg: stockMass,
@@ -169,18 +170,22 @@ class CellRegistration {
         scope: "Component declared/CAD masses and inertias; external air supply excluded; unmeasured hardware"
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println("Exported carried dual-tool component mass/inertia in all four jaw states");
   }
   public static function previews():Void {
-    var fixtureText = sys.io.File.getContent(ROOT + "/fixtures.json"), data:Dynamic = haxe.Json.parse(fixtureText);
-    var configText = sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json"),
+    var fixtureText = std.fs.Files.readText(ROOT + "/fixtures.json").unwrap(),
+      data:Dynamic = haxe.Json.parse(fixtureText);
+    var configText =
+      std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json").unwrap(),
       config:Dynamic = haxe.Json.parse(configText);
     var prefix = Sys.args().indexOf("--original-reference")
       >= 0 ? "original-" : Sys.args().indexOf("--unrestricted-modified-reference") >= 0 ? "unrestricted-" : "";
-    var report:Dynamic = haxe.Json.parse(sys.io.File.getContent(ROOT + "/" + prefix + "registration-planned.json"));
-    if (Std.string(report.fixtureSha256) != haxe.crypto.Sha256.encode(fixtureText)
-      || Std.string(report.configSha256) != haxe.crypto.Sha256.encode(configText)) throw "Stale registered cell review";
+    var report:Dynamic =
+      haxe.Json.parse(std.fs.Files.readText(ROOT + "/" + prefix + "registration-planned.json").unwrap());
+    if (Std.string(report.fixtureSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(fixtureText)).toHex()
+      || Std.string(report.configSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
+      throw "Stale registered cell review";
     var models:Array<Dynamic> = report.models, seats:Array<Dynamic> = data.traySeats;
     for (model in models) {
       var id = Std.string(model.model);
@@ -272,10 +277,12 @@ class CellRegistration {
     if (original && unrestricted) throw "Choose one isolated reference study";
     var reportStem = original ? (numericOnly ? "/original-numeric-registration"
       : "/original-registration") : unrestricted ? "/unrestricted-registration" : "/registration";
-    var rawText = sys.io.File.getContent(ROOT + "/fixtures.json"), data:Dynamic = haxe.Json.parse(rawText);
-    var configText = sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json");
+    var rawText = std.fs.Files.readText(ROOT + "/fixtures.json").unwrap(), data:Dynamic = haxe.Json.parse(rawText);
+    var configText =
+      std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json").unwrap();
     if (Std.string(data.configSha256)
-      != haxe.crypto.Sha256.encode(configText)) throw "Changed candidate registration inputs; rerun fixture export";
+      != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
+      throw "Changed candidate registration inputs; rerun fixture export";
     var config:Dynamic = haxe.Json.parse(configText);
     var planning = Sys.args().indexOf("--plan-transfers") >= 0 || refining;
     if (refining && (numericOnly || candidateIndex != null)) throw "Refine the selected original base only";
@@ -292,18 +299,19 @@ class CellRegistration {
     if (selected != null) {
       if (original || unrestricted) throw "Reference studies use isolated reports; omit --registration-model";
       if (["zeroerr", "ur5e", "fairino5_v6"].indexOf(selected) < 0) throw "Unknown registration model";
-      reused = haxe.Json.parse(sys.io.File.getContent(ROOT + (planning
-        ? "/registration-planned.json" : "/registration-review.json")));
-      if (Std.string(reused.fixtureSha256) != haxe.crypto.Sha256.encode(rawText)
-        || Std.string(reused.configSha256) != haxe.crypto
-        .Sha256.encode(configText)) throw "Cannot reuse registration results with changed fixtures/configuration";
+      reused = haxe.Json.parse(std.fs.Files.readText(ROOT + (planning
+        ? "/registration-planned.json" : "/registration-review.json")).unwrap());
+      if (Std.string(reused.fixtureSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex()
+        || Std.string(reused.configSha256) != std.crypto.Sha256
+        .digest(std.bytes.Bytes.ofString(configText)).toHex())
+        throw "Cannot reuse registration results with changed fixtures/configuration";
     }
     var previous:Dynamic = null;
     if (planning) {
-      previous = haxe.Json.parse(sys.io.File.getContent(ROOT + reportStem + (refining
-        ? "-planned.json" : "-review.json")));
-      if (Std.string(previous.fixtureSha256) != haxe.crypto.Sha256.encode(rawText)
-        || Std.string(previous.configSha256) != haxe.crypto.Sha256.encode(configText))
+      previous = haxe.Json.parse(std.fs.Files.readText(ROOT + reportStem + (refining
+        ? "-planned.json" : "-review.json")).unwrap());
+      if (Std.string(previous.fixtureSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex()
+        || Std.string(previous.configSha256) != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
         throw "Run the current candidate registration scan before transfer planning";
     }
     var mill = readScene("mill.mtrg", Std.string(data.millArtifactSha256));
@@ -367,8 +375,8 @@ class CellRegistration {
     ])) {
       var source = ComparisonProject.source(id), sourceHash = ComparisonReview.fingerprint(source);
       if ((original || unrestricted) && candidateIndex == null
-        && !refining) sys.io.File.saveBytes(ROOT + "/" + id + "-study-source.mtrg",
-        SceneArtifact.encode(source));
+        && !refining) std.fs.Files.write(ROOT + "/" + id + "-study-source.mtrg",
+        SceneArtifact.encode(source)).unwrap();
       if (selected != null && selected != id) {
         var oldModels:Array<Dynamic> = reused.models;
         var old = [for (m in oldModels) if (Std.string(m.model) == id) m];
@@ -782,10 +790,10 @@ class CellRegistration {
             continuous: proof,
             planner: planner
           });
-          if (refining) sys.io.File.saveContent(ROOT + "/original-refinement-progress.json",
+          if (refining) std.fs.Files.writeText(ROOT + "/original-refinement-progress.json",
             haxe.Json.stringify({routes: routes, edgeChecks: roadmap.edgeChecks, cacheHits: roadmap.cacheHits},
             null,
-            "  "));
+            "  ")).unwrap();
         }
         for (value in worlds) value.world.dispose();
         var report = {
@@ -800,18 +808,18 @@ class CellRegistration {
           reviewedRoutes: [for (r in routes) if (r.status == "sampled_joint_route_reviewed") r].length
         };
         modelReports.push(report);
-        sys.io.File.saveContent(ROOT + "/" + id + (refining ? "-refinement" : "") + (numericOnly ? "-numeric" : "")
+        std.fs.Files.writeText(ROOT + "/" + id + (refining ? "-refinement" : "") + (numericOnly ? "-numeric" : "")
           + (candidateIndex == null
           ? "" : "-candidate" + candidateIndex) + (planning ? "-planned-progress.json" : "-registration-progress.json"),
           haxe.Json.stringify({
             model: id,
             sourceFingerprint: sourceHash,
-            fixtureSha256: haxe.crypto.Sha256.encode(rawText),
-            configSha256: haxe.crypto.Sha256.encode(configText),
+            fixtureSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex(),
+            configSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex(),
             candidates: modelReports
           },
           null,
-          "  "));
+          "  ")).unwrap();
         Sys.println(id + " registration base " + candidate + ": " + report.clearPoses + "/"
           + report.totalPoses + " target poses; " + report.reviewedRoutes + "/" + routes.length + " sampled routes");
         Sys.stdout().flush();
@@ -866,25 +874,29 @@ class CellRegistration {
         unsupportedDiagnostic: selectedSolver.unsupportedDiagnostic
       });
     }
-    sys.io.File.saveContent(ROOT + reportStem + (refining ? "-refinement" : "") + (candidateIndex
+    std.fs.Files.writeText(ROOT + reportStem + (refining ? "-refinement" : "") + (candidateIndex
       == null ? "" : "-candidate" + candidateIndex) + (planning ? "-planned.json" : "-review.json"),
       haxe.Json.stringify({
         status: "candidate_review_not_cell_certificate",
-        fixtureSha256: haxe.crypto.Sha256.encode(rawText),
-        configSha256: haxe.crypto.Sha256.encode(configText),
+        fixtureSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(rawText)).toHex(),
+        configSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex(),
         models: reports,
-        baselineSha256: refining ? digest(sys.io.File.getBytes(ROOT + "/original-registration-planned.json")) : null,
+        baselineSha256: refining
+          ? digest(std.fs.Files.read(ROOT + "/original-registration-planned.json").unwrap()) : null,
         refinementProducerSha256: refining
-          ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../OriginalRouteRefinement.hx")) : null,
+          ? digest(std.fs.Files.read(ReferenceAssetLocation.DIRECTORY + "/../OriginalRouteRefinement.hx").unwrap())
+          : null,
         outfeedProducerSha256: refining
-          ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../OriginalOutfeedBranches.hx")) : null,
+          ? digest(std.fs.Files.read(ReferenceAssetLocation.DIRECTORY + "/../OriginalOutfeedBranches.hx").unwrap())
+          : null,
         portalProducerSha256: refining
-          ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../OriginalPortalWaypoints.hx")) : null,
+          ? digest(std.fs.Files.read(ReferenceAssetLocation.DIRECTORY + "/../OriginalPortalWaypoints.hx").unwrap())
+          : null,
         registrationProducerSha256: refining
-          ? digest(sys.io.File.getBytes(ReferenceAssetLocation.DIRECTORY + "/../CellRegistration.hx")) : null,
+          ? digest(std.fs.Files.read(ReferenceAssetLocation.DIRECTORY + "/../CellRegistration.hx").unwrap()) : null,
         scope: "Current CAD fixtures and dual gripper; nine proposed bases, or best per model for planning; source 23 transfer requests; empty/A/B/AB jaw and payload states. 33 quintic route samples; optional continuous proof and bounded RRT. Standard articulation exclusions. All tray pockets and mill stock conservatively present. No physical mount qualification, contact insertion, thermal or hardware qualification."
       },
       null,
-      "  "));
+      "  ")).unwrap();
   }
 }

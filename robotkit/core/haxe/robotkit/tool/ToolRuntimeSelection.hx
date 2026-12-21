@@ -1,7 +1,7 @@
 package robotkit.tool;
 
-import haxe.Int64;
 import robotkit.execution.FiredProcessEvent;
+import std.Int64;
 
 /** Routes process output to the selected mounted tool configuration. */
 class ToolRuntimeSelection {

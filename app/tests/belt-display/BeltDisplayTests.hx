@@ -9,13 +9,15 @@ class BeltDisplayTests {
 
   public static function main():Int {
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machinekit/examples/gantry-picker/materia.project.json")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machinekit/examples/gantry-picker/materia.project.json").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Could not locate Materia repository";
       root = parent;
     }
     Sys.setCwd(root);
-    var manifest = sys.FileSystem.fullPath("machinekit/examples/gantry-picker/materia.project.json");
+    var manifest = std.fs.Files.canonical("machinekit/examples/gantry-picker/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var project = new ProjectDocumentSession(null, false);
     project.openGeneratedProject(generated, manifest);

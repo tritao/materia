@@ -2,7 +2,6 @@ package app;
 
 import NativeKitScene;
 
-import haxe.io.Bytes;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import nativekit.scene.GeometryData;
 

@@ -1,8 +1,8 @@
 package processkit.screwdriving;
 
-import haxe.Int64;
 import robotkit.core.RobotSnapshot;
 import robotkit.tool.ScrewdriverContract;
+import std.Int64;
 
 /** Reads fresh frames from one declared tool, with the same timeout for driving and recovery. */
 class ScrewdriverFrames {

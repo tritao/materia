@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "compat": ["haxe"],
   "package": {"name": "cadkit-shape-key-smoke"},
   "entry": "ShapeKeySmoke",
   "sourceRoots": ["."],

@@ -63,7 +63,7 @@ class HobberFemExport {
       baseThickness: s.baseThickness,
       carriageBottom: s.carriageBottom()
     };
-    sys.io.File.saveContent(dir + "/y-module.json", haxe.Json.stringify(data, null, "  "));
+    std.fs.Files.writeText(dir + "/y-module.json", haxe.Json.stringify(data, null, "  ")).unwrap();
     Sys.println("exported Y plate-path geometry and joint-derived boundary patches");
   }
 
@@ -71,7 +71,7 @@ class HobberFemExport {
     var args = Sys.args();
     if (args.length < 1 || args.length > 2) throw "usage: hl main.hl <output dir>";
     var dir = args[0];
-    sys.FileSystem.createDirectory(dir);
+    std.fs.Files.createDirectory(dir).unwrap();
     var machine = new FlexsplineHobber();
     if (args.length == 2 && args[1] == "y-module") {
       exportY(machine, dir);
@@ -266,7 +266,7 @@ class HobberFemExport {
       deckThicknessMm: machine.skeleton.xCarriageThickness,
       contactFootprints: footprints
     };
-    sys.io.File.saveContent('$dir/hobber-fem-export.json', haxe.Json.stringify(out, null, "  "));
+    std.fs.Files.writeText('$dir/hobber-fem-export.json', haxe.Json.stringify(out, null, "  ")).unwrap();
     Sys.println("wrote " + dir + "/hobber-fem-export.json");
   }
 }

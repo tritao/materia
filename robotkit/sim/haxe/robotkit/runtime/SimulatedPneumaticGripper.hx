@@ -1,8 +1,7 @@
 package robotkit.runtime;
 
 import RobotKitRuntime;
-import haxe.Int64;
-
+import std.Int64;
 /** Bridges the logical gripper command to short pulses on the bound cylinder's
  * two digital valve coils. The physical jaws, workpiece contact and joint switch
  * remain in the simulation. Contact observations report the free workpiece

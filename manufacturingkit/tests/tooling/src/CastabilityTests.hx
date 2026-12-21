@@ -376,7 +376,7 @@ class CastabilityTests {
     rawSpec = haxe.Json.parse(ToolingCodec.canonical(s));
     Reflect.deleteField(rawSpec.castability, "minimumPassageAggregateRatio");
     rejects(() -> ProcessSpecs.fromRecord(rawSpec), "Unexpected casting record fields");
-    s.recipeFingerprint = haxe.crypto.Sha256.encode("stale");
+    s.recipeFingerprint = std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex();
     rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "process", p.validation),
       "Stale castability recipe");
     Sys.println('CastabilityTests: $assertions assertions passed');

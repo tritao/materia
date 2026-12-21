@@ -12,7 +12,7 @@ class SheetRouterFemYLoads {
   public static function main():Void {
     var folder = Sys.getEnv("SHEET_ROUTER_FEM_OUTPUT");
     if (folder == null) folder = "build/sheet-router-sr6";
-    var loads:Array<Dynamic> = haxe.Json.parse(sys.io.File.getContent(folder + "/y-loads.json"));
+    var loads:Array<Dynamic> = haxe.Json.parse(std.fs.Files.readText(folder + "/y-loads.json").unwrap());
     var output:Array<Dynamic> = [];
     for (length in [2600.0, 3150.0]) {
       var worst:Dynamic = null;
@@ -67,12 +67,12 @@ class SheetRouterFemYLoads {
       Sys.println("SR5 eccentric Y=" + length + " reserved force=" + demand.peakForcePerMotorN
         * input.reserve + " N; contact=" + tooth.contactMPa + " MPa; failures=" + haxe.Json.stringify(failures));
     }
-    sys.io.File.saveContent(folder + "/eccentric-drives.json",
+    std.fs.Files.writeText(folder + "/eccentric-drives.json",
       haxe.Json.stringify({
         basis: "FE 300 N vector norm and 3 m/s2 Y inertia; 15 N drag per side; SR4 1.5 reserve and tooth load factor",
         variants: output
       },
       null,
-      "  ") + "\n");
+      "  ") + "\n").unwrap();
   }
 }

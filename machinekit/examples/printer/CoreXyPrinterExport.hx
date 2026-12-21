@@ -7,8 +7,6 @@ import cnckit.printer.PrinterWriter;
 import machinekit.motion.NemaStepper;
 import machinekit.printing.KlipperConfig;
 import materia.project.SceneArtifact.SceneArtifactPrinting;
-import sys.FileSystem;
-import sys.io.File;
 
 /**
  * What the printer example hands to a real Klipper machine: its `printer.cfg`, the list of pins the board must supply,
@@ -41,12 +39,12 @@ class CoreXyPrinterExport {
       z:PrinterAxisLimit,
       cartesianSpeed:Float,
       cartesianAcceleration:Float):Array<String> {
-    if (!FileSystem.exists(directory)) FileSystem.createDirectory(directory);
+    if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     var model = CoreXyPrinterKlipper.printer(source, job, x, y, z, cartesianSpeed, cartesianAcceleration);
     var written:Array<String> = [];
     function save(name:String, text:String):Void {
       var path = directory + "/" + name;
-      File.saveContent(path, text);
+      std.fs.Files.writeText(path, text).unwrap();
       written.push(path);
     }
     save(CONFIG, KlipperConfig.render(model));

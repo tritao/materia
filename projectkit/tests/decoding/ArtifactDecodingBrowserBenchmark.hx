@@ -1,5 +1,5 @@
-import haxe.io.Bytes;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Supply an artifact outside the timed region, then measure the browser's real decoder. */
 class ArtifactDecodingBrowserBenchmark {

@@ -1,7 +1,6 @@
 package motionkit.event;
 
-import haxe.Int64;
-
+import std.Int64;
 /** Immutable process event lowered onto the trajectory clock. */
 class TimedEvent {
   public final timeNs:Int64;

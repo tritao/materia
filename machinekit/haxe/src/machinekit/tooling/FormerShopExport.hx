@@ -247,7 +247,7 @@ class FormerShopExport {
   }
 
   public static function write(report:FormerShopReport, dir:String):Void {
-    sys.io.File.saveContent(dir + "/former-manufacturing.json", ToolingCodec.canonical(report) + "\n");
+    std.fs.Files.writeText(dir + "/former-manufacturing.json", ToolingCodec.canonical(report) + "\n").unwrap();
     var rows = [[
       "former_id",
       "board_id",
@@ -297,7 +297,7 @@ class FormerShopExport {
             attachment.id,
             movingId);
         }
-        sys.io.File.saveContent(dir + "/" + item.id + ".assembly.json", assembly.encode());
+        std.fs.Files.writeText(dir + "/" + item.id + ".assembly.json", assembly.encode()).unwrap();
       case Solid(_, _, _), Unsupported(_):
     }
     for (item in report.formers) for (board in item.boards) {
@@ -335,10 +335,11 @@ class FormerShopExport {
         2.5,
         "Sealing face IDs and bounds: former-manufacturing.json; machine and sealing qualification pending"));
       var drawing = new cadkit.drawing.Drawing2D(entities), name = materia.tooling.ToolingIds.derive("shop-", board.id);
-      sys.io.File.saveContent(dir + "/" + name + ".svg", cadkit.drawing.Svg.write(drawing));
-      sys.io.File.saveContent(dir + "/" + name + ".dxf", cadkit.drawing.Dxf.write(drawing));
+      std.fs.Files.writeText(dir + "/" + name + ".svg", cadkit.drawing.Svg.write(drawing)).unwrap();
+      std.fs.Files.writeText(dir + "/" + name + ".dxf", cadkit.drawing.Dxf.write(drawing)).unwrap();
     }
-    sys.io.File.saveContent(dir + "/former-board-stock.csv", materia.tooling.export.ToolingFabrication.csv(rows));
+    std.fs.Files.writeText(dir + "/former-board-stock.csv",
+      materia.tooling.export.ToolingFabrication.csv(rows)).unwrap();
     var screws = [[
       "former_id",
       "joint_id",
@@ -365,6 +366,7 @@ class FormerShopExport {
       fixing.access,
       fixing.qualification
     ]);
-    sys.io.File.saveContent(dir + "/former-pocket-screws.csv", materia.tooling.export.ToolingFabrication.csv(screws));
+    std.fs.Files.writeText(dir + "/former-pocket-screws.csv",
+      materia.tooling.export.ToolingFabrication.csv(screws)).unwrap();
   }
 }

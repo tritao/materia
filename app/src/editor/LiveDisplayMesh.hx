@@ -3,8 +3,8 @@ package app.editor;
 import NativeKitScene;
 
 import app.CadGeometryData.CadDetailGeometry;
-import haxe.io.Bytes;
 import nativekit.scene.GeometryData;
+import std.bytes.Bytes;
 
 /** A display's picture: a quad in the face's plane, a hair proud of it, with texture coordinates running over the picture. */
 class LiveDisplayMesh {

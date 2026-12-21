@@ -1,12 +1,12 @@
 package tests;
 
 import collisionkit.CollisionGeometry;
-import haxeon.Equality;
+import std.Equality;
 
 import RobotKitRuntime;
-import haxe.Int64;
-import sys.thread.Mutex;
-import sys.thread.Thread;
+import std.Int64;
+import std.thread.Mutex;
+import std.thread.Thread;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.DifferentialDrivePlant;
@@ -171,24 +171,27 @@ class RobotWorldTests {
 
   /** Rewrite authored current models/layouts through their codecs; unsupported versions stay rejection fixtures. */
   static function regenerateFixtures(directory:String):Void {
-    for (name in sys.FileSystem.readDirectory(directory)) {
+    for (name in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) {
       var path = directory + "/" + name;
-      if (sys.FileSystem.isDirectory(path)) regenerateFixtures(path);
+      if ((switch std.fs.Files.metadata(path) {
+        case Ok(_m): _m.isDirectory();
+        case Err(_): false;
+      })) regenerateFixtures(path);
       else if (StringTools.endsWith(name, ".json")) {
-        var value:Dynamic = haxe.Json.parse(sys.io.File.getContent(path));
+        var value:Dynamic = haxe.Json.parse(std.fs.Files.readText(path).unwrap());
         if (Reflect.field(value, "schemaVersion") == RobotModel.CURRENT_VERSION && Reflect.hasField(value, "links")) {
-          var model = RobotModelCodec.decode(sys.io.File.getBytes(path));
-          sys.io.File.saveBytes(path, RobotModelCodec.encode(model));
+          var model = RobotModelCodec.decode(std.fs.Files.read(path).unwrap());
+          std.fs.Files.write(path, RobotModelCodec.encode(model)).unwrap();
         } else if (Reflect.field(value, "schemaVersion") == 6 && Reflect.hasField(value, "device")) {
           var profile = robotkit.profile.RobotProfileCodec.fromRecord(Reflect.field(value, "profile"));
           Reflect.setField(value, "profile", robotkit.profile.RobotProfileCodec.toRecord(profile));
-          sys.io.File.saveContent(path, haxe.Json.stringify(value));
+          std.fs.Files.writeText(path, haxe.Json.stringify(value)).unwrap();
         } else if (Reflect.field(value,
           "schemaVersion") == DeviceLayout.VERSION && Reflect.hasField(value, "channels") && !Reflect.hasField(value,
           "device") && !Reflect.hasField(value,
           "model")) {
-          var layout = DeviceLayout.decode(sys.io.File.getBytes(path));
-          sys.io.File.saveBytes(path, DeviceLayout.encode(layout));
+          var layout = DeviceLayout.decode(std.fs.Files.read(path).unwrap());
+          std.fs.Files.write(path, DeviceLayout.encode(layout)).unwrap();
         }
       }
     }
@@ -201,7 +204,7 @@ class RobotWorldTests {
     assertions += RobotAuthorizationTests.run();
     if (Sys.getEnv("ROBOTKIT_REGENERATE_FIXTURES") == "1") {
       var root = Sys.getCwd();
-      if (!sys.FileSystem.exists(root + "/robotkit/tests/fixtures")) root += "/../..";
+      if (!std.fs.Files.metadata(root + "/robotkit/tests/fixtures").isOk()) root += "/../..";
       regenerateFixtures(root + "/robotkit/tests/fixtures");
       regenerateFixtures(root + "/robotkit/deployment/bench-nucleo-g474re");
       Sys.println("Current RobotKit fixtures regenerated");
@@ -423,8 +426,8 @@ class RobotWorldTests {
     cursor.close();
     equal(count, 1000, "incremental reader traverses a long recording");
     check(Int64.compare(firstTime, Int64.ofInt(0)) > 0, "recording timestamp is captured independently");
-    sys.FileSystem.deleteFile(longPath);
-    sys.FileSystem.deleteFile(longPath + ".incomplete.status");
+    std.fs.Files.delete(longPath).unwrap();
+    std.fs.Files.delete(longPath + ".incomplete.status").unwrap();
 
     var overflowPath = '/tmp/robotkit-${Sys.getPid()}-overflow.mcap';
     var overflow = new McapRobotRecording(overflowPath, 1, false);
@@ -442,15 +445,16 @@ class RobotWorldTests {
     var overflowStatusValue:McapRecordingStatus = cast overflowStatus;
     check(overflowStatus != null && Int64.compare(overflowStatusValue.dropped, Int64.ofInt(1)) == 0,
       "drop status survives reopening");
-    sys.FileSystem.deleteFile(overflowPath);
-    sys.FileSystem.deleteFile(overflowPath + ".incomplete.status");
+    std.fs.Files.delete(overflowPath).unwrap();
+    std.fs.Files.delete(overflowPath + ".incomplete.status").unwrap();
 
     var failurePath = '/tmp/robotkit-${Sys.getPid()}-write-failure';
-    sys.FileSystem.createDirectory(failurePath);
+    std.fs.Files.createDirectory(failurePath).unwrap();
     throws(() -> new McapRobotRecording(failurePath, 1024, false),
       "MCAP writer creation reports output open failure synchronously");
-    check(!sys.FileSystem.exists(failurePath + ".incomplete"), "failed writer creation removes its incomplete marker");
-    sys.FileSystem.deleteDirectory(failurePath);
+    check(!std.fs.Files.metadata(failurePath + ".incomplete").isOk(),
+      "failed writer creation removes its incomplete marker");
+    std.fs.Files.delete(failurePath).unwrap();
 
   }
 
@@ -1133,7 +1137,7 @@ class RobotWorldTests {
       "convex points include their shape's rotated and translated pose");
     var old = haxe.Json.parse(encoded.toString());
     Reflect.setField(old, "schemaVersion", 12);
-    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(old))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(old))),
       "the previous collision schema is rejected without migration");
     for (geometry in [
       CollisionGeometry.Mesh(points, [0, 1, 2]),
@@ -1289,7 +1293,7 @@ class RobotWorldTests {
         false;
     }, "the profile's own record preserves all holonomic wheel IDs and geometry");
     Reflect.setField(mechanicalRecord, "mobileBase", null);
-    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(mechanicalRecord))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(mechanicalRecord))),
       "a current mechanical model rejects interpretation fields even when null");
 
     equal(RobotRuntimeCompiler.compile(restored, restoredProfile).jointCount,
@@ -1429,7 +1433,7 @@ class RobotWorldTests {
     var unknownLinks:Array<Dynamic> = cast Reflect.field(unknownShape, "links");
     var unknownShapes:Array<Dynamic> = cast Reflect.field(unknownLinks[0], "collisionShapes");
     Reflect.setField(unknownShapes[0], "kind", "cone");
-    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(unknownShape))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(unknownShape))),
       "codec rejects unknown collision shape kinds");
     var floatingDefinition = configuredForkliftModel();
     var floating = floatingDefinition.model;
@@ -1453,25 +1457,25 @@ class RobotWorldTests {
       "a floating base cannot also be a wheeled mobile base");
     var missingFloating:Dynamic = haxe.Json.parse(encoded.toString());
     Reflect.deleteField(missingFloating, "floatingBase");
-    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(missingFloating))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(missingFloating))),
       "v6 RobotModel requires the floatingBase field");
 
     var oldVersion:Dynamic = haxe.Json.parse(encoded.toString());
     Reflect.setField(oldVersion, "schemaVersion", 5);
-    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(oldVersion))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(oldVersion))),
       "v6-only RobotModel codec rejects old schemas");
     var legacyDrive:Dynamic = haxe.Json.parse(encoded.toString());
     var legacyJoints:Array<Dynamic> = cast Reflect.field(legacyDrive, "joints");
     Reflect.setField(legacyJoints[0], "drive", {name: "old-drive"});
-    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(legacyDrive))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(legacyDrive))),
       "v5 codec rejects silently ignored joint-drive records");
 
-    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString('{"schemaVersion":99}')),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString('{"schemaVersion":99}')),
       "future RobotModel schema versions are rejected");
     var brokenReference:Dynamic = haxe.Json.parse(encoded.toString());
     var brokenJoints:Array<Dynamic> = cast Reflect.field(brokenReference, "joints");
     Reflect.setField(brokenJoints[0], "parentLink", "link/missing");
-    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(brokenReference))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(brokenReference))),
       "RobotModel codec rejects unresolved link references");
   }
 
@@ -1482,8 +1486,8 @@ class RobotWorldTests {
    */
   static function testMjcfWalkerImport():Void {
     var path = Sys.getCwd() + "/robotkit/tests/fixtures/mjcf/walker.robot.json";
-    if (!sys.FileSystem.exists(path)) path = Sys.getCwd() + "/fixtures/mjcf/walker.robot.json";
-    var model = RobotModelCodec.decode(sys.io.File.getBytes(path));
+    if (!std.fs.Files.metadata(path).isOk()) path = Sys.getCwd() + "/fixtures/mjcf/walker.robot.json";
+    var model = RobotModelCodec.decode(std.fs.Files.read(path).unwrap());
     equal(model.floatingBase, true, "an MJCF free joint imports as a floating base");
     equal(model.links.length, 4, "every MJCF body imports as a link");
     var mass = 0.0;
@@ -1543,8 +1547,8 @@ class RobotWorldTests {
   /** UrdfLoader on fixtures/urdf/walker.urdf, checked against the values authored there. */
   static function testUrdfWalkerImport():Void {
     var path = Sys.getCwd() + "/robotkit/tests/fixtures/urdf/walker.urdf";
-    if (!sys.FileSystem.exists(path)) path = Sys.getCwd() + "/fixtures/urdf/walker.urdf";
-    var loaded = robotkit.model.urdf.UrdfLoader.load(sys.io.File.getContent(path));
+    if (!std.fs.Files.metadata(path).isOk()) path = Sys.getCwd() + "/fixtures/urdf/walker.urdf";
+    var loaded = robotkit.model.urdf.UrdfLoader.load(std.fs.Files.readText(path).unwrap());
     var model = loaded.model;
     equal(model.name, "walker-urdf", "URDF robot name");
     equal(model.floatingBase, true, "a floating joint from world sets a floating base");
@@ -1863,7 +1867,7 @@ class RobotWorldTests {
       [11.0, 1.0],
       Int64.ofInt(130))]),
       "fiducial records require complete values");
-    var pixels = haxe.io.Bytes.alloc(3);
+    var pixels = std.bytes.Bytes.alloc(3);
     pixels.set(0, 10);
     pixels.set(1, 20);
     pixels.set(2, 30);
@@ -1953,7 +1957,7 @@ class RobotWorldTests {
       2.5,
       3,
       8);
-    var depthPixels = haxe.io.Bytes.alloc(4 * 4 * 4);
+    var depthPixels = std.bytes.Bytes.alloc(4 * 4 * 4);
     for (index in 0...16) depthPixels.setFloat(index * 4, 2.0);
     var depthFrame = new SensorFrame("front-depth",
       "camera",
@@ -5496,9 +5500,9 @@ class RobotWorldTests {
     replay.close();
     simulatedRobot.close();
     simulationHarness.dispose();
-    if (sys.FileSystem.exists(recordingPath)) sys.FileSystem.deleteFile(recordingPath);
-    if (sys.FileSystem.exists(recordingPath
-      + ".incomplete.status")) sys.FileSystem.deleteFile(recordingPath + ".incomplete.status");
+    if (std.fs.Files.metadata(recordingPath).isOk()) std.fs.Files.delete(recordingPath).unwrap();
+    if (std.fs.Files.metadata(recordingPath
+      + ".incomplete.status").isOk()) std.fs.Files.delete(recordingPath + ".incomplete.status").unwrap();
   }
 
   static function configuredForkliftModel():robotkit.model.RobotDefinition {
@@ -5561,7 +5565,7 @@ class RobotWorldTests {
       [0.0, 0.0, 0.0, 1.0],
       "robot-a.reset-2",
       "host.monotonic");
-    var cameraBytes = haxe.io.Bytes.alloc(6);
+    var cameraBytes = std.bytes.Bytes.alloc(6);
     for (index in 0...6) cameraBytes.set(index, index + 1);
     var camera = new SensorFrame("camera/front",
       "camera",
@@ -5646,7 +5650,7 @@ class RobotWorldTests {
 
     var loaded = McapRecordingReader.load(path);
     var v5Path = Sys.getCwd() + "/robotkit/tests/fixtures/recording-v5.mcap";
-    if (!sys.FileSystem.exists(v5Path)) v5Path = Sys.getCwd() + "/fixtures/recording-v5.mcap";
+    if (!std.fs.Files.metadata(v5Path).isOk()) v5Path = Sys.getCwd() + "/fixtures/recording-v5.mcap";
     var v5Error = "";
     try McapRecordingReader.load(v5Path) catch (error:Dynamic) v5Error = Std.string(error);
     check(v5Error.indexOf("schema version is not 8") >= 0, "Haxe reader rejects a pre-v7 MCAP file");
@@ -5704,13 +5708,13 @@ class RobotWorldTests {
     var behavior = new WorldBehaviorRunner(new HoldJointBehavior(0, 0.25));
     equal(behavior.update(replay), 1, "reloaded observations use unchanged behavior APIs");
     replay.close();
-    if (Sys.getEnv("ROBOTKIT_KEEP_MCAP") == null) sys.FileSystem.deleteFile(path);
+    if (Sys.getEnv("ROBOTKIT_KEEP_MCAP") == null) std.fs.Files.delete(path).unwrap();
     else Sys.println('RobotKit MCAP fixture: $path');
     for (compression in ["none", "lz4"]) {
       var variantPath = '/tmp/robotkit-${Sys.getPid()}-$compression-v7.mcap';
       var channels = new RecordingChannels();
       channels.register(new TestRecordingChannel());
-      var pixels = haxe.io.Bytes.alloc(512 * 1024 * 3);
+      var pixels = std.bytes.Bytes.alloc(512 * 1024 * 3);
       for (index in 0...pixels.length) pixels.set(index, index % 251);
       var variant = new McapRobotRecording(variantPath, 2 * 1024 * 1024, false, compression, channels);
       variant.recordSensor("camera-robot",
@@ -5764,8 +5768,8 @@ class RobotWorldTests {
           throw "Expected custom channel event";
       }
       customReader.close();
-      sys.FileSystem.deleteFile(variantPath);
-      sys.FileSystem.deleteFile(variantPath + ".incomplete.status");
+      std.fs.Files.delete(variantPath).unwrap();
+      std.fs.Files.delete(variantPath + ".incomplete.status").unwrap();
     }
   }
 
@@ -5799,7 +5803,7 @@ class RobotWorldTests {
     simulationHarness.step(Int64.ofInt(1));
     simulationHarness.step(Int64.ofInt(2));
     var nativeCount = robot.streams().latestFrames().length;
-    var pixels = haxe.io.Bytes.alloc(6);
+    var pixels = std.bytes.Bytes.alloc(6);
     for (index in 0...pixels.length) pixels.set(index, index + 31);
     runtime.publishCameraFrame("sensor/front-camera",
       new CameraImage(2, 1, "rgb8", pixels),
@@ -5830,14 +5834,14 @@ class RobotWorldTests {
     check(gnssSample.frameId == "external/antenna" && gnssSample.values.get(0) == 48.1 && gnssSample.image == null,
       "a GNSS fix carries its values at the authored antenna mount");
     throws(() -> runtime.publishCameraFrame("sensor/missing",
-      new CameraImage(1, 1, "jpeg", haxe.io.Bytes.ofString("x")),
+      new CameraImage(1, 1, "jpeg", std.bytes.Bytes.ofString("x")),
       Int64.ofInt(2),
       Int64.ofInt(101)),
       "externally sourced");
     throws(() -> runtime.publishSensorFrame("imu", [0.0, 0.0, 0.0], Int64.ofInt(2), Int64.ofInt(101), "imu"),
       "externally sourced");
     throws(() -> runtime.publishCameraFrame("sensor/front-camera",
-      new CameraImage(1, 1, "jpeg", haxe.io.Bytes.ofString("x")),
+      new CameraImage(1, 1, "jpeg", std.bytes.Bytes.ofString("x")),
       Int64.ofInt(1),
       Int64.ofInt(101)),
       "stale sequence");
@@ -5853,9 +5857,9 @@ class RobotWorldTests {
       Int64.ofInt(101),
       "camera.boot-3"),
       "requires an image");
-    throws(() -> new CameraImage(2, 2, "rgb8", haxe.io.Bytes.alloc(5)), "does not match its dimensions");
+    throws(() -> new CameraImage(2, 2, "rgb8", std.bytes.Bytes.alloc(5)), "does not match its dimensions");
     runtime.publishCameraFrame("sensor/front-camera",
-      new CameraImage(1, 1, "jpeg", haxe.io.Bytes.ofString("y")),
+      new CameraImage(1, 1, "jpeg", std.bytes.Bytes.ofString("y")),
       Int64.ofInt(2),
       Int64.ofInt(102),
       "camera.boot-3");
@@ -5931,7 +5935,7 @@ class RobotWorldTests {
   }
 
   static function testCameraFrameProtocol():Void {
-    var pixels = haxe.io.Bytes.alloc(12);
+    var pixels = std.bytes.Bytes.alloc(12);
     for (index in 0...pixels.length) pixels.set(index, index + 1);
     var metadata = new CameraFrame(Int64.ofInt(42),
       "camera/front",
@@ -5984,7 +5988,7 @@ class RobotWorldTests {
       "robotkit.monotonic",
       "remote camera stamps receipt time with the local monotonic clock");
 
-    var padded = haxe.io.Bytes.alloc(16);
+    var padded = std.bytes.Bytes.alloc(16);
     for (index in 0...12) padded.set(index + 2, index + 21);
     var offsetMetadata = new CameraFrame(Int64.ofInt(42),
       "camera/offset",
@@ -6013,7 +6017,7 @@ class RobotWorldTests {
       2,
       2,
       PixelFormat.RGB8),
-      haxe.io.Bytes.alloc(11)),
+      std.bytes.Bytes.alloc(11)),
       "camera protocol rejects pixel lengths inconsistent with dimensions");
     var outside = new CameraFrame(Int64.ofInt(42),
       "camera/outside",
@@ -6029,7 +6033,7 @@ class RobotWorldTests {
     throws(() -> RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
       MessagePack.encode(outside),
       0,
-      [haxe.io.Bytes.alloc(16)])),
+      [std.bytes.Bytes.alloc(16)])),
       "camera protocol rejects buffer ranges outside their attachments");
     var missing = new CameraFrame(Int64.ofInt(42),
       "camera/missing",
@@ -6045,7 +6049,7 @@ class RobotWorldTests {
     throws(() -> RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
       MessagePack.encode(missing),
       0,
-      [haxe.io.Bytes.alloc(12)])),
+      [std.bytes.Bytes.alloc(12)])),
       "camera protocol rejects references to missing attachments");
     var wrongLength = new CameraFrame(Int64.ofInt(42),
       "camera/wrong-size",
@@ -6061,7 +6065,7 @@ class RobotWorldTests {
     throws(() -> RobotProtocol.decodeCameraFrame(new RobotFrame(RobotMessageType.CameraFrame,
       MessagePack.encode(wrongLength),
       0,
-      [haxe.io.Bytes.alloc(11)])),
+      [std.bytes.Bytes.alloc(11)])),
       "camera protocol rejects malformed raw image dimensions on receipt");
   }
 
@@ -6234,11 +6238,12 @@ class RobotWorldTests {
 
   static function testSerialDeploymentVersions():Void {
     var fixture = Sys.getCwd() + "/robotkit/tests/fixtures/device-deployment/";
-    if (!sys.FileSystem.exists(fixture + "deployment.json")) fixture = Sys.getCwd() + "/fixtures/device-deployment/";
+    if (!std.fs.Files.metadata(fixture + "deployment.json").isOk()) fixture = Sys.getCwd()
+      + "/fixtures/device-deployment/";
     var current = new SerialDeployment(fixture + "deployment.json");
     equal(current.protocol, "rkd6", "v5 deployment implies RKD6");
     equal(current.stepTickHz, 40000, "v5 step tick rate");
-    equal(current.clockSyncBoundNs, haxe.Int64.ofInt(30000000), "v5 sync bound");
+    equal(current.clockSyncBoundNs, std.Int64.ofInt(30000000), "v5 sync bound");
     equal(current.controller, "0123456789abcdef0123456789abcdef", "v5 names the board it is for");
     equal(current.binding.channels.length, 3, "the layout wires three channels");
     // 200 full steps at 16 microsteps a turn; the lift's 8 mm lead gives its ratio. The binding holds it as the wire carries it (f32).
@@ -6249,13 +6254,13 @@ class RobotWorldTests {
     check(current.binding.model.actuators[2].requireRate() > 0.0,
       "the binding's model carries the step tick's rate ceiling");
     // Deployments that named a compiled fingerprint say what to change.
-    var legacy = sys.io.File.getContent(fixture + "deployment-v3.json");
+    var legacy = std.fs.Files.readText(fixture + "deployment-v3.json").unwrap();
     var legacyPath = fixture + "legacy-${Sys.getPid()}.json";
     function loads(text:String):String {
-      sys.io.File.saveContent(legacyPath, text);
+      std.fs.Files.writeText(legacyPath, text).unwrap();
       var message = "";
       try new SerialDeployment(legacyPath) catch (error:Dynamic) message = Std.string(error);
-      sys.FileSystem.deleteFile(legacyPath);
+      std.fs.Files.delete(legacyPath).unwrap();
       return message;
     }
     var v3 = loads(legacy);
@@ -6263,21 +6268,23 @@ class RobotWorldTests {
       "old deployments have one schema rejection: " + v3);
     var v4 = loads(StringTools.replace(legacy, "\"schemaVersion\": 3", "\"schemaVersion\": 4"));
     check(v4.indexOf("Unsupported robot deployment schema version") >= 0, "v4 uses the same schema rejection");
-    var withFingerprint = loads(StringTools.replace(sys.io.File.getContent(fixture + "deployment.json"),
+    var withFingerprint = loads(StringTools.replace(std.fs.Files.readText(fixture + "deployment.json").unwrap(),
       "\"controller\"",
       "\"fingerprint\""));
     check(withFingerprint.indexOf("fingerprint is gone") >= 0, "a v5 file with a fingerprint is rejected");
-    var unwired = haxe.Json.parse(sys.io.File.getContent(fixture + "deployment.json"));
-    var unwiredLayout = haxe.Json.parse(sys.io.File.getContent(fixture + "layout.json"));
+    var unwired = haxe.Json.parse(std.fs.Files.readText(fixture + "deployment.json").unwrap());
+    var unwiredLayout = haxe.Json.parse(std.fs.Files.readText(fixture + "layout.json").unwrap());
     var unwiredChannels:Array<Dynamic> = Reflect.field(unwiredLayout, "channels");
     unwiredChannels.pop();
-    sys.io.File.saveContent(fixture + "layout-unwired-${Sys.getPid()}.json", haxe.Json.stringify(unwiredLayout));
+    std.fs.Files.writeText(fixture + "layout-unwired-${Sys.getPid()}.json",
+      haxe.Json.stringify(unwiredLayout)).unwrap();
     Reflect.setField(Reflect.field(unwired, "device"), "layout", "layout-unwired-${Sys.getPid()}.json");
     var unwiredMessage = loads(haxe.Json.stringify(unwired));
-    sys.FileSystem.deleteFile(fixture + "layout-unwired-${Sys.getPid()}.json");
+    std.fs.Files.delete(fixture + "layout-unwired-${Sys.getPid()}.json").unwrap();
     check(unwiredMessage.indexOf("has no channel") >= 0, "a stepper without a channel fails loudly: " + unwiredMessage);
     var bench = Sys.getCwd() + "/robotkit/deployment/bench-nucleo-g474re/deployment.json";
-    if (!sys.FileSystem.exists(bench)) bench = Sys.getCwd() + "/../deployment/bench-nucleo-g474re/deployment.json";
+    if (!std.fs.Files.metadata(bench).isOk()) bench = Sys.getCwd()
+      + "/../deployment/bench-nucleo-g474re/deployment.json";
     var benchDeployment = new SerialDeployment(bench);
     equal(benchDeployment.protocol, "rkd6", "bench deployment selects RKD6");
     equal(benchDeployment.stepTickHz, 40000, "bench minimal step tick");
@@ -6333,7 +6340,7 @@ class RobotWorldTests {
 
   static function testProcessChannelDeployment():Void {
     var path = Sys.getCwd() + "/robotkit/tests/fixtures/device-deployment/deployment.json";
-    if (!sys.FileSystem.exists(path)) path = Sys.getCwd() + "/fixtures/device-deployment/deployment.json";
+    if (!std.fs.Files.metadata(path).isOk()) path = Sys.getCwd() + "/fixtures/device-deployment/deployment.json";
     var deployment = new SerialDeployment(path);
     equal(deployment.channels.length, 1, "deployment declares one process channel");
     equal(deployment.channels[0].id, "sprayer.flow", "deployment keeps channel ID");
@@ -6662,7 +6669,7 @@ class RobotWorldTests {
       "current robot model preserves the complete brake binding canonically");
     var old:Dynamic = haxe.Json.parse(encoded.toString());
     Reflect.setField(old, "schemaVersion", 11);
-    throws(() -> RobotModelCodec.decode(haxe.io.Bytes.ofString(haxe.Json.stringify(old))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(old))),
       "previous robot model schema is rejected rather than losing brake data");
     contact.joint = "absent";
     check(RobotRuntimeCompiler.validate(model, profile).length > 0,
@@ -7081,10 +7088,10 @@ class RobotWorldTests {
     var snapshot = host.step(Int64.ofInt(3000));
     check(snapshot.robot(robot.id()) != null, "worldd composes one world and one shared simulation");
     var deploymentPath = Sys.getCwd() + "/robotkit/tests/fixtures/device-deployment/perception-worldd.json";
-    if (!sys.FileSystem.exists(deploymentPath)) deploymentPath = Sys.getCwd()
+    if (!std.fs.Files.metadata(deploymentPath).isOk()) deploymentPath = Sys.getCwd()
       + "/fixtures/device-deployment/perception-worldd.json";
     var remote = host.addRemoteRobot("worldd-camera", false, new SerialDeployment(deploymentPath));
-    var pixels = haxe.io.Bytes.alloc(8 * 4 * 3);
+    var pixels = std.bytes.Bytes.alloc(8 * 4 * 3);
     for (index in 0...pixels.length) pixels.set(index, 51);
     remote.onCamera(new robotkit.protocol.CameraFrameData(new CameraFrame(Int64.ofInt(42),
       "front_camera",
@@ -7185,7 +7192,7 @@ class RobotWorldTests {
     var doneMutex = new Mutex();
     var done = false;
     var rejected = false;
-    Thread.create(() -> {
+    Thread.spawn("RobotWorldTests", () -> {
       try {
         world.robotIds();
       } catch (_:Dynamic) {
@@ -7494,8 +7501,8 @@ class RobotWorldTests {
     }
     replay.close();
     planSimulationHarness.dispose();
-    sys.FileSystem.deleteFile(planPath);
-    sys.FileSystem.deleteFile(planPath + ".incomplete.status");
+    std.fs.Files.delete(planPath).unwrap();
+    std.fs.Files.delete(planPath + ".incomplete.status").unwrap();
   }
 
   static function testMultipleActuatorLimits():Void {
@@ -7619,7 +7626,7 @@ private class FakeRobot implements Robot {
     1,
     0);
   public function streams():robotkit.streams.SensorStreams return new robotkit.streams.SensorStreams();
-  public function events(afterOrdinal:haxe.Int64, max:Int):Array<robotkit.core.RobotEvent> return [];
+  public function events(afterOrdinal:Int64, max:Int):Array<robotkit.core.RobotEvent> return [];
   public function fault():Null<RobotFault> return null;
   public function submit(command:RobotCommand):Void lastCommand = command;
   public function stop(mode:StopMode):Void lastStop = mode;

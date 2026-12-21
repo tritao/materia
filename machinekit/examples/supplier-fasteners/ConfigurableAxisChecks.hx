@@ -27,7 +27,7 @@ class ConfigurableAxisChecks {
     if (root == null) throw "Set MATERIA_ROOT";
     var directory = root + "/build/suppliers/vallder/";
     machinekit.catalog.SupplierLibraries.setVallderDirectory(directory);
-    var original = MachineAssembly.decode(sys.io.File.getContent(directory + "rbk-sfu1605-axis.assembly.json"),
+    var original = MachineAssembly.decode(std.fs.Files.readText(directory + "rbk-sfu1605-axis.assembly.json").unwrap(),
       RbkSfuAxis.registry());
     var baseline = new RbkSfuAxis();
     baseline.validate();
@@ -125,11 +125,11 @@ class ConfigurableAxisChecks {
     check(lines.length > 0 && lines[0].status == "unselected" && before == bom(axis),
       "Sourcing remains optional and separate");
     var output = root + "/build/suppliers/configurable-axis/";
-    if (!sys.FileSystem.exists(output)) sys.FileSystem.createDirectory(output);
-    sys.io.File.saveContent(output + "extended-300.assembly.json", saved);
-    sys.io.File.saveContent(output + "extended-300.sourcing.json", haxe.Json.stringify(lines, null, "  "));
-    sys.io.File.saveContent(output + "extended-300.bom.json",
-      haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  "));
+    if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
+    std.fs.Files.writeText(output + "extended-300.assembly.json", saved).unwrap();
+    std.fs.Files.writeText(output + "extended-300.sourcing.json", haxe.Json.stringify(lines, null, "  ")).unwrap();
+    std.fs.Files.writeText(output + "extended-300.bom.json",
+      haxe.Json.stringify(axis.billOfMaterials().lines(), null, "  ")).unwrap();
     var scene = AssemblyPreview.scene(loaded, "extended-300-axis"), definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing assembly definition";
     for (joint in definition.joints) if (joint.id == "travel") joint.driven = true;
@@ -137,12 +137,12 @@ class ConfigurableAxisChecks {
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
       "supplier-fasteners");
-    sys.io.File.saveBytes(output + "extended-300.mtrg", SceneArtifact.encode(scene));
-    sys.io.File.saveContent(output + "stepperonline-300.assembly.json", secondSaved);
-    sys.io.File.saveContent(output + "stepperonline-300.bom.json",
-      haxe.Json.stringify(candidate.billOfMaterials().lines(), null, "  "));
-    sys.io.File.saveContent(output + "stepperonline-300.sourcing.json",
-      haxe.Json.stringify(new SourcingPlan().lines(SourcingDocuments.procurement(candidate)), null, "  "));
+    std.fs.Files.write(output + "extended-300.mtrg", SceneArtifact.encode(scene)).unwrap();
+    std.fs.Files.writeText(output + "stepperonline-300.assembly.json", secondSaved).unwrap();
+    std.fs.Files.writeText(output + "stepperonline-300.bom.json",
+      haxe.Json.stringify(candidate.billOfMaterials().lines(), null, "  ")).unwrap();
+    std.fs.Files.writeText(output + "stepperonline-300.sourcing.json",
+      haxe.Json.stringify(new SourcingPlan().lines(SourcingDocuments.procurement(candidate)), null, "  ")).unwrap();
     var secondScene = AssemblyPreview.scene(secondLoaded,
       "stepperonline-300-axis"),
       secondDefinition = secondScene.assemblyDefinition;
@@ -152,7 +152,7 @@ class ConfigurableAxisChecks {
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
       "supplier-fasteners");
-    sys.io.File.saveBytes(output + "stepperonline-300.mtrg", SceneArtifact.encode(secondScene));
+    std.fs.Files.write(output + "stepperonline-300.mtrg", SceneArtifact.encode(secondScene)).unwrap();
     var exportState = new AssemblyState(secondLoaded.definition()),
       exportPoses = secondLoaded.solvedPoses(exportState),
       cache = new PosedParts();
@@ -167,7 +167,7 @@ class ConfigurableAxisChecks {
     compound.close();
     for (part in placed) part.close();
     cache.close();
-    sys.io.File.saveContent(output + "checks.json",
+    std.fs.Files.writeText(output + "checks.json",
       haxe.Json.stringify({
         checks: checks,
         clearances: clearances,
@@ -186,7 +186,7 @@ class ConfigurableAxisChecks {
         basis: "Nominal interface and CAD checks; mixed-supplier configuration, not load qualification"
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println("Configurable axis checks passed: " + checks);
   }
 }

@@ -295,7 +295,8 @@ class ToolpathLowering {
         diagnostics.push(new ToolpathDiagnostic("CNC_EXACT_STOP", pendingSpans[index], blended.diagnostics[warning]));
         var text = blended.diagnostics[warning], open = text.indexOf("exact stop (");
         // The angle in "turn angle 2.6 exceeds blend limit" is not part of the reason.
-        count(~/ [0-9][0-9.eE+-]* /g.replace(open < 0 ? text : text.substring(open + 12, text.lastIndexOf(")")), " "));
+        count(std.regex.Regex.compile(" [0-9][0-9.eE+-]* ").unwrap().replace(open < 0 ? text : text.substring(open + 12,
+          text.lastIndexOf(")")), " "));
       }
       var indices = blended.sourcePrimitiveIndices;
       // A blend arc is listed just before the move it leads into, under that move's index.

@@ -13,7 +13,7 @@ class RobotAuthorizationTests {
   public static function run():Int {
     assertions = 0;
     var path = Sys.getCwd() + "/robotkit/tests/fixtures/authorization.json";
-    if (!sys.FileSystem.exists(path)) path = Sys.getCwd() + "/fixtures/authorization.json";
+    if (!std.fs.Files.metadata(path).isOk()) path = Sys.getCwd() + "/fixtures/authorization.json";
     var auth = new RobotAuthorization(path);
     var observer = auth.authenticate("test-observer", "robotkit-test-observer-token-0001");
     var controller = auth.authenticate("test-controller", "robotkit-test-controller-token-0001");

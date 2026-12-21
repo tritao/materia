@@ -13,7 +13,6 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.settings.SettingsPanel;
 import haxeon.ui.settings.ShortcutsPanel;
 import haxeon.ui.theme.Theme;
-import sys.FileSystem;
 
 /** The Editor Settings dialog: opening, editing, resetting and closing it in a laid-out editor. */
 @:access(app.Main.ReferenceEditorApp) class EditorSettingsDialogTests {
@@ -33,12 +32,12 @@ import sys.FileSystem;
   static function check(condition:Bool, message:String):Void if (!condition) throw message;
 
   static function run():Void {
-    if (!FileSystem.exists("build")) FileSystem.createDirectory("build");
-    if (!FileSystem.exists(DIRECTORY)) FileSystem.createDirectory(DIRECTORY);
+    if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
+    if (!std.fs.Files.metadata(DIRECTORY).isOk()) std.fs.Files.createDirectory(DIRECTORY).unwrap();
     var settingsFile = DIRECTORY + "/settings.json";
-    if (FileSystem.exists(settingsFile)) FileSystem.deleteFile(settingsFile);
+    if (std.fs.Files.metadata(settingsFile).isOk()) std.fs.Files.delete(settingsFile).unwrap();
     var fontPath = TestPaths.font();
-    check(FileSystem.exists(fontPath), "a test font is available");
+    check(std.fs.Files.metadata(fontPath).isOk(), "a test font is available");
     var fonts = FontCollection.create();
     fonts.add(cast fontPath);
     var editor = new ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
@@ -64,7 +63,7 @@ import sys.FileSystem;
     check(reset(root) == null, "no reset arrow while every value is at its default");
     click(editor, frame, toggle, "the Start page setting");
     check(!editor.preferences.showStartPage, "clicking the row changes the setting");
-    check(FileSystem.exists(settingsFile), "the change is saved");
+    check(std.fs.Files.metadata(settingsFile).isOk(), "the change is saved");
     check(UiQuery.visible(reset(editor.submit(frame))), "a changed value offers the reset arrow");
     click(editor, frame, reset, "the reset arrow");
     check(editor.preferences.showStartPage && editor.preferences.store.isDefault(AppSettings.SHOW_START_PAGE),

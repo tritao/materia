@@ -1,5 +1,4 @@
 package robotkit.streams;
-import haxe.Int64;
 /** Latest stream identity observed when a control snapshot was captured. */
 class StreamSequence {
   public final streamId:String;

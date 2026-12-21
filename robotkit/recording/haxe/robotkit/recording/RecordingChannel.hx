@@ -2,8 +2,7 @@ package robotkit.recording;
 
 import robotkit.core.RobotId;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** A typed @:wire payload and its conversion to a recording event. */
 interface RecordingChannel<T> {
   function name():String;

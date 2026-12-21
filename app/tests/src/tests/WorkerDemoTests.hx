@@ -2,7 +2,6 @@ package tests;
 
 import app.Main.ReferenceEditorApp;
 import humankit.sim.HumanWorkerSignals;
-import sys.FileSystem;
 
 /** Runs the saved worker document in the application's shared SimKit session. */
 class WorkerDemoTests {
@@ -28,7 +27,8 @@ class WorkerDemoTests {
     var worker = editor.simulation.humanWorker("worker-demo");
     if (worker == null) throw "Saved document did not create a worker";
     if (editor.session.path != null) throw "Demo should open as an untitled copy";
-    var saved = sys.io.File.getContent(app.RepositoryFiles.resolve("app/examples/worker-rack-to-table.materia"));
+    var saved =
+      std.fs.Files.readText(app.RepositoryFiles.resolve("app/examples/worker-rack-to-table.materia")).unwrap();
     if (saved.indexOf('"human-worker"') < 0
       || saved.indexOf('"humans"') >= 0) throw "Example does not use document workers exclusively";
     var example:Dynamic = haxe.Json.parse(saved);
@@ -119,7 +119,8 @@ class WorkerDemoTests {
     stalledRealtime();
     var roundTrip = "build/worker-demo-motion-roundtrip.materia";
     editor.session.save(roundTrip);
-    var savedMotion:Array<Dynamic> = Reflect.field(haxe.Json.parse(sys.io.File.getContent(roundTrip)), "robotMotions");
+    var savedMotion:Array<Dynamic> = Reflect.field(haxe.Json.parse(std.fs.Files.readText(roundTrip).unwrap()),
+      "robotMotions");
     if (savedMotion == null || savedMotion.length != 1) throw "Saving the document lost its robot motion";
     var scene = editor.scene.runtimeContentScene();
     var snapshot = scene.snapshot();
@@ -191,10 +192,9 @@ class WorkerDemoTests {
   static function legacyHumansRefused():Void {
     var editor = new ReferenceEditorApp();
     var fixture = TestPaths.of("app/tests/fixtures/worker-legacy.materia");
-    if (!FileSystem.exists(fixture))
+    if (!std.fs.Files.metadata(fixture).isOk())
       throw 'Cannot test legacy worker refusal: fixture "$fixture" does not exist (cwd=${Sys.getCwd()})';
-    try sys.io.File
-      .getContent(fixture) catch (error:Dynamic)
+    try std.fs.Files.readText(fixture).unwrap() catch (error:Dynamic)
       throw 'Cannot read legacy worker refusal fixture "$fixture": ${Std.string(error)}';
     var refused:Null<String> = null;
     try editor.session.open(fixture) catch (error:Dynamic) refused = Std.string(error);

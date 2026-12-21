@@ -1,6 +1,5 @@
 package processkit.screwdriving;
 
-import haxe.Int64;
 
 /** One validated acquisition, retaining the provider's sequence and source clock. */
 typedef ScrewdriverAcquisition = {

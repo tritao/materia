@@ -11,6 +11,7 @@ import machinekit.structural.ProfileMember;
 import machinekit.structural.TSlotExtrusion;
 import materia.assembly.AssemblyFrames;
 import sourcing.SourcingPlan;
+import std.text.StringBuilder;
 
 /** Generates generic ISO 4762 geometry from supplier-derived size/class/length mappings.
  * Supplier dimensions remain evidence: discrepancies do not rewrite generic geometry.
@@ -23,16 +24,16 @@ class SupplierFasteners {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) root = Sys.getCwd();
     var output = root + "/build/suppliers/vallder";
-    var input:Dynamic = haxe.Json.parse(sys.io.File.getContent(output + "/fasteners.json"));
+    var input:Dynamic = haxe.Json.parse(std.fs.Files.readText(output + "/fasteners.json").unwrap());
     var mappings:Array<Dynamic> = input.mappings;
     var registry = machinekit.component.MachineKitComponents.standard();
-    var library = new SupplierRecipeLibrary(sys.io.File.getContent(output + "/recipes.json"), registry);
+    var library = new SupplierRecipeLibrary(std.fs.Files.readText(output + "/recipes.json").unwrap(), registry);
     var assembly = new MachineAssembly(), plan = new SourcingPlan();
     assembly.group("Hardware samples");
     var geometry:Array<Dynamic> = [];
     var exportStep = Sys.args().indexOf("--export-step") >= 0;
     var directory = output + "/step";
-    if (exportStep && !sys.FileSystem.exists(directory)) sys.FileSystem.createDirectory(directory);
+    if (exportStep && !std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     for (i in 0...mappings.length) {
       var mapping = mappings[i], values = mapping.values;
       if (mapping.type_id != "machinekit.standard.socket-head-cap-screw"
@@ -54,9 +55,9 @@ class SupplierFasteners {
             throw error;
           }
           roundtrip.close();
-          var bytes = haxe.crypto.Sha256.make(sys.io.File.getBytes(directory + "/" + filename));
-          var hex = new StringBuf();
-          for (j in 0...bytes.length) hex.add(StringTools.hex(bytes.get(j), 2).toLowerCase());
+          var bytes = std.crypto.Sha256.digest(std.fs.Files.read(directory + "/" + filename).unwrap());
+          var hex = new StringBuilder();
+          for (j in 0...bytes.length) hex.append(StringTools.hex(bytes.get(j), 2).toLowerCase());
           digest = hex.toString();
         }
       } catch (error:Dynamic) {
@@ -110,7 +111,7 @@ class SupplierFasteners {
     save(output + "/geometry.json", geometry);
     save(output + "/engineering-bom.json", bom.lines());
     save(output + "/sourcing-bom.json", sourced);
-    sys.io.File.saveContent(output + "/fasteners.assembly.json", assembly.encode());
+    std.fs.Files.writeText(output + "/fasteners.assembly.json", assembly.encode()).unwrap();
     // Cut stock is configured at runtime: a supplier SKU does not invent a cut length.
     var missingLengthRejected = false;
     try library.create("vallder", "1058001") catch (_:Dynamic) missingLengthRejected = true;
@@ -131,9 +132,9 @@ class SupplierFasteners {
         sourcingStatus: "quote_required",
         note: "Price per metre and cutting charges require separate treatment"
       });
-    var profileInput:Dynamic = haxe.Json.parse(sys.io.File.getContent(output + "/profiles.json"));
+    var profileInput:Dynamic = haxe.Json.parse(std.fs.Files.readText(output + "/profiles.json").unwrap());
     var profiles:Array<Dynamic> = profileInput.profiles, profileResults:Array<Dynamic> = [];
-    var profileOffersInput:Dynamic = haxe.Json.parse(sys.io.File.getContent(output + "/profile-families.json"));
+    var profileOffersInput:Dynamic = haxe.Json.parse(std.fs.Files.readText(output + "/profile-families.json").unwrap());
     var profileOffers:Array<Dynamic> = profileOffersInput.supplier_offers;
     var profileAssembly = new MachineAssembly(), profilePlan = new SourcingPlan();
     profileAssembly.group("Hardware samples");
@@ -214,12 +215,12 @@ class SupplierFasteners {
       a.close();
       b.close();
     }
-    sys.io.File.saveContent(output + "/profiles.assembly.json", savedProfiles);
+    std.fs.Files.writeText(output + "/profiles.assembly.json", savedProfiles).unwrap();
     var profileLines = profilePlan.lines(SourcingDocuments.procurement(profileAssembly));
     for (line in profileLines) if (line.selected != null || line.offers.length != 1 || line.estimatedLinePriceMinor
       != null) throw "Profile sourcing must remain optional and require a cut-length quote";
     save(output + "/profile-sourcing-bom.json", profileLines);
-    var importedLibrary:Dynamic = haxe.Json.parse(sys.io.File.getContent(output + "/cad/library.json"));
+    var importedLibrary:Dynamic = haxe.Json.parse(std.fs.Files.readText(output + "/cad/library.json").unwrap());
     var assets:Array<Dynamic> = importedLibrary.assets;
     for (asset in assets) if (asset.usable_geometry == true && asset.identity_status == "table_linked") {
       var wrongHashRejected = false;
@@ -246,6 +247,6 @@ class SupplierFasteners {
     Sys.println('Built ${geometry.length} generator configurations, ${mappings.length*2} occurrences and optional sourcing BOM; STEP export: $exportStep');
   }
 
-  static function save(path:String, value:Dynamic):Void sys.io.File.saveContent(path,
-    haxe.Json.stringify(value, null, "  ") + "\n");
+  static function save(path:String, value:Dynamic):Void std.fs.Files.writeText(path,
+    haxe.Json.stringify(value, null, "  ") + "\n").unwrap();
 }

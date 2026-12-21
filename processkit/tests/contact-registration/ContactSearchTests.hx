@@ -1,9 +1,9 @@
-import haxe.Int64;
 import processkit.ContactSearchRunner;
 import processkit.perception.ContactSearch;
 import processkit.tool.WeldSensor;
 import robotkit.core.SensorFrame;
 import robotkit.spatial.Vec3;
+import std.Int64;
 
 class ContactSearchTests {
   static var checks:Int = 0;

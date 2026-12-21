@@ -408,7 +408,7 @@ class NativeKinematicsTests {
    */
   static function testMinkOracle():Void {
     var python = Sys.getEnv("KK_MINK_PYTHON");
-    if (python == null || python == "" || !sys.FileSystem.exists(python)) {
+    if (python == null || python == "" || !std.fs.Files.metadata(python).isOk()) {
       Sys.println("mink oracle skipped: set KK_MINK_PYTHON to a Python with mink and mujoco");
       return;
     }
@@ -418,9 +418,11 @@ class NativeKinematicsTests {
       "tests/mink_oracle.py",
       "native/tests/mink_oracle.py",
       "kinematicskit/native/tests/mink_oracle.py"
-    ]) if (sys.FileSystem.exists(candidate)) candidate][0];
+    ]) if (std.fs.Files.metadata(candidate).isOk()) candidate][0];
     if (script == null) throw "mink oracle script not found from the working directory";
-    var dir = haxe.io.Path.directory(script);
+    var dir = ({var _p = std.fs.Path.of(script).parent();
+    _p == null ? "" : _p.toString();
+    });
     dir = (dir == "" ? "." : dir) + "/build/oracle";
     var model = sevenAxisArm();
     var flange = model.frameIndex("flange");
@@ -497,11 +499,11 @@ class NativeKinematicsTests {
         velocity_limits: c.velocity,
         joint_names: [for (i in 0...7) 'a$i']
       };
-      sys.FileSystem.createDirectory(dir);
-      sys.io.File.saveContent('$dir/request.json', haxe.Json.stringify(request));
+      std.fs.Files.createDirectory(dir).unwrap();
+      std.fs.Files.writeText('$dir/request.json', haxe.Json.stringify(request)).unwrap();
       var exit = Sys.command(python, [script, '$dir/request.json', '$dir/answer.json']);
       check(exit == 0, 'the mink oracle ran for the ${c.name}');
-      var answer:Dynamic = haxe.Json.parse(sys.io.File.getContent('$dir/answer.json'));
+      var answer:Dynamic = haxe.Json.parse(std.fs.Files.readText('$dir/answer.json').unwrap());
       var theirs:Array<Float> = Reflect.field(answer, "velocity");
       var worst = 0.0, size = 0.0;
       for (i in 0...7) {

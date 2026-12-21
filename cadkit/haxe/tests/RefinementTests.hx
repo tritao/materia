@@ -53,7 +53,7 @@ class RefinementTests {
     refined.exportStep(path);
     var imported = new Part(Shape.importStep(path));
     invariant(refined, imported);
-    sys.FileSystem.deleteFile(path);
+    std.fs.Files.delete(path).unwrap();
     // Refine a primitive threaded cylinder through the operation's metadata path.
     var cylinder = Part.cylinder(3, 10);
     var faceNames = cylinder.shape.elementNames(Face), wall = "";

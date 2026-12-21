@@ -1,8 +1,8 @@
 package processkit.modbus;
 
-import haxe.io.Bytes;
 import haxeon.platform.interop.TransportInterop;
 import nativekit.ffi.NativeKitTypes;
+import std.bytes.Bytes;
 
 private class Request {
   public final pdu:Bytes;

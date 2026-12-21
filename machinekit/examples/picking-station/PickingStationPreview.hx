@@ -2,7 +2,6 @@ import cadkit.modeling.Align;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.component.ComponentDetail;
 import materia.project.SceneArtifact;
@@ -12,6 +11,7 @@ import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectRecord;
 import materia.units.LengthUnit;
 import pickingstation.PickingStation;
+import std.bytes.Bytes;
 
 /** Materia preview: stock and cutting layout below, finished CAD panels above it. */
 class PickingStationPreview {

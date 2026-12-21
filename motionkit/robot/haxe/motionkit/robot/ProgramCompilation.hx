@@ -1,6 +1,5 @@
 package motionkit.robot;
 
-import haxe.Int64;
 import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
 import motionkit.path.PosePath;

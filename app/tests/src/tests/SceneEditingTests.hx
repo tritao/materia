@@ -48,9 +48,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.profile.RobotDriveConfiguration;
 import robotkit.profile.RobotMobileConfiguration;
 import robotkit.profile.RobotForkConfiguration;
-import sys.FileSystem;
-import sys.io.File;
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import materia.project.SceneArtifact;
 import materia.project.Appearance.Appearances;
 import materia.project.MaterialLibrary;
@@ -622,9 +620,9 @@ import materia.project.MaterialLibrary;
 
   static function editingLifecycle():Void {
     var directory = "build/editing-lifecycle-" + Std.random(100000000);
-    FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     var file = directory + "/scene.materia.json";
-    File.saveContent(file, '{"format":"materia.scene","version":2,"objects":[]}');
+    std.fs.Files.writeText(file, '{"format":"materia.scene","version":2,"objects":[]}').unwrap();
     var session = new ProjectDocumentSession();
     session.open(file);
     var empty = session.scene;
@@ -725,13 +723,13 @@ import materia.project.MaterialLibrary;
         "reopened document starts clean with fresh history");
     } catch (error:Dynamic) {
       session.dispose();
-      if (FileSystem.exists(file)) FileSystem.deleteFile(file);
-      if (FileSystem.exists(directory)) FileSystem.deleteDirectory(directory);
+      if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
+      if (std.fs.Files.metadata(directory).isOk()) std.fs.Files.delete(directory).unwrap();
       throw error;
     }
     session.dispose();
-    FileSystem.deleteFile(file);
-    FileSystem.deleteDirectory(directory);
+    std.fs.Files.delete(file).unwrap();
+    std.fs.Files.delete(directory).unwrap();
   }
 
   static inline function nearValue(actual:Float, expected:Float):Bool return Math.abs(actual - expected) < 0.00001;
@@ -1042,7 +1040,7 @@ import materia.project.MaterialLibrary;
   static function sensorWorkflow():Void {
     // Exercises the serialized multi-robot configuration boundary.
     var directory = "build/sensor-workflow-" + Std.random(100000000);
-    FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     var documentPath = directory + "/robot.materia.json";
     var recordingPath = directory + "/robot.mcap";
     var session = new ProjectDocumentSession();
@@ -1284,15 +1282,15 @@ import materia.project.MaterialLibrary;
     var mujocoReplay = new ReplayRobot("materia/robot", McapRecordingReader.load(mujocoPath));
     check(mujocoReplay.streams().latestFrames().length > 0, "MuJoCo observations survive MCAP replay");
     mujocoReplay.close();
-    FileSystem.deleteFile(mujocoPath);
+    std.fs.Files.delete(mujocoPath).unwrap();
     var mujocoStatus = mujocoPath + ".incomplete.status";
-    if (FileSystem.exists(mujocoStatus)) FileSystem.deleteFile(mujocoStatus);
+    if (std.fs.Files.metadata(mujocoStatus).isOk()) std.fs.Files.delete(mujocoStatus).unwrap();
     mujocoSimulation.dispose();
     mujocoWorld.close();
     session.dispose();
-    FileSystem.deleteFile(recordingPath);
+    std.fs.Files.delete(recordingPath).unwrap();
     var statusPath = recordingPath + ".incomplete.status";
-    if (FileSystem.exists(statusPath)) FileSystem.deleteFile(statusPath);
+    if (std.fs.Files.metadata(statusPath).isOk()) std.fs.Files.delete(statusPath).unwrap();
   }
 
   static function renderingParity():Void {
@@ -1417,7 +1415,7 @@ import materia.project.MaterialLibrary;
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     var directory = "build/navigation-input-test-" + Std.string(Std.int(Sys.time()));
-    FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     var app = new ReferenceEditorApp(fonts, directory + "/workspace.json");
     var requests = 0;
     var host = UiHostContext.detached(fonts, events, () -> requests++);
@@ -1647,7 +1645,7 @@ import materia.project.MaterialLibrary;
 
   /** A one-triangle preview object whose only face carries hover identity 7. */
   static function trianglePreviewScene():EditorScene {
-    var positions = haxe.io.Bytes.alloc(3 * 12);
+    var positions = std.bytes.Bytes.alloc(3 * 12);
     positions.setFloat(0, -0.1);
     positions.setFloat(4, -0.1);
     positions.setFloat(8, 0.0);
@@ -1657,13 +1655,13 @@ import materia.project.MaterialLibrary;
     positions.setFloat(24, 0.0);
     positions.setFloat(28, 0.1);
     positions.setFloat(32, 0.0);
-    var normals = haxe.io.Bytes.alloc(3 * 12);
+    var normals = std.bytes.Bytes.alloc(3 * 12);
     for (index in 0...3) {
       normals.setFloat(index * 12, 0.0);
       normals.setFloat(index * 12 + 4, 0.0);
       normals.setFloat(index * 12 + 8, 1.0);
     }
-    var indices = haxe.io.Bytes.alloc(3 * 4);
+    var indices = std.bytes.Bytes.alloc(3 * 4);
     indices.setInt32(0, 0);
     indices.setInt32(4, 1);
     indices.setInt32(8, 2);
@@ -1901,7 +1899,7 @@ import materia.project.MaterialLibrary;
     } catch (error:Dynamic) {
       scene.dispose();
       Sys.println("Scene editing tests failed: " + Std.string(error));
-      Sys.println(haxe.CallStack.toString(haxe.CallStack.exceptionStack()));
+      Sys.println(std.StackTrace.toString(std.StackTrace.exceptionStack()));
       return 1;
     }
   }

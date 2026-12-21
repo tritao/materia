@@ -98,7 +98,7 @@ class CncPanel implements Observable {
     nextPresentation.title = nextPlayer == null ? null : nextPlayer.title();
     nextPresentation.detail = nextPlayer == null ? null : nextPlayer.statusDetail();
     var reportChanged = false;
-    var mask = haxeon.Diff.mask(presentation, nextPresentation);
+    var mask = std.Diff.mask(presentation, nextPresentation);
     if (mask != 0) {
       presentation = nextPresentation;
       var nextStatus = CncStatus.fromPresentation(nextPresentation);
@@ -113,7 +113,7 @@ class CncPanel implements Observable {
     if (headingState != nextHeading) headingState = nextHeading;
     if (nextHobbing != null) {
       reportData(nextHobbing, nextReport);
-      var reportMask = haxeon.Diff.mask(report.telemetry, nextReport.telemetry);
+      var reportMask = std.Diff.mask(report.telemetry, nextReport.telemetry);
       if (report.measurement != nextReport.measurement) {
         report.measurement = nextReport.measurement;
         reportChanged = true;

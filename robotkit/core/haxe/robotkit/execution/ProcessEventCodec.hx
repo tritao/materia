@@ -1,6 +1,8 @@
 package robotkit.execution;
 
+
 import RobotKitRuntime;
+import std.text.StringBuilder;
 
 
 
@@ -65,21 +67,21 @@ class ProcessEventCodec {
   }
 
   public static function readChannel(value:rk_event_record):String {
-    var result = new StringBuf();
+    var result = new StringBuilder();
     for (i in 0...RobotKitRuntimeConstants.RK_PROCESS_CHANNEL_ID_BYTES) {
       var code = value.get_channel(i);
       if (code == 0) break;
-      result.addChar(code);
+      result.appendChar(code);
     }
     return result.toString();
   }
 
   static function readCommand(value:rk_event_value):String {
-    var result = new StringBuf();
+    var result = new StringBuilder();
     for (i in 0...RobotKitRuntimeConstants.RK_PROCESS_COMMAND_BYTES) {
       var code = value.get_command(i);
       if (code == 0) break;
-      result.addChar(code);
+      result.appendChar(code);
     }
     return result.toString();
   }

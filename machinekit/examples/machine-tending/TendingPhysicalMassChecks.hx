@@ -55,7 +55,8 @@ class TendingPhysicalMassChecks {
       centerOfMassFramePreserved: true,
       invalidInputsRejected: true
     };
-    sys.io.File.saveContent("build/electric-mass-properties-checks.json", haxe.Json.stringify(report, null, "  "));
+    std.fs.Files.writeText("build/electric-mass-properties-checks.json",
+      haxe.Json.stringify(report, null, "  ")).unwrap();
     Sys.println(haxe.Json.stringify(report));
   }
 }

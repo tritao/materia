@@ -4,19 +4,20 @@ import materia.project.SceneArtifact;
 import motionkit.planner.JointPathSamples;
 import motionkit.robot.JointCurveClearance;
 import robotkit.manipulation.Manipulator;
+import std.text.StringBuilder;
 
 /** Continuous synthetic-cycle hull review; no cell or cable qualification. */
 class StraightCurveReview {
-  static function digest(bytes:haxe.io.Bytes):String {
-    var hashed = haxe.crypto.Sha256.make(bytes), result = new StringBuf();
-    for (i in 0...hashed.length) result.add(StringTools.hex(hashed.get(i), 2).toLowerCase());
+  static function digest(bytes:std.bytes.Bytes):String {
+    var hashed = std.crypto.Sha256.digest(bytes), result = new StringBuilder();
+    for (i in 0...hashed.length) result.append(StringTools.hex(hashed.get(i), 2).toLowerCase());
     return result.toString();
   }
   public static function run():Void {
     var original = Sys.args().indexOf("--original-reference") >= 0;
     var directory = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm/build" + (original ? "" : "/straight");
     var artifactPath = directory + (original ? "/zeroerr5.mtrg" : "/zeroerr5-straight80.mtrg");
-    var bytes = sys.io.File.getBytes(artifactPath);
+    var bytes = std.fs.Files.read(artifactPath).unwrap();
     var scene = SceneArtifact.decode(bytes);
     // Omitting savedState deliberately compiles source-zero coordinates, matching
     // the load study. No powered actuator or commissioned joint limit is added.
@@ -29,7 +30,7 @@ class StraightCurveReview {
     for (i in 0...6) if (arm.group.jointIds[i] != 'j${i+1}') throw "Unexpected cycle joint order";
     var configPath = original
       ? directory + "/../original-comparison-config.json" : directory + "/../../revised-engineering-config.json";
-    var config:Dynamic = haxe.Json.parse(sys.io.File.getContent(configPath));
+    var config:Dynamic = haxe.Json.parse(std.fs.Files.readText(configPath).unwrap());
     var rows:Array<Array<Float>> = config.missionStudy.waypointsRad;
     var speed:Float = config.application.jointSpeedDegS;
     var acceleration:Float = config.application.jointAccelerationDegS2;
@@ -59,7 +60,8 @@ class StraightCurveReview {
     var report = {
       status: error != null ? "indeterminate" : clear ? "clear_within_stated_hull_policy" : "clearance_not_proven",
       artifactSha256: digest(bytes),
-      configSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(configPath)),
+      configSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(configPath).unwrap()))
+        .toHex(),
       waypoints: rows,
       knotsSeconds: knots,
       queries: proof == null ? 0 : proof.queries,
@@ -71,7 +73,7 @@ class StraightCurveReview {
       scope: "Continuous stop-to-stop quintic; enclosing visual hull per part; standard articulation exclusions (adjacent bodies); no tool body, fixtures, flexible cables or exact CAD swept proof",
       hardwareQualified: false
     };
-    sys.io.File.saveContent(directory + "/continuous-clearance.json", haxe.Json.stringify(report, null, "  "));
+    std.fs.Files.writeText(directory + "/continuous-clearance.json", haxe.Json.stringify(report, null, "  ")).unwrap();
     Sys.println(haxe.Json.stringify(report));
     if (error != null) throw error;
   }

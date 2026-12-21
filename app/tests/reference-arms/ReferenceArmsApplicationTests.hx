@@ -1,13 +1,13 @@
 import app.Main.ReferenceEditorApp;
 import app.ProjectSourceLoader;
 import app.editor.ExampleCatalog;
-import sys.io.File;
+import std.text.StringBuilder;
 
 /** Optional prepared-asset integration check, using the actual project loader and simulator. */
 class ReferenceArmsApplicationTests {
   static function digest(path:String):String {
-    var hash = haxe.crypto.Sha256.make(File.getBytes(path)), out = new StringBuf();
-    for (i in 0...hash.length) out.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+    var hash = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), out = new StringBuilder();
+    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     return out.toString();
   }
   static function check(condition:Bool, message:String):Void {
@@ -123,7 +123,7 @@ class ReferenceArmsApplicationTests {
         for (x in state.efforts.toArray()) check(Math.abs(x) < 1e-6, "Motor effort must be off after brake handoff");
       }
       check(drift < 1e-5, "Brakes must retain parked pose");
-      File.saveContent(root + "/build/arm-design/zeroerr-slow-review.json",
+      std.fs.Files.writeText(root + "/build/arm-design/zeroerr-slow-review.json",
         haxe.Json.stringify({
           scope: "Simulation only, 1 kg comparison tool, nominal-100 ratings and simulator servo defaults; no hardware qualification",
           passes: program.passes,
@@ -135,7 +135,7 @@ class ReferenceArmsApplicationTests {
           samples: samples
         },
         null,
-        "  "));
+        "  ")).unwrap();
       Sys.println("One slow J2 out-and-back passed; max speed="
         + maximumSpeed + " rad/s; parked drift=" + drift + " rad");
       editor.dispose();
@@ -161,7 +161,7 @@ class ReferenceArmsApplicationTests {
     var reports:Array<{model:String, parts:Int, jointMotion:Float, maxTrackingError:Float}> = [];
     for (id in ["ur5e", "fairino5_v6"]) {
       var generated = ProjectSourceLoader.load(root + "/materia.project.json", null, null, id);
-      var manifest:Dynamic = haxe.Json.parse(File.getContent(root + "/build/" + id + "/manifest.json"));
+      var manifest:Dynamic = haxe.Json.parse(std.fs.Files.readText(root + "/build/" + id + "/manifest.json").unwrap());
       var links:Array<Dynamic> = manifest.links, expectedVisuals = 0, expectedMass = 0.0;
       for (link in links) {
         var visuals:Array<Dynamic> = link.visuals;
@@ -239,7 +239,8 @@ class ReferenceArmsApplicationTests {
       var ours = [for (joint in moving) if (StringTools.startsWith(joint.id, "zeroerr/")) joint];
       check(ours.length == 6, "Combined scene must retain our six joints");
       for (joint in ours) check(joint.passive == true, "Comparison must preserve passive prototype joints");
-      var planning:Dynamic = haxe.Json.parse(File.getContent(root + "/../zeroerr-arm/straight-planning-window.json"));
+      var planning:Dynamic =
+        haxe.Json.parse(std.fs.Files.readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap());
       for (id in ["j3", "j4"]) {
         var restricted = [for (joint in ours) if (StringTools.endsWith(joint.id, "/" + id)) joint];
         var range:Array<Float> = Reflect.field(planning.limitsDeg, id);
@@ -263,7 +264,8 @@ class ReferenceArmsApplicationTests {
       check(moving.length == 6, "Frozen fixture/tool states must leave only six arm joints");
       if (id == "zeroerr") {
         for (joint in moving) check(joint.passive == true, "Registered prototype must remain passive");
-        var planning:Dynamic = haxe.Json.parse(File.getContent(root + "/../zeroerr-arm/straight-planning-window.json"));
+        var planning:Dynamic =
+          haxe.Json.parse(std.fs.Files.readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap());
         for (name in ["j3", "j4"]) {
           var restricted = [for (joint in moving) if (StringTools.endsWith(joint.id, "/" + name)) joint];
           var range:Array<Float> = Reflect.field(planning.limitsDeg, name);
@@ -307,7 +309,7 @@ class ReferenceArmsApplicationTests {
     },
       null,
       "  ");
-    File.saveContent(root + "/build/application-validation.json", text);
+    std.fs.Files.writeText(root + "/build/application-validation.json", text).unwrap();
     Sys.println(text);
     // The editor's background project workers outlive this headless check.
     Sys.exit(0);

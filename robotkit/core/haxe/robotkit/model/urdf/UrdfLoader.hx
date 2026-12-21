@@ -1,9 +1,187 @@
 package robotkit.model.urdf;
 
 import collisionkit.CollisionGeometry;
-
 import robotkit.model.CollisionShape;
 import robotkit.model.Transmission;
+import std.text.StringBuilder;
+
+/** Minimal XML element tree for expanded URDF documents. */
+private class UrdfElement {
+  public final nodeName:String;
+  final attributes:Map<String, String>;
+  public final children:Array<UrdfElement> = [];
+  public final texts:Array<String> = [];
+
+  public function new(nodeName:String, attributes:Map<String, String>) {
+    this.nodeName = nodeName;
+    this.attributes = attributes;
+  }
+
+  public function get(name:String):Null<String> return attributes.get(name);
+
+  public function exists(name:String):Bool return attributes.exists(name);
+
+  public function firstElement():Null<UrdfElement> return children.length > 0 ? children[0] : null;
+
+  public function elementsNamed(name:String):Array<UrdfElement>
+    return [for (child in children) if (child.nodeName == name) child];
+
+  public static function parse(source:String):UrdfElement {
+    var parser = new UrdfXmlParser(source);
+    return parser.parseDocument();
+  }
+}
+
+private class UrdfXmlParser {
+  final source:String;
+  var pos = 0;
+
+  public function new(source:String) this.source = source;
+
+  public function parseDocument():UrdfElement {
+    var root = new UrdfElement("#document", new Map());
+    parseChildren(root, null);
+    return root;
+  }
+
+  function parseChildren(parent:UrdfElement, closingTag:Null<String>):Void {
+    var length = source.length;
+    while (pos < length) {
+      var lt = source.indexOf("<", pos);
+      if (lt < 0) {
+        if (pos < length) parent.texts.push(unescape(source.substr(pos)));
+        pos = length;
+        break;
+      }
+      if (lt > pos) parent.texts.push(unescape(source.substr(pos, lt - pos)));
+      pos = lt;
+      if (startsWith("<!--")) {
+        var end = source.indexOf("-->", pos + 4);
+        if (end < 0) throw "Unterminated XML comment";
+        pos = end + 3;
+      } else if (startsWith("<![CDATA[")) {
+        var end = source.indexOf("]]>", pos + 9);
+        if (end < 0) throw "Unterminated XML CDATA";
+        parent.texts.push(source.substr(pos + 9, end - (pos + 9)));
+        pos = end + 3;
+      } else if (startsWith("<?")) {
+        var end = source.indexOf("?>", pos + 2);
+        if (end < 0) throw "Unterminated XML processing instruction";
+        pos = end + 2;
+      } else if (startsWith("<!")) {
+        var end = source.indexOf(">", pos + 2);
+        if (end < 0) throw "Unterminated XML declaration";
+        pos = end + 1;
+      } else if (startsWith("</")) {
+        pos += 2;
+        var name = readName();
+        skipSpace();
+        if (pos >= length || source.charCodeAt(pos) != ">".code) throw 'Expected ">" closing </$name>';
+        pos++;
+        if (closingTag != null
+          && name != closingTag) throw 'Mismatched XML closing tag </$name>, expected </$closingTag>';
+        return;
+      } else {
+        pos++;
+        var name = readName();
+        if (name.length == 0) throw "Expected XML element name";
+        var attributes = new Map<String, String>();
+        var selfClosing = false;
+        while (true) {
+          skipSpace();
+          if (pos >= length) throw 'Unterminated XML start tag <$name>';
+          var c = source.charCodeAt(pos);
+          if (c == ">".code) {
+            pos++;
+            break;
+          }
+          if (c == "/".code && pos + 1 < length && source.charCodeAt(pos + 1) == ">".code) {
+            pos += 2;
+            selfClosing = true;
+            break;
+          }
+          var attrName = readName();
+          if (attrName.length == 0) throw 'Expected XML attribute name in <$name>';
+          skipSpace();
+          if (pos >= length || source.charCodeAt(pos) != "=".code) throw 'Expected "=" after attribute "$attrName"';
+          pos++;
+          skipSpace();
+          if (pos >= length) throw 'Expected attribute value for "$attrName"';
+          var quote = source.charCodeAt(pos);
+          if (quote != '"'.code && quote != "'".code) throw 'Expected quoted attribute value for "$attrName"';
+          pos++;
+          var start = pos;
+          while (pos < length && source.charCodeAt(pos) != quote) pos++;
+          if (pos >= length) throw 'Unterminated attribute value for "$attrName"';
+          attributes.set(attrName, unescape(source.substr(start, pos - start)));
+          pos++;
+        }
+        var element = new UrdfElement(name, attributes);
+        parent.children.push(element);
+        if (!selfClosing) parseChildren(element, name);
+      }
+    }
+    if (closingTag != null) throw 'Unclosed XML element <$closingTag>';
+  }
+
+  inline function startsWith(prefix:String):Bool
+    return pos + prefix.length <= source.length && source.substr(pos, prefix.length) == prefix;
+
+  function skipSpace():Void {
+    while (pos < source.length) {
+      var c = source.charCodeAt(pos);
+      if (c == " ".code || c == "\t".code || c == "\n".code || c == "\r".code) pos++ else break;
+    }
+  }
+
+  function readName():String {
+    var start = pos;
+    while (pos < source.length) {
+      var c = source.charCodeAt(pos);
+      if (c == " ".code || c == "\t".code || c == "\n".code || c == "\r".code || c == ">".code || c == "/".code
+        || c == "=".code) break;
+      pos++;
+    }
+    return source.substr(start, pos - start);
+  }
+
+  static function unescape(text:String):String {
+    if (text.indexOf("&") < 0) return text;
+    var out = new StringBuilder();
+    var i = 0;
+    while (i < text.length) {
+      if (text.charCodeAt(i) == "&".code) {
+        var semi = text.indexOf(";", i + 1);
+        if (semi > i) {
+          var entity = text.substr(i + 1, semi - i - 1);
+          var decoded:Null<String> = switch entity {
+            case "lt": "<";
+            case "gt": ">";
+            case "amp": "&";
+            case "quot": '"';
+            case "apos": "'";
+            case _:
+              if (StringTools.startsWith(entity, "#x") || StringTools.startsWith(entity, "#X")) {
+                var code = Std.parseInt("0x" + entity.substr(2));
+                code != null ? String.fromCharCode(code) : null;
+              } else if (StringTools.startsWith(entity, "#")) {
+                var code = Std.parseInt(entity.substr(1));
+                code != null ? String.fromCharCode(code) : null;
+              } else null;
+          };
+          if (decoded != null) {
+            out.append(decoded);
+            i = semi + 1;
+            continue;
+          }
+        }
+      }
+      out.appendChar(text.charCodeAt(i));
+      i++;
+    }
+    return out.toString();
+  }
+}
 
 /** A loaded URDF robot and what the loader could not carry over. */
 class UrdfImport {
@@ -35,7 +213,7 @@ class UrdfLoader {
   public static inline var PLACEHOLDER_MASS = 1e-3;
 
   public static function load(source:String):UrdfImport {
-    var document = Xml.parse(source);
+    var document = UrdfElement.parse(source);
     var robot = document.firstElement();
     if (robot == null || robot.nodeName != "robot") throw "URDF root element must be <robot>";
     var name = robot.get("name");
@@ -43,8 +221,8 @@ class UrdfLoader {
     model.collisionApproximation = CollisionApproximation.None;
     var warnings:Array<String> = [];
 
-    var linkElements:Array<Xml> = [for (element in robot.elementsNamed("link")) element];
-    var jointElements:Array<Xml> = [for (element in robot.elementsNamed("joint")) element];
+    var linkElements:Array<UrdfElement> = robot.elementsNamed("link");
+    var jointElements:Array<UrdfElement> = robot.elementsNamed("joint");
     var childLinks = new Map<String, Bool>();
     for (joint in jointElements) childLinks.set(required(child(joint, "child"), "link"), true);
 
@@ -175,7 +353,7 @@ class UrdfLoader {
     return new UrdfImport(model, warnings);
   }
 
-  static function readInertial(element:Xml, link:Link, warnings:Array<String>):Void {
+  static function readInertial(element:UrdfElement, link:Link, warnings:Array<String>):Void {
     var inertial = child(element, "inertial");
     if (inertial == null) {
       link.mass = PLACEHOLDER_MASS;
@@ -215,7 +393,7 @@ class UrdfLoader {
     link.inertiaTensor = result;
   }
 
-  static function readCollision(element:Xml, link:Link, warnings:Array<String>):Void {
+  static function readCollision(element:UrdfElement, link:Link, warnings:Array<String>):Void {
     var geometry = child(element, "geometry");
     if (geometry == null) throw 'URDF link ${link.name} collision needs <geometry>';
     var shape = geometry.firstElement();
@@ -239,13 +417,13 @@ class UrdfLoader {
     if (primitive != null) link.collisionShapes.push(new CollisionShape(primitive, origin.position, origin.rotation));
   }
 
-  static function meshFile(element:Xml):Null<String> {
+  static function meshFile(element:UrdfElement):Null<String> {
     var geometry = child(element, "geometry");
     var mesh = geometry == null ? null : child(geometry, "mesh");
     return mesh == null ? null : mesh.get("filename");
   }
 
-  static function readOrigin(element:Xml):{position:Array<Float>, rotation:Array<Float>} {
+  static function readOrigin(element:UrdfElement):{position:Array<Float>, rotation:Array<Float>} {
     var origin = child(element, "origin");
     if (origin == null) return {position: [0.0, 0.0, 0.0], rotation: [0.0, 0.0, 0.0, 1.0]};
     var position = origin.exists("xyz") ? vector(origin, "xyz", 3) : [0.0, 0.0, 0.0];
@@ -287,34 +465,30 @@ class UrdfLoader {
     return [for (value in values) value / length];
   }
 
-  static function child(element:Xml, name:String):Null<Xml> {
+  static function child(element:UrdfElement, name:String):Null<UrdfElement> {
     for (found in element.elementsNamed(name)) return found;
     return null;
   }
 
-  static function required(element:Null<Xml>, attribute:String):String {
+  static function required(element:Null<UrdfElement>, attribute:String):String {
     if (element == null) throw 'URDF element is missing where "$attribute" is required';
     var value = element.get(attribute);
     if (value == null || value == "") throw 'URDF <${element.nodeName}> needs attribute "$attribute"';
     return value;
   }
 
-  static function number(element:Xml, attribute:String, fallback:Float):Float {
+  static function number(element:UrdfElement, attribute:String, fallback:Float):Float {
     var value = element.get(attribute);
     return value == null ? fallback : parseNumber(value, attribute);
   }
 
-  static function vector(element:Xml, attribute:String, length:Int):Array<Float> {
+  static function vector(element:UrdfElement, attribute:String, length:Int):Array<Float> {
     var parts = [for (part in StringTools.trim(required(element, attribute)).split(" ")) if (part != "") part];
     if (parts.length != length) throw 'URDF attribute "$attribute" needs $length numbers';
     return [for (part in parts) parseNumber(part, attribute)];
   }
 
-  static function text(element:Xml):String {
-    var result = "";
-    for (node in element) result += node.nodeValue;
-    return StringTools.trim(result);
-  }
+  static function text(element:UrdfElement):String return StringTools.trim(element.texts.join(""));
 
   static function parseNumber(text:String, what:String):Float {
     var value = Std.parseFloat(StringTools.trim(text));

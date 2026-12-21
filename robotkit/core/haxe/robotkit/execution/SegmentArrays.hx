@@ -2,8 +2,8 @@ package robotkit.execution;
 
 import robotkit.core.CoupledJoint;
 
-import haxe.Int64;
 import runtime.memory.NativeSpan;
+import std.Int64;
 
 /**
   A run of polynomial segments held as arrays in native memory, such as a

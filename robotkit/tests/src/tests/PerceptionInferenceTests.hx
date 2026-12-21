@@ -1,7 +1,5 @@
 package tests;
 
-import haxe.Int64;
-import haxe.io.Bytes;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.SensorFrame;
 import robotkit.deployment.SerialDeployment;
@@ -13,6 +11,8 @@ import robotkit.recording.ReplayRobot;
 import robotkit.recording.RobotRecording;
 import robotkit.streams.CameraImage;
 import robotkit.streams.ImageDetectionObservation;
+import std.Int64;
+import std.bytes.Bytes;
 
 class PerceptionInferenceTests {
   static var assertions = 0;
@@ -27,7 +27,7 @@ class PerceptionInferenceTests {
   }
   static function fixture(name:String):String {
     var root = Sys.getCwd() + "/robotkit/tests/fixtures/device-deployment/";
-    if (!sys.FileSystem.exists(root + name)) root = Sys.getCwd() + "/fixtures/device-deployment/";
+    if (!std.fs.Files.metadata(root + name).isOk()) root = Sys.getCwd() + "/fixtures/device-deployment/";
     return root + name;
   }
   static function frame(sequence:Int):SensorFrame {

@@ -3,12 +3,15 @@ class StraightPlanningWindow {
   public static function apply(definition:materia.assembly.AssemblyDefinition, layoutPath:String):String {
     var directory = ZeroErrArmPreview.DIRECTORY;
     var path = directory + "/straight-planning-window.json";
-    var text = sys.io.File.getContent(path), config:Dynamic = haxe.Json.parse(text);
+    var text = std.fs.Files.readText(path).unwrap(), config:Dynamic = haxe.Json.parse(text);
     if (config.schema != 1 || config.status != "simulation_planning_restriction_only"
       || config.hardwareQualified != false || config.requiresPoseAndContinuousCollisionChecks != true
-      || Std.string(config.layoutSha256) != haxe.crypto.Sha256.encode(sys.io.File.getContent(layoutPath))
-      || Std.string(config.reviewConfigSha256) != haxe.crypto.Sha256.encode(sys.io.File.getContent(directory
-      + "/clearance-review-config.json"))) throw "Straight planning restriction needs review for the current geometry";
+      || Std.string(config.layoutSha256)
+      != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath).unwrap())).toHex()
+      || Std.string(config.reviewConfigSha256)
+      != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
+      + "/clearance-review-config.json").unwrap())).toHex())
+      throw "Straight planning restriction needs review for the current geometry";
     var ids = Reflect.fields(config.limitsDeg);
     if (ids.length != 2 || ids.indexOf("j3") < 0 || ids.indexOf("j4") < 0) throw "Expected J3/J4 planning restrictions";
     for (id in ids) {
@@ -20,6 +23,6 @@ class StraightPlanningWindow {
       joints[0].limits.lower = range[0] * Math.PI / 180;
       joints[0].limits.upper = range[1] * Math.PI / 180;
     }
-    return haxe.crypto.Sha256.encode(text);
+    return std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex();
   }
 }

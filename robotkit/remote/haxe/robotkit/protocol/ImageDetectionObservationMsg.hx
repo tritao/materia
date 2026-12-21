@@ -1,7 +1,7 @@
 package robotkit.protocol;
 
-import haxe.Int64;
 import robotkit.streams.ImageDetectionObservation;
+import std.Int64;
 
 @:wire class ImageDetectionObservationMsg {
   @:id(1) public var robotId:Int64;

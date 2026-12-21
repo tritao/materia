@@ -1,6 +1,6 @@
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 class SheetRouterPreview {
   public static function router():Bytes return SceneArtifact.encode(AssemblyPreview.scene(new SheetRouter(),
@@ -13,14 +13,16 @@ class SheetRouterPreview {
   /** Writes the standard router's scene to `build/sheet-router.mtrg` (the project uses `router` and `longRouter` directly). */
   public static function main():Void {
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machinekit/examples/sheet-router/SheetRouter.hx")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machinekit/examples/sheet-router/SheetRouter.hx").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Cannot locate the sheet-router example";
       root = parent;
     }
     var output = root + "/machinekit/examples/sheet-router/build";
-    sys.FileSystem.createDirectory(output);
-    sys.io.File.saveBytes(output + "/sheet-router.mtrg", router());
+    std.fs.Files.createDirectory(output).unwrap();
+    std.fs.Files.write(output + "/sheet-router.mtrg", router()).unwrap();
     Sys.println("Sheet router scene written to " + output + "/sheet-router.mtrg");
   }
 }

@@ -239,7 +239,7 @@ class WeldPlanningTests {
     check(world.violation(offlineLast.q[offlineLast.q.length - 1], false) == null,
       "offline verified departure satisfies the air margin");
     var compiler = new motionkit.robot.ProgramCompiler(solver,
-      new motionkit.trajectory.ValidationLimits(6, haxe.Int64.ofInt(1), haxe.Int64.ofInt(0)),
+      new motionkit.trajectory.ValidationLimits(6, std.Int64.ofInt(1), std.Int64.ofInt(0)),
       "weld-task",
       [for (_ in measured) 3.0],
       [for (_ in measured) 2.0],
@@ -290,7 +290,7 @@ class WeldPlanningTests {
       recoveryCurves,
       {arc: "arc", wireSpeed: "wire", voltage: "voltage"},
       0.039);
-    var recoveryCompiled = recoveryProgram.compile(compiler, fixture.arm, measured, haxe.Int64.ofInt(701), world);
+    var recoveryCompiled = recoveryProgram.compile(compiler, fixture.arm, measured, std.Int64.ofInt(701), world);
     try {
       var dwells = 0, maintenance = false, restored = false;
       for (block in recoveryCompiled.blocks) {
@@ -310,7 +310,7 @@ class WeldPlanningTests {
               case Analog(rate):
                 if (rate == processkit.tool.WeldArcModel.MIN_WIRE_SPEED) maintenance = true;
                 else if (maintenance
-                  && haxe.Int64.toFloat(event.timeNs) * 1e-9 < block.plans[i].durationSeconds - 1e-8) restored = true;
+                  && std.Int64.toFloat(event.timeNs) * 1e-9 < block.plans[i].durationSeconds - 1e-8) restored = true;
               default:
             }
           }
@@ -330,7 +330,7 @@ class WeldPlanningTests {
     var selectedProgram = new processkit.WeldPathProgram(problem,
       freeCurves,
       {arc: "arc", wireSpeed: "wire", voltage: "voltage"});
-    var compiled = selectedProgram.compile(compiler, fixture.arm, measured, haxe.Int64.ofInt(801), world);
+    var compiled = selectedProgram.compile(compiler, fixture.arm, measured, std.Int64.ofInt(801), world);
     try {
       var sectionsFound = 0, waits = 0, dwells = 0, quantity = 0.0, arcEnds = 0;
       for (block in compiled.blocks) {
@@ -382,7 +382,7 @@ class WeldPlanningTests {
             check(rates.length > 1, "deposition rates use the actual compiled clock");
             for (i in 0...rates.length - 1) switch rates[i].value {
               case Analog(rate):
-                quantity += rate * haxe.Int64.toFloat(haxe.Int64.sub(rates[i + 1].timeNs, rates[i].timeNs)) * 1e-9;
+                quantity += rate * std.Int64.toFloat(std.Int64.sub(rates[i + 1].timeNs, rates[i].timeNs)) * 1e-9;
               case _:
                 throw "Expected timed wire rate";
             }
@@ -390,7 +390,7 @@ class WeldPlanningTests {
           if (problem.phases[section] == processkit.WeldPathProblem.WeldPathPhase.Burnback) {
             for (event in timed.events) if (event.channel == "arc") switch event.value {
               case Digital(false):
-                near(haxe.Int64.toFloat(event.timeNs) * 1e-9,
+                near(std.Int64.toFloat(event.timeNs) * 1e-9,
                   timed.durationSeconds,
                   1e-8,
                   "arc turns off at the completed burnback lift");
@@ -440,7 +440,7 @@ class WeldPlanningTests {
       .JointTargets([for (j in 0...6) robotkit.core.JointTarget.position(j, measured[j])],
       null));
     var tick = 0;
-    for (_ in 0...400) harness.step(haxe.Int64.ofInt(++tick));
+    for (_ in 0...400) harness.step(std.Int64.ofInt(++tick));
     var arc = false;
     var runner = processkit.WeldingPlanRunner.create(robot, fixture.arm, () -> {
       var batch = runtime.pollEvents();
@@ -467,7 +467,7 @@ class WeldPlanningTests {
             fault: processkit.tool.WeldFault.None,
             powerW: arc ? 4800.0 : 0.0
           });
-        harness.step(haxe.Int64.ofInt(++tick));
+        harness.step(std.Int64.ofInt(++tick));
         if (runner.completed() || runner.failure() != null) break;
       }
       check(cast(runner.lastPlan(), processkit.WeldPathPlanner.PlannedWeld).selected,
@@ -494,7 +494,7 @@ class WeldPlanningTests {
             fault: inject ? processkit.tool.WeldFault.ArcLost : processkit.tool.WeldFault.None,
             powerW: arc ? 4800.0 : 0.0
           });
-        harness.step(haxe.Int64.ofInt(++tick));
+        harness.step(std.Int64.ofInt(++tick));
         if (runner.completed() || runner.failure() != null) break;
       }
       check(interrupted && runner.restarts() == 1, "selected runner handles one injected arc loss");
@@ -608,7 +608,7 @@ class WeldPlanningTests {
     var problem = new processkit.WeldPathProblem(requested, WRIST, [WeldCorner.AROUND], "weld-task");
     var solver = new ManipulatorKinematics(group), start = [problem.approach.x, problem.approach.y, problem.approach.z];
     var compiler = new motionkit.robot.ProgramCompiler(solver,
-      new motionkit.trajectory.ValidationLimits(3, haxe.Int64.ofInt(1), haxe.Int64.ofInt(0)),
+      new motionkit.trajectory.ValidationLimits(3, std.Int64.ofInt(1), std.Int64.ofInt(0)),
       "weld-task",
       [1.0, 1, 1],
       [2.0, 2, 2],
@@ -626,7 +626,7 @@ class WeldPlanningTests {
       request,
       new motionkit.robot.CandidateProblem.CandidateSamplingOptions(1, 1, 1, true));
     var program = new processkit.WeldPathProgram(problem, curves, {arc: "arc", wireSpeed: "wire", voltage: "voltage"});
-    var compiled = program.compile(compiler, group, start, haxe.Int64.ofInt(990));
+    var compiled = program.compile(compiler, group, start, std.Int64.ofInt(990));
     for (section in 0...program.sectionOps.length) {
       var found = false;
       for (block in compiled.blocks) for (i in 0...block.opIndices.length) if (block.opIndices[i]
@@ -978,10 +978,10 @@ class WeldPlanningTests {
           [3.0],
           [2.0],
           [100.0]);
-        var limits = new motionkit.trajectory.ValidationLimits(1, haxe.Int64.ofInt(1), haxe.Int64.ofInt(1));
+        var limits = new motionkit.trajectory.ValidationLimits(1, std.Int64.ofInt(1), std.Int64.ofInt(1));
         var plan = motionkit.trajectory.ExecutionPlan.create(trajectory,
           limits,
-          haxe.Int64.ofInt(1),
+          std.Int64.ofInt(1),
           [q],
           [0.0],
           [0.0],

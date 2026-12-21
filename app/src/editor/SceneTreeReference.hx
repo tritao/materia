@@ -1,7 +1,6 @@
 package app.editor;
 
 import app.EditorSceneTree;
-import haxe.io.Path;
 import haxeon.ui.widgets.overlays.Menu.MenuItem;
 
 /** Snapshot of an occurrence or group, independent of later selection, filtering and renaming. */
@@ -26,8 +25,8 @@ class SceneTreeReference {
       ?variant:String):SceneTreeReference {
     var file = project;
     if (file != null) {
-      file = Path.normalize(file);
-      var root = Path.normalize(Sys.getCwd());
+      file = materia.project.LaunchPaths.normalize(file);
+      var root = materia.project.LaunchPaths.normalize(Sys.getCwd());
       if (!StringTools.endsWith(root, "/")) root += "/";
       if (StringTools.startsWith(file, root)) file = file.substr(root.length);
     }

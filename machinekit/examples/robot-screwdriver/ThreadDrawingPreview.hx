@@ -2,8 +2,6 @@ import materia.drawing.DrawingProjection;
 import materia.drawing.DrawingSvgExporter;
 import materia.drawing.DrawingProjection.DrawingViewSpec;
 import materia.project.SceneArtifact;
-import sys.FileSystem;
-import sys.io.File;
 
 /** Exports drawing views from the same named-face CAD threads used by the editor. */
 class ThreadDrawingPreview {
@@ -42,9 +40,9 @@ class ThreadDrawingPreview {
 function main():Void {
   var directory = Sys.getEnv("MATERIA_DRAWING_OUTPUT_DIR");
   if (directory == null) directory = "build/drawing";
-  if (!FileSystem.exists(directory)) FileSystem.createDirectory(directory);
+  if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
   for (drawing in ThreadDrawingPreview.exports()) {
-    File.saveContent(directory + "/" + drawing.name, drawing.svg);
+    std.fs.Files.writeText(directory + "/" + drawing.name, drawing.svg).unwrap();
     Sys.println('Exported CAD drawing ${drawing.name} (${drawing.svg.length} characters)');
   }
 }

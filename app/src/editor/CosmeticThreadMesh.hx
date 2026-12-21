@@ -4,8 +4,8 @@ import NativeKitScene;
 
 import app.CadGeometryData.CadThreadGeometry;
 import cadkit.threads.ThreadSurface;
-import haxe.io.Bytes;
 import nativekit.scene.GeometryData;
+import std.bytes.Bytes;
 
 /** A threaded face's overlay geometry for the scene: CadKit's ThreadSurface over the base mesh's own triangles. */
 class CosmeticThreadMesh {

@@ -1,8 +1,8 @@
 package processkit.screwdriving.openprotocol;
 
-import haxe.io.Bytes;
 import haxeon.platform.interop.TransportInterop;
 import nativekit.ffi.NativeKitTypes;
+import std.bytes.Bytes;
 
 /** NativeKit's asynchronous TCP transport; the process owner services the client. */
 class OpenProtocolTcp implements OpenProtocolTransport {

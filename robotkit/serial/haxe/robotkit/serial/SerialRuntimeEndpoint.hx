@@ -19,17 +19,18 @@ class SerialRuntimeEndpoint {
       binding:DeviceBinding,
       maxTargetError:Float,
       ?baud:Int = 115200,
-      ?linkLossTimeoutNs:haxe.Int64,
-      ?clockSyncBoundNs:haxe.Int64):RuntimeEndpoint {
+      ?linkLossTimeoutNs:Int64,
+      ?clockSyncBoundNs:Int64):RuntimeEndpoint {
     if (blueprint == null) throw "Serial runtime requires a compiled blueprint";
     if (devicePath == null || StringTools.trim(devicePath).length == 0) throw "Serial runtime requires a device path";
     if (binding == null) throw "Serial runtime requires a device binding";
-    if (controllerHex == null || !~/^[0-9a-fA-F]{32}$/.match(controllerHex) || controllerHex.toLowerCase()
+    if (controllerHex == null || !std.regex.Regex.compile("^[0-9a-fA-F]{32}$").unwrap().isMatch(controllerHex)
+      || controllerHex.toLowerCase()
       == "00000000000000000000000000000000") throw "Serial runtime requires a nonzero 32-digit controller id";
     if (!Math.isFinite(maxTargetError)
       || maxTargetError < 0.0) throw "Serial runtime requires a finite nonnegative target error budget";
-    if (linkLossTimeoutNs == null) linkLossTimeoutNs = haxe.Int64.ofInt(500000000);
-    if (clockSyncBoundNs == null) clockSyncBoundNs = haxe.Int64.ofInt(30000000);
+    if (linkLossTimeoutNs == null) linkLossTimeoutNs = std.Int64.ofInt(500000000);
+    if (clockSyncBoundNs == null) clockSyncBoundNs = std.Int64.ofInt(30000000);
     var device = new rk_serial_device_desc();
     device.set_struct_size(rk_serial_device_desc.byteSize());
     device.set_actuator_count(binding.channels.length);
@@ -68,7 +69,7 @@ class SerialRuntimeEndpoint {
       binding.stepTickHz,
       linkLossTimeoutNs,
       clockSyncBoundNs,
-      haxe.Int64.ofInt(100000));
+      std.Int64.ofInt(100000));
     RobotRuntime.check(result.status, "serialEndpoint.create");
     return new NativeRuntimeEndpoint(result.out_runtime,
       new robotkit.time.SourceClock("robotkit.device." + controllerHex.toLowerCase()));
@@ -81,8 +82,8 @@ class SerialRuntimeEndpoint {
       binding:DeviceBinding,
       maxTargetError:Float,
       baud:Int = 115200,
-      ?linkLossTimeoutNs:haxe.Int64,
-      ?clockSyncBoundNs:haxe.Int64):RobotRuntime {
+      ?linkLossTimeoutNs:Int64,
+      ?clockSyncBoundNs:Int64):RobotRuntime {
     var endpoint = create(blueprint,
       devicePath,
       controllerHex,

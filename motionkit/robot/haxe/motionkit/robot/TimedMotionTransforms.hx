@@ -1,10 +1,10 @@
 package motionkit.robot;
 
-import haxe.Int64;
 import motionkit.event.TimedEvent;
 import motionkit.robot.ProgramCompiler.PendingMotion;
 import motionkit.trajectory.ShaperImpulses;
 import motionkit.trajectory.Trajectory;
+import std.Int64;
 
 /** What `TimedMotionTransforms` makes of a timed motion; it owns the trajectories it made (not the motion it was given). */
 class TimedMotion {

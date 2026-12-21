@@ -1,11 +1,11 @@
 package robotkit.core;
 
-import haxe.Int64;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Wrench3;
 import robotkit.time.ClockMapping;
 import robotkit.time.ClockMappings;
 import robotkit.time.MappedTimestamp;
+import std.Int64;
 
 /**
  * One fresh SI force/torque observation. Values are the external wrench acting

@@ -79,8 +79,8 @@ class ToolRuntime {
     channelValues.set(event.channel, event.value);
   }
 
-  @:allow(robotkit.tool.ToolRuntimeSelection) function applySafeValues(timestampNs:haxe.Int64):Void {
-    for (channel in declaredChannels) apply(new robotkit.execution.FiredProcessEvent(haxe.Int64.ofInt(0),
+  @:allow(robotkit.tool.ToolRuntimeSelection) function applySafeValues(timestampNs:Int64):Void {
+    for (channel in declaredChannels) apply(new robotkit.execution.FiredProcessEvent(std.Int64.ofInt(0),
       channel.id,
       channel.safeValue,
       timestampNs,

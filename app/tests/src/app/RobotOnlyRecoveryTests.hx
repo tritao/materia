@@ -1,12 +1,12 @@
 package app;
 
 import robotkit.world.RobotWorld;
-import sys.FileSystem;
 
 /** Local safety recovery must not invent a CNC reset wire in a robot-only project. */
 class RobotOnlyRecoveryTests {
   public static function run(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/cobot-arm/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/materia.project.json").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
       var generated = MateriaProjectRunner.loadProject(manifest);
       // Keep this control regression independent of the demonstration arm's motion route.

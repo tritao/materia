@@ -1,8 +1,8 @@
 package machinekit.motion;
 
-import haxe.io.Bytes;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.bytes.Bytes;
 
 /** Hollow runs and 32-section bend matching CableChain.geometryAt. No CAD calls;
  * vertex/normal storage is retained and index storage changes only at topology boundaries. */

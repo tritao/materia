@@ -267,7 +267,7 @@ class CobotArmLink extends MachineComponent {
         // A world-axis DOP around a long oblique taper can fill tens of mm
         // outside the shell. Construct that piece in its longitudinal frame.
         if (index == 8) {
-          vertices = haxe.io.Bytes.alloc(mesh.vertexCount * 24);
+          vertices = std.bytes.Bytes.alloc(mesh.vertexCount * 24);
           var inverse = AssemblyFrames.inverse(serviceFrame);
           for (i in 0...mesh.vertexCount) {
             var v = AssemblyFrames.transformPoint(inverse,

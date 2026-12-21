@@ -1,6 +1,5 @@
 package tests;
 
-import haxe.Int64;
 import processkit.perception.SimulatedSurfaceScanner;
 import processkit.perception.SurfaceRegistration;
 import processkit.work.DeviationMap;
@@ -12,6 +11,7 @@ import robotkit.perception.SeededRandom;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
+import std.Int64;
 
 /** M7 acceptance tests for robotkit.perception + robotkit.work: PlaneFit, SurfaceRegistration, DeviationMap. */
 class PerceptionTests {

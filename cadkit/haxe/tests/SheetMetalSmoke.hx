@@ -6,7 +6,7 @@ import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 
 /** Sheet graph and development checks; core dimension checks do not allocate native geometry. */
-import haxeon.test.Shards;
+import std.test.Shards;
 
 class SheetMetalSmoke {
   static var assertions:Int = 0;
@@ -112,7 +112,7 @@ class SheetMetalSmoke {
     diagnosis("sheet.invalid-grain", () -> {
       var value = new SheetMaterial("bad-grain", 1, rule, null, null, null, Math.NaN);
     });
-    // Each smoke is a group: "-- --only SheetHemSmoke", "-- --list", "-- --keep-going" (haxeon.test.Shards).
+    // Each smoke is a group: "-- --only SheetHemSmoke", "-- --list", "-- --keep-going" (std.test.Shards).
     var everything = Shards.run([{name: "SheetCoreSmoke", run: () -> {
       assertions += SheetCoreSmoke.run();
     }

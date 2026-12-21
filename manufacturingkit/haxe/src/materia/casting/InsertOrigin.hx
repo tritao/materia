@@ -87,7 +87,7 @@ class InsertOriginCodec {
     for (row in CastingRecordCodec.array(raw, "evidence")) {
       CastingFeatureCodec.fields(row, ["reference", "sha256"]);
       var hash = text(row, "sha256");
-      if (!~/^[a-f0-9]{64}$/.match(hash)) throw "Invalid insert evidence SHA-256";
+      if (!std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(hash)) throw "Invalid insert evidence SHA-256";
       result.evidence.push({reference: text(row, "reference"), sha256: hash});
     }
     result.evidence.sort((a, b) -> Reflect.compare(a.reference, b.reference));

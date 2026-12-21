@@ -157,6 +157,7 @@ class CastingFeatureCodec {
 
   public static function identifier(id:String):Void {
     if (id == null
-      || !~/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.match(id) || AssemblyCodec.containsNul(id)) throw "Invalid casting ID";
+      || !std.regex.Regex.compile("^[A-Za-z0-9][A-Za-z0-9_.-]*$").unwrap().isMatch(id)
+      || AssemblyCodec.containsNul(id)) throw "Invalid casting ID";
   }
 }

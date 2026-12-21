@@ -284,7 +284,7 @@ class AssemblyRobot {
       ?channels:Array<ProcessChannelDeclaration>,
       virtualWelder:Bool = false,
       ?control:SceneArtifactCellController,
-      ?restContactGroup:haxe.Int64,
+      ?restContactGroup:Int64,
       virtualNutrunner:Bool = false):AssemblyRobot {
     var warnings:Array<String> = [];
     var parts:Array<AssemblyPart> = [];
@@ -612,7 +612,7 @@ class AssemblyRobot {
       var index = [for (i in 0...converted.model.joints.length) if (converted.model.joints[i].id == hobbing.axes[5]) i];
       if (index.length != 1) throw "Hobbing table joint is missing";
       blueprint.addChannel(robotkit.execution.GearEvents.declaration(index[0]));
-      blueprint.ownerPeriodNs = haxe.Int64.ofInt(Std.int(Math.round(1e9 / hobbing.controllerHz)));
+      blueprint.ownerPeriodNs = std.Int64.ofInt(Std.int(Math.round(1e9 / hobbing.controllerHz)));
     }
     var guardPolicy = machine == null ? null : machine.enclosureGuard;
     if (guardPolicy != null) {

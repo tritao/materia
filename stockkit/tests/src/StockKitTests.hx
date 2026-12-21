@@ -1,5 +1,5 @@
-import haxeon.test.Shards;
-import haxeon.test.Shards.TestGroup;
+import std.test.Shards;
+import std.test.Shards.TestGroup;
 import fixtures.ChainFixtures;
 import fixtures.CoreComparison;
 import fixtures.CoreFixtures;

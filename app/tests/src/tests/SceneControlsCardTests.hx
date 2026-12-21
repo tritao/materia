@@ -6,7 +6,6 @@ import app.editor.SceneControlsCard.SceneCardModel;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
-import sys.FileSystem;
 
 /** The scene card's state: collapse, corner snapping, resize, persistence and Play. */
 class SceneControlsCardTests {
@@ -89,10 +88,10 @@ class SceneControlsCardTests {
   }
 
   static function persistence():Void {
-    if (!FileSystem.exists("build")) FileSystem.createDirectory("build");
-    if (!FileSystem.exists(DIRECTORY)) FileSystem.createDirectory(DIRECTORY);
+    if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
+    if (!std.fs.Files.metadata(DIRECTORY).isOk()) std.fs.Files.createDirectory(DIRECTORY).unwrap();
     var file = DIRECTORY + "/settings.json";
-    if (FileSystem.exists(file)) FileSystem.deleteFile(file);
+    if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
     var preferences = new AppPreferences(file);
     var card = new SceneControlsCard();
     card.attach(preferences.store);
@@ -120,7 +119,7 @@ class SceneControlsCardTests {
 
   static function playing():Void {
     var file = DIRECTORY + "/play.json";
-    if (FileSystem.exists(file)) FileSystem.deleteFile(file);
+    if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
     var preferences = new AppPreferences(file);
     var card = new SceneControlsCard();
     card.attach(preferences.store);

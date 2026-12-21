@@ -1,6 +1,4 @@
 import haxe.Json;
-import sys.FileSystem;
-import sys.io.File;
 
 /**
  * Computes the data behind the docs' interactive figures with the real kits, so a figure can only show what
@@ -18,10 +16,10 @@ class DocsFigures {
       var path = '$DATA/${figure.name}.json';
       var text = Json.stringify(figure.data) + "\n";
       if (write) {
-        if (!FileSystem.exists(DATA)) FileSystem.createDirectory(DATA);
-        File.saveContent(path, text);
+        if (!std.fs.Files.metadata(DATA).isOk()) std.fs.Files.createDirectory(DATA).unwrap();
+        std.fs.Files.writeText(path, text).unwrap();
         Sys.println('wrote $path');
-      } else if (!FileSystem.exists(path) || File.getContent(path) != text) {
+      } else if (!std.fs.Files.metadata(path).isOk() || std.fs.Files.readText(path).unwrap() != text) {
         Sys.println('$path is stale: rerun with DOCS_FIGURES_WRITE=1 and review the change');
         stale++;
       }

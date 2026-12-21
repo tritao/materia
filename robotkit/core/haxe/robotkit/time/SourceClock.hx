@@ -1,12 +1,12 @@
 package robotkit.time;
 
-import haxe.Int64;
 import nativekit.ffi.NativeKit;
+import std.Int64;
 
 /** Endpoint-owned clock identity. A restarted time line is a new epoch, never an implicit mapping. */
 class SourceClock {
   static var nextInstance:Int = 0;
-  static final instanceMutex = new sys.thread.Mutex();
+  static final instanceMutex = new std.thread.Mutex();
   final name:String;
   var epoch:Int = 0;
   var previous:Null<Int64> = null;
@@ -21,7 +21,7 @@ class SourceClock {
     var ordinal = ++nextInstance;
     instanceMutex.release();
     var owner = Sys.time() + "|" + Sys.getPid() + "|" + Int64.toStr(NativeKit.nk_time_now_ns()) + "|" + ordinal;
-    name = domain + "." + haxe.crypto.Sha256.encode(owner);
+    name = domain + "." + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(owner)).toHex();
   }
 
   public function id():String return name + "." + epoch;

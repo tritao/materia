@@ -1,9 +1,11 @@
 package materia.project;
 
+
+import std.text.StringBuilder;
 /** Preserve JSON numbers before haxeon's integer-token parser can truncate them to Int32. */
 class SceneWireJson {
   public static function preserveNumbers(source:String):String {
-    var output = new StringBuf(), copied = 0, index = 0;
+    var output = new StringBuilder(), copied = 0, index = 0;
     var quoted = false, escaped = false;
     while (index < source.length) {
       var code = source.charCodeAt(index);
@@ -40,14 +42,14 @@ class SceneWireJson {
       if (!floating) {
         var number = Std.parseFloat(source.substr(start, index - start));
         if (number > 2147483647.0 || number < -2147483648.0) {
-          output.addSub(source, copied, index - copied);
-          output.add(".0");
+          output.appendSub(source, copied, index - copied);
+          output.append(".0");
           copied = index;
         }
       }
     }
     if (copied == 0) return source;
-    output.addSub(source, copied, source.length - copied);
+    output.appendSub(source, copied, source.length - copied);
     return output.toString();
   }
   static function digit(code:Int):Bool return code >= 48 && code <= 57;

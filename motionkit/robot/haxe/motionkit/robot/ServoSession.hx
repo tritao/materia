@@ -1,7 +1,6 @@
 package motionkit.robot;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import motionkit.kinematics.Twist6;
 import motionkit.robot.ManipulatorServo.ServoStep;
 import motionkit.robot.ServoPlan.ServoPlanOptions;
@@ -11,6 +10,7 @@ import robotkit.core.RobotCommand;
 import robotkit.manipulation.Manipulator;
 import robotkit.policy.VelocityReference.CommandRejection;
 import robotkit.runtime.RobotRuntimeError;
+import std.Int64;
 
 /** What one servo tick did. */
 class ServoTick {

@@ -1,7 +1,6 @@
 package processkit.moonraker;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** SHA-1 (RFC 3174), which the WebSocket handshake needs to prove the server understood the upgrade. Not for security. */
 class Sha1 {
   static inline function rotate(value:Int, bits:Int):Int return (value << bits) | (value >>> (32 - bits));

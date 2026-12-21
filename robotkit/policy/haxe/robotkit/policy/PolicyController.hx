@@ -1,6 +1,5 @@
 package robotkit.policy;
 
-import haxe.Int64;
 import robotkit.core.JointTarget;
 import robotkit.core.SensorFrame;
 import robotkit.model.Frame;
@@ -9,6 +8,7 @@ import robotkit.model.RobotModel;
 import robotkit.model.Sensor;
 import robotkit.policy.ObservationBuilder.Observed;
 import robotkit.policy.VelocityReference.VelocityCommand;
+import std.Int64;
 
 /** Privileged simulator state, for debugging only; see PolicyController.debugTruth. */
 typedef DebugTruth = {down:Array<Float>, angularVelocity:Array<Float>};

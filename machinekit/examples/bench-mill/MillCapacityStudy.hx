@@ -35,13 +35,13 @@ class MillCapacityStudy {
     return a;
   }
 
-  static function scene(a:MachineAssembly):haxe.io.Bytes return MillProject.scene(a,
+  static function scene(a:MachineAssembly):std.bytes.Bytes return MillProject.scene(a,
     "mill-large",
     [
       "400 x 300 x 380 mm layout; Shared ribbed saddle and T-slot table; XY drives are not fitted.",
       "Shared full Z and spindle assemblies, including pneumatic release. Motor/screw sizing and structural performance remain provisional."
     ]);
-  public static function preview():haxe.io.Bytes return scene(build(new MillCapacityLayout()));
+  public static function preview():std.bytes.Bytes return scene(build(new MillCapacityLayout()));
 
   static function zMoving(id:String):Bool return StringTools.startsWith(id, "spindle/") || (StringTools.startsWith(id,
     "zAxis/") && MillZAxis.isTranslating(id.substr(6)));
@@ -327,7 +327,7 @@ class MillCapacityStudy {
     check(decoded.parts.filter(part -> part.id == "carriage" || part.id == "head").length == 0,
       "No duplicate placeholder Z members");
     var dir = Sys.getEnv("MATERIA_ROOT") + "/machinekit/examples/bench-mill/build/capacity";
-    sys.FileSystem.createDirectory(dir);
+    std.fs.Files.createDirectory(dir).unwrap();
     var report = {
       status: "packaging study; drives and structural performance not qualified",
       units: "mm",
@@ -380,10 +380,10 @@ class MillCapacityStudy {
         "Finished mass, payload reactions, support stiffness and feet selection"
       ]
     };
-    sys.io.File.saveContent(dir + "/dimensions.svg", drawing(l));
-    sys.io.File.saveContent(dir + "/checks.json", haxe.Json.stringify(report, null, "  "));
-    sys.io.File.saveContent(dir + "/mill-capacity.assembly.json", a.encode());
-    sys.io.File.saveBytes(dir + "/mill-capacity.mtrg", previewBytes);
+    std.fs.Files.writeText(dir + "/dimensions.svg", drawing(l)).unwrap();
+    std.fs.Files.writeText(dir + "/checks.json", haxe.Json.stringify(report, null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/mill-capacity.assembly.json", a.encode()).unwrap();
+    std.fs.Files.write(dir + "/mill-capacity.mtrg", previewBytes).unwrap();
     Sys.println('Mill capacity: $assertions assertions; $audited continuous envelope pairs passed');
   }
 }

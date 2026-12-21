@@ -1,7 +1,7 @@
 package app;
 
-import haxe.io.Bytes;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import std.bytes.Bytes;
 
 /** Portable vertex streams; bounds remain in the original CAD frame. */
 typedef PreparedCadGeometry = {

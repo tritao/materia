@@ -30,7 +30,7 @@ import robotkit.model.LinkId;
 import robotkit.model.RobotModel;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import sys.thread.Tls;
+import std.thread.ThreadLocal;
 
 /**
  * The joints that move a tool, solved together: those from `rootLink` to
@@ -207,7 +207,7 @@ class KinematicGroup {
     ? RootMotion.Floating : profile.mobileBase != null ? RootMotion.Planar : RootMotion.Fixed;
 
   /** Each thread's working data for the groups it evaluated most recently, the latest first. */
-  static final threadData = new Tls<Array<KinematicGroupData>>();
+  static final threadData = new ThreadLocal<Array<KinematicGroupData>>();
   static inline var THREAD_CACHED_GROUPS = 8;
 
   /**

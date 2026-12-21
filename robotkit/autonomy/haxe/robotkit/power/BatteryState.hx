@@ -1,6 +1,5 @@
 package robotkit.power;
 
-import haxe.Int64;
 
 /** Immutable battery observation with charge fraction and clock provenance. */
 class BatteryState {

@@ -328,7 +328,7 @@ class FoundationModelTests {
     rejects(() -> InsertOriginCodec.snapshot(null, body, holes), "Missing insert origin");
     product.evidence = [{
       reference: "fixture-measurements",
-      sha256: haxe.crypto.Sha256.encode("synthetic test evidence")
+      sha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("synthetic test evidence")).toHex()
     }];
     rejects(() -> InsertOriginCodec.copy(origin, body, holes),
       "Nominal insert geometry cannot claim verified geometry evidence");

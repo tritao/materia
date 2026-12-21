@@ -1,7 +1,7 @@
 package machinekit.operator;
 
-import haxe.io.Bytes;
 import materia.project.LiveDisplay;
+import std.bytes.Bytes;
 
 /**
  * One simulated pendant, shared by everything in a scene that shows a part of it (the OLED now, the key LEDs next): the firmware's

@@ -1,7 +1,7 @@
 package tests;
 
-import haxeon.platform.Runtime;
-import haxe.Int64;
+import haxeon.platform.app.Runtime;
+import std.Int64;
 import materia.automation.facility.Charger;
 import materia.automation.facility.Facility;
 import materia.automation.facility.FacilityRouter;
@@ -716,7 +716,7 @@ class AutomationTests {
   static function cleanupRecording(path:String):Void {
     for (suffix in ["", ".incomplete", ".incomplete.status"]) {
       var candidate = path + suffix;
-      if (sys.FileSystem.exists(candidate)) sys.FileSystem.deleteFile(candidate);
+      if (std.fs.Files.metadata(candidate).isOk()) std.fs.Files.delete(candidate).unwrap();
     }
   }
 }

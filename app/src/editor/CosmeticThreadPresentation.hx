@@ -243,13 +243,13 @@ private typedef ThreadGroup = {
       sampler);
   }
 
-  static function picture(source:LiveDisplaySource, rgba:haxe.io.Bytes):ImageData {
+  static function picture(source:LiveDisplaySource, rgba:std.bytes.Bytes):ImageData {
     var chain = DetailTexture.mipChain(rgba, source.width(), source.height(), false);
     return new ImageData(chain.width, chain.height).setMipCount(chain.mips).setPixels(chain.pixels);
   }
 
   static function black(source:LiveDisplaySource):ImageData {
-    var empty = haxe.io.Bytes.alloc(source.width() * source.height() * 4);
+    var empty = std.bytes.Bytes.alloc(source.width() * source.height() * 4);
     for (i in 0...source.width() * source.height()) empty.set(i * 4 + 3, 255);
     return picture(source, empty);
   }

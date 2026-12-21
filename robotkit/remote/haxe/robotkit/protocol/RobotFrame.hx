@@ -1,8 +1,7 @@
 package robotkit.protocol;
 
-import haxe.io.Bytes;
-import haxe.io.BytesInput;
-import haxe.io.BytesOutput;
+import std.bytes.Bytes;
+import std.bytes.BytesBuffer;
 import std.wire.WireError;
 import std.wire.WireFailure;
 
@@ -11,9 +10,9 @@ typedef RobotFrameHeader = {
   final flags:Int;
   final payloadLength:Int;
   final attachmentCount:Int;
-  final sessionId:haxe.Int64;
-  final sequence:haxe.Int64;
-  final timestampNs:haxe.Int64;
+  final sessionId:Int64;
+  final sequence:Int64;
+  final timestampNs:Int64;
 }
 
 /** RobotKit's session envelope around one Haxeon Wire payload. */
@@ -27,17 +26,17 @@ class RobotFrame {
   public final flags:Int;
   public final payload:Bytes;
   public final attachments:Array<Bytes>;
-  public final sessionId:haxe.Int64;
-  public final sequence:haxe.Int64;
-  public final timestampNs:haxe.Int64;
+  public final sessionId:Int64;
+  public final sequence:Int64;
+  public final timestampNs:Int64;
 
   public function new(messageType:Int,
       payload:Bytes,
       ?flags:Int = 0,
       ?attachments:Array<Bytes> = null,
-      ?sessionId:haxe.Int64 = null,
-      ?sequence:haxe.Int64 = null,
-      ?timestampNs:haxe.Int64 = null) {
+      ?sessionId:Int64 = null,
+      ?sequence:Int64 = null,
+      ?timestampNs:Int64 = null) {
     if (messageType <= 0
       || messageType > 0xffff) throw new WireFailure(Malformed("RobotFrame message type must fit in u16"));
     // Haxe Int is a signed 32-bit bit pattern. Negative values represent
@@ -53,18 +52,17 @@ class RobotFrame {
       throw new WireFailure(LimitExceeded("RobotFrame has too many attachments"));
     for (attachment in this.attachments) if (attachment == null || attachment.length
       > MAX_PAYLOAD) throw new WireFailure(LimitExceeded("RobotFrame attachment exceeds the configured limit"));
-    this.sessionId = sessionId == null ? haxe.Int64.ofInt(0) : sessionId;
-    this.sequence = sequence == null ? haxe.Int64.ofInt(0) : sequence;
-    this.timestampNs = timestampNs == null ? haxe.Int64.ofInt(0) : timestampNs;
+    this.sessionId = sessionId == null ? std.Int64.ofInt(0) : sessionId;
+    this.sequence = sequence == null ? std.Int64.ofInt(0) : sequence;
+    this.timestampNs = timestampNs == null ? std.Int64.ofInt(0) : timestampNs;
   }
 
   public function encode():Bytes {
-    var output = new BytesOutput();
-    output.bigEndian = true;
-    output.writeByte(0x52);
-    output.writeByte(0x4b);
-    output.writeByte(0x46);
-    output.writeByte(0x31);
+    var output = new BytesBuffer();
+    output.addByte(0x52);
+    output.addByte(0x4b);
+    output.addByte(0x46);
+    output.addByte(0x31);
     writeU16(output, VERSION);
     writeU16(output, messageType);
     writeU32(output, flags);
@@ -73,18 +71,17 @@ class RobotFrame {
     writeU64(output, sessionId);
     writeU64(output, sequence);
     writeU64(output, timestampNs);
-    output.write(payload);
+    output.add(payload);
     for (attachment in attachments) {
       writeU32(output, attachment.length);
-      output.write(attachment);
+      output.add(attachment);
     }
     return output.getBytes();
   }
 
   public static function decode(bytes:Bytes):RobotFrame {
     if (bytes == null || bytes.length < HEADER_BYTES) throw new WireFailure(Truncated);
-    var input = new BytesInput(bytes);
-    input.bigEndian = true;
+    var input = new FrameCursor(bytes);
     if (input.readByte() != 0x52 || input.readByte() != 0x4b
       || input.readByte() != 0x46
       || input.readByte() != 0x31) throw new WireFailure(Malformed("Invalid RobotFrame magic"));
@@ -131,22 +128,23 @@ class RobotFrame {
     return position;
   }
 
-  static function readLength(input:BytesInput, name:String):Int {
+  static function readLength(input:FrameCursor, name:String):Int {
     var length = readU32(input);
     if (length < 0
       || length > MAX_PAYLOAD) throw new WireFailure(LimitExceeded('RobotFrame $name exceeds the configured limit'));
     return length;
   }
 
-  static function readU16(input:BytesInput):Int return (input.readByte() << 8) | input.readByte();
+  static function readU16(input:FrameCursor):Int return (input.readByte() << 8) | input.readByte();
 
-  static function readU32(input:BytesInput):Int {
+  static function readU32(input:FrameCursor):Int {
     var high = input.readByte();
     var value = (high << 24) | (input.readByte() << 16) | (input.readByte() << 8) | input.readByte();
     return high > 0x7f ? -1 : value;
   }
 
-  static function readU64(input:BytesInput):haxe.Int64 return haxe.Int64.make(input.readInt32(), input.readInt32());
+  static function readU64(input:FrameCursor):Int64
+    return std.Int64.make(input.readInt32BE(), input.readInt32BE());
 
   static function readU32At(readByte:Int->Int, offset:Int):Int {
     var high = readByte(offset);
@@ -154,21 +152,44 @@ class RobotFrame {
     return high > 0x7f ? -1 : value;
   }
 
-  static function writeU16(output:BytesOutput, value:Int):Void {
-    output.writeByte(value >>> 8);
-    output.writeByte(value);
+  static function writeU16(output:BytesBuffer, value:Int):Void {
+    output.addByte(value >>> 8);
+    output.addByte(value);
   }
 
-  static function writeU32(output:BytesOutput, value:Int):Void {
-    output.writeByte(value >>> 24);
-    output.writeByte(value >>> 16);
-    output.writeByte(value >>> 8);
-    output.writeByte(value);
+  static function writeU32(output:BytesBuffer, value:Int):Void {
+    output.addByte(value >>> 24);
+    output.addByte(value >>> 16);
+    output.addByte(value >>> 8);
+    output.addByte(value);
   }
 
-  static function writeU64(output:BytesOutput, value:haxe.Int64):Void {
-    output.writeInt32(haxe.Int64.toInt(haxe.Int64.ushr(value, 32)));
-    output.writeInt32(haxe.Int64.toInt(value));
+  static function writeU64(output:BytesBuffer, value:Int64):Void {
+    writeU32(output, std.Int64.toInt(std.Int64.ushr(value, 32)));
+    writeU32(output, std.Int64.toInt(value));
+  }
+}
+
+private class FrameCursor {
+  final bytes:Bytes;
+  public var position:Int = 0;
+
+  public function new(bytes:Bytes) this.bytes = bytes;
+
+  public function readByte():Int {
+    if (position + 1 > bytes.length) throw new WireFailure(Truncated);
+    return bytes.get(position++);
+  }
+
+  public function readInt32BE():Int {
+    return (readByte() << 24) | (readByte() << 16) | (readByte() << 8) | readByte();
+  }
+
+  public function read(length:Int):Bytes {
+    if (length < 0 || position + length > bytes.length) throw new WireFailure(Truncated);
+    var slice = bytes.sub(position, length);
+    position += length;
+    return slice;
   }
 }
 
@@ -207,13 +228,13 @@ class RobotFrameStream {
   }
 
   function take(length:Int):Bytes {
-    var output = new BytesOutput();
+    var output = new BytesBuffer();
     var written = 0;
     while (written < length) {
       var chunk = chunks[head],
         available = chunk.length - headOffset,
         amount = length - written < available ? length - written : available;
-      output.write(Bytes.view(chunk, headOffset, amount));
+      output.add(Bytes.view(chunk, headOffset, amount));
       written += amount;
       headOffset += amount;
       buffered -= amount;

@@ -1,5 +1,4 @@
-import haxe.Int64;
-import haxe.io.Bytes;
+import std.Int64;
 import machinekit.assembly.LinearAxis;
 import machinekit.motion.LeadScrewThread;
 import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;

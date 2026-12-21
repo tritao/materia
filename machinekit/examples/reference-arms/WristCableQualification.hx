@@ -7,7 +7,7 @@ class WristCableQualification {
     var root = ReferenceAssetLocation.DIRECTORY;
     var robot = new ReferenceRobot(root + "/fairino5_v6"), profile = robot.wristInterfaces[0];
     var first = ReferenceWristInterfaces.requireObservedGeometry(profile, "rs485");
-    var path = root + "/" + first.sourceStep, bytes = sys.io.File.getBytes(path);
+    var path = root + "/" + first.sourceStep, bytes = std.fs.Files.read(path).unwrap();
     if (ReferenceWristInterfaces.digest(bytes)
       != first.sourceStepSha256) throw "Changed STEP; socket face IDs need review";
     var source = Shape.importStep(path);
@@ -72,8 +72,8 @@ class WristCableQualification {
       "dh-fairino-robot-cable-14") catch (_:Dynamic) rejected = true;
     if (!rejected) throw "Unqualified supplier cable must not be automatically placed";
     var directory = root + "/wrist-cable-qualification";
-    sys.FileSystem.createDirectory(directory);
-    sys.io.File.saveContent(directory + "/report.json",
+    std.fs.Files.createDirectory(directory).unwrap();
+    std.fs.Files.writeText(directory + "/report.json",
       haxe.Json.stringify({
         status: "Awaiting dimensioned mating cable evidence",
         sourceStepSha256: first.sourceStepSha256,
@@ -88,7 +88,7 @@ class WristCableQualification {
         automaticCablePlacementRejected: rejected
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println("FR5 exact insert-face audit passed: circular boundaries/contact holes; no insert key geometry. Cable placement rejected with "
       + gaps.length + " missing evidence items; no clearance claim emitted.");
   }

@@ -3,7 +3,7 @@ import std.wire.JsonWire;
 import machinekit.component.Same;
 import machinekit.motion.MotorDriver;
 import machinekit.assembly.AllowanceEdit;
-import haxeon.Equality;
+import std.Equality;
 import machinekit.assembly.MachineAssembly;
 import machinekit.robotics.RobotFlange;
 import materia.assembly.AssemblyDefinitionFlattener;

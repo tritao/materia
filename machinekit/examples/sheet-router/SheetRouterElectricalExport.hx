@@ -21,6 +21,6 @@ class SheetRouterElectricalExport {
       channels.sort((a, b) -> Reflect.compare(a.id, b.id));
       beds.push({bed: bed, channels: channels});
     }
-    sys.io.File.saveContent(Sys.args()[0], haxe.Json.stringify({beds: beds}, null, "  ") + "\n");
+    std.fs.Files.writeText(Sys.args()[0], haxe.Json.stringify({beds: beds}, null, "  ") + "\n").unwrap();
   }
 }

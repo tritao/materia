@@ -9,14 +9,14 @@ import robotkit.model.JointType;
 /** Existing model/timing stack + simulation-only eRob boundary, with explicit commissioning gaps. */
 class FrozenReferenceControl {
   static final DIRECTORY = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm";
-  static function read(path:String):Dynamic return haxe.Json.parse(sys.io.File.getContent(path));
+  static function read(path:String):Dynamic return haxe.Json.parse(std.fs.Files.readText(path).unwrap());
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
   public static function run():Void {
     var profile = read(DIRECTORY + "/reference-control-profile.json");
     var build = DIRECTORY + "/build/reference-control";
-    if (!sys.FileSystem.exists(build)) sys.FileSystem.createDirectory(build);
+    if (!std.fs.Files.metadata(build).isOk()) std.fs.Files.createDirectory(build).unwrap();
     var stub = new ERobDriveStub(), denied = false;
     try ERobDriveStub.requireHardwareReady(profile) catch (_:Dynamic) denied = true;
     check(denied, "Uncommissioned profile reached hardware");
@@ -33,13 +33,16 @@ class FrozenReferenceControl {
       var approved = read(build + "/approved-commands.json");
       check(approved.simulationOnly == true && approved.passed == true, "Missing approved simulation trajectory");
       check(approved.profileSha256
-        == haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/reference-control-profile.json")),
+        == std.crypto.Sha256.digest(std.bytes.Bytes
+        .ofString(std.fs.Files.readText(DIRECTORY + "/reference-control-profile.json").unwrap())).toHex(),
         "Changed drive profile");
       check(approved.timedSourceSha256
-        == haxe.crypto.Sha256.encode(sys.io.File.getContent(build + "/timed-paths.json")),
+        == std.crypto.Sha256
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(build + "/timed-paths.json").unwrap())).toHex(),
         "Changed timed trajectory");
       for (name in Reflect.fields(approved.inputs)) check(Reflect.field(approved.inputs,
-        name) == haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/" + name)),
+        name) == std.crypto.Sha256
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/" + name).unwrap())).toHex(),
         "Changed approved dynamics/curve dependency: " + name);
       var runs:Array<Dynamic> = approved.runs, feedbacks:Array<Dynamic> = [], total = 0;
       for (run in runs) {
@@ -51,8 +54,8 @@ class FrozenReferenceControl {
         total += samples.length;
         stub.close();
       }
-      sys.io.File.saveContent(build + "/replay.json",
-        haxe.Json.stringify({commands: total, runs: feedbacks, hardwareConnected: false, stubOnly: true}));
+      std.fs.Files.writeText(build + "/replay.json",
+        haxe.Json.stringify({commands: total, runs: feedbacks, hardwareConnected: false, stubOnly: true})).unwrap();
       Sys.println('Replayed $total approved timed SI commands through eRob stub in four independent runs');
       return;
     }
@@ -101,17 +104,20 @@ class FrozenReferenceControl {
       });
       trajectory.dispose();
     }
-    sys.io.File.saveContent(build + "/timed-paths.json",
+    std.fs.Files.writeText(build + "/timed-paths.json",
       haxe.Json.stringify({
         simulationOnly: true,
-        profileSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/reference-control-profile.json")),
-        sourceSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
-          + "/arm-design/zeroerr-original-native.json")),
-        timingProducerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
-          + "/../FrozenReferenceControl.hx")),
+        profileSha256: std.crypto.Sha256.digest(std.bytes.Bytes
+          .ofString(std.fs.Files.readText(DIRECTORY + "/reference-control-profile.json").unwrap())).toHex(),
+        sourceSha256: std.crypto.Sha256
+          .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY
+          + "/arm-design/zeroerr-original-native.json").unwrap())).toHex(),
+        timingProducerSha256: std.crypto.Sha256
+          .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY
+          + "/../FrozenReferenceControl.hx").unwrap())).toHex(),
         paths: output,
         hardwareConnected: false
-      }));
+      })).unwrap();
     Sys.println("Timed four original-arm paths using JointPathTiming; hardware remains unavailable");
   }
 }

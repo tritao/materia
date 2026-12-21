@@ -1,6 +1,5 @@
 package cadbridge;
 
-import haxe.crypto.Sha256;
 import machinekit.assembly.MachineAssembly;
 import machinekit.transmission.TimingBelt;
 import materia.assembly.BeltCalibration;
@@ -8,6 +7,7 @@ import materia.assembly.BeltCalibration.BeltCalibrations;
 import materia.assembly.BeltCalibration.ResonanceMeasurement;
 import robotkit.model.DriveLoads;
 import robotkit.model.RobotModel;
+import std.crypto.Sha256;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
@@ -25,7 +25,8 @@ class BeltResonanceCalibration {
   final fingerprint:String;
   final modelHash:String;
 
-  static function identity(assembly:MachineAssembly):String return Sha256.encode(JsonWire.encode(assembly.describe()));
+  static function identity(assembly:MachineAssembly):String return Sha256.digest(std.bytes.Bytes
+    .ofString(JsonWire.encode(assembly.describe()))).toHex();
 
   public function new(assembly:MachineAssembly,
       model:RobotModel,
@@ -35,7 +36,8 @@ class BeltResonanceCalibration {
     original = assembly;
     originalModel = model;
     fingerprint = identity(assembly);
-    modelHash = Sha256.encode(robotkit.model.RobotModelCodec.encode(model).toString());
+    modelHash =
+      Sha256.digest(std.bytes.Bytes.ofString(robotkit.model.RobotModelCodec.encode(model).toString())).toHex();
     if (belts.length == 0 || model.elasticNetworks.length
       > 0) throw "Calibration needs a nonempty scalar belt group without elastic networks";
     var axis = [for (joint in model.joints) if (joint.id == measurement.axis) joint];
@@ -177,8 +179,10 @@ class BeltResonanceCalibration {
         case Err(error): throw new WireFailure(error);
       };
     if (data.schemaVersion != 1
-      || data.assemblyHash != identity(assembly) || data.modelHash != Sha256.encode(robotkit.model.RobotModelCodec
-      .encode(model).toString())) throw "Saved calibration does not match this source assembly and physical model";
+      || data.assemblyHash != identity(assembly)
+      || data.modelHash != Sha256.digest(std.bytes.Bytes.ofString(robotkit.model.RobotModelCodec
+      .encode(model).toString())).toHex())
+      throw "Saved calibration does not match this source assembly and physical model";
     var updates = new Map<String, BeltCalibration>();
     for (entry in data.belts) {
       if (updates.exists(entry.belt)) throw "Duplicate belt in saved calibration";
@@ -191,7 +195,8 @@ class BeltResonanceCalibration {
   /** Explicit local model update, with no firmware writes. */
   public function apply():Void {
     if (identity(original) != fingerprint
-      || Sha256.encode(robotkit.model.RobotModelCodec.encode(originalModel).toString())
+      || Sha256.digest(std.bytes.Bytes.ofString(robotkit.model.RobotModelCodec.encode(originalModel).toString()))
+      .toHex()
       != modelHash)
       throw "Assembly or physical model changed after resonance fitting; rebuild the calibration proposal";
     original.calibrateBelts(updates);

@@ -57,7 +57,7 @@ import machinekit.printing.KlipperConfig;
     app.commands.register(new Command("printer.install-config", "Printer: Install Klipper config", guarded(() -> {
       var path = StringTools.trim(app.preferences.store.getString(AppSettings.PRINTER_CONFIG));
       if (path.length == 0) throw "Set the Klipper config file under Editor Settings > Machine > Printer first";
-      var text = sys.io.File.getContent(path);
+      var text = std.fs.Files.readText(path).unwrap();
       var expected = KlipperConfig.parse(text);
       if (!link.connected() && !connect()) return;
       link.installConfig("printer.cfg", text, expected);

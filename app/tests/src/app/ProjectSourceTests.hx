@@ -39,7 +39,7 @@ import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxe.Json;
-import haxe.Int64;
+import std.Int64;
 import robotkit.runtime.Simulation;
 import robotkit.runtime.SimulationHarness;
 import robotkit.runtime.SimulationSpace;
@@ -61,13 +61,11 @@ import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceLayout;
 import motionkit.trajectory.PlanDiagnostic;
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import processkit.moonraker.MoonrakerStatus;
 import processkit.testing.FakeMoonrakerServer;
 import machinekit.printing.KlipperConfig;
-import sys.FileSystem;
-import sys.io.File;
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import cnckit.controller.RobotInterfaceAlarm;
@@ -482,8 +480,8 @@ typedef CubeRun = {
    * assembly states: the bed down first, then X and Y.
    */
   static function checkPrinterStiffness(root:String):Void {
-    var generated = MateriaProjectRunner.loadProject(FileSystem.fullPath(root
-      + "/machinekit/examples/printer/materia.project.json"));
+    var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
+      + "/machinekit/examples/printer/materia.project.json").unwrap().toString());
     var model = AssemblySimulationBridge.toRobotModel(generated.assemblyDefinition,
       generated.physical,
       generated.assemblyState).model;
@@ -516,7 +514,8 @@ typedef CubeRun = {
   }
 
   static function checkPrinter(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/printer/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -638,7 +637,8 @@ typedef CubeRun = {
    * rotation, tipped 53 degrees out of the frame, and matched it to 0 um), hence the structure.
    */
   static function checkPrinterFrame(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/printer/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var generated = MateriaProjectRunner.loadProject(manifest);
       var session = new ProjectDocumentSession(null, false);
@@ -821,7 +821,8 @@ typedef CubeRun = {
    * (about where the print player references the machine) and 100 s it moves less than a micrometre at either step.
    */
   static function checkPrinterSag(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/printer/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
     for (dt in [0.01, 0.0025]) {
       var generated = MateriaProjectRunner.loadProject(manifest);
       var session = new ProjectDocumentSession(null, false);
@@ -860,7 +861,8 @@ typedef CubeRun = {
    * regression checks hold exactly; with one (the deterministic print) the physical print is compared to it.
    */
   static function checkPrinterTab(root:String, backend:Int, ?reference:PartRun):PartRun {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/printer/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -1035,7 +1037,8 @@ typedef CubeRun = {
       backend:Int = ApplicationSimulation.DETERMINISTIC,
       ?reference:CubeRun):CubeRun {
     var absolute = reference == null;
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/printer/" + project + "/materia.project.json");
+    var manifest = std.fs.Files.canonical(root + "/machinekit/examples/printer/" + project
+      + "/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -1205,7 +1208,8 @@ typedef CubeRun = {
   }
 
   static function checkPrinterShapingAt(root:String, start:Float):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/printer/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
     var ends:Array<Float> = [], finishes:Array<Int> = [], rings:Array<Float> = [], swings:Array<Int> = [];
     var step = 0.0;
     // The move plain, shaped for the belts' frequency, and shaped for a frequency ten percent off either way.
@@ -1321,7 +1325,8 @@ typedef CubeRun = {
    * restarted, read back.
    */
   static function checkPrinterMirror(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/printer/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -1562,7 +1567,8 @@ typedef CubeRun = {
   }
 
   static function checkCoreXyPlotter(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/corexy/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/corexy/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -1623,7 +1629,8 @@ typedef CubeRun = {
   }
 
   static function checkMobileBase(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/mobile-base/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/mobile-base/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var limitSession = new ProjectDocumentSession(null, false);
     limitSession.openGeneratedProject(generated, manifest);
@@ -1733,7 +1740,8 @@ typedef CubeRun = {
    * handled this closely, and push the workpiece off its table as the arm passes.
    */
   static function checkMobileMission(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/mobile-base/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/mobile-base/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast generated.mobileBase;
     var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
@@ -1850,7 +1858,8 @@ typedef CubeRun = {
    * either). MuJoCo, like the mission check.
    */
   static function checkMobileObstacle(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/mobile-base/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/mobile-base/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast generated.mobileBase;
     var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
@@ -2033,7 +2042,7 @@ typedef CubeRun = {
   static function checkCobotArms(root:String, ?sizes:Array<Int>):Void {
     for (size in sizes == null ? [500, 850, 900, 1300] : sizes) {
       var filename = size == 850 ? "materia.project.json" : 'materia.reach$size.project.json';
-      var manifest = FileSystem.fullPath(root + "/machinekit/examples/cobot-arm/" + filename);
+      var manifest = std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/" + filename).unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
       check(generated.robotMotions == null || generated.robotMotions.length == 0,
         "the cobot runs its declared mission through the planner");
@@ -2085,8 +2094,8 @@ typedef CubeRun = {
   /** Runs the actual Cartesian picker mission and measures its placement and drive budget. */
   static function checkGantryPicker(root:String,
       yaw:Bool = false, paced:Bool = false, startup:Null<String> = null):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/gantry-picker/" + (yaw
-      ? "materia.yaw.project.json" : "materia.project.json"));
+    var manifest = std.fs.Files.canonical(root + "/machinekit/examples/gantry-picker/" + (yaw
+      ? "materia.yaw.project.json" : "materia.project.json")).unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition:AssemblyDefinition = cast generated.assemblyDefinition;
     if (startup == "far") {
@@ -2364,7 +2373,8 @@ typedef CubeRun = {
       {example: "gantry-picker", file: "materia.yaw.project.json"},
       {example: "gantry-welder", file: "materia.project.json"}
     ]) {
-      var manifest = FileSystem.fullPath(root + "/machinekit/examples/" + fixture.example + "/" + fixture.file);
+      var manifest = std.fs.Files.canonical(root + "/machinekit/examples/" + fixture.example + "/"
+        + fixture.file).unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
       var session = new ProjectDocumentSession(null, false);
       session.openGeneratedProject(generated, manifest);
@@ -2439,7 +2449,7 @@ typedef CubeRun = {
   static function checkCobotAnalytic(root:String):Void {
     for (size in [500, 850, 900, 1300]) {
       var filename = size == 850 ? "materia.project.json" : 'materia.reach$size.project.json';
-      var manifest = FileSystem.fullPath(root + "/machinekit/examples/cobot-arm/" + filename);
+      var manifest = std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/" + filename).unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
       var session = new ProjectDocumentSession(null, false);
       session.openGeneratedProject(generated, manifest);
@@ -2510,7 +2520,8 @@ typedef CubeRun = {
   }
 
   static function checkRobotArmAnalytic(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-arm/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -2576,7 +2587,8 @@ typedef CubeRun = {
 
   /** A scene prop outside controller ownership must block a joint plan before submission. */
   static function checkJointSceneClearance(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/cobot-arm/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var placement = new AssemblyState(definition, generated.assemblyState);
@@ -2622,7 +2634,8 @@ typedef CubeRun = {
 
   /** A held blank's swept path follows its carrier, rather than remaining a fixed scene obstacle. */
   static function checkHeldJointSceneClearance(root:String, nested:Bool = false):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/cobot-arm/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var initial = new AssemblyState(definition, generated.assemblyState);
@@ -2755,7 +2768,8 @@ typedef CubeRun = {
   }
 
   static function checkScrewdrivingEquipment(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-screwdriver/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-screwdriver/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var tools = generated.robotTools;
     if (tools == null
@@ -2795,7 +2809,8 @@ typedef CubeRun = {
 
   /** Actual vacuum loss while the arm is moving must stop before a replacement can start. */
   static function checkScrewdrivingLoss(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-screwdriver/materia.assembly.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-screwdriver/materia.assembly.project.json").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (pickup in [true, false]) {
       Sys.println('Screwdriving CAD: begin transport loss backend $backend, pickup $pickup');
       var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
@@ -2875,7 +2890,8 @@ typedef CubeRun = {
 
   /** Four actual CAD screws, separate replacements and physical reject-bin recovery. */
   static function checkScrewdrivingAssembly(root:String, ?selectedBackend:Int, ?selectedDamaged:Bool):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-screwdriver/materia.assembly.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-screwdriver/materia.assembly.project.json").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO,
       ApplicationSimulation.DETERMINISTIC]) for (damaged in [false, true]) {
       if (selectedBackend != null
@@ -3017,7 +3033,8 @@ typedef CubeRun = {
    * instead of the process model's kinematic pose, and must reach the same qualified outcome on its CAD seat.
    */
   static function checkScrewPhysicalThread(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-screwdriver/materia.assembly.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-screwdriver/materia.assembly.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
     if (definition == null || definition.steps.length != 4) throw "Whole screw cell lost its mission";
     definition.screwEngagement = {
@@ -3105,7 +3122,8 @@ typedef CubeRun = {
 
   /** Register a known displaced CAD fixture by screwdriver touch before its named screws run. */
   static function checkScrewdriverTouchRegistration(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-screwdriver/materia.registered.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-screwdriver/materia.registered.project.json").unwrap().toString();
     var backends = Sys.getEnv("PROJECT_SOURCE_DETERMINISTIC_ONLY") == "1" ? [ApplicationSimulation.DETERMINISTIC] : [
       ApplicationSimulation.MUJOCO,
       ApplicationSimulation.DETERMINISTIC
@@ -3212,7 +3230,8 @@ typedef CubeRun = {
 
   /** Buffered supply deposits each identified screw; pickup and tightening remain physical. */
   static function checkScrewFeeder(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-screwdriver/materia.feeder.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-screwdriver/materia.feeder.project.json").unwrap().toString();
     var backendFilter = Sys.getEnv("PROJECT_SOURCE_FEEDER_BACKEND");
     var backends = backendFilter == "mujoco"
       ? [ApplicationSimulation.MUJOCO] : backendFilter == "deterministic" ? [ApplicationSimulation.DETERMINISTIC] : [
@@ -3304,7 +3323,8 @@ typedef CubeRun = {
 
   /** Air delivery reaches the actual tool socket; the arm never visits a remote pickup nest. */
   static function checkBlowFeed(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-screwdriver/materia.blow-feed.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-screwdriver/materia.blow-feed.project.json").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (failure in [
       "none",
       "damaged",
@@ -3445,10 +3465,10 @@ typedef CubeRun = {
 
   /** MuJoCo contact wrenches must drive the first named CAD fastening into an offset hole. */
   static function checkScrewEntrySearch(root:String):Void {
-    var manifest = FileSystem.fullPath(root
-      + "/machinekit/examples/robot-screwdriver/materia.force-search.project.json");
-    var registrationManifest = FileSystem.fullPath(root
-      + "/machinekit/examples/robot-screwdriver/materia.registered-force-search.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-screwdriver/materia.force-search.project.json").unwrap().toString();
+    var registrationManifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-screwdriver/materia.registered-force-search.project.json").unwrap().toString();
     var forceCase = Sys.getEnv("PROJECT_SOURCE_FORCE_CASE");
     var offsets = forceCase == "nominal" ? [0.0] : forceCase == "offset" ? [0.001] : [0.0, 0.001];
     for (offsetMeters in offsets) {
@@ -3678,7 +3698,8 @@ typedef CubeRun = {
 
   /** Staged execution shares physical supplies and preserves the installed body's measured engagement. */
   static function checkScrewdrivingStaged(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-screwdriver/materia.staged.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-screwdriver/materia.staged.project.json").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (scenario in 0...5) {
       Sys.println('Screwdriving CAD: begin staged backend $backend, scenario $scenario');
       var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
@@ -3838,7 +3859,8 @@ typedef CubeRun = {
   }
 
   static function checkScrewdrivingOne(root:String, virtualNutrunner:Bool = false):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-screwdriver/materia.drive.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-screwdriver/materia.drive.project.json").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) for (absent in [false, true]) {
       if (virtualNutrunner) Sys.println('Virtual nutrunner CAD: begin backend $backend, absent $absent');
       else Sys.println('Screwdriving CAD: begin backend $backend, absent $absent');
@@ -3925,19 +3947,19 @@ typedef CubeRun = {
           check(Std.isOfType(driver.supply, processkit.simulation.VirtualNutrunnerSupply),
             "The CAD spindle uses the actual RKD6 supply");
           var supply = cast(driver.supply, processkit.simulation.VirtualNutrunnerSupply);
-          check(haxe.Int64.compare(@:privateAccess supply.sequence, haxe.Int64.ofInt(0)) > 0,
+          check(std.Int64.compare(@:privateAccess supply.sequence, std.Int64.ofInt(0)) > 0,
             "The unchanged mission receives real seven-value SENSOR6 acquisitions");
           var toolIndex = @:privateAccess supply.robotIndex;
           var acquired = mission.simulation.virtualDeviceSensor(toolIndex, 0).get_sample();
           var physical = mission.simulation.jointSample(toolIndex, @:privateAccess driver.spindleJoint);
           var defaults = new robotkit.runtime.VirtualDeviceOptions();
-          var phaseNs = haxe.Int64.toFloat(defaults.offsetTicks) * 1e9 / haxe.Int64.toFloat(defaults.tickHz);
-          var acquisitionNs = haxe.Int64.toFloat(acquired.get_sequence())
+          var phaseNs = std.Int64.toFloat(defaults.offsetTicks) * 1e9 / std.Int64.toFloat(defaults.tickHz);
+          var acquisitionNs = std.Int64.toFloat(acquired.get_sequence())
             * mission.simulation.fixedTimestepSeconds * 1e9;
           check(acquired.get_value_count() == 7
-            && Math.abs(haxe.Int64.toFloat(acquired.get_source_timestamp_ns()) - phaseNs - acquisitionNs) < 1.0,
+            && Math.abs(std.Int64.toFloat(acquired.get_source_timestamp_ns()) - phaseNs - acquisitionNs) < 1.0,
             "SENSOR6 retains the physical acquisition tick and the actual board oscillator phase");
-          check(haxe.Int64.compare(acquired.get_sequence(),
+          check(std.Int64.compare(acquired.get_sequence(),
             physical.get_step_index()) <= 0 && physical.get_simulation_time() - acquisitionNs * 1e-9
             < processkit.screwdriving.ScrewdriverFrames.MAXIMUM_SILENCE,
             "UART feedback is a completed fresh physical acquisition, not a restamped host value");
@@ -4045,7 +4067,8 @@ typedef CubeRun = {
   }
 
   static function checkRobotArm(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-arm/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition:AssemblyDefinition = cast(generated.assemblyDefinition, AssemblyDefinition);
     var placement = new AssemblyState(definition, generated.assemblyState);
@@ -4177,7 +4200,8 @@ typedef CubeRun = {
    * interrupted, the torch re-approaches and restarts with an overlap, and the bead is continuous.
    */
   static function checkTrackArm(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/track-arm/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/track-arm/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -4601,7 +4625,8 @@ typedef CubeRun = {
         welder:processkit.simulation.SimulatedWelder,
         beads:WeldBeads
       } {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/" + example + "/" + manifestName);
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/" + example + "/" + manifestName).unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     if (adjust != null) adjust(generated);
     var session = new ProjectDocumentSession(null, false);
@@ -4687,8 +4712,8 @@ typedef CubeRun = {
       pose.y += shiftY;
     });
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
-    var generated = MateriaProjectRunner.loadProject(FileSystem.fullPath(root
-      + "/machinekit/examples/robot-welder/materia.seam.project.json"));
+    var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-welder/materia.seam.project.json").unwrap().toString());
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
     var live = beads.referenceOf(0);
@@ -4746,8 +4771,8 @@ typedef CubeRun = {
   static function checkWeldPost(root:String):Void {
     var cell = openWelder(root, "materia.post.project.json");
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
-    var generated = MateriaProjectRunner.loadProject(FileSystem.fullPath(root
-      + "/machinekit/examples/robot-welder/materia.post.project.json"));
+    var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-welder/materia.post.project.json").unwrap().toString());
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
     check(weld.path.length == 4, "the post's step is a path of four sides");
@@ -4802,7 +4827,8 @@ typedef CubeRun = {
    * its limited restarts, and then the mission stops with the reason, the arc out and no metal laid.
    */
   static function checkWeldInTheAir(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.seam.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
     var seam:materia.project.SceneArtifact.SceneArtifactWeld = cast work.steps[0].weld;
@@ -4839,7 +4865,8 @@ typedef CubeRun = {
   }
 
   static function checkRobotWelderOn(root:String, backend:Int, label:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.seam.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var tools = generated.robotTools;
     check(tools != null && tools.length == 1 && tools[0].kind == "torch" && tools[0].torch != null,
@@ -5213,7 +5240,8 @@ typedef CubeRun = {
 
   /** HB6 acceptance: generation, derived drives and a short zero-command MuJoCo hold. */
   static function checkFlexsplineHobber(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machines/flexspline-hobber/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machines/flexspline-hobber/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "hobber has no assembly definition";
@@ -5307,7 +5335,8 @@ typedef CubeRun = {
 
   /** The moving-table mill machines its single-tool bearing block in the shared backend. */
   static function checkBenchMill(root:String, dt:Float = 0.01):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/bench-mill/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/bench-mill/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill project has no assembly definition";
@@ -5429,7 +5458,8 @@ typedef CubeRun = {
 
   /** The enclosure's pressure-clamped vise holds the bearing-block job. */
   static function checkEnclosedMillProject(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/bench-mill/materia.bench.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/bench-mill/materia.bench.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest, null, null, "enclosed");
     check(generated.projectVariant == "enclosed", "enclosed bench mill loads from its own project");
     check(generated.controllers != null
@@ -5570,7 +5600,8 @@ typedef CubeRun = {
 
   /** One cell assembly produces independent CNC and cobot runtimes. */
   static function checkTendingControllers(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/machine-tending/materia.controllers.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/machine-tending/materia.controllers.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     check(generated.controllers != null
       && generated.controllers.length == 2 && generated.signals != null && generated.signals.length
@@ -5900,7 +5931,8 @@ typedef CubeRun = {
     var blanks = [for (object in generated.objects) if (object.id == "project:arm/workpiece") object];
     if (blanks.length != 1) throw "Physical-gripper fixture needs one generated blank";
     blanks[0].dynamicBody = true;
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-arm/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.json").unwrap().toString();
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
@@ -6217,7 +6249,8 @@ typedef CubeRun = {
     if (Math.abs(generatedState.joint("mill/mill/y") - (cellState.joint("mill/mill/y")))
       > 1e-9)
       throw 'Generated tending CNC project changed Y from ${cellState.joint("mill/mill/y")} to ${generatedState.joint("mill/mill/y")}';
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/machine-tending/materia.controllers.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/machine-tending/materia.controllers.project.json").unwrap().toString();
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
@@ -6606,15 +6639,16 @@ typedef CubeRun = {
 
   /** Play prepares on a worker; UI frames, cancellation and transport remain usable. */
   static function checkTendingInteractive(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/machine-tending/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/machine-tending/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var work = "/tmp/materia-tending-interactive-" + Sys.getPid();
-    FileSystem.createDirectory(work);
+    std.fs.Files.createDirectory(work).unwrap();
     var fonts = FontCollection.create();
     fonts.add(tests.TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, work + "/workspace.json");
     editor.simulation.backgroundPacing = true;
-    var stopGate:Null<sys.thread.Lock> = null;
+    var stopGate:Null<std.thread.Semaphore> = null;
     try {
       editor.session.openGeneratedProject(generated, manifest);
       editor.documentChanged();
@@ -6664,13 +6698,13 @@ typedef CubeRun = {
       check(simulation.activeSession().simulationTime() == 0, "Reset restores the fixed simulation clock");
       // Queue the controlled delay while playback is paused, before its first tick can
       // start motion planning. Otherwise waiting for that plan races the Stop test setup.
-      var entered = new sys.thread.Lock();
-      stopGate = new sys.thread.Lock();
+      var entered = new std.thread.Semaphore();
+      stopGate = new std.thread.Semaphore();
       var gate = stopGate;
       simulation.playbackMutex.acquire();
       simulation.playbackCommands.push(() -> {
         entered.release();
-        gate.wait(10.0);
+        gate.tryAcquire(10.0);
       });
       simulation.playbackMutex.release();
       editor.commands.execute("sim.play");
@@ -6680,7 +6714,7 @@ typedef CubeRun = {
         Sys.sleep(0.001);
       }
       check(simulation.isRunning(), "Playback starts before the delayed Stop check: " + editor.logLines.join(" | "));
-      check(entered.wait(5.0),
+      check(entered.tryAcquire(5.0),
         "The controlled playback delay starts: "
         + editor.logLines.join(" | ") + "; error=" + simulation.error + "; playback="
         + simulation.playbackFailure + "; active=" + @:privateAccess simulation.playbackActive + "; queued="
@@ -6752,7 +6786,8 @@ typedef CubeRun = {
   /** Four real blank-to-outfeed cycles through the saved robot mission and wired CNC interface. */
   static function checkMachineTending(root:String, scope:TendingCheck):Void {
     TendingCyclePlan.TendingCyclePlanChecks.run();
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/machine-tending/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/machine-tending/materia.project.json").unwrap().toString();
     var loadStarted = Sys.time();
     var loadControl = scope == TendingCheck.Performance ? new ProjectLoadControl() : null;
     var generated = MateriaProjectRunner.loadProject(manifest, null, loadControl);
@@ -7793,7 +7828,8 @@ typedef CubeRun = {
 
   /** Physical screw router homes using RKD6 switch captures, never host switch synthesis. */
   static function checkVirtualRouterHoming(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/cnc-router/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/cnc-router/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition:AssemblyDefinition = cast generated.assemblyDefinition;
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
@@ -7852,7 +7888,8 @@ typedef CubeRun = {
 
   /** Full-sheet source project loads, holds on MuJoCo and homes XYZ in Z/X/Y order. */
   static function checkSheetRouter(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/sheet-router/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/sheet-router/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical, generated.assemblyState).model;
@@ -7929,8 +7966,8 @@ typedef CubeRun = {
 
   static function checkCncRouter(root:String, belts:Bool = false):Void {
     var kind = belts ? "belt router" : "screw router";
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/cnc-router/" + (belts
-      ? "belts/" : "") + "materia.project.json");
+    var manifest = std.fs.Files.canonical(root + "/machinekit/examples/cnc-router/" + (belts
+      ? "belts/" : "") + "materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition:AssemblyDefinition = cast(generated.assemblyDefinition, AssemblyDefinition);
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
@@ -8192,7 +8229,8 @@ typedef CubeRun = {
    * carries on, takes a speed override, and restarts at the drilling with the drill loaded.
    */
   static function checkCncControls(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/cnc-router/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/cnc-router/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     var simulation = new ApplicationSimulation(new RobotWorld());
@@ -8293,7 +8331,8 @@ typedef CubeRun = {
    * contradicting mate reported as a conflict, and a mate removed.
    */
   static function checkMates(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/app/tests/fixtures/pin-plate/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/app/tests/fixtures/pin-plate/materia.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var descriptors = generated.faceDescriptorsByDefinition;
     check(descriptors != null && descriptors.exists("plate") && descriptors.exists("pin"),
@@ -8340,7 +8379,7 @@ typedef CubeRun = {
     check(reopened.assemblyMateStatus() == "Mates: 1 degrees of freedom free (pin)",
       'and place the pin again: ${reopened.assemblyMateStatus()}');
     expectPin(reopened, 30, 20, 10, "the reopened pin stands in the bore");
-    FileSystem.deleteFile(output);
+    std.fs.Files.delete(output).unwrap();
 
     var lift = session.addAssemblyFaceMate(AssemblyMateKind.Planar, "project:plate", top, "project:pin", base, 5);
     var status = session.assemblyMateStatus();
@@ -8400,7 +8439,7 @@ typedef CubeRun = {
     session.save(output);
     var reopened = new ProjectDocumentSession(null, false);
     reopened.open(output);
-    FileSystem.deleteFile(output);
+    std.fs.Files.delete(output).unwrap();
     var reopenedDefinition = reopened.projectAssemblyDefinition, reopenedState = reopened.projectAssemblyState;
     if (reopenedDefinition == null || reopenedState == null) throw "the reopened project has no assembly";
     check([for (joint in reopenedDefinition.joints) if (joint.id == jointId) joint].length == 1,
@@ -8526,7 +8565,8 @@ typedef CubeRun = {
   }
 
   static function checkBackgroundLaunch(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-arm/materia.project.json");
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.json").unwrap().toString();
     // Each editor keeps its layout in a file of its own: the user's saved workspace neither shapes the test nor is changed by it.
     var workspace =
       std.process.Environment.temporaryDirectory().join("materia-background-launch-" + Sys.getPid()).toString();
@@ -8548,7 +8588,8 @@ typedef CubeRun = {
     check(editor.session.missions != null, "the launch project brings its mission");
     editor.dispose();
     var missing = new ReferenceEditorApp(null, workspace + "-2.json");
-    missing.openProjectInBackground(FileSystem.fullPath(root) + "/no-such-project/materia.project.json");
+    missing.openProjectInBackground(std.fs.Files.canonical(root).unwrap().toString()
+      + "/no-such-project/materia.project.json");
     var failedBy = Sys.time() + 60.0;
     while (missing.openingProject() && Sys.time() < failedBy) {
       missing.tick();
@@ -8861,8 +8902,10 @@ typedef CubeRun = {
 
   static function checks():Int {
     var root = Sys.getCwd();
-    while (!FileSystem.exists(root + "/cadkit/examples/modeling/materia.project.json")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/cadkit/examples/modeling/materia.project.json").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Could not locate Materia repository";
       root = parent;
     }
@@ -9088,11 +9131,13 @@ typedef CubeRun = {
     checkHullCollision(1, true);
     checkHullCollision(1, false);
     checkWedgeContact();
-    var manifest = FileSystem.fullPath(root + "/cadkit/examples/modeling/materia.project.json");
-    var machineManifest = FileSystem.fullPath(root + "/machinekit/examples/materia.project.json");
+    var manifest = std.fs.Files.canonical(root + "/cadkit/examples/modeling/materia.project.json").unwrap().toString();
+    var machineManifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/materia.project.json").unwrap().toString();
     var requirement = MateriaProjectRunner.executionRequirement(machineManifest);
     check(requirement.kind == "requires-project-code"
-      && requirement.projectPath == FileSystem.fullPath(machineManifest) && requirement.module.length > 0,
+      && requirement.projectPath == std.fs.Files.canonical(machineManifest).unwrap().toString()
+      && requirement.module.length > 0,
       "project inspection identifies executable generator code without running it");
     var machineScene = MateriaProjectRunner.loadProject(machineManifest);
     var hasAluminium = false, hasSteel = false;
@@ -9334,7 +9379,7 @@ typedef CubeRun = {
       restored.dispose();
       stage = "save scene";
       session.save(output);
-      var saved = File.getContent(output);
+      var saved = std.fs.Files.readText(output).unwrap();
       var document:Dynamic = Json.parse(saved);
       var project:Dynamic = Reflect.field(document, "project");
       check(project != null && Reflect.field(project, "reference") != null, "saved scene keeps its project reference");
@@ -9357,12 +9402,12 @@ typedef CubeRun = {
         "reopen restores generated field edits");
       check(!session.isDirty(), "reopened project starts clean");
       session.save(output);
-      check(File.getContent(output) == saved, "open-save-open-save is byte identical");
+      check(std.fs.Files.readText(output).unwrap() == saved, "open-save-open-save is byte identical");
       var stale:Dynamic = Json.parse(saved);
       var staleProject:Dynamic = Reflect.field(stale, "project");
       var staleRemoved:Array<Dynamic> = cast Reflect.field(staleProject, "removed");
       staleRemoved.push("project:removed-in-generator");
-      File.saveContent(output, Json.stringify(stale));
+      std.fs.Files.writeText(output, Json.stringify(stale)).unwrap();
       session.open(output);
       check(session.staleEdits().length == 1, "missing removed part is diagnostic");
       check(session.discardStaleEdits() && session.staleEdits().length == 0,
@@ -9370,24 +9415,25 @@ typedef CubeRun = {
       check(session.document.undo() && session.staleEdits().length == 1, "discarding stale edits is undoable");
     } catch (error:Dynamic) {
       session.dispose();
-      if (FileSystem.exists(output)) FileSystem.deleteFile(output);
+      if (std.fs.Files.metadata(output).isOk()) std.fs.Files.delete(output).unwrap();
       Sys.println('Project source test failed during $stage');
       throw error;
     }
     session.dispose();
-    if (FileSystem.exists(output)) FileSystem.deleteFile(output);
+    if (std.fs.Files.metadata(output).isOk()) std.fs.Files.delete(output).unwrap();
   }
 
   static function checkMillBrakeProject(root:String):Void {
-    var generated = MateriaProjectRunner.loadProject(FileSystem.fullPath(root
-      + "/machinekit/examples/bench-mill/materia.project.json"));
+    var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
+      + "/machinekit/examples/bench-mill/materia.project.json").unwrap().toString());
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill brake check has no assembly definition";
     checkMillBrake(AssemblySimulationBridge.toRobotModel(definition, generated.physical).model);
   }
 
   static function checkEnclosedCabinetIdentity(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/bench-mill/materia.enclosed.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/bench-mill/materia.enclosed.project.json").unwrap().toString();
     checkSingleCabinetMotion(MateriaProjectRunner.loadProject(manifest), manifest);
   }
 }

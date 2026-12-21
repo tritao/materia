@@ -40,8 +40,8 @@ class ConfigurationConstraint {
     var duration = trajectory.durationSeconds(), ticks = Math.ceil(duration / period);
     for (index in 0...(ticks + 1)) require(trajectory.evaluate(Math.min(duration, index * period)).positions);
     for (segment in trajectory.segments()) {
-      require(trajectory.evaluate(haxe.Int64.toFloat(segment.timeFromStartNs) * 1e-9).positions);
-      require(trajectory.evaluate(haxe.Int64.toFloat(haxe.Int64.add(segment.timeFromStartNs,
+      require(trajectory.evaluate(std.Int64.toFloat(segment.timeFromStartNs) * 1e-9).positions);
+      require(trajectory.evaluate(std.Int64.toFloat(std.Int64.add(segment.timeFromStartNs,
         segment.durationNs)) * 1e-9).positions);
     }
   }

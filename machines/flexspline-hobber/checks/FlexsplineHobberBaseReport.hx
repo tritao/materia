@@ -19,13 +19,16 @@ class FlexsplineHobberBaseReport {
   }
   public static function measure(machine:FlexsplineHobber):Dynamic {
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root
+      + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Cannot find typed foundation baseline";
       root = parent;
     }
-    var raw:Dynamic = haxe.Json.parse(sys.io.File.getContent(root
-      + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json"));
+    var raw:Dynamic = haxe.Json.parse(std.fs.Files.readText(root
+      + "/machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").unwrap());
     if (raw.format != "machinekit.foundation-baseline"
       || raw.version != 3) throw "Unsupported foundation baseline format/version";
     function number(row:Dynamic, key:String):Float {

@@ -3,13 +3,13 @@ import app.EditorScene;
 import app.SensorConfiguration;
 import app.ViewportAnnotations;
 import app.ViewportRobotAnnotations;
-import haxe.Int64;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.Canvas;
 import haxeon.ui.DisplayList;
 import haxeon.ui.FontCollection;
 import haxeon.ui.host.UiHostContext;
 import robotkit.core.SensorFrame;
+import std.Int64;
 
 /** Exercise actual annotation painting, posed occlusion and authored inspection. */
 @:access(app.EditorPerspectiveViewport)
@@ -34,7 +34,7 @@ class ViewportAnnotationsTests {
   }
 
   public static function main():Int {
-    var runtime = haxeon.platform.Runtime.start();
+    var runtime = haxeon.platform.app.Runtime.start();
     var result:Int;
     try {
       result = run(runtime.events);

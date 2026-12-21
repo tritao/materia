@@ -4,7 +4,6 @@ import robotkit.mobile.Twist2;
 import robotkit.skill.Skill;
 import robotkit.skill.SkillStatus;
 import robotkit.world.RobotWorld;
-import sys.FileSystem;
 
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
 @:access(app.ApplicationSimulation) @:access(app.MissionPlayer) @:access(processkit.skill
@@ -13,7 +12,8 @@ import sys.FileSystem;
   .BatterySimulator) class MobileWelderTests {
   /** Derive a physical normal contact from authored CAD without running the expensive probe selector. */
   public static function runWireClearance(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.mobilemission.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-welder/materia.mobilemission.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var authored:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
     var session = new ProjectDocumentSession(null, false);
@@ -117,7 +117,7 @@ import sys.FileSystem;
         wireObject: wire.object,
         clearance: planner.violation(q)
       };
-      sys.io.File.saveContent(root + "/app/build/p3-wire-posture.json", haxe.Json.stringify(diagnostic));
+      std.fs.Files.writeText(root + "/app/build/p3-wire-posture.json", haxe.Json.stringify(diagnostic)).unwrap();
       if (!welder.reading().touch || tip.sub(actual).norm() > 0.0001 || wireGap >= 0 || planner.violation(q)
         == null)
         throw "The CAD-derived physical wire-contact posture must be rejected by the matching CAD wire envelope";
@@ -135,7 +135,8 @@ import sys.FileSystem;
       boundary:Bool = false,
       voltageCutoff:Bool = false,
       ?onlyBackend:Int):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.mobilemission.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-welder/materia.mobilemission.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var authored:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
     if (authored.steps[1].kind != "findWork") throw "Mobile mission lacks contact registration after parking";
@@ -338,7 +339,8 @@ import sys.FileSystem;
 
   /** A cached joint runner must reacquire its start after another motion owner moves the arm. */
   public static function runJointHandoff(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.mobile.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-welder/materia.mobile.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var tool = generated.robotTools[0];
     var first:materia.project.SceneArtifact.SceneArtifactMissionStep = {
@@ -405,7 +407,8 @@ import sys.FileSystem;
 
   /** Execute the generated station mission, including driving and every checked stow transition. */
   public static function runMission(root:String, ?onlyBackend:Int, deratedPack:Bool = false):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.mobilemission.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-welder/materia.mobilemission.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     if (deratedPack) {
       // Keep the CAD enclosure and ratings intact while injecting a reduced usable-capacity test pack.
@@ -703,7 +706,8 @@ import sys.FileSystem;
     throw 'Missing mobile welding part $id';
   }
   public static function run(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-welder/materia.mobile.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-welder/materia.mobile.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var session = new ProjectDocumentSession(null, false);
@@ -746,9 +750,10 @@ import sys.FileSystem;
   /** External work frames and bead hosts follow their real scene bodies, independent of robot membership. */
   public static function runFrames(root:String):Void {
     var folder = root + "/machinekit/examples/robot-welder/";
-    var manifest = FileSystem.fullPath(folder + "materia.mobile.project.json");
+    var manifest = std.fs.Files.canonical(folder + "materia.mobile.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var seam = MateriaProjectRunner.loadProject(FileSystem.fullPath(folder + "materia.seam.project.json"));
+    var seam = MateriaProjectRunner.loadProject(std.fs.Files.canonical(folder
+      + "materia.seam.project.json").unwrap().toString());
     generated.missions = seam.missions;
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var session = new ProjectDocumentSession(null, false);

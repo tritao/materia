@@ -16,17 +16,20 @@ import materia.tooling.panel.PanelPlan.PanelOperationKind;
 class CastingShopExport {
   static function removeGenerated(path:String):Void {
     if (path.indexOf("/build/tooling/") < 0) throw "Generated package directory must be below build/tooling";
-    if (!sys.FileSystem.exists(path)) return;
-    for (name in sys.FileSystem.readDirectory(path)) {
+    if (!std.fs.Files.metadata(path).isOk()) return;
+    for (name in [for (_e in std.fs.Files.list(path).unwrap()) _e.name]) {
       var file = path + "/" + name;
-      if (sys.FileSystem.isDirectory(file)) removeGenerated(file);
-      else sys.FileSystem.deleteFile(file);
+      if ((switch std.fs.Files.metadata(file) {
+        case Ok(_m): _m.isDirectory();
+        case Err(_): false;
+      })) removeGenerated(file);
+      else std.fs.Files.delete(file).unwrap();
     }
-    sys.FileSystem.deleteDirectory(path);
+    std.fs.Files.delete(path).unwrap();
   }
 
-  static function data(dir:String, name:String, value:Dynamic):Void sys.io.File.saveContent(dir + "/" + name,
-    ToolingCodec.canonical(value) + "\n");
+  static function data(dir:String, name:String, value:Dynamic):Void std.fs.Files.writeText(dir + "/" + name,
+    ToolingCodec.canonical(value) + "\n").unwrap();
 
   static function processSpec(recipe:materia.tooling.ToolingRecipe,
       id:String):materia.tooling.process.CastingProcessSpec {
@@ -39,8 +42,8 @@ class CastingShopExport {
     if (index + 1 >= args.length || StringTools.startsWith(args[index + 1],
       "--") || args.lastIndexOf("--process-spec") != index) throw "Expected one --process-spec JSON path";
     var path = args[index + 1];
-    var text = sys.io.File.getContent(path);
-    if (haxe.io.Bytes.ofString(text).length > 2097152) throw "Process shop record exceeds size limit";
+    var text = std.fs.Files.readText(path).unwrap();
+    if (std.bytes.Bytes.ofString(text).length > 2097152) throw "Process shop record exceeds size limit";
     return materia.tooling.process.CastingProcessSpec.ProcessSpecs.fromRecord(haxe.Json.parse(text));
   }
 
@@ -107,11 +110,11 @@ class CastingShopExport {
           var code = CncWriter.write(setup.program,
             new CncController(cnckit.CncDialect.LinuxCnc, setup.program.tools),
             settings.travelSpace == MachineCoordinates ? settings.travel : null);
-          sys.io.File.saveContent(dir + "/" + file,
+          std.fs.Files.writeText(dir + "/" + file,
             "(REVIEW ONLY - former stock, machine, workholding and sealing qualification pending)\n"
             + "(G54 uses the declared fixed work datum; spoilboard Z " + (plane
             * 1000) + " mm; stock top Z " + ((plane + board.stock.measuredThickness * 0.001) * 1000)
-            + " mm)\n" + code);
+            + " mm)\n" + code).unwrap();
           board.programs.push(file);
         }
       } catch (error:Dynamic) {
@@ -207,8 +210,8 @@ class CastingShopExport {
             if (code.indexOf("touch off Z with this tool; no length offset") < 0 || code.indexOf("G43")
               >= 0) throw "Shipped G49 program must declare per-tool touch-off without length offsets";
           }
-          sys.io.File.saveContent(dir + "/" + name,
-            "(REVIEW ONLY - unqualified study cutting data and workholding)\n" + code);
+          std.fs.Files.writeText(dir + "/" + name,
+            "(REVIEW ONLY - unqualified study cutting data and workholding)\n" + code).unwrap();
           programs.push({
             panelId: panel.id,
             file: name,
@@ -252,9 +255,10 @@ class CastingShopExport {
       "Study tools/feeds/travel and the workholding/part-release sequence require an actual machine, tooling and shop trial.",
       settings.workholdingReference == null ? [] : [settings.workholdingReference]));
     data(dir, "cam-programs.json", programs);
-    sys.io.File.saveContent(dir + "/machining-instructions.md",
+    std.fs.Files.writeText(dir + "/machining-instructions.md",
       "# Panel machining review\n\nPrograms are LinuxCNC review outputs in mm. Settings originate in metres and m/s. Do not substitute relief cutters without regenerating the plan.\n\nEach program uses G54 with Z0 at the face being machined. XY starts at the raw blank lower left; the finished bounding profile is offset by the declared blank margin. Negative-Z setups reflect X about the finished profile midline: flip about local Y and re-establish the origin. Operation order clears named access pockets first and releases the outside profile last, after other faces. CAM checks supplied stock, fixtures and travel; an empty fixture list does not qualify workholding.\n\nRetain the part for the final contour with a qualified fixture/spoilboard or tabs specified by a revised operation plan. Through cuts include the declared breakthrough allowance into the declared spoilboard. Execute split single-tool programs in the cam-programs.json order, preserving access pockets and outside-last. Final outside cuts use the declared onion skin followed by its separate removal pass, or an evidenced vacuum area/holding-force assessment. G49 single-tool programs require touching off Z with that tool; no length offset applies. Fit-coupon programs and locator-coupon programs use the same settings. Resolve every blocking fabrication-validation.json record before fabrication release.\n" + "\n## Release before assembly\n\nUse release-system.md and release-operations.csv to seal exposed board faces, cure, apply the declared wax/PVA sequence and dry all tooling before fitting source steel. Keep insert/anchor bonding faces uncoated and the listed adjacent contacts masked. Physical chemical coupon evidence remains required.\n\n## Former boards\n\nUse former-board-stock.csv for each single-board or hollow-box part, former-pocket-screws.csv for dry-side jig drilling and closure, and former-manufacturing.json for sealing faces and each board's program order. The per-former assembly files show the removable board construction. Neck and flange sheets register against the wall and use its external closure; hollow-body joints use internal pocket screws.\n"
-      + "\nFormer programs retain the declared fixed G54 work datum and spoilboard plane; each header states its actual stock-top Z. Thicker blanks therefore use a different top Z, not a different assumed datum. Machine and seal all listed contact surfaces; pocket-screw heads and access stay inside the dry cavity. Board/grip, jig, workholding and machine qualification remain pending.\n");
+      + "\nFormer programs retain the declared fixed G54 work datum and spoilboard plane; each header states its actual stock-top Z. Thicker blanks therefore use a different top Z, not a different assumed datum. Machine and seal all listed contact surfaces; pocket-screw heads and access stay inside the dry cavity. Board/grip, jig, workholding and machine qualification remain pending.\n")
+      .unwrap();
     checks = checks.concat(machinekit.tooling.ToolingProcessExport.write(p,
       process,
       f.spec.gravityMps2,
@@ -269,7 +273,7 @@ class CastingShopExport {
     ToolingPackageManifest.verify(dir);
     Sys.println("Fabrication package integrity check passed");
     removeGenerated(destination);
-    sys.FileSystem.rename(dir, destination);
+    std.fs.Files.rename(dir, destination).unwrap();
     var formerProgramCount = 0;
     for (former in formerShop.formers) for (board in former.boards) formerProgramCount += board.programs.length;
     Sys.println("Fabrication review package: "

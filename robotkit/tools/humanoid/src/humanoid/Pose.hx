@@ -31,7 +31,7 @@ class Pose {
     ? actuatorTargets.get(actuatorId) : 0.0;
 
   public static function load(path:String, name:String):Pose {
-    var root:Dynamic = haxe.Json.parse(sys.io.File.getContent(path));
+    var root:Dynamic = haxe.Json.parse(std.fs.Files.readText(path).unwrap());
     var poses:Array<Dynamic> = cast Reflect.field(root, "poses");
     for (pose in poses) {
       if (Reflect.field(pose, "name") != name) continue;

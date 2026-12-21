@@ -250,7 +250,8 @@ class PartNumberKeyTests {
     var plainShaft = shaft.create().bom.partNumber;
     var groovedShaft = shaft.create(new ComponentValues().setToken("grooves",
       '[{"name":"ringA","z0":2,"width":1.1,"diameter":9.6}]')).bom.partNumber;
-    if (plainShaft != "SHAFT-10x100" || !~/^SHAFT-STEPPED-[A-F0-9]{8}$/.match(groovedShaft)
+    if (plainShaft != "SHAFT-10x100"
+      || !std.regex.Regex.compile("^SHAFT-STEPPED-[A-F0-9]{8}$").unwrap().isMatch(groovedShaft)
       || PartNumberLint.problems(groovedShaft).length != 0)
       throw 'Stepped shaft identities: $plainShaft, $groovedShaft';
     var shiftedShaft = shaft.create(new ComponentValues().setToken("grooves",
@@ -494,7 +495,8 @@ class PartNumberKeyTests {
       machinekit.robotics.Pedestal.recipeType().create().bom.partNumber,
       machinekit.robotics.ArmWristFork.recipeType().create().bom.partNumber
     ];
-    if (!~/^ARM-JOINT-GEARED-[A-F0-9]{8}$/.match(robotParts[0])) throw "Bounded geared housing number";
+    if (!std.regex.Regex.compile("^ARM-JOINT-GEARED-[A-F0-9]{8}$").unwrap().isMatch(robotParts[0]))
+      throw "Bounded geared housing number";
     var robotExpected = [robotParts[0], "EOAT-40-4-12-65-4M5", "PEDESTAL-F40-D60-L150", "ARM-FORK-60x70-W8-D24"];
     for (i in 0...robotParts.length) if (robotParts[i] != robotExpected[i]
       || PartNumberLint.problems(robotParts[i]).length != 0) throw 'Robot part identity: ${robotParts[i]}';
@@ -671,7 +673,8 @@ class PartNumberKeyTests {
       "generic-mount")).bom.partNumber;
     var cassette = machinekit.structural.LinearMountNutCassette.recipeType().create(new ComponentValues()
       .setToken("sourceFingerprint",
-      haxe.crypto.Sha256.encode("metadata-only; derive production source from MountedElement"))
+      std.crypto.Sha256.digest(std.bytes.Bytes.ofString("metadata-only; derive production source from MountedElement"))
+      .toHex())
       .setToken("stations", '[{"connector":"metadata-example","x":0,"y":0}]')).bom.partNumber;
     if (insert != "CAST-INSERT-RAIL-SEAT" || cassette != "NUT-CASSETTE-M6-END-SERVICE"
       || PartNumberLint.problems(insert).length != 0 || PartNumberLint.problems(cassette).length != 0)
@@ -750,7 +753,8 @@ class PartNumberKeyTests {
     ];
     for (i in 0...mountParts.length) if (mountParts[i] != mountExpected[i]
       || PartNumberLint.problems(mountParts[i]).length != 0) throw 'Mount part identity: ${mountParts[i]}';
-    if (!~/^LM-REPLICATION-[A-F0-9]{8}$/.match(mountParts[3])) throw "Bounded replication geometry identity";
+    if (!std.regex.Regex.compile("^LM-REPLICATION-[A-F0-9]{8}$").unwrap().isMatch(mountParts[3]))
+      throw "Bounded replication geometry identity";
     var replication = machinekit.structural.LinearMountReplication.recipeType();
     var hole = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6.6, 4))[0];
     hole.id = "source-a";
@@ -775,18 +779,19 @@ class PartNumberKeyTests {
       throw "Replication numbers must preserve source-independent merging and distinguish drilling geometry";
     var cassetteType = machinekit.structural.LinearMountNutCassette.recipeType();
     var cassetteA = new ComponentValues().setToken("stations", '[{"connector":"a","x":0,"y":0}]')
-      .setToken("sourceFingerprint", haxe.crypto.Sha256.encode("source-a"));
+      .setToken("sourceFingerprint", std.crypto.Sha256.digest(std.bytes.Bytes.ofString("source-a")).toHex());
     var cassetteB = new ComponentValues().setToken("stations", '[{"connector":"b","x":0,"y":0}]')
-      .setToken("sourceFingerprint", haxe.crypto.Sha256.encode("source-b"));
+      .setToken("sourceFingerprint", std.crypto.Sha256.digest(std.bytes.Bytes.ofString("source-b")).toHex());
     var cassetteChanged = new ComponentValues().setToken("stations", '[{"connector":"b","x":0,"y":1}]')
-      .setToken("sourceFingerprint", haxe.crypto.Sha256.encode("source-b"));
+      .setToken("sourceFingerprint", std.crypto.Sha256.digest(std.bytes.Bytes.ofString("source-b")).toHex());
     if (cassetteType.key(cassetteA) == cassetteType.key(cassetteB)
       || cassetteType.bomKey(cassetteA) != cassetteType.bomKey(cassetteB)
       || cassetteType.bomKey(cassetteA) == cassetteType.bomKey(cassetteChanged))
       throw "Cassette purchase identity must ignore source IDs but preserve station geometry";
     var motorPlate = machinekit.assembly.MotorPlate.recipeType().create().bom.partNumber;
     var carriage = machinekit.assembly.LinearAxis.Carriage.recipeType().create().bom.partNumber;
-    if (motorPlate != "MOTOR-PLATE-17HS19-1684S1-T6" || !~/^CARRIAGE-LEAD-SCREW-[A-F0-9]{8}$/.match(carriage)
+    if (motorPlate != "MOTOR-PLATE-17HS19-1684S1-T6"
+      || !std.regex.Regex.compile("^CARRIAGE-LEAD-SCREW-[A-F0-9]{8}$").unwrap().isMatch(carriage)
       || PartNumberLint.problems(motorPlate).length != 0 || PartNumberLint.problems(carriage).length != 0)
       throw 'Axis mount identities: $motorPlate, $carriage';
     var twinRail = machinekit.assembly.ScrewAxisPart.recipeType();
@@ -797,8 +802,9 @@ class PartNumberKeyTests {
       sfuAxis.create().bom.partNumber,
       sfuAxis.create(new ComponentValues().setToken("kind", "riserLeft")).bom.partNumber
     ];
-    for (number in axisParts) if (!~/^(TWIN-RAIL-SCREW|SFU20-AXIS)-[A-Z]+-[A-F0-9]{8}$/.match(number)
-      || PartNumberLint.problems(number).length != 0) throw 'Axis part identity: $number';
+    for (number in axisParts)
+      if (!std.regex.Regex.compile("^(TWIN-RAIL-SCREW|SFU20-AXIS)-[A-Z]+-[A-F0-9]{8}$").unwrap().isMatch(number)
+        || PartNumberLint.problems(number).length != 0) throw 'Axis part identity: $number';
     var routerParts = [
       machinekit.routing.ToolFork.recipeType().create().bom.partNumber,
       machinekit.routing.ToolRack.recipeType().create().bom.partNumber,
@@ -854,7 +860,8 @@ class PartNumberKeyTests {
     for (i in 0...hobberParts.length) if (hobberParts[i] != hobberExpected[i]
       || PartNumberLint.problems(hobberParts[i]).length != 0) throw 'Hobber part identity: ${hobberParts[i]}';
     var toolService = machinekit.robotics.ToolServiceModule.recipeType().create().bom.partNumber;
-    if (!~/^TOOL-SERVICE-SOCKET-[A-F0-9]{8}$/.match(toolService) || PartNumberLint.problems(toolService).length != 0)
+    if (!std.regex.Regex.compile("^TOOL-SERVICE-SOCKET-[A-F0-9]{8}$").unwrap().isMatch(toolService)
+      || PartNumberLint.problems(toolService).length != 0)
       throw 'Tool service identity: $toolService';
     var hob = machinekit.hobbing.Hob.recipeType().create().bom.partNumber;
     if (hob != "HOB-ASSUMED-M0.3-D32-B16-1S-12G" || PartNumberLint.problems(hob).length != 0)

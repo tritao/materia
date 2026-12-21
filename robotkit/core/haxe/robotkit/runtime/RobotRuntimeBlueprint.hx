@@ -149,11 +149,11 @@ class RobotRuntimeBlueprint {
   /** True makes the root link a free six-DOF body in Simulation. */
   public var floatingBase:Bool = false;
   /** Zero uses two owner periods. */
-  public var commitLeadNs:haxe.Int64 = haxe.Int64.ofInt(0);
+  public var commitLeadNs:Int64 = std.Int64.ofInt(0);
   /** Zero uses the runtime's 10 ms owner period. */
-  public var ownerPeriodNs:haxe.Int64 = haxe.Int64.ofInt(0);
+  public var ownerPeriodNs:Int64 = std.Int64.ofInt(0);
   /** Zero uses the deployed 2 ms device per-frame processing allowance. */
-  public var serialProcessingAllowanceNs:haxe.Int64 = haxe.Int64.ofInt(0);
+  public var serialProcessingAllowanceNs:Int64 = std.Int64.ofInt(0);
   /** Per-joint SI-unit following-error bounds; zero leaves the check disabled. */
   public final followingErrorBounds:Array<Float>;
   /** Compiled user-layer roles; null for manually assembled native blueprints. */
@@ -237,13 +237,13 @@ class RobotRuntimeBlueprint {
     if (joints.length != jointCount) throw "RobotKit runtime blueprint is missing joints";
     var value = new rk_robot_runtime_blueprint();
     value.set_struct_size(rk_robot_runtime_blueprint.byteSize());
-    value.set_revision(haxe.Int64.ofInt(revision));
-    value.set_calibration_revision(haxe.Int64.ofInt(calibrationRevision));
+    value.set_revision(std.Int64.ofInt(revision));
+    value.set_calibration_revision(std.Int64.ofInt(calibrationRevision));
     value.set_commit_lead_ns(commitLeadNs);
-    if (haxe.Int64.compare(ownerPeriodNs, haxe.Int64.ofInt(0)) < 0) throw "Invalid runtime owner period";
+    if (std.Int64.compare(ownerPeriodNs, std.Int64.ofInt(0)) < 0) throw "Invalid runtime owner period";
     value.set_owner_period_ns(ownerPeriodNs);
-    if (haxe.Int64.compare(serialProcessingAllowanceNs,
-      haxe.Int64.ofInt(0)) < 0) throw "Invalid serial processing allowance";
+    if (std.Int64.compare(serialProcessingAllowanceNs,
+      std.Int64.ofInt(0)) < 0) throw "Invalid serial processing allowance";
     value.set_serial_processing_allowance_ns(serialProcessingAllowanceNs);
     if (channels.length > RobotKitRuntimeConstants.RK_MAX_PROCESS_CHANNELS) throw "Too many runtime process channels";
     value.set_channel_count(channels.length);
@@ -353,9 +353,9 @@ class RobotRuntimeBlueprint {
     value.set_brake_count(brakes.length);
     for (i in 0...brakes.length) {
       var brake = brakes[i];
-      if (brake.joint < 0 || brake.joint >= jointCount || haxe.Int64.compare(brake.releaseTimeoutNs,
-        haxe.Int64.ofInt(0)) <= 0 || haxe.Int64.compare(brake.feedbackMaxAgeNs,
-        haxe.Int64.ofInt(0)) <= 0 || haxe.Int64.compare(brake.feedbackMaxAgeNs,
+      if (brake.joint < 0 || brake.joint >= jointCount || std.Int64.compare(brake.releaseTimeoutNs,
+        std.Int64.ofInt(0)) <= 0 || std.Int64.compare(brake.feedbackMaxAgeNs,
+        std.Int64.ofInt(0)) <= 0 || std.Int64.compare(brake.feedbackMaxAgeNs,
         brake.releaseTimeoutNs) > 0) throw "Invalid brake interlock limits";
       for (j in 0...i) if (brakes[j].joint == brake.joint
         || brakes[j].releaseChannel == brake.releaseChannel || brakes[j].releasedSensor

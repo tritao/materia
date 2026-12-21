@@ -51,7 +51,7 @@ class SimWorld {
       if (options.solverTolerance != null) desc.set_solver_tolerance(options.solverTolerance);
       if (options.arenaMemoryBytes != null) {
         if (options.arenaMemoryBytes < 0) throw "Simulation arena memory must be nonnegative";
-        desc.set_arena_memory_bytes(haxe.Int64.ofInt(options.arenaMemoryBytes));
+        desc.set_arena_memory_bytes(std.Int64.ofInt(options.arenaMemoryBytes));
       }
     }
     return desc;

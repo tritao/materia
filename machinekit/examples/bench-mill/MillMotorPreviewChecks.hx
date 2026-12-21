@@ -69,7 +69,7 @@ class MillMotorPreviewChecks {
     reopened.close();
     if (!retained) throw "Returned document lost selected motor";
     var output = Sys.getEnv("MILL_MOTOR_PREVIEW_OUTPUT");
-    if (output != null) sys.io.File.saveBytes(output, bytes);
+    if (output != null) std.fs.Files.write(output, bytes).unwrap();
     Sys.println('Editable mill preview: ${scene.parts.length} render parts; motor, ratio and recipe round-trip passed');
   }
 }

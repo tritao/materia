@@ -28,7 +28,7 @@ class SupportedSfu20AxisChecks {
   }
   static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT"), output = root + "/build/suppliers/sfu20-axis/";
-    if (!sys.FileSystem.exists(output)) sys.FileSystem.createDirectory(output);
+    if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     rejects(() -> new Sfu20AxisLayout(500), "Reject carriage beyond rail");
     rejects(() -> new Sfu20AxisLayout(300, 400), "Reject rail/support overlap");
     rejects(() -> new Sfu20AxisLayout(300, 600, 450, 100), "Reject carrier/guide interference");
@@ -88,7 +88,7 @@ class SupportedSfu20AxisChecks {
     Sys.println("SFU20 seats, hardware and saved assembly checked; sweeping all component pairs");
     var clearances = axis.installationClearances();
     var conflicts = [for (row in clearances) if (row.intersectionMm3 > 0.001) row];
-    sys.io.File.saveContent(output + "clearances.json",
+    std.fs.Files.writeText(output + "clearances.json",
       haxe.Json.stringify({
         count: clearances.length,
         exemptPairs: axis.threadedPairs,
@@ -96,9 +96,9 @@ class SupportedSfu20AxisChecks {
         samples: [0.0, 0.625, 1.25, 1.875, 2.5, 3.125, 3.75, 4.375, 150, 299.375, 300]
       },
       null,
-      "  "));
+      "  ")).unwrap();
     check(conflicts.length == 0, "SFU20 installation clashes: " + haxe.Json.stringify(conflicts));
-    var data:Dynamic = haxe.Json.parse(sys.io.File.getContent(root + "/build/suppliers/vallder/recipes.json")),
+    var data:Dynamic = haxe.Json.parse(std.fs.Files.readText(root + "/build/suppliers/vallder/recipes.json").unwrap()),
       bindings:Array<Dynamic> = data.recipes,
       plan = new SourcingPlan();
     var selections = [
@@ -152,12 +152,12 @@ class SupportedSfu20AxisChecks {
       Math.PI - 0.9652516631899266,
       0.5639426413606289,
       "supplier-fasteners");
-    sys.io.File.saveBytes(output + "sfu20-axis.mtrg", SceneArtifact.encode(scene));
-    sys.io.File.saveContent(output + "sfu20-axis.assembly.json", saved);
-    sys.io.File.saveContent(output + "sfu20-axis.bom.json",
-      haxe.Json.stringify(loaded.billOfMaterials().lines(), null, "  "));
-    sys.io.File.saveContent(output + "sfu20-axis.sourcing.json",
-      haxe.Json.stringify(plan.lines(SourcingDocuments.procurement(loaded)), null, "  "));
+    std.fs.Files.write(output + "sfu20-axis.mtrg", SceneArtifact.encode(scene)).unwrap();
+    std.fs.Files.writeText(output + "sfu20-axis.assembly.json", saved).unwrap();
+    std.fs.Files.writeText(output + "sfu20-axis.bom.json",
+      haxe.Json.stringify(loaded.billOfMaterials().lines(), null, "  ")).unwrap();
+    std.fs.Files.writeText(output + "sfu20-axis.sourcing.json",
+      haxe.Json.stringify(plan.lines(SourcingDocuments.procurement(loaded)), null, "  ")).unwrap();
     var exportCache = new PosedParts(), parts:Array<Part> = [], shapes:Array<Shape> = [];
     try {
       for (entry in loaded.components()) {
@@ -177,7 +177,7 @@ class SupportedSfu20AxisChecks {
       exportCache.close();
       throw e;
     }
-    sys.io.File.saveContent(output + "checks.json",
+    std.fs.Files.writeText(output + "checks.json",
       haxe.Json.stringify({
         checks: checks,
         clearancePairs: clearances.length,
@@ -191,7 +191,7 @@ class SupportedSfu20AxisChecks {
         supportHashes: [Vallder15SupportSeats.BK_HASH, Vallder15SupportSeats.BF_HASH]
       },
       null,
-      "  "));
+      "  ")).unwrap();
     trace(checks + " SFU20 axis checks passed; " + clearances.length + " pair samples clear");
   }
 }

@@ -1,7 +1,6 @@
 package robotkit.device;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import robotkit.runtime.HomingCancellation;
 import robotkit.runtime.HomingControlReadiness;
 import robotkit.runtime.HomingSideControl;
@@ -10,6 +9,7 @@ import robotkit.runtime.NativeRuntimeEndpoint;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.SwitchDriveBinding;
+import std.Int64;
 
 /** One owner serializes acknowledged physical side controls for a wired device. */
 class DeviceHomingSides implements HomingSideControl implements HomingControlReadiness implements HomingCancellation implements HomingStopControl {

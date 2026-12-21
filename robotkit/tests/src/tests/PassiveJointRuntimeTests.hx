@@ -1,6 +1,5 @@
 package tests;
 
-import haxe.Int64;
 import robotkit.core.JointTarget;
 import robotkit.model.Joint;
 import robotkit.model.JointType;
@@ -9,6 +8,7 @@ import robotkit.model.RobotModel;
 import robotkit.profile.RobotProfile;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.SimulationHarness;
+import std.Int64;
 
 /** Passive ownership is checked on both backends; MuJoCo additionally resolves hinge gravity. */
 class PassiveJointRuntimeTests {

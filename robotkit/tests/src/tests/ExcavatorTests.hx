@@ -3,7 +3,7 @@ package tests;
 import motionkit.robot.PlanningLimits;
 
 import robotkit.manipulation.IkOptions;
-import haxe.Int64;
+import std.Int64;
 import processkit.motion.ToolpathPlanRunner;
 import robotkit.model.RobotModel;
 import robotkit.model.Link;

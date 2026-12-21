@@ -1,7 +1,7 @@
 import robotkit.runtime.*;
 import robotkit.model.*;
 import robotkit.execution.*;
-import haxe.Int64;
+import std.Int64;
 import RobotKitRuntime;
 
 /** Analytic runtime trajectories with model gravity bias, using real MuJoCo observations. */
@@ -147,7 +147,8 @@ class TendingElectricServoPhysicsChecks {
         analyticTrajectory: true,
         longDurationNanoseconds: true
       };
-      sys.io.File.saveContent("build/electric-servo-physics-checks.json", haxe.Json.stringify(result, null, "  "));
+      std.fs.Files.writeText("build/electric-servo-physics-checks.json",
+        haxe.Json.stringify(result, null, "  ")).unwrap();
       Sys.println(haxe.Json.stringify(result));
       harness.dispose();
     } catch (error:Dynamic) {

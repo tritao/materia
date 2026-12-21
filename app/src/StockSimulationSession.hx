@@ -11,7 +11,6 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDialect;
 import cnckit.CncWriter;
-import haxe.io.Bytes;
 import nativekit.scene.GeometryData;
 import stockkit.CutMove;
 import stockkit.CutMoves;

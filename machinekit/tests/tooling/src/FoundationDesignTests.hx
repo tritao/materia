@@ -355,7 +355,7 @@ class FoundationDesignTests {
     assertions++;
     if (!rejected) throw "Legacy insert hole encoding must be rejected";
     var cwd = Sys.getCwd(),
-      root = (sys.FileSystem.exists(cwd + "/machinekit")
+      root = (std.fs.Files.metadata(cwd + "/machinekit").isOk()
         ? cwd + "/machinekit/tests/tooling" : cwd) + "/fixtures/foundation-design";
     var frame = MillProject.smallFrame();
     columnCornerCorrection(frame);
@@ -399,7 +399,7 @@ class FoundationDesignTests {
     if (mold.coreUnits.length != 10 || mold.coreUnits.filter(unit -> unit.coreIds.length == 1).length
       != 10)
       throw "Six directly authored underside pockets and four foot-access pockets need ten individual core units";
-    var reference:Dynamic = haxe.Json.parse(sys.io.File.getContent(root + "/reference.json"));
+    var reference:Dynamic = haxe.Json.parse(std.fs.Files.readText(root + "/reference.json").unwrap());
     if (Sys.args().indexOf("--audit-openings") >= 0) for (source in [frame.base.body,
       frame.column.body]) for (feature in source.castingFeatures()) Sys.println(feature.id
       + " " + haxe.Json.stringify(feature.openings));
@@ -414,8 +414,8 @@ class FoundationDesignTests {
       foundations.push({id: "hobber-bed", part: new hobber.MineralCastBed(hobber.HobberSkeleton.reference())});
       foundations.push({id: "hobber-column", part: new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())});
     }
-    var baseline:Dynamic = haxe.Json.parse(sys.io.File.getContent(root
-      + "/../../../../../machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json"));
+    var baseline:Dynamic = haxe.Json.parse(std.fs.Files.readText(root
+      + "/../../../../../machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").unwrap());
     if (baseline.format != "machinekit.foundation-baseline"
       || baseline.version != 3) throw "Unsupported foundation migration baseline";
     var frozenRows:Array<Dynamic> = cast baseline.currentBeforeMigration;
@@ -425,16 +425,17 @@ class FoundationDesignTests {
       assertions++;
       if (row.part.body.castingFeatures().filter(feature -> feature.id.indexOf("-fragment-")
         >= 0).length != 0) throw "Foundation pockets must be directly authored at named design stations: " + row.id;
-      var process = new sys.io.Process("gzip", ["-dc", root + "/" + row.id + "-simplified.step.gz"]);
-      var text = process.stdout.readAll().toString(), status = process.exitCode();
-      process.close();
-      if (status != 0) throw "Cannot decode frozen migration CAD fixture";
+      var result = new std.process.Command("gzip").args(["-dc", root + "/" + row.id + "-simplified.step.gz"])
+        .output().unwrap();
+      if (!result.succeeded()) throw "Cannot decode frozen migration CAD fixture";
+      var text = result.stdoutText();
       var records:Array<Dynamic> = cast(StringTools.startsWith(row.id,
         "mill-") ? reference.approvedSimplification.files : reference.approvedHobberSimplification.files);
       var matches = records.filter(record -> record.id == row.id);
       assertions++;
       if (matches.length != 1
-        || haxe.crypto.Sha256.encode(text) != matches[0].stepSha256 || haxe.io.Bytes.ofString(text).length
+        || std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex() != matches[0].stepSha256
+        || std.bytes.Bytes.ofString(text).length
         != matches[0].stepBytes) throw "Frozen migration CAD fixture fingerprint mismatch: " + row.id;
       var previous = new Part(cadkit.Shape.importStepText(text)), actual = row.part.body.geometry();
       same(previous, actual, row.id + " approved source simplification");
@@ -534,9 +535,9 @@ class FoundationDesignTests {
       Reflect.setField(baseline,
         "currentDesignBasis",
         "Exact native volumes; box-only sections are Unsupported for non-box socket recesses and embedded anchor hardware, never approximated.");
-      sys.io.File.saveContent(root
+      std.fs.Files.writeText(root
         + "/../../../../../machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json",
-        haxe.Json.stringify(baseline, null, "  ") + "\n");
+        haxe.Json.stringify(baseline, null, "  ") + "\n").unwrap();
     }
     Sys.println("FoundationDesignTests: " + assertions + " assertions passed");
   }

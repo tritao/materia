@@ -3,7 +3,6 @@ import haxeon.animation.AnimationAsset;
 import haxeon.animation.AnimationInstance;
 import haxeon.animation.ClipPlayer;
 import nativekit.scene.Scene;
-import sys.FileSystem;
 
 class AnimKitTests {
   static function main():Void {
@@ -138,7 +137,7 @@ class AnimKitTests {
     Sys.println("animkit haxe tests: ok");
   }
 
-  static function matrixGap(a:haxe.io.Bytes, b:haxe.io.Bytes):Float {
+  static function matrixGap(a:std.bytes.Bytes, b:std.bytes.Bytes):Float {
     var worst = 0.0;
     for (index in 0...Std.int(a.length / 4)) worst = Math.max(worst,
       Math.abs(a.getFloat(index * 4) - b.getFloat(index * 4)));
@@ -150,7 +149,7 @@ class AnimKitTests {
     var roots = configured != null ? [configured] : ["animkit/assets", "../assets", "assets"];
     for (root in roots) {
       var candidate = root + "/kenney/character-soldier.glb";
-      if (FileSystem.exists(candidate)) return candidate;
+      if (std.fs.Files.metadata(candidate).isOk()) return candidate;
     }
     throw "Cannot find animkit/assets/kenney/character-soldier.glb; set ANIMKIT_ASSET_DIR";
   }

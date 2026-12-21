@@ -1,7 +1,7 @@
 package materia.project;
 
 import std.wire.WireFailure;
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import std.wire.JsonWire;
 import materia.project.ThreadRenderData;
 import materia.project.ThreadRenderData.ThreadRenderDataValues;
@@ -970,7 +970,7 @@ class SceneArtifact {
    * (`CanonicalJson`). Two artifacts of the same content have the same digest however their JSON was written.
    */
   public static function digest(data:SceneArtifactData):String
-    return haxe.crypto.Sha256.make(write(data, true)).toHex();
+    return std.crypto.Sha256.digest(write(data, true)).toHex();
 
   /** `data` encoded, its JSON as written (`encode`) or canonical (`digest`). */
   static function write(data:SceneArtifactData, canonical:Bool):Bytes {

@@ -1,6 +1,5 @@
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.component.ComponentDetail;
@@ -9,6 +8,7 @@ import machinekit.motion.NemaStepper;
 import machinekit.transmission.TimingBelt;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Materia project entrypoint for the desktop CNC router. */
 class CncRouterPreview {

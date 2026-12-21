@@ -3,30 +3,32 @@ import cadbridge.AssemblySimulationBridge;
 import materia.project.SceneArtifact;
 import robotkit.collision.CollisionSceneBuilder;
 import robotkit.manipulation.Manipulator;
+import std.text.StringBuilder;
 
 /** Fast conservative map; exact CAD diagnostic checks remain independent. */
 class StraightBoundaryReview {
-  static function digest(bytes:haxe.io.Bytes):String {
-    var hash = haxe.crypto.Sha256.make(bytes), out = new StringBuf();
-    for (i in 0...hash.length) out.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+  static function digest(bytes:std.bytes.Bytes):String {
+    var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
+    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     return out.toString();
   }
   public static function run():Void {
     var directory = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm";
     var configPath = directory + "/clearance-review-config.json";
-    var config:Dynamic = haxe.Json.parse(sys.io.File.getContent(configPath));
+    var config:Dynamic = haxe.Json.parse(std.fs.Files.readText(configPath).unwrap());
     var label = "revised";
     for (arg in Sys.args()) if (StringTools.startsWith(arg, "--review-label=")) label = arg.substr(15);
     if (["baseline", "revised"].indexOf(label) < 0) throw "Unknown boundary review label";
     var stem = directory + "/build/straight/" + (label == "baseline"
       ? "clearance-baseline/" : "") + "zeroerr5-straight80" + (label == "baseline" ? "" : "-geometry") + ".mtrg";
-    var bytes = sys.io.File.getBytes(stem);
+    var bytes = std.fs.Files.read(stem).unwrap();
     if (label == "baseline" && digest(bytes) != Std.string(config.baselineArtifactSha256)) throw "Changed baseline arm";
     var scene = SceneArtifact.decode(bytes);
     var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
-    var current:Dynamic = haxe.Json.parse(sys.io.File.getContent(directory + "/build/straight/current.json"));
+    var current:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/build/straight/current.json").unwrap());
     var layoutHash = label == "baseline" ? Std.string(config.baselineLayoutSha256)
-      : haxe.crypto.Sha256.encode(sys.io.File.getContent(Std.string(current.layoutPath)));
+      : std.crypto.Sha256
+      .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(Std.string(current.layoutPath)).unwrap())).toHex();
     // Mapping probes deliberately extend outside the proposed planning window.
     for (joint in definition.joints) if (joint.type == "revolute") {
       joint.limits.lower = null;
@@ -99,9 +101,11 @@ class StraightBoundaryReview {
       method: "enclosing_visual_hulls",
       layoutSha256: layoutHash,
       artifactSha256: digest(bytes),
-      configSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(configPath)),
-      producerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
-        + "/../StraightBoundaryReview.hx")),
+      configSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(configPath).unwrap()))
+        .toHex(),
+      producerSha256: std.crypto.Sha256
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY
+        + "/../StraightBoundaryReview.hx").unwrap())).toHex(),
       marginMm: config.marginMm,
       coarseStepDeg: config.coarseStepDeg,
       boundaryToleranceDeg: config.boundaryToleranceDeg,
@@ -110,7 +114,7 @@ class StraightBoundaryReview {
       hardwareQualified: false,
       scans: scans
     };
-    sys.io.File.saveContent(directory + "/build/straight/clearance-boundaries-" + label + ".json",
-      haxe.Json.stringify(report, null, "  "));
+    std.fs.Files.writeText(directory + "/build/straight/clearance-boundaries-" + label + ".json",
+      haxe.Json.stringify(report, null, "  ")).unwrap();
   }
 }

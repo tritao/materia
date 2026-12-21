@@ -132,7 +132,7 @@ class LinearMountAssemblyTests {
       check(common.volume() < 1e-7, text);
     }
     var output = Sys.getEnv("LINEAR_MOUNT_EXPORT");
-    if (output != null && !sys.FileSystem.exists(output)) sys.FileSystem.createDirectory(output);
+    if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var selected:Array<Dynamic> = [];
     try {
       var receiverBody = placed(member,
@@ -241,9 +241,9 @@ class LinearMountAssemblyTests {
         receiverBody.shape.exportStep(output + "/receiver.step");
         padBody.shape.exportStep(output + "/pad.step");
         layerBody.shape.exportStep(output + "/replication.step");
-        sys.io.File.saveContent(output + "/assembly.json", assembly.encode());
-        sys.io.File.saveContent(output + "/mass.json", haxe.Json.stringify(fem, null, "  "));
-        sys.io.File.saveContent(output + "/geometry.json",
+        std.fs.Files.writeText(output + "/assembly.json", assembly.encode()).unwrap();
+        std.fs.Files.writeText(output + "/mass.json", haxe.Json.stringify(fem, null, "  ")).unwrap();
+        std.fs.Files.writeText(output + "/geometry.json",
           haxe.Json.stringify({
             reviewOnly: true,
             sourceRack: rack.spec.designation,
@@ -270,7 +270,7 @@ class LinearMountAssemblyTests {
             ]
           },
           null,
-          "  "));
+          "  ")).unwrap();
       }
     } catch (e:Dynamic) {
       for (p in parts) p.close();

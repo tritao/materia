@@ -1,8 +1,9 @@
 package robotkit.auth;
 
+
 import haxe.Json;
-import haxe.crypto.Sha256;
-import haxe.io.Path;
+import std.crypto.Sha256;
+import std.text.StringBuilder;
 
 /** Strict, versioned operator configuration. No anonymous or loopback fallback. */
 class RobotAuthorization {
@@ -11,7 +12,7 @@ class RobotAuthorization {
   final deployments:Map<String, String> = [];
   public function new(path:String) {
     if (path == null || path.length == 0) throw "robotd requires --auth=FILE";
-    var root:Dynamic = Json.parse(sys.io.File.getContent(path));
+    var root:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
     if (Reflect.field(root, "schemaVersion") != 1) throw "Unsupported robot authorization schema version";
     keys(root, ["schemaVersion", "identities", "deployments"]);
     var identities:Dynamic = Reflect.field(root, "identities");
@@ -21,7 +22,8 @@ class RobotAuthorization {
       keys(value, ["id", "tokenSha256", "permissions"]);
       var id = text(value, "id"), digest = text(value, "tokenSha256");
       if (principals.exists(id)
-        || !~/^[0-9a-f]{64}$/.match(digest)) throw "Invalid or duplicate authorization identity";
+        || !std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(digest))
+        throw "Invalid or duplicate authorization identity";
       var raw:Dynamic = Reflect.field(value, "permissions");
       if (!Std.isOfType(raw, Array)) throw "Authorization permissions must be an array";
       var permissions:Array<String> = [];
@@ -36,7 +38,10 @@ class RobotAuthorization {
     var configured:Dynamic = Reflect.field(root, "deployments");
     if (configured != null) for (name in Reflect.fields(configured)) {
       var relative = text(configured, name);
-      deployments.set(name, Path.isAbsolute(relative) ? relative : Path.join([Path.directory(path), relative]));
+      deployments.set(name,
+        std.fs.Path.of(relative).isAbsolute() ? relative : std.fs.Path.of(({var _p = std.fs.Path.of(path).parent();
+      _p == null ? "" : _p.toString();
+      })).join(relative).toString());
     }
   }
   public function authenticate(identity:String, token:String):AuthPrincipal {
@@ -57,9 +62,9 @@ class RobotAuthorization {
     return path;
   }
   public static function tokenDigest(token:String):String {
-    var digest = Sha256.make(haxe.io.Bytes.ofString(token));
-    var result = new StringBuf();
-    for (i in 0...digest.length) result.add(StringTools.hex(digest.get(i), 2).toLowerCase());
+    var digest = Sha256.digest(std.bytes.Bytes.ofString(token));
+    var result = new StringBuilder();
+    for (i in 0...digest.length) result.append(StringTools.hex(digest.get(i), 2).toLowerCase());
     return result.toString();
   }
   static function text(value:Dynamic, key:String):String {

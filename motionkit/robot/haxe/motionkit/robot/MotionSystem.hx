@@ -2,7 +2,6 @@ package motionkit.robot;
 
 import RobotKitRuntime;
 import TrajectoryCore;
-import haxe.Int64;
 import motionkit.AxisTarget;
 import motionkit.Feed;
 import motionkit.MotionOptions;
@@ -18,6 +17,7 @@ import robotkit.core.RobotCommand;
 import robotkit.core.RobotSnapshot;
 import robotkit.core.StopMode;
 import robotkit.runtime.RobotRuntimeError;
+import std.Int64;
 
 /**
  * Semantic machine-axis view over an ordinary RobotKit robot.
@@ -53,8 +53,8 @@ class MotionSystem {
   public final replacementOwnerPeriodSeconds:Float;
   /** Joint and sampled Cartesian checks for the last planned path. */
   public var lastPathValidationReport(default, null):Null<ValidationReport> = null;
-  var jogTrajectories:haxe.ds.ObjectMap<Trajectory, Bool> = new haxe.ds.ObjectMap();
-  var pathJerkUnchecked:haxe.ds.ObjectMap<Trajectory, Bool> = new haxe.ds.ObjectMap();
+  var jogTrajectories:Map<Trajectory, Bool> = new Map();
+  var pathJerkUnchecked:Map<Trajectory, Bool> = new Map();
   public var lastPathPlanningDiagnostics(default, null):Array<String> = [];
   /** Native trajectory currently submitted to the runtime queue. */
   var activeTrajectory:Null<Trajectory> = null;

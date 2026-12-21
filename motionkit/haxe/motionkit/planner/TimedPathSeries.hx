@@ -1,7 +1,7 @@
 package motionkit.planner;
 
-import haxe.Int64;
 import motionkit.trajectory.Trajectory;
+import std.Int64;
 
 private typedef TimedRange = {
   var timed:TimedPath;

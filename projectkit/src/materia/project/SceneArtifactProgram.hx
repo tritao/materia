@@ -1,8 +1,10 @@
 package materia.project;
 
-import haxe.crypto.Sha256;
-import haxe.io.Bytes;
+
 import materia.project.SceneArtifact.SceneArtifactMachining;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
+import std.text.StringBuilder;
 
 /** Program dependencies stay outside the bounded geometry metadata section. */
 class SceneArtifactProgram {
@@ -19,17 +21,18 @@ class SceneArtifactProgram {
       for (segment in path.split("/")) if (segment == ""
         || segment == "." || segment == "..") throw "Invalid relative machining program path";
       if (job.programSha256 == null
-        || !~/^[a-f0-9]{64}$/.match(job.programSha256)) throw "External machining program needs its SHA-256";
+        || !std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(job.programSha256))
+        throw "External machining program needs its SHA-256";
     } else if (job.programSha256 != null) throw "Inline program cannot declare an external digest";
   }
 
   public static function digest(bytes:Bytes):String {
-    var hash = Sha256.make(bytes), result = new StringBuf();
+    var hash = Sha256.digest(bytes), result = new StringBuilder();
     var digits = "0123456789abcdef";
     for (i in 0...hash.length) {
       var value = hash.get(i);
-      result.add(digits.charAt(value >> 4));
-      result.add(digits.charAt(value & 15));
+      result.append(digits.charAt(value >> 4));
+      result.append(digits.charAt(value & 15));
     }
     return result.toString();
   }

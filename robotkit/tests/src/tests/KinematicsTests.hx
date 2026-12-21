@@ -1,6 +1,5 @@
 package tests;
 
-import haxe.Int64;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
 import kinematicskit.RootMotion;
@@ -22,6 +21,7 @@ import robotkit.simulation.SimulatedRobot;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
+import std.Int64;
 
 /** M2 acceptance tests for robotkit.manipulation: Manipulator, Jacobian, IK, Manipulator. */
 class KinematicsTests {

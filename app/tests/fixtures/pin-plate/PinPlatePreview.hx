@@ -1,12 +1,12 @@
 import cadkit.Geometry;
 import cadkit.Shape;
 import cadkit.parametric.GeometricConnectors;
-import haxe.io.Bytes;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.units.LengthUnit;
+import std.bytes.Bytes;
 
 /**
 	An editor test fixture for mates: a grounded 60 × 40 × 10 mm plate with a radius-5 bore through it at

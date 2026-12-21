@@ -1,4 +1,4 @@
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import haxe.Json;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
@@ -173,7 +173,7 @@ class MillMotorStudy {
     var c = context(), baseline = MillFramePreview.concept(c.reference, c.frame), baselineMass = movingMass(baseline);
     var directory = Sys.getEnv("MILL_MOTOR_STUDY_OUTPUT");
     if (directory == null) directory = Sys.getCwd() + "/build/motor-study";
-    if (!sys.FileSystem.exists(directory)) sys.FileSystem.createDirectory(directory);
+    if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     var reports:Array<MillMotorReport> = [];
     for (p in [
       {id: "1500w", name: "ELM2L-1500LA100FT-H MS1AE", motor: 80, spindle: 30},
@@ -187,12 +187,12 @@ class MillMotorStudy {
       assembly.validate();
       var result = report(assembly, c.frame, drive, baselineMass);
       reports.push(result);
-      sys.io.File.saveContent(directory + "/motor-" + p.id + ".json", Json.stringify(result, null, "  "));
-      sys.io.File.saveBytes(directory + "/mill-motor-" + p.id + ".mtrg",
-        SceneArtifact.encode(AssemblyPreview.scene(assembly, "mill-motor-" + p.id)));
+      std.fs.Files.writeText(directory + "/motor-" + p.id + ".json", Json.stringify(result, null, "  ")).unwrap();
+      std.fs.Files.write(directory + "/mill-motor-" + p.id + ".mtrg",
+        SceneArtifact.encode(AssemblyPreview.scene(assembly, "mill-motor-" + p.id))).unwrap();
       Sys.println('Motor study ${p.id}: added Z mass ${result.addedMovingMassKg} kg');
     }
-    sys.io.File.saveContent(directory + "/motor-study.json", Json.stringify({candidates: reports}, null, "  "));
+    std.fs.Files.writeText(directory + "/motor-study.json", Json.stringify({candidates: reports}, null, "  ")).unwrap();
     Sys.println('Motor study written to $directory');
   }
 }

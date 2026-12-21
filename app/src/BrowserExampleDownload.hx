@@ -2,8 +2,8 @@ package app;
 
 #if wasm
 import haxe.Json;
-import haxe.io.Bytes;
-import haxe.crypto.Sha256;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
 import app.BrowserExamples.BrowserExampleFile;
 
 /** Cancellable download stage. Publishes only complete, hash-verified resources to browser storage. */
@@ -51,7 +51,7 @@ class BrowserExampleDownload {
         control.throwIfCancelled();
         var response = MateriaWebFiles.materia_example_content(id, i);
         if (response.status != 0
-          || response.data.length != files[i].bytes || PreparedProjectCache.hex(Sha256.make(response.data))
+          || response.data.length != files[i].bytes || PreparedProjectCache.hex(Sha256.digest(response.data))
           != files[i].sha256) throw "Downloaded example failed its integrity check";
         received.push(response.data);
       }

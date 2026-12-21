@@ -1,5 +1,4 @@
 import haxe.Json;
-import sys.io.File;
 import materia.sheet.SheetInventory;
 import materia.sheet.SheetPlanExporter;
 import materia.sheet.SheetPlanValidation;
@@ -8,7 +7,6 @@ import materia.project.SceneArtifact;
 import pickingstation.PickingStation;
 import pickingstation.PickingScenario;
 import pickingstation.PickingScenario.PickingAction;
-import sys.FileSystem;
 import materia.project.AtomicWrite;
 
 /** Small local command-line interface around the versioned picking-station sheet project. */
@@ -66,7 +64,7 @@ class PickingStationWorkflow {
         case "check":
           PickingStationChecks.run();
         case "ui-extension":
-          var request = Json.parse(File.getContent(required(args, 1)));
+          var request = Json.parse(std.fs.Files.readText(required(args, 1)).unwrap());
           AtomicWrite.text(required(args, 2), Json.stringify(PickingStationUiExtension.render(request)));
         case "demo":
           demo(required(args, 1), required(args, 2));
@@ -81,9 +79,9 @@ class PickingStationWorkflow {
   }
 
   static function init(path:String):Void {
-    if (FileSystem.exists(path)) throw 'Refusing to replace existing project "$path"';
+    if (std.fs.Files.metadata(path).isOk()) throw 'Refusing to replace existing project "$path"';
     AtomicWrite.create(path, SheetProjectCodec.encode(PickingStationDesign.initialRecord()));
-    Sys.println('Created ${FileSystem.fullPath(path)}');
+    Sys.println('Created ${std.fs.Files.canonical(path).unwrap().toString()}');
   }
 
   static function preview(path:String, pieceId:String, planId:String, exportPrefix:Null<String>):Void {
@@ -147,7 +145,7 @@ class PickingStationWorkflow {
   static function stationArtifact(path:String):Void {
     var artifact = PickingStationPreview.station();
     AtomicWrite.bytes(path, artifact);
-    Sys.println('Wrote virtual station artifact ${FileSystem.fullPath(path)} (${artifact.length} bytes)');
+    Sys.println('Wrote virtual station artifact ${std.fs.Files.canonical(path).unwrap().toString()} (${artifact.length} bytes)');
   }
 
   static function scenarioDemo():Void {
@@ -176,7 +174,8 @@ class PickingStationWorkflow {
   static function layoutArtifact(path:String):Void {
     var artifact = PickingStationPreview.layout();
     AtomicWrite.bytes(path, artifact);
-    Sys.println("Wrote planning-preview artifact " + FileSystem.fullPath(path) + " (" + artifact.length + " bytes)");
+    Sys.println("Wrote planning-preview artifact " + std.fs.Files.canonical(path).unwrap().toString() + " ("
+      + artifact.length + " bytes)");
   }
 
   /** Runs and persists the acceptance sequence, including reopening and remnant reuse. */
@@ -189,7 +188,7 @@ class PickingStationWorkflow {
     var firstValidation = inventory.preview("station-default-sheet-1", "sheet-001");
     printValidation(firstValidation);
     if (!firstValidation.valid) throw "Station example plan is invalid";
-    FileSystem.createDirectory(exportDirectory);
+    std.fs.Files.createDirectory(exportDirectory).unwrap();
     var firstPlan = inventory.plan("station-default-sheet-1"), firstStock = inventory.stockSpec(firstPlan.stockSpecId);
     var firstRequirements = [for (reference in firstPlan.requirements) inventory.requirement(reference.id)];
     AtomicWrite.text(exportDirectory + "/station-cut-list.csv",
@@ -200,7 +199,7 @@ class PickingStationWorkflow {
     inventory = SheetInventory.open(path);
     Sys.println('Reopened project after ${inventory.record.executions.length} cutting execution');
     status(path);
-    Sys.println('Planning exports saved below ${FileSystem.fullPath(exportDirectory)}');
+    Sys.println('Planning exports saved below ${std.fs.Files.canonical(exportDirectory).unwrap().toString()}');
   }
 
   static function required(args:Array<String>, index:Int):String {

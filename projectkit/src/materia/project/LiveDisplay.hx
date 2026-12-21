@@ -1,7 +1,6 @@
 package materia.project;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** The model's joint positions as a live display's driver reads its controls: in display units (degrees or millimetres). */
 interface LiveInputs {
   /** The joint's position, or 0 when the model has no such joint. */

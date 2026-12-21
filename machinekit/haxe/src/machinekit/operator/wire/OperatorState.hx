@@ -1,7 +1,6 @@
 package machinekit.operator.wire;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Generated from operator_link/schema/operator.wire.idl. Do not edit by hand. */
 class OperatorState {
   public static inline final SIZE:Int = 4;

@@ -2,7 +2,7 @@ package app;
 
 import NativeKitScene;
 
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import gearkit.*;
 import stockkit.*;
 import stockkit.ring.*;

@@ -1,7 +1,6 @@
 package robotkit.protocol;
 
-import haxe.Int64;
-
+import std.Int64;
 /** Wire representation of a sensor frame; values stay transport-neutral. */
 @:wire class SensorFrameMsg {
   @:id(1) public var robotId:Int64;

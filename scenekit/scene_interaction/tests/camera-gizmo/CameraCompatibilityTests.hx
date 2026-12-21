@@ -2,7 +2,6 @@ import nativekit.scene.PerspectiveCamera;
 import nativekit.scene.gizmo.*;
 import nativekit.scene.gizmo.TranslationHandle;
 import beartooth.document.world.*;
-import sys.io.File;
 class CameraCompatibilityTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
@@ -40,7 +39,7 @@ class CameraCompatibilityTests {
     var source =
       'Place "gesture" { entity "Parent" #c101 { type = "entity" Transform { position = [10, 0, 0] rotationDegrees = [0, 0, 90] scale = [2, 3, 4] } entity "Child" #c102 { type = "entity" Transform { position = [1, 2, 3] } } } }';
     var host = new BtSceneHost(source,
-      new BtTransformBinding(File.getContent(Sys.programPath() + ".descriptors.json")));
+      new BtTransformBinding(std.fs.Files.readText(Sys.programPath() + ".descriptors.json").unwrap()));
     host.select("c102", 0);
     var initial = host.entities()[1];
     camera.frame(initial.x, initial.y, initial.z, 6, 6, 6, 800.0 / 600.0);
@@ -77,7 +76,7 @@ class CameraCompatibilityTests {
     check(host.source == source, "Consumer gesture undo lost exact source");
     host.dispose();
     var localHost = new BtSceneHost(source,
-      new BtTransformBinding(File.getContent(Sys.programPath() + ".descriptors.json")));
+      new BtTransformBinding(std.fs.Files.readText(Sys.programPath() + ".descriptors.json").unwrap()));
     localHost.select("c102", 0);
     var localInitial = localHost.entities()[1];
     var basis = GizmoBasis.fromQuaternion(localInitial.qx, localInitial.qy, localInitial.qz, localInitial.qw);

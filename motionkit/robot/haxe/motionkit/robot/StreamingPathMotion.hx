@@ -1,6 +1,5 @@
 package motionkit.robot;
 
-import haxe.Int64;
 import motionkit.event.PathEvent;
 import motionkit.event.TimedEvent;
 import motionkit.path.PosePath;
@@ -12,6 +11,7 @@ import motionkit.robot.ProgramCompiler.PreparedProgramPath;
 import motionkit.robot.TimedMotionBuffer.TimedMotionChunk;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.Trajectory;
+import std.Int64;
 
 /** One worker's unpublished raw timing and continuous filter context. A step either
  * prepares one timing window or offers one independently certified execution chunk.

@@ -1,6 +1,6 @@
 package robotkit.streams;
-import haxe.Int64;
 import robotkit.core.SensorFrame;
+import std.Int64;
 
 /** Owner-thread timestamped streams with one retained sample per stream. */
 class SensorStreams {

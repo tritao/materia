@@ -1,4 +1,3 @@
-import haxe.Int64;
 import machinekit.assembly.MachineAssembly;
 import machinekit.motion.MotorDriver;
 import machinekit.motion.NemaStepper;
@@ -10,6 +9,7 @@ import machinekit.power.Inverter;
 import machinekit.power.IsolatedDcConverter;
 import machinekit.robotics.RobotFlange;
 import machinekit.welding.WeldingPowerSource;
+import std.Int64;
 
 class PowerComponentTests {
   static var checks:Int = 0;

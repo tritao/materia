@@ -4,8 +4,10 @@ package app;
 class SheetPressIntegrationTests {
   public static function main():Void {
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/cadkit/examples/modeling/materia.project.json")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/cadkit/examples/modeling/materia.project.json").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Could not locate Materia repository";
       root = parent;
     }

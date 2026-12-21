@@ -1,8 +1,7 @@
 package nativekit.scene;
 
 import NativeKitScene;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Value builder for one scene-owned image asset. */
 class ImageData {
   final value:nkscene_image_data;

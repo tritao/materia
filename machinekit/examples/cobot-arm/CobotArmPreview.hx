@@ -15,8 +15,7 @@ import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Each class runs a planned free-motion loop, exercising all six joint drives. */
 class CobotArmPreview {
   public static function scene(cls:CobotClass):materia.project.SceneArtifact.SceneArtifactData {
@@ -57,7 +56,7 @@ class CobotArmPreview {
       var definition:materia.assembly.AssemblyDefinition = data.assemblyDefinition;
       var state = new AssemblyState(definition, data.assemblyState);
       var stem = directory + "/" + Std.string(cls).toLowerCase();
-      sys.io.File.saveBytes(stem + ".scene", SceneArtifact.encode(data));
+      std.fs.Files.write(stem + ".scene", SceneArtifact.encode(data)).unwrap();
       var meshes:Array<{id:String, material:Null<String>, vertices:Array<Float>, indices:Array<Int>}> = [];
       for (occurrence in definition.occurrences) {
         var id = occurrence.id;
@@ -83,7 +82,7 @@ class CobotArmPreview {
           });
         }
       }
-      sys.io.File.saveContent(stem + ".mesh.json", haxe.Json.stringify(meshes));
+      std.fs.Files.writeText(stem + ".mesh.json", haxe.Json.stringify(meshes)).unwrap();
       Sys.println('Exported $stem.scene and $stem.mesh.json');
       Sys.stdout().flush();
     }

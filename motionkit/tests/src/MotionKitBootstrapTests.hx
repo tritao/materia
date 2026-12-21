@@ -1,4 +1,4 @@
-import haxeon.test.Shards;
+import std.test.Shards;
 
 class MotionKitBootstrapTests {
   public static function main():Void {

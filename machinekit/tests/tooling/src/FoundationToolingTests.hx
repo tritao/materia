@@ -400,14 +400,15 @@ class FoundationToolingTests {
       {length: 15, width: 11, thickness: 2.2, wave: 1.4, blend: 0.5});
     var exterior = machinekit.structural.InsertBodies.part(neutral);
     var cwd = Sys.getCwd();
-    var folder = (sys.FileSystem.exists(cwd + "/machinekit")
+    var folder = (std.fs.Files.metadata(cwd + "/machinekit").isOk()
       ? cwd + "/machinekit/tests/tooling" : cwd) + "/fixtures/socket";
-    var reference:Dynamic = haxe.Json.parse(sys.io.File.getContent(folder + "/reference.json"));
-    var process = new sys.io.Process("gzip", ["-dc", folder + "/nominal-crimped-exterior.step.gz"]);
-    var text = process.stdout.readAll().toString(), status = process.exitCode();
-    process.close();
-    check(status == 0 && reference.version == 1 && haxe.crypto.Sha256.encode(text) == reference.stepSha256
-      && haxe.io.Bytes.ofString(text).length == reference.stepBytes,
+    var reference:Dynamic = haxe.Json.parse(std.fs.Files.readText(folder + "/reference.json").unwrap());
+    var result = new std.process.Command("gzip").args(["-dc", folder + "/nominal-crimped-exterior.step.gz"])
+      .output().unwrap();
+    var text = result.stdoutText();
+    check(result.succeeded() && reference.version == 1
+      && std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex() == reference.stepSha256
+      && std.bytes.Bytes.ofString(text).length == reference.stepBytes,
       "frozen nominal exterior fingerprint");
     var moved:Part;
     try moved = new Part(cadkit.Shape.importStepText(text)) catch (error:Dynamic) {

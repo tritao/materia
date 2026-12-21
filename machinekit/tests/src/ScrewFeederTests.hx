@@ -1,4 +1,4 @@
-import haxe.Int64;
+import std.Int64;
 import processkit.feeding.*;
 import processkit.feeding.ScrewFeederIo.ScrewFeederIoSample;
 

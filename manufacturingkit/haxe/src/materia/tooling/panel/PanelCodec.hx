@@ -20,7 +20,7 @@ class PanelCodec {
   public static inline final LABEL_HEIGHT_MM = 8.0;
   public static function encode(panel:PanelPlan):String {
     var text = ToolingCodec.canonical({format: "materia.tooling-panel", version: 3, panel: snapshot(panel)}) + "\n";
-    if (haxe.io.Bytes.ofString(text).length > 262144) throw "Panel record exceeds size limit";
+    if (std.bytes.Bytes.ofString(text).length > 262144) throw "Panel record exceeds size limit";
     return text;
   }
 
@@ -28,7 +28,7 @@ class PanelCodec {
     return ToolingCodec.digest({format: "materia.tooling-panel", version: 3, panel: snapshot(panel)});
 
   public static function decode(text:String):PanelPlan {
-    if (text == null || haxe.io.Bytes.ofString(text).length > 262144) throw "Panel record exceeds size limit";
+    if (text == null || std.bytes.Bytes.ofString(text).length > 262144) throw "Panel record exceeds size limit";
     var r:Dynamic = Json.parse(text);
     obj(r, ["format", "version", "panel"]);
     if (s(r, "format") != "materia.tooling-panel" || n(r, "version") != 3) throw "Unsupported panel format/version";

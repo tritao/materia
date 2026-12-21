@@ -17,8 +17,8 @@ import robotkit.core.SensorFrame;
 import robotkit.core.StopMode;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import robotkit.runtime.RobotRuntime;
+import std.Int64;
 
 /** Shared RobotWorld adapter for runtimes owned either by simulation or a device. */
 class RuntimeRobotAdapter implements Robot {

@@ -1,7 +1,7 @@
 package processkit.perception;
 
-import haxe.Int64;
 import robotkit.spatial.Vec3;
+import std.Int64;
 
 /** One fresh contact observation, with the clock and coordinate facts used by registration. */
 class ContactMeasurement {

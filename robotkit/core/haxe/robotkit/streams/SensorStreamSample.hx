@@ -1,6 +1,5 @@
 package robotkit.streams;
 
-import haxe.Int64;
 import robotkit.core.SensorFrame;
 
 /** One immutable timestamped sample, independent of control snapshot cadence. */

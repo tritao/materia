@@ -8,7 +8,7 @@ import processkit.guard.EnclosureGuard.DoorCommand;
 import processkit.guard.EnclosureGuard.GuardFault;
 import nativekit.sim.SimSession;
 import robotkit.core.RobotSnapshot;
-import sys.thread.Mutex;
+import std.thread.Mutex;
 import robotkit.runtime.Simulation;
 import motionkit.trajectory.Trajectory;
 import RobotKitRuntime;

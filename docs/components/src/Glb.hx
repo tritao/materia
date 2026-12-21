@@ -1,6 +1,5 @@
 import haxe.Json;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /**
  * A minimal binary glTF 2.0 writer: one mesh whose primitives are PBR triangles (optionally with texture
  * coordinates and textures) and unlit lines. Positions, normals and coordinates are 32-bit floats and indices

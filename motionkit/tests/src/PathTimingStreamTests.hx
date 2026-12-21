@@ -1,5 +1,4 @@
 import RobotKitRuntime;
-import haxe.Int64;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingLimits;
 import motionkit.planner.PathTimingStream.TimingStreamStep;
@@ -8,6 +7,7 @@ import motionkit.robot.TimedMotionBuffer;
 import motionkit.robot.TimedMotionTransforms.MotionFilterSettings;
 import motionkit.trajectory.ShaperImpulses;
 import motionkit.trajectory.Trajectory;
+import std.Int64;
 
 class PathTimingStreamTests extends MotionKitTestSupport {
   function exercise():Void {

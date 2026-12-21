@@ -2,7 +2,6 @@ package robotkit.perception;
 
 
 
-import haxe.Int64;
 import robotkit.mobile.Pose2;
 
 /** Immutable semantic detection derived from one source observation. */

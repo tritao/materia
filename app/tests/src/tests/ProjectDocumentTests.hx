@@ -10,8 +10,6 @@ import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyValue;
-import sys.FileSystem;
-import sys.io.File;
 
 class ProjectDocumentTests {
   static function check(value:Bool, message:String):Void {
@@ -75,7 +73,7 @@ class ProjectDocumentTests {
       && session.bim.cad.allElements()[0].name == "Renamed Project",
       "global redo reapplies BIM creation and the inspector edit in order");
 
-    if (!FileSystem.exists("build")) FileSystem.createDirectory("build");
+    if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
     var path = "build/project-document-" + Std.random(100000000) + ".materia.json";
     session.save(path);
     check(!session.isDirty(), "one project save marks all owned state clean");
@@ -101,7 +99,7 @@ class ProjectDocumentTests {
 
   static function testCurrentSceneFixture():Void {
     var fixturePath = TestPaths.of("app/tests/fixtures/scene-current.json");
-    var objects = SceneCodec.decode(File.getContent(fixturePath));
+    var objects = SceneCodec.decode(std.fs.Files.readText(fixturePath).unwrap());
     check(objects.length == 1 && objects[0].appearance != null, "scene fixture has current appearance data");
     var scene = new EditorScene(objects);
     try {

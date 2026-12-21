@@ -1,6 +1,6 @@
 package materia.project;
 
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import std.fs.Files;
 
 /** Whole-file writes a reader sees all or nothing of; a failure throws its reason. */

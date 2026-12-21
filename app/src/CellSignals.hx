@@ -1,8 +1,8 @@
 package app;
 
-import haxe.Int64;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
 import motionkit.event.EventValue;
+import std.Int64;
 
 /** Carries cabinet outputs to the other controller on the next simulation tick. */
 class CellSignals implements SessionMember {

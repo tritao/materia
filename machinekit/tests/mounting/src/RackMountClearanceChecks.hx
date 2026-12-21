@@ -110,7 +110,7 @@ class RackMountClearanceChecks {
         }
       }
     });
-    sys.io.File.saveContent('build/router-mount-implementation/clearance-zero-' + Std.int(bed) + '.json',
+    std.fs.Files.writeText('build/router-mount-implementation/clearance-zero-' + Std.int(bed) + '.json',
       haxe.Json.stringify({
         bedMm: bed,
         tested: tested,
@@ -121,7 +121,7 @@ class RackMountClearanceChecks {
         intersections: rows
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println('Rack mount zero-pose diagnostic '
       + bed + ': ' + tested + ' native pairs, ' + rows.length + ' intersections');
     Sys.stdout().flush();

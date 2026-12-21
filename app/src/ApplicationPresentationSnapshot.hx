@@ -16,7 +16,7 @@ class ApplicationPresentationSnapshot {
       environment:Array<SimulationPoseVisual>,
       presentationEpoch:Int = 0) {
     this.revision = (nativeSnapshot
-      == null ? 0 : haxe.Int64.toInt(nativeSnapshot.stepIndex)) + presentationEpoch * 1000000;
+      == null ? 0 : std.Int64.toInt(nativeSnapshot.stepIndex)) + presentationEpoch * 1000000;
     this.simulationTime = nativeSnapshot == null ? 0.0 : nativeSnapshot.simulationTime;
     this.robots = robots;
     this.environment = environment;

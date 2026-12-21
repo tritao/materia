@@ -34,12 +34,12 @@ class SerialRobot implements Robot {
       layout:DeviceLayout,
       maxTargetError:Float,
       ?baud:Int = 115200,
-      ?ownerPeriodNs:haxe.Int64,
-      ?processingAllowanceNs:haxe.Int64,
+      ?ownerPeriodNs:Int64,
+      ?processingAllowanceNs:Int64,
       ?channels:Array<ProcessChannelDeclaration>,
       ?stepTickHz:Int = 40000,
-      ?linkLossTimeoutNs:haxe.Int64,
-      ?clockSyncBoundNs:haxe.Int64) {
+      ?linkLossTimeoutNs:Int64,
+      ?clockSyncBoundNs:Int64) {
     if (id == null || id.length == 0) throw "SerialRobot requires a non-empty logical ID";
     if (model == null) throw "SerialRobot requires a robot model";
     if (layout == null) throw "SerialRobot requires a device layout";
@@ -73,7 +73,7 @@ class SerialRobot implements Robot {
   public function capabilities():RobotCapabilities return adapter.capabilities();
   public function snapshot():RobotSnapshot return adapter.snapshot();
   public function streams():robotkit.streams.SensorStreams return adapter.streams();
-  public function events(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent> return adapter.events(afterOrdinal, max);
+  public function events(afterOrdinal:Int64, max:Int):Array<RobotEvent> return adapter.events(afterOrdinal, max);
   public function fault():Null<RobotFault> return adapter.fault();
   public function submit(command:RobotCommand):Void adapter.submit(command);
   public function stop(mode:StopMode):Void adapter.stop(mode);

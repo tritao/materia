@@ -4,7 +4,6 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.robot.RobotScene;
@@ -16,6 +15,7 @@ import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneScrewDefinition.SceneScrew;
+import std.bytes.Bytes;
 
 /** CAD design and qualification before free-body staging; derived afresh for each rebuild. */
 typedef ScrewdrivingDesign = {

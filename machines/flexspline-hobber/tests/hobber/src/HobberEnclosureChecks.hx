@@ -355,12 +355,17 @@ class HobberEnclosureChecks {
       // Export only after acceptance, using the checked fit rather than sizing against a different model.
       var scene = HobberScenePresentation.build(assembly,
         fitted.machine, shell.layout.stroke), root = Sys.getCwd();
-      while (!sys.FileSystem.exists(root
-        + "/machines/flexspline-hobber/machine/FlexsplineHobber.hx")) root = haxe.io.Path.directory(root);
+      while (!std.fs.Files.metadata(root
+        + "/machines/flexspline-hobber/machine/FlexsplineHobber.hx").isOk()) root =
+        ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       var out = root + "/machines/flexspline-hobber/build/enclosure";
-      sys.FileSystem.createDirectory(haxe.io.Path.directory(out));
-      sys.FileSystem.createDirectory(out);
-      sys.io.File.saveBytes(out + "/hobber.mtrg", materia.project.SceneArtifact.encode(scene));
+      std.fs.Files.createDirectory(({var _p = std.fs.Path.of(out).parent();
+      _p == null ? "" : _p.toString();
+      })).unwrap();
+      std.fs.Files.createDirectory(out).unwrap();
+      std.fs.Files.write(out + "/hobber.mtrg", materia.project.SceneArtifact.encode(scene)).unwrap();
       var cuts = ["part,width_mm,depth_mm,thickness_mm,construction"];
       for (p in tray) {
         var panel:machinekit.enclosure.EnclosurePanel = cast p.component;
@@ -372,10 +377,10 @@ class HobberEnclosureChecks {
           panel.construction.id
         ].join(","));
       }
-      sys.io.File.saveContent(out + "/tray-cut-list.csv", cuts.join("\n") + "\n");
-      sys.io.File.saveContent(out + "/guard-checks.json", haxe.Json.stringify(guardReport, null, "  "));
-      sys.io.File.saveContent(out + "/layout.json", haxe.Json.stringify(fitted.report, null, "  "));
-      sys.io.File.saveContent(out + "/checks.json",
+      std.fs.Files.writeText(out + "/tray-cut-list.csv", cuts.join("\n") + "\n").unwrap();
+      std.fs.Files.writeText(out + "/guard-checks.json", haxe.Json.stringify(guardReport, null, "  ")).unwrap();
+      std.fs.Files.writeText(out + "/layout.json", haxe.Json.stringify(fitted.report, null, "  ")).unwrap();
+      std.fs.Files.writeText(out + "/checks.json",
         haxe.Json.stringify({
           samples: samples,
           exactNearPairs: checked,
@@ -397,7 +402,7 @@ class HobberEnclosureChecks {
           saveReopen: true
         },
         null,
-        "  "));
+        "  ")).unwrap();
     } catch (error:Dynamic) {
       cache.close();
       throw error;

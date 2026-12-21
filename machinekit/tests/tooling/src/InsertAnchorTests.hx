@@ -218,12 +218,13 @@ class InsertAnchorTests {
     check(exportChecks.filter(record -> record.rule == "process.fill.cad-volume-agreement"
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
       "exact fill export checks the actual foundation CAD independently of a swept-graph review");
-    var exportedFill:Dynamic = haxe.Json.parse(sys.io.File.getContent(processDirectory + "/fill-analysis.json"));
+    var exportedFill:Dynamic =
+      haxe.Json.parse(std.fs.Files.readText(processDirectory + "/fill-analysis.json").unwrap());
     check(exportedFill != null && exportedFill.model == "exact-brep-flat-free-surface",
       "export retains the available native fill report when section geometry is unsupported");
-    check(haxe.Json.parse(sys.io.File.getContent(processDirectory + "/pour-plan.json")) != null,
+    check(haxe.Json.parse(std.fs.Files.readText(processDirectory + "/pour-plan.json").unwrap()) != null,
       "export retains native fill quantities and pending mixer planning");
-    check(haxe.Json.parse(sys.io.File.getContent(processDirectory + "/section-geometry.json")) == null,
+    check(haxe.Json.parse(std.fs.Files.readText(processDirectory + "/section-geometry.json").unwrap()) == null,
       "unimplemented non-box orthogonal sections remain explicitly unavailable");
     var changedSpec = materia.tooling.process.CastingProcessSpec.ProcessSpecs.copy(processSpec);
     changedSpec.pourRateMm3PerSecond = 12345;

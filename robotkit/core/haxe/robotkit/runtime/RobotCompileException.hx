@@ -6,7 +6,7 @@ package robotkit.runtime;
  * The complete diagnostic list is retained so callers can show one useful
  * report instead of fixing invalid fields one exception at a time.
  */
-class RobotCompileException extends haxe.Exception {
+class RobotCompileException extends Exception {
   public final diagnostics:Array<RobotCompileDiagnostic>;
 
   public function new(robotName:String, diagnostics:Array<RobotCompileDiagnostic>) {

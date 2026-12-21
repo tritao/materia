@@ -1,4 +1,3 @@
-import haxe.io.Bytes;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive.CylinderDrive;
 import robotkit.model.ActuatorDrive.HydraulicDrive;
@@ -11,6 +10,7 @@ import robotkit.model.Transmission;
 import robotkit.profile.RobotProfile;
 import robotkit.runtime.CylinderControl;
 import robotkit.runtime.RobotRuntimeCompiler;
+import std.bytes.Bytes;
 
 /** Hydraulic process data stays typed from SI force geometry to its execution blueprint. */
 class HydraulicModelTests {

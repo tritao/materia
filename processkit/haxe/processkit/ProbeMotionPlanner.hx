@@ -1,6 +1,5 @@
 package processkit;
 
-import haxe.Int64;
 import motionkit.MotionOptions;
 import motionkit.kinematics.Pose3;
 import motionkit.kinematics.Twist6;
@@ -17,6 +16,7 @@ import robotkit.manipulation.Manipulator;
 import robotkit.model.JointType;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
+import std.Int64;
 
 /** A complete checked air move; its end state comes from the compiled trajectory. */
 class CheckedProbeMove {

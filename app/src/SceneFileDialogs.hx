@@ -3,10 +3,10 @@ package app;
 import haxeon.platform.resource.Resource;
 import std.async.Outcome;
 
-import haxe.io.Bytes;
 import haxeon.ui.host.UiHostContext;
 import nativekit.ffi.NativeKit;
 import nativekit.ffi.NativeKitTypes;
+import std.bytes.Bytes;
 
 /**
  * The native file chooser. Documents are files the editor reads and writes by path: a desktop chooser gives a local

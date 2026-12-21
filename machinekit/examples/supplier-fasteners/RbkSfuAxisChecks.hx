@@ -145,9 +145,9 @@ class RbkSfuAxisChecks {
       });
       check(status == "nominal_dimensions_pass", "Nominal screw engagement " + h.id);
     }
-    sys.io.File.saveContent(dir + "rbk-sfu1605-axis.assembly.json", saved);
-    sys.io.File.saveContent(dir + "rbk-sfu1605-axis.bom.json", haxe.Json.stringify(before, null, "  "));
-    sys.io.File.saveContent(dir + "rbk-sfu1605-axis-checks.json",
+    std.fs.Files.writeText(dir + "rbk-sfu1605-axis.assembly.json", saved).unwrap();
+    std.fs.Files.writeText(dir + "rbk-sfu1605-axis.bom.json", haxe.Json.stringify(before, null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "rbk-sfu1605-axis-checks.json",
       haxe.Json.stringify({
         schema_version: 2,
         compatibility_basis: "supplier_intended",
@@ -167,7 +167,7 @@ class RbkSfuAxisChecks {
         ]
       },
       null,
-      "  "));
+      "  ")).unwrap();
     for (p in prototypes) p.close();
     check(failures == 0, "Axis model clashes require review; see rbk-sfu1605-axis-checks.json");
     trace("Drawing-based SFU1605 axis geometry, travel, engagement and persistence checks passed");

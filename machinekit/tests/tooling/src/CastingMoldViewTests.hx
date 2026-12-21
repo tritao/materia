@@ -14,8 +14,8 @@ class CastingMoldViewTests {
     if (!value) throw message;
   }
   static function mesh(id:String):SceneArtifactPart {
-    var vertices = haxe.io.Bytes.alloc(96), normals = haxe.io.Bytes.alloc(96);
-    var indices = haxe.io.Bytes.alloc(48);
+    var vertices = std.bytes.Bytes.alloc(96), normals = std.bytes.Bytes.alloc(96);
+    var indices = std.bytes.Bytes.alloc(48);
     vertices.setDouble(24, 1);
     vertices.setDouble(56, 1);
     vertices.setDouble(88, 1);

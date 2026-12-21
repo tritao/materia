@@ -1,6 +1,6 @@
 import CollisionFixture;
 import collisionkit.native.NativeCollisionWorld;
-import haxe.Int64;
+import std.Int64;
 import processkit.ContactSearchRunner;
 import processkit.ProbeMotionPlanner;
 import processkit.ContactProbeRunner;

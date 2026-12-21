@@ -1,9 +1,7 @@
-import haxe.crypto.Sha256;
-import haxe.io.Bytes;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
-import sys.FileSystem;
-import sys.io.File;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
 
 /** Cache only the fixed, source-generated reference scenes, never custom cells or collision answers.
  * Keys include the actual bytecode, executable and every mapped native library's contents.
@@ -23,23 +21,24 @@ class TendingGeometryCache {
     try {
       var program = Sys.programPath();
       if (!StringTools.endsWith(program,
-        ".hl") || !FileSystem.exists(program)) throw 'No stable bytecode file: $program';
-      var paths = [FileSystem.fullPath(program), FileSystem.fullPath(Sys.executablePath())];
+        ".hl") || !std.fs.Files.metadata(program).isOk()) throw 'No stable bytecode file: $program';
+      var paths = [
+        std.fs.Files.canonical(program).unwrap().toString(),
+        std.fs.Files.canonical(Sys.executablePath()).unwrap().toString()
+      ];
       // Some supported runtimes treat procfs's reported zero size as an empty
       // file. Resolve "self" in this process before the streaming reader starts.
-      var mapsPath = FileSystem.fullPath("/proc/self/maps");
+      var mapsPath = std.fs.Files.canonical("/proc/self/maps").unwrap().toString();
       if (mapsPath.indexOf("/proc/self/") >= 0) throw "Cannot resolve process identity";
-      var reader = new sys.io.Process("cat", [mapsPath]);
-      var maps = reader.stdout.readAll().toString();
-      var readStatus = reader.exitCode();
-      reader.close();
-      if (readStatus != 0) throw "Cannot read loaded native libraries";
+      var reader = new std.process.Command("cat").arg(mapsPath).output().unwrap();
+      if (!reader.succeeded()) throw "Cannot read loaded native libraries";
+      var maps = reader.stdoutText();
       for (line in maps.split("\n")) {
         var start = line.indexOf("/");
         if (start < 0) continue;
         var path = line.substr(start);
         if (path.indexOf(".so") < 0 && path.indexOf(".hdll") < 0 && line.indexOf(" r-x") < 0) continue;
-        if (!FileSystem.exists(path)) throw 'Mapped library is unavailable: $path';
+        if (!std.fs.Files.metadata(path).isOk()) throw 'Mapped library is unavailable: $path';
         if (paths.indexOf(path) < 0) paths.push(path);
       }
       if (paths.length <= 2) throw "Cannot discover loaded native libraries";
@@ -60,20 +59,20 @@ class TendingGeometryCache {
   }
 
   static function contentKey(paths:Array<String>):String {
-    var hash = new sys.io.Process("sha256sum", paths);
-    var identity = hash.stdout.readAll().toString();
-    var status = hash.exitCode();
-    hash.close();
-    if (status != 0 || identity.split("\n").length != paths.length + 1) throw "Cannot hash loaded code";
-    return Sha256.encode(identity);
+    var hash = new std.process.Command("sha256sum").args(paths).output().unwrap();
+    var identity = hash.stdoutText();
+    if (!hash.succeeded() || identity.split("\n").length != paths.length + 1) throw "Cannot hash loaded code";
+    return Sha256.digest(std.bytes.Bytes.ofString(identity)).toHex();
   }
 
   static function ensureDirectory(path:String):Void {
-    if (FileSystem.exists(path)) return;
-    var parent = haxe.io.Path.directory(path);
+    if (std.fs.Files.metadata(path).isOk()) return;
+    var parent = ({var _p = std.fs.Path.of(path).parent();
+    _p == null ? "" : _p.toString();
+    });
     if (parent.length > 0 && parent != path) ensureDirectory(parent);
-    FileSystem.createDirectory(path);
-    if (!FileSystem.exists(path)) throw "Cannot create geometry cache directory";
+    std.fs.Files.createDirectory(path).unwrap();
+    if (!std.fs.Files.metadata(path).isOk()) throw "Cannot create geometry cache directory";
   }
 
   public function scene(name:String, build:Void->SceneArtifactData):{data:SceneArtifactData, bytes:Bytes} {
@@ -83,14 +82,14 @@ class TendingGeometryCache {
 
   static function artifact(path:Null<String>,
       build:Void->SceneArtifactData):{data:SceneArtifactData, bytes:Bytes} {
-    if (path != null && FileSystem.exists(path)) {
+    if (path != null && std.fs.Files.metadata(path).isOk()) {
       try {
-        var packed = File.getBytes(path);
+        var packed = std.fs.Files.read(path).unwrap();
         if (packed.length < 32 || packed.length > SceneArtifact.MAX_BYTES + 32) throw "Invalid cached scene length";
-        var bytes = packed.sub(32, packed.length - 32), digest = Sha256.make(bytes);
+        var bytes = packed.sub(32, packed.length - 32), digest = Sha256.digest(bytes);
         for (i in 0...32) if (packed.get(i) != digest.get(i)) throw "Cached scene digest mismatch";
         var data = SceneArtifact.decode(bytes);
-        Sys.println('Reach geometry: reused ${haxe.io.Path.withoutDirectory(path)}');
+        Sys.println('Reach geometry: reused ${std.fs.Path.of(path).name()}');
         return {data: data, bytes: bytes};
       } catch (_:Dynamic) {
         // Corrupt/truncated cache entries are disposable; regenerate from source.
@@ -99,12 +98,14 @@ class TendingGeometryCache {
     var data = build(), bytes = SceneArtifact.encode(data);
     if (path != null) {
       try {
-        ensureDirectory(haxe.io.Path.directory(path));
-        var packed = Bytes.alloc(32 + bytes.length), digest = Sha256.make(bytes);
+        ensureDirectory(({var _p = std.fs.Path.of(path).parent();
+        _p == null ? "" : _p.toString();
+        }));
+        var packed = Bytes.alloc(32 + bytes.length), digest = Sha256.digest(bytes);
         packed.blit(0, digest, 0, 32);
         packed.blit(32, bytes, 0, bytes.length);
         // A partially written entry is detected by its digest by any other reader.
-        File.saveBytes(path, packed);
+        std.fs.Files.write(path, packed).unwrap();
       } catch (_:Dynamic) {
         // Read-only/full cache storage must not prevent validation.
       }

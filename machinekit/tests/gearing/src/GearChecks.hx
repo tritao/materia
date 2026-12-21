@@ -1,4 +1,4 @@
-import haxe.Int64;
+import std.Int64;
 import motionkit.robot.PlanCheck;
 import motionkit.robot.PlanCheck.PlanCheckOptions;
 import motionkit.robot.TrajectoryStream.ArrayStreamSegments;

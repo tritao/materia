@@ -1,4 +1,3 @@
-import haxe.io.Bytes;
 import machinekit.operator.*;
 import machinekit.operator.wire.OperatorState;
 import machinekit.operator.wire.PendantEvent;

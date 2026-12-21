@@ -11,8 +11,6 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.widgets.text.Text;
 import materia.project.SceneArtifact;
-import sys.FileSystem;
-import sys.io.File;
 
 @:access(app.Main.ReferenceEditorApp) class ProjectVariantsTests {
   static function check(ok:Bool, label:String):Void {
@@ -40,7 +38,7 @@ import sys.io.File;
   }
   static function run():Void {
     var source = app.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.json");
-    var root:Dynamic = Json.parse(File.getContent(source));
+    var root:Dynamic = Json.parse(std.fs.Files.readText(source).unwrap());
     check(ProjectVariants.decode(root).length == 4, "variants decode with legacy scene compatibility");
     check(ProjectVariants.decode(root).filter(v -> v.id == "demo")[0].kind == "configuration",
       "legacy demo scenes migrate to configurations");
@@ -70,14 +68,15 @@ import sys.io.File;
     check(ProjectVariants.entrypoint({defaultEntrypoint: "old"}, null) == "old",
       "projects without variants remain valid");
     var mill:Dynamic =
-      Json.parse(File.getContent(app.RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.json")));
+      Json.parse(std.fs.Files
+      .readText(app.RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.json")).unwrap());
     check(ProjectVariants.decode(mill).filter(v -> v.kind == "configuration").length == 2,
       "mill exposes only Small and Compact VMC configurations");
     check(ProjectVariants.decode(mill).filter(v -> v.kind == "demo").length == 0, "mill has no demo scene category");
     check(ProjectVariants.decode(mill).filter(v -> v.id == "enclosed").length == 0,
       "enclosed bench mill is outside the Small/VMC chooser");
-    var bench:Dynamic = Json.parse(File.getContent(app.RepositoryFiles
-      .resolve("machinekit/examples/bench-mill/materia.bench.project.json")));
+    var bench:Dynamic = Json.parse(std.fs.Files.readText(app.RepositoryFiles
+      .resolve("machinekit/examples/bench-mill/materia.bench.project.json")).unwrap());
     var benchVariants = ProjectVariants.decode(bench);
     check(benchVariants.length == 2 && benchVariants[0].id == "bench" && benchVariants[1].id == "enclosed",
       "bench project owns open and enclosed machines");
@@ -88,7 +87,7 @@ import sys.io.File;
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(app.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     var dir = app.RepositoryFiles.resolve("build/project-variants-" + Std.random(100000000));
-    FileSystem.createDirectory(dir);
+    std.fs.Files.createDirectory(dir).unwrap();
     var editor = new ReferenceEditorApp(fonts, dir + "/workspace.json", null, null, null, null, null, null, true);
     var small = ProjectSourceLoader.load(source, null, null, "small");
     check(small.projectVariant == "small" && small.projectJob == null && small.missions == null,
@@ -157,7 +156,7 @@ import sys.io.File;
     check(editor.scene.records()[0].width != smallGeometry, "switch changes actual geometry");
     var saved = dir + "/selected.materia";
     editor.session.save(saved);
-    var record:Null<app.ProjectSceneRecord> = SceneCodec.decodeProject(File.getContent(saved));
+    var record:Null<app.ProjectSceneRecord> = SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
     check(record != null && record.version == 2 && record.variantId == "large" && record.jobId == null,
       "configuration uses variantId, not jobId");
     editor.session.newDocument();
@@ -165,17 +164,17 @@ import sys.io.File;
     editor.documentChanged();
     check(editor.session.projectVariant == "large" && editor.session.projectJob == null,
       "saved configuration regenerates selected geometry");
-    var legacy:Dynamic = Json.parse(File.getContent(saved));
+    var legacy:Dynamic = Json.parse(std.fs.Files.readText(saved).unwrap());
     legacy.project.version = 1;
     legacy.project.jobId = "large";
     Reflect.deleteField(legacy.project, "variantId");
-    File.saveContent(saved, Json.stringify(legacy));
+    std.fs.Files.writeText(saved, Json.stringify(legacy)).unwrap();
     editor.session.newDocument();
     editor.session.open(saved);
     editor.documentChanged();
     check(editor.session.projectVariant == "large", "old mill jobId migrates to a real configuration");
     editor.session.save(saved);
-    record = SceneCodec.decodeProject(File.getContent(saved));
+    record = SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
     check(record != null && record.variantId == "large" && record.jobId == null,
       "migrated document saves only the new identifier");
     legacy.project.variantId = "large";
@@ -191,7 +190,7 @@ import sys.io.File;
       && sources.features[0].id == "fixture-body" && navigation != null && navigation[0].variant == "small",
       "Portable export preserves generated source links and return navigation");
     var artifactPath = dir + "/large.mtrg";
-    File.saveBytes(artifactPath, artifact);
+    std.fs.Files.write(artifactPath, artifact).unwrap();
     check(ProjectSourceLoader.load(artifactPath, null, null, "large").projectVariant == "large",
       "artifact reload retains variant");
     rejects(() -> ProjectSourceLoader.load(artifactPath, null, null, "small"),

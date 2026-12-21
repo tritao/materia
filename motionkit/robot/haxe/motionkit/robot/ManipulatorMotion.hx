@@ -1,7 +1,6 @@
 package motionkit.robot;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import motionkit.event.EventValue;
 import motionkit.program.InputPredicate;
 import motionkit.program.MotionProgram;
@@ -9,6 +8,7 @@ import motionkit.robot.SessionState;
 import motionkit.trajectory.ExecutionPlan;
 import robotkit.core.Robot;
 import robotkit.execution.FiredProcessEvent;
+import std.Int64;
 
 /**
   Runs manipulator programs and evaluates host-side barriers. A program is

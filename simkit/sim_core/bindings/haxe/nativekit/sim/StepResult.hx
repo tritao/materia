@@ -4,7 +4,7 @@ import NativeKitSim;
 
 /** Result of one deterministic fixed-timestep simulation tick. */
 class StepResult {
-  public final stepIndex:haxe.Int64;
+  public final stepIndex:Int64;
   public final simulationTime:Float;
   public final physicsSubsteps:Int;
   public final sceneChanges:SceneChanges;

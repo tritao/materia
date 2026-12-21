@@ -1,8 +1,9 @@
 package materia.project;
 
-import haxe.crypto.Sha256;
-import haxe.io.Bytes;
 
+import std.bytes.Bytes;
+import std.crypto.Sha256;
+import std.text.StringBuilder;
 /**
  * The one JSON text Materia hashes into a persistent identity: a document id, a certificate's fingerprint, a content
  * key.
@@ -26,58 +27,58 @@ import haxe.io.Bytes;
 class CanonicalJson {
   /** `value` (a JSON value: null, Bool, number, String, Array or anonymous object) as its identity text. */
   public static function encode(value:Dynamic):String {
-    var out = new StringBuf();
+    var out = new StringBuilder();
     put(out, value, false);
     return out.toString();
   }
 
   /** The lowercase hex SHA-256 of `encode(value)`'s UTF-8 bytes. */
-  public static function digest(value:Dynamic):String return Sha256.make(Bytes.ofString(encode(value))).toHex();
+  public static function digest(value:Dynamic):String return Sha256.digest(Bytes.ofString(encode(value))).toHex();
 
   /** The `digest` of the value JSON `text` holds, however it was written. */
   public static function digestText(text:String):String return digest(haxe.Json.parse(text));
 
   /** `encode` for a file read back field by field: the same text, with each null field written as `null`. */
   public static function write(value:Dynamic):String {
-    var out = new StringBuf();
+    var out = new StringBuilder();
     put(out, value, true);
     return out.toString();
   }
 
-  static function put(out:StringBuf, value:Dynamic, nulls:Bool):Void {
+  static function put(out:StringBuilder, value:Dynamic, nulls:Bool):Void {
     if (absent(value)) {
-      out.add("null");
+      out.append("null");
     } else if (Std.isOfType(value, String)) {
       quote(out, value);
     } else if (Std.isOfType(value, Bool)) {
-      out.add((value:Bool) ? "true" : "false");
+      out.append((value:Bool) ? "true" : "false");
     } else if (Std.isOfType(value, Float)) {
-      out.add(Std.string((value:Float)));
+      out.append(Std.string((value:Float)));
     } else if (Std.isOfType(value, Array)) {
       var items:Array<Dynamic> = cast value;
-      out.add("[");
+      out.append("[");
       for (index in 0...items.length) {
-        if (index > 0) out.add(",");
+        if (index > 0) out.append(",");
         put(out, items[index], nulls);
       }
-      out.add("]");
+      out.append("]");
     } else if (Reflect.isFunction(value)) {
       throw "A function has no JSON form";
     } else {
       var keys = Reflect.fields(value);
       keys.sort(compareKeys);
-      out.add("{");
+      out.append("{");
       var first = true;
       for (key in keys) {
         var field:Dynamic = Reflect.field(value, key);
         if (!nulls && absent(field)) continue;
-        if (!first) out.add(",");
+        if (!first) out.append(",");
         first = false;
         quote(out, key);
-        out.add(":");
+        out.append(":");
         put(out, field, nulls);
       }
-      out.add("}");
+      out.append("}");
     }
   }
 
@@ -96,8 +97,8 @@ class CanonicalJson {
     return a.length - b.length;
   }
 
-  static function quote(out:StringBuf, text:String):Void {
-    out.add('"');
+  static function quote(out:StringBuilder, text:String):Void {
+    out.append('"');
     var start = 0;
     for (index in 0...text.length) {
       var code = StringTools.fastCodeAt(text, index);
@@ -112,11 +113,11 @@ class CanonicalJson {
         default: code < 32 ? '\\u00' + StringTools.hex(code, 2).toLowerCase() : null;
       };
       if (escaped == null) continue;
-      out.addSub(text, start, index - start);
-      out.add(escaped);
+      out.appendSub(text, start, index - start);
+      out.append(escaped);
       start = index + 1;
     }
-    out.addSub(text, start, text.length - start);
-    out.add('"');
+    out.appendSub(text, start, text.length - start);
+    out.append('"');
   }
 }

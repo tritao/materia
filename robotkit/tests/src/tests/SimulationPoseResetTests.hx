@@ -1,6 +1,5 @@
 package tests;
 
-import haxe.Int64;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive.ServoDrive;
 import robotkit.model.CollisionShape;
@@ -17,6 +16,7 @@ import robotkit.runtime.Simulation;
 import robotkit.runtime.SimulationHarness;
 import robotkit.spatial.Vec3;
 import robotkit.tool.ToolGeometry;
+import std.Int64;
 
 class SimulationPoseResetTests {
   public static function run(backend:Int):Void {

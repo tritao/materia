@@ -79,7 +79,7 @@ class HobSolid {
       // Resident memory with each stage, where the platform reports it.
       var resident = "";
       try {
-        for (line in sys.io.File.getContent("/proc/self/status").split("\n"))
+        for (line in std.fs.Files.readText("/proc/self/status").unwrap().split("\n"))
           if (StringTools.startsWith(line, "VmRSS:")) resident = " rss=" + StringTools.trim(line.substr(6));
       } catch (_:Dynamic) {}
       Sys.stderr().writeString("HOB_SOLID " + Sys.time() + " " + message + resident + "\n");

@@ -1,6 +1,5 @@
 import machinekit.catalog.RepositoryRoot;
 import machinekit.catalog.SupplierLibraries;
-import sys.FileSystem;
 
 /** Finding the repository root (and the supplier libraries in it) from any working directory. */
 class RepositoryRootTests {
@@ -15,9 +14,11 @@ class RepositoryRootTests {
     message + ": " + a + " vs " + b);
 
   static function directories(path:String):Void {
-    var parent = haxe.io.Path.directory(path);
-    if (parent != path && parent != "" && !FileSystem.exists(parent)) directories(parent);
-    if (!FileSystem.exists(path)) FileSystem.createDirectory(path);
+    var parent = ({var _p = std.fs.Path.of(path).parent();
+    _p == null ? "" : _p.toString();
+    });
+    if (parent != path && parent != "" && !std.fs.Files.metadata(parent).isOk()) directories(parent);
+    if (!std.fs.Files.metadata(path).isOk()) std.fs.Files.createDirectory(path).unwrap();
   }
 
   public static function main():Void {
@@ -53,7 +54,8 @@ class RepositoryRootTests {
       Sys.setCwd(deep);
       RepositoryRoot.reset();
       var fromProgram = RepositoryRoot.find();
-      check(fromProgram != null && fromProgram != fake && FileSystem.exists(fromProgram + "/" + RepositoryRoot.marker),
+      check(fromProgram != null && fromProgram != fake
+        && std.fs.Files.metadata(fromProgram + "/" + RepositoryRoot.marker).isOk(),
         "the checkout holding the program wins over the working directory's");
       // the result is cached: moving away does not change it until reset
       Sys.setCwd(outside);

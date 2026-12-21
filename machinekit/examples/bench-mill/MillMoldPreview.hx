@@ -3,7 +3,7 @@ import materia.tooling.casting.CastingMoldPlanner;
 
 class MillMoldPreview {
   /** Both source-project mold variants use the same setup and native planner as exports. */
-  public static function scene(frame:BenchMillFrame, casting:MillMoldSetup.MillMoldCasting):haxe.io.Bytes {
+  public static function scene(frame:BenchMillFrame, casting:MillMoldSetup.MillMoldCasting):std.bytes.Bytes {
     var document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, casting);
     var plan = machinekit.tooling.CastingMoldCad.plan(document, MillMoldSetup.options(frame, casting));
     return machinekit.tooling.CastingMoldExport.artifact(plan);
@@ -27,17 +27,19 @@ class MillMoldPreview {
       return;
     }
     var cwd = Sys.getCwd(),
-      root = sys.FileSystem.exists(cwd + "/machinekit") ? cwd + "/machinekit/examples/bench-mill" : cwd;
+      root = std.fs.Files.metadata(cwd + "/machinekit").isOk() ? cwd + "/machinekit/examples/bench-mill" : cwd;
     var dir = root + "/build/tooling/" + stem;
-    sys.FileSystem.createDirectory(root + "/build/tooling");
-    sys.FileSystem.createDirectory(dir);
+    std.fs.Files.createDirectory(root + "/build/tooling").unwrap();
+    std.fs.Files.createDirectory(dir).unwrap();
     CastingMoldPlanner.setGeometry(new machinekit.tooling.NativeCastingMoldKernel());
     var sourceReview = CastingMoldPlanner.assess(document, options);
     if (sourceReview.plan == null) {
       var reportDir = root + "/build/tooling/" + stem + "-source-assessment/" + sourceReview.sourceFingerprint;
       machinekit.tooling.ToolingFiles.directory(reportDir);
-      sys.io.File.saveContent(reportDir + "/source-document.json", materia.tooling.ToolingCodec.encode(document));
-      sys.io.File.saveContent(reportDir + "/source-assessment.json", Json.stringify(sourceReview, null, "\t") + "\n");
+      std.fs.Files.writeText(reportDir + "/source-document.json",
+        materia.tooling.ToolingCodec.encode(document)).unwrap();
+      std.fs.Files.writeText(reportDir + "/source-assessment.json",
+        Json.stringify(sourceReview, null, "\t") + "\n").unwrap();
       Sys.println("Unsupported source geometry: " + reportDir + "; no current mold geometry was generated.");
       return;
     }
@@ -46,19 +48,19 @@ class MillMoldPreview {
     if (review == null) {
       var reportDir = root + "/build/tooling/" + stem + "-source-assessment/" + sourceReview.sourceFingerprint;
       machinekit.tooling.ToolingFiles.directory(reportDir);
-      sys.io.File.saveContent(reportDir + "/review.json",
+      std.fs.Files.writeText(reportDir + "/review.json",
         Json.stringify({
           validation: plan.validation,
           diagnostics: assessment.diagnostics.items,
           fabrication: plan.fabrication
         },
         null,
-        "\t"));
+        "\t")).unwrap();
       Sys.println("Unsupported tooling strategy: " + reportDir + "; no current mold geometry was generated.");
       return;
     }
-    sys.io.File.saveContent(dir + "/source-input.json", materia.tooling.ToolingCodec.canonical(input) + "\n");
-    sys.io.File.saveContent(dir + "/review.json", Json.stringify(review, null, "\t") + "\n");
+    std.fs.Files.writeText(dir + "/source-input.json", materia.tooling.ToolingCodec.canonical(input) + "\n").unwrap();
+    std.fs.Files.writeText(dir + "/review.json", Json.stringify(review, null, "\t") + "\n").unwrap();
     if (casting == MillMoldSetup.MillMoldCasting.Base && Sys.args().indexOf("--checks") >= 0) MillMoldChecks.run(frame,
       plan,
       review);

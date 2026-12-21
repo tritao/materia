@@ -69,8 +69,8 @@ class MachineControlModel {
 
   public static function parsePosition(text:String):Float {
     var clean = StringTools.trim(text);
-    if (!~/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/
-      .match(clean)) throw "Enter a numeric axis position";
+    if (!std.regex.Regex.compile("^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$").unwrap()
+      .isMatch(clean)) throw "Enter a numeric axis position";
     var value = Std.parseFloat(clean);
     if (!Math.isFinite(value)) throw "Enter a finite axis position";
     return value;

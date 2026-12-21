@@ -2,7 +2,6 @@ package motionkit.path;
 
 import TrajectoryCore;
 import MotionKitNative;
-import haxe.Int64;
 import motionkit.planner.BindingConstraint;
 import motionkit.planner.BindingConstraint.BindingConstraintKind;
 

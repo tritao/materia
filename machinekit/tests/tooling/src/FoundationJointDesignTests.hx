@@ -124,22 +124,22 @@ class FoundationJointDesignTests {
   }
   /** One hash-integrity regression covers every listed package artifact. */
   static function packageIntegrity(directory:String):Void {
-    var manifest:Dynamic = haxe.Json.parse(sys.io.File.getContent(directory + "/manifest.json"));
+    var manifest:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/manifest.json").unwrap());
     check(manifest.version == 16, "the package has one strict boundary format");
-    var report:Dynamic = haxe.Json.parse(sys.io.File.getContent(directory + "/tooling-section-drawings.json"));
+    var report:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/tooling-section-drawings.json").unwrap());
     var records:Array<Dynamic> = cast report.drawings;
     var rendered = records.filter(record -> record.validation.status == "pass");
     check(rendered.length > 0, "the package includes finished tooling sections");
     var path = directory + "/" + machinekit.tooling.ToolingSectionReview.filename(rendered[0].id) + ".svg";
-    var original = sys.io.File.getContent(path);
+    var original = std.fs.Files.readText(path).unwrap();
     try {
-      sys.io.File.saveContent(path, original + "<!-- modified -->\n");
+      std.fs.Files.writeText(path, original + "<!-- modified -->\n").unwrap();
       rejects(() -> machinekit.tooling.ToolingPackageManifest.verify(directory), "Tooling artifact hash differs");
     } catch (error:Dynamic) {
-      sys.io.File.saveContent(path, original);
+      std.fs.Files.writeText(path, original).unwrap();
       throw error;
     }
-    sys.io.File.saveContent(path, original);
+    std.fs.Files.writeText(path, original).unwrap();
   }
 
   static function exportJoint(plan:materia.tooling.casting.CastingMoldPlan):Void {
@@ -162,14 +162,15 @@ class FoundationJointDesignTests {
         "each missing input appears once with the checks it blocks");
       seen.set(input.reason, true);
     }
-    var status = sys.io.File.getContent(directory + "/START-HERE.md");
+    var status = std.fs.Files.readText(directory + "/START-HERE.md").unwrap();
     check(status.indexOf("Missing inputs and evidence") < status.indexOf("Recorded kit status"),
       "the kit leads with missing inputs before instance findings");
     check(materia.tooling.ToolingCodec.canonical(checks.concat(fabrication.validation)) == validationBefore,
       "the input summary preserves every detailed validation record");
 
-    var manifest:Dynamic = haxe.Json.parse(sys.io.File.getContent(directory + "/manifest.json"));
-    var rows:Array<Dynamic> = cast haxe.Json.parse(sys.io.File.getContent(directory + "/" + manifest.validation));
+    var manifest:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/manifest.json").unwrap());
+    var rows:Array<Dynamic> =
+      cast haxe.Json.parse(std.fs.Files.readText(directory + "/" + manifest.validation).unwrap());
     check(rows.filter(row -> StringTools.startsWith(Std.string(row.rule), "tooling.foundation-joint.")).length == 18,
       "generation retains every source joint check in the detailed report");
     var synthetic = [
@@ -210,10 +211,10 @@ class FoundationJointDesignTests {
       "missing source threads remain source actions rather than workshop inputs");
     fabrication.spec.mixBearingStressMPa = savedBearing;
     fabrication.spec.mixTensileStrengthMPa = savedTensile;
-    var inventory = sys.io.File.getContent(directory + "/foundation-joint-hardware.csv");
+    var inventory = std.fs.Files.readText(directory + "/foundation-joint-hardware.csv").unwrap();
     check(inventory.indexOf("anchor") >= 0 && inventory.indexOf("jack") >= 0 && inventory.indexOf("iso4762-8.8") >= 0,
       "fabrication inventory retains the source joint's real standard fasteners");
-    var sequence = sys.io.File.getContent(directory + "/foundation-joint-sequence.csv");
+    var sequence = std.fs.Files.readText(directory + "/foundation-joint-sequence.csv").unwrap();
     check(sequence.indexOf("cure evidence") < sequence.indexOf("Apply and inspect the approved final torque")
       && sequence.indexOf("pending") >= 0,
       "joint process sequence retains cure-before-final-torque without claiming physical evidence");

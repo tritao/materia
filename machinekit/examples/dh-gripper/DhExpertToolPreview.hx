@@ -6,11 +6,12 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import haxe.io.Bytes;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import std.bytes.Bytes;
+import std.text.StringBuilder;
 
 /** Installed-envelope study. Preserves DH exit constraints; Expert flexible lead dimensions are estimates. */
 class DhExpertToolPreview {
@@ -19,8 +20,8 @@ class DhExpertToolPreview {
     "support-") || StringTools.startsWith(id,
     "return-");
   static function digest(bytes:Bytes):String {
-    var hash = haxe.crypto.Sha256.make(bytes), out = new StringBuf();
-    for (i in 0...hash.length) out.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+    var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
+    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     return out.toString();
   }
   static function box(x:Float, y:Float, z:Float, w:Float, d:Float, h:Float):Part {
@@ -78,14 +79,14 @@ class DhExpertToolPreview {
     routeMetrics = [];
     fastenerTrials = [];
     var original = SceneArtifact.decode(Sys.args().indexOf("--cached-dual")
-      >= 0 ? sys.io.File.getBytes(cached) : DhDualToolPreview.preview());
+      >= 0 ? std.fs.Files.read(cached).unwrap() : DhDualToolPreview.preview());
     var source = original.assemblyDefinition;
     if (source == null) throw "Missing dual definition";
     var directory = DhGripperPreview.directory() + "/build/expert";
-    sys.FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     // Remove superseded generated service STEP files so audits cannot pick up retired brackets.
-    for (file in sys.FileSystem.readDirectory(directory)) if (StringTools.endsWith(file,
-      ".step")) sys.FileSystem.deleteFile(directory + "/" + file);
+    for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) if (StringTools.endsWith(file,
+      ".step")) std.fs.Files.delete(directory + "/" + file).unwrap();
     var model = new AssemblyModel("mm"),
       parts:Array<SceneArtifactPart> = [],
       solids:Array<{id:String, shape:Shape}> = [];
@@ -220,8 +221,8 @@ class DhExpertToolPreview {
     var purchases = new machinekit.assembly.MachineAssembly();
     purchases.group("Tool services");
     machinekit.robotics.DhDualGripperServices.addPurchases(purchases);
-    sys.io.File.saveContent(directory + "/service-bom.json",
-      haxe.Json.stringify(purchases.billOfMaterials().lines(), null, "  "));
+    std.fs.Files.writeText(directory + "/service-bom.json",
+      haxe.Json.stringify(purchases.billOfMaterials().lines(), null, "  ")).unwrap();
     var bytes = SceneArtifact.encode({
       lengthUnit: "mm",
       metresPerUnit: 0.001,
@@ -229,14 +230,14 @@ class DhExpertToolPreview {
       assemblyDefinition: def,
       assemblyState: state.record()
     });
-    sys.io.File.saveBytes(directory + "/dual-expert-tool.mtrg", bytes);
+    std.fs.Files.write(directory + "/dual-expert-tool.mtrg", bytes).unwrap();
     var renderRows:Array<{id:String, pose:AssemblyFrame, color:Array<Float>}> = [];
     for (o in def.occurrences) for (p in parts) if (p.id == o.definition) {
-      sys.io.File.saveBytes(directory + "/" + o.id + ".vertices", p.vertices);
-      sys.io.File.saveBytes(directory + "/" + o.id + ".indices", p.indices);
+      std.fs.Files.write(directory + "/" + o.id + ".vertices", p.vertices).unwrap();
+      std.fs.Files.write(directory + "/" + o.id + ".indices", p.indices).unwrap();
       renderRows.push({id: o.id, pose: state.worldPose(o.id), color: [p.red, p.green, p.blue]});
     }
-    sys.io.File.saveContent(directory + "/render.json", haxe.Json.stringify(renderRows));
+    std.fs.Files.writeText(directory + "/render.json", haxe.Json.stringify(renderRows)).unwrap();
     // Exact solid checks among new static pieces. Contacts/coupled cable ends are reported, not hidden.
     var checks:Array<{a:String, b:String, distanceMm:Float, overlapMm3:Float, expectedAttachment:Bool}> = [];
     var unexpected = 0;
@@ -251,7 +252,7 @@ class DhExpertToolPreview {
       if (volume > 0.1 && (!attachment || volume > 64)) unexpected++;
       checks.push({a: x.id, b: y.id, distanceMm: distance, overlapMm3: volume, expectedAttachment: attachment});
     }
-    sys.io.File.saveContent(directory + "/layout-report.json",
+    std.fs.Files.writeText(directory + "/layout-report.json",
       haxe.Json.stringify({
         sourceSceneSha256: digest(bytes),
         status: "Provisional Expert installed-envelope study; not qualified",
@@ -282,7 +283,7 @@ class DhExpertToolPreview {
         ]
       },
       null,
-      "  "));
+      "  ")).unwrap();
     for (s in solids) s.shape.close();
     if (unexpected > 0) throw 'Unexpected Expert layout interferences: $unexpected; see layout-report.json';
     Sys.println("Expert layout: all new solids valid and connected; no unexpected static service overlap");

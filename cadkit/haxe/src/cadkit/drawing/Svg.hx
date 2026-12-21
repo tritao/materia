@@ -1,6 +1,8 @@
 package cadkit.drawing;
 
+
 import cadkit.sheetmetal.Segment;
+import std.text.StringBuilder;
 
 /** Millimetre SVG drawing with the same manufacturing layers and exact circular curves as DXF. */
 class Svg {
@@ -29,8 +31,8 @@ class Svg {
     var margin = 2.5;
     var width = bounds.maxX - bounds.minX + 2 * margin;
     var height = bounds.maxY - bounds.minY + 2 * margin;
-    var output = new StringBuf();
-    output.add('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + 'mm" height="' + height
+    var output = new StringBuilder();
+    output.append('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + 'mm" height="' + height
       + 'mm" viewBox="' + (bounds.minX - margin) + ' ' + (-bounds.maxY - margin) + ' ' + width + ' ' + height + '">\n');
     for (layer in drawing.usedLayers()) {
       var color = switch (layer) {
@@ -43,25 +45,26 @@ class Svg {
         case _:
           "#111111";
       };
-      output.add('<g id="' + Drawing2D.layerName(layer) + '" fill="none" stroke="' + color + '" stroke-width="0.2">\n');
+      output.append('<g id="' + Drawing2D.layerName(layer) + '" fill="none" stroke="' + color
+        + '" stroke-width="0.2">\n');
       for (entity in drawing.entities()) switch (entity) {
         case Curve(owner, segment):
           if (Drawing2D.layerName(owner) == Drawing2D.layerName(layer)) {
-            output.add(curve(segment));
-            output.add("\n");
+            output.append(curve(segment));
+            output.append("\n");
           }
         case Label(owner, position, textHeight, value):
           if (Drawing2D.layerName(owner) == Drawing2D.layerName(layer)) {
-            output.add('<text x="' + position.x + '" y="' + -position.y
+            output.append('<text x="' + position.x + '" y="' + -position.y
               + '" font-family="monospace" font-size="' + textHeight + '" fill="' + color + '" stroke="none"');
-            if (value.length > 0) output.add(' textLength="' + Drawing2D.textWidth(textHeight,
+            if (value.length > 0) output.append(' textLength="' + Drawing2D.textWidth(textHeight,
               value) + '" lengthAdjust="spacingAndGlyphs"');
-            output.add('>' + escape(value) + '</text>\n');
+            output.append('>' + escape(value) + '</text>\n');
           }
       }
-      output.add('</g>\n');
+      output.append('</g>\n');
     }
-    output.add('</svg>\n');
+    output.append('</svg>\n');
     return output.toString();
   }
 }

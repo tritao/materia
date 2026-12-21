@@ -32,9 +32,9 @@ class TendingArmCollisionAudit {
     var directory = DhGripperPreview.directory()
       + "/../machine-tending/build/electric-expert-access-setback-50-trays-case-infeedTray-1-2-b";
     var current = Sys.args().indexOf("--current-adapter") >= 0;
-    var sourceFile = !current && sys.FileSystem.exists(directory + "/report-before-extended-seeds.json")
+    var sourceFile = !current && std.fs.Files.metadata(directory + "/report-before-extended-seeds.json").isOk()
       ? directory + "/report-before-extended-seeds.json" : directory + "/report.json";
-    var bytes = sys.io.File.getBytes(sourceFile), report:Dynamic = haxe.Json.parse(bytes.toString());
+    var bytes = std.fs.Files.read(sourceFile).unwrap(), report:Dynamic = haxe.Json.parse(bytes.toString());
     var rows:Array<Dynamic> = cast report.results;
     var chosen = [for (row in rows) if (Std.string(row.ikStatus) == "endpoint solved; conservative clearance flag"
       || Std.string(row.ikStatus) == "sampled route solved and clear") row][0];
@@ -46,8 +46,8 @@ class TendingArmCollisionAudit {
     for (j in 0...6) state.setJoint("j" + (j + 1), number(q[j]));
     var placement = frame(report.armPlacement),
       wrist = AssemblyFrames.compose(placement, state.worldPose("toolFlange"));
-    var tool = materia.project.SceneArtifact.decode(sys.io.File.getBytes(DhGripperPreview.directory()
-      + "/build/expert/dual-expert-tool.mtrg"));
+    var tool = materia.project.SceneArtifact.decode(std.fs.Files.read(DhGripperPreview.directory()
+      + "/build/expert/dual-expert-tool.mtrg").unwrap());
     var ts = new AssemblyState(tool.assemblyDefinition, tool.assemblyState);
     var raw = Shape.importStep(DhGripperPreview.directory() + "/build/dual/adapter.step");
     var adapter = placed(raw, AssemblyFrames.compose(wrist, ts.worldPose("adapter")));
@@ -71,15 +71,18 @@ class TendingArmCollisionAudit {
       Sys.stdout().flush();
     }
     adapter.close();
-    sys.io.File.saveContent(directory + (current ? "/adapter-current-cad-audit.json" : "/adapter-collision-audit.json"),
-      haxe.Json.stringify({sourceReportSha256: haxe.crypto.Sha256.encode(bytes.toString()), checks: checks},
+    std.fs.Files.writeText(directory + (current ? "/adapter-current-cad-audit.json" : "/adapter-collision-audit.json"),
+      haxe.Json.stringify({
+        sourceReportSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex(),
+        checks: checks
+      },
       null,
-      "  "));
+      "  ")).unwrap();
   }
   static function tableAudit(source:CobotArm):Void {
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise-setback-50";
     var witnessFile = directory + "/table-collision-witness.json";
-    var bytes = sys.io.File.getBytes(witnessFile), report:Dynamic = haxe.Json.parse(bytes.toString());
+    var bytes = std.fs.Files.read(witnessFile).unwrap(), report:Dynamic = haxe.Json.parse(bytes.toString());
     var layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
     var tables = new TendingCellTable(layout.tableWidth, layout.tableDepth, layout.tableTop, layout.tableOffset);
     var armComponent = [for (e in source.components()) if (e.id == "link2") e.component][0];
@@ -130,20 +133,21 @@ class TendingArmCollisionAudit {
     }
     armPart.close();
     top.close();
-    sys.io.File.saveContent(directory + "/table-collision-audit.json",
+    std.fs.Files.writeText(directory + "/table-collision-audit.json",
       haxe.Json.stringify({
         witnessFile: witnessFile,
-        witnessSha256: haxe.crypto.Sha256.encode(bytes.toString()),
+        witnessSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex(),
         scope: "Exact CAD at failed continuous-edge endpoint; not a swept-edge certificate",
         checks: checks
       },
       null,
-      "  "));
+      "  ")).unwrap();
   }
   public static function main():Void {
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise";
-    var report:Dynamic = haxe.Json.parse(sys.io.File.getContent(directory + "/report.json"));
-    var prior:Dynamic = haxe.Json.parse(sys.io.File.getContent(directory + "/planner-before-arm-refinement.json"));
+    var report:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/report.json").unwrap());
+    var prior:Dynamic =
+      haxe.Json.parse(std.fs.Files.readText(directory + "/planner-before-arm-refinement.json").unwrap());
     var source = new CobotArm(Reach1300), model = new AssemblyModel("mm");
     source.addTo(model, "");
     var state = model.initialState("refined-arm-audit"), placement = frame(report.armPlacement);
@@ -279,7 +283,7 @@ class TendingArmCollisionAudit {
     }
     tableAudit(source);
     for (shape in locals) shape.close();
-    sys.io.File.saveContent(directory + "/arm-collision-audit.json",
-      haxe.Json.stringify({coverage: coverage, checks: checks}, null, "  "));
+    std.fs.Files.writeText(directory + "/arm-collision-audit.json",
+      haxe.Json.stringify({coverage: coverage, checks: checks}, null, "  ")).unwrap();
   }
 }

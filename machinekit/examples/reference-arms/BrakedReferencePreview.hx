@@ -8,7 +8,7 @@ import materia.project.SceneArtifact;
 class BrakedReferencePreview {
   public static function slowMove():Void {
     var root = ReferenceAssetLocation.DIRECTORY + "/arm-design";
-    var scene = SceneArtifact.decode(sys.io.File.getBytes(root + "/zeroerr-braked.mtrg"));
+    var scene = SceneArtifact.decode(std.fs.Files.read(root + "/zeroerr-braked.mtrg").unwrap());
     var definition:AssemblyDefinition = scene.assemblyDefinition;
     var joints = [for (j in definition.joints) if (j.type != "fixed") j];
     var distance = 5 * Math.PI / 180;
@@ -28,18 +28,19 @@ class BrakedReferencePreview {
         positionTolerance: 0.005
       }
     };
-    sys.io.File.saveBytes(root + "/zeroerr-slow.mtrg", SceneArtifact.encode(scene));
+    std.fs.Files.write(root + "/zeroerr-slow.mtrg", SceneArtifact.encode(scene)).unwrap();
     Sys.println("Single J2 excursion: +5 degrees and return; 2 deg/s, 4 deg/s^2; one pass, then powered hold");
   }
 
   public static function run():Void {
     var root = ReferenceAssetLocation.DIRECTORY, vendor = root + "/../../zeroerr-arm";
-    var baseline:Dynamic = haxe.Json.parse(sys.io.File.getContent(vendor + "/reference-baseline.json"));
-    var layout:Dynamic = haxe.Json.parse(sys.io.File.getContent(vendor + "/reference-layout.json"));
-    var config:Dynamic = haxe.Json.parse(sys.io.File.getContent(vendor + "/original-comparison-config.json"));
-    if (haxe.crypto.Sha256.encode(sys.io.File.getContent(vendor + "/reference-layout.json"))
+    var baseline:Dynamic = haxe.Json.parse(std.fs.Files.readText(vendor + "/reference-baseline.json").unwrap());
+    var layout:Dynamic = haxe.Json.parse(std.fs.Files.readText(vendor + "/reference-layout.json").unwrap());
+    var config:Dynamic = haxe.Json.parse(std.fs.Files.readText(vendor + "/original-comparison-config.json").unwrap());
+    if (std.crypto.Sha256
+      .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(vendor + "/reference-layout.json").unwrap())).toHex()
       != baseline.layoutSha256) throw "Frozen layout changed";
-    var scene = SceneArtifact.decode(sys.io.File.getBytes(root + "/arm-design/zeroerr-original.mtrg"));
+    var scene = SceneArtifact.decode(std.fs.Files.read(root + "/arm-design/zeroerr-original.mtrg").unwrap());
     var definition:AssemblyDefinition = scene.assemblyDefinition;
     var occurrences:Array<Dynamic> = layout.occurrences;
     var densities:Map<String, Float> = [
@@ -155,7 +156,7 @@ class BrakedReferencePreview {
     for (link in converted.model.links) mass += link.mass;
     if (Math.abs(mass - 24.827373568836893) > 1e-8) throw "Whole-module mass mismatch: " + mass;
     var out = root + "/arm-design/zeroerr-braked.mtrg";
-    sys.io.File.saveBytes(out, bytes);
+    std.fs.Files.write(out, bytes).unwrap();
     var zero = new cadkit.modeling.AssemblyState(definition), bodies:Array<Dynamic> = [];
     for (o in definition.occurrences) {
       var part = [for (p in scene.parts) if (p.id == o.definition) p][0];
@@ -170,8 +171,8 @@ class BrakedReferencePreview {
         localInertia: part.physicalInertiaKgM2
       });
     }
-    sys.io.File.saveContent(root + "/arm-design/zeroerr-braked-inertials.json",
-      haxe.Json.stringify({totalMassKg: mass, bodies: bodies}, null, "  "));
+    std.fs.Files.writeText(root + "/arm-design/zeroerr-braked-inertials.json",
+      haxe.Json.stringify({totalMassKg: mass, bodies: bodies}, null, "  ")).unwrap();
     Sys.println("Stationary original preview: "
       + out + "; total mass=" + mass + " kg; brakes=" + converted.model.brakes.length);
   }

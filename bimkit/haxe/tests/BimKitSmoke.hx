@@ -11,6 +11,7 @@ import cadkit.parametric.Placement;
 import cadkit.parametric.TypedProperty;
 import cadkit.parametric.features.BlockFeature;
 import haxe.Json;
+import std.regex.Regex;
 
 private class FailingBimFeature extends Feature {
   public function new() super();
@@ -212,8 +213,8 @@ class BimKitSmoke {
       >= 0 && ifc.indexOf("=IFCLOCALPLACEMENT(#") >= 0 && ifc.indexOf("Pset_ProjectCommon") >= 0
       && ifc.indexOf("Pset_WindowCommon") >= 0 && ifc.indexOf("CadKitProperties") >= 0
       && ifc.indexOf("IFCIDENTIFIER('LOCAL-17')") >= 0 && ifc.indexOf("IFCBOOLEAN(.T.)") >= 0
-      && new EReg("IFCPLANEANGLEMEASURE\\(1\\.570796",
-      "").match(ifc) && model.cad.outputFeatureOrNull() == null,
+      && Regex.compile("IFCPLANEANGLEMEASURE\\(1\\.570796").unwrap().isMatch(ifc)
+      && model.cad.outputFeatureOrNull() == null,
       "IFC4 export maps spatial structure, types, hosted openings, unit-aware typed Psets, and stable GlobalIds without mutating the document");
     var datedIfc = model.exportIfc("2024-01-02T03:04:05");
     var datedIfcAgain = model.exportIfc("2024-01-02T03:04:05");
@@ -223,14 +224,17 @@ class BimKitSmoke {
     try model.exportIfc("2024-02-30T03:04:05") catch (error:Dynamic) invalidTimestamp = true;
     check(invalidTimestamp, "IFC export rejects impossible calendar dates");
     var rootGuidPattern =
-      new EReg("^#[0-9]+=(IFCPROJECT|IFCSITE|IFCBUILDING|IFCBUILDINGSTOREY|IFCSPACE|IFCWALL|IFCSLAB|IFCWINDOW|IFCDOOR|IFCWINDOWTYPE|IFCDOORTYPE|IFCOPENINGELEMENT|IFCPROPERTYSET|IFCREL[A-Z]+)\\('([^']+)'",
-      "");
+      Regex.compile("^#[0-9]+=(IFCPROJECT|IFCSITE|IFCBUILDING|IFCBUILDINGSTOREY|IFCSPACE|IFCWALL|IFCSLAB|IFCWINDOW|IFCDOOR|IFCWINDOWTYPE|IFCDOORTYPE|IFCOPENINGELEMENT|IFCPROPERTYSET|IFCREL[A-Z]+)\\('([^']+)'")
+      .unwrap();
+    var globalIdPattern = Regex.compile("^[0-3][0-9A-Za-z_$]{21}$").unwrap();
     var globalIds = new Map<String, Bool>();
     var globalIdCount = 0;
-    for (line in ifc.split("\n")) if (rootGuidPattern.match(line)) {
-      var globalId = rootGuidPattern.matched(2);
-      if (!new EReg("^[0-3][0-9A-Za-z_$]{21}$",
-        "").match(globalId)) throw "invalid IFC GlobalId: " + globalId + " (length " + globalId.length + ")";
+    for (line in ifc.split("\n")) {
+      var matched = rootGuidPattern.find(line);
+      if (matched == null) continue;
+      var globalId = matched.group(2);
+      if (globalId == null || !globalIdPattern.isMatch(globalId)) throw "invalid IFC GlobalId: " + globalId
+        + " (length " + (globalId == null ? 0 : globalId.length) + ")";
       if (globalIds.exists(globalId)) throw "duplicate IFC GlobalId: " + globalId;
       globalIds.set(globalId, true);
       globalIdCount++;

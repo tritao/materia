@@ -2,7 +2,6 @@ package robotkit.core;
 
 import robotkit.execution.ExecutionPlanSubmission;
 
-import haxe.Int64;
 
 /** Transport-independent commands accepted by a logical robot. */
 enum RobotCommand {

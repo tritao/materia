@@ -6,6 +6,7 @@ import cadkit.modeling.Vector;
 import machinekit.assembly.MachineAssembly;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.text.StringBuilder;
 
 /** Narrow phase for coarse flags, using the same live states as the access study. */
 class TendingExactCad {
@@ -81,14 +82,16 @@ class TendingExactCad {
     }
   }
   static function ensureDirectory(path:String):Void {
-    if (sys.FileSystem.exists(path)) return;
-    var parent = haxe.io.Path.directory(path);
+    if (std.fs.Files.metadata(path).isOk()) return;
+    var parent = ({var _p = std.fs.Path.of(path).parent();
+    _p == null ? "" : _p.toString();
+    });
     if (parent != path && parent != "") ensureDirectory(parent);
-    sys.FileSystem.createDirectory(path);
+    std.fs.Files.createDirectory(path).unwrap();
   }
-  static function digest(bytes:haxe.io.Bytes):String {
-    var hash = haxe.crypto.Sha256.make(bytes), out = new StringBuf();
-    for (i in 0...hash.length) out.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+  static function digest(bytes:std.bytes.Bytes):String {
+    var hash = std.crypto.Sha256.digest(bytes), out = new StringBuilder();
+    for (i in 0...hash.length) out.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     return out.toString();
   }
   public function toolPose(value:AssemblyFrame):Void wrist = value;
@@ -106,9 +109,11 @@ class TendingExactCad {
       raw = factory();
       local.set(id, raw);
       var file = directory + '/exact-cad/' + id + '.step';
-      ensureDirectory(haxe.io.Path.directory(file));
+      ensureDirectory(({var _p = std.fs.Path.of(file).parent();
+      _p == null ? "" : _p.toString();
+      }));
       raw.exportStep(file);
-      sources.push({id: 'exact-cad/' + id + '.step', sha256: digest(sys.io.File.getBytes(file))});
+      sources.push({id: 'exact-cad/' + id + '.step', sha256: digest(std.fs.Files.read(file).unwrap())});
     }
     var pose = pose(id);
     var key = haxe.Json.stringify(pose), prior = placed.get(id);

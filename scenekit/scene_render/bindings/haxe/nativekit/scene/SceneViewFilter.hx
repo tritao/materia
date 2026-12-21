@@ -7,15 +7,15 @@ package nativekit.scene;
  * written before this value had its SceneView-oriented name.
  */
 class SceneViewFilter {
-  final visibilitySources:Array<haxe.Int64> = [];
+  final visibilitySources:Array<Int64> = [];
   final visibilityValues:Array<Bool> = [];
-  final materialSources:Array<haxe.Int64> = [];
+  final materialSources:Array<Int64> = [];
   final materialValues:Array<Material> = [];
-  final isolatedSources:Array<haxe.Int64> = [];
+  final isolatedSources:Array<Int64> = [];
 
   public function new() {}
 
-  public function setSourceVisibility(source:haxe.Int64, visible:Bool):SceneViewFilter {
+  public function setSourceVisibility(source:Int64, visible:Bool):SceneViewFilter {
     for (index in 0...visibilitySources.length) {
       if (visibilitySources[index] == source) {
         visibilityValues[index] = visible;
@@ -27,11 +27,11 @@ class SceneViewFilter {
     return this;
   }
 
-  public function hideSource(source:haxe.Int64):SceneViewFilter return setSourceVisibility(source, false);
+  public function hideSource(source:Int64):SceneViewFilter return setSourceVisibility(source, false);
 
-  public function showSource(source:haxe.Int64):SceneViewFilter return setSourceVisibility(source, true);
+  public function showSource(source:Int64):SceneViewFilter return setSourceVisibility(source, true);
 
-  public function setSourceMaterial(source:haxe.Int64, material:Material):SceneViewFilter {
+  public function setSourceMaterial(source:Int64, material:Material):SceneViewFilter {
     for (index in 0...materialSources.length) {
       if (materialSources[index] == source) {
         materialValues[index] = material;
@@ -44,14 +44,14 @@ class SceneViewFilter {
   }
 
   /** Replaces the isolation set with one source. */
-  public function isolateSource(source:haxe.Int64):SceneViewFilter {
+  public function isolateSource(source:Int64):SceneViewFilter {
     isolatedSources.truncate(0);
     isolatedSources.push(source);
     return this;
   }
 
   /** Replaces the isolation set with the supplied sources. */
-  public function isolateSources(sources:Array<haxe.Int64>):SceneViewFilter {
+  public function isolateSources(sources:Array<Int64>):SceneViewFilter {
     isolatedSources.truncate(0);
     for (source in sources) {
       var found = false;

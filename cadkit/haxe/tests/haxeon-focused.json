@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "compat": ["haxe"],
   "package": {"name": "cadkit-assembly-focused"},
   "entry": "AssemblyFocused",
   "sourceRoots": [".", "../../examples/modeling"],

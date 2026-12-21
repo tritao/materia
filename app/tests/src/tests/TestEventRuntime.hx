@@ -1,6 +1,6 @@
 package tests;
 
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import haxeon.platform.event.EventPump;
 
 /** Owns the native event runtime for a test that supplies host services without a window. */

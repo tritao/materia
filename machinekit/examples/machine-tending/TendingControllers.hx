@@ -4,7 +4,6 @@ import TendingReach.TendingReachResult;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import cnckit.controller.RobotInterfaceChannels;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.control.DigitalSensor;
@@ -16,6 +15,7 @@ import machinekit.robotics.CobotClass;
 import machinekit.robotics.DualArmGripperTool;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** The independently controlled machines and production reach study of the tending cell. */
 class TendingControllers extends MachineAssembly {

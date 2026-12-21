@@ -1,6 +1,5 @@
 package tests;
 
-import haxe.Int64;
 import kinematicskit.FrameOrientation;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.Manipulator;
@@ -24,6 +23,7 @@ import robotkit.tool.SuctionGrip;
 import robotkit.tool.SuctionMotionSample;
 import robotkit.tool.Tool;
 import robotkit.tool.WorkpieceLoad;
+import std.Int64;
 
 /** M3 acceptance tests for robotkit.tool: Tool/TCP offsets and simulated capability state. */
 class ToolTests {

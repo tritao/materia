@@ -15,7 +15,6 @@ import robotkit.streams.CameraImage;
 import robotkit.world.RobotWorldEvent;
 import robotkit.world.WorldSnapshot;
 
-import haxe.Int64;
 import robotkit.protocol.RecordingCommandMsg;
 import robotkit.protocol.RecordingFaultMsg;
 import robotkit.protocol.RecordingImageMsg;
@@ -29,6 +28,7 @@ import robotkit.protocol.RecordingSnapshotMsg;
 import robotkit.protocol.RecordingTimedEventMsg;
 import robotkit.protocol.RecordingWorldEventMsg;
 import robotkit.protocol.RecordingWorldMsg;
+import std.Int64;
 
 /** Typed conversions between world values and v8 MessagePack payloads. */
 class RobotRecordingCodec {

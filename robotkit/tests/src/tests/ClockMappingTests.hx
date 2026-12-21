@@ -1,8 +1,8 @@
 package tests;
 
-import haxe.Int64;
 import robotkit.time.ClockMapping;
 import robotkit.time.ClockMappings;
+import std.Int64;
 
 class ClockMappingTests {
   static var assertions = 0;

@@ -287,7 +287,7 @@ class TopologyReference {
     if (tag == "") return false;
     var creator = owner.featureByTag(tag);
     // A named step is never taken out of its document; an `f<id>` with no feature is one that was.
-    if (creator == null) return ~/^f[0-9]+$/.match(tag);
+    if (creator == null) return std.regex.Regex.compile("^f[0-9]+$").unwrap().isMatch(tag);
     return !creator.active;
   }
 

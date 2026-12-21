@@ -66,7 +66,8 @@ class ProcessSpecs {
   public static function copy(input:CastingProcessSpec):CastingProcessSpec {
     materia.tooling.ToolingIds.validate(input.id);
     if (input.revision < 1 || input.revision > 100000000
-      || !~/^[a-f0-9]{64}$/.match(input.recipeFingerprint)) throw "Invalid process recipe fingerprint/revision";
+      || !std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(input.recipeFingerprint))
+      throw "Invalid process recipe fingerprint/revision";
     var compound = input.compound;
     var reference = materia.casting
       .CastingInput.CastingInputs.text(materia.casting.CastingInput.CastingInputs.textRecord(compound.reference));

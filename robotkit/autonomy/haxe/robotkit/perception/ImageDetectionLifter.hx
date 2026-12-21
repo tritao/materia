@@ -2,10 +2,10 @@ package robotkit.perception;
 
 import robotkit.streams.ImageDetectionObservation;
 
-import haxe.Int64;
 import robotkit.core.SensorFrame;
 import robotkit.mobile.Pose2;
 import robotkit.mobile.Pose3;
+import std.Int64;
 import visionkit.CameraModel;
 
 /** Synchronous image-to-planar adapter. Depth is axial camera X in metres. */

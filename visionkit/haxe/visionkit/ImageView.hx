@@ -1,8 +1,7 @@
 package visionkit;
 
 import VisionKitNative;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Caller-owned image bytes with explicit row stride. */
 class ImageView {
   public final width:Int;

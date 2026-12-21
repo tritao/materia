@@ -1,10 +1,10 @@
 package materia.sensor.wire;
 
-import haxe.Int64;
-import haxe.io.Bytes;
 import materia.sensor.wire.ImuSampleMessage;
 import materia.sensor.wire.LidarScanMessage;
 import materia.sensor.wire.PackedFrameMessage;
+import std.Int64;
+import std.bytes.Bytes;
 import std.wire.MessagePack;
 import std.wire.MessagePackReader;
 import std.wire.WireFailure;

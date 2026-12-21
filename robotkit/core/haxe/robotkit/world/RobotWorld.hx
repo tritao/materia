@@ -11,7 +11,7 @@ import robotkit.core.RobotThreadToken;
 import robotkit.core.StopMode;
 
 import nativekit.ffi.NativeKit;
-import sys.thread.Mutex;
+import std.thread.Mutex;
 
 /**
  * Owns the logical robot composition for one Materia world.
@@ -140,7 +140,7 @@ class RobotWorld {
     ensureOwner();
     pump();
     var source = new Map<RobotId, RobotSnapshot>();
-    var sourceTimestampNs = haxe.Int64.ofInt(0);
+    var sourceTimestampNs = std.Int64.ofInt(0);
     for (robot in allRobots()) {
       var value = robot.snapshot();
       source.set(robot.id(), value);

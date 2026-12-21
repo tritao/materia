@@ -1,7 +1,7 @@
 import motionkit.path.OrientationPolicy;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
-import haxe.Int64;
+import std.Int64;
 import materia.project.SceneArtifact;
 import motionkit.MotionOptions;
 import motionkit.kinematics.IkTolerance;

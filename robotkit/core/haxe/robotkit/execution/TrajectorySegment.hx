@@ -2,8 +2,7 @@ package robotkit.execution;
 
 
 
-import haxe.Int64;
-
+import std.Int64;
 /** One joint-space polynomial segment, in seconds from its start knot. */
 class TrajectorySegment {
   public final timeFromStartNs:Int64;

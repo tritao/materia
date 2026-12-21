@@ -1,6 +1,5 @@
-import haxeon.Equality;
-import haxe.Int64;
-import haxe.io.Bytes;
+import std.Equality;
+import std.Int64;
 import machinekit.assembly.LinearAxis;
 import motionkit.AxisTarget;
 import motionkit.MotionOptions;

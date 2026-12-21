@@ -1,7 +1,6 @@
 package robotkit.runtime;
 
-import haxe.Int64;
-
+import std.Int64;
 /** Optional in-process RKD6 device and simulated UART for Simulation.addRobot. */
 class VirtualDeviceOptions {
   /** Board-defined profile data; process owners supply its meaning. */

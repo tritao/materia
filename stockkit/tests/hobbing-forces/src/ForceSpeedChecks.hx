@@ -1,3 +1,4 @@
+import std.text.StringBuilder;
 import gearkit.*;
 import stockkit.*;
 import stockkit.ring.*;
@@ -18,18 +19,22 @@ typedef ForceSpeedResult = {
 class ForceSpeedChecks {
   static final fine = 0.00005;
   static function signature(stock:RingStock):{hash:String, values:Array<Float>, sources:Array<Int>} {
-    var text = new StringBuf(), values:Array<Float> = [], sources:Array<Int> = [];
+    var text = new StringBuilder(), values:Array<Float> = [], sources:Array<Int> = [];
     for (z in 0...stock.grid.axialCount) for (r in 0...stock.grid.radialCount) {
       var intervals = stock.circle(r, z);
       sources.push(intervals.length);
       for (i in intervals) {
-        text.add('${z}/${r}:${i.lo},${i.hi},${i.loGash},${i.loPass},${i.hiGash},${i.hiPass};');
+        text.append('${z}/${r}:${i.lo},${i.hi},${i.loGash},${i.loPass},${i.hiGash},${i.hiPass};');
         values.push(i.lo);
         values.push(i.hi);
         for (id in [i.loGash, i.loPass, i.hiGash, i.hiPass]) sources.push(id);
       }
     }
-    return {hash: haxe.crypto.Sha256.encode(text.toString()), values: values, sources: sources};
+    return {
+      hash: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text.toString())).toHex(),
+      values: values,
+      sources: sources
+    };
   }
   static function cut(spec:GearSpec,
       hob:HobDesign,
@@ -53,9 +58,9 @@ class ForceSpeedChecks {
         history.add(loads.afterPass(p, motion.axesAt(p.start), motion.axesAt(p.end), 16));
       }
       var elapsed = Sys.time() - started, stats = history.statistics(passes[0].start, passes[passes.length - 1].end);
-      var text = new StringBuf(), loadValues:Array<Float> = [];
+      var text = new StringBuilder(), loadValues:Array<Float> = [];
       for (s in history.samples) {
-        text.add('${s.removedVolume},${s.radialForce},${s.tangentialForce},${s.power};');
+        text.append('${s.removedVolume},${s.radialForce},${s.tangentialForce},${s.power};');
         for (value in [
           s.removedVolume,
           s.radialForce,
@@ -86,7 +91,7 @@ class ForceSpeedChecks {
         stockValues: geometry.values,
         stockSources: geometry.sources,
         loadValues: loadValues,
-        loadHash: haxe.crypto.Sha256.encode(text.toString()),
+        loadHash: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text.toString())).toHex(),
         seconds: elapsed
       };
       loads.dispose();

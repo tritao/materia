@@ -1,10 +1,10 @@
 package tests;
 
-import haxe.io.Bytes;
 import robotkit.core.RobotId;
 import robotkit.recording.RecordingChannel;
 import robotkit.recording.RobotRecordingEntry;
 import robotkit.recording.RobotRecordingEvent;
+import std.bytes.Bytes;
 import std.wire.MessagePack;
 import std.wire.WireFailure;
 

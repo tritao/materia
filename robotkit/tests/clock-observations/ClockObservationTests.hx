@@ -1,4 +1,3 @@
-import haxe.Int64;
 import robotkit.model.Joint;
 import robotkit.model.JointLimits;
 import robotkit.model.JointType;
@@ -10,6 +9,7 @@ import robotkit.runtime.SimulationHarness;
 import robotkit.runtime.VirtualDeviceOptions;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.time.SourceClock;
+import std.Int64;
 
 class ClockObservationTests {
   static var checks = 0;

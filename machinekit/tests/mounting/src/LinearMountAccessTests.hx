@@ -37,7 +37,7 @@ class LinearMountAccessTests {
     function placed(p:Part, pose:materia.assembly.AssemblyRecord.AssemblyFrame):Part return own(PosedParts.moved(p,
       pose));
     var output = Sys.getEnv("LINEAR_MOUNT_EXPORT");
-    if (output != null && !sys.FileSystem.exists(output)) sys.FileSystem.createDirectory(output);
+    if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     var evidence:Array<Dynamic> = [];
     function clear(a:Part, b:Part, text:String):Void {
       var common = own(a.intersect(b));
@@ -159,11 +159,11 @@ class LinearMountAccessTests {
         new LinearMountNutCassette(cage.values().setNumber("length", 100));
       }, "changed length cannot strand source pockets outside stock");
       if (output != null) {
-        sys.io.File.saveContent(output + "/mass.json", haxe.Json.stringify(fem, null, "  "));
+        std.fs.Files.writeText(output + "/mass.json", haxe.Json.stringify(fem, null, "  ")).unwrap();
         host.shape.exportStep(output + "/host.step");
         cageBody.shape.exportStep(output + "/cassette.step");
         coverBody.shape.exportStep(output + "/cover.step");
-        sys.io.File.saveContent(output + "/access.json",
+        std.fs.Files.writeText(output + "/access.json",
           haxe.Json.stringify({
             reviewOnly: true,
             railDatumMm: 12,
@@ -182,7 +182,7 @@ class LinearMountAccessTests {
             ]
           },
           null,
-          "  "));
+          "  ")).unwrap();
       }
     } catch (error:Dynamic) {
       for (p in parts) p.close();

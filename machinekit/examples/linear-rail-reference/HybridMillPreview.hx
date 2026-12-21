@@ -7,8 +7,10 @@ import materia.project.SceneArtifact;
 class HybridMillPreview {
   static function main():Void {
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machinekit/examples/linear-rail-reference")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machinekit/examples/linear-rail-reference").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent == "") throw "Repository not found";
       root = parent;
     }
@@ -28,8 +30,8 @@ class HybridMillPreview {
       count++;
     }
     if (count != 12) throw 'Expected twelve supplier carriages, got $count';
-    sys.io.File.saveBytes(output + "mill-hybrid.mtrg",
-      SceneArtifact.encode(AssemblyPreview.scene(assembly, "mill-hybrid-rail-reference")));
+    std.fs.Files.write(output + "mill-hybrid.mtrg",
+      SceneArtifact.encode(AssemblyPreview.scene(assembly, "mill-hybrid-rail-reference"))).unwrap();
     Sys.println('Exported hybrid mill with $count supplier carriages: ' + output + "mill-hybrid.mtrg");
   }
 }

@@ -221,14 +221,14 @@ class MillFramePreview {
     for (part in parts) model.add(part.id);
     var definition = model.definition("spindle-service-review");
     for (component in definition.definitions) component.collisionHulls = [];
-    sys.io.File.saveBytes(directory + "/mill-spindle-service-study.mtrg",
+    std.fs.Files.write(directory + "/mill-spindle-service-study.mtrg",
       materia.project.SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
         parts: parts,
         assemblyDefinition: definition,
         assemblyState: model.initialState("spindle-service-review").record()
-      }));
+      })).unwrap();
   }
 
 
@@ -286,7 +286,7 @@ class MillFramePreview {
         "material qualification and static/modal analysis"
       ]
     };
-    sys.io.File.saveContent(directory + "/mill-frame-concept.json", haxe.Json.stringify(report, null, "  "));
+    std.fs.Files.writeText(directory + "/mill-frame-concept.json", haxe.Json.stringify(report, null, "  ")).unwrap();
     return report;
   }
 
@@ -301,9 +301,9 @@ class MillFramePreview {
     MillZAxisIntegrity.check(new MillZAxis(z), frame).throwIfErrors();
     MillXYStageIntegrity.check(new MillXYStage(xy), frame).throwIfErrors();
     var root = Sys.getCwd(),
-      directory = sys.FileSystem.exists(root + "/machinekit")
+      directory = std.fs.Files.metadata(root + "/machinekit").isOk()
         ? root + "/machinekit/examples/bench-mill/build" : root + "/build";
-    if (!sys.FileSystem.exists(directory)) sys.FileSystem.createDirectory(directory);
+    if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     for (entry in [
       {name: "mill-frame", assembly: cast(frame, MachineAssembly)},
       {name: "mill-z-axis", assembly: structure(frame)},
@@ -311,8 +311,8 @@ class MillFramePreview {
       {name: "mill-frame-concept", assembly: concept(reference, frame)}
     ]) {
       var path = directory + "/" + entry.name + ".mtrg";
-      sys.io.File.saveBytes(path,
-        materia.project.SceneArtifact.encode(AssemblyPreview.scene(entry.assembly, entry.name)));
+      std.fs.Files.write(path,
+        materia.project.SceneArtifact.encode(AssemblyPreview.scene(entry.assembly, entry.name))).unwrap();
       Sys.println('Mill frame preview: $path');
     }
     writeServiceStudy(concept(reference, frame), z, directory);

@@ -1,6 +1,7 @@
 import kinematicskit.JointKind;
 import kinematicskit.KinematicModel;
 import kinematicskit.Transform;
+import std.text.StringBuilder;
 
 /**
  * MJCF for a kinematicskit model, for the mink oracle only: nested bodies
@@ -13,20 +14,20 @@ class Mjcf {
     for (joint in 0...model.jointCount()) if (model.jointSource[joint]
       != -1) throw "MJCF export does not support couplings";
     if (model.closureCount() > 0) throw "MJCF export does not support closures";
-    var out = new StringBuf();
-    out.add('<mujoco model="kinematicskit-oracle"><compiler angle="radian"/><worldbody>');
+    var out = new StringBuilder();
+    out.append('<mujoco model="kinematicskit-oracle"><compiler angle="radian"/><worldbody>');
     for (body in model.bodyOrder) if (model.bodyParentJoint[body] < 0) writeBody(model,
       body,
       model.bodyRootPoses[body],
       -1,
       out);
-    out.add('</worldbody></mujoco>');
+    out.append('</worldbody></mujoco>');
     return out.toString();
   }
 
-  static function writeBody(model:KinematicModel, body:Int, pose:Transform, joint:Int, out:StringBuf):Void {
-    out.add('<body name="${model.bodyIds[body]}" pos="${pose.x} ${pose.y} ${pose.z}" quat="${pose.qw} ${pose.qx} ${pose.qy} ${pose.qz}">');
-    out.add('<inertial pos="0 0 0" mass="1" diaginertia="0.01 0.01 0.01"/>');
+  static function writeBody(model:KinematicModel, body:Int, pose:Transform, joint:Int, out:StringBuilder):Void {
+    out.append('<body name="${model.bodyIds[body]}" pos="${pose.x} ${pose.y} ${pose.z}" quat="${pose.qw} ${pose.qx} ${pose.qy} ${pose.qz}">');
+    out.append('<inertial pos="0 0 0" mass="1" diaginertia="0.01 0.01 0.01"/>');
     if (joint >= 0 && model.jointKind[joint] != JointKind.Fixed) {
       // The joint frame seen from the child body: (joint_T_child)⁻¹.
       var childTJoint = flat(model.jointJointTChild, joint).inverse();
@@ -38,17 +39,17 @@ class Mjcf {
       var lower = model.dofLower[dof], upper = model.dofUpper[dof];
       var range = Math.isFinite(lower)
         && Math.isFinite(upper) ? ' limited="true" range="$lower $upper"' : ' limited="false"';
-      out.add('<joint name="${model.jointIds[joint]}" type="$type" pos="${childTJoint.x} ${childTJoint.y} ${childTJoint.z}" axis="${a.x} ${a.y} ${a.z}"$range/>');
+      out.append('<joint name="${model.jointIds[joint]}" type="$type" pos="${childTJoint.x} ${childTJoint.y} ${childTJoint.z}" axis="${a.x} ${a.y} ${a.z}"$range/>');
     }
     for (frame in 0...model.frameCount()) if (model.frameBody[frame] == body) {
       var f = model.frameTransform(frame);
-      out.add('<site name="${model.frameIds[frame]}" pos="${f.x} ${f.y} ${f.z}" quat="${f.qw} ${f.qx} ${f.qy} ${f.qz}"/>');
+      out.append('<site name="${model.frameIds[frame]}" pos="${f.x} ${f.y} ${f.z}" quat="${f.qw} ${f.qx} ${f.qy} ${f.qz}"/>');
     }
     for (child in 0...model.jointCount()) if (model.jointParent[child] == body) {
       var place = flat(model.jointParentTJoint, child).compose(flat(model.jointJointTChild, child));
       writeBody(model, model.jointChild[child], place, child, out);
     }
-    out.add('</body>');
+    out.append('</body>');
   }
 
   static function flat(values:Array<Float>, index:Int):Transform return new Transform(values[index * 7],

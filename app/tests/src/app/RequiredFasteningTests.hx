@@ -1,6 +1,5 @@
 package app;
 
-import sys.FileSystem;
 import robotkit.world.RobotWorld;
 import robotkit.tool.ScrewdriverContract;
 import materia.project.SceneScrewInvocation;
@@ -9,7 +8,8 @@ import materia.project.SceneScrewInvocation.ScrewInvocation;
 /** Exhaust an actual fastening's named supplies and verify that required success blocks downstream work. */
 class RequiredFasteningTests {
   public static function run(root:String):Void {
-    var manifest = FileSystem.fullPath(root + "/machinekit/examples/robot-screwdriver/materia.assembly.project.json");
+    var manifest = std.fs.Files.canonical(root
+      + "/machinekit/examples/robot-screwdriver/materia.assembly.project.json").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
       var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
       var first = SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);

@@ -1,9 +1,7 @@
 package app;
 
-import haxe.io.Bytes;
 import materia.project.AtomicWrite;
-import sys.FileSystem;
-import sys.io.File;
+import std.bytes.Bytes;
 
 /** Desktop filesystem or browser virtual filesystem mirrored to OPFS by BrowserFiles. */
 class FilePreparedSceneStore implements PreparedSceneStore {
@@ -19,13 +17,16 @@ class FilePreparedSceneStore implements PreparedSceneStore {
   }
   public function read(key:String):Null<Bytes> {
     var file = path(key);
-    if (!FileSystem.exists(file)) return null;
-    var metadata = FileSystem.exists(file) ? FileSystem.stat(file) : null;
-    if (metadata == null || metadata.size > 150000000) throw "Prepared cache is too large";
-    return File.getBytes(file);
+    var metadata = switch std.fs.Files.metadata(file) {
+      case Ok(m): m;
+      case Err(_): null;
+    };
+    if (metadata == null) return null;
+    if (metadata.size.toFloat() > 150000000) throw "Prepared cache is too large";
+    return std.fs.Files.read(file).unwrap();
   }
   public function write(key:String, bytes:Bytes):Void {
-    FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     AtomicWrite.bytes(path(key), bytes);
   }
 }

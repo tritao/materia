@@ -1,8 +1,7 @@
 package robotkit.deployment;
 
+
 import haxe.Json;
-import haxe.crypto.Sha256;
-import haxe.io.Path;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceLayout;
 import robotkit.execution.ProcessChannelDeclaration;
@@ -10,6 +9,8 @@ import robotkit.execution.ProcessEventValue;
 import robotkit.model.RobotModel;
 import robotkit.model.RobotModelCodec;
 import robotkit.perception.PerceptionPipelineRegistry;
+import std.crypto.Sha256;
+import std.text.StringBuilder;
 import visionkit.CameraCalibration;
 
 /**
@@ -27,12 +28,12 @@ class SerialDeployment {
   /** Unique id of the board this deployment is for: 32 lowercase hex digits. */
   public final controller:String;
   public final targetError:Float;
-  public final ownerPeriodNs:haxe.Int64;
-  public final processingAllowanceNs:haxe.Int64;
+  public final ownerPeriodNs:Int64;
+  public final processingAllowanceNs:Int64;
   public final protocol:String;
   public final stepTickHz:Int;
-  public final linkLossTimeoutNs:haxe.Int64;
-  public final clockSyncBoundNs:haxe.Int64;
+  public final linkLossTimeoutNs:Int64;
+  public final clockSyncBoundNs:Int64;
   public final channels:Array<ProcessChannelDeclaration>;
   public final cameras:Map<String, CameraCalibration>;
   public final perception:Array<PerceptionPipelineConfig>;
@@ -54,12 +55,14 @@ class SerialDeployment {
     clockSyncBoundNs);
 
   public function new(path:String) {
-    var directory = Path.directory(path);
-    var config:Dynamic = Json.parse(sys.io.File.getContent(path));
+    var directory = ({var _p = std.fs.Path.of(path).parent();
+    _p == null ? "" : _p.toString();
+    });
+    var config:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
     var version:Dynamic = Reflect.field(config, "schemaVersion");
     if (version != 6) throw "Unsupported robot deployment schema version";
-    var modelPath = Path.join([directory, requiredString(config, "model")]);
-    robot = RobotModelCodec.decode(sys.io.File.getBytes(modelPath));
+    var modelPath = std.fs.Path.of(directory).join(requiredString(config, "model")).toString();
+    robot = RobotModelCodec.decode(std.fs.Files.read(modelPath).unwrap());
     profile = robotkit.profile.RobotProfileCodec.fromRecord(Reflect.field(config, "profile"));
     cameras = new Map();
     var cameraRows:Dynamic = Reflect.field(config, "cameras");
@@ -74,22 +77,25 @@ class SerialDeployment {
         for (candidate in robot.sensors) if (candidate.id == sensorId) sensor = candidate;
         if (sensor == null || sensor.kind != "camera") throw 'robotd: camera $sensorId must name a camera sensor';
         var hash = requiredString(entry, "sha256");
-        if (!~/^[0-9a-f]{64}$/.match(hash)) throw 'robotd: camera $sensorId requires lowercase SHA-256';
+        if (!std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(hash))
+          throw 'robotd: camera $sensorId requires lowercase SHA-256';
         var calibrationName = requiredString(entry, "calibration");
         var normalizedName = StringTools.replace(calibrationName, "\\", "/");
         if (StringTools.startsWith(normalizedName,
-          "/") || ~/^[A-Za-z]:/.match(normalizedName) || normalizedName.split("/").indexOf("..")
+          "/") || std.regex.Regex.compile("^[A-Za-z]:").unwrap().isMatch(normalizedName)
+          || normalizedName.split("/").indexOf("..")
           >= 0) throw 'robotd: camera $sensorId calibration must stay within the deployment directory';
-        var calibrationPath = Path.join([directory, calibrationName]);
-        var deploymentDirectory = sys.FileSystem.fullPath(directory);
-        var resolvedCalibration = sys.FileSystem.fullPath(calibrationPath);
+        var calibrationPath = std.fs.Path.of(directory).join(calibrationName).toString();
+        var deploymentDirectory = std.fs.Files.canonical(directory).unwrap().toString();
+        var resolvedCalibration = std.fs.Files.canonical(calibrationPath).unwrap().toString();
         var directoryPrefix = StringTools.endsWith(deploymentDirectory,
           "/") ? deploymentDirectory : deploymentDirectory + "/";
         if (!StringTools.startsWith(resolvedCalibration,
           directoryPrefix)) throw 'robotd: camera $sensorId calibration resolves outside the deployment directory';
-        var bytes:haxe.io.Bytes;
-        try bytes = sys.io.File
-          .getBytes(calibrationPath) catch (_:Dynamic) throw 'robotd: camera $sensorId calibration file cannot be read';
+        var bytes:std.bytes.Bytes;
+        try bytes = std.fs.Files
+          .read(calibrationPath).unwrap() catch (_:Dynamic)
+          throw 'robotd: camera $sensorId calibration file cannot be read';
         if (sha256Hex(bytes) != hash) throw 'robotd: camera $sensorId calibration SHA-256 mismatch';
         var parsedCalibration:CameraCalibration;
         try parsedCalibration = CameraCalibration.fromJson(bytes.toString()) catch (_:Dynamic)
@@ -116,9 +122,10 @@ class SerialDeployment {
           || sensor.frame == null) throw 'robotd: perception input $input must name a camera with an existing frame';
         var pipeline = requiredString(entry, "pipeline");
         if (!PerceptionPipelineRegistry.supports(pipeline)) throw 'robotd: unknown perception pipeline $pipeline';
-        var modelFile = Path.join([directory, requiredString(entry, "model")]);
+        var modelFile = std.fs.Path.of(directory).join(requiredString(entry, "model")).toString();
         var digest = requiredString(entry, "modelSha256").toLowerCase();
-        if (!~/^[0-9a-f]{64}$/.match(digest) || sha256Hex(sys.io.File.getBytes(modelFile))
+        if (!std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(digest)
+          || sha256Hex(std.fs.Files.read(modelFile).unwrap())
           != digest) throw 'robotd: perception model SHA-256 mismatch for $id';
         var host = requiredString(entry, "host");
         if (host != "robotd" && host != "worldd") throw 'robotd: unsupported perception host $host';
@@ -219,7 +226,8 @@ class SerialDeployment {
     baud = baudValue;
     if ([115200, 230400, 460800, 921600].indexOf(baud) < 0) throw "robotd: deployment baud is unsupported";
     var declaredController = requiredString(device, "controller");
-    if (!~/^[0-9a-fA-F]{32}$/.match(declaredController) || declaredController.toLowerCase()
+    if (!std.regex.Regex.compile("^[0-9a-fA-F]{32}$").unwrap().isMatch(declaredController)
+      || declaredController.toLowerCase()
       == "00000000000000000000000000000000") throw "robotd: deployment requires a nonzero 32-digit controller id";
     controller = declaredController.toLowerCase();
     var errorValue:Dynamic = Reflect.field(device, "target_error");
@@ -231,8 +239,8 @@ class SerialDeployment {
     ownerPeriodNs = requiredNanoseconds(device, "owner_period_ns");
     processingAllowanceNs = requiredNanoseconds(device, "processing_allowance_ns");
 
-    var layoutPath = Path.join([directory, requiredString(device, "layout")]);
-    layout = DeviceLayout.decode(sys.io.File.getBytes(layoutPath));
+    var layoutPath = std.fs.Path.of(directory).join(requiredString(device, "layout")).toString();
+    layout = DeviceLayout.decode(std.fs.Files.read(layoutPath).unwrap());
     binding = DeviceBinding.bind(robot, layout, stepTickHz);
   }
 
@@ -243,18 +251,18 @@ class SerialDeployment {
     return result;
   }
 
-  static function sha256Hex(bytes:haxe.io.Bytes):String {
-    var digest = Sha256.make(bytes);
-    var result = new StringBuf();
-    for (i in 0...digest.length) result.add(StringTools.hex(digest.get(i), 2).toLowerCase());
+  static function sha256Hex(bytes:std.bytes.Bytes):String {
+    var digest = Sha256.digest(bytes);
+    var result = new StringBuilder();
+    for (i in 0...digest.length) result.append(StringTools.hex(digest.get(i), 2).toLowerCase());
     return result.toString();
   }
 
-  static function requiredNanoseconds(value:Dynamic, field:String):haxe.Int64 {
+  static function requiredNanoseconds(value:Dynamic, field:String):Int64 {
     var source:Dynamic = Reflect.field(value, field);
     if (!Std.isOfType(source,
       Int) || source <= 0) throw 'robotd: deployment $field must be a positive integer nanosecond count';
-    return haxe.Int64.ofInt(source);
+    return std.Int64.ofInt(source);
   }
 
   static function exactKeys(value:Dynamic, allowed:Array<String>, section:String):Void {

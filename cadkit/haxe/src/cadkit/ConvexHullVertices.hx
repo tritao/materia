@@ -1,7 +1,6 @@
 package cadkit;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 typedef CollisionHullResult = {vertices:Array<Float>, warning:Null<String>, errorRatio:Float};
 
 /** Bounded support-point hull of a tessellated part, in CAD units. */

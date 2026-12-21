@@ -1,6 +1,5 @@
 package materia.assembly;
 
-import haxe.ds.ReadOnlyArray;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 
 /**
@@ -10,7 +9,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
  */
 class JointDetents {
   /** Detents are finite, strictly ascending and within the travel limits that are set; at least one. */
-  public static function valid(detents:Null<ReadOnlyArray<Float>>, lower:Null<Float>, upper:Null<Float>):Bool {
+  public static function valid(detents:Null<Array<Float>>, lower:Null<Float>, upper:Null<Float>):Bool {
     if (detents == null) return true;
     var list:Array<Float> = cast detents;
     if (list.length == 0) return false;
@@ -30,7 +29,7 @@ class JointDetents {
   }
 
   /** The detent closest to `value`. */
-  public static function nearest(detents:ReadOnlyArray<Float>, value:Float):Float {
+  public static function nearest(detents:Array<Float>, value:Float):Float {
     var list:Array<Float> = cast detents;
     var best = list[0];
     for (candidate in list) if (Math.abs(candidate - value) < Math.abs(best - value)) best = candidate;
@@ -47,7 +46,7 @@ class JointDetents {
   }
 
   /** The index of the detent at `value`, or -1 when it is between two. */
-  public static function indexAt(detents:ReadOnlyArray<Float>, value:Float, tolerance:Float = 1e-6):Int {
+  public static function indexAt(detents:Array<Float>, value:Float, tolerance:Float = 1e-6):Int {
     var list:Array<Float> = cast detents;
     for (i in 0...list.length) if (Math.abs(list[i] - value) <= tolerance) return i;
     return -1;

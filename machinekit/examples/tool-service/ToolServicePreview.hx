@@ -37,7 +37,7 @@ class ToolServicePreview {
     common.close();
     assert(volume < 0.001, '$label overlaps by $volume mm3');
   }
-  static function moduleScene(module:ToolServiceModule):haxe.io.Bytes {
+  static function moduleScene(module:ToolServiceModule):std.bytes.Bytes {
     var assembly = new MachineAssembly();
     assembly.group("Tool services");
     assembly.addComponent("junction", module);
@@ -45,7 +45,7 @@ class ToolServicePreview {
     assembly.exposePort("signalIn", "junction", "signalIn");
     return SceneArtifact.encode(AssemblyPreview.scene(assembly, "dual-gripper-junction-reference"));
   }
-  static function wristScene(scene:materia.project.SceneArtifact.SceneArtifactData):haxe.io.Bytes {
+  static function wristScene(scene:materia.project.SceneArtifact.SceneArtifactData):std.bytes.Bytes {
     var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
     var state = new AssemblyState(definition, scene.assemblyState), model = new AssemblyModel("mm");
     var anchor = AssemblyFrames.inverse(state.worldPose("toolFlange"));
@@ -87,13 +87,15 @@ class ToolServicePreview {
     });
   }
   static function outputDirectory():String {
-    var current = sys.FileSystem.fullPath(Sys.getCwd());
+    var current = std.fs.Files.canonical(Sys.getCwd()).unwrap().toString();
     while (true) {
       var candidate = current + "/machinekit/examples/tool-service";
-      if (sys.FileSystem.exists(candidate + "/haxeon.json")) return candidate + "/build";
+      if (std.fs.Files.metadata(candidate + "/haxeon.json").isOk()) return candidate + "/build";
       if (StringTools.endsWith(current,
-        "/tool-service") && sys.FileSystem.exists(current + "/haxeon.json")) return current + "/build";
-      var parent = haxe.io.Path.directory(current);
+        "/tool-service") && std.fs.Files.metadata(current + "/haxeon.json").isOk()) return current + "/build";
+      var parent = ({var _p = std.fs.Path.of(current).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == current || parent == "") throw "Cannot find tool-service example directory";
       current = parent;
     }
@@ -161,7 +163,7 @@ class ToolServicePreview {
   }
   public static function main():Void {
     var directory = outputDirectory();
-    sys.FileSystem.createDirectory(directory);
+    std.fs.Files.createDirectory(directory).unwrap();
     Sys.println("Service output: " + directory);
     electricalChecks();
     var spec = new ToolServiceSpec(), loads = ToolServiceSpec.pgcPair(), junction = new ToolServiceModule(spec, 2);
@@ -172,7 +174,7 @@ class ToolServicePreview {
     r.close();
     j.exportStep(directory + "/junction.step");
     j.close();
-    sys.io.File.saveBytes(directory + "/junction.mtrg", moduleScene(junction));
+    std.fs.Files.write(directory + "/junction.mtrg", moduleScene(junction)).unwrap();
     var checks:Array<{cls:String, minHousingGapMm:Float, serviceMassKg:Float}> = [];
     for (cls in [Reach500, Reach850, Reach900, Reach1300]) {
       Sys.println('Checking wrist service: $cls');
@@ -243,11 +245,11 @@ class ToolServicePreview {
         scene.assemblyState = ss.record();
         // Service study has no simulated harness or commissioned robot motion.
         for (d in definition.definitions) d.collisionHulls = [];
-        sys.io.File.saveBytes(directory + "/cobot-service.mtrg", SceneArtifact.encode(scene));
-        sys.io.File.saveBytes(directory + "/wrist-service.mtrg", wristScene(scene));
+        std.fs.Files.write(directory + "/cobot-service.mtrg", SceneArtifact.encode(scene)).unwrap();
+        std.fs.Files.write(directory + "/wrist-service.mtrg", wristScene(scene)).unwrap();
       }
     }
-    sys.io.File.saveContent(directory + "/report.json",
+    std.fs.Files.writeText(directory + "/report.json",
       haxe.Json.stringify({
         status: "provisional interface and mounting study; not commissioned",
         supplyVoltageV: 24,
@@ -270,7 +272,7 @@ class ToolServicePreview {
         ]
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println("Tool service: circuit/rejection checks, saved module and four-class local CAD mounting checks passed");
   }
 }

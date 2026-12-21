@@ -265,8 +265,8 @@ class RobotRuntimeCompiler {
       result.brakes.push(new RobotRuntimeBrakeBlueprint(jointIndex,
         brake.releaseChannel,
         brake.releasedSensor,
-        haxe.Int64.ofInt(brake.releaseTimeoutMs) * haxe.Int64.ofInt(1000000),
-        haxe.Int64.ofInt(brake.feedbackMaxAgeMs) * haxe.Int64.ofInt(1000000)));
+        std.Int64.ofInt(brake.releaseTimeoutMs) * std.Int64.ofInt(1000000),
+        std.Int64.ofInt(brake.feedbackMaxAgeMs) * std.Int64.ofInt(1000000)));
       result.brakePhysics.push(new RobotRuntimeBrakePhysicsBlueprint(jointIndex,
         brake.holdingEffort,
         brake.releaseDelay,

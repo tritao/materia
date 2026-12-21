@@ -1,9 +1,10 @@
 package motionkit.trajectory;
 
+
+import std.text.StringBuilder;
 import trajectorykit.validation.ValidationGuarantee;
 
 import TrajectoryCore;
-import haxe.Int64;
 
 /** Snapshot of native extrema and their claimed limits. */
 class ValidationReport {
@@ -30,11 +31,11 @@ class ValidationReport {
     unresolvedAssumptions = [];
     for (index in 0...unresolvedAssumptionCount) {
       var assumption = native.get_assumptions(index);
-      var text = new StringBuf();
+      var text = new StringBuilder();
       for (letter in 0...TrajectoryCoreConstants.MK_ASSUMPTION_LENGTH) {
         var code = assumption.get_text(letter);
         if (code == 0) break;
-        text.addChar(code);
+        text.appendChar(code);
       }
       unresolvedAssumptions.push(text.toString());
     }
@@ -84,7 +85,7 @@ class ValidationReport {
     collisionPair = CollisionPairRecord.fromNative(native.get_collision_pair());
   }
 
-  static function utf8(text:String):haxe.io.Bytes return haxe.io.Bytes.ofString(text == null ? "" : text);
+  static function utf8(text:String):std.bytes.Bytes return std.bytes.Bytes.ofString(text == null ? "" : text);
 
   /** Records a task-space check sampled by the planner's kinematics layer. */
   public function setTaskSpace(status:Int, worst:Float, timeSeconds:Float, tolerance:Float, resolutionNs:Int64):Void {
@@ -196,7 +197,7 @@ class CollisionPairRecord {
 
   public static function fromNative(native:mk_collision_pair):CollisionPairRecord {
     function text(read:Int->Int):String {
-      var bytes = new haxe.io.BytesBuffer();
+      var bytes = new std.bytes.BytesBuffer();
       for (index in 0...TrajectoryCoreConstants.MK_ASSUMPTION_LENGTH) {
         var code = read(index);
         if (code == 0) break;

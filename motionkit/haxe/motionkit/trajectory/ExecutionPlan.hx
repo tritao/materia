@@ -1,13 +1,15 @@
 package motionkit.trajectory;
 
+
 import TrajectoryCore;
-import haxe.Int64;
 import motionkit.event.EventValue;
 import motionkit.event.HoldPolicy;
 import motionkit.event.TimedEvent;
 import motionkit.trajectory.PlanDiagnostic.PlanCheckResult;
 import runtime.memory.NativeSpan;
 import runtime.memory.NativeSpanOwner;
+import std.Int64;
+import std.text.StringBuilder;
 
 /**
   Validated, immutable native trajectory with explicit start-state
@@ -73,11 +75,11 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     for (index in 0...info.get_event_count()) {
       var nativeEvent = new mk_timed_event();
       check(TrajectoryCore.mk_plan_get_event(owner.borrow(), index, nativeEvent), "plan.event");
-      var channel = new StringBuf();
+      var channel = new StringBuilder();
       for (i in 0...TrajectoryCoreConstants.MK_EVENT_CHANNEL_BYTES) {
         var code = nativeEvent.get_channel(i);
         if (code == 0) break;
-        channel.addChar(code);
+        channel.appendChar(code);
       }
       var nativeValue = nativeEvent.get_value();
       var value = switch nativeValue.get_kind() {
@@ -86,11 +88,11 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
         case TrajectoryCoreConstants.MK_EVENT_ANALOG:
           EventValue.Analog(nativeValue.get_analog());
         case TrajectoryCoreConstants.MK_EVENT_PROCESS:
-          var command = new StringBuf();
+          var command = new StringBuilder();
           for (i in 0...TrajectoryCoreConstants.MK_EVENT_COMMAND_BYTES) {
             var code = nativeValue.get_command(i);
             if (code == 0) break;
-            command.addChar(code);
+            command.appendChar(code);
           }
           EventValue.Process(command.toString(), nativeValue.get_argument());
         default:

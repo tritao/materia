@@ -1,11 +1,13 @@
 package machinekit.structural;
 
+
 import cadkit.parametric.HoleSpec.HoleKind;
 import machinekit.component.ComponentDetail;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.text.StringBuilder;
 
 /** Where something mounts on a plate: a connector frame and the through-holes it bolts through, in plate coordinates. */
 typedef PlateSeat = {
@@ -61,10 +63,10 @@ class SeatedPlate extends MachineComponent {
 	 */
   static function layoutTag(seats:Array<PlateSeat>, slots:Array<{x:Float, y:Float, length:Float, width:Float}>):String {
     if (seats.length == 0 && slots.length == 0) return "";
-    var text = new StringBuf();
-    function number(value:Float):Void text.add(Std.string(Math.round(value * 1000)) + ",");
+    var text = new StringBuilder();
+    function number(value:Float):Void text.append(Std.string(Math.round(value * 1000)) + ",");
     for (seat in seats) {
-      text.add(seat.name + ":");
+      text.append(seat.name + ":");
       for (value in [
         seat.frame.x,
         seat.frame.y,
@@ -75,7 +77,7 @@ class SeatedPlate extends MachineComponent {
         seat.frame.qw
       ]) number(value);
       for (hole in seat.holes) for (value in [hole.x, hole.y, hole.diameter]) number(value);
-      text.add(";");
+      text.append(";");
     }
     for (slot in slots) for (value in [slot.x, slot.y, slot.length, slot.width]) number(value);
     // FNV-1a, 32 bits: stable across runs and targets.

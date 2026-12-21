@@ -76,7 +76,7 @@ class HobMeshTests {
   public static function run():Void {
     var scene = Sys.args().indexOf("scene");
     if (scene >= 0) {
-      var data = materia.project.SceneArtifact.decode(sys.io.File.getBytes(Sys.args()[scene + 1]));
+      var data = materia.project.SceneArtifact.decode(std.fs.Files.read(Sys.args()[scene + 1]).unwrap());
       for (part in data.parts) validate({
         positions: [for (i in 0...part.vertexCount * 3) part.vertices.getDouble(i * 8)],
         normals: [for (i in 0...part.vertexCount * 3) part.normals.getDouble(i * 8)],

@@ -36,19 +36,21 @@ class EnclosureKitPreview {
     result.addMate("door-mount", "fixed", "frame/post00", "door", "door/rail", "mount");
     return result;
   }
-  public static function preview():haxe.io.Bytes return SceneArtifact.encode(AssemblyPreview.scene(assembly(),
+  public static function preview():std.bytes.Bytes return SceneArtifact.encode(AssemblyPreview.scene(assembly(),
     "enclosure-kit"));
   public static function main():Void {
     var bytes = preview();
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machinekit/examples/enclosure-kit/EnclosureKitPreview.hx")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machinekit/examples/enclosure-kit/EnclosureKitPreview.hx").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root || parent.length == 0) throw "Cannot locate enclosure example repository";
       root = parent;
     }
     var output = root + "/machinekit/examples/enclosure-kit/build";
-    sys.FileSystem.createDirectory(output);
-    sys.io.File.saveBytes(output + "/enclosure.scene", bytes);
+    std.fs.Files.createDirectory(output).unwrap();
+    std.fs.Files.write(output + "/enclosure.scene", bytes).unwrap();
     Sys.println("Enclosure kit scene written");
   }
 }

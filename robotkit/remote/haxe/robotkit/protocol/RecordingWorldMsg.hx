@@ -4,8 +4,8 @@ package robotkit.protocol;
 @:wire class RecordingWorldMsg {
   @:id(1) public var sequence:Int;
   @:id(2) public var topologyRevision:Int;
-  @:id(3) public var sourceTimestampNs:haxe.Int64;
-  @:id(4) public var receivedTimestampNs:haxe.Int64;
+  @:id(3) public var sourceTimestampNs:Int64;
+  @:id(4) public var receivedTimestampNs:Int64;
   @:id(5) public var robots:Array<RecordingSnapshotMsg>;
 
   public function new() {}

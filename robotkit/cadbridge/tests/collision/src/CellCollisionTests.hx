@@ -15,7 +15,7 @@ import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
 import collisionkit.native.NativeConvexDecomposer;
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import materia.assembly.AssemblyFrames;
 import processkit.collision.HeightMapCollision;
 import processkit.work.HeightMap;

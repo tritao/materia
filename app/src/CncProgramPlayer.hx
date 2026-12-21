@@ -155,7 +155,7 @@ class CncProgramPlayer extends ToolpathPlayer {
 
   final simulation:Simulation;
   final assemblyParts:SimulationAssemblyParts;
-  var kindBySource = new haxe.ds.ObjectMap<Provenance, MoveKind>();
+  var kindBySource = new Map<Provenance, MoveKind>();
   public var rapidDisplacement(default, null):Array<Float> = [];
   final stockSources:Map<String, {part:SimulationAssemblyPart, source:CncJobStock}> = new Map();
   var stockObject:Null<String>;
@@ -384,7 +384,7 @@ class CncProgramPlayer extends ToolpathPlayer {
         clearanceStocks,
         rapidDisplacement,
         job.loadedTool == null ? -1 : job.loadedTool);
-      kindBySource = new haxe.ds.ObjectMap<Provenance, MoveKind>();
+      kindBySource = new Map<Provenance, MoveKind>();
       for (op in protectedProgram.ops) switch op {
         case Move(kind, _, _, _, provenance), MachineMove(kind, _, _, _, provenance):
           kindBySource.set(provenance, kind);

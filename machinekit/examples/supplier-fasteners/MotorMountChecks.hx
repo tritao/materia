@@ -113,9 +113,9 @@ class MotorMountChecks {
     restored.close();
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root != null) {
-      sys.io.File.saveContent(root + "/build/suppliers/vallder/motor-mounts.assembly.json", saved);
-      sys.io.File.saveContent(root + "/build/suppliers/vallder/motor-mounts.bom.json",
-        haxe.Json.stringify(assembly.billOfMaterials().lines(), null, "  "));
+      std.fs.Files.writeText(root + "/build/suppliers/vallder/motor-mounts.assembly.json", saved).unwrap();
+      std.fs.Files.writeText(root + "/build/suppliers/vallder/motor-mounts.bom.json",
+        haxe.Json.stringify(assembly.billOfMaterials().lines(), null, "  ")).unwrap();
       if (Sys.args().indexOf("--supplier-cad") >= 0) supplierCad(root + "/build/suppliers/vallder/");
     }
     trace("Motor mount geometry, assembly and editable document checks passed");
@@ -123,12 +123,12 @@ class MotorMountChecks {
 
   /** Purchased RBK geometry remains a separate engineering requirement from the custom plate. */
   static function supplierCad(dir:String):Void {
-    var report:Dynamic = haxe.Json.parse(sys.io.File.getContent(dir + "motor-mounts.json"));
-    var catalog:Dynamic = haxe.Json.parse(sys.io.File.getContent(dir + "catalog.json"));
+    var report:Dynamic = haxe.Json.parse(std.fs.Files.readText(dir + "motor-mounts.json").unwrap());
+    var catalog:Dynamic = haxe.Json.parse(std.fs.Files.readText(dir + "catalog.json").unwrap());
     var bindings:Array<Dynamic> = report.bindings, variants:Array<Dynamic> = catalog.variants;
     var assembly = new MachineAssembly(), plan = new SourcingPlan(), count = 0;
     machinekit.catalog.SupplierLibraries.setVallderDirectory(dir);
-    var library = new SupplierRecipeLibrary(sys.io.File.getContent(dir + "recipes.json"),
+    var library = new SupplierRecipeLibrary(std.fs.Files.readText(dir + "recipes.json").unwrap(),
       MachineKitComponents.defaultRegistry());
     for (binding in bindings) if (binding.geometry_kind == "supplier_cad") {
       var assets:Array<Dynamic> = binding.cad;
@@ -166,8 +166,8 @@ class MotorMountChecks {
     check(count == 4, "Four RBK variant bindings checked");
     var lines = plan.lines(SourcingDocuments.procurement(assembly));
     for (line in lines) check(line.selected == null && line.offers.length == 1, "Supplier choice remains optional");
-    sys.io.File.saveContent(dir + "supplier-motor-mounts.bom.json", haxe.Json.stringify(lines, null, "  "));
-    sys.io.File.saveContent(dir + "supplier-motor-mounts.assembly.json", assembly.encode());
+    std.fs.Files.writeText(dir + "supplier-motor-mounts.bom.json", haxe.Json.stringify(lines, null, "  ")).unwrap();
+    std.fs.Files.writeText(dir + "supplier-motor-mounts.assembly.json", assembly.encode()).unwrap();
     trace('Supplier motor CAD and optional sourcing checks passed: $count RBK variants');
   }
 }

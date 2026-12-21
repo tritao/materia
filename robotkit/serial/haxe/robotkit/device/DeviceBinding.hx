@@ -257,7 +257,7 @@ class DeviceBinding {
       var quantized = above ? Math.fceil(raw) : Math.ffloor(raw);
       result.push(new robotkit.runtime.VirtualInputOptions(contact.id,
         input.actuatorChannel,
-        haxe.Int64.fromFloat(quantized),
+        std.Int64.fromFloat(quantized),
         above,
         input.wiring.activeHigh));
     }

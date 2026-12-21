@@ -1,7 +1,6 @@
 package processkit.screwdriving.openprotocol;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Revision-1, single-station ASCII messages; length excludes the trailing NUL.
     Atlas Copco Open Protocol 2.16.0, section 2.2.2:
     https://asutp.org/Atlas_Copco/OpenProtocol_Specification_R_2.16.0.pdf */

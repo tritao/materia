@@ -1,7 +1,6 @@
 package stockkit;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /**
   A display mesh of part of a stock, as byte streams ready for a renderer:
   float xyz positions and normals per vertex, uint32 triangle indices, RGBA8

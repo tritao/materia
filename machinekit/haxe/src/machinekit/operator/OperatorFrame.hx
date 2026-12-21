@@ -1,12 +1,12 @@
 package machinekit.operator;
 
-import haxe.io.Bytes;
 import machinekit.operator.wire.OperatorMessage;
 import machinekit.operator.wire.OperatorState;
 import machinekit.operator.wire.PendantConfig;
 import machinekit.operator.wire.PendantEvent;
 import machinekit.operator.wire.PendantProfile;
 import machinekit.operator.wire.PendantReasonText;
+import std.bytes.Bytes;
 
 /**
  * Frame of the host to cabinet controller operator channel, beside (not inside) the RKD6 motion

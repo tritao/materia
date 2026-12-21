@@ -1,7 +1,6 @@
 package processkit.modbus;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Modbus TCP MBAP framing; register words are big endian. */
 class ModbusFrame {
   public final transaction:Int;

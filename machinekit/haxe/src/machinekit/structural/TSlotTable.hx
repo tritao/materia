@@ -215,9 +215,9 @@ class TSlotTable extends MachineAssembly {
       "leg-"
     ]) if (StringTools.startsWith(id,
       prefix)) {
-      var corner = ~/^(-?1)-(-?1)(.*)$/;
-      if (corner.match(id.substr(prefix.length))) return prefix + (corner.matched(1)
-        == "-1" ? "left" : "right") + "-" + (corner.matched(2) == "-1" ? "front" : "rear") + corner.matched(3);
+      var corner = std.regex.Regex.compile("^(-?1)-(-?1)(.*)$").unwrap().find(id.substr(prefix.length));
+      if (corner != null) return prefix + (corner.group(1)
+        == "-1" ? "left" : "right") + "-" + (corner.group(2) == "-1" ? "front" : "rear") + corner.group(3);
     }
     for (prefix in ["base-side-",
       "upper-side-", "lower-side-", "base-joint-"]) if (StringTools.startsWith(id, prefix)) {
@@ -234,17 +234,18 @@ class TSlotTable extends MachineAssembly {
 
   function logicalGroupPath(id:String):String {
     if (StringTools.startsWith(id, "foot-")) {
-      var corner = ~/^foot-(?:plate-|locknut-)?(-?1)-(-?1)(?:-.*)?$/;
-      if (corner.match(id)) return "feet/" + (corner.matched(1)
-        == "-1" ? "left" : "right") + "-" + (corner.matched(2) == "-1" ? "front" : "rear");
+      var corner = std.regex.Regex.compile("^foot-(?:plate-|locknut-)?(-?1)-(-?1)(?:-.*)?$").unwrap().find(id);
+      if (corner != null) return "feet/" + (corner.group(1)
+        == "-1" ? "left" : "right") + "-" + (corner.group(2) == "-1" ? "front" : "rear");
     }
     if (id == "top" || StringTools.startsWith(id, "top-mount-")) return "worktop";
     if (StringTools.startsWith(id, "rear-brace")) return "bracing";
     var group = StringTools.startsWith(id,
       "base-") || StringTools.startsWith(id, "post-base-") ? "base" : StringTools.startsWith(id,
       "lower-") ? "lower-frame" : "upper-frame";
-    var connection = ~/^(.*(?:bracket-.*|joint-.*|post-base-.*?))-(?:leg|rail)-(?:screw|nut)$/;
-    if (connection.match(id)) return group + "/connections/" + connection.matched(1);
+    var connection = std.regex.Regex.compile("^(.*(?:bracket-.*|joint-.*|post-base-.*?))-(?:leg|rail)-(?:screw|nut)$")
+      .unwrap().find(id);
+    if (connection != null) return group + "/connections/" + connection.group(1);
     if (id.indexOf("bracket-") >= 0 || id.indexOf("joint-") >= 0 || StringTools.startsWith(id,
       "post-base-")) return group + "/connections/" + id;
     return group;

@@ -1,5 +1,6 @@
 package robotkit.recording;
 
+
 import robotkit.core.RobotCommand;
 import robotkit.core.RobotEvent;
 import robotkit.core.RobotFault;
@@ -11,10 +12,11 @@ import robotkit.world.RobotWorld;
 import robotkit.world.RobotWorldEvent;
 import robotkit.world.RobotWorldSubscription;
 import robotkit.world.WorldSnapshot;
+import std.text.StringBuilder;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import robotkit.recording.RecordingChannels.RegisteredChannel;
+import std.Int64;
 
 /** File-backed recording facade. MCAP types and threading stay below this boundary. */
 class McapRobotRecording implements RobotRecordingSink {
@@ -103,11 +105,11 @@ class McapRobotRecording implements RobotRecordingSink {
     var value = new rk_recording_writer_status();
     value.set_struct_size(rk_recording_writer_status.byteSize());
     check(RobotKitRuntime.rk_recording_writer_get_status(owner.borrow(), value), "read recording status");
-    var error = new StringBuf();
+    var error = new StringBuilder();
     for (index in 0...256) {
       var code = value.get_error(index);
       if (code == 0) break;
-      error.addChar(code);
+      error.appendChar(code);
     }
     return new McapRecordingStatus(value.get_state(),
       value.get_accepted(),
@@ -153,7 +155,7 @@ class McapRobotRecording implements RobotRecordingSink {
       "robotkit/" + channel.name,
       channel.wireClass,
       "robotkit-wire",
-      haxe.io.Bytes.ofString(channel.schemaData),
+      std.bytes.Bytes.ofString(channel.schemaData),
       "msgpack");
     check(result.status, "register recording channel");
     channelIds.set(channel.name, result.out_channel_id);

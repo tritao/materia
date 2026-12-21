@@ -7,7 +7,7 @@ import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPose;
 import collisionkit.ConvexDecomposer;
 import collisionkit.ConvexDecomposition;
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import materia.assembly.AssemblyFrames.AssemblyFrame;
 import robotkit.collision.RobotCollision;
 import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;

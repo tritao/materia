@@ -2,10 +2,8 @@ package app;
 
 #if wasm
 import haxe.Json;
-import haxe.io.Bytes;
-import haxe.crypto.Sha256;
-import sys.FileSystem;
-import sys.io.File;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
 
 typedef BrowserExampleFile = {
   var url:String;
@@ -68,9 +66,12 @@ class BrowserExamples {
   }
   static function stored(file:BrowserExampleFile):Bool {
     try {
-      var metadata = FileSystem.exists(file.path) ? FileSystem.stat(file.path) : null;
-      if (metadata == null || metadata.size != file.bytes) return false;
-      return PreparedProjectCache.hex(Sha256.make(File.getBytes(file.path))) == file.sha256;
+      var metadata = switch std.fs.Files.metadata(file.path) {
+        case Ok(m): m;
+        case Err(_): null;
+      };
+      if (metadata == null || metadata.size.toInt() != file.bytes) return false;
+      return PreparedProjectCache.hex(Sha256.digest(std.fs.Files.read(file.path).unwrap())) == file.sha256;
     } catch (_:Dynamic) return false;
   }
 }

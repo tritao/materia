@@ -4,8 +4,6 @@ import machinekit.component.ComponentValue.*;
 import machinekit.transmission.*;
 import machinekit.structural.*;
 import cadkit.modeling.AssemblyState;
-import sys.FileSystem;
-import sys.io.File;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssembly.MachineAssemblyComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -61,7 +59,7 @@ class SheetRouterRackMountExport {
     return result;
   }
   public static function write(machine:SheetRouter, folder:String):Void {
-    if (!FileSystem.exists(folder)) FileSystem.createDirectory(folder);
+    if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
     var state = new AssemblyState(machine.definition());
     state.setJoint("x", 0);
     state.setJoint("y", machine.routerSpec.workY / 2);
@@ -216,7 +214,7 @@ class SheetRouterRackMountExport {
         "Replay existing J6 histories with nominal stop only; final executed reduced-stop SR5/SR6 campaign remains held"
       ]
     };
-    File.saveContent(folder + "/mount-input.json", haxe.Json.stringify(result, null, "  ") + "\n");
+    std.fs.Files.writeText(folder + "/mount-input.json", haxe.Json.stringify(result, null, "  ") + "\n").unwrap();
     Sys.println('Built rack mount inputs ' + machine.routerSpec.workY
       + ': ' + bodies.totalMassKg + ' kg carried-body ledger; ' + floorMass + ' kg independent floor equipment');
     Sys.stdout().flush();

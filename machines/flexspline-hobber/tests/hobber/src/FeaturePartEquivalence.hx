@@ -3,7 +3,6 @@ import machinekit.assembly.PosedParts;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import sys.io.File;
 
 /**
  * The machine-frame snapshot of the parts this machine designs, which restructuring them must preserve.
@@ -242,11 +241,11 @@ class FeaturePartEquivalence {
       + 'snapshot ${Math.round((done - built) * 10) / 10} s');
     if (write >= 0) {
       var path = write + 1 < args.length ? args[write + 1] : fixture();
-      File.saveContent(path, actual.join("\n") + "\n");
+      std.fs.Files.writeText(path, actual.join("\n") + "\n").unwrap();
       Sys.println('Wrote $path');
       return;
     }
-    var expected = [for (l in File.getContent(fixture()).split("\n")) if (l != "") l];
+    var expected = [for (l in std.fs.Files.readText(fixture()).unwrap().split("\n")) if (l != "") l];
     var result = compare(expected, actual);
     for (note in result.notes) Sys.println('note: $note');
     for (failure in result.failures) Sys.println('FAIL: $failure');

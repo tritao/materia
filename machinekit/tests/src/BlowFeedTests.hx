@@ -1,4 +1,4 @@
-import haxe.Int64;
+import std.Int64;
 import processkit.feeding.BlowFeedModel;
 import processkit.feeding.DiscreteBlowFeed;
 import processkit.feeding.ScrewFeederDevice;

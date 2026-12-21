@@ -4,7 +4,6 @@ import app.EditorPerspectiveViewport;
 import app.ProjectArtifactLoader;
 import app.ProjectDocumentSession;
 import haxe.Json;
-import haxe.io.Bytes;
 import haxeon.ui.core.Dependencies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -14,8 +13,6 @@ import materia.presentation.PresentationEdits;
 import materia.project.SceneArtifact;
 import std.reactive.ReactiveRuntime;
 import std.wire.JsonWire;
-import sys.FileSystem;
-import sys.io.File;
 
 @:access(app.EditorPerspectiveViewport) class PresentationRuntimeTests {
   static var checks = 0;
@@ -47,7 +44,7 @@ import sys.io.File;
       return 0;
     } catch (error:Dynamic) {
       Sys.println('Presentation runtime failed: $error');
-      Sys.println(haxe.CallStack.toString(haxe.CallStack.exceptionStack()));
+      Sys.println(std.StackTrace.toString(std.StackTrace.exceptionStack()));
       return 1;
     }
   }
@@ -114,11 +111,11 @@ import sys.io.File;
     }];
     artifact.presentation = record;
     var dir = app.RepositoryFiles.resolve("build/presentation-" + Std.random(100000000));
-    FileSystem.createDirectory(dir);
-    var source = FileSystem.fullPath(dir) + "/assembly.mtrg";
-    File.saveBytes(source, SceneArtifact.encode(artifact));
+    std.fs.Files.createDirectory(dir).unwrap();
+    var source = std.fs.Files.canonical(dir).unwrap().toString() + "/assembly.mtrg";
+    std.fs.Files.write(source, SceneArtifact.encode(artifact)).unwrap();
     var session = new ProjectDocumentSession(null, false);
-    session.openGeneratedProject(new ProjectArtifactLoader().load(File.getBytes(source)), source);
+    session.openGeneratedProject(new ProjectArtifactLoader().load(std.fs.Files.read(source).unwrap()), source);
     var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
     var viewport = new EditorPerspectiveViewport("presentation-test", session.scene, host);
     var dock = new EditorPerspectiveViewport("presentation-dock-test", session.scene, host);
@@ -336,7 +333,7 @@ import sys.io.File;
     check(rejected(() -> session.savePresentationProcedure(bad)), "Authored procedures cannot claim checked evidence");
     var saved = dir + "/saved.materia";
     session.save(saved);
-    var savedProject = app.SceneCodec.decodeProject(File.getContent(saved));
+    var savedProject = app.SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
     if (savedProject == null || savedProject.presentation == null) throw "Missing saved authored entries";
     var edits = PresentationEdits.decode(savedProject.presentation);
     check(edits.views.length == 1 && (switch (edits.views[0].source) {
@@ -348,7 +345,7 @@ import sys.io.File;
       default: false;
     }),
       "Authored procedure survives document encoding");
-    var first = PresentationEdits.encode(edits), firstDocument = File.getContent(saved);
+    var first = PresentationEdits.encode(edits), firstDocument = std.fs.Files.readText(saved).unwrap();
     session.open(saved);
     bind(viewport);
     var reopened = session.presentation;
@@ -361,10 +358,11 @@ import sys.io.File;
     check(reopenedController.cursor.view == "assembled" && reopenedController.cursor.procedure == null,
       "Reopen resets the session cursor");
     session.save(saved);
-    var second = app.SceneCodec.decodeProject(File.getContent(saved));
+    var second = app.SceneCodec.decodeProject(std.fs.Files.readText(saved).unwrap());
     if (second == null || second.presentation == null) throw "Missing resaved entries";
     check(second.presentation == first, "Authored entries re-encode byte-identically");
-    check(File.getContent(saved) == firstDocument, "The complete saved document re-encodes byte-identically");
+    check(std.fs.Files.readText(saved).unwrap() == firstDocument,
+      "The complete saved document re-encodes byte-identically");
     edits.views[0].visibility = [{select: {occurrence: "renamed", subtree: false}, mode: Hidden}];
     check(rejected(() -> PresentationEdits.merge(definition, record, edits)),
       "Renamed occurrence fails authored validation");

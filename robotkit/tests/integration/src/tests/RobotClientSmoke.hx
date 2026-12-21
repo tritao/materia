@@ -1,6 +1,6 @@
 package tests;
 
-import haxe.io.Bytes;
+import std.bytes.Bytes;
 import robotkit.client.RobotClient;
 import robotkit.protocol.RobotFrame;
 import robotkit.protocol.RobotFrame.RobotFrameStream;

@@ -3,10 +3,10 @@ package tests;
 import NativeKitScene;
 
 import app.EditorScene;
-import haxe.io.Bytes;
 import nativekit.scene.GeometryData;
 import nativekit.scene.SceneView;
 import nativekit.scene.Transform;
+import std.bytes.Bytes;
 
 /** Runtime geometry shown in parts, such as stock a simulated machine is cutting, and how it ends. */
 @:access(app.EditorScene) class RuntimeGeometryTests {

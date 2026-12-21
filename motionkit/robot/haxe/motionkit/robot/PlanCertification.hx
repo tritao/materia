@@ -1,7 +1,6 @@
 package motionkit.robot;
 
 import TrajectoryCore;
-import haxe.Int64;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.Pose3;
 import motionkit.path.GeometricPath;
@@ -16,6 +15,7 @@ import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;
+import std.Int64;
 
 /** Typed settings borrowed for synchronous certification; the stage owns none of these inputs. */
 typedef PlanCertificationContext = {

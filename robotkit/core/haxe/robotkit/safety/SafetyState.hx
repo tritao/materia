@@ -1,6 +1,5 @@
 package robotkit.safety;
 
-import haxe.Int64;
 import robotkit.mobile.Footprint;
 import robotkit.mobile.MotionLimits;
 

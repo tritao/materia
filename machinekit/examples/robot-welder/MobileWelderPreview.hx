@@ -1,11 +1,11 @@
 import MobileBase;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.power.BatteryStorage;
 import machinekit.robot.RobotScene;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Mobile welding scene. Station planning supplies its mission in P2. */
 class MobileWelderPreview {

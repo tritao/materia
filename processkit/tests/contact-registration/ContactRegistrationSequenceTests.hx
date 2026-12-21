@@ -1,4 +1,4 @@
-import haxe.Int64;
+import std.Int64;
 import processkit.perception.ContactRegistrationSequence;
 import processkit.perception.ContactRegistrationSequence.ContactRegistrationStage;
 import processkit.perception.ContactRegistration;

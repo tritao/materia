@@ -1,9 +1,9 @@
 package app.editor;
 
 import cadkit.threads.ThreadTexture;
-import haxe.io.Bytes;
 import materia.project.ThreadSpecData;
 import nativekit.scene.ImageData;
+import std.bytes.Bytes;
 
 /** CadKit's ThreadTexture as a scene image with its mip levels. */
 class CosmeticThreadTexture {

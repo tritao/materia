@@ -1,7 +1,6 @@
 package materia.image;
 
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** A minimal PNG writer for RGBA8 images: no filtering, stored (uncompressed) deflate blocks. */
 class Png {
   static var crcTable:Null<Array<Int>>;

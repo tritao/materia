@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-import haxe.Int64;
 
 /** Lock actuation for an automatic tool changer. */
 interface ChangerLock {

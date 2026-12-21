@@ -66,8 +66,8 @@ class RuntimeEndpointTests {
     var firstFrame = new robotkit.core.SensorFrame("sensor",
       "imu",
       "frame",
-      haxe.Int64.ofInt(1),
-      haxe.Int64.ofInt(10),
+      std.Int64.ofInt(1),
+      std.Int64.ofInt(10),
       values,
       null,
       "link",
@@ -80,8 +80,8 @@ class RuntimeEndpointTests {
     var secondFrame = new robotkit.core.SensorFrame("sensor",
       "imu",
       "frame",
-      haxe.Int64.ofInt(2),
-      haxe.Int64.ofInt(20),
+      std.Int64.ofInt(2),
+      std.Int64.ofInt(20),
       [0.5],
       null,
       "link",
@@ -109,7 +109,7 @@ class RuntimeEndpointTests {
       || capabilities.jointCount != 1 || !capabilities.execution.plans
       || capabilities.execution.maximumPolynomialDegree != 5 || capabilities.execution.maximumJoints != 64
       || !capabilities.timing.deadlines) throw "Endpoint capabilities lost modes or bounded execution contracts";
-    var encoded = robotkit.protocol.CapabilityCodec.encode(capabilities, haxe.Int64.ofInt(42));
+    var encoded = robotkit.protocol.CapabilityCodec.encode(capabilities, std.Int64.ofInt(42));
     var wire:robotkit.protocol.RobotCapabilities =
       std.wire.MessagePack.decode<robotkit.protocol.RobotCapabilities>(std.wire.MessagePack.encode(encoded)).unwrap();
     var decoded = robotkit.protocol.CapabilityCodec.decode(wire, "test/remote");
@@ -137,14 +137,14 @@ class RuntimeEndpointTests {
       false,
       false,
       trajectorykit.validation.ValidationGuarantee.Unchecked));
-    var tooLarge = new robotkit.execution.ExecutionPlanSubmission(haxe.Int64.ofInt(1),
-      haxe.Int64.ofInt(1),
-      haxe.Int64.ofInt(1),
+    var tooLarge = new robotkit.execution.ExecutionPlanSubmission(std.Int64.ofInt(1),
+      std.Int64.ofInt(1),
+      std.Int64.ofInt(1),
       0,
       [0.0],
       [0.0],
       [0.0],
-      [new robotkit.execution.TrajectorySegment(haxe.Int64.ofInt(0), haxe.Int64.ofInt(1000000), [[0.0, 0.1]])]);
+      [new robotkit.execution.TrajectorySegment(std.Int64.ofInt(0), std.Int64.ofInt(1000000), [[0.0, 0.1]])]);
     var limitRejected = false;
     try bounded.submit(robotkit.core.RobotCommand.ExecutionPlan(tooLarge)) catch (_:Dynamic) limitRejected = true;
     if (!limitRejected) throw "Adapter accepted a plan above its advertised polynomial degree";
@@ -198,7 +198,7 @@ private class TrackingEndpoint extends NativeRuntimeEndpoint {
   }
   override public function submit(command:rk_robot_command):Int {
     submits++;
-    sequence = haxe.Int64.toInt(command.get_sequence());
+    sequence = std.Int64.toInt(command.get_sequence());
     return super.submit(command);
   }
   override public function observe(snapshot:rk_robot_snapshot):Int {

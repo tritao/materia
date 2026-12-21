@@ -4,8 +4,6 @@ import app.CncProgramPlayer.CncJob;
 import app.CncProgramPlayer.CncJobStock;
 import cadbridge.AssemblySimulationBridge.AssemblyPhysicalPart;
 import cadkit.modeling.AssemblyState;
-import haxe.crypto.Sha256;
-import haxe.io.Bytes;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -15,6 +13,8 @@ import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import nativekit.scene.GeometryData;
+import std.bytes.Bytes;
+import std.crypto.Sha256;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;
 
@@ -50,7 +50,7 @@ class ProjectArtifactLoader {
     if (control != null) control.phase("Decoding the artifact");
     var artifact = SceneArtifact.decodeView(snapshot);
     if (control != null) control.phase("Hashing the artifact");
-    var artifactHash = PreparedProjectCache.hex(Sha256.make(snapshot));
+    var artifactHash = PreparedProjectCache.hex(Sha256.digest(snapshot));
     if (control != null) control.phase("Setting up the assembly");
     var records:Array<SceneObjectData> = [];
     var geometryBySnapshot:Map<String, GeometryData> = new Map();

@@ -2,8 +2,8 @@ package robotkit.core;
 
 
 
-import haxe.Int64;
 import robotkit.streams.ImageDetectionObservation;
+import std.Int64;
 
 /** Owner-thread ring. A slow reader gets one gap marker before retained events. */
 class RobotEventRing {

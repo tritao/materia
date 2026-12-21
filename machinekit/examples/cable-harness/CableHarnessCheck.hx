@@ -9,7 +9,7 @@ class CableHarnessCheck {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT";
     var directory = root + "/build/suppliers/lcsccable/example/";
-    var text = sys.io.File.getContent(directory + "geometry.json");
+    var text = std.fs.Files.readText(directory + "geometry.json").unwrap();
     var harness = new CableHarness(text), part = harness.geometry();
     try {
       require(part.valid(), "Invalid cable solids");
@@ -60,7 +60,7 @@ class CableHarnessCheck {
         rejected = true;
       }
       require(rejected, "Invalid wire diameter accepted");
-      sys.io.File.saveContent(directory + "cad-checks.json",
+      std.fs.Files.writeText(directory + "cad-checks.json",
         haxe.Json.stringify({
           valid: true,
           solids: 4,
@@ -71,7 +71,7 @@ class CableHarnessCheck {
           manufacturing_qualified: false
         },
         null,
-        "  ") + "\n");
+        "  ") + "\n").unwrap();
       Sys.println("Cable reference CAD: 4 valid solids; STEP roundtrip and placement checks passed");
     } catch (error:Dynamic) {
       part.close();

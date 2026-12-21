@@ -14,7 +14,7 @@ class SpindlePackageExport {
     var args = Sys.args();
     if (args.length != 1) throw "usage: hl main.hl <output dir>";
     var dir = args[0];
-    sys.FileSystem.createDirectory(dir);
+    std.fs.Files.createDirectory(dir).unwrap();
     // The installed arbor, shared with FlexsplineHobber.
     var spindle = new HobSpindle();
     spindle.validate();
@@ -115,7 +115,7 @@ class SpindlePackageExport {
       members: members,
       bom: bought
     };
-    sys.io.File.saveContent(dir + "/spindle-package.json", haxe.Json.stringify(data, null, "  "));
+    std.fs.Files.writeText(dir + "/spindle-package.json", haxe.Json.stringify(data, null, "  ")).unwrap();
     Sys.println('wrote $dir: ${made.length} made parts, ${bought.length} BOM lines');
   }
 }

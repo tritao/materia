@@ -1,7 +1,6 @@
 package stockkit;
 
 import StockKitNative;
-import haxe.io.Bytes;
 import stockkit.internal.NativeTool;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.tool.Tool;
@@ -213,7 +212,7 @@ class Stock {
   public function tilesY():Int return info().get_grids(2).get_tiles(1);
 
   /** Each Z-grid tile's revision, row by row; it changes whenever the tile's rays change. */
-  public function tileRevisions():Array<haxe.Int64> {
+  public function tileRevisions():Array<Int64> {
     alive();
     var count = tilesX() * tilesY();
     var result = StockKitNative.sk_stock_read_revisions(owner.borrow(), StockKitNativeConstants.SK_AXIS_Z, count);
@@ -361,15 +360,15 @@ class Stock {
   public function intervalCount():Float {
     var total = 0.0;
     var stockInfo = info();
-    for (axis in 0...3) total += haxe.Int64.toFloat(stockInfo.get_grids(axis).get_interval_count());
+    for (axis in 0...3) total += std.Int64.toFloat(stockInfo.get_grids(axis).get_interval_count());
     return total;
   }
 
   /** Rays whose sweep the core evaluated over every cut so far. */
-  public function raysTested():Float return haxe.Int64.toFloat(info().get_rays_tested());
+  public function raysTested():Float return std.Int64.toFloat(info().get_rays_tested());
 
   /** Bytes the core holds for this stock. */
-  public function bytes():Float return haxe.Int64.toFloat(info().get_bytes());
+  public function bytes():Float return std.Int64.toFloat(info().get_bytes());
 
   public function dispose():Void {
     if (disposed) return;

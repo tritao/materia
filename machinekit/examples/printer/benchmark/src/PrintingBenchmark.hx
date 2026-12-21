@@ -8,7 +8,7 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.printer.PrinterFlavour;
 import cnckit.printer.PrinterWriter;
-import haxe.Int64;
+import std.Int64;
 import machinekit.transmission.SpurGear;
 import materia.project.SceneArtifact;
 import motionkit.robot.ProgramBlocks;
@@ -131,18 +131,18 @@ class TimedSink implements ProgramSink {
     run.push(plan.durationSeconds);
     var durations = plan.segmentDurations();
     if (Sys.getEnv("PRINTING_BENCHMARK_TIMING_BITS") == "1") {
-      var durationNs = haxe.Int64.ofInt(0);
+      var durationNs = std.Int64.ofInt(0);
       for (index in 0...durations.length()) durationNs += durations.get(index);
       // Exact evidence for matched native-provider runs, without decimal rounding.
       Sys.println("PRINTING_PLAN_TIME " + haxe.Json.stringify({
         op: opIndex,
-        nanoseconds: haxe.Int64.toStr(durationNs),
+        nanoseconds: std.Int64.toStr(durationNs),
         seconds: plan.durationSeconds
       }));
     }
     segments += durations.length();
     for (index in 0...durations.length()) {
-      var nanoseconds = haxe.Int64.toInt(durations.get(index));
+      var nanoseconds = std.Int64.toInt(durations.get(index));
       for (bin in 0...5) if (nanoseconds < [100000, 500000, 1000000, 2000000, 4000000][bin]) shorter[bin]++;
     }
     peakHeap = Math.max(peakHeap, hl.Gc.heapBytes());
@@ -901,15 +901,15 @@ class PrintingBenchmark {
     function sliceNamed(name:String, part:cadkit.modeling.Part):camkit.additive.Slicer.SliceResult {
       var sliced = Slicer.slice(part, settings, profile, name);
       part.close();
-      if (dump != null) sys.io.File.saveContent('$dump/$name.gcode',
-        PrinterWriter.write(sliced.program, machine.controller, PrinterFlavour.Klipper));
+      if (dump != null) std.fs.Files.writeText('$dump/$name.gcode',
+        PrinterWriter.write(sliced.program, machine.controller, PrinterFlavour.Klipper)).unwrap();
       return sliced;
     }
     /** G-code written earlier (`PRINTING_BENCHMARK_DUMP`) stands in for slicing: `PRINTING_BENCHMARK_GCODE=file`. */
     var file = Sys.getEnv("PRINTING_BENCHMARK_GCODE");
     if (file != null) {
       var began = Sys.time();
-      var read = CncCompiler.compileDetailed(sys.io.File.getContent(file),
+      var read = CncCompiler.compileDetailed(std.fs.Files.readText(file).unwrap(),
         machine.controller,
         new toolpathkit.geometry.Point3(0.0, 0.0, 0.01));
       for (item in read.diagnostics) if (item.severity

@@ -35,7 +35,7 @@ class PendantAttachTests {
     check(x.limits.upper == XyzStage.TRAVEL_X && z.limits.upper == XyzStage.TRAVEL_Z,
       "the joints carry the stage's travel");
     // The profile travels as data, and reads back the same.
-    var back = OperatorProfileCodec.decode(haxe.io.Bytes.ofString(machine.profile));
+    var back = OperatorProfileCodec.decode(std.bytes.Bytes.ofString(machine.profile));
     check(back.name == profile.name && back.axes.length == 3 && back.pendantAxes[2] == "z",
       "the encoded profile round trips");
     // The pendant's own bindings are prefixed to where the pendant sits in the machine.

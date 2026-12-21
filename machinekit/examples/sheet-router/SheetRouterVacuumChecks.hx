@@ -3,7 +3,6 @@ import toolpathkit.tool.Tool;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
-import sys.io.File;
 class SheetRouterVacuumChecks {
   static var assertions = 0;
   static function check(ok:Bool, label:String):Void {
@@ -119,8 +118,8 @@ class SheetRouterVacuumChecks {
         throw error;
       }
     }
-    File.saveContent("build/sheet-router-work/sr13/vacuum.json",
-      haxe.Json.stringify({status: "PASS", assertions: assertions, reports: reports}, null, "  ") + "\n");
+    std.fs.Files.writeText("build/sheet-router-work/sr13/vacuum.json",
+      haxe.Json.stringify({status: "PASS", assertions: assertions, reports: reports}, null, "  ") + "\n").unwrap();
     Sys.println('SR8: $assertions assertions passed');
   }
 }

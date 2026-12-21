@@ -2,7 +2,7 @@ package robotkit.runtime;
 
 import NativeKitSim;
 import RobotKitSimKit;
-import haxe.Int64;
+import std.Int64;
 import nativekit.sim.SimFrame;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimSession;
@@ -173,7 +173,8 @@ class Simulation {
       robotDesc.set_initial_pose(initialPose == null ? makePose([0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]) : initialPose);
       if (virtualDevice != null) {
         if (blueprint.jointCount > 64 || virtualDevice.actuators.length > 64
-          || virtualDevice.controller.length != 32 || !~/^[0-9a-fA-F]{32}$/.match(virtualDevice.controller)
+          || virtualDevice.controller.length != 32
+          || !std.regex.Regex.compile("^[0-9a-fA-F]{32}$").unwrap().isMatch(virtualDevice.controller)
           || (virtualDevice.stepsPerUnit.length != 0 && virtualDevice.stepsPerUnit.length
           != blueprint.jointCount)) throw "Simulation virtual device configuration is invalid";
         if (virtualDevice.peripheralParameters.length > 64) throw "Too many virtual peripheral parameters";

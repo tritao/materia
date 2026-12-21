@@ -3,8 +3,6 @@ package tests;
 import app.AppPreferences;
 import app.AppSettings;
 import haxeon.ui.properties.PropertyValue;
-import sys.FileSystem;
-import sys.io.File;
 
 /** The saved per-user settings: defaults, persistence, rejection of unusable values and the old file. */
 class AppPreferencesTests {
@@ -26,10 +24,11 @@ class AppPreferencesTests {
 
   /** Deletes both files so each case starts from nothing. */
   static function fresh():{settings:String, legacy:String} {
-    if (!FileSystem.exists("build")) FileSystem.createDirectory("build");
-    if (!FileSystem.exists(DIRECTORY)) FileSystem.createDirectory(DIRECTORY);
+    if (!std.fs.Files.metadata("build").isOk()) std.fs.Files.createDirectory("build").unwrap();
+    if (!std.fs.Files.metadata(DIRECTORY).isOk()) std.fs.Files.createDirectory(DIRECTORY).unwrap();
     var files = {settings: DIRECTORY + "/settings.json", legacy: DIRECTORY + "/preferences.json"};
-    for (file in [files.settings, files.legacy]) if (FileSystem.exists(file)) FileSystem.deleteFile(file);
+    for (file in [files.settings, files.legacy]) if (std.fs.Files.metadata(file).isOk())
+      std.fs.Files.delete(file).unwrap();
     return files;
   }
 
@@ -79,11 +78,11 @@ class AppPreferencesTests {
     check(new AppPreferences(file).antialiasing == 1, "recent files do not disturb the settings");
 
     // A damaged or out-of-range file falls back to the defaults.
-    File.saveContent(file, '{"version":1,"values":{"${AppSettings.ANTIALIASING}":99}}');
+    std.fs.Files.writeText(file, '{"version":1,"values":{"${AppSettings.ANTIALIASING}":99}}').unwrap();
     check(new AppPreferences(file).antialiasing == 4, "an out-of-range value is ignored");
-    File.saveContent(file, '{"version":1,"values":{"${AppSettings.ANTIALIASING}":"lots"}}');
+    std.fs.Files.writeText(file, '{"version":1,"values":{"${AppSettings.ANTIALIASING}":"lots"}}').unwrap();
     check(new AppPreferences(file).antialiasing == 4, "a non-numeric value is ignored");
-    File.saveContent(file, "not json at all");
+    std.fs.Files.writeText(file, "not json at all").unwrap();
     var damaged = new AppPreferences(file);
     check(damaged.antialiasing == 4 && damaged.showStartPage && damaged.recent.length == 0,
       "a damaged file falls back to the defaults");
@@ -93,36 +92,36 @@ class AppPreferencesTests {
   static function legacyImport():Void {
     var files = fresh();
     var old = '{"showStartPage":false,"antialiasing":2,"recent":["/old/a.json",7,"/old/b.json"]}';
-    File.saveContent(files.legacy, old);
+    std.fs.Files.writeText(files.legacy, old).unwrap();
     var imported = new AppPreferences(files.settings, files.legacy);
     check(!imported.showStartPage && imported.antialiasing == 2, "the old values are imported");
     check(imported.recent.join(",") == "/old/a.json,/old/b.json", "the old recent files are imported, minus junk");
-    check(FileSystem.exists(files.settings), "the import is saved");
-    check(File.getContent(files.legacy) == old, "the old file is left for older builds");
+    check(std.fs.Files.metadata(files.settings).isOk(), "the import is saved");
+    check(std.fs.Files.readText(files.legacy).unwrap() == old, "the old file is left for older builds");
 
     // Once settings.json exists, the old file is not read again.
     imported.setAntialiasing(8);
-    File.saveContent(files.legacy, '{"antialiasing":16}');
+    std.fs.Files.writeText(files.legacy, '{"antialiasing":16}').unwrap();
     check(new AppPreferences(files.settings, files.legacy).antialiasing == 8, "the import happens only once");
 
     // An old file from before a setting existed, or with unusable values, imports what it can.
     files = fresh();
-    File.saveContent(files.legacy, '{"showStartPage":false,"antialiasing":99,"recent":"nope"}');
+    std.fs.Files.writeText(files.legacy, '{"showStartPage":false,"antialiasing":99,"recent":"nope"}').unwrap();
     var partial = new AppPreferences(files.settings, files.legacy);
     check(!partial.showStartPage && partial.antialiasing == 4 && partial.recent.length == 0,
       "unusable old values fall back to the defaults");
 
     files = fresh();
-    File.saveContent(files.legacy, "not json at all");
+    std.fs.Files.writeText(files.legacy, "not json at all").unwrap();
     var damaged = new AppPreferences(files.settings, files.legacy);
     check(damaged.showStartPage && damaged.antialiasing == 4, "a damaged old file is ignored");
 
     files = fresh();
     var beside = AppPreferences.besideWorkspace(DIRECTORY + "/workspace.json");
     beside.setShowStartPage(false);
-    check(FileSystem.exists(files.settings), "settings are kept beside the workspace file");
+    check(std.fs.Files.metadata(files.settings).isOk(), "settings are kept beside the workspace file");
 
     fresh();
-    FileSystem.deleteDirectory(DIRECTORY);
+    std.fs.Files.delete(DIRECTORY).unwrap();
   }
 }

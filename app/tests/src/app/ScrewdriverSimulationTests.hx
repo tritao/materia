@@ -1,6 +1,6 @@
 package app;
 
-import haxe.Int64;
+import std.Int64;
 import robotkit.runtime.*;
 import robotkit.model.*;
 import robotkit.spatial.*;

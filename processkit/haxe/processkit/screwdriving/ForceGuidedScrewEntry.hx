@@ -1,6 +1,5 @@
 package processkit.screwdriving;
 
-import haxe.Int64;
 import motionkit.robot.CartesianAdmittance;
 import motionkit.robot.ServoSession;
 import processkit.screwdriving.ScrewEntryController.ScrewEntryLimits;
@@ -11,6 +10,7 @@ import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
 import robotkit.spatial.Wrench3;
 import robotkit.time.ClockMappings;
+import std.Int64;
 
 /**
  * Runs a `ScrewEntryController` over a `ServoSession` on fresh force/torque samples. This side owns what the

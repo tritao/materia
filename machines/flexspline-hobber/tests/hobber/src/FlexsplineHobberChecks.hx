@@ -61,7 +61,7 @@ class FlexsplineHobberChecks {
     if (hardware == null) throw "Missing refactor fastener inventory";
     var inventory = members.join("\n") + "\nBOM\n" + lines.join("\n")
       + "\n" + hardware.count() + "\t" + hardware.dowelCount();
-    var digest = haxe.crypto.Sha256.encode(inventory);
+    var digest = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(inventory)).toHex();
     check(digest == "2deebefaa7a0cc26cf29e52f8a36965e9a53b0794219daf101de82c49e3b8417",
       "refactor preserves members, groups, part numbers, BOM lines and hardware: " + digest);
     Sys.println("Refactor inventory: " + digest + "; " + members.length + " members, "
@@ -507,7 +507,7 @@ class FlexsplineHobberChecks {
   /** Recheck the measured full-stroke envelope against installed continuous ratings.
       This is a static process-load reserve check, not a loaded dynamics simulation. */
   static function referenceLoads(path:String):Void {
-    var report:Dynamic = haxe.Json.parse(sys.io.File.getContent(path));
+    var report:Dynamic = haxe.Json.parse(std.fs.Files.readText(path).unwrap());
     function number(key:String):Float {
       var value:Dynamic = Reflect.field(report, key);
       if (value == null || !Math.isFinite(value) || value < 0) throw 'invalid reference load $key';

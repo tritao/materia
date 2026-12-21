@@ -6,7 +6,6 @@ import collisionkit.CollisionMargins;
 import collisionkit.CollisionPose;
 import collisionkit.kinematics.ModelBodies;
 import collisionkit.native.NativeCollisionWorld;
-import haxe.Int64;
 import kinematicskit.JointKind;
 import kinematicskit.KinematicModelBuilder;
 import kinematicskit.KinematicState;
@@ -22,6 +21,8 @@ import motionkit.robot.CollisionPlannerSpace;
 import motionkit.robot.StructuredJointPathPlanner;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Manipulator;
+import std.Int64;
+import std.text.StringBuilder;
 
 private class CountingSpace implements motionkit.planner.PlannerSpace {
   public var points = 0;
@@ -379,8 +380,8 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
         var plan = planner.plan(scene.start, scene.goal);
         rows.push('$seed ${plan.found() ? 1 : 0} ${plan.totalSeconds} ${plan.found() ? plan.length() : -1} ${plan.checkSeconds} ${plan.edgeChecks} ${plan.nodes}');
       }
-      sys.io.File.saveContent('$dir/${scene.name}.ours',
-        "seed found seconds length checkSeconds edgeChecks nodes\n" + rows.join("\n") + "\n");
+      std.fs.Files.writeText('$dir/${scene.name}.ours',
+        "seed found seconds length checkSeconds edgeChecks nodes\n" + rows.join("\n") + "\n").unwrap();
       Sys.println('CL7 benchmark scene ${scene.name} written');
     }
     maze.world.dispose();
@@ -441,8 +442,8 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
       step:Float,
       lower:Array<Float>,
       upper:Array<Float>):Void {
-    var out = new StringBuf();
-    function line(label:String, values:Array<String>):Void out.add('$label ${values.length} ${values.join(" ")}\n');
+    var out = new StringBuilder();
+    function line(label:String, values:Array<String>):Void out.append('$label ${values.length} ${values.join(" ")}\n');
     function reals(values:Array<Float>):Array<String> return [for (v in values) Std.string(v)];
     var model = space.bodies.model, description = space.description;
     line("ints", [for (v in kinematicskit.native.NativeKinematics.packInts(model)) Std.string(v)]);
@@ -455,15 +456,15 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     }
     line("roots", reals(roots));
     var all = space.bodies.all();
-    out.add('bodies ${description.bodies.length}\n');
+    out.append('bodies ${description.bodies.length}\n');
     for (d in 0...description.bodies.length) {
       var b = description.bodies[d], p = b.pose;
       var index = all.indexOf(d);
       var follows = index < 0
         ? -1 : index < space.bodies.bodies.length ? index : space.bodies.followed[index - space.bodies.bodies.length];
-      out.add('${b.group} ${b.fixed ? 1 : 0} ${p.x} ${p.y} ${p.z} ${p.qx} ${p.qy} ${p.qz} ${p.qw} $follows ${index < 0 ? 0 : description.bodyRadius(d)}\n');
+      out.append('${b.group} ${b.fixed ? 1 : 0} ${p.x} ${p.y} ${p.z} ${p.qx} ${p.qy} ${p.qz} ${p.qw} $follows ${index < 0 ? 0 : description.bodyRadius(d)}\n');
     }
-    out.add('objects ${description.objects.length}\n');
+    out.append('objects ${description.objects.length}\n');
     for (o in description.objects) {
       var f = o.offset;
       var shape = switch o.geometry {
@@ -480,12 +481,12 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
         case _:
           throw "benchmark scenes hold primitives and convex sets only";
       }
-      out.add('${o.body} $shape ${f.x} ${f.y} ${f.z} ${f.qx} ${f.qy} ${f.qz} ${f.qw} ${o.inflation}\n');
+      out.append('${o.body} $shape ${f.x} ${f.y} ${f.z} ${f.qx} ${f.qy} ${f.qz} ${f.qw} ${o.inflation}\n');
     }
-    out.add('rules ${description.bodyRules.length}\n');
-    for (r in description.bodyRules) out.add('${r.a} ${r.b} ${(r.rule : Int)} ${(r.reason : Int)}\n');
-    out.add('articulations ${description.articulations.length}\n');
-    for (a in description.articulations) out.add('${a.bodies.length} ${a.bodies.join(" ")}\n');
+    out.append('rules ${description.bodyRules.length}\n');
+    for (r in description.bodyRules) out.append('${r.a} ${r.b} ${(r.rule : Int)} ${(r.reason : Int)}\n');
+    out.append('articulations ${description.articulations.length}\n');
+    for (a in description.articulations) out.append('${a.bodies.length} ${a.bodies.join(" ")}\n');
     line("margins", reals(space.margins.flat()));
     line("distance", reals(space.reach.distance));
     line("angular", reals(space.reach.angular));
@@ -493,8 +494,8 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     line("upper", reals(upper));
     line("start", reals(start));
     line("goal", reals(goal));
-    out.add('step $step\ndepth ${space.depthLimit}\n');
-    sys.io.File.saveContent(path, out.toString());
+    out.append('step $step\ndepth ${space.depthLimit}\n');
+    std.fs.Files.writeText(path, out.toString()).unwrap();
   }
 
   /** Main's weld arm turns its base 1.2 rad past a post its torch would sweep through: planned, timed and validated. */

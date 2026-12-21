@@ -116,7 +116,7 @@ class HobGeometryTests {
       Sys.stdout().flush();
       var out = Sys.getEnv("HOB_DETAIL_EVIDENCE");
       if (out != null) {
-        sys.io.File.saveContent(out + "/result.json", haxe.Json.stringify(report));
+        std.fs.Files.writeText(out + "/result.json", haxe.Json.stringify(report)).unwrap();
         if (input == null) shape.shape.exportStep(out + "/hob.step");
         if (Sys.getEnv("HOB_DETAIL_EXPORT_MESH") == "1") {
           Sys.println("HOB_DETAIL_MESH_START");
@@ -127,8 +127,8 @@ class HobGeometryTests {
             hob.materialId,
             0.01);
           shape = null;
-          sys.io.File.saveBytes(out + "/hob.mtrg",
-            materia.project.SceneArtifact.encode({lengthUnit: "mm", metresPerUnit: 0.001, parts: [rendered]}));
+          std.fs.Files.write(out + "/hob.mtrg",
+            materia.project.SceneArtifact.encode({lengthUnit: "mm", metresPerUnit: 0.001, parts: [rendered]})).unwrap();
         }
       }
       Sys.println("HOB_DETAIL_COMPLETE seconds=" + (Sys.time() - started));

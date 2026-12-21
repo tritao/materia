@@ -1191,7 +1191,7 @@ class Document implements Observable {
   public function featureByTag(tag:String):Null<Feature> {
     var named = featuresByName.get(tag);
     if (named != null) return named;
-    if (!~/^f[0-9]+$/.match(tag)) return null;
+    if (!std.regex.Regex.compile("^f[0-9]+$").unwrap().isMatch(tag)) return null;
     var id = Std.parseInt(tag.substr(1));
     return id == null ? null : featureById(id);
   }

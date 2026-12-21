@@ -10,7 +10,7 @@ import materia.project.SceneArtifact;
 
 /** Selected Y drive in the real mill frame and XY stage, including the existing X return drive. */
 class MillYServoChecks {
-  public static function preview():haxe.io.Bytes return MillProject.small();
+  public static function preview():std.bytes.Bytes return MillProject.small();
 
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
@@ -51,7 +51,7 @@ class MillYServoChecks {
         "Y"]) for (i in 0...4) if (part.id == 'xyStage/block$axis$i') detailed++;
       if (detailed != 8) throw "Mill preview lost detailed carriage blocks";
       var root = Sys.getEnv("MATERIA_ROOT");
-      sys.io.File.saveBytes(root + "/machinekit/examples/bench-mill/build/y-servo/mill-y-servo.mtrg", bytes);
+      std.fs.Files.write(root + "/machinekit/examples/bench-mill/build/y-servo/mill-y-servo.mtrg", bytes).unwrap();
       Sys.println("Selected mill preview and cosmetic screw thread passed");
       return;
     }
@@ -187,8 +187,8 @@ class MillYServoChecks {
     check(restored.components().filter(m -> m.id == "motorY")[0].component.designation == l.yMotor.designation,
       "Selected motor survives save");
     var root = Sys.getEnv("MATERIA_ROOT"), dir = root + "/machinekit/examples/bench-mill/build/y-servo";
-    sys.FileSystem.createDirectory(dir);
-    sys.io.File.saveContent(dir + "/checks.json",
+    std.fs.Files.createDirectory(dir).unwrap();
+    std.fs.Files.writeText(dir + "/checks.json",
       haxe.Json.stringify({
         status: "nominal CAD integration; not strength or preload qualification",
         clearances: rows,
@@ -214,9 +214,9 @@ class MillYServoChecks {
         ]
       },
       null,
-      "  "));
-    sys.io.File.saveContent(dir + "/xy-stage.assembly.json", stage.encode());
-    sys.io.File.saveBytes(dir + "/mill-y-servo.mtrg", preview());
+      "  ")).unwrap();
+    std.fs.Files.writeText(dir + "/xy-stage.assembly.json", stage.encode()).unwrap();
+    std.fs.Files.write(dir + "/mill-y-servo.mtrg", preview()).unwrap();
     Sys.println("Selected mill Y servo geometry, travel and persistence checks passed");
   }
 }

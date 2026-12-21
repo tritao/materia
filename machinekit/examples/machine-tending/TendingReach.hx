@@ -374,7 +374,7 @@ class TendingReach {
     var result = study(inputs.cell, production, preferred, search ? null : previous, inputs, true);
     var source = TendingReachLayout.certificateSource(result, fingerprint);
     var path = certificatePath();
-    sys.io.File.saveContent(path, source);
+    std.fs.Files.writeText(path, source).unwrap();
     trace('Stored the tending reach layout in $path ($fingerprint)');
   }
 
@@ -401,8 +401,10 @@ class TendingReach {
 
   static function certificatePath():String {
     var root = Sys.getCwd();
-    while (!sys.FileSystem.exists(root + "/machinekit/examples/machine-tending/TendingReach.hx")) {
-      var parent = haxe.io.Path.directory(root);
+    while (!std.fs.Files.metadata(root + "/machinekit/examples/machine-tending/TendingReach.hx").isOk()) {
+      var parent = ({var _p = std.fs.Path.of(root).parent();
+      _p == null ? "" : _p.toString();
+      });
       if (parent == root
         || parent.length == 0) throw "Could not locate the Materia repository to store the reach layout";
       root = parent;
@@ -2534,7 +2536,7 @@ class TendingReach {
 }
 
 /** Revalidate/repair by default. `--search` reruns optimization; `--fresh` also resets placement order. */
-private class ReachProfileComplete extends haxe.Exception {
+private class ReachProfileComplete extends Exception {
   public function new() super("Reach setup probe complete");
 }
 

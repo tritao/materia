@@ -4,12 +4,12 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.component.ComponentDetail;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Bench mill preview with a toe-clamped single-tool bearing-block job. */
 class BenchMillPreview {

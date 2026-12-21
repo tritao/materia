@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-import haxe.Int64;
 
 /** Vacuum pickup controls and observed holding state. */
 interface Vacuum {

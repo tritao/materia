@@ -48,7 +48,8 @@ class AggregateWallTests {
       var slabGaps = CastingWallReview.measure("slab", slab, [], limits(), scope);
       check(slabGaps.length == 1 && Math.abs(slabGaps[0].measuredMm - 20) < 1e-6,
         "a solid slab has one real 20 mm opposing-plane wall");
-      var assessed = AggregateGate.evaluate("slab", haxe.crypto.Sha256.encode("slab"), limits(), slabGaps);
+      var assessed = AggregateGate.evaluate("slab", std.crypto.Sha256.digest(std.bytes.Bytes.ofString("slab")).toHex(),
+        limits(), slabGaps);
       check(assessed.failures.length == 1 && assessed.failures[0].requiredMm == 40,
         "8 mm aggregate requires the declared 5x wall");
       var supportLocal = scope.own(Part.box(20, 20, 10)),
@@ -119,7 +120,7 @@ class AggregateWallTests {
       check(narrow.length > 0 && narrow[0].witness != null,
         "circular insert clearance is measured on native surfaces and has a real witness");
       var insertReport = AggregateGate.evaluate("insert-case",
-        haxe.crypto.Sha256.encode("insert"),
+        std.crypto.Sha256.digest(std.bytes.Bytes.ofString("insert")).toHex(),
         limits(),
         insertGaps);
       check(insertReport.failures.filter(row -> Math.abs(row.gap.measuredMm - 6) < 1e-6 && row.requiredMm == 13).length

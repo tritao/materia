@@ -1,7 +1,6 @@
 package machinekit.power;
 
-import haxe.Int64;
-
+import std.Int64;
 /**
  * Deterministic runtime model of a battery pack. CAD supplies the ratings;
  * callers supply measured bus demand and charging power for each simulation tick.

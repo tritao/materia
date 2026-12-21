@@ -3,7 +3,6 @@ package tests;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
 import machinekit.assembly.PosedParts;
-import sys.io.File;
 
 /** Compare actual CAD/BOM outputs with fixed export metadata, without normalizing output bytes. */
 class PresentationExportInvariantTests {
@@ -19,7 +18,7 @@ class PresentationExportInvariantTests {
       checks++;
       if (!ok) throw message;
     }
-    function exportStep():haxe.io.Bytes {
+    function exportStep():std.bytes.Bytes {
       var definition = session.projectAssemblyDefinition, state = session.projectAssemblyState;
       if (definition == null || state == null) throw "Missing engineering export state";
       var runtime = new AssemblyState(definition, state), parts:Array<Part> = [];
@@ -43,15 +42,15 @@ class PresentationExportInvariantTests {
           throw error;
         }
         for (part in parts) part.close();
-        return File.getBytes(stepPath);
+        return std.fs.Files.read(stepPath).unwrap();
       } catch (error:Dynamic) {
         for (part in parts) part.close();
         throw error;
       }
     }
     function exportBom():String {
-      File.saveContent(bomPath, haxe.Json.stringify(assembly.billOfMaterials().lines()));
-      return File.getContent(bomPath);
+      std.fs.Files.writeText(bomPath, haxe.Json.stringify(assembly.billOfMaterials().lines())).unwrap();
+      return std.fs.Files.readText(bomPath).unwrap();
     }
     var oldEpoch = Sys.getEnv("SOURCE_DATE_EPOCH");
     Sys.putEnv("SOURCE_DATE_EPOCH", "0");
@@ -59,7 +58,7 @@ class PresentationExportInvariantTests {
     try {
       viewport.resetPresentation();
       var baseline = exportStep(), bom = exportBom();
-      File.saveBytes(directory + "/baseline.step", baseline);
+      std.fs.Files.write(directory + "/baseline.step", baseline).unwrap();
       var imported = cadkit.Shape.importStep(stepPath);
       var volume = imported.volume();
       imported.close();
@@ -86,7 +85,7 @@ class PresentationExportInvariantTests {
       Sys.putEnv("SOURCE_DATE_EPOCH", "invalid");
       var rejected = false;
       try exportStep() catch (_:Dynamic) rejected = true;
-      check(rejected && File.getBytes(stepPath).compare(baseline) == 0,
+      check(rejected && std.fs.Files.read(stepPath).unwrap().compare(baseline) == 0,
         "An invalid timestamp is rejected before changing an existing export");
       restore();
       viewport.resetPresentation();

@@ -55,7 +55,7 @@ class HobberDriveSupportChecks {
     }
     parts.push('<g fill="#087eab" stroke="#087eab" stroke-width="1.5"><path d="M350 300 H650 M350 294 V306 M650 294 V306 M925 200 V260 M919 200 H931 M919 260 H931"/><text x="410" y="325" stroke="none" font-size="16">300 mm cap width</text><text x="934" y="236" stroke="none" font-size="16">60</text></g>');
     parts.push('<text x="50" y="970" font-size="16">Z measured from casting bottom; transverse Y spans -400 to +400.</text><text x="50" y="998" font-size="15">Cap Z=660..720; 35 mm webs at Y=±112.5. Structural/modal stiffness unqualified.</text></g></svg>');
-    sys.io.File.saveContent(path, parts.join("\n"));
+    std.fs.Files.writeText(path, parts.join("\n")).unwrap();
   }
   public static function run():Void {
     var machine = new FlexsplineHobber(), source = machine.bed.body, body = source.geometry();
@@ -173,7 +173,7 @@ class HobberDriveSupportChecks {
         castingMassKg: machine.bed.castingByWeight().kg,
         scope: "Exact native support continuity and box-intermediate regression; final round-cavity and anchor occupancy box hull/stiffness unsupported. Not structural qualification."
       };
-      if (output != null) sys.io.File.saveContent(output + ".json", haxe.Json.stringify(result));
+      if (output != null) std.fs.Files.writeText(output + ".json", haxe.Json.stringify(result)).unwrap();
       Sys.println("HOBBER_DRIVE_SUPPORT " + haxe.Json.stringify(result));
     } catch (error:Dynamic) {
       intermediate.close();

@@ -1,4 +1,21 @@
 {
- "version":1,"nullSafety":"warn","package":{"name":"cam-nesting-checks"},"entry":"SheetNestingChecks","sourceRoots":["."],
- "dependencies":{"camkit":{"path":"../.."}},"target":"host","outputDir":"../../../build/sheet-router-work/sr12/core"
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "cam-nesting-checks"
+  },
+  "entry": "SheetNestingChecks",
+  "sourceRoots": [
+    "."
+  ],
+  "dependencies": {
+    "camkit": {
+      "path": "../.."
+    }
+  },
+  "target": "host",
+  "outputDir": "../../../build/sheet-router-work/sr12/core",
+  "compat": [
+    "haxe"
+  ]
 }

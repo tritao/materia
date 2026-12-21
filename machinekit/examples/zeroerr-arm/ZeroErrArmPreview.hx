@@ -7,6 +7,7 @@ import machinekit.robotics.ZeroErrReferenceArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
+import std.text.StringBuilder;
 
 class ZeroErrArmPreview {
   public static final DIRECTORY = "machinekit/examples/zeroerr-arm";
@@ -258,7 +259,7 @@ class ZeroErrArmPreview {
     var custom = false, poseFile:Null<String> = null;
     for (arg in Sys.args()) if (StringTools.startsWith(arg, "--pose-file=")) {
       poseFile = arg.substr(12);
-      var rows:Array<Dynamic> = haxe.Json.parse(sys.io.File.getContent(poseFile));
+      var rows:Array<Dynamic> = haxe.Json.parse(std.fs.Files.readText(poseFile).unwrap());
       custom = true;
       samples = [];
       for (row in rows) {
@@ -283,14 +284,17 @@ class ZeroErrArmPreview {
     if (coversOnly) {
       provenance = {
         status: "incomplete",
-        layoutSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(layoutPath())),
-        poseFileSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(poseFile)),
-        producerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/ZeroErrArmPreview.hx")),
+        layoutSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
+          .toHex(),
+        poseFileSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(poseFile).unwrap()))
+          .toHex(),
+        producerSha256: std.crypto.Sha256.digest(std.bytes.Bytes
+          .ofString(std.fs.Files.readText(DIRECTORY + "/ZeroErrArmPreview.hx").unwrap())).toHex(),
         scope: "Every pair involving either service cover among the 29 structural solids",
         poses: samples.length
       };
-      sys.io.File.saveContent(reportPath, "[]\n");
-      sys.io.File.saveContent(reportPath + ".provenance.json", haxe.Json.stringify(provenance, null, "  "));
+      std.fs.Files.writeText(reportPath, "[]\n").unwrap();
+      std.fs.Files.writeText(reportPath + ".provenance.json", haxe.Json.stringify(provenance, null, "  ")).unwrap();
     }
     // Cache fixed-body pair results; moving pairs remain checked at every pose.
     var roots:Map<String, String> = [];
@@ -360,16 +364,17 @@ class ZeroErrArmPreview {
         for (p in placed) if (p != null) p.close();
         report.push({joints: q, overlaps: overlaps, indeterminatePairs: indeterminate});
         // Preserve completed observations even if a subsequent pose fails.
-        sys.io.File.saveContent(reportPath, haxe.Json.stringify(report, null, "  "));
+        std.fs.Files.writeText(reportPath, haxe.Json.stringify(report, null, "  ")).unwrap();
         Sys.println('${overlaps.length} positive overlap observations; ${indeterminate.length} indeterminate pairs');
         Sys.stdout().flush();
       }
     });
-    sys.io.File.saveContent(reportPath, haxe.Json.stringify(report, null, "  "));
+    std.fs.Files.writeText(reportPath, haxe.Json.stringify(report, null, "  ")).unwrap();
     if (coversOnly) {
       provenance.status = "complete";
-      provenance.observationsSha256 = haxe.crypto.Sha256.encode(sys.io.File.getContent(reportPath));
-      sys.io.File.saveContent(reportPath + ".provenance.json", haxe.Json.stringify(provenance, null, "  "));
+      provenance.observationsSha256 =
+        std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(reportPath).unwrap())).toHex();
+      std.fs.Files.writeText(reportPath + ".provenance.json", haxe.Json.stringify(provenance, null, "  ")).unwrap();
     }
   }
 
@@ -400,9 +405,10 @@ class ZeroErrArmPreview {
     }
     var tool:AssemblyFrame = arm.referencePoses.get("toolFlange");
     var normal = AssemblyFrames.transformVector(tool, 0, -1, 0);
-    sys.io.File.saveContent(buildDirectory() + "/engineering-input.json",
+    std.fs.Files.writeText(buildDirectory() + "/engineering-input.json",
       haxe.Json.stringify({
-        layoutSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(layoutPath())),
+        layoutSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
+          .toHex(),
         solids: records,
         joints: definition.joints,
         axes: axes,
@@ -410,7 +416,7 @@ class ZeroErrArmPreview {
         toolNormal: [normal.x, normal.y, normal.z]
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println("Exported exterior engineering properties; supplier actuator masses must replace CAD mass");
   }
 
@@ -445,19 +451,21 @@ class ZeroErrArmPreview {
     var stem = buildDirectory() + (straight()
       ? "/zeroerr5-straight80" : revised() ? "/zeroerr5-wrist80" : "/zeroerr5") + (geometryReview ? "-geometry" : "");
     var artifact = SceneArtifact.encode(scene);
-    sys.io.File.saveBytes(stem + ".scene", artifact);
-    sys.io.File.saveBytes(stem + ".mtrg", artifact);
-    var hash = haxe.crypto.Sha256.make(artifact), hex = new StringBuf();
-    for (i in 0...hash.length) hex.add(StringTools.hex(hash.get(i), 2).toLowerCase());
-    sys.io.File.saveContent(stem + ".provenance.json",
+    std.fs.Files.write(stem + ".scene", artifact).unwrap();
+    std.fs.Files.write(stem + ".mtrg", artifact).unwrap();
+    var hash = std.crypto.Sha256.digest(artifact), hex = new StringBuilder();
+    for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    std.fs.Files.writeText(stem + ".provenance.json",
       haxe.Json.stringify({
         artifactSha256: hex.toString(),
-        layoutSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(layoutPath())),
+        layoutSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
+          .toHex(),
         planningWindowSha256: planningHash,
-        exporterSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY + "/ZeroErrArmPreview.hx"))
+        exporterSha256: std.crypto.Sha256
+          .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/ZeroErrArmPreview.hx").unwrap())).toHex()
       },
       null,
-      "  "));
+      "  ")).unwrap();
     var meshes:Array<Dynamic> = [];
     for (occurrence in definition.occurrences) {
       var pose = state.worldPose(occurrence.id);
@@ -480,22 +488,24 @@ class ZeroErrArmPreview {
         });
       }
     }
-    sys.io.File.saveContent(stem + ".mesh.json", haxe.Json.stringify(meshes));
+    std.fs.Files.writeText(stem + ".mesh.json", haxe.Json.stringify(meshes)).unwrap();
     Sys.println('Exported $stem.scene and $stem.mesh.json');
   }
 
   /** Apply reviewed simulation restrictions without rebuilding unchanged CAD meshes. */
   static function applyPlanningWindow():Void {
     var directory = DIRECTORY + "/build/straight/zeroerr5-straight80";
-    var bytes = sys.io.File.getBytes(directory + "-geometry.mtrg");
-    var record:Dynamic = haxe.Json.parse(sys.io.File.getContent(directory + "-geometry.provenance.json"));
-    var hash = haxe.crypto.Sha256.make(bytes), hex = new StringBuf();
-    for (i in 0...hash.length) hex.add(StringTools.hex(hash.get(i), 2).toLowerCase());
+    var bytes = std.fs.Files.read(directory + "-geometry.mtrg").unwrap();
+    var record:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "-geometry.provenance.json").unwrap());
+    var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+    for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
     var layout = StraightArmPreparation.paths().layoutPath;
     if (Std.string(record.artifactSha256) != hex.toString()
-      || Std.string(record.layoutSha256) != haxe.crypto.Sha256.encode(sys.io.File.getContent(layout))
-      || Std.string(record.exporterSha256) != haxe.crypto.Sha256.encode(sys.io.File.getContent(DIRECTORY
-      + "/ZeroErrArmPreview.hx"))) throw "Geometry review export is stale";
+      || Std.string(record.layoutSha256)
+      != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layout).unwrap())).toHex()
+      || Std.string(record.exporterSha256)
+      != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
+      + "/ZeroErrArmPreview.hx").unwrap())).toHex()) throw "Geometry review export is stale";
     var scene = SceneArtifact.decode(bytes);
     var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
     var planningHash = StraightPlanningWindow.apply(definition, layout);
@@ -505,12 +515,12 @@ class ZeroErrArmPreview {
     scene.recipeDiagnostics
       .push("J3/J4 simulation planning restrictions from conditional hull slices; pose and continuous collision checks remain required. Physical travel is uncommissioned.");
     bytes = SceneArtifact.encode(scene);
-    hash = haxe.crypto.Sha256.make(bytes);
-    hex = new StringBuf();
-    for (i in 0...hash.length) hex.add(StringTools.hex(hash.get(i), 2).toLowerCase());
-    sys.io.File.saveBytes(directory + ".mtrg", bytes);
-    sys.io.File.saveBytes(directory + ".scene", bytes);
-    sys.io.File.saveContent(directory + ".provenance.json",
+    hash = std.crypto.Sha256.digest(bytes);
+    hex = new StringBuilder();
+    for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    std.fs.Files.write(directory + ".mtrg", bytes).unwrap();
+    std.fs.Files.write(directory + ".scene", bytes).unwrap();
+    std.fs.Files.writeText(directory + ".provenance.json",
       haxe.Json.stringify({
         artifactSha256: hex.toString(),
         layoutSha256: Std.string(record.layoutSha256),
@@ -518,8 +528,9 @@ class ZeroErrArmPreview {
         exporterSha256: Std.string(record.exporterSha256)
       },
       null,
-      "  "));
-    sys.io.File.saveBytes(directory + ".mesh.json", sys.io.File.getBytes(directory + "-geometry.mesh.json"));
+      "  ")).unwrap();
+    std.fs.Files.write(directory + ".mesh.json",
+      std.fs.Files.read(directory + "-geometry.mesh.json").unwrap()).unwrap();
     Sys.println("Applied reviewed J3/J4 simulation restrictions; CAD geometry unchanged");
   }
 

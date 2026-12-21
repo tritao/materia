@@ -1,7 +1,7 @@
 package tests;
 
 import RobotKitRuntime;
-import haxe.Int64;
+import std.Int64;
 import robotkit.runtime.RobotSnapshot;
 import robotkit.model.CollisionShape;
 import robotkit.model.CollisionShape.CollisionPrimitive;

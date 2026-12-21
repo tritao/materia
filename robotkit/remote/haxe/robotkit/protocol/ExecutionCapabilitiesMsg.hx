@@ -8,6 +8,6 @@ package robotkit.protocol;
   @:id(6) public var replacementBoundaries:Bool;
   @:id(7) public var holdResume:Bool;
   @:id(8) public var polynomialLimits:String;
-  @:id(9) public var samplingResolutionNs:haxe.Int64;
+  @:id(9) public var samplingResolutionNs:Int64;
   public function new() {}
 }

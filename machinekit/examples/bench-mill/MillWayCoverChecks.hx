@@ -119,7 +119,7 @@ class MillWayCoverChecks {
       "the covers are clear of the whole mill in every state: " + [for (item in related) item.message].join("; "));
     // Freeze the measured covered design's full finding set, including volumes and distances. The default has one design;
     // a second, uncovered machine must not survive just to supply a regression comparison.
-    var baseline:Dynamic = haxe.Json.parse(sys.io.File.getContent("cover-integrity-baseline.json"));
+    var baseline:Dynamic = haxe.Json.parse(std.fs.Files.readText("cover-integrity-baseline.json").unwrap());
     var expected:Array<String> = cast baseline.findings;
     var actual = [for (item in report.errors()) item.code + " " + item.message];
     actual.sort((a, b) -> Reflect.compare(a, b));

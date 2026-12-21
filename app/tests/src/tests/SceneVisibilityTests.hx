@@ -13,8 +13,6 @@ import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.NodeId;
-import sys.io.File;
-import sys.FileSystem;
 
 @:access(haxeon.ui.core.RenderNode)
 @:access(haxeon.ui.core.UiContext) class SceneVisibilityTests {
@@ -677,7 +675,7 @@ import sys.FileSystem;
   }
   static function generatedRoundtrip():Void {
     var folder = "build/visibility-tests-" + Std.random(1000000);
-    FileSystem.createDirectory(folder);
+    std.fs.Files.createDirectory(folder).unwrap();
     var artifact = folder + "/source.mtrg", file = folder + "/saved.materia.json";
     var assembly = new machinekit.assembly.MachineAssembly();
     for (id in ["base", "cover", "bracket", "slide", "tool", "other"]) assembly.addComponent(id,
@@ -686,15 +684,16 @@ import sys.FileSystem;
     assembly.addMate("bracket-fixed", "fixed", "base", "mount", "bracket", "mount");
     assembly.addMate("slide-moving", "prismatic", "base", "mount", "slide", "mount");
     assembly.addMate("tool-fixed", "fixed", "slide", "mount", "tool", "mount");
-    File.saveBytes(artifact,
-      materia.project.SceneArtifact.encode(machinekit.assembly.AssemblyPreview.scene(assembly, "visibility-test")));
+    std.fs.Files.write(artifact,
+      materia.project.SceneArtifact.encode(machinekit.assembly.AssemblyPreview.scene(assembly, "visibility-test")))
+      .unwrap();
     var session = new ProjectDocumentSession(), reopened = new ProjectDocumentSession();
     function cleanup():Void {
       session.dispose();
       reopened.dispose();
-      if (FileSystem.exists(file)) FileSystem.deleteFile(file);
-      if (FileSystem.exists(artifact)) FileSystem.deleteFile(artifact);
-      FileSystem.deleteDirectory(folder);
+      if (std.fs.Files.metadata(file).isOk()) std.fs.Files.delete(file).unwrap();
+      if (std.fs.Files.metadata(artifact).isOk()) std.fs.Files.delete(artifact).unwrap();
+      std.fs.Files.delete(folder).unwrap();
     }
     try {
       session.openGeneratedProject(app.ProjectSourceLoader.load(artifact), artifact);
@@ -708,7 +707,7 @@ import sys.FileSystem;
       reopenedTree.toggleVisibility(reopenedTree.assemblyKey());
       check(reopened.scene.isVisible("project:bracket") && !reopened.scene.isVisible("project:cover"),
         "generated save/open preserves independently hidden children");
-      var root:Dynamic = haxe.Json.parse(File.getContent(file));
+      var root:Dynamic = haxe.Json.parse(std.fs.Files.readText(file).unwrap());
       var project:Dynamic = Reflect.field(root, "project");
       check(project != null, "generated project stays source owned");
       var found = false, overrides:Array<Dynamic> = cast Reflect.field(project, "overrides");

@@ -6,7 +6,6 @@ import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionPose;
 import collisionkit.native.NativeCollisionWorld;
-import haxe.Int64;
 import processkit.motion.SurfacePlanRunner;
 import processkit.perception.SimulatedSurfaceScanner;
 import processkit.skill.FinishSurface;
@@ -60,6 +59,7 @@ import robotkit.tool.SimulatedSander;
 import robotkit.tool.SimulatedSprayer;
 import robotkit.tool.Tool;
 import robotkit.tool.ToolGeometry;
+import std.Int64;
 
 /**
  * M10 acceptance tests: `ScanSurface`, `RegisterSurface`, `Paint`, and
@@ -348,9 +348,9 @@ class ConstructionSkillTests {
     check(recording.processEvents.length > 0, "MCAP preserves process output records from Paint and Sand");
     replay.close();
 
-    if (sys.FileSystem.exists(recordingPath)) sys.FileSystem.deleteFile(recordingPath);
-    if (sys.FileSystem.exists(recordingPath
-      + ".incomplete.status")) sys.FileSystem.deleteFile(recordingPath + ".incomplete.status");
+    if (std.fs.Files.metadata(recordingPath).isOk()) std.fs.Files.delete(recordingPath).unwrap();
+    if (std.fs.Files.metadata(recordingPath
+      + ".incomplete.status").isOk()) std.fs.Files.delete(recordingPath + ".incomplete.status").unwrap();
   }
 
   static function buildFixture():{

@@ -1,6 +1,5 @@
 package robotkit.tool;
 
-import haxe.Int64;
 
 /** Spray finishing tool controls: material flow rate and atomizing pressure. */
 interface Sprayer {

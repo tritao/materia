@@ -11,7 +11,6 @@ import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
-import haxe.io.Path as StartPath;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -66,10 +65,12 @@ import haxeon.ui.widgets.text.Text;
     for (path in recent) {
       var target = path;
       recentCards.push(new Keyed("recent:" + path,
-        card(app, StartPath.withoutDirectory(path), IconName.NewFile, [shorten(StartPath.directory(path),
+        card(app, std.fs.Path.of(path).name(), IconName.NewFile, [shorten(({var _p = std.fs.Path.of(path).parent();
+      _p == null ? "" : _p.toString();
+      }),
         34)], null, interactive, () -> {
-          app.requestOpenPath(target);
-        })));
+        app.requestOpenPath(target);
+      })));
     }
     rows.push(new Keyed("recent",
       recentCards.length == 0 ? new Text("Files you open or save appear here.",

@@ -1,7 +1,7 @@
 package machinekit.operator;
 
-import haxe.io.Bytes;
 import materia.project.LiveDisplay;
+import std.bytes.Bytes;
 
 /**
  * Lights a key's cap: the picture is one colour, the key's own, bright while the pendant's core says the key's LED is on and

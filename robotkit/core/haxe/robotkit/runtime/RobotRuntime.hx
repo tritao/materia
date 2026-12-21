@@ -2,7 +2,6 @@ package robotkit.runtime;
 
 import RobotKitRuntime;
 import TrajectoryCore;
-import haxe.Int64;
 import nativekit.ffi.NativeKit;
 import robotkit.core.RobotStatus;
 import robotkit.core.SensorFrame;
@@ -18,7 +17,8 @@ import robotkit.streams.CameraImage;
 import runtime.memory.NativeArena;
 import runtime.memory.NativeSpan;
 import runtime.memory.RawPtr;
-import sys.thread.Mutex;
+import std.Int64;
+import std.thread.Mutex;
 import trajectorykit.validation.ValidationGuarantee;
 
 /**
@@ -159,23 +159,23 @@ class RobotRuntime {
    */
   public function submitTargets(targets:Array<robotkit.core.JointTarget>,
       sequence:Int,
-      ?timestampNs:haxe.Int64,
-      ?expiresAtNs:haxe.Int64):Void {
-    submitTargets64(targets, haxe.Int64.ofInt(sequence), timestampNs, expiresAtNs);
+      ?timestampNs:Int64,
+      ?expiresAtNs:Int64):Void {
+    submitTargets64(targets, std.Int64.ofInt(sequence), timestampNs, expiresAtNs);
   }
 
   public function submitTargets64(targets:Array<robotkit.core.JointTarget>,
-      sequence:haxe.Int64,
-      ?timestampNs:haxe.Int64,
-      ?expiresAtNs:haxe.Int64):Void {
+      sequence:Int64,
+      ?timestampNs:Int64,
+      ?expiresAtNs:Int64):Void {
     ensureLive();
     var batch = robotkit.core.JointTarget.copyBatch(targets);
     var command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
-    command.set_timestamp_ns(timestampNs == null ? haxe.Int64.ofInt(0) : timestampNs);
+    command.set_timestamp_ns(timestampNs == null ? std.Int64.ofInt(0) : timestampNs);
     command.set_kind(RobotKitRuntimeConstants.RK_COMMAND_JOINT_TARGETS);
-    command.set_expires_at_ns(expiresAtNs == null ? haxe.Int64.ofInt(0) : expiresAtNs);
+    command.set_expires_at_ns(expiresAtNs == null ? std.Int64.ofInt(0) : expiresAtNs);
     command.set_target_count(batch.length);
     for (index in 0...batch.length) {
       var targetValue = batch[index];
@@ -393,32 +393,32 @@ class RobotRuntime {
     ProcessEventValue.Digital(value));
 
   /** Submits all position targets in one native call. */
-  public function submitPositions(positions:Array<Float>, sequence:Int, ?timestampNs:haxe.Int64):Void {
-    submitPositions64(positions, haxe.Int64.ofInt(sequence), timestampNs);
+  public function submitPositions(positions:Array<Float>, sequence:Int, ?timestampNs:Int64):Void {
+    submitPositions64(positions, std.Int64.ofInt(sequence), timestampNs);
   }
 
-  public function submitPositions64(positions:Array<Float>, sequence:haxe.Int64, ?timestampNs:haxe.Int64):Void {
+  public function submitPositions64(positions:Array<Float>, sequence:Int64, ?timestampNs:Int64):Void {
     var targets:Array<robotkit.core.JointTarget> = [];
     for (index in 0...positions.length) targets.push(robotkit.core.JointTarget.position(index, positions[index]));
     submitTargets64(targets, sequence, timestampNs);
   }
 
   /** Submits one position target without implying ownership of a simulation tick. */
-  public function submitPosition(joint:Int, targetValue:Float, sequence:Int, ?timestampNs:haxe.Int64):Void {
+  public function submitPosition(joint:Int, targetValue:Float, sequence:Int, ?timestampNs:Int64):Void {
     submitTargets([robotkit.core.JointTarget.position(joint, targetValue)], sequence, timestampNs);
   }
 
   /** Submits a stop to the owner thread; it never steps synchronously. */
   public function submitStop(sequence:Int, emergency:Bool):Void {
-    submitStop64(haxe.Int64.ofInt(sequence), emergency);
+    submitStop64(std.Int64.ofInt(sequence), emergency);
   }
 
-  public function submitStop64(sequence:haxe.Int64, emergency:Bool):Void {
+  public function submitStop64(sequence:Int64, emergency:Bool):Void {
     ensureLive();
     var command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
-    command.set_timestamp_ns(haxe.Int64.ofInt(0));
+    command.set_timestamp_ns(std.Int64.ofInt(0));
     command.set_kind(emergency
       ? RobotKitRuntimeConstants.RK_COMMAND_EMERGENCY_STOP : RobotKitRuntimeConstants.RK_COMMAND_STOP);
     command.set_target_count(0);
@@ -436,22 +436,22 @@ class RobotRuntime {
     ensureLive();
     var command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
-    command.set_sequence(haxe.Int64.ofInt(sequence));
+    command.set_sequence(std.Int64.ofInt(sequence));
     command.set_kind(kind);
     check(endpoint.submit(command), "runtime.submitLifecycle");
   }
 
   /** Clears a latched safety stop only after the application has acknowledged it. */
   public function resetSafety(sequence:Int):Void {
-    resetSafety64(haxe.Int64.ofInt(sequence));
+    resetSafety64(std.Int64.ofInt(sequence));
   }
 
-  public function resetSafety64(sequence:haxe.Int64):Void {
+  public function resetSafety64(sequence:Int64):Void {
     ensureLive();
     var command = new rk_robot_command();
     command.set_struct_size(rk_robot_command.byteSize());
     command.set_sequence(sequence);
-    command.set_timestamp_ns(haxe.Int64.ofInt(0));
+    command.set_timestamp_ns(std.Int64.ofInt(0));
     command.set_kind(RobotKitRuntimeConstants.RK_COMMAND_RESET_SAFETY);
     command.set_target_count(0);
     check(endpoint.submit(command), "runtime.resetSafety");

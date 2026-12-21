@@ -1,8 +1,6 @@
 package materia.sensor.wire;
 
-import haxe.Int64;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Generated from schema/sensor_wire.wire.idl. Do not edit by hand. */
 @:wire class ImuSampleMessage {
   @:id(1) public var schemaVersion:Int;

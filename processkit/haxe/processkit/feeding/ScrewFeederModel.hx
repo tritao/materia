@@ -1,7 +1,7 @@
 package processkit.feeding;
 
-import haxe.Int64;
 import processkit.feeding.ScrewFeederDevice.ScrewFeederReading;
+import std.Int64;
 
 /** Buffered bulk transport and metered delivery; pickup and nest occupancy are measured by the host. */
 class ScrewFeederModel implements ScrewFeederDevice {

@@ -1,4 +1,5 @@
 import cadkit.Shape;
+import std.text.StringBuilder;
 class HzMotionCadAudit {
   static function machinePlacement(p:cadkit.modeling.Part,
       x:Float, y:Float, z:Float, r:Array<Float>):cadkit.modeling.Part {
@@ -10,12 +11,12 @@ class HzMotionCadAudit {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to repository root";
     var records:Array<Dynamic> =
-      haxe.Json.parse(sys.io.File.getContent(root + "/tools/suppliers/hzmotion-cad.json")).assets;
+      haxe.Json.parse(std.fs.Files.readText(root + "/tools/suppliers/hzmotion-cad.json").unwrap()).assets;
     var out:Array<Dynamic> = [];
     for (r in records) {
       var path = root + "/build/suppliers/hzmotion/cad/assets/" + Std.string(r.sha256) + ".step";
-      var digest = haxe.crypto.Sha256.make(sys.io.File.getBytes(path)), hex = new StringBuf();
-      for (i in 0...digest.length) hex.add(StringTools.hex(digest.get(i), 2).toLowerCase());
+      var digest = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), hex = new StringBuilder();
+      for (i in 0...digest.length) hex.append(StringTools.hex(digest.get(i), 2).toLowerCase());
       if (hex.toString() != r.sha256) throw "Pinned STEP hash mismatch";
       var s = Shape.importStep(path);
       var b = s.bounds(), lo = b.get_min(), hi = b.get_max();
@@ -159,8 +160,8 @@ class HzMotionCadAudit {
       }
       s.close();
     }
-    sys.io.File.saveContent(root + "/build/suppliers/hzmotion/cad/import-audit.json",
-      haxe.Json.stringify(out, null, "  "));
+    std.fs.Files.writeText(root + "/build/suppliers/hzmotion/cad/import-audit.json",
+      haxe.Json.stringify(out, null, "  ")).unwrap();
     Sys.println("Imported " + out.length + " HZMotion STEP files");
   }
 }

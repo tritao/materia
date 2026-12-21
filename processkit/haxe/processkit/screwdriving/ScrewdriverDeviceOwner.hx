@@ -1,9 +1,9 @@
 package processkit.screwdriving;
 
 import processkit.screwdriving.ScrewdriverAcquisitionSource.ScrewdriverAcquisition;
-import sys.thread.Lock;
-import sys.thread.Mutex;
-import sys.thread.Thread;
+import std.thread.Mutex;
+import std.thread.Semaphore;
+import std.thread.Thread;
 
 private enum ScrewdriverRequest {
   Program(slot:Int);
@@ -20,7 +20,7 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
   final period:Float;
   final publish:Null<ScrewdriverAcquisition->Void>;
   final mutex = new Mutex();
-  final ended = new Lock();
+  final ended = new Semaphore();
   final requests:Array<ScrewdriverRequest> = [];
   var latest:ScrewdriverReading = ScrewdriverSensor.idle();
   var source:Null<ScrewdriverAcquisition> = null;
@@ -44,7 +44,7 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
     #if wasm
     throw "Screwdriver device owner requires a threaded host";
     #else
-    Thread.create(run);
+    Thread.spawn("ScrewdriverDeviceOwner", run);
     #end
   }
   public function ready():Bool {
@@ -119,7 +119,7 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
     closing = true;
     inhibit();
     mutex.release();
-    ended.wait();
+    ended.acquire();
   }
   function run():Void {
     var previous = -1.0;

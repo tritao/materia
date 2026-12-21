@@ -1,5 +1,7 @@
 package machinekit.tooling;
 
+
+import std.text.StringBuilder;
 import materia.tooling.export.ToolingFabrication.FabricationPlan;
 import materia.tooling.ToolingValidation;
 import materia.tooling.ToolingValidation.ToolingReadiness;
@@ -36,9 +38,9 @@ class ToolingPackageManifest {
     });
   }
 
-  static function digest(bytes:haxe.io.Bytes):String {
-    var value = haxe.crypto.Sha256.make(bytes), hex = new StringBuf();
-    for (i in 0...value.length) hex.add(StringTools.hex(value.get(i), 2).toLowerCase());
+  static function digest(bytes:std.bytes.Bytes):String {
+    var value = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
+    for (i in 0...value.length) hex.append(StringTools.hex(value.get(i), 2).toLowerCase());
     return hex.toString();
   }
 
@@ -49,15 +51,18 @@ class ToolingPackageManifest {
       ?process:CastingProcessSpec):Void {
     var records:Array<ToolingArtifact> = [];
     function visit(relative:String):Void {
-      var names = sys.FileSystem.readDirectory(dir + (relative == "" ? "" : "/" + relative));
+      var names = [for (_e in std.fs.Files.list(dir + (relative == "" ? "" : "/" + relative)).unwrap()) _e.name];
       names.sort(Reflect.compare);
       for (name in names) {
         var path = relative == "" ? name : relative + "/" + name;
         if (path == "manifest.json" || path == "README.md" || path == "START-HERE.md") continue;
-        if (sys.FileSystem.isDirectory(dir + "/" + path)) visit(path);
+        if ((switch std.fs.Files.metadata(dir + "/" + path) {
+          case Ok(_m): _m.isDirectory();
+          case Err(_): false;
+        })) visit(path);
         else {
           if (StringTools.endsWith(path, ".step")) reproducibleStep(dir + "/" + path);
-          var bytes = sys.io.File.getBytes(dir + "/" + path);
+          var bytes = std.fs.Files.read(dir + "/" + path).unwrap();
           records.push({path: path, bytes: bytes.length, sha256: digest(bytes)});
         }
       }
@@ -79,7 +84,7 @@ class ToolingPackageManifest {
       if (seen.exists(check.rule)) throw "Duplicate fabrication rule";
       seen.set(check.rule, true);
     }
-    sys.io.File.saveContent(dir + "/fabrication-validation.json", ToolingCodec.canonical(all) + "\n");
+    std.fs.Files.writeText(dir + "/fabrication-validation.json", ToolingCodec.canonical(all) + "\n").unwrap();
     // The detailed report participates in the single hash inventory.
     records = [];
     visit("");
@@ -87,8 +92,8 @@ class ToolingPackageManifest {
     var status = statusText(all, missing, [for (record in records) record.path]);
     for (name in ["README.md", "START-HERE.md"]) {
       var text = (name == "README.md" ? "# Mold kit status\n\n" : "# Start here\n\n") + status;
-      sys.io.File.saveContent(dir + "/" + name, text);
-      var bytes = sys.io.File.getBytes(dir + "/" + name);
+      std.fs.Files.writeText(dir + "/" + name, text).unwrap();
+      var bytes = std.fs.Files.read(dir + "/" + name).unwrap();
       records.push({path: name, bytes: bytes.length, sha256: digest(bytes)});
     }
     records.sort((a, b) -> Reflect.compare(a.path, b.path));
@@ -106,7 +111,7 @@ class ToolingPackageManifest {
       replacementGroups: f.replacementGroups
     };
     manifest.packageFingerprint = fingerprint(manifest);
-    sys.io.File.saveContent(dir + "/manifest.json", ToolingCodec.canonical(manifest) + "\n");
+    std.fs.Files.writeText(dir + "/manifest.json", ToolingCodec.canonical(manifest) + "\n").unwrap();
   }
 
 
@@ -211,7 +216,8 @@ class ToolingPackageManifest {
     if (context != null) {
       for (occurrence in context.relationships) {
         var metrology = occurrence.relationship.metrology;
-        var rule = ["tooling.relationship.metrology-budget." + haxe.crypto.Sha256.encode(occurrence.id)];
+        var rule = ["tooling.relationship.metrology-budget."
+          + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(occurrence.id)).toHex()];
         text(metrology.instrumentReference, rule, ["replication-", "interface-", "fabrication-validation.json"]);
         number(metrology.uncertaintyMm, rule, ["replication-", "interface-", "fabrication-validation.json"]);
       }
@@ -340,13 +346,13 @@ class ToolingPackageManifest {
   public static function statusText(checks:Array<ToolingValidation>,
       missing:Array<MissingToolingInput>,
       files:Array<String>):String {
-    var output = new StringBuf(), covered:Map<String, Bool> = [];
-    output.add("## Missing inputs and evidence\n\n");
-    output.add("These inputs block qualification and release of the linked review artifacts. Rule selectors below summarize the instance IDs in [the detailed report](fabrication-validation.json); no instance record or check status is removed.\n\n");
-    if (missing.length == 0) output.add("No unresolved inputs block the recorded checks.\n\n");
+    var output = new StringBuilder(), covered:Map<String, Bool> = [];
+    output.append("## Missing inputs and evidence\n\n");
+    output.append("These inputs block qualification and release of the linked review artifacts. Rule selectors below summarize the instance IDs in [the detailed report](fabrication-validation.json); no instance record or check status is removed.\n\n");
+    if (missing.length == 0) output.append("No unresolved inputs block the recorded checks.\n\n");
     for (input in missing) {
-      output.add("- **" + markdown(input.reason) + "**\n");
-      output.add("  Blocks checks: " + selectors(input.checks).join(", ") + ".\n");
+      output.append("- **" + markdown(input.reason) + "**\n");
+      output.append("  Blocks checks: " + selectors(input.checks).join(", ") + ".\n");
       var artifacts = files.filter(file -> input.artifacts.filter(prefix -> StringTools.startsWith(file,
         prefix) || StringTools.endsWith(file,
         prefix)).length > 0);
@@ -354,35 +360,36 @@ class ToolingPackageManifest {
       var links = artifacts.length <= 4 ? [for (file in artifacts) "[" + file + "](" + file + ")"].join(", ")
         : artifacts.length + " files in [the inventory](manifest.json), selected by "
         + [for (prefix in input.artifacts) "`" + prefix + "`"].join(", ");
-      output.add("  Blocks artifact release: " + (artifacts.length == 0 ? "see the detailed report" : links) + ".\n\n");
+      output.append("  Blocks artifact release: " + (artifacts.length == 0 ? "see the detailed report" : links)
+        + ".\n\n");
       for (id in input.checks) covered.set(id, true);
     }
     var readiness = ToolingReadiness.evaluate(checks);
-    output.add("## Recorded kit status\n\n");
-    output.add("Fabrication ready: **" + (readiness.ready ? "yes"
+    output.append("## Recorded kit status\n\n");
+    output.append("Fabrication ready: **" + (readiness.ready ? "yes"
       : "no") + "**. " + checks.filter(row -> row.status == Pass).length + " Pass / " + checks.filter(row -> row.status
       == Pending).length + " Pending / " + checks.filter(row -> row.status
       == Unsupported).length + " Unsupported / " + checks.filter(row -> row.status == Fail).length + " Fail.\n\n");
     for (check in checks) if (check.status
-      == Fail) output.add("- **Fail** `" + check.rule + "`: " + markdown(check.message) + "\n");
-    output.add("\nSource actions and other unresolved checks remain in [the detailed report](fabrication-validation.json). They are not replaced by the input summary.\n\n");
+      == Fail) output.append("- **Fail** `" + check.rule + "`: " + markdown(check.message) + "\n");
+    output.append("\nSource actions and other unresolved checks remain in [the detailed report](fabrication-validation.json). They are not replaced by the input summary.\n\n");
     for (status in [Pending, Unsupported]) {
       var ids = [for (check in checks) if (check.status == status && !covered.exists(check.rule)) check.rule];
-      if (ids.length > 0) output.add("- " + status + ": " + selectors(ids).join(", ") + ".\n");
+      if (ids.length > 0) output.append("- " + status + ": " + selectors(ids).join(", ") + ".\n");
     }
     return output.toString();
   }
 
   /** Normalize only the generated STEP timestamp, never its geometry. */
   static function reproducibleStep(path:String):Void {
-    var s = sys.io.File.getContent(path), prefix = "FILE_NAME('Open CASCADE Shape Model','";
+    var s = std.fs.Files.readText(path).unwrap(), prefix = "FILE_NAME('Open CASCADE Shape Model','";
     var start = s.indexOf(prefix);
     if (start < 0) throw "Generated STEP has an unsupported header";
     start += prefix.length;
     var end = s.indexOf("'", start);
     if (end < start) throw "Generated STEP has an invalid header";
     var normalized = s.substr(0, start) + "1970-01-01T00:00:00" + s.substr(end);
-    if (normalized != s) sys.io.File.saveContent(path, normalized);
+    if (normalized != s) std.fs.Files.writeText(path, normalized).unwrap();
   }
 
   static function readValidation(raw:Dynamic):Array<ToolingValidation> {
@@ -441,7 +448,7 @@ class ToolingPackageManifest {
   }
 
   public static function verify(dir:String):Void {
-    var manifest:Dynamic = haxe.Json.parse(sys.io.File.getContent(dir + "/manifest.json"));
+    var manifest:Dynamic = haxe.Json.parse(std.fs.Files.readText(dir + "/manifest.json").unwrap());
     var keys = [
       "format",
       "version",
@@ -469,13 +476,16 @@ class ToolingPackageManifest {
         || part == "." || part == "..") throw "Invalid tooling manifest path";
       previous = name;
       var path = dir + "/" + name;
-      if (!sys.FileSystem.exists(path) || sys.FileSystem.isDirectory(path)) throw "Missing tooling artifact: " + name;
-      var bytes = sys.io.File.getBytes(path);
+      if (!std.fs.Files.metadata(path).isOk() || (switch std.fs.Files.metadata(path) {
+        case Ok(_m): _m.isDirectory();
+        case Err(_): false;
+      })) throw "Missing tooling artifact: " + name;
+      var bytes = std.fs.Files.read(path).unwrap();
       if (bytes.length != file.bytes || digest(bytes) != file.sha256) throw "Tooling artifact hash differs: " + name;
     }
     if (manifest.validation != "fabrication-validation.json" || files.filter(file -> file.path
       == manifest.validation).length != 1) throw "Missing hashed fabrication validation report";
-    readValidation(haxe.Json.parse(sys.io.File.getContent(dir + "/" + manifest.validation)));
+    readValidation(haxe.Json.parse(std.fs.Files.readText(dir + "/" + manifest.validation).unwrap()));
     var expected = fingerprint(manifest);
     if (expected != manifest.packageFingerprint) throw "Tooling package fingerprint differs";
   }

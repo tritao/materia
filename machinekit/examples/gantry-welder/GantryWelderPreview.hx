@@ -1,6 +1,5 @@
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.robot.EndEffectorControls;
 import machinekit.robot.RobotScene;
@@ -8,6 +7,7 @@ import machinekit.welding.WeldMetal;
 import machinekit.welding.WeldingMission;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Whole plate T-joint and tube-frame mission on a five-axis process gantry. */
 class GantryWelderPreview {

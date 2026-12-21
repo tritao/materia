@@ -1,11 +1,11 @@
 package robotkit.device;
 
-import haxe.Int64;
 import robotkit.device.DeviceBinding.BoundInput;
 import robotkit.runtime.DeviceInputReading;
 import robotkit.runtime.NativeRuntimeEndpoint;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
+import std.Int64;
 
 /** Publish physical device switch captures on the runtime's external sensor stream. */
 class DeviceSwitchSensorAdapter {

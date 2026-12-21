@@ -320,7 +320,8 @@ class ToolingReleaseExport {
     record.chemicalCompatibilityRule = "fabrication.materials.compatibility";
     record.chemicalCompatibility = chemical;
     record.validation = checks;
-    sys.io.File.saveContent(dir + "/release-system.json", materia.tooling.ToolingCodec.canonical(record) + "\n");
+    std.fs.Files.writeText(dir + "/release-system.json",
+      materia.tooling.ToolingCodec.canonical(record) + "\n").unwrap();
     var rows = [["sequence", "part_id", "action", "coat", "time", "face_ids"]],
       lines = [
         "# Release and sealing procedure",
@@ -355,8 +356,9 @@ class ToolingReleaseExport {
     lines.push("\nDo not coat the must-not-coat faces in release-system.json. Mask the listed adjacent bonding faces, protect "
       + "clean steel during handling, and remove temporary masks without contaminating bonding surfaces before the "
       + "pour. Board/grip, product timing and physical coupon qualification remain required.");
-    sys.io.File.saveContent(dir + "/release-operations.csv", materia.tooling.export.ToolingFabrication.csv(rows));
-    sys.io.File.saveContent(dir + "/release-system.md", lines.join("\n") + "\n");
+    std.fs.Files.writeText(dir + "/release-operations.csv",
+      materia.tooling.export.ToolingFabrication.csv(rows)).unwrap();
+    std.fs.Files.writeText(dir + "/release-system.md", lines.join("\n") + "\n").unwrap();
     return checks;
   }
 }

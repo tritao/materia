@@ -1,7 +1,6 @@
 package humanoid;
 
 import RobotKitRuntime;
-import haxe.Int64;
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;
 import motionkit.robot.MachineKitRobotCompiler;
@@ -16,6 +15,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.runtime.Simulation;
 import robotkit.runtime.SimulationHarness;
 import robotkit.runtime.SimulationSpace;
+import std.Int64;
 
 /**
  * Mixed-scene safety (robotkit/plans/MIXED_SCENE.md): a UR-class arm, an XYZ
@@ -206,7 +206,7 @@ class MixedScene {
       Sys.println("usage: mixed <g1 robot.json>");
       Sys.exit(2);
     }
-    var g1 = RobotModelCodec.decode(sys.io.File.getBytes(args[0]));
+    var g1 = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
     if (!g1.floatingBase) throw "mixed needs a floating-base robot";
 
     var alone = job(null);

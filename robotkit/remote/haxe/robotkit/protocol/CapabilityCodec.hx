@@ -1,5 +1,5 @@
 package robotkit.protocol;
-import haxe.Int64;
+import std.Int64;
 import trajectorykit.validation.ValidationGuarantee;
 /** One conversion for local and remote capability records; unknown modes are rejected. */
 class CapabilityCodec {

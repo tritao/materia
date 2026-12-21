@@ -4,12 +4,13 @@ import robotkit.manipulation.Manipulator;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
+import std.text.StringBuilder;
 
 /** Fresh native observations consumed by an independent manufacturer DH implementation. */
 class CommercialManufacturerChecks {
   public static function run():Void {
     var root = ReferenceAssetLocation.DIRECTORY + "/manufacturer-validation";
-    var text = sys.io.File.getContent(root + "/inputs.json"), input:Dynamic = haxe.Json.parse(text);
+    var text = std.fs.Files.readText(root + "/inputs.json").unwrap(), input:Dynamic = haxe.Json.parse(text);
     var models:Array<Dynamic> = input.models, output:Array<Dynamic> = [];
     for (model in models) {
       var source = new ReferenceRobot(ReferenceAssetLocation.DIRECTORY + "/" + model.id);
@@ -33,16 +34,19 @@ class CommercialManufacturerChecks {
       }
       output.push({id: model.id, observations: rows});
     }
-    var bytes = sys.io.File.getBytes(Sys.programPath()), hash = haxe.crypto.Sha256.make(bytes), hex = new StringBuf();
-    for (i in 0...hash.length) hex.add(StringTools.hex(hash.get(i), 2).toLowerCase());
-    sys.io.File.saveContent(root + "/native.json",
+    var bytes = std.fs.Files.read(Sys.programPath()).unwrap(),
+      hash = std.crypto.Sha256.digest(bytes),
+      hex = new StringBuilder();
+    for (i in 0...hash.length) hex.append(StringTools.hex(hash.get(i), 2).toLowerCase());
+    std.fs.Files.writeText(root + "/native.json",
       haxe.Json.stringify({
         models: output,
-        inputSha256: haxe.crypto.Sha256.encode(text),
-        producerSha256: haxe.crypto.Sha256.encode(sys.io.File.getContent(ReferenceAssetLocation.DIRECTORY
-          + "/../CommercialManufacturerChecks.hx")),
+        inputSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex(),
+        producerSha256: std.crypto.Sha256
+          .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(ReferenceAssetLocation.DIRECTORY
+          + "/../CommercialManufacturerChecks.hx").unwrap())).toHex(),
         moduleSha256: hex.toString()
-      }));
+      })).unwrap();
     Sys.println("Observed 282 native commercial-arm configurations for independent manufacturer validation");
   }
 }

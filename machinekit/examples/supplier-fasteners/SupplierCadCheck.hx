@@ -93,7 +93,7 @@ class SupplierCadCheck {
         mountingFrameStatus: "unverified",
         massPropertiesStatus: "material_and_density_unverified"
       };
-      sys.io.File.saveContent(resultPath, haxe.Json.stringify(result, null, "  ") + "\n");
+      std.fs.Files.writeText(resultPath, haxe.Json.stringify(result, null, "  ") + "\n").unwrap();
     } catch (error:Dynamic) {
       shape.close();
       throw error;

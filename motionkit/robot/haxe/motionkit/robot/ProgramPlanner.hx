@@ -1,11 +1,11 @@
 package motionkit.robot;
 
-import haxe.Int64;
 import motionkit.program.MotionProgram;
 import motionkit.trajectory.ExecutionPlan;
-import sys.thread.Condition;
-import sys.thread.Mutex;
-import sys.thread.Thread;
+import std.Int64;
+import std.thread.Condition;
+import std.thread.Mutex;
+import std.thread.Thread;
 
 private enum PlannedStep {
   Planned(plan:ExecutionPlan, opIndex:Int, length:Float, distances:Array<Float>, times:Array<Float>);
@@ -120,7 +120,7 @@ class ProgramPlanner {
     #if wasm
     cooperative = compilation;
     #else
-    Thread.create(() -> self.work(compilation));
+    Thread.spawn("ProgramPlanner", () -> self.work(compilation));
     #end
   }
 

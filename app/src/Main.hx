@@ -37,8 +37,6 @@ import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Insets;
 import haxeon.ui.style.StyleClass;
 import haxeon.ui.Rect;
-import sys.FileSystem;
-import sys.io.File;
 import haxe.Json;
 import std.json.JsonValue;
 import std.json.JsonObject;
@@ -128,7 +126,7 @@ import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostOptions.Capture;
 import haxeon.ui.host.UiHostOptions.CaptureTrigger;
 import haxeon.ui.host.UiHostContext;
-import haxeon.platform.Runtime;
+import haxeon.platform.app.Runtime;
 import haxeon.ui.component.TrackedScope;
 import haxeon.ui.widgets.overlays.Dialog;
 import haxeon.ui.settings.ShortcutBindings;
@@ -3131,8 +3129,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function recordSemantic(action:String, data:Dynamic):Void {
     if (semanticRecordPath == null) return;
     lastSemanticAction = {action: action, data: data};
-    try File.appendContent(semanticRecordPath,
-      Json.stringify({kind: "action", at: Sys.time(), action: action, data: data}) + "\n") catch (error:Dynamic)
+    try std.fs.Files.appendText(semanticRecordPath,
+      Json.stringify({kind: "action", at: Sys.time(), action: action, data: data}) + "\n").unwrap()
+    catch (error:Dynamic)
       Sys.println("Materia recording failed: " + Std.string(error));
   }
 
@@ -3270,7 +3269,7 @@ private class FileDockWorkspacePersistence implements DockWorkspacePersistence {
   public function new(path:String) this.path = path;
 
   public function load(key:String):Null<String> {
-    return FileSystem.exists(path) ? File.getContent(path) : null;
+    return std.fs.Files.metadata(path).isOk() ? std.fs.Files.readText(path).unwrap() : null;
   }
 
   public function save(key:String, value:String):Void {
@@ -3279,10 +3278,11 @@ private class FileDockWorkspacePersistence implements DockWorkspacePersistence {
     var separator = slash > backslash ? slash : backslash;
     var directory = separator < 0 ? "" : path.substr(0, separator);
     if (directory != null
-      && directory.length > 0 && !FileSystem.exists(directory)) FileSystem.createDirectory(directory);
+      && directory.length > 0
+      && !std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
     var temporary = path + ".tmp";
-    File.saveContent(temporary, value);
-    FileSystem.rename(temporary, path);
+    std.fs.Files.writeText(temporary, value).unwrap();
+    std.fs.Files.rename(temporary, path).unwrap();
   }
 }
 

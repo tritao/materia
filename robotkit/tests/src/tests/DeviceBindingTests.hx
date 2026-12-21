@@ -1,6 +1,5 @@
 package tests;
 
-import haxe.io.Bytes;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceChannel;
 import robotkit.device.DeviceLayout;
@@ -13,6 +12,7 @@ import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.model.Transmission;
 import robotkit.runtime.StepTicks;
+import std.bytes.Bytes;
 
 /** The join of a machine model and a deployment's wiring into the device's actuator layout. */
 class DeviceBindingTests {

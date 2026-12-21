@@ -2,9 +2,9 @@ package robotkit.protocol;
 
 import RobotKitRuntime;
 
-import haxe.Int64;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.TrajectorySegment;
+import std.Int64;
 
 /** Versioned wire shape of an execution plan, including replacement metadata. */
 @:wire class PlanSubmission {

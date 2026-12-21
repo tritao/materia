@@ -15,7 +15,7 @@ class SimSnapshot {
     ensureLive();
     var result = NativeKitSim.nksim_snapshot_get_body_count(owner.borrow());
     SimWorld.check(result.status, "snapshot.bodyCount");
-    return haxe.Int64.toInt(result.out_count);
+    return std.Int64.toInt(result.out_count);
   }
 
   public function bodyAt(index:Int):BodyState {

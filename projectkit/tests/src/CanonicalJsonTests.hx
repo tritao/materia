@@ -43,7 +43,8 @@ class CanonicalJsonTests {
       "numbers as their shortest round-trip digits; a number with no JSON form is absent");
     check(CanonicalJson.encode("q\"\\\n\x01é") == '"q\\"\\\\\\n\\u0001é"', "only what JSON requires is escaped");
     check(CanonicalJson.write({b: null, a: 1}) == '{"a":1,"b":null}', "write spells null fields, keys sorted");
-    check(CanonicalJson.digest(first) == haxe.crypto.Sha256.encode(CanonicalJson.encode(first)),
+    check(CanonicalJson.digest(first)
+      == std.crypto.Sha256.digest(std.bytes.Bytes.ofString(CanonicalJson.encode(first))).toHex(),
       "the digest is the SHA-256 of the canonical text");
   }
 

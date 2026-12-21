@@ -1,6 +1,5 @@
 package processkit;
 
-import haxe.Int64;
 import motionkit.MotionOptions;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
@@ -10,6 +9,7 @@ import motionkit.robot.ProgramCompiler;
 import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.JointRoute;
 import robotkit.manipulation.Manipulator;
+import std.Int64;
 
 /** Compile a live collision-checked return to the arm's CAD ready configuration. */
 class WeldStowPlanner {

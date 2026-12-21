@@ -1,10 +1,10 @@
 package tests;
 
-import haxe.Int64;
 import robotkit.core.ForceTorqueMeasurement;
 import robotkit.core.SensorFrame;
 import robotkit.time.ClockMapping;
 import robotkit.time.ClockMappings;
+import std.Int64;
 
 class ForceTorqueMeasurementTests {
   static var assertions = 0;

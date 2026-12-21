@@ -1,10 +1,7 @@
 package cadkit.cache;
 
 import cadkit.Shape;
-import haxe.io.Path;
-import haxeon.build.CodeIdentity;
-import sys.FileSystem;
-import sys.io.File;
+import std.build.CodeIdentity;
 
 /**
  * The native build a stored CadKit result came from, as one text for the key of every persistent cache: the content hash of the
@@ -34,14 +31,20 @@ class NativeIdentity {
     if (cadkit == null) return off("the loaded CadKit library could not be identified");
     var stamps:Array<String> = [];
     for (library in CodeIdentity.mappedLibraries("libTK")) {
-      var stamp = Path.join([Path.directory(Path.directory(library)), OCCT_STAMP]);
+      var stamp = std.fs.Path.of(({var _p = std.fs.Path.of(({var _p = std.fs.Path.of(library).parent();
+      _p == null ? "" : _p.toString();
+      })).parent();
+      _p == null ? "" : _p.toString();
+      })).join(OCCT_STAMP).toString();
       if (stamps.indexOf(stamp) >= 0) continue;
-      if (!FileSystem.exists(stamp)) return off("the OCCT install has no " + OCCT_STAMP + " (" + stamp + ")");
+      if (!std.fs.Files.metadata(stamp).isOk())
+        return off("the OCCT install has no " + OCCT_STAMP + " (" + stamp + ")");
       stamps.push(stamp);
     }
     if (stamps.length == 0) return off("no OCCT library is loaded");
     stamps.sort(Reflect.compare);
-    return "cadkit:" + cadkit + "|occt:" + [for (stamp in stamps) StringTools.trim(File.getContent(stamp))].join("+")
+    return "cadkit:" + cadkit + "|occt:"
+      + [for (stamp in stamps) StringTools.trim(std.fs.Files.readText(stamp).unwrap())].join("+")
       + "|naming:"
       + Shape.namingScheme();
   }

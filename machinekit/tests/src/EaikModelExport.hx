@@ -84,6 +84,6 @@ class EaikModelExport {
     fixture("Cobot1300", new CobotArm(machinekit.robotics.CobotClass.Reach1300), false);
     var output = Sys.getEnv("EAIK_MODEL_FIXTURES");
     if (output == null) throw "Set EAIK_MODEL_FIXTURES to the native spike input file";
-    sys.io.File.saveContent(output, lines.join("\n") + "\n");
+    std.fs.Files.writeText(output, lines.join("\n") + "\n").unwrap();
   }
 }

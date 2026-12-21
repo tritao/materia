@@ -3,8 +3,7 @@ package robotkit.execution;
 import robotkit.core.ImmutableFloatArray;
 
 import RobotKitRuntime;
-import haxe.Int64;
-
+import std.Int64;
 /** Immutable plan metadata and bounded polynomial payload for a runtime session. */
 class ExecutionPlanSubmission {
   public final planId:Int64;

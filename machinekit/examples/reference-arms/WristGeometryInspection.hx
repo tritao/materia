@@ -10,8 +10,8 @@ class WristGeometryInspection {
     var root = ReferenceAssetLocation.DIRECTORY;
     var file = root + "/cad/fairino-v6-step/FRCobots-V6.0 STEP Models/FR5-V6.0 Model.STEP";
     var directory = root + "/wrist-geometry-inspection";
-    sys.FileSystem.createDirectory(directory);
-    if (ReferenceWristInterfaces.digest(sys.io.File.getBytes(file))
+    std.fs.Files.createDirectory(directory).unwrap();
+    if (ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap())
       != "d7a7e07f50a221dfba9ca807bc2a4241518fdfe162233b7c0d404341e78687be")
       throw "FR5 source STEP changed; review subshape evidence before inspection";
     var source = Shape.importStep(file), model = new AssemblyModel("mm");
@@ -72,8 +72,8 @@ class WristGeometryInspection {
         edge.close();
       }
       var mesh = solid.tessellate(0.15), id = "step-solid-" + i;
-      sys.io.File.saveBytes(directory + "/" + id + ".vertices", mesh.vertices);
-      sys.io.File.saveBytes(directory + "/" + id + ".indices", mesh.indices);
+      std.fs.Files.write(directory + "/" + id + ".vertices", mesh.vertices).unwrap();
+      std.fs.Files.write(directory + "/" + id + ".indices", mesh.indices).unwrap();
       records.push({
         solid: i,
         low: vector(bounds.get_min()),
@@ -114,36 +114,36 @@ class WristGeometryInspection {
         isolated.ground(id);
         var terminal = isolated.definition("fr5-source-terminal-wrist");
         for (d in terminal.definitions) d.collisionHulls = [];
-        sys.io.File.saveBytes(directory + "/fr5-terminal-wrist.mtrg",
+        std.fs.Files.write(directory + "/fr5-terminal-wrist.mtrg",
           SceneArtifact.encode({
             lengthUnit: "mm",
             metresPerUnit: 0.001,
             parts: [parts[parts.length - 1]],
             assemblyDefinition: terminal,
             assemblyState: isolated.initialState("fr5-source-terminal-wrist").record()
-          }));
+          })).unwrap();
       }
       solid.close();
     }
     source.close();
     var definition = model.definition("supplier-fr5-step-inspection");
     for (d in definition.definitions) d.collisionHulls = [];
-    sys.io.File.saveBytes(directory + "/fr5-step.mtrg",
+    std.fs.Files.write(directory + "/fr5-step.mtrg",
       SceneArtifact.encode({
         lengthUnit: "mm",
         metresPerUnit: 0.001,
         parts: parts,
         assemblyDefinition: definition,
         assemblyState: model.initialState("supplier-fr5-step-inspection").record()
-      }));
-    sys.io.File.saveContent(directory + "/fr5-step.json",
+      })).unwrap();
+    std.fs.Files.writeText(directory + "/fr5-step.json",
       haxe.Json.stringify({
         source: file,
-        sha256: ReferenceWristInterfaces.digest(sys.io.File.getBytes(file)),
+        sha256: ReferenceWristInterfaces.digest(std.fs.Files.read(file).unwrap()),
         solids: records
       },
       null,
-      "  "));
+      "  ")).unwrap();
     Sys.println("Exported STEP geometry and exact cylindrical face observations");
   }
 }

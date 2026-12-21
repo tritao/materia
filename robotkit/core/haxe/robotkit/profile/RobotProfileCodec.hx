@@ -1,8 +1,7 @@
 package robotkit.profile;
 
 import haxe.Json;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** The single saved profile format. Binding to mechanical IDs is checked by the compiler. */
 class RobotProfileCodec {
   public static function encode(profile:RobotProfile):Bytes return Bytes.ofString(Json.stringify(toRecord(profile)));

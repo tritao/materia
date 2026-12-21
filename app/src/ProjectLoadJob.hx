@@ -1,9 +1,9 @@
 package app;
 
 import app.GeneratedAssemblyScene;
-import sys.thread.Mutex;
+import std.thread.Mutex;
 #if !wasm
-import sys.thread.Thread;
+import std.thread.Thread;
 #end
 
 /** Builds and decodes a Materia project on a worker thread so the editor stays responsive meanwhile. */
@@ -16,9 +16,9 @@ class ProjectLoadJob {
   var failure:Null<String> = null;
 
   #if wasm
-  var programReader:Null<String->haxe.io.Bytes>;
+  var programReader:Null<String->std.bytes.Bytes>;
   var workerId:Int = 0;
-  var artifactBytes:Null<haxe.io.Bytes>;
+  var artifactBytes:Null<std.bytes.Bytes>;
   var workerPhase:String = "";
   #end
 
@@ -30,11 +30,14 @@ class ProjectLoadJob {
     try {
       if (variantId != null) throw "Browser loading cannot select a source project variant";
       if (!ProjectSourceLoader.isPrebuilt(projectPath)) throw "Browser loading requires a prebuilt .mtrg artifact";
-      var metadata = sys.FileSystem.exists(projectPath) ? sys.FileSystem.stat(projectPath) : null;
-      if (metadata == null || sys.FileSystem.isDirectory(projectPath)
-        || metadata.size > 150000000) throw "Project artifact is missing or too large";
+      var metadata = switch std.fs.Files.metadata(projectPath) {
+        case Ok(m): m;
+        case Err(_): null;
+      };
+      if (metadata == null || metadata.isDirectory()
+        || metadata.size.toFloat() > 150000000) throw "Project artifact is missing or too large";
       control.phase("Starting preparation worker");
-      var bytes = sys.io.File.getBytes(projectPath);
+      var bytes = std.fs.Files.read(projectPath).unwrap();
       artifactBytes = bytes;
       programReader = ProjectSourceLoader.programReader(projectPath);
       var cachedScene = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).tryLoadCached(bytes,
@@ -60,7 +63,7 @@ class ProjectLoadJob {
       finished = true;
     }
     #else
-    Thread.create(() -> {
+    Thread.spawn("ProjectLoadJob", () -> {
       var loaded:Null<GeneratedAssemblyScene> = null;
       var problem:Null<String> = null;
       try loaded = ProjectSourceLoader.load(projectPath,

@@ -16,7 +16,7 @@ class StockPreview {
   public var coloring(default, null):StockColoring;
   /** Current mesh of each chunk, row by row; null until the first update. */
   public final meshes:Array<Null<StockMesh>>;
-  var seen:Array<Null<haxe.Int64>> = [];
+  var seen:Array<Null<Int64>> = [];
   var colorsChanged = true;
 
   public function new(stock:Stock, coloring:StockColoring, chunkTiles:Int = 4) {

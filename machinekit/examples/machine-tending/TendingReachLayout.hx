@@ -6,13 +6,14 @@ import TendingReach.TendingReachResult;
 import TendingReach.TendingReachTransfer;
 import TendingReach.TendingTrayLayout;
 import haxe.Json;
-import haxe.crypto.Sha256;
-import haxe.io.Bytes;
-import haxe.io.BytesBuffer;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import robotkit.collision.CollisionClearance;
+import std.bytes.Bytes;
+import std.bytes.BytesBuffer;
+import std.crypto.Sha256;
+import std.text.StringBuilder;
 
 /**
  * The tending cell's certified reach layout, kept as data instead of solved on every cell build.
@@ -64,8 +65,8 @@ class TendingReachLayout {
     text('${production.rows}x${production.columns}@${production.firstSlot}');
     for (request in production.transferRequests()) text(requestKey(request));
     text('margin=${CollisionClearance.MARGIN} ' + TendingReach.studyConstants());
-    var digest = Sha256.make(buffer.getBytes()), hex = new StringBuf();
-    for (index in 0...digest.length) hex.add(StringTools.hex(digest.get(index), 2).toLowerCase());
+    var digest = Sha256.digest(buffer.getBytes()), hex = new StringBuilder();
+    for (index in 0...digest.length) hex.append(StringTools.hex(digest.get(index), 2).toLowerCase());
     return hex.toString();
   }
 

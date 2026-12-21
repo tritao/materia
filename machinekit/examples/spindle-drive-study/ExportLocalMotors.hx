@@ -54,9 +54,9 @@ class ExportLocalMotors {
       "  ") + "\n";
     if (Sys.getEnv("LOCAL_MOTOR_CATALOG_CHECK") == "1") {
       // Compare values rather than object-field serialization order.
-      if (!sys.FileSystem.exists(path) || Json.stringify(Json.parse(sys.io.File.getContent(path)))
+      if (!std.fs.Files.metadata(path).isOk() || Json.stringify(Json.parse(std.fs.Files.readText(path).unwrap()))
         != Json.stringify(Json.parse(text))) throw "Local motor snapshot is stale; regenerate it from MachineKit";
-    } else sys.io.File.saveContent(path, text);
+    } else std.fs.Files.writeText(path, text).unwrap();
     Sys.println('Exported ${rows.length} local motor models and BT30 reference');
   }
 }

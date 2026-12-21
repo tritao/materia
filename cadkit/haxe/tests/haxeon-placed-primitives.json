@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "compat": ["haxe"],
   "package": {"name": "cadkit-placed-primitives"},
   "entry": "PlacedPrimitivesSmoke",
   "sourceRoots": [".", "../../examples/modeling"],

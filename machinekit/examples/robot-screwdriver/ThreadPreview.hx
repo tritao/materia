@@ -3,13 +3,13 @@ import cadkit.modeling.Vector;
 import cadkit.threads.ThreadSpec;
 import cadkit.threads.ThreadedFace.ThreadStart;
 import cadkit.threads.Threads;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.component.Solids;
 import machinekit.standard.PropertyClass;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.project.SceneArtifact;
 import materia.project.ThreadSpecData.ThreadHand;
+import std.bytes.Bytes;
 
 /** Sectioned tap drills expose two independent thread depths beside a plain hole and a screw. */
 class ThreadPreview {

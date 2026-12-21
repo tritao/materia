@@ -1,8 +1,7 @@
 package machinekit.operator;
 
 import MachineKitPendant;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /**
 	The pendant firmware's own core (machinekit/pendant_core), running in the simulator: feed it the controls and the
 	controller's frames, and read back the frames it would send, its LEDs and the OLED. Time is the caller's millisecond
@@ -75,7 +74,7 @@ class VirtualPendant {
   }
 
   static function pack(records:Array<Bytes>):Bytes {
-    var out = new haxe.io.BytesBuffer();
+    var out = new std.bytes.BytesBuffer();
     for (record in records) {
       out.addByte(record.length);
       out.add(record);

@@ -40,7 +40,7 @@ class TendingDoorSweepAudit {
     }
     for (o in closed.definition.occurrences) {
       var part = [for (p in tool.parts) if (p.id == o.definition) p][0],
-        vertices = haxe.io.Bytes.alloc(part.vertexCount * 48);
+        vertices = std.bytes.Bytes.alloc(part.vertexCount * 48);
       var from = AssemblyFrames.compose(wrist, closed.worldPose(o.id)),
         to = AssemblyFrames.compose(wrist,
           open.worldPose(o.id));

@@ -675,7 +675,7 @@ class MachineAssemblyCodec {
     return true;
   }
 
-  static function sameLabels(a:Null<haxe.ds.ReadOnlyArray<String>>, b:Null<haxe.ds.ReadOnlyArray<String>>):Bool {
+  static function sameLabels(a:Null<Array<String>>, b:Null<Array<String>>):Bool {
     if (a == null || b == null) return a == null && b == null;
     return Same.strings(cast a, cast b);
   }

@@ -6,7 +6,6 @@ import camkit.additive.TestParts;
 import cnckit.CncController;
 import cnckit.printer.PrinterFlavour;
 import cnckit.printer.PrinterWriter;
-import haxe.io.Bytes;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.motion.LinearRail;
@@ -15,6 +14,7 @@ import machinekit.printing.Thermistor.ThermistorSpec;
 import machinekit.transmission.TimingBelt;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
+import std.bytes.Bytes;
 
 /** Materia project entrypoint for the CoreXY printer. */
 class CoreXyPrinterPreview {

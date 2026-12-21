@@ -1,8 +1,7 @@
 package nativekit.scene;
 
 import NativeKitScene;
-import haxe.io.Bytes;
-
+import std.bytes.Bytes;
 /** Borrowed vertex stream; callers must keep its bytes immutable. */
 typedef GeometryStream = {
   var bytes:Bytes;

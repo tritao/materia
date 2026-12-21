@@ -1,7 +1,5 @@
-import haxe.crypto.Sha256;
 import materia.project.SceneArtifact;
-import sys.FileSystem;
-import sys.io.File;
+import std.crypto.Sha256;
 
 /** Exercise cache integrity and code invalidation with real resolved scene data. */
 class TendingReachSetupChecks {
@@ -10,7 +8,7 @@ class TendingReachSetupChecks {
     assertions++;
     if (!value) throw message;
   }
-  static function digest(bytes:haxe.io.Bytes):String return haxe.crypto.Base64.encode(Sha256.make(bytes));
+  static function digest(bytes:std.bytes.Bytes):String return std.encoding.Base64.encode(Sha256.digest(bytes));
 
   public static function run():Void {
     var inputs = new TendingReachInputs(null);
@@ -28,37 +26,38 @@ class TendingReachSetupChecks {
       return inputs.millScene;
     }
     var cold = @:privateAccess TendingGeometryCache.artifact(path, build);
-    require(builds == 1 && FileSystem.exists(path), "cold artifact is built and stored");
+    require(builds == 1 && std.fs.Files.metadata(path).isOk(), "cold artifact is built and stored");
     var warm = @:privateAccess TendingGeometryCache.artifact(path, build);
     require(builds == 1 && digest(cold.bytes) == digest(warm.bytes),
       "warm artifact skips construction and preserves exact bytes");
     require(digest(SceneArtifact.encode(warm.data)) == digest(cold.bytes),
       "cached decode preserves the canonical artifact");
-    File.saveContent(path, "truncated");
+    std.fs.Files.writeText(path, "truncated").unwrap();
     var repaired = @:privateAccess TendingGeometryCache.artifact(path, build);
     require(builds == 2 && digest(repaired.bytes) == digest(cold.bytes), "truncated cache rebuilds from source");
-    var corrupt = File.getBytes(path);
+    var corrupt = std.fs.Files.read(path).unwrap();
     corrupt.set(40, corrupt.get(40) ^ 1);
-    File.saveBytes(path, corrupt);
+    std.fs.Files.write(path, corrupt).unwrap();
     repaired = @:privateAccess TendingGeometryCache.artifact(path, build);
     require(builds == 3 && digest(repaired.bytes) == digest(cold.bytes),
       "same-length corrupted cache rebuilds from source");
     var bypass = @:privateAccess TendingGeometryCache.artifact(null, build);
     require(builds == 4 && digest(bypass.bytes) == digest(cold.bytes), "disabled cache builds directly");
-    File.saveContent(code, "aaaa");
+    std.fs.Files.writeText(code, "aaaa").unwrap();
     var first = @:privateAccess TendingGeometryCache.contentKey([code]);
     require(first == (@:privateAccess TendingGeometryCache.contentKey([code])),
       "unchanged code keeps its cache identity");
-    File.saveContent(code, "bbbb");
+    std.fs.Files.writeText(code, "bbbb").unwrap();
     require(first != (@:privateAccess TendingGeometryCache.contentKey([code])),
       "same-length code changes invalidate the cache");
     var unavailable = @:privateAccess TendingGeometryCache.artifact(code + "/mill.scene", build);
-    require(builds == 5 && digest(unavailable.bytes) == digest(cold.bytes) && File.getContent(code) == "bbbb",
+    require(builds == 5 && digest(unavailable.bytes) == digest(cold.bytes)
+      && std.fs.Files.readText(code).unwrap() == "bbbb",
       "unwritable cache storage falls back without damaging the blocking file");
-    FileSystem.deleteFile(path);
-    FileSystem.deleteFile(code);
-    FileSystem.deleteDirectory(root + "/nested");
-    FileSystem.deleteDirectory(root);
+    std.fs.Files.delete(path).unwrap();
+    std.fs.Files.delete(code).unwrap();
+    std.fs.Files.delete(root + "/nested").unwrap();
+    std.fs.Files.delete(root).unwrap();
     Sys.println('Tending setup checks passed ($assertions assertions)');
   }
 }

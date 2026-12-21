@@ -349,7 +349,7 @@ class InsertFixturePlanner {
         var x = fixing.entry.x - minX, y = fixing.entry.y - minY;
         var siteId = materia.tooling.ToolingIds.derive("fixture-",
           id,
-          "-" + haxe.crypto.Sha256.encode(hole.id).substr(0, 12));
+          "-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex().substr(0, 12));
         var clearance = materia.tooling.panel.PanelJoints.operation(siteId,
           Drill,
           materia.tooling.panel.PanelContours.circle(x, y, fixing.clearanceDiameter / 2),
@@ -385,7 +385,7 @@ class InsertFixturePlanner {
         if (sites.filter(site -> site.insertId == id && site.sourceHoleId == hole.id).length > 0) continue;
         var maskId = materia.tooling.ToolingIds.derive("mask-",
           id,
-          "-" + haxe.crypto.Sha256.encode(hole.id).substr(0, 12));
+          "-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex().substr(0, 12));
         var entry = F.compose(pose, hole.frame), axis = F.transformVector(entry, 0, 0, -1);
         masks.push({insertId: id, protection: mask(hole, maskId, hardware.plugDepth, axis)});
       }
