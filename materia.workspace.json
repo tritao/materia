@@ -4,6 +4,7 @@
 	"format": { "indent": "spaces", "indentWidth": 2, "lineWidth": 120 },
 	"layering": {
 		"layers": [
+			["spatialkit"],
 			["projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator"],
 			["collisionkit", "kinematicskit-native", "manufacturingkit", "motionkit", "cnckit", "stockkit", "simkit", "animkit"],
 			["collisionkit-native", "cadkit", "robotkit-core", "humankit"],
@@ -38,6 +39,7 @@
 		{ "path": "processkit/tests/haxeon.json", "name": "processkit" },
 		{ "path": "processkit/tests/moonraker/haxeon.json", "name": "processkit-moonraker" },
 		{ "path": "projectkit/tests/haxeon.json", "name": "projectkit" },
+		{ "path": "spatialkit/tests/haxeon.json", "name": "spatialkit" },
 		{ "path": "robotkit/core/tests/haxeon.json", "name": "robotkit-core" },
 		{ "path": "robotkit/tests/haxeon.json", "name": "robotkit" },
 		{ "path": "robotkit/tests/integration/haxeon.json", "name": "robotkit-integration", "tags": ["peer"], "cache": false },

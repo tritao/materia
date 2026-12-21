@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "format": { "indent": "spaces", "indentWidth": 2, "lineWidth": 120 },
+  "nullSafety": "warn",
+  "scopeSourceRoots": false,
+  "package": {
+    "name": "spatialkit"
+  },
+  "sourceRoots": [
+    "haxe"
+  ],
+  "target": "host"
+}

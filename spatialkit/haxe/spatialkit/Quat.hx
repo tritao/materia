@@ -1,0 +1,217 @@
+package spatialkit;
+
+/** Pure roll/pitch/yaw angles in radians, ZYX intrinsic order (R = Rz * Ry * Rx). */
+typedef RollPitchYaw = {roll:Float, pitch:Float, yaw:Float};
+
+/**
+ * Immutable quaternion value struct in (x, y, z, w) component order.
+ * Factory methods produce unit quaternions; use `normalized()` or `checked()`
+ * when constructing from untrusted components.
+ */
+struct Quat implements Hashable {
+  public final x:Float;
+  public final y:Float;
+  public final z:Float;
+  public final w:Float;
+
+  public function new(x:Float = 0.0, y:Float = 0.0, z:Float = 0.0, w:Float = 1.0) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    this.w = w;
+  }
+
+  public static function identity():Quat return new Quat(0.0, 0.0, 0.0, 1.0);
+
+  public static function fromArray(values:Array<Float>):Quat {
+    if (values == null || values.length != 4) throw "Quat requires exactly four components (x, y, z, w)";
+    return new Quat(values[0], values[1], values[2], values[3]);
+  }
+
+  /** Rejects non-finite values and non-unit quaternions outside `tolerance` on squared norm; returns normalized. */
+  public static function checked(value:Quat, what:String = "Quat", tolerance:Float = 1e-4):Quat {
+    if (!value.isFinite()) throw '$what must be finite';
+    var squared = value.x * value.x + value.y * value.y + value.z * value.z + value.w * value.w;
+    if (Math.abs(squared - 1.0) > tolerance) throw '$what rotation must be a unit quaternion';
+    var len = Math.sqrt(squared);
+    if (len == 1.0) return value;
+    return new Quat(value.x / len, value.y / len, value.z / len, value.w / len);
+  }
+
+  /** Builds a unit quaternion for a rotation of `angleRadians` about `axis` (normalized internally). */
+  public static function fromAxisAngle(axis:Vec3, angleRadians:Float):Quat {
+    var unit = axis.normalized();
+    var half = angleRadians * 0.5;
+    var s = Math.sin(half);
+    return new Quat(unit.x * s, unit.y * s, unit.z * s, Math.cos(half));
+  }
+
+  /** Builds a quaternion for a rotation of `angleRadians` about an already-unit axis `(ax, ay, az)`. */
+  public static function axisAngle(ax:Float, ay:Float, az:Float, angleRadians:Float):Quat {
+    var half = angleRadians * 0.5;
+    var s = Math.sin(half);
+    return new Quat(ax * s, ay * s, az * s, Math.cos(half));
+  }
+
+  /** Roll about X, then pitch about Y, then yaw about Z (R = Rz * Ry * Rx). */
+  public static function fromRollPitchYaw(roll:Float, pitch:Float, yaw:Float):Quat {
+    var qx = fromAxisAngle(Vec3.unitX(), roll);
+    var qy = fromAxisAngle(Vec3.unitY(), pitch);
+    var qz = fromAxisAngle(Vec3.unitZ(), yaw);
+    return qz.multiply(qy).multiply(qx);
+  }
+
+  /** Builds a unit quaternion from a row-major 3x3 rotation matrix (9 values). */
+  public static function fromRowMajorMatrix(m:Array<Float>):Quat {
+    if (m == null || m.length != 9) throw "Rotation matrix requires exactly nine components";
+    return fromMatrixEntries(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]);
+  }
+
+  /** Builds a unit quaternion from a column-major 3x3 rotation matrix (9 values). */
+  public static function fromColumnMajorMatrix(m:Array<Float>):Quat {
+    if (m == null || m.length != 9) throw "Rotation matrix requires exactly nine components";
+    return fromMatrixEntries(m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]);
+  }
+
+  static function fromMatrixEntries(r00:Float,
+      r01:Float,
+      r02:Float,
+      r10:Float,
+      r11:Float,
+      r12:Float,
+      r20:Float,
+      r21:Float,
+      r22:Float):Quat {
+    var trace = r00 + r11 + r22;
+    if (trace > 0.0) {
+      var s = Math.sqrt(trace + 1.0) * 2.0;
+      return new Quat((r21 - r12) / s, (r02 - r20) / s, (r10 - r01) / s, 0.25 * s).normalized();
+    } else if (r00 > r11 && r00 > r22) {
+      var s = Math.sqrt(1.0 + r00 - r11 - r22) * 2.0;
+      return new Quat(0.25 * s, (r01 + r10) / s, (r02 + r20) / s, (r21 - r12) / s).normalized();
+    } else if (r11 > r22) {
+      var s = Math.sqrt(1.0 + r11 - r00 - r22) * 2.0;
+      return new Quat((r01 + r10) / s, 0.25 * s, (r12 + r21) / s, (r02 - r20) / s).normalized();
+    } else {
+      var s = Math.sqrt(1.0 + r22 - r00 - r11) * 2.0;
+      return new Quat((r02 + r20) / s, (r12 + r21) / s, 0.25 * s, (r10 - r01) / s).normalized();
+    }
+  }
+
+  public function isFinite():Bool return Math.isFinite(x) && Math.isFinite(y) && Math.isFinite(z) && Math.isFinite(w);
+
+  public function norm():Float return Math.sqrt(x * x + y * y + z * z + w * w);
+
+  /** Returns a unit quaternion; throws on zero or non-finite components. */
+  public function normalized():Quat {
+    if (!isFinite()) throw "Quat components must be finite";
+    var len = norm();
+    if (!Math.isFinite(len) || len <= 1e-12) throw "Quat cannot be built from a zero-length quaternion";
+    return new Quat(x / len, y / len, z / len, w / len);
+  }
+
+  /** Hamilton product: applies `other` after this rotation (`this * other`). */
+  public function multiply(other:Quat):Quat return new Quat(w * other.x + x * other.w + y * other.z - z * other.y,
+    w * other.y - x * other.z + y * other.w + z * other.x,
+    w * other.z + x * other.y - y * other.x + z * other.w,
+    w * other.w - x * other.x - y * other.y - z * other.z);
+
+  public function conjugate():Quat return new Quat(-x, -y, -z, w);
+
+  public function rotate(v:Vec3):Vec3 {
+    var tx = 2.0 * (y * v.z - z * v.y);
+    var ty = 2.0 * (z * v.x - x * v.z);
+    var tz = 2.0 * (x * v.y - y * v.x);
+    return new Vec3(v.x + w * tx + y * tz - z * ty, v.y + w * ty + z * tx - x * tz, v.z + w * tz + x * ty - y * tx);
+  }
+
+  public function dot(other:Quat):Float return x * other.x + y * other.y + z * other.z + w * other.w;
+
+  /** Angle in radians between the rotations represented by this and `other`. */
+  public function angularDistance(other:Quat):Float {
+    var d = Math.abs(dot(other));
+    if (d > 1.0) d = 1.0;
+    return 2.0 * Math.acos(d);
+  }
+
+  public function slerp(other:Quat, t:Float):Quat {
+    var cosHalfTheta = dot(other);
+    var target = other;
+    if (cosHalfTheta < 0.0) {
+      target = new Quat(-other.x, -other.y, -other.z, -other.w);
+      cosHalfTheta = -cosHalfTheta;
+    }
+    if (cosHalfTheta > 0.9995) {
+      return new Quat(x + (target.x - x) * t,
+        y + (target.y - y) * t,
+        z + (target.z - z) * t,
+        w + (target.w - w) * t).normalized();
+    }
+    var halfTheta = Math.acos(cosHalfTheta);
+    var sinHalfTheta = Math.sqrt(1.0 - cosHalfTheta * cosHalfTheta);
+    var ratioA = Math.sin((1.0 - t) * halfTheta) / sinHalfTheta;
+    var ratioB = Math.sin(t * halfTheta) / sinHalfTheta;
+    return new Quat(x * ratioA + target.x * ratioB,
+      y * ratioA + target.y * ratioB,
+      z * ratioA + target.z * ratioB,
+      w * ratioA + target.w * ratioB).normalized();
+  }
+
+  /** Row-major 3x3 rotation matrix (9 values). */
+  public function toRowMajorMatrix():Array<Float> {
+    var xx = x * x, yy = y * y, zz = z * z;
+    var xy = x * y, xz = x * z, yz = y * z;
+    var wx = w * x, wy = w * y, wz = w * z;
+    return [
+      1.0 - 2.0 * (yy + zz),
+      2.0 * (xy - wz),
+      2.0 * (xz + wy),
+      2.0 * (xy + wz),
+      1.0 - 2.0 * (xx + zz),
+      2.0 * (yz - wx),
+      2.0 * (xz - wy),
+      2.0 * (yz + wx),
+      1.0 - 2.0 * (xx + yy)
+    ];
+  }
+
+  /** Column-major 3x3 rotation matrix (9 values). */
+  public function toColumnMajorMatrix():Array<Float> {
+    var xx = x * x, yy = y * y, zz = z * z;
+    var xy = x * y, xz = x * z, yz = y * z;
+    var wx = w * x, wy = w * y, wz = w * z;
+    return [
+      1.0 - 2.0 * (yy + zz),
+      2.0 * (xy + wz),
+      2.0 * (xz - wy),
+      2.0 * (xy - wz),
+      1.0 - 2.0 * (xx + zz),
+      2.0 * (yz + wx),
+      2.0 * (xz + wy),
+      2.0 * (yz - wx),
+      1.0 - 2.0 * (xx + yy)
+    ];
+  }
+
+  public function toRollPitchYaw():RollPitchYaw {
+    var sinRollCosPitch = 2.0 * (w * x + y * z);
+    var cosRollCosPitch = 1.0 - 2.0 * (x * x + y * y);
+    var roll = Math.atan2(sinRollCosPitch, cosRollCosPitch);
+
+    var sinPitch = 2.0 * (w * y - z * x);
+    var pitch:Float;
+    if (sinPitch >= 1.0) pitch = Math.PI * 0.5;
+    else if (sinPitch <= -1.0) pitch = -Math.PI * 0.5;
+    else pitch = Math.atan2(sinPitch, Math.sqrt(1.0 - sinPitch * sinPitch));
+
+    var sinYawCosPitch = 2.0 * (w * z + x * y);
+    var cosYawCosPitch = 1.0 - 2.0 * (y * y + z * z);
+    var yaw = Math.atan2(sinYawCosPitch, cosYawCosPitch);
+    return {roll: roll, pitch: pitch, yaw: yaw};
+  }
+
+  /** Yaw heading in radians about +Z. */
+  public function toYaw():Float return Math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z));
+
+  public function toArray():Array<Float> return [x, y, z, w];
+}

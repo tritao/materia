@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "spatialkit-tests"
+  },
+  "entry": "SpatialKitTests",
+  "sourceRoots": [
+    "src"
+  ],
+  "dependencies": {
+    "spatialkit": {
+      "path": ".."
+    }
+  },
+  "target": "host",
+  "outputDir": "build"
+}
