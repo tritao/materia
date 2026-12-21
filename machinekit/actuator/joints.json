@@ -1,0 +1,575 @@
+{
+  "description": "Screening requirements, not measurements; units in field names; effective basis propagated from weakest input (Assumed).",
+  "joints": [
+    {
+      "robot": "Reach500",
+      "joint": "J1",
+      "sizeClass": "M",
+      "ratedTorqueNm": 56,
+      "peakTorqueNm": 112,
+      "shockTorqueNm": 168,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach500",
+      "joint": "J2",
+      "sizeClass": "M",
+      "ratedTorqueNm": 56,
+      "peakTorqueNm": 112,
+      "shockTorqueNm": 168,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach500",
+      "joint": "J3",
+      "sizeClass": "M",
+      "ratedTorqueNm": 56,
+      "peakTorqueNm": 112,
+      "shockTorqueNm": 168,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach500",
+      "joint": "J4",
+      "sizeClass": "S",
+      "ratedTorqueNm": 12,
+      "peakTorqueNm": 24,
+      "shockTorqueNm": 36,
+      "speedAtRatedRpm": 48.0,
+      "maxSpeedRpm": 60.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach500",
+      "joint": "J5",
+      "sizeClass": "S",
+      "ratedTorqueNm": 12,
+      "peakTorqueNm": 24,
+      "shockTorqueNm": 36,
+      "speedAtRatedRpm": 48.0,
+      "maxSpeedRpm": 60.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach500",
+      "joint": "J6",
+      "sizeClass": "S",
+      "ratedTorqueNm": 12,
+      "peakTorqueNm": 24,
+      "shockTorqueNm": 36,
+      "speedAtRatedRpm": 48.0,
+      "maxSpeedRpm": 60.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach850",
+      "joint": "J1",
+      "sizeClass": "L",
+      "ratedTorqueNm": 150,
+      "peakTorqueNm": 300,
+      "shockTorqueNm": 450,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach850",
+      "joint": "J2",
+      "sizeClass": "L",
+      "ratedTorqueNm": 150,
+      "peakTorqueNm": 300,
+      "shockTorqueNm": 450,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach850",
+      "joint": "J3",
+      "sizeClass": "L",
+      "ratedTorqueNm": 150,
+      "peakTorqueNm": 300,
+      "shockTorqueNm": 450,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach850",
+      "joint": "J4",
+      "sizeClass": "S",
+      "ratedTorqueNm": 28,
+      "peakTorqueNm": 56,
+      "shockTorqueNm": 84,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach850",
+      "joint": "J5",
+      "sizeClass": "S",
+      "ratedTorqueNm": 28,
+      "peakTorqueNm": 56,
+      "shockTorqueNm": 84,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach850",
+      "joint": "J6",
+      "sizeClass": "S",
+      "ratedTorqueNm": 28,
+      "peakTorqueNm": 56,
+      "shockTorqueNm": 84,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach900",
+      "joint": "J1",
+      "sizeClass": "XL",
+      "ratedTorqueNm": 330,
+      "peakTorqueNm": 660,
+      "shockTorqueNm": 990,
+      "speedAtRatedRpm": 16.0,
+      "maxSpeedRpm": 20.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach900",
+      "joint": "J2",
+      "sizeClass": "XL",
+      "ratedTorqueNm": 330,
+      "peakTorqueNm": 660,
+      "shockTorqueNm": 990,
+      "speedAtRatedRpm": 16.0,
+      "maxSpeedRpm": 20.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach900",
+      "joint": "J3",
+      "sizeClass": "L",
+      "ratedTorqueNm": 150,
+      "peakTorqueNm": 300,
+      "shockTorqueNm": 450,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach900",
+      "joint": "J4",
+      "sizeClass": "M",
+      "ratedTorqueNm": 56,
+      "peakTorqueNm": 112,
+      "shockTorqueNm": 168,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach900",
+      "joint": "J5",
+      "sizeClass": "M",
+      "ratedTorqueNm": 56,
+      "peakTorqueNm": 112,
+      "shockTorqueNm": 168,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach900",
+      "joint": "J6",
+      "sizeClass": "M",
+      "ratedTorqueNm": 56,
+      "peakTorqueNm": 112,
+      "shockTorqueNm": 168,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach1300",
+      "joint": "J1",
+      "sizeClass": "XL",
+      "ratedTorqueNm": 330,
+      "peakTorqueNm": 660,
+      "shockTorqueNm": 990,
+      "speedAtRatedRpm": 16.0,
+      "maxSpeedRpm": 20.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach1300",
+      "joint": "J2",
+      "sizeClass": "XL",
+      "ratedTorqueNm": 330,
+      "peakTorqueNm": 660,
+      "shockTorqueNm": 990,
+      "speedAtRatedRpm": 16.0,
+      "maxSpeedRpm": 20.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach1300",
+      "joint": "J3",
+      "sizeClass": "L",
+      "ratedTorqueNm": 150,
+      "peakTorqueNm": 300,
+      "shockTorqueNm": 450,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach1300",
+      "joint": "J4",
+      "sizeClass": "M",
+      "ratedTorqueNm": 56,
+      "peakTorqueNm": 112,
+      "shockTorqueNm": 168,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach1300",
+      "joint": "J5",
+      "sizeClass": "M",
+      "ratedTorqueNm": 56,
+      "peakTorqueNm": 112,
+      "shockTorqueNm": 168,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Reach1300",
+      "joint": "J6",
+      "sizeClass": "M",
+      "ratedTorqueNm": 56,
+      "peakTorqueNm": 112,
+      "shockTorqueNm": 168,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Humanoid",
+      "joint": "hip",
+      "sizeClass": "M",
+      "ratedTorqueNm": 67.25,
+      "peakTorqueNm": 134.51,
+      "shockTorqueNm": 201.76,
+      "speedAtRatedRpm": 32.0,
+      "maxSpeedRpm": 40.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Humanoid",
+      "joint": "knee",
+      "sizeClass": "L",
+      "ratedTorqueNm": 80.06,
+      "peakTorqueNm": 160.13,
+      "shockTorqueNm": 240.19,
+      "speedAtRatedRpm": 40.0,
+      "maxSpeedRpm": 50.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Humanoid",
+      "joint": "ankle",
+      "sizeClass": "M",
+      "ratedTorqueNm": 38.31,
+      "peakTorqueNm": 76.63,
+      "shockTorqueNm": 114.94,
+      "speedAtRatedRpm": 32.0,
+      "maxSpeedRpm": 40.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Humanoid",
+      "joint": "shoulder",
+      "sizeClass": "S",
+      "ratedTorqueNm": 7.51,
+      "peakTorqueNm": 15.03,
+      "shockTorqueNm": 22.54,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Humanoid",
+      "joint": "elbow",
+      "sizeClass": "S",
+      "ratedTorqueNm": 2.22,
+      "peakTorqueNm": 4.44,
+      "shockTorqueNm": 6.66,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    },
+    {
+      "robot": "Humanoid",
+      "joint": "wrist",
+      "sizeClass": "S",
+      "ratedTorqueNm": 0.49,
+      "peakTorqueNm": 0.98,
+      "shockTorqueNm": 1.48,
+      "speedAtRatedRpm": 24.0,
+      "maxSpeedRpm": 30.0,
+      "dutyFraction": 0.25,
+      "basis": {
+        "ratedTorqueNm": "Assumed",
+        "peakTorqueNm": "Assumed",
+        "shockTorqueNm": "Assumed",
+        "speedAtRatedRpm": "Assumed",
+        "maxSpeedRpm": "Assumed",
+        "dutyFraction": "Assumed"
+      }
+    }
+  ]
+}

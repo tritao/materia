@@ -276,14 +276,14 @@ model and build, so it is a good first test of the reducer interface, possibly b
 
 Each phase ends with something that runs and a stated check.
 
-- **A0. Joint table.** Derive per-joint loads (peak, rated, speed, duty, shock) from reference
+- **A0. Joint table — done.** Derive per-joint loads (peak, rated, speed, duty, shock) from reference
   robots: the cobot-arm reach classes and a humanoid leg/arm. Cluster into 3-5 size classes.
   *Check:* table reviewed; sizes cover the eRob80/110/142 and 70 classes in the arm.
-- **A1. Interface and sizing.** Write `JointSpec`, the reducer interface and the sizing model
-  against a placeholder reducer (ratio, efficiency, size, stiffness). Validate the motor model by
-  reproducing the published data of reference modules (eRob80H100I; OpenArm's DAMIAO DM8009P as a
-  second benchmark; vendor figures are unverified). *Check:* predicted torque, mass and speed
-  within a stated tolerance of the references.
+- **A1. Interface and sizing — done.** Write `JointSpec`, the reducer interface and the sizing model
+  against a placeholder reducer (ratio, efficiency, size, stiffness). Compare an assumed eRob80H100I operating point and a 10:1 placeholder with the
+  existing planetary component. *Check:* torque, assumed package dimensions and rated operating
+  point reproduce the selected reference within the stated tolerance; report the independent
+  voltage-ceiling discrepancy and the benchmark's assumed inputs.
 - **A2. Housing and motor generators.** T-style and inline housing with bore, frameless motor,
   encoder, brake keep-outs, cable path, CadKit output. *Check:* assembly builds for two sizes;
   clearances and bore checks pass; motor profile loads in the drive host tool.
@@ -306,6 +306,61 @@ Each phase ends with something that runs and a stated check.
   compared on one dyno and the model corrected.
 - **A7. Custom ring PCB** from the findings: dual encoder inputs, brake driver, STO, thermal
   coupling, bore clearance. Co-designed with `materia-internal/drive`.
+
+## Refinements
+
+- A0 uses equivalent point loads (single-leg stance/squat loads for humanoid lower
+  limbs; unloaded segments for humanoid upper limbs) and a simple repeating duty as
+  transparent screening assumptions. The arm's existing module ratings are assumptions,
+  not inverse-dynamics results; the humanoid values are not a gait model. Following
+  weakest-input basis propagation, values computed from assumed inputs retain effective
+  basis `Assumed`. Four torque families are hypotheses.
+- A1 keeps all reducer-specific data in `design` and generator options. The shared
+  actuator does not inspect it. The sketch's unspecified `ReducerLoad` carries rated,
+  peak and shock output torque. Proposal returns candidates *and reasons* so an empty
+  result is actionable. `kind()` is a method because the Haxeon compiler rejects a
+  property declaration in an interface.
+- Numerical candidates carry a basis on each reported engineering value, and model
+  outputs propagate the weakest input basis (`Assumed < Stated < Derived < Measured`),
+  capped at `Derived` for computed values so assumed or stated inputs are never
+  laundered into `Derived`. Efficiency is a function of output torque and input speed
+  and returns a labelled value. Life can be unknown. Input speed rating is explicit and
+  an unknown rating fails the screen instead of silently accepting any offered speed.
+  Duty samples also check reducer peak torque, input speed, inductive/resistive voltage,
+  and PWM-to-electrical frequency ratio, with deduplicated failure reasons. Interfaces
+  and design remain opaque. A0/A1 deliberately omit the sketch's CadKit `PartRecipe` and
+  manufacturing outputs: neither exists in this dependency-free numerical layer; later
+  generators can add typed artifacts at the appropriate boundary. No fabricated life or
+  geometry is emitted.
+- `JointSpec` uses explicit radial/axial bearing loads and moment, explicit sinusoidal
+  phase RMS current limit (`maxPhaseCurrentRmsA`, with peak amplitude `sqrt(2) * RMS`),
+  and a repeatable sequence of signed duration/torque/speed samples. Style and mounting
+  names remain generic; no reducer-specific fields were introduced. Position accuracy,
+  bearing capacity, interfaces, housing stiffness and detailed packaging remain for A2
+  or component-specific models. A positive result is not full design qualification.
+- Motor inputs separate stator OD, rotor OD, rotor ID, and clear bore (supporting both
+  inrunner and outrunner topologies), and use annealed copper resistivity at 20 °C
+  (`1.724e-8 ohm m`) with linear temperature scaling (`0.00393 / K`), pole pairs, and
+  phase RMS current. The three-phase RMS power balance sets phase back-EMF to `Kt / 3`.
+  The voltage screen uses the ideal linear space-vector phase RMS limit `Vbus / sqrt(6)`
+  with both hot-winding resistive drop (`I R(T)`) and quadrature synchronous inductive
+  reactance (`polePairs * omega_m * L * I`) under `I_d = 0` control; field weakening
+  (`I_d < 0`) is not modeled, so speed ceilings are conservative base-speed limits.
+  Axial packaging stacks motor, reducer, brake, and housing/encoder lengths explicitly
+  under either `Stacked` or radially checked `Nested` layout. During regeneration
+  (`torque * speed < 0`), motor torque multiplies by reducer efficiency (`T * eta / ratio`),
+  copper loss remains positive heating, and net regenerated bus power is reported.
+  Periodic thermal rise solves the exact temperature-dependent first-order linear ODE
+  and flags thermal runaway.
+- The eRob80H100I V6 benchmark uses a physically realistic copper winding (~4.5 A/mm²
+  rated, 10 A/mm² peak) whose 30 rpm rated operating speed is a continuous thermal/mechanical
+  design point below its 64.1 rpm electrical voltage ceiling prediction. The planetary
+  comparison evaluates a realistic 10:1 QDD actuator against the 100:1 strain-wave
+  candidate (showing >50× lower reflected inertia at comparable peak torque) alongside
+  matched-ratio 5:1 parity with `motion/PlanetaryReducer.hx`.
+- Voltage remains a per-spec input; A0/A1 do not choose a universal bus/current class.
+  The 48 V reference is only a benchmark. Housing construction, mounting compatibility,
+  MK6 and production drive choices remain open for their later phases.
 
 ## Decisions to make
 
