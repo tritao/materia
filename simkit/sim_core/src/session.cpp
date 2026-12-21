@@ -947,7 +947,8 @@ public:
     }
 
     nksim_result object_overlaps_volume(nksim_object id, const nksim_pose &pose,
-                                        const double half_extents[3], uint32_t &out) {
+                                        const double half_extents[3], uint32_t &out,
+                                        bool include_carried = false) {
         if (pose.struct_size < sizeof(pose) || !valid_pose(pose))
             return NKSIM_ERROR_INVALID_ARGUMENT;
         for (int axis = 0; axis < 3; ++axis)
@@ -958,7 +959,8 @@ public:
         const auto found = objects_.find(id);
         if (found == objects_.end()) return NKSIM_ERROR_INVALID_HANDLE;
         const auto &object = found->second;
-        if (object.motion_type != NKSIM_MOTION_DYNAMIC || object.carrier != 0) return NKSIM_OK;
+        if (object.motion_type != NKSIM_MOTION_DYNAMIC || (!include_carried && object.carrier != 0))
+            return NKSIM_OK;
         nksim_body_state state{};
         state.struct_size = sizeof(state);
         if (const auto result = body_state(object.part.body, state); result != NKSIM_OK) return result;
@@ -1848,7 +1850,16 @@ nksim_result NKSIM_CALL nksim_session_object_overlaps_volume(nksim_session sessi
     if (!pose || !out_overlaps) return NKSIM_ERROR_INVALID_ARGUMENT;
     NKSIM_SESSION_OR_FAIL(value);
     const double half_extents[3] = {half_extent_x, half_extent_y, half_extent_z};
-    return value->object_overlaps_volume(object, *pose, half_extents, *out_overlaps);
+    return value->object_overlaps_volume(object, *pose, half_extents, *out_overlaps, false);
+}
+
+nksim_result NKSIM_CALL nksim_session_object_overlaps_volume_any(nksim_session session,
+    nksim_object object, const nksim_pose *pose, double half_extent_x, double half_extent_y,
+    double half_extent_z, uint32_t *out_overlaps) {
+    if (!pose || !out_overlaps) return NKSIM_ERROR_INVALID_ARGUMENT;
+    NKSIM_SESSION_OR_FAIL(value);
+    const double half_extents[3] = {half_extent_x, half_extent_y, half_extent_z};
+    return value->object_overlaps_volume(object, *pose, half_extents, *out_overlaps, true);
 }
 
 nksim_result NKSIM_CALL nksim_session_capture(nksim_session session, nksim_frame *out_frame) {

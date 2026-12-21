@@ -378,11 +378,19 @@ class ScrewdrivingRunner {
               var from = !selected.toolFed && (result.outcome == ScrewdriverContract.NO_SCREW
                 || lossAtPickup) ? selected.pickupPose() : driveEntry(selected);
               motion.move(ScrewPlan.along(from, -selected.approach), result.outcome != ScrewdriverContract.SCREW_LOST);
-            } else if (result.outcome == ScrewdriverContract.NO_START) {
+            } else if (result.outcome == ScrewdriverContract.NO_START
+              || result.outcome == ScrewdriverContract.NO_SCREW) {
               outputs.start(false);
               outputs.reverse(false);
-              phase = RecoveryRetract;
-              motion.move(ScrewPlan.along(selected.entry, -selected.approach), false);
+              if (selected.toolFed && result.outcome == ScrewdriverContract.NO_SCREW) {
+                var target = reject;
+                if (target == null) throw "Screw recovery lost its reject pose";
+                motion.move(target, false);
+                phase = RejectTravel;
+              } else {
+                phase = RecoveryRetract;
+                motion.move(ScrewPlan.along(selected.entry, -selected.approach), false);
+              }
             } else {
               if (!Math.isFinite(reading.angle)
                 || reading.angle < 0) throw "Stopped recovery spindle has no valid measured angle";

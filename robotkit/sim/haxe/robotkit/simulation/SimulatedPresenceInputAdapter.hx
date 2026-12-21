@@ -13,8 +13,10 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
   final simulation:Simulation;
   final runtime:RobotRuntime;
   final robotIndex:Int;
+  final linkCount:Int;
   final sensors:Array<RobotRuntimeSensorBlueprint>;
   final objects:Array<SimObject>;
+  var robotBodies:Null<Array<Int64>> = null;
   var sequence:Int64 = Int64.ofInt(0);
 
   public function new(simulation:Simulation,
@@ -27,6 +29,7 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
     this.simulation = simulation;
     this.runtime = runtime;
     this.robotIndex = robotIndex;
+    linkCount = blueprint.linkCount;
     this.objects = objects.copy();
     sensors = [for (sensor in blueprint.externalSensorLayout()) if (sensor.kind == "presence_input") sensor];
     var ids = new Map<String, Bool>();
@@ -68,11 +71,25 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
         mount.qw);
       var halfExtents = [range, range, range * 0.5];
       var present = false;
-      for (object in objects) if (object.overlapsVolume(volume, halfExtents)) {
+      for (object in objects) if (object.overlapsVolume(volume, halfExtents)
+        || (carriedByRobot(object) && object.overlapsVolumeIncludingCarried(volume, halfExtents))) {
         present = true;
         break;
       }
       runtime.publishSensorFrame(sensor.id, [present ? 1.0 : 0.0], sequence, sourceTimestampNs, runtime.sourceClockId);
     }
+  }
+
+  /** Tool-mounted presence sensors (such as blow-feed receipt) still detect parts held by this robot's own tool. */
+  function carriedByRobot(object:SimObject):Bool {
+    var carrier = simulation.objectCarrier(object).rawValue;
+    if (Int64.compare(carrier, Int64.ofInt(0)) == 0) return false;
+    var bodies = robotBodies;
+    if (bodies == null) {
+      bodies = [for (link in 0...linkCount) simulation.linkBody(robotIndex, link).rawValue];
+      robotBodies = bodies;
+    }
+    for (body in bodies) if (Int64.compare(carrier, body) == 0) return true;
+    return false;
   }
 }

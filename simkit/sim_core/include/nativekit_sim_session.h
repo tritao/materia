@@ -274,6 +274,11 @@ NKSIM_API nksim_result NKSIM_CALL nksim_session_object_overlaps_volume(
     nksim_session session, nksim_object object, const nksim_pose *pose,
     double half_extent_x, double half_extent_y, double half_extent_z,
     uint32_t *out_overlaps NK_OUT);
+/** Tests one dynamic object against the oriented volume whether free or carried. */
+NKSIM_API nksim_result NKSIM_CALL nksim_session_object_overlaps_volume_any(
+    nksim_session session, nksim_object object, const nksim_pose *pose,
+    double half_extent_x, double half_extent_y, double half_extent_z,
+    uint32_t *out_overlaps NK_OUT);
 
 /** Captures the clock and every body's state under one session lock. */
 NKSIM_API nksim_result NKSIM_CALL nksim_session_capture(

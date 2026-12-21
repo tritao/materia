@@ -394,6 +394,18 @@ interface NativeKitSim @target("portable") @library("nativekit_sim_core") @depen
 		out_overlaps: ptr<u32> @out
 	) -> nksim_result;
 	/**
+	 * Tests one dynamic object against the oriented volume whether free or carried.
+	 */
+	extern fn nksim_session_object_overlaps_volume_any(
+		session: nksim_session,
+		object: nksim_object,
+		pose: ptr<const<nksim_pose>>,
+		half_extent_x: f64,
+		half_extent_y: f64,
+		half_extent_z: f64,
+		out_overlaps: ptr<u32> @out
+	) -> nksim_result;
+	/**
 	 * True when the oriented query box intersects a free dynamic object in
 	 * the latest physics state. Static fixtures, kinematic actors and carried
 	 * objects are excluded. Query dimensions are positive half extents.

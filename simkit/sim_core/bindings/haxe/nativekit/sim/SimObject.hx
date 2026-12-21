@@ -36,6 +36,10 @@ class SimObject {
     pose,
     halfExtents);
 
+  /** Whether this dynamic body intersects an oriented volume even while carried. */
+  public function overlapsVolumeIncludingCarried(pose:SimPose,
+      halfExtents:Array<Float>):Bool return session.objectOverlapsVolumeIncludingCarried(this, pose, halfExtents);
+
   /** Changes this dynamic body's inertial mass without teleporting it. */
   public function setMass(mass:Float):Void session.setObjectMass(this, mass);
 

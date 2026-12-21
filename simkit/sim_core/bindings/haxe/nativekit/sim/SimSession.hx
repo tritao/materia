@@ -229,6 +229,22 @@ class SimSession {
     return result.out_overlaps != 0;
   }
 
+  /** Tests one dynamic object against an oriented query box whether free or carried. */
+  @:allow(nativekit.sim.SimObject) private function objectOverlapsVolumeIncludingCarried(object:SimObject,
+      pose:SimPose, halfExtents:Array<Float>):Bool {
+    ensureLive();
+    if (object.session != this || halfExtents == null
+      || halfExtents.length != 3) throw "Object volume query needs this session's object and three half extents";
+    var result = NativeKitSim.nksim_session_object_overlaps_volume_any(owner.borrow(),
+      object.handle,
+      pose.toNative(),
+      halfExtents[0],
+      halfExtents[1],
+      halfExtents[2]);
+    SimWorld.check(result.status, "session.objectOverlapsVolumeIncludingCarried");
+    return result.out_overlaps != 0;
+  }
+
   /** Updates a dynamic object's mass while preserving its current state. */
   @:allow(nativekit.sim.SimObject) private function setObjectMass(object:SimObject, mass:Float):Void {
     ensureLive();
