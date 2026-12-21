@@ -29,6 +29,7 @@ import re
 import subprocess
 import sys
 import time
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 HAXEON = ROOT / "haxeon/scripts/haxeon"
@@ -41,22 +42,30 @@ def tracked(*patterns):
     return [line for line in listed.splitlines() if line]
 
 
+def load_manifest(path):
+    if path.suffix == ".toml":
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def is_manifest(path):
-    """A Haxeon project manifest, told by its content: other JSON files share the haxeon.*.json names."""
+    """A Haxeon project manifest, told by its content: other JSON/TOML files share the haxeon.* names."""
     try:
-        data = json.loads((ROOT / path).read_text())
-    except (OSError, ValueError):
+        data = load_manifest(ROOT / path)
+    except (OSError, ValueError, tomllib.TOMLDecodeError):
         return False
     return isinstance(data, dict) and "version" in data and ("entry" in data or "package" in data)
 
 
 def discover_projects():
-    """Every project manifest: haxeon.json, its variants, and the manifests Materia project files build entrypoints from.
+    """Every project manifest: haxeon.{toml,json}, its variants, and the manifests Materia project files build entrypoints from.
 
     A Materia project names the manifest its entrypoints compile with (`build.manifest`), often a variant such as
     haxeon.assembly.json whose entry is the entrypoint's module, so building every such manifest compiles every entrypoint.
     """
-    found = set(path for path in tracked("*haxeon.json", "*haxeon.*.json") if is_manifest(path))
+    found = set(
+        path for path in tracked("*haxeon.toml", "*haxeon.*.toml", "*haxeon.json", "*haxeon.*.json") if is_manifest(path)
+    )
     for project in tracked("*materia.project.json", "*materia.*.project.json"):
         try:
             build = json.loads((ROOT / project).read_text()).get("build") or {}
@@ -71,10 +80,14 @@ def discover_projects():
 
 
 def target_name(manifest):
-    """The project's directory, with the variant for haxeon.<variant>.json (robot-screwdriver:assembly)."""
+    """The project's directory, with the variant for haxeon.<variant>.{toml,json} (robot-screwdriver:assembly)."""
     directory, file = str(Path(manifest).parent) or ".", Path(manifest).name
-    variant = file[len("haxeon."):-len(".json")] if file.startswith("haxeon.") else None
-    return directory if file == "haxeon.json" else f"{directory}:{variant or file}"
+    if file in ("haxeon.toml", "haxeon.json"):
+        return directory
+    for ext in (".toml", ".json"):
+        if file.startswith("haxeon.") and file.endswith(ext):
+            return f"{directory}:{file[len('haxeon.'):-len(ext)]}"
+    return f"{directory}:{file}"
 
 
 def load_registry():
@@ -112,7 +125,7 @@ def targets(arguments):
         if name in skipped:
             found.append({"name": name, "kind": "skipped", "reason": skipped[name]})
             continue
-        if "entry" not in json.loads((ROOT / manifest).read_text()):
+        if "entry" not in load_manifest(ROOT / manifest):
             found.append({"name": name, "kind": "skipped", "reason": "library package, built through the projects that depend on it"})
             continue
         found.append({"name": name, "kind": "project", "manifest": manifest})

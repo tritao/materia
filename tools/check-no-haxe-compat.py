@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Fail if any Materia Haxeon manifest lists legacy "haxe" compatibility.
 
-Scans all haxeon*.json files outside excluded vendor/submodule/build directories
+Scans all haxeon*.toml and haxeon*.json files outside excluded vendor/submodule/build directories
 and fails if any manifest includes "haxe" in its "compat" list.
 """
 import json
 import os
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,15 +20,16 @@ def main() -> int:
     for root, dirs, files in os.walk(ROOT):
         dirs[:] = sorted(d for d in dirs if d not in EXCLUDED_DIRS)
         for name in sorted(files):
-            if not (name.startswith("haxeon") and name.endswith(".json")):
+            if not (name.startswith("haxeon") and (name.endswith(".toml") or name.endswith(".json"))):
                 continue
             path = Path(root) / name
             rel = str(path.relative_to(ROOT))
             checked += 1
             try:
-                doc = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, ValueError) as exc:
-                offenders.append(f"{rel} (unreadable JSON: {exc})")
+                text = path.read_text(encoding="utf-8")
+                doc = tomllib.loads(text) if name.endswith(".toml") else json.loads(text)
+            except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
+                offenders.append(f"{rel} (unreadable manifest: {exc})")
                 continue
             if not isinstance(doc, dict):
                 continue

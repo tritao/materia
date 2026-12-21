@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that kits import only the kits their layer allows.
 
-Reads every tracked haxeon*.json manifest outside the Haxeon submodule, assigns each .hx file to the unit whose
+Reads every tracked haxeon*.toml and haxeon*.json manifest outside the Haxeon submodule, assigns each .hx file to the unit whose
 source root holds it (library manifests, those without an `entry`, before programs), and resolves `import`, `using`,
 `@:allow(...)` and fully qualified references to the unit that defines the module. It then checks:
 
@@ -24,6 +24,7 @@ import json
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,15 +43,28 @@ def kit_of(rel, groups):
     return rel.split('/')[0]
 
 
+def load_manifest(path):
+    if path.suffix == '.toml':
+        return tomllib.loads(path.read_text(encoding='utf-8'))
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def resolve_manifest(target):
+    if target.is_dir():
+        toml = target / 'haxeon.toml'
+        return toml if toml.is_file() else target / 'haxeon.json'
+    return target
+
+
 def load_units(groups):
     units = {}
-    for rel in tracked('*haxeon*.json'):
-        if not rel.endswith('.json') or rel.startswith('haxeon/'):
+    for rel in sorted(set(tracked('*haxeon*.toml') + tracked('*haxeon*.json'))):
+        if not (rel.endswith('.toml') or rel.endswith('.json')) or rel.startswith('haxeon/'):
             continue
         path = ROOT / rel
         try:
-            doc = json.loads(path.read_text())
-        except (OSError, ValueError):
+            doc = load_manifest(path)
+        except (OSError, ValueError, tomllib.TOMLDecodeError):
             continue
         if not isinstance(doc, dict) or 'sourceRoots' not in doc and 'dependencies' not in doc:
             continue
@@ -60,7 +74,7 @@ def load_units(groups):
         for dep in (doc.get('dependencies') or {}).values():
             if isinstance(dep, dict) and 'path' in dep:
                 target = (path.parent / dep['path']).resolve()
-                manifest = target / 'haxeon.json' if target.is_dir() else target
+                manifest = resolve_manifest(target)
                 try:
                     deps.append(str(manifest.relative_to(ROOT)))
                 except ValueError:

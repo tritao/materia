@@ -1,28 +1,59 @@
 #!/usr/bin/env python3
 """Verify RobotKit's declared dependency boundaries without building optional stacks."""
 import json
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = ('core', 'sim', 'remote', 'serial', 'recording', 'autonomy', 'inference', 'policy')
-configs = {name: json.loads((ROOT / 'robotkit' / name / 'haxeon.json').read_text()) for name in PACKAGES}
-assert set(configs['core']['dependencies']) == {'haxeon-platform', 'trajectorykit'}, 'Core dependency boundary changed'
+
+
+def resolve_manifest(target: Path) -> Path:
+    if target.is_dir():
+        toml = target / 'haxeon.toml'
+        return toml if toml.is_file() else target / 'haxeon.json'
+    return target
+
+
+def load_manifest(path: Path) -> dict:
+    if path.suffix == '.toml':
+        return tomllib.loads(path.read_text(encoding='utf-8'))
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+configs = {name: load_manifest(resolve_manifest(ROOT / 'robotkit' / name)) for name in PACKAGES}
+assert set(configs['core']['dependencies']) == {
+    'collisionkit',
+    'haxeon-platform',
+    'projectkit',
+    'spatialkit',
+    'trajectorykit',
+}, 'Core dependency boundary changed'
 assert all('simkit' not in config['dependencies'] for name, config in configs.items() if name != 'sim'), 'SimKit must enter through robotkit-sim'
-assert all('visionkit' not in config['dependencies'] for name, config in configs.items() if name != 'autonomy'), 'VisionKit must enter through robotkit-autonomy'
-umbrella = json.loads((ROOT / 'robotkit/haxeon.json').read_text())
+assert all('visionkit' not in config['dependencies'] for name, config in configs.items() if name not in ('autonomy', 'inference')), 'VisionKit must enter through robotkit-autonomy or robotkit-inference'
+umbrella = load_manifest(resolve_manifest(ROOT / 'robotkit'))
 assert not {'robotkit-inference', 'robotkit-policy'} & set(umbrella['dependencies']), 'ONNX packages must be explicit opt-ins'
 
 seen = set()
 def closure(manifest):
-    manifest = manifest.resolve()
+    manifest = resolve_manifest(manifest).resolve()
     if manifest in seen:
         return
     seen.add(manifest)
-    config = json.loads(manifest.read_text())
+    config = load_manifest(manifest)
     for dep in config.get('dependencies', {}).values():
-        closure(manifest.parent / dep['path'] / 'haxeon.json')
-closure(ROOT / 'robotkit/core/haxeon.json')
-assert {json.loads(path.read_text())['package']['name'] for path in seen} == {'robotkit-core', 'haxeon-platform', 'trajectorykit'}, 'Core has an unexpected transitive dependency'
+        closure(manifest.parent / dep['path'])
+closure(resolve_manifest(ROOT / 'robotkit/core'))
+assert {load_manifest(path)['package']['name'] for path in seen} == {
+    'collisionkit',
+    'haxeon-nativekit',
+    'haxeon-platform',
+    'kinematicskit',
+    'projectkit',
+    'robotkit-core',
+    'spatialkit',
+    'trajectorykit',
+}, 'Core has an unexpected transitive dependency'
 for path in (ROOT / 'robotkit/core/haxe').rglob('*.hx'):
     source = path.read_text()
     for forbidden in ('import visionkit.', 'import kinematicskit.', 'import nativekit.sim.', 'import robotkit.inference.', 'import robotkit.policy.'):

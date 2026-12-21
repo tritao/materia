@@ -2,12 +2,14 @@
 """Keep the project-source test target on the app's dependency graph."""
 
 import json
+import tomllib
 from pathlib import Path
 
 
 app_dir = Path(__file__).resolve().parents[1]
-source_path = app_dir / "tests/project-source/haxeon.json"
-source = json.loads(source_path.read_text())
+toml_path = app_dir / "tests/project-source/haxeon.toml"
+source_path = toml_path if toml_path.is_file() else app_dir / "tests/project-source/haxeon.json"
+source = tomllib.loads(source_path.read_text(encoding="utf-8")) if source_path.suffix == ".toml" else json.loads(source_path.read_text(encoding="utf-8"))
 app_dependency = source["dependencies"].get("app", {})
 if (source_path.parent / app_dependency.get("path", "")).resolve() != app_dir:
     raise SystemExit("Project-source tests must inherit the app package")

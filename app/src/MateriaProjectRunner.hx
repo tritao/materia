@@ -18,6 +18,7 @@ import std.json.Json;
 import std.process.Environment;
 #end
 import std.thread.Mutex;
+import std.toml.Toml;
 import toolpathkit.tool.Tool;
 
 /** A closed triangle mesh whose triangles share vertices, in a part's frame and length unit. */
@@ -270,7 +271,7 @@ class MateriaProjectRunner {
       case Err(error): throw 'Haxeon project manifest $manifest: $error';
     };
     var packageName = switch Files.readText(manifestPath) {
-      case Ok(text): fieldText(field(DocumentCodec.parseJson(text), "package"), "name");
+      case Ok(text): manifestPackageName(manifestPath.toString(), text);
       case Err(error): throw 'Could not read $manifestPath: $error';
     };
     var project = cache.join("materia/generators/" + Sha256.digest(std.bytes.Bytes.ofString([
@@ -302,6 +303,21 @@ class MateriaProjectRunner {
       generatorMutex.release();
       throw error;
     }
+  }
+
+  static function manifestPackageName(path:String, text:String):String {
+    if (StringTools.endsWith(path, ".toml")) {
+      var doc = switch Toml.parse(text) {
+        case Ok(table): table;
+        case Err(error): throw 'Could not parse $path: $error';
+      };
+      var pkg = doc.table("package");
+      var name = pkg != null ? pkg.string("name") : null;
+      if (name == null || StringTools.trim(name).length == 0)
+        throw 'Project manifest $path is missing non-empty package.name';
+      return name;
+    }
+    return fieldText(field(DocumentCodec.parseJson(text), "package"), "name");
   }
 
   /**
