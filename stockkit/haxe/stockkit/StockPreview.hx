@@ -16,7 +16,7 @@ class StockPreview {
   public var coloring(default, null):StockColoring;
   /** Current mesh of each chunk, row by row; null until the first update. */
   public final meshes:Array<Null<StockMesh>>;
-  var seen:Array<Null<Int64>> = [];
+  var seen:Array<Int64> = [];
   var colorsChanged = true;
 
   public function new(stock:Stock, coloring:StockColoring, chunkTiles:Int = 4) {
@@ -35,10 +35,11 @@ class StockPreview {
   }
 
   /** Rebuilds changed chunks and returns their indices (chunk (cx, cy) is cy * chunksX + cx). */
-  public function update():Array<Int> {
-    var revisions = stock.tileRevisions();
+  public function update(?sourceRevisions:Array<Int64>):Array<Int> {
+    var revisions = sourceRevisions != null ? sourceRevisions : stock.tileRevisions();
     var tilesX = stock.tilesX(), tilesY = stock.tilesY();
-    var changedTile = [for (k in 0...revisions.length) colorsChanged || seen.length == 0 || seen[k] != revisions[k]];
+    var changedTile = [for (k in 0...revisions.length) colorsChanged || seen.length != revisions.length
+      || seen[k] != revisions[k]];
     var contoured = stock.lattice.triDexel;
     var rayColors = switch coloring {
       case ByDeviation(target,

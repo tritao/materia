@@ -17,6 +17,7 @@ class StockPreviewWorker {
   final chunkTiles:Int;
   final condition = new Condition();
   var pending:Null<StockSnapshot> = null;
+  var pendingRevisions:Null<Array<Int64>> = null;
   var finished:Array<StockPreviewUpdate> = [];
   var busy = false;
   var stopping = false;
@@ -48,9 +49,12 @@ class StockPreviewWorker {
         false;
     };
     var snapshot:Null<StockSnapshot> = null;
+    var revisions:Null<Array<Int64>> = null;
     try {
       snapshot = source.snapshot(withHistory);
+      revisions = source.tileRevisions();
     } catch (error:Dynamic) {
+      if (snapshot != null) snapshot.dispose();
       condition.acquire();
       busy = false;
       condition.release();
@@ -58,6 +62,7 @@ class StockPreviewWorker {
     }
     condition.acquire();
     pending = snapshot;
+    pendingRevisions = revisions;
     condition.broadcast();
     condition.release();
     return true;
@@ -97,7 +102,9 @@ class StockPreviewWorker {
       condition.acquire();
       while (pending == null && !stopping) condition.wait();
       var snapshot = pending;
+      var revisions = pendingRevisions;
       pending = null;
+      pendingRevisions = null;
       var stop = stopping;
       condition.release();
       if (stop || snapshot == null) {
@@ -122,7 +129,7 @@ class StockPreviewWorker {
           contoured = new StockPreview(shown, coloring, chunkTiles);
           preview = contoured;
         }
-        var chunks = contoured.update();
+        var chunks = contoured.update(revisions);
         update = new StockPreviewUpdate(chunks,
           [for (chunk in chunks) contoured.meshes[chunk]],
           contoured.chunksX,

@@ -22,7 +22,11 @@ class StockMeshes {
   var changed = true;
 
   public function new(stock:Stock, coloring:StockColoring) {
-    preview = new StockPreviewWorker(stock, coloring);
+    // Size preview chunks to the stock's tile count so small workpieces remesh only
+    // the local tiles a cut touches while large sheets stay bounded in part count.
+    var tiles = stock.tilesX() * stock.tilesY();
+    var chunkTiles = tiles <= 256 ? 1 : tiles <= 1024 ? 2 : 4;
+    preview = new StockPreviewWorker(stock, coloring, chunkTiles);
   }
 
   /** The stock changed: it is to be contoured again. */
@@ -73,22 +77,35 @@ class StockMeshes {
 
   static function meshGeometry(meshes:Array<StockMesh>):GeometryData {
     var vertices = 0, triangles = 0;
-    for (mesh in meshes) {
-      vertices += mesh.vertexCount;
-      triangles += mesh.triangleCount;
-    }
-    var positions = Bytes.alloc(vertices * 12), normals = Bytes.alloc(vertices * 12);
-    var colors = Bytes.alloc(vertices * 4), indices = Bytes.alloc(triangles * 12);
-    var vertexBase = 0, indexBase = 0;
-    for (mesh in meshes) {
-      positions.blit(vertexBase * 12, mesh.positions, 0, mesh.vertexCount * 12);
-      normals.blit(vertexBase * 12, mesh.normals, 0, mesh.vertexCount * 12);
-      colors.blit(vertexBase * 4, mesh.colors, 0, mesh.vertexCount * 4);
-      if (vertexBase == 0) indices.blit(indexBase * 4, mesh.indices, 0, mesh.triangleCount * 12);
-      else for (index in 0...mesh.triangleCount * 3) indices.setInt32((indexBase + index) * 4,
-        mesh.indices.getInt32(index * 4) + vertexBase);
-      vertexBase += mesh.vertexCount;
-      indexBase += mesh.triangleCount * 3;
+    var positions:Bytes, normals:Bytes, colors:Bytes, indices:Bytes;
+    if (meshes.length == 1) {
+      var mesh = meshes[0];
+      vertices = mesh.vertexCount;
+      triangles = mesh.triangleCount;
+      positions = mesh.positions;
+      normals = mesh.normals;
+      colors = mesh.colors;
+      indices = mesh.indices;
+    } else {
+      for (mesh in meshes) {
+        vertices += mesh.vertexCount;
+        triangles += mesh.triangleCount;
+      }
+      positions = Bytes.alloc(vertices * 12);
+      normals = Bytes.alloc(vertices * 12);
+      colors = Bytes.alloc(vertices * 4);
+      indices = Bytes.alloc(triangles * 12);
+      var vertexBase = 0, indexBase = 0;
+      for (mesh in meshes) {
+        positions.blit(vertexBase * 12, mesh.positions, 0, mesh.vertexCount * 12);
+        normals.blit(vertexBase * 12, mesh.normals, 0, mesh.vertexCount * 12);
+        colors.blit(vertexBase * 4, mesh.colors, 0, mesh.vertexCount * 4);
+        if (vertexBase == 0) indices.blit(indexBase * 4, mesh.indices, 0, mesh.triangleCount * 12);
+        else for (index in 0...mesh.triangleCount * 3) indices.setInt32((indexBase + index) * 4,
+          mesh.indices.getInt32(index * 4) + vertexBase);
+        vertexBase += mesh.vertexCount;
+        indexBase += mesh.triangleCount * 3;
+      }
     }
     var geometry = new GeometryData();
     geometry.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, vertices, 12);
