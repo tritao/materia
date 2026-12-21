@@ -5,7 +5,9 @@
   "package": { "name": "visionkit" },
   "sourceRoots": ["haxe"],
   "scopeSourceRoots": false,
-  "dependencies": {},
+  "dependencies": {
+    "spatialkit": { "path": "../spatialkit" }
+  },
   "ffi": { "interfaces": ["native/bindings/visionkit.hxi"] },
   "target": "host"
 }

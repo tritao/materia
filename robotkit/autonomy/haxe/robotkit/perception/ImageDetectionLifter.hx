@@ -4,7 +4,7 @@ import robotkit.streams.ImageDetectionObservation;
 
 import robotkit.core.SensorFrame;
 import robotkit.mobile.Pose2;
-import robotkit.mobile.Pose3;
+import spatialkit.Transform3;
 import std.Int64;
 import visionkit.CameraModel;
 
@@ -14,7 +14,7 @@ class ImageDetectionLifter implements Perception {
   public final cameraSensorId:String;
   public final depthSensorId:Null<String>;
   public final parentFrameId:Null<String>;
-  public final parentFromCamera:Null<Pose3>;
+  public final parentFromCamera:Null<Transform3>;
   final observations:SensorFrame->ImageDetectionObservation;
 
   /** Supply depthSensorId for aligned depth, or a camera mount and parent frame for floor intersection. */
@@ -23,7 +23,7 @@ class ImageDetectionLifter implements Perception {
       observations:SensorFrame->ImageDetectionObservation,
       ?depthSensorId:String,
       ?parentFrameId:String,
-      ?parentFromCamera:Pose3) {
+      ?parentFromCamera:Transform3) {
     if (camera == null || cameraSensorId == null || cameraSensorId.length == 0
       || observations == null) throw "Image lifter requires a camera, sensor ID, and observation source";
     if ((depthSensorId == null || depthSensorId.length == 0) == (parentFrameId == null || parentFrameId.length == 0
@@ -96,8 +96,8 @@ class ImageDetectionLifter implements Perception {
         point = {x: metres, y: metres * ray.y / ray.x, z: metres * ray.z / ray.x};
         frameId = source.frameId;
       } else {
-        var mount:Pose3 = cast parentFromCamera;
-        var rotated = mount.rotate(ray.x, ray.y, ray.z);
+        var mount:Transform3 = cast parentFromCamera;
+        var rotated = mount.transformVector(ray.x, ray.y, ray.z);
         if (rotated.z >= -1e-9 || mount.z <= 0) {
           index++;
           continue;

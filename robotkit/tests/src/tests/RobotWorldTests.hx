@@ -61,7 +61,7 @@ import robotkit.mobile.Footprint;
 import robotkit.mobile.FootprintPoint;
 import robotkit.mobile.MotionLimits;
 import robotkit.mobile.Pose2;
-import robotkit.mobile.Pose3;
+import spatialkit.Transform3;
 import robotkit.mobile.Twist2;
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive.PneumaticDrive;
@@ -1999,7 +1999,7 @@ import std.wire.MessagePack;
       "fiducial/base",
       [new FiducialTargetConfig(11, "pallet", 1.2, 0.8, 0.15)]);
     var tiltedResult = tilted.observeCameraFrames([camera],
-      new PortFiducialDetector([FiducialMarkerObservation.fromPose3(11, new Pose3(1.0, 0.0, 0.0), 0.95)]));
+      new PortFiducialDetector([FiducialMarkerObservation.fromPose3(11, new Transform3(1.0, 0.0, 0.0), 0.95)]));
     check(tiltedResult.pallets().length == 1 && Math.abs(tiltedResult.pallets()[0].detection.pose.x - 1.5) < 1e-8
       && tiltedResult.pallets()[0].detection.frameId == "fiducial/base",
       "3D fiducial poses compose through a tilted camera mount");

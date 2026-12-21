@@ -6,8 +6,8 @@ import robotkit.core.SensorFrame;
 import robotkit.localization.FrameTransform2;
 import robotkit.localization.FrameTree2;
 import robotkit.mobile.Pose2;
-import robotkit.mobile.Pose3;
 import robotkit.model.RobotModel;
+import spatialkit.Transform3;
 
 /** Maps camera detector fiducials to configured pallet and dock targets. */
 class FiducialPerception implements Perception {
@@ -19,7 +19,7 @@ class FiducialPerception implements Perception {
   public final bodyLinkId:Null<String>;
 
   final targetsByMarkerId:Map<Int, FiducialTargetConfig>;
-  final cameraMountPose3:Null<Pose3>;
+  final cameraMountPose3:Null<Transform3>;
 
   public function new(sensorId:String,
       targets:Array<FiducialTargetConfig>,
@@ -27,7 +27,7 @@ class FiducialPerception implements Perception {
       ?frameTree:FrameTree2,
       ?outputFrameId:String,
       ?sensorFrameId:String,
-      ?cameraMountPose3:Pose3,
+      ?cameraMountPose3:Transform3,
       ?bodyLinkId:String) {
     if (sensorId == null || sensorId.length == 0 || targets == null
       || targets.length == 0 || !Math.isFinite(minConfidence) || minConfidence < 0.0 || minConfidence > 1.0
@@ -79,18 +79,15 @@ class FiducialPerception implements Perception {
     if (configuredSensor.frame != null
       && configuredSensor.frame.link.id != bodyLinkId) throw "Fiducial camera must be mounted on the body link";
     var sourceFrame = configuredSensor.frame == null ? bodyLinkId : configuredSensor.frame.id;
-    var mountPose = configuredSensor.frame == null ? new Pose3() : new Pose3(configuredSensor.frame.position[0],
-      configuredSensor.frame.position[1],
-      configuredSensor.frame.position[2],
-      configuredSensor.frame.rotation[0],
-      configuredSensor.frame.rotation[1],
-      configuredSensor.frame.rotation[2],
-      configuredSensor.frame.rotation[3]);
+    var mountPose = configuredSensor.frame == null ? Transform3.identity()
+      : Transform3.checked(Transform3.fromArrays(configuredSensor.frame.position, configuredSensor.frame.rotation),
+      "Camera mount",
+      1e-6);
     var tree:Null<FrameTree2> = null;
     if (configuredSensor.frame != null
       && Math.abs(configuredSensor.frame.rotation[0]) < 1e-6 && Math.abs(configuredSensor.frame.rotation[1]) < 1e-6) {
       tree = new FrameTree2();
-      tree.add(new FrameTransform2(bodyLinkId, sourceFrame, mountPose.planarPose()));
+      tree.add(new FrameTransform2(bodyLinkId, sourceFrame, new Pose2(mountPose.x, mountPose.y, mountPose.toYaw())));
     }
     return new FiducialPerception(sensorId,
       targets,
@@ -171,7 +168,8 @@ class FiducialPerception implements Perception {
     var sourceFrame = frame.frameId;
     var observationPose3 = observation.pose3;
     if (observationPose3 != null && cameraMountPose3 != null && bodyLinkId != null) {
-      pose = cameraMountPose3.compose(observationPose3).planarPose();
+      var worldPose = cameraMountPose3.compose(observationPose3);
+      pose = new Pose2(worldPose.x, worldPose.y, worldPose.toYaw());
       sourceFrame = bodyLinkId;
       outputFrame = bodyLinkId;
     }

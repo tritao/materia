@@ -3,7 +3,6 @@ package tests;
 import robotkit.core.SensorFrame;
 import robotkit.deployment.SerialDeployment;
 import robotkit.inference.ObjectDetectorPipeline;
-import robotkit.mobile.Pose3;
 import robotkit.perception.FiducialPerception;
 import robotkit.perception.FiducialTargetConfig;
 import robotkit.perception.ImageDetectionLifter;
@@ -11,6 +10,7 @@ import robotkit.perception.VisionKitFiducialDetector;
 import robotkit.streams.CameraImage;
 import robotkit.streams.ImageDetection;
 import robotkit.streams.ImageDetectionObservation;
+import spatialkit.Transform3;
 import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -58,7 +58,7 @@ class VisionKitRobotKitTests {
     var markers = detector.detect(frame);
     if (markers.length != 1 || markers[0].markerId != 7
       || markers[0].pose3 == null) throw "VisionKit RobotKit adapter did not recover marker 7";
-    var pose:robotkit.mobile.Pose3 = cast markers[0].pose3;
+    var pose:Transform3 = cast markers[0].pose3;
     if (pose.x < 0.9 || pose.x > 1.1) throw "Marker metric pose is wrong";
     var perception = new FiducialPerception("cam", [new FiducialTargetConfig(7, "pallet", 1.0, 0.8, 0.15)], 0.2);
     var snapshot = perception.observeCameraFrames([frame], detector);
@@ -174,7 +174,7 @@ class VisionKitRobotKitTests {
       if (Std.string(error) == "Mismatched timestamp was accepted") throw error;
     }
     var pitch = Math.PI / 4;
-    var mount = new Pose3(0, 0, 1, 0, Math.sin(pitch / 2), 0, Math.cos(pitch / 2));
+    var mount = new Transform3(0, 0, 1, 0, Math.sin(pitch / 2), 0, Math.cos(pitch / 2));
     var groundBox = new ImageDetection("crate", 0.9, 7, 5, 2, 1);
     var groundObservation = new ImageDetectionObservation("test",
       "model",

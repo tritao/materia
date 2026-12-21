@@ -3,7 +3,6 @@ package robotkit.perception;
 
 
 import robotkit.core.SensorFrame;
-import robotkit.mobile.Pose3;
 import visionkit.CameraCalibration;
 import visionkit.ImageView;
 import visionkit.MarkerDetector;
@@ -31,12 +30,8 @@ class VisionKitFiducialDetector implements FiducialDetector {
     if (image.encoding != "rgb8" || image.width != calibration.model.width
       || image.height != calibration.model.height) throw "Camera image must be raw RGB8 and match its calibration size";
     var view = new ImageView(image.width, image.height, image.width * 3, 1, image.bytes());
-    return [for (marker in detector.detect(view, calibration.model, markerSizeMetres)) {
-      var p = marker.camera_T_marker;
-      FiducialMarkerObservation.fromPose3(marker.id,
-        new Pose3(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw),
-        marker.confidence);
-    }];
+    return [for (marker in detector.detect(view, calibration.model, markerSizeMetres))
+      FiducialMarkerObservation.fromPose3(marker.id, marker.camera_T_marker, marker.confidence)];
   }
 
   public function dispose():Void {

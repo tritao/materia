@@ -1,9 +1,11 @@
 package visionkit;
 
+import spatialkit.Transform3;
+
 class PoseEstimate {
-  public final camera_T_object:Pose3;
+  public final camera_T_object:Transform3;
   public final reprojectionErrors:Array<Float>;
-  public function new(pose:Pose3, errors:Array<Float>) {
+  public function new(pose:Transform3, errors:Array<Float>) {
     camera_T_object = pose;
     reprojectionErrors = errors;
   }

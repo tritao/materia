@@ -7,7 +7,7 @@ import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionPose;
 import collisionkit.CollisionWorld;
 import nativekit.sim.SimObject;
-import robotkit.mobile.Pose3;
+import spatialkit.Transform3;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import robotkit.runtime.RobotRuntimeBlueprint;
@@ -119,14 +119,14 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver {
     for (index in 0...sensors.length) {
       var sensor = sensors[index];
       var link = simulation.linkPose(robotIndex, sensor.link);
-      var parent = new Pose3(link.position[0],
+      var parent = new Transform3(link.position[0],
         link.position[1],
         link.position[2],
         link.rotation[0],
         link.rotation[1],
         link.rotation[2],
         link.rotation[3]);
-      var mount = parent.compose(new Pose3(sensor.position.get(0),
+      var mount = parent.compose(new Transform3(sensor.position.get(0),
         sensor.position.get(1),
         sensor.position.get(2),
         sensor.rotation.get(0),

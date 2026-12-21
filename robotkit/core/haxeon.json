@@ -9,6 +9,7 @@
   ],
   "scopeSourceRoots": false,
   "dependencies": {
+    "spatialkit": { "path": "../../spatialkit" },
     "projectkit": { "path": "../../projectkit" },
     "haxeon-platform": {
       "path": "../../haxeon/packages/platform"

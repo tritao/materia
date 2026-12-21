@@ -1,6 +1,7 @@
 package visionkit;
 
 import VisionKitNative;
+import spatialkit.Transform3;
 
 /** Synchronous ArUco or AprilTag detector. Call dispose after use. */
 class MarkerDetector {
@@ -44,9 +45,10 @@ class MarkerDetector {
         var corner = marker.get_corners(j);
         corners.push({x: corner.get_x(), y: corner.get_y()});
       }
+      var p = marker.get_camera_T_marker();
       output.push(new MarkerObservation(marker.get_id(),
         corners,
-        Pose3.fromNative(marker.get_camera_T_marker()),
+        new Transform3(p.get_x(), p.get_y(), p.get_z(), p.get_qx(), p.get_qy(), p.get_qz(), p.get_qw()),
         marker.get_rms_reprojection_error(),
         marker.get_confidence()));
     }

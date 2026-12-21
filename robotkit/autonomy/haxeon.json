@@ -9,6 +9,9 @@
   ],
   "scopeSourceRoots": false,
   "dependencies": {
+    "spatialkit": {
+      "path": "../../spatialkit"
+    },
     "robotkit-core": {
       "path": "../core"
     },

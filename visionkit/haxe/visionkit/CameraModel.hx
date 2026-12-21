@@ -1,6 +1,7 @@
 package visionkit;
 
 import VisionKitNative;
+import spatialkit.Transform3;
 
 /** Materia camera convention: +X forward, +Y left, +Z up. */
 class CameraModel {
@@ -140,6 +141,13 @@ class CameraModel {
     pose.set_struct_size(vk_pose3.byteSize());
     var result = VisionKitNative.vk_solve_pnp(native(), objects, images, ippeSquare ? 1 : 0, pose);
     if (result.status != VkResult.Ok) throw 'PnP failed with VisionKit error ${result.status}';
-    return new PoseEstimate(Pose3.fromNative(pose), result.out_reprojection_errors);
+    return new PoseEstimate(new Transform3(pose.get_x(),
+      pose.get_y(),
+      pose.get_z(),
+      pose.get_qx(),
+      pose.get_qy(),
+      pose.get_qz(),
+      pose.get_qw()),
+      result.out_reprojection_errors);
   }
 }

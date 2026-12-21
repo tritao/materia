@@ -2,10 +2,10 @@ package robotkit.simulation;
 
 import nativekit.sim.SimObject;
 import nativekit.sim.SimPose;
-import robotkit.mobile.Pose3;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
+import spatialkit.Transform3;
 import std.Int64;
 
 /** Samples authored cabinet presence inputs from free-object geometry after each physics tick. */
@@ -45,14 +45,14 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
     sequence = Int64.add(sequence, Int64.ofInt(1));
     for (sensor in sensors) {
       var link = simulation.linkPose(robotIndex, sensor.link);
-      var parent = new Pose3(link.position[0],
+      var parent = new Transform3(link.position[0],
         link.position[1],
         link.position[2],
         link.rotation[0],
         link.rotation[1],
         link.rotation[2],
         link.rotation[3]);
-      var local = new Pose3(sensor.position.get(0),
+      var local = new Transform3(sensor.position.get(0),
         sensor.position.get(1),
         sensor.position.get(2),
         sensor.rotation.get(0),
@@ -60,7 +60,7 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
         sensor.rotation.get(2),
         sensor.rotation.get(3));
       var mount = parent.compose(local);
-      var direction = mount.rotate(0.0, 0.0, 1.0);
+      var direction = mount.transformVector(0.0, 0.0, 1.0);
       var range = sensor.maxRange;
       var volume = new SimPose(mount.x + direction.x * range * 0.5,
         mount.y + direction.y * range * 0.5,
