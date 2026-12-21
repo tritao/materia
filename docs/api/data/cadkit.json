@@ -6807,6 +6807,31 @@
        "static": true
       },
       {
+       "name": "parseJson",
+       "kind": "method",
+       "signature": "(text:String):Dynamic",
+       "static": true
+      },
+      {
+       "name": "wireText",
+       "kind": "method",
+       "signature": "(raw:Dynamic):String",
+       "static": true,
+       "doc": "Serialize a decoded JSON wire envelope in `JsonWire`'s required `format`, `version`, `value` key order."
+      },
+      {
+       "name": "toJsonValue",
+       "kind": "method",
+       "signature": "(value:Dynamic):JsonValue",
+       "static": true
+      },
+      {
+       "name": "fromJson",
+       "kind": "method",
+       "signature": "(value:JsonValue):Dynamic",
+       "static": true
+      },
+      {
        "name": "record",
        "kind": "method",
        "signature": "(document:Document):Dynamic",

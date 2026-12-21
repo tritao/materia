@@ -13354,6 +13354,13 @@
      "doc": "MachineKit helpers that consume parts, plus its joint-axis convention.",
      "fields": [
       {
+       "name": "envelope",
+       "kind": "method",
+       "signature": "(part:Part):Part",
+       "static": true,
+       "doc": "Return a single conservative bounding solid and close the supplied part."
+      },
+      {
        "name": "building",
        "kind": "method",
        "signature": "(parts:Array<Part>, fn:(Array<Part>) -> Part):Part",
@@ -38445,7 +38452,7 @@
        "name": "record",
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
-       "doc": "The nominal drawing (a foot support or a flange support), or the drawn maker's pinned model placed in the support frame;\nthe envelope is the table's box either way."
+       "doc": "The nominal drawing (a foot support or a flange support), or the drawn maker's pinned model placed in the support frame.\nFor nominal drawings the envelope is the table's box; for a maker's pinned model the envelope encloses the complete placed\nsupplier assembly (including locknuts and seals) as one conservative solid."
       },
       {
        "name": "geometryFidelity",

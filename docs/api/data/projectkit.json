@@ -3596,14 +3596,28 @@
      "name": "CanonicalJson",
      "kind": "class",
      "file": "projectkit/src/materia/project/CanonicalJson.hx",
-     "doc": "The one JSON text Materia hashes into a persistent identity: a document id, a certificate's fingerprint, a content\nkey.\n\n`haxe.Json.stringify` writes what it is given in an order and spelling of its own (object keys in source or\ninsertion order, absent and null fields as the value happened to hold them), and a toolchain may change that. An\nidentity taken from that text changes with it, so every identity is taken from `encode` instead, whose text depends\nonly on the value:\n\n- object keys in ascending order of their character codes; no whitespace;\n- an object field that is null, or a number that is not finite, is left out, the same as a field that is absent, so\n`{a: 1, b: null}` and `{a: 1}` are one value; inside an array a null keeps its place and is written `null`;\n- a number as the shortest digits that read back as the same double (ECMAScript's `Number.prototype.toString`,\nwhich `Std.string` writes), so an Int and the Float of the same value read alike, and -0 is `0`;\n- strings escaped as JSON requires and no further: `\"`, `\\`, and the controls below U+0020, as `\\b`, `\\t`, `\\n`,\n`\\f`, `\\r` or `\\u00xx`.\n\n`write` is the same text with null fields written: for a file whose format spells every field, read back by a\nstrict reader. It is never hashed.",
+     "doc": "The one JSON text Materia hashes into a persistent identity: a document id, a certificate's fingerprint, a content\nkey.\n\nOrdinary JSON writers emit what they are given in an order and spelling of their own (object keys in source or\ninsertion order, absent and null fields as the value happened to hold them), and a toolchain may change that. An\nidentity taken from that text changes with it, so every identity is taken from `encode` instead, whose text depends\nonly on the value:\n\n- object keys in ascending order of their character codes; no whitespace;\n- an object field that is null, or a number that is not finite, is left out, the same as a field that is absent, so\n`{a: 1, b: null}` and `{a: 1}` are one value; inside an array a null keeps its place and is written `null`;\n- a number as the shortest digits that read back as the same double (ECMAScript's `Number.prototype.toString`,\nwhich `Std.string` writes), so an Int and the Float of the same value read alike, and -0 is `0`;\n- strings escaped as JSON requires and no further: `\"`, `\\`, and the controls below U+0020, as `\\b`, `\\t`, `\\n`,\n`\\f`, `\\r` or `\\u00xx`.\n\n`write` is the same text with null fields written: for a file whose format spells every field, read back by a\nstrict reader. It is never hashed.",
      "fields": [
       {
        "name": "encode",
        "kind": "method",
        "signature": "(value:Dynamic):String",
        "static": true,
-       "doc": "`value` (a JSON value: null, Bool, number, String, Array or anonymous object) as its identity text."
+       "doc": "`value` (a JSON value: null, Bool, number, String, Array, anonymous object or `JsonValue`) as its identity text."
+      },
+      {
+       "name": "encodeJson",
+       "kind": "method",
+       "signature": "(value:JsonValue):String",
+       "static": true,
+       "doc": "`value` as its identity text."
+      },
+      {
+       "name": "encodeText",
+       "kind": "method",
+       "signature": "(text:String):String",
+       "static": true,
+       "doc": "The identity text of the value JSON `text` holds, however it was written."
       },
       {
        "name": "digest",
@@ -3611,6 +3625,13 @@
        "signature": "(value:Dynamic):String",
        "static": true,
        "doc": "The lowercase hex SHA-256 of `encode(value)`'s UTF-8 bytes."
+      },
+      {
+       "name": "digestJson",
+       "kind": "method",
+       "signature": "(value:JsonValue):String",
+       "static": true,
+       "doc": "The lowercase hex SHA-256 of `encodeJson(value)`'s UTF-8 bytes."
       },
       {
        "name": "digestText",
@@ -3625,6 +3646,13 @@
        "signature": "(value:Dynamic):String",
        "static": true,
        "doc": "`encode` for a file read back field by field: the same text, with each null field written as `null`."
+      },
+      {
+       "name": "writeJson",
+       "kind": "method",
+       "signature": "(value:JsonValue):String",
+       "static": true,
+       "doc": "`write` for a `JsonValue`."
       }
      ]
     },
@@ -7320,7 +7348,7 @@
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(value:Dynamic):Array<SceneBlowFeed>",
+       "signature": "(value:JsonValue):Array<SceneBlowFeed>",
        "static": true
       },
       {
@@ -7401,7 +7429,7 @@
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(raw:Dynamic):SceneContactWork",
+       "signature": "(raw:JsonValue):SceneContactWork",
        "static": true
       },
       {
@@ -7694,7 +7722,7 @@
       {
        "name": "validateWireIntegers",
        "kind": "method",
-       "signature": "(raw:Dynamic, job:SceneScrew):Void",
+       "signature": "(raw:Null<JsonValue>, job:SceneScrew):Void",
        "static": true
       },
       {
@@ -7768,7 +7796,7 @@
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(value:Dynamic):Array<SceneScrewFeeder>",
+       "signature": "(value:JsonValue):Array<SceneScrewFeeder>",
        "static": true
       },
       {
@@ -7874,6 +7902,18 @@
        "static": true
       },
       {
+       "name": "decodeJson",
+       "kind": "method",
+       "signature": "(raw:JsonValue):SceneSourceMap",
+       "static": true
+      },
+      {
+       "name": "decodeNavigationJson",
+       "kind": "method",
+       "signature": "(raw:JsonValue):Array<SceneNavigation>",
+       "static": true
+      },
+      {
        "name": "validate",
        "kind": "method",
        "signature": "(map:SceneSourceMap, data:SceneArtifactData):Void",
@@ -7936,21 +7976,21 @@
       {
        "name": "integer",
        "kind": "method",
-       "signature": "(raw:Dynamic):Void",
+       "signature": "(raw:Null<JsonValue>):Void",
        "static": true,
        "doc": "Integer values cannot use the reader's annotated-string map-key conversion."
       },
       {
        "name": "integerFields",
        "kind": "method",
-       "signature": "(raw:Dynamic, canonical:Dynamic, names:Array<String>):Void",
+       "signature": "(raw:Null<JsonValue>, canonical:Null<JsonValue>, names:Array<String>):Void",
        "static": true,
        "doc": "Field IDs come from the current generated codec rather than a second authored schema."
       },
       {
        "name": "enumArguments",
        "kind": "method",
-       "signature": "(raw:Dynamic, canonical:Dynamic):Array<Dynamic>",
+       "signature": "(raw:Null<JsonValue>, canonical:Null<JsonValue>):Array<JsonValue>",
        "static": true,
        "doc": "Current enum arguments are the CAD job, the numeric snug slot or the named final reference."
       }

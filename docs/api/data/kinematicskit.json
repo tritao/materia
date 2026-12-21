@@ -193,6 +193,12 @@
        "doc": "Every point within radius of this link origin moves by at most this much."
       },
       {
+       "name": "hull",
+       "kind": "method",
+       "signature": "(link:Int, corners:Array<Float>):Float",
+       "doc": "Every corner of a hull rigidly attached to `link` (corners in its frame,\nx y z triples) moves by at most this much. As `point`, except that the\nfirst rotary joint below the hull's fixed attachments uses the corners'\nperpendicular lever to its axis: a shaft's axial length is no lever.\nThe same rule as `ClearanceMotionEnvelope`'s hulls."
+      },
+      {
        "name": "tcp",
        "kind": "method",
        "signature": "():Float",

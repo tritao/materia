@@ -213,6 +213,12 @@
        "doc": "Holds the arms that are not reaching or carrying down at the sides instead of letting the gait swing them,\nso walking up to a surface does not sweep a hand across what lies on it. Eases in and out like the hang a\nlean asks for. Pick and Place let go of it once their hand has the part."
       },
       {
+       "name": "bentAmount",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "How far the torso is leaned or bent at the hips now, in radians."
+      },
+      {
        "name": "leanReached",
        "kind": "method",
        "signature": "():Bool",
@@ -1943,6 +1949,12 @@
        "doc": "How far down, in either way, the body is now: 0 standing."
       },
       {
+       "name": "bentAmount",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "How far the torso is leaned or bent at the hips now, in radians: the larger of the two."
+      },
+      {
        "name": "leanReached",
        "kind": "method",
        "signature": "():Bool",
@@ -2095,6 +2107,12 @@
        "kind": "var",
        "signature": "(default, null):Float",
        "doc": "How far it bends at the hips on top of that, for a surface too deep to reach across by leaning alone."
+      },
+      {
+       "name": "avoiding",
+       "kind": "method",
+       "signature": "(boxes:Array<HumanTargetBox>):ApproachFor",
+       "doc": "Bends the walk to the stance round these boxes (see `RouteAround`)."
       },
       {
        "name": "new",
@@ -2626,6 +2644,62 @@
      ]
     },
     {
+     "name": "RouteAround",
+     "kind": "class",
+     "file": "humankit/haxe/humankit/action/RouteAround.hx",
+     "doc": "Bends a walking route around the platforms in its way. A platform is a box seen from above, grown by the body's half-width\n(`padding`); a route is the shortest path that keeps out of every grown footprint, found on the visibility graph of the\nroute's ends and the footprints' corners. Boxes that do not reach the body's height (a floor slab, a part on the floor) are not\nin the way. Where a route begins or ends beside a platform, as at a stance, the platform is only grown as far as that end\nstands from it, so a worker standing at an edge can walk away from it without the edge ruling out the start. A route no path\nsatisfies is returned as it was.",
+     "fields": [
+      {
+       "name": "BODY_BOTTOM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Boxes whose vertical span lies wholly outside this band, in metres above the floor, are walked over or under."
+      },
+      {
+       "name": "BODY_TOP",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "paddingFor",
+       "kind": "method",
+       "signature": "(body:HumanBody):Float",
+       "static": true,
+       "doc": "How far a footprint is grown for this body: its shoulder half-width and a hand's breadth."
+      },
+      {
+       "name": "blocking",
+       "kind": "method",
+       "signature": "(boxes:Array<HumanTargetBox>):Array<HumanTargetBox>",
+       "static": true,
+       "doc": "The boxes a standing body can collide with."
+      },
+      {
+       "name": "route",
+       "kind": "method",
+       "signature": "(points:Array<Array<Float>>, boxes:Array<HumanTargetBox>, padding:Float):Array<Array<Float>>",
+       "static": true,
+       "doc": "The route (floor points, each [x, y]) with every leg bent round the footprints in its way."
+      },
+      {
+       "name": "stepBack",
+       "kind": "method",
+       "signature": "(from:Array<Float>, next:Array<Float>, obstacles:Array<HumanTargetBox>, padding:Float):Null<Array<Float>>",
+       "static": true,
+       "doc": "Where to step first when a walk sets off from closer to a platform than the padding and does not head away from it: a\npoint straight out from the nearest edge, clear of the padding, to be walked backwards. The body is wider and deeper than\nits root, so turning to the heading there, or walking a route that hugs the edge, sweeps its front through the platform."
+      },
+      {
+       "name": "outside",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, box:HumanTargetBox):Float",
+       "static": true,
+       "doc": "Signed distance from a floor point to a box's footprint: negative inside."
+      }
+     ]
+    },
+    {
      "name": "Stance",
      "kind": "typedef",
      "file": "humankit/haxe/humankit/action/Stance.hx",
@@ -2758,6 +2832,12 @@
        "kind": "var",
        "signature": ":Float",
        "final": true
+      },
+      {
+       "name": "avoiding",
+       "kind": "method",
+       "signature": "(boxes:Array<HumanTargetBox>):WalkTo",
+       "doc": "Bends the route this walk takes round these boxes (see `RouteAround`)."
       },
       {
        "name": "deferred",
@@ -3203,6 +3283,12 @@
        "name": "box",
        "kind": "method",
        "signature": "(objectId:String):Null<HumanTargetBox>"
+      },
+      {
+       "name": "obstacles",
+       "kind": "method",
+       "signature": "():Array<HumanTargetBox>",
+       "doc": "Static boxes a walking body must not pass through (platforms, racks, tables); parts and the floor need not be listed."
       }
      ]
     }

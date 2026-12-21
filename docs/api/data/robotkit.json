@@ -5896,6 +5896,13 @@
      "doc": "Selects a width-compatible pinch between opposite planar faces.",
      "fields": [
       {
+       "name": "rolledOrientation",
+       "kind": "method",
+       "signature": "(orientation:Quat, approach:Vec3, radians:Float):Quat",
+       "static": true,
+       "doc": "Spin the jaws about the live outward approach axis without tilting the fingers away from the part."
+      },
+      {
        "name": "find",
        "kind": "method",
        "signature": "(faces:Array<GraspPlane>, hull:Array<Vec3>, approach:Vec3, minimumWidthMm:Float, nominalWidthMm:Float, maximumWidthMm:Float, fingerLengthMm:Float, ?preferredWidthAxis:Vec3):GraspFrame",
@@ -9713,13 +9720,13 @@
       {
        "name": "encodeCollisionShape",
        "kind": "method",
-       "signature": "(shape:CollisionShape):Dynamic",
+       "signature": "(shape:CollisionShape):JsonValue",
        "static": true
       },
       {
        "name": "readCollisionShape",
        "kind": "method",
-       "signature": "(record:Dynamic):CollisionShape",
+       "signature": "(record:JsonObject):CollisionShape",
        "static": true
       }
      ]
@@ -13538,6 +13545,18 @@
        "name": "decode",
        "kind": "method",
        "signature": "(bytes:Bytes):RobotProfile",
+       "static": true
+      },
+      {
+       "name": "toJson",
+       "kind": "method",
+       "signature": "(profile:RobotProfile):JsonValue",
+       "static": true
+      },
+      {
+       "name": "fromJson",
+       "kind": "method",
+       "signature": "(value:Null<JsonValue>):RobotProfile",
        "static": true
       },
       {

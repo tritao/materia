@@ -1538,12 +1538,26 @@
        "doc": "The welding cell's margin for arm and air motions, in metres."
       },
       {
+       "name": "LIMIT_CLEARANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "How far a revolute arm joint prefers to stay from its stops while welding, in radians: a radian\nleaves the torch room to reorient through corners and recoveries without reaching a stop."
+      },
+      {
        "name": "ROLLS",
        "kind": "var",
        "signature": ":Array<Float>",
        "static": true,
        "final": true,
        "doc": "The rolls about the wire tried for a segment, in radians: a quarter turns, and the eighths between."
+      },
+      {
+       "name": "limitClearance",
+       "kind": "method",
+       "signature": "(group:KinematicGroup):Array<Float>",
+       "static": true,
+       "doc": "`LIMIT_CLEARANCE` on each revolute arm joint of `group` (`q` order); prismatic and external axes have none."
       },
       {
        "name": "new",
@@ -2477,6 +2491,12 @@
        "name": "abort",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "progress",
+       "kind": "method",
+       "signature": "():Null<WeldPathProgress>",
+       "doc": "Where the running weld program is: its phase and the seam distance the torch has reached; null when none runs."
       },
       {
        "name": "pathOf",
@@ -3997,7 +4017,7 @@
       {
        "name": "compare",
        "kind": "method",
-       "signature": "(expected:Map<String, Map<String, String>>, settings:Dynamic, warnings:Array<Dynamic>):Array<String>",
+       "signature": "(expected:Map<String, Map<String, String>>, settings:Null<JsonObject>, warnings:Array<JsonValue>):Array<String>",
        "static": true,
        "doc": "The differences, each a sentence: a section or key the machine does not have, a value that differs, a warning Klipper gave."
       }
@@ -4118,7 +4138,7 @@
       {
        "name": "serverInfo",
        "kind": "method",
-       "signature": "(complete:(Dynamic) -> Void):Void",
+       "signature": "(complete:(Null<JsonObject>) -> Void):Void",
        "doc": "The server's own information (Klippy's state among it), as Moonraker's `result`."
       },
       {
@@ -4154,7 +4174,7 @@
       {
        "name": "runningConfig",
        "kind": "method",
-       "signature": "(complete:({settings:Dynamic, warnings:Array<Dynamic>}) -> Void):Void",
+       "signature": "(complete:({settings:Null<JsonObject>, warnings:Array<JsonValue>}) -> Void):Void",
        "doc": "The configuration Klipper is running: `settings` (section to key to value, as it parsed them) and its `warnings`."
       },
       {
@@ -4280,7 +4300,7 @@
       {
        "name": "call",
        "kind": "method",
-       "signature": "(method:String, params:Dynamic, complete:(Dynamic) -> Void):Void",
+       "signature": "(method:String, params:JsonValue, complete:(Null<JsonValue>) -> Void):Void",
        "doc": "Calls a JSON-RPC method (sent when the socket opens, if it has not yet)."
       },
       {
@@ -4382,21 +4402,21 @@
       {
        "name": "subscription",
        "kind": "method",
-       "signature": "():Dynamic",
+       "signature": "():JsonObject",
        "static": true,
        "doc": "The objects and fields that `fromObjects` reads, as a subscription (`null` fields would mean all of an object's)."
       },
       {
        "name": "fromObjects",
        "kind": "method",
-       "signature": "(status:Dynamic, ?previous:MoonrakerStatus):MoonrakerStatus",
+       "signature": "(status:JsonObject, ?previous:MoonrakerStatus):MoonrakerStatus",
        "static": true,
        "doc": "Reads the `status` object of a query reply or the merged state of a subscription. What the machine left out keeps its\nvalue in `previous` (the last status read), or is zero or empty when there is none: a field that is not in a reply is not\na reading of zero."
       },
       {
        "name": "parse",
        "kind": "method",
-       "signature": "(reply:Dynamic, ?previous:MoonrakerStatus):MoonrakerStatus",
+       "signature": "(reply:JsonValue, ?previous:MoonrakerStatus):MoonrakerStatus",
        "static": true,
        "doc": "Reads a reply to `QUERY`; a malformed reply is refused."
       }
@@ -4916,7 +4936,7 @@
        "name": "constrainWorkFrame",
        "kind": "method",
        "signature": "(work:Transform3):Null<Transform3>",
-       "doc": "Clamp a noisy point-to-plane fit to authored root bounds, then prove it against every observation."
+       "doc": "Project a noisy fit into retained pose cells, accepting only frames proved against every observation."
       },
       {
        "name": "maximumPlaneResidual",

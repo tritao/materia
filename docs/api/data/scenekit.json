@@ -1690,8 +1690,8 @@
       {
        "name": "setWorkplaneGrid",
        "kind": "method",
-       "signature": "(eye:Array<Float>, forward:Array<Float>, right:Array<Float>, up:Array<Float>, spacing:Float, cameraDistance:Float):SceneView",
-       "doc": "Renders an infinite z=0 grid behind scene geometry for editor views.\nForward, right, and up are world-space ray basis vectors; right/up include\nthe camera's field-of-view scale for clip-space coordinates in [-1, 1]."
+       "signature": "(eye:Array<Float>, forward:Array<Float>, right:Array<Float>, up:Array<Float>, spacing:Float, cameraDistance:Float, lightLines:Bool = false):SceneView",
+       "doc": "Renders an infinite z=0 grid behind scene geometry for editor views.\nForward, right, and up are world-space ray basis vectors; right/up include\nthe camera's field-of-view scale for clip-space coordinates in [-1, 1].\nLines are dark for a light backdrop; `lightLines` draws light ones for a dark backdrop."
       },
       {
        "name": "setStudioLighting",

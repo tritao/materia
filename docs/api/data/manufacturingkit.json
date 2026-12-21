@@ -1326,6 +1326,20 @@
      "file": "manufacturingkit/haxe/src/materia/casting/CastingRecordCodec.hx",
      "fields": [
       {
+       "name": "parseJson",
+       "kind": "method",
+       "signature": "(text:String):Dynamic",
+       "static": true,
+       "doc": "Parse JSON text into plain Haxe values using `std.json.Json`."
+      },
+      {
+       "name": "fromJson",
+       "kind": "method",
+       "signature": "(value:JsonValue):Dynamic",
+       "static": true,
+       "doc": "Project a `JsonValue` tree into plain Haxe values for record validators."
+      },
+      {
        "name": "referencePath",
        "kind": "method",
        "signature": "(value:String):Void",

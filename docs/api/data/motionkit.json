@@ -759,7 +759,7 @@
      "name": "PathSolution",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/kinematics/PathSolution.hx",
-     "doc": "A solved path: one configuration per sample (null where unreachable), and for a redundant solver\nhow its redundancy changes along it, d(values)/ds per sample in the order of the solver's\nredundancy values (a swivel, external axes), exact from the curve the resolver chose rather than\ndifferenced from the solved samples; null when the solver has no redundancy or the route has no\nsuch curve.",
+     "doc": "A solved path: one configuration per sample (null where unreachable), and for a redundant solver\nhow its redundancy changes along it, d(values)/ds per sample in the order of the solver's\nredundancy values (a 7-axis arm's swivel), exact from the curve the resolver chose rather than\ndifferenced from the solved samples; null when the solver has no redundancy or the route has no\nsuch curve.",
      "fields": [
       {
        "name": "configurations",
@@ -4708,13 +4708,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(group:KinematicGroup, problem:CandidateProblem, selection:LadderSelection)"
+       "signature": "(group:KinematicGroup, problem:CandidateProblem, selection:LadderSelection, ?weights:Array<Float>, ?preferences:JointPathPreferences)"
       },
       {
        "name": "constrain",
        "kind": "method",
        "signature": "(tasks:Array<RefinementTarget>, sections:Array<{first:Int, last:Int}>):Void",
-       "doc": "Fit one global banded QP so stopped sections share identical positions.\nThe exact branch is re-solved and its linear bounds updated at most three times."
+       "doc": "Fit one global banded QP so stopped sections share identical positions.\nThe ladder's route is quantized: the true optimum lies within half a\nlattice cell of each selected value, so every coordinate stays in that\nband while the ladder's own objective, linearized joint motion plus its\nsoft preferences, and curvature are minimized. Drive data, when the\nprocess is timed, adds the drives' rate limits at the planned feed.\nThe arm is linearized at the route, and the bands are also its trust\nregion. Where the exact recheck fails between knots, that sample becomes\na knot. Where a knot's pose is unreachable, the linearization was trusted\ntoo far and the bands are halved. Where a fit meets every pose but a\nknot's rate breaks a drive limit, the arm is linearized again at that fit\n(a sequential QP step)."
       },
       {
        "name": "externalState",
@@ -5093,9 +5093,16 @@
        "final": true
       },
       {
+       "name": "lattice",
+       "kind": "var",
+       "signature": ":Pose3",
+       "final": true,
+       "doc": "The orientation lattice's centre: the target, turned to the predicted\nspin about a hard tool axis or into the start's frame for a free task."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(distance:Float, target:Pose3, freedom:OrientationPolicy, candidates:Array<LatticeCandidate>)"
+       "signature": "(distance:Float, target:Pose3, freedom:OrientationPolicy, candidates:Array<LatticeCandidate>, lattice:Pose3)"
       }
      ]
     },
@@ -5167,6 +5174,38 @@
        "final": true
       },
       {
+       "name": "externalRadius",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "Lattice cells a same-branch ladder edge may move per sample, per external\ncoordinate and for roll, tilt and azimuth. They follow from the joint jumps\nthe search already enforces, so the lattice never excludes a pair the exact\njump check would accept:\n- an external coordinate is a joint: its value moves at most its jump,\nplus any shift of a per-sample range between the two samples;\n- two configurations within their jumps differ in tool orientation by at\nmost the sum of the revolute jumps, because composed rotations add at\nmost their angles; each orientation cell's rotation divides that budget."
+      },
+      {
+       "name": "externalCells",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>",
+       "final": true,
+       "doc": "Each sample's lattice cell per external coordinate; zero where it holds."
+      },
+      {
+       "name": "rollRadius",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "tiltRadius",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "azimuthRadius",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "pruneUnreachableBounds",
        "kind": "method",
        "signature": "():Void",
@@ -5175,7 +5214,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(group:KinematicGroup, request:PathRequest, ?options:CandidateSamplingOptions, boundedConstruction:Bool = false)"
+       "signature": "(group:KinematicGroup, request:PathRequest, ?options:CandidateSamplingOptions, boundedConstruction:Bool = false, ?weights:Array<Float>, ?spinPreference:(Pose3) -> Null<Pose3>)",
+       "doc": "`weights` are the search's joint motion weights; searched external grids\nfollow them. `spinPreference` gives the preferred tool orientation at a\ntarget, which centres a free spin's lattice."
       }
      ]
     },
@@ -5227,9 +5267,28 @@
        "final": true
       },
       {
+       "name": "searchExternals",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "What an external axis without an explicit range does: false holds it at\nthe seed (station-holding moves); true searches its whole planning range\non a grid half its per-sample jump apart, or one turn for an unlimited\nrotary axis, anchored at each sample on the least-motion continuation\nfrom the start. A prismatic axis without finite limits needs a range."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8, pinStart:Bool = true, ?externalRanges:Array<ExternalAxisRange>, ?externalRule:(Int, Float, Pose3) -> Array<ExternalAxisRange>, ?configuration:SixAxisConfiguration)"
+       "signature": "(rollCount:Int = 12, tiltRings:Int = 3, azimuthCount:Int = 8, pinStart:Bool = true, ?externalRanges:Array<ExternalAxisRange>, ?externalRule:(Int, Float, Pose3) -> Array<ExternalAxisRange>, ?configuration:SixAxisConfiguration, searchExternals:Bool = false)"
+      },
+      {
+       "name": "withPinStart",
+       "kind": "method",
+       "signature": "(pin:Bool):CandidateSamplingOptions",
+       "doc": "The same options with a different pinned start."
+      },
+      {
+       "name": "withConfiguration",
+       "kind": "method",
+       "signature": "(pin:Null<SixAxisConfiguration>):CandidateSamplingOptions",
+       "doc": "The same options with a configuration pin."
       }
      ]
     },
@@ -5614,6 +5673,33 @@
      ]
     },
     {
+     "name": "ConstrainedRefinement",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/ConstrainedRefinement.hx",
+     "doc": "Native banded QP over redundancy values and path derivatives. The caller\nstates the whole problem as linear bounds and squared linear costs at the\nknots; exact IK then checks the resulting geometry. Drive limits apply only\nto a timed path, and an infinite limit leaves that coordinate's rates free.",
+     "fields": [
+      {
+       "name": "fit",
+       "kind": "method",
+       "signature": "(distances:Array<Float>, lower:Array<Float>, upper:Array<Float>, velocity:Array<Float>, acceleration:Array<Float>, drives:Null<PathDriveLimits>, bounds:Array<mk_refinement_bound>, costs:Array<mk_refinement_cost>):Array<RedundancyCurve>",
+       "static": true
+      },
+      {
+       "name": "bound",
+       "kind": "method",
+       "signature": "(sample:Int, coefficients:Array<Float>, lower:Float, upper:Float, derivative:Int = 0):mk_refinement_bound",
+       "static": true
+      },
+      {
+       "name": "cost",
+       "kind": "method",
+       "signature": "(sample:Int, coefficients:Array<Float>, target:Float, weight:Float, derivative:Int = 0, side:Int = MotionKitNativeConstants.MK_COST_BOTH_SIDES):mk_refinement_cost",
+       "static": true,
+       "doc": "weight * (coefficients . x^(derivative) - target)^2, integrated over the knot's share of the path.\n`side` (MotionKitNativeConstants.MK_COST_*) penalizes only one side's departures."
+      }
+     ]
+    },
+    {
      "name": "CouplingProjection",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/CouplingProjection.hx",
@@ -5765,26 +5851,6 @@
        "kind": "method",
        "signature": "(curve:JointPathSamples):Void",
        "doc": "Consumes a caller-owned curve. No proof for its old columns survives, including a failed update."
-      }
-     ]
-    },
-    {
-     "name": "DriveAwareRefinement",
-     "kind": "class",
-     "file": "motionkit/robot/haxe/motionkit/robot/DriveAwareRefinement.hx",
-     "doc": "Native banded QP over redundancy values and path derivatives. The arm\nsupplies local linear bounds, then exact IK checks the resulting geometry.",
-     "fields": [
-      {
-       "name": "fit",
-       "kind": "method",
-       "signature": "(distances:Array<Float>, route:Array<Array<Float>>, seed:Array<Array<Float>>, lower:Array<Float>, upper:Array<Float>, velocity:Array<Float>, acceleration:Array<Float>, drives:PathDriveLimits, bounds:Array<mk_refinement_bound>, ?gradient:Array<Array<Float>>):Array<RedundancyCurve>",
-       "static": true
-      },
-      {
-       "name": "bound",
-       "kind": "method",
-       "signature": "(sample:Int, coefficients:Array<Float>, lower:Float, upper:Float, derivative:Int = 0):mk_refinement_bound",
-       "static": true
       }
      ]
     },
@@ -6008,96 +6074,6 @@
      ]
     },
     {
-     "name": "ExternalAxesParameterization",
-     "kind": "class",
-     "file": "motionkit/robot/haxe/motionkit/robot/ExternalAxesParameterization.hx",
-     "implements": [
-      "RedundancyParameterization"
-     ],
-     "doc": "A cell's redundancy: the values of its external axes (a rail, a\npositioner). The arm solves for the tool at given external values; the\nsearch makes the external axes cheaper to move than the arm, so they bring\nthe work to a comfortable arm.",
-     "fields": [
-      {
-       "name": "group",
-       "kind": "var",
-       "signature": ":KinematicGroup",
-       "final": true
-      },
-      {
-       "name": "externalCost",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Cost factor of an external axis's motion against the arm's."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(group:KinematicGroup, angularRate:Float = 6.0, linearRate:Float = 1.0, externalCost:Float = 0.1)",
-       "doc": "`angularRate` (rad per metre of path) and `linearRate` (m per metre) set the lattice resolution."
-      },
-      {
-       "name": "preferringOrientation",
-       "kind": "method",
-       "signature": "(preference:Null<Pose3>, preferTarget:Bool = false):Void",
-       "doc": "Sets the soft orientation preference; preferTarget uses each target when preference is null."
-      },
-      {
-       "name": "preferringPosture",
-       "kind": "method",
-       "signature": "(preference:Null<Array<Float>>):Void",
-       "doc": "Sets the arm posture preference, leaving external axes free to supply the remaining motion."
-      },
-      {
-       "name": "dimension",
-       "kind": "method",
-       "signature": "():Int",
-       "doc": "How many values name the redundancy."
-      },
-      {
-       "name": "valuesAt",
-       "kind": "method",
-       "signature": "(q:Array<Float>):Null<Array<Float>>",
-       "doc": "The values at `q`, or null where they are undefined (e.g. a straight elbow)."
-      },
-      {
-       "name": "valuesJacobian",
-       "kind": "method",
-       "signature": "(q:Array<Float>):Null<Array<Float>>",
-       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G · dq), or null where the values are undefined."
-      },
-      {
-       "name": "solveAt",
-       "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, values:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>",
-       "doc": "IK for the tool target with the redundancy held at `values`, seeded by `seed`; null if it does not solve."
-      },
-      {
-       "name": "solveNear",
-       "kind": "method",
-       "signature": "(target:Pose3, seed:Array<Float>, tolerance:IkTolerance, ?freedom:OrientationPolicy):Null<Array<Float>>",
-       "doc": "IK keeping the redundancy as near the seed's as the target allows (where `solveAt` is blocked, e.g. by a limit)."
-      },
-      {
-       "name": "ratesPerMetre",
-       "kind": "method",
-       "signature": "():Array<Float>",
-       "doc": "How far each value may move per metre of path between samples: the resolver's lattice resolution."
-      },
-      {
-       "name": "periodic",
-       "kind": "method",
-       "signature": "(index:Int):Bool",
-       "doc": "True for a value that wraps (an angle), so smoothing never averages across the ±π seam."
-      },
-      {
-       "name": "costFactors",
-       "kind": "method",
-       "signature": "():Array<Float>",
-       "doc": "Factor on each group DOF's motion cost in the path search (below 1 makes a DOF the cheaper one to move)."
-      }
-     ]
-    },
-    {
      "name": "ExternalAxisGrid",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ExternalAxisGrid.hx",
@@ -6181,6 +6157,44 @@
        "name": "new",
        "kind": "method",
        "signature": "(q:Array<Float>, coordinates:Array<Int>)"
+      }
+     ]
+    },
+    {
+     "name": "ExternalSpacing",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/CandidateProblem.hx",
+     "doc": "One external coordinate's grid at a sample: index k is lower + k * cell.",
+     "fields": [
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cell",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(joint:Int, ranges:Array<ExternalAxisRange>, seed:Array<Float>):ExternalSpacing",
+       "static": true
+      },
+      {
+       "name": "radiusFrom",
+       "kind": "method",
+       "signature": "(previous:ExternalSpacing, jump:Float):Int",
+       "doc": "Index distance that can hold a jump from `previous` to this grid. Pairs\nfurther apart differ by more than the jump: `k` cells move a value at\nleast k times the smaller cell, less the origin shift and cell spread."
       }
      ]
     },
@@ -7148,12 +7162,46 @@
      "name": "JointPathPreferences",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/JointPathPreferences.hx",
-     "doc": "Immutable request preferences; FK always uses the planning worker's group.",
+     "doc": "Immutable request preferences; FK always uses the planning worker's group.\nA preference is a cost per metre of path, so resampling a path does not\nchange how strongly it is preferred.",
      "fields": [
+      {
+       "name": "PER_METRE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Weight of one rad² of posture or orientation departure held over one\nmetre; equal to one per sample at the weld planners' 2 mm step."
+      },
+      {
+       "name": "CLEARANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "A limit clearance shortfall outweighs a comfort departure of the same size."
+      },
       {
        "name": "new",
        "kind": "method",
        "signature": "(source:ManipulatorKinematics)"
+      },
+      {
+       "name": "armPosture",
+       "kind": "method",
+       "signature": "(joint:Int):Null<Float>",
+       "doc": "The preferred position of an arm joint; null for an external axis or without a posture."
+      },
+      {
+       "name": "armClearance",
+       "kind": "method",
+       "signature": "(joint:Int):Null<{lower:Float, upper:Float}>",
+       "doc": "Where an arm joint's limit clearance starts to fall short, below and above; null without clearance."
+      },
+      {
+       "name": "orientationAt",
+       "kind": "method",
+       "signature": "(target:Pose3):Null<Pose3>",
+       "doc": "The preferred tool orientation at a task target, if any."
       },
       {
        "name": "cost",
@@ -7165,6 +7213,13 @@
        "kind": "method",
        "signature": "(group:KinematicGroup, problem:CandidateProblem):(Int, LatticeCandidate) -> Float",
        "doc": "Exact analytic branches and physical turns share one task orientation\nper lattice cell (their native FK witnesses are within 1e-9). Posture and\ncaller costs still use every physical joint vector independently."
+      },
+      {
+       "name": "sampleWeight",
+       "kind": "method",
+       "signature": "(distances:Array<Float>, sample:Int):Float",
+       "static": true,
+       "doc": "A sample's preference weight: it stands for half the path to each neighbour."
       }
      ]
     },
@@ -7217,6 +7272,32 @@
        "kind": "method",
        "signature": "(from:Array<Float>, to:Array<Float>):Float",
        "doc": "Independent joint minima bound any rest-to-rest path, including detours."
+      }
+     ]
+    },
+    {
+     "name": "JointRangeBound",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/TrajectoryClearanceProof.hx",
+     "doc": "Each joint's range over a time interval of a polynomial trajectory: the\nsegments it overlaps are restricted to the interval and enclosed by their\nBernstein control points, so the range is a true bound at any interval size.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(trajectory:Trajectory)"
+      },
+      {
+       "name": "deviation",
+       "kind": "method",
+       "signature": "(t0:Float, t1:Float, at:Array<Float>):Null<Array<Float>>",
+       "doc": "The largest distance of each joint from `at` over [t0, t1], or null."
+      },
+      {
+       "name": "range",
+       "kind": "method",
+       "signature": "(c:Array<Float>, a:Float, b:Float):Array<Float>",
+       "static": true,
+       "doc": "[min, max] enclosing p(u) = sum c_i u^i over u in [a, b]."
       }
      ]
     },
@@ -7427,6 +7508,12 @@
        "doc": "Prefer each authored orientation softly while preserving the hard task freedom."
       },
       {
+       "name": "limitClearance",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "doc": "Clearance (`q` order, each joint's units) the path planner prefers an arm\njoint to keep from both of its limits. Only a shortfall costs, so the\nplanner raises the smallest margins first. Null or zero: no preference."
+      },
+      {
        "name": "differentialDamping",
        "kind": "var",
        "signature": ":Float",
@@ -7479,7 +7566,7 @@
        "name": "solvePath",
        "kind": "method",
        "signature": "(request:PathRequest):Array<Null<Array<Float>>>",
-       "doc": "The path: a redundant arm (7-axis) chooses its swivel along it, a group\nwith external axes their values, both through `RedundancyResolver`; a\nplain arm follows point by point, each sample seeded by the last."
+       "doc": "The path: a redundant arm (7-axis) chooses its swivel along it through\n`RedundancyResolver`; a group with external axes chooses their values\nthrough the structured ladder and its refinement; a plain arm follows\npoint by point, each sample seeded by the last."
       },
       {
        "name": "solvePathWithRates",
@@ -7491,7 +7578,7 @@
        "name": "redundancy",
        "kind": "method",
        "signature": "():Null<RedundancyParameterization>",
-       "doc": "How the group's redundancy is named, if it has any: its swivel, else its external axes."
+       "doc": "How a redundant arm's swivel is named; null for any other group."
       },
       {
        "name": "solveDifferential",
@@ -10778,7 +10865,7 @@
      "name": "RedundancyParameterization",
      "kind": "interface",
      "file": "motionkit/robot/haxe/motionkit/robot/RedundancyParameterization.hx",
-     "doc": "Names the motion a group has left once its tool pose is fixed\n(KINEMATICS.md KK-D19), so `RedundancyResolver` can choose it along a\nwhole path: the swivel of a 7-axis arm, the values of a cell's external\naxes, later a mobile base's pose.",
+     "doc": "Names the motion a group has left once its tool pose is fixed, so\n`RedundancyResolver` can choose it along a whole path: the swivel of a\n7-axis arm. External axes are lattice coordinates of the structured ladder\ninstead.",
      "fields": [
       {
        "name": "preferringOrientation",
@@ -11876,9 +11963,24 @@
        "signature": "(default, null):Null<String>"
       },
       {
+       "name": "EXTERNAL_MOTION_COST",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Default cost of external-axis motion against the arm's."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(group:KinematicGroup, ?sampling:CandidateSamplingOptions, ?coarse:CoarseSearchOptions, ?clearance:ClearanceWorld, collisionRounds:Int = 8, contact:Bool = false, ?stateCost:(Int, LatticeCandidate) -> Float, ?retreat:Array<Float>, ?weights:Array<Float>, rollWeight:Float = 0, ?preferenceSource:ManipulatorKinematics, ?contactPose:(Pose3) -> Bool, ?contactGuard:(Pose3, Float) -> Bool)"
+      },
+      {
+       "name": "forGroup",
+       "kind": "method",
+       "signature": "(group:KinematicGroup, ?preferences:ManipulatorKinematics):StructuredJointPathPlanner",
+       "static": true,
+       "doc": "The planner a group gets by default. External axes, a rail or a\npositioner carrying the work frame, search their whole planning ranges\nwith the arm. Their motion costs a tenth of the arm's, so they bring the\nwork to the arm: where a wrist axis parallels a positioner axis, the\npositioner turns. `preferences` supplies posture and orientation costs."
       },
       {
        "name": "withConfiguration",
@@ -11938,6 +12040,12 @@
        "kind": "method",
        "signature": "(paths:Array<PosePath>, request:PathRequest, ?pinStart:Bool, ?entryCheck:(Array<Float>, Array<Float>) -> Null<ClearanceViolation>, ?exitCheck:(Array<Float>) -> Null<ClearanceViolation>):Array<JointPathSamples>",
        "doc": "One ladder over all timing sections; stop derivatives remain per section."
+      },
+      {
+       "name": "planSamples",
+       "kind": "method",
+       "signature": "(request:PathRequest, ?pinStart:Bool):JointPathSamples",
+       "doc": "One ladder and refinement over discrete task samples, for a caller with\nposes rather than authored geometry. The samples are the task: its rates\nat each knot are central differences along the given distances."
       }
      ]
     },
@@ -12443,7 +12551,7 @@
      "name": "TrajectoryClearanceProof",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/TrajectoryClearanceProof.hx",
-     "doc": "A conservative clearance check of a timed trajectory (COLLISION.md CL-D5,\nCL4b), for joint moves and generated entry, exit and hold moves, whose\ntimed joint path need not be straight.\n\nOver a time interval of half-length h around t, joint j moves at most\n`velocity[j] * h` from q(t), since the validated plan keeps every joint\nwithin its velocity limit; the world's displacement bounds turn those\njoint ranges into per-body inflation. The interval is clear when q(t) is\nclear with the inflation; otherwise it is bisected, down to `depthLimit`.\nAt each midpoint the configuration is also checked as it is: a violation\nthere is a real one, found between the sampled check's samples.\n\nChanges (`ClearanceEvent`) are applied in time order through the world's\n`ClearanceScene`, and no interval crosses one.\n\nContact: with a contact policy over configurations (`contactAt`) the\nbound needs the whole interval to be in the contact zone, which only a\nneighbourhood policy (`neighbourhood`, given the TCP's displacement bound)\ncan say; without one the bound uses the stricter margins, and the\nmidpoint check uses `contactAt`.",
+     "doc": "A conservative clearance check of a timed trajectory (COLLISION.md CL-D5,\nCL4b), for joint moves and generated entry, exit and hold moves, whose\ntimed joint path need not be straight.\n\nOver a time interval of half-length h around t, joint j moves at most\n`velocity[j] * h` from q(t), since the validated plan keeps every joint\nwithin its velocity limit. A polynomial `Trajectory` also gives each\njoint's actual range over the interval (the Bernstein hull of its segments\nthere), which is far tighter where the motion is slow, typically next to\nthe work at the ends of an entry. Each joint uses the smaller of the two\nbounds; the world's displacement bounds turn them into per-body inflation. The interval is clear when q(t) is\nclear with the inflation; otherwise it is bisected, down to `depthLimit`.\nAt each midpoint the configuration is also checked as it is: a violation\nthere is a real one, found between the sampled check's samples.\n\nChanges (`ClearanceEvent`) are applied in time order through the world's\n`ClearanceScene`, and no interval crosses one.\n\nContact: with a contact policy over configurations (`contactAt`) the\nbound needs the whole interval to be in the contact zone, which only a\nneighbourhood policy (`neighbourhood`, given the TCP's displacement bound)\ncan say; without one the bound uses the stricter margins, and the\nmidpoint check uses `contactAt`.",
      "fields": [
       {
        "name": "closed",
