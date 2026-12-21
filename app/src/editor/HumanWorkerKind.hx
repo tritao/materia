@@ -101,7 +101,7 @@ import haxeon.ui.properties.PropertyValue;
 
   static function editStep(scene:EditorScene, id:String, index:Int, field:String, value:Dynamic):Void {
     var data = current(scene, id);
-    var raw:Dynamic = haxe.Json.parse(data.job);
+    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(data.job);
     var steps:Array<Dynamic> = Reflect.field(raw, "steps");
     if (index < 0 || index >= steps.length) throw "Worker step no longer exists";
     if (field == "action") {
@@ -146,17 +146,18 @@ import haxeon.ui.properties.PropertyValue;
       }
       Reflect.setField(steps[index], field, value);
     }
-    var next = HumanJobSpec.parse(haxe.Json.stringify(raw));
+    var next = HumanJobSpec.parse(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(raw)));
     scene.setWorkerData(id, copy(data, next.toJson()));
   }
 
   static function editTarget(scene:EditorScene, id:String, index:Int, field:String, value:Dynamic):Void {
     var data = current(scene, id);
-    var raw:Dynamic = haxe.Json.parse(data.job);
+    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(data.job);
     var steps:Array<Dynamic> = Reflect.field(raw, "steps");
     var target:Dynamic = Reflect.field(steps[index], "target");
     Reflect.setField(target, field, value);
-    scene.setWorkerData(id, copy(data, HumanJobSpec.parse(haxe.Json.stringify(raw)).toJson()));
+    scene.setWorkerData(id,
+      copy(data, HumanJobSpec.parse(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(raw))).toJson()));
   }
 
   static function objectOptions(scene:EditorScene, category:String, current:String):PropertyDescriptorOptions {
@@ -261,7 +262,7 @@ import haxeon.ui.properties.PropertyValue;
     var data:WorkerObjectData;
     try data = current(scene, id) catch (_:Dynamic) return false;
     var raw:Dynamic;
-    try raw = haxe.Json.parse(data.job) catch (_:Dynamic) return false;
+    try raw = cadkit.parametric.DocumentCodec.parseJson(data.job) catch (_:Dynamic) return false;
     var steps:Array<Dynamic> = Reflect.field(raw, "steps");
     if (steps == null) return false;
     var stored = selectedStep.get(id);
@@ -289,7 +290,8 @@ import haxeon.ui.properties.PropertyValue;
       default:
         return false;
     }
-    scene.setWorkerData(id, copy(data, HumanJobSpec.parse(haxe.Json.stringify(raw)).toJson()));
+    scene.setWorkerData(id,
+      copy(data, HumanJobSpec.parse(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(raw))).toJson()));
     return true;
   }
 
@@ -403,9 +405,11 @@ import haxeon.ui.properties.PropertyValue;
       id).loop), (_,
       value) -> switch value {
         case PropertyValue.Bool(next):
-          var raw:Dynamic = haxe.Json.parse(current(scene, id).job);
+          var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(current(scene, id).job);
           Reflect.setField(raw, "loop", next);
-          scene.setWorkerData(id, copy(current(scene, id), HumanJobSpec.parse(haxe.Json.stringify(raw)).toJson()));
+          scene.setWorkerData(id,
+            copy(current(scene, id),
+            HumanJobSpec.parse(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(raw))).toJson()));
         default:
           throw "Loop requires a boolean";
       }, loop));
@@ -515,10 +519,11 @@ import haxeon.ui.properties.PropertyValue;
         result.push(new PropertyDescriptor(prefix + 'worker-step-$index-via',
           "Via points JSON", PropertyType.Text, () -> {
             var via:Dynamic = Reflect.field(parsed(scene, id).steps[index], "via");
-            return PropertyValue.Text(via == null ? "[]" : haxe.Json.stringify(via));
+            return PropertyValue.Text(via == null ? "[]"
+              : std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(via)));
           }, (_, value) -> switch value {
           case PropertyValue.Text(text):
-            editStep(scene, id, index, "via", haxe.Json.parse(text));
+            editStep(scene, id, index, "via", cadkit.parametric.DocumentCodec.parseJson(text));
           default:
             throw "Via points require JSON";
         }, settings(category)));

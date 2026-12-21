@@ -148,7 +148,7 @@ class MainWeb {
       #if wasm
       stored = storedFiles("/");
       #end
-      Sys.println("materia-report " + haxe.Json.stringify({
+      Sys.println("materia-report " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         mode: app.mode.id,
         examples: [for (entry in ExampleCatalog.available()) entry.id],
         exampleFailure: @: privateAccess app.startFailure,
@@ -172,7 +172,7 @@ class MainWeb {
         stateError: stateError,
         files: stored,
         widgets: widgets
-      }));
+      })));
       return 0;
     } catch (error:Dynamic) {
       record(error);

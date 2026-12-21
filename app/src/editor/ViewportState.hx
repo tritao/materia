@@ -1,5 +1,11 @@
 package app.editor;
 
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+
 /**
  * A perspective viewport's frame as data: what is open, the camera, the viewport
  * size and inspection lens, and the presentation cursor. Copying it from the
@@ -42,42 +48,47 @@ class ViewportStates {
 
   /** Readable JSON with named fields, so a copied state can be read and tweaked by hand. */
   public static function encode(state:ViewportState):String {
-    var out:Dynamic = {
-      format: state.format,
-      target: state.target,
-      yaw: state.yaw,
-      pitch: state.pitch,
-      distance: state.distance,
-      width: state.width,
-      height: state.height,
-      inspectionZoom: state.inspectionZoom
-    };
-    if (state.project != null) out.project = state.project;
-    if (state.variant != null) out.variant = state.variant;
-    if (state.document != null) out.document = state.document;
+    var fields:Array<JsonField> = [
+      new JsonField("format", JsonValue.Text(state.format)),
+      new JsonField("target", JsonValue.List([for (v in state.target) JsonValue.Number(v)])),
+      new JsonField("yaw", JsonValue.Number(state.yaw)),
+      new JsonField("pitch", JsonValue.Number(state.pitch)),
+      new JsonField("distance", JsonValue.Number(state.distance)),
+      new JsonField("width", JsonValue.Number(state.width)),
+      new JsonField("height", JsonValue.Number(state.height)),
+      new JsonField("inspectionZoom", JsonValue.Number(state.inspectionZoom))
+    ];
+    if (state.project != null) fields.push(new JsonField("project", JsonValue.Text(state.project)));
+    if (state.variant != null) fields.push(new JsonField("variant", JsonValue.Text(state.variant)));
+    if (state.document != null) fields.push(new JsonField("document", JsonValue.Text(state.document)));
     var p = state.presentation;
     if (p != null) {
-      var cursor:Dynamic = {view: p.view, explode: p.explode, step: p.step, progress: p.progress};
-      if (p.procedure != null) cursor.procedure = p.procedure;
-      out.presentation = cursor;
+      var cursor:Array<JsonField> = [
+        new JsonField("view", JsonValue.Text(p.view)),
+        new JsonField("explode", JsonValue.Number(p.explode)),
+        new JsonField("step", JsonValue.Integer(Int64.ofInt(p.step))),
+        new JsonField("progress", JsonValue.Number(p.progress))
+      ];
+      if (p.procedure != null) cursor.push(new JsonField("procedure", JsonValue.Text(p.procedure)));
+      fields.push(new JsonField("presentation", JsonValue.Object(JsonObject.of(cursor))));
     }
-    return haxe.Json.stringify(out, null, "  ");
+    return Json.print(JsonValue.Object(JsonObject.of(fields)), "  ");
   }
 
   public static function decode(source:String):ViewportState {
-    var data:Dynamic = haxe.Json.parse(source);
-    if (data == null || Reflect.field(data, "format") != FORMAT) throw 'Viewport state format must be $FORMAT';
-    var target:Array<Dynamic> = Reflect.field(data, "target");
+    var data = Json.parse(source).unwrap().asObject();
+    if (data == null || data.string("format") != FORMAT) throw 'Viewport state format must be $FORMAT';
+    var target = data.array("target");
     if (target == null || target.length != 3) throw "Viewport state target needs three coordinates";
     var state:ViewportState = {
       format: FORMAT,
       target: [for (value in target) number(value, "target")],
-      yaw: number(Reflect.field(data, "yaw"), "yaw"),
-      pitch: number(Reflect.field(data, "pitch"), "pitch"),
-      distance: number(Reflect.field(data, "distance"), "distance"),
-      width: number(Reflect.field(data, "width"), "width"),
-      height: number(Reflect.field(data, "height"), "height"),
-      inspectionZoom: number(Reflect.field(data, "inspectionZoom"), "inspectionZoom")
+      yaw: number(data.field("yaw"), "yaw"),
+      pitch: number(data.field("pitch"), "pitch"),
+      distance: number(data.field("distance"), "distance"),
+      width: number(data.field("width"), "width"),
+      height: number(data.field("height"), "height"),
+      inspectionZoom: number(data.field("inspectionZoom"), "inspectionZoom")
     };
     if (!(state.distance > 0.0) || !(state.width >= 1.0) || !(state.height >= 1.0))
       throw "Viewport state needs a positive distance and size";
@@ -85,15 +96,15 @@ class ViewportStates {
     if (project != null) state.project = project;
     if (variant != null) state.variant = variant;
     if (document != null) state.document = document;
-    var cursor:Dynamic = Reflect.field(data, "presentation");
+    var cursor = data.object("presentation");
     if (cursor != null) {
       var view = string(cursor, "view");
       if (view == null) throw "Viewport state presentation needs a view";
       var recorded:ViewportPresentationState = {
         view: view,
-        explode: number(Reflect.field(cursor, "explode"), "presentation.explode"),
-        step: Std.int(number(Reflect.field(cursor, "step"), "presentation.step")),
-        progress: number(Reflect.field(cursor, "progress"), "presentation.progress")
+        explode: number(cursor.field("explode"), "presentation.explode"),
+        step: Std.int(number(cursor.field("step"), "presentation.step")),
+        progress: number(cursor.field("progress"), "presentation.progress")
       };
       var procedure = string(cursor, "procedure");
       if (procedure != null) recorded.procedure = procedure;
@@ -102,17 +113,18 @@ class ViewportStates {
     return state;
   }
 
-  static function number(value:Dynamic, name:String):Float {
-    if (!Std.isOfType(value, Float) && !Std.isOfType(value, Int)) throw 'Viewport state $name must be a number';
-    var result:Float = value;
+  static function number(value:Null<JsonValue>, name:String):Float {
+    var result = value == null ? null : value.asNumber();
+    if (result == null) throw 'Viewport state $name must be a number';
     if (!Math.isFinite(result)) throw 'Viewport state $name must be finite';
     return result;
   }
 
-  static function string(data:Dynamic, name:String):Null<String> {
-    var value:Dynamic = Reflect.field(data, name);
-    if (value == null) return null;
-    if (!Std.isOfType(value, String)) throw 'Viewport state $name must be a string';
-    return value;
+  static function string(data:JsonObject, name:String):Null<String> {
+    var value = data.field(name);
+    if (value == null || value.match(Null)) return null;
+    var text = value.asText();
+    if (text == null) throw 'Viewport state $name must be a string';
+    return text;
   }
 }

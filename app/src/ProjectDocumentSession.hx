@@ -14,7 +14,6 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.GeometricConnectors.GeometricConnectorError;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
-import haxe.Json;
 import haxeon.ui.Path;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditHistory;
@@ -43,6 +42,11 @@ import materia.presentation.PresentationEdits;
 import materia.project.Appearance.Appearances;
 import materia.project.Appearance;
 import materia.project.AtomicWrite;
+import materia.project.CanonicalJson;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactMission;
@@ -240,10 +244,10 @@ class ProjectDocumentSession implements Observable {
     var destination = path
       != null ? path : projectReference != null ? projectReference + ".materia" : Sys.getCwd() + "/untitled.materia";
     var project = projectReference == null ? null : projectSaveData(destination);
-    return Json.stringify({
-      path: path,
-      destination: destination,
-      content: SceneCodec.encode(scene,
+    return Json.print(JsonValue.Object(JsonObject.of([
+      new JsonField("path", path == null ? JsonValue.Null : JsonValue.Text(path)),
+      new JsonField("destination", JsonValue.Text(destination)),
+      new JsonField("content", JsonValue.Text(SceneCodec.encode(scene,
         sensors,
         scriptOwnership == null ? null : scriptOwnership.record(),
         bim,
@@ -251,19 +255,21 @@ class ProjectDocumentSession implements Observable {
         project == null ? null : project.authored,
         customMaterials,
         recipeDocument == null ? null : DocumentCodec.encode(recipeDocument),
-        robotMotions),
-      dirty: isDirty()
-    });
+        robotMotions))),
+      new JsonField("dirty", JsonValue.Bool(isDirty()))
+    ])));
   }
 
   public function restoreLiveState(value:String):Void {
-    var state:Dynamic = Json.parse(value);
-    var destination:String = Reflect.field(state, "destination");
-    var content:String = Reflect.field(state, "content");
-    var oldPath:Null<String> = Reflect.field(state, "path");
+    var state = Json.parse(value).unwrap().asObject();
+    if (state == null) throw "Live document state must be a JSON object";
+    var destination = state.string("destination");
+    var content = state.string("content");
+    if (destination == null || content == null) throw "Live document state is incomplete";
+    var oldPath = state.string("path");
     openContent(destination, content);
     path = oldPath;
-    if (Reflect.field(state, "dirty") == true) document.markExternallyDirty();
+    if (state.bool("dirty") == true) document.markExternallyDirty();
   }
 
   function openContent(absolute:String, text:String):Void {
@@ -1774,7 +1780,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   static function sameAssemblyState(first:AssemblyStateRecord,
-      second:AssemblyStateRecord):Bool return Json.stringify(first) == Json.stringify(second);
+      second:AssemblyStateRecord):Bool return CanonicalJson.write(first) == CanonicalJson.write(second);
 
   static var EDITABLE_FIELDS:Array<String> = [
     "label",
@@ -1915,7 +1921,7 @@ class ProjectDocumentSession implements Observable {
         diagnostics.push("override:" + id + ":" + edit.property);
         continue;
       }
-      var previous:Dynamic = Json.parse(Json.stringify(value));
+      var previous:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(value));
       switch (edit.property) {
         case "visual.baseColor":
           var color:Array<Dynamic> = cast edit.value;
@@ -1981,12 +1987,12 @@ class ProjectDocumentSession implements Observable {
       meshSnapshot: "_",
       sketchDraft: null
     };
-    var result = SceneCodec.decode(Json.stringify({
+    var result = SceneCodec.decode(Json.print(DocumentCodec.toJsonValue({
       format: SceneCodec.FORMAT,
       version: SceneCodec.VERSION,
-      materials: Json.parse(JsonWire.encode(MaterialLibrary.all().concat(materials))),
+      materials: Json.parse(JsonWire.encode(MaterialLibrary.all().concat(materials))).unwrap(),
       objects: [SceneCodec.encodeObject(candidate, materials)]
-    }))[0];
+    })))[0];
     result.meshSnapshot = snapshot;
     return result;
   }
@@ -2007,7 +2013,11 @@ class ProjectDocumentSession implements Observable {
     red: item.red,
     green: item.green,
     blue: item.blue,
-    appearance: item.appearance == null ? Appearances.neutral() : Json.parse(Json.stringify(item.appearance)),
+    appearance: item.appearance == null ? Appearances.neutral() : {
+      finish: item.appearance.finish,
+      metallic: item.appearance.metallic,
+      roughness: item.appearance.roughness
+    },
     materialId: item.materialId,
     visible: item.visible,
     hiddenBy: app.editor.SceneVisibility.masks(item.hiddenBy),

@@ -134,10 +134,14 @@ class CadPlateModel implements CadSessionModel {
 
   /** Read tree labels from the persisted graph without allocating CAD shapes per UI frame. */
   public static function featureNamesInGraph(graph:String):Array<String> {
-    var root:Dynamic = haxe.Json.parse(graph);
-    var features:Array<Dynamic> = cast Reflect.field(root, "features");
+    var root = std.json.Json.parse(graph).unwrap().asObject();
+    var features = root == null ? null : root.array("features");
+    if (features == null) throw "CAD graph has no features";
     var result:Array<String> = [];
-    for (feature in features) result.push(Std.string(Reflect.field(feature, "type")));
+    for (feature in features) {
+      var obj = feature.asObject();
+      result.push(obj == null ? "null" : Std.string(obj.string("type")));
+    }
     return result;
   }
 

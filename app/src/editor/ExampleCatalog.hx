@@ -10,7 +10,7 @@ import app.BrowserExamples;
 import app.Main.ReferenceEditorApp;
 import app.ProjectSourceLoader;
 import app.SetupScriptRegistry;
-import haxe.Json;
+import std.json.Json;
 
 enum ExampleKind {
   /** A Materia project manifest, compiled and run by Haxeon. */
@@ -355,8 +355,9 @@ typedef ExampleEntry = {
   static function projectTitle(projectPath:String):String {
     if (ProjectSourceLoader.isPrebuilt(projectPath)) return std.fs.Path.of(projectPath).name();
     try {
-      var name:Dynamic = Reflect.field(Json.parse(std.fs.Files.readText(projectPath).unwrap()), "name");
-      if (Std.isOfType(name, String) && StringTools.trim(name).length > 0) return name;
+      var root = Json.parse(std.fs.Files.readText(projectPath).unwrap()).unwrap().asObject();
+      var name = root == null ? null : root.string("name");
+      if (name != null && StringTools.trim(name).length > 0) return name;
     } catch (_:Dynamic) {}
     var folder = std.fs.Path.of(({var _p = std.fs.Path.of(projectPath).parent();
     _p == null ? "" : _p.toString();

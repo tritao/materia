@@ -36,8 +36,9 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Insets;
 import haxeon.ui.style.StyleClass;
+import cadkit.parametric.DocumentCodec;
 import haxeon.ui.Rect;
-import haxe.Json;
+import std.json.Json;
 import std.json.JsonValue;
 import std.json.JsonObject;
 import std.json.JsonField;
@@ -259,7 +260,7 @@ class Main {
             part: thing.length == 0 ? null : thing[0].position
           });
         }
-        Sys.println(haxe.Json.stringify({workerDemo: "gallery", workers: workers}));
+        Sys.println(Json.print(DocumentCodec.toJsonValue({workerDemo: "gallery", workers: workers})));
         editor.dispose();
         return 0;
       }
@@ -292,7 +293,7 @@ class Main {
         var signals = WorkforceSessionProvider.signals(editor.simulation, "worker-demo");
         var environment = editor.simulation.environmentVisualState();
         var part = [for (entry in environment) if (entry.id == "worker-demo-part") entry];
-        Sys.println(haxe.Json.stringify({
+        Sys.println(Json.print(DocumentCodec.toJsonValue({
           workerDemo: "rack-to-table",
           timeline: timeline,
           jobDone: worker != null && worker.currentJobDone(),
@@ -300,7 +301,7 @@ class Main {
           part: part.length == 0 ? null : part[0].position,
           zones: signals == null ? [] : signals.zones,
           separation: signals == null ? null : signals.separation.get(editor.sensors.robotId)
-        }));
+        })));
         editor.dispose();
         return 0;
       }
@@ -309,14 +310,15 @@ class Main {
           editor.scene, editor.session)) throw "Snapshot simulation rebuild failed: " + editor.simulation.error;
         editor.simulation.start();
         var frame = editor.simulation.capturePresentationSnapshot();
-        Sys.println(haxe.Json.stringify({
-          workspace: haxe.Json.parse(editor.workspace.snapshotJson()),
-          simulation: {
-            running: editor.simulation.isRunning(),
-            error: editor.simulation.error,
-            generatedParts: frame.environment.length
-          }
-        }));
+        Sys.println(Json.print(JsonValue.Object(JsonObject.of([
+          new JsonField("workspace", Json.parse(editor.workspace.snapshotJson()).unwrap()),
+          new JsonField("simulation", JsonValue.Object(JsonObject.of([
+            new JsonField("running", JsonValue.Bool(editor.simulation.isRunning())),
+            new JsonField("error",
+              editor.simulation.error == null ? JsonValue.Null : JsonValue.Text(editor.simulation.error)),
+            new JsonField("generatedParts", JsonValue.Integer(std.Int64.ofInt(frame.environment.length)))
+          ])))
+        ]))));
       } else Sys.println(editor.workspace.snapshotJson());
       editor.dispose();
       return 0;
@@ -1637,10 +1639,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var control = projectFrameControl;
     if (control == null) return;
     projectFrameControl = null;
-    Sys.println("project-open-profile " + haxe.Json.stringify({
+    Sys.println("project-open-profile " + Json.print(DocumentCodec.toJsonValue({
       openToFirstFrameMilliseconds: (Sys.time() - projectOpenStartedAt) * 1000.0,
       loading: control.profile()
-    }));
+    })));
   }
 
   /** Opens the Start page beside the 3D view. */
@@ -1772,17 +1774,19 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     ui.dispose();
   }
 
-  public function liveState():String return Json.stringify({
-    document: session.liveState(),
-    selected: scene.selectedId,
-    workspace: workspace.snapshotJson()
-  });
+  public function liveState():String return Json.print(JsonValue.Object(JsonObject.of([
+    new JsonField("document", JsonValue.Text(session.liveState())),
+    new JsonField("selected", scene.selectedId == null ? JsonValue.Null : JsonValue.Text(scene.selectedId)),
+    new JsonField("workspace", JsonValue.Text(workspace.snapshotJson()))
+  ])));
 
   public function restoreLiveState(source:String):Void {
-    var state:Dynamic = Json.parse(source);
-    var document:String = Reflect.field(state, "document");
-    var selected:String = Reflect.field(state, "selected");
-    var layout:String = Reflect.field(state, "workspace");
+    var state = Json.parse(source).unwrap().asObject();
+    if (state == null) throw "Live editor state must be a JSON object";
+    var document = state.string("document");
+    if (document == null) throw "Live editor state has no document";
+    var selected = state.string("selected");
+    var layout = state.string("workspace");
     session.restoreLiveState(document);
     documentChanged();
     if (selected != null) scene.select(selected);
@@ -1851,10 +1855,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         new JsonField("lab", lab.diagnosticState())
       ]));
     // The editor's state is gathered as plain records from its parts; it becomes one JSON value here.
-    return switch std.json.Json.parse(Json.stringify(editorState())) {
-      case Ok(state): state;
-      case Err(error): throw 'The editor state is not JSON: $error';
-    }
+    return DocumentCodec.toJsonValue(editorState());
   }
 
   function editorState():Dynamic return {
@@ -1870,7 +1871,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     paletteVisible: paletteVisible, settingsVisible: settingsPanel != null, contextMenuVisible: contextMenuVisible,
     perspective: perspectiveViewport == null ? null : perspectiveViewport.diagnosticState(),
     robot: robotDiagnosticState(), panels: workspace.panelIds(),
-    workspace: Json.parse(workspace.snapshotJson()), recentLog: logLines.slice(Std.int(Math.max(0,
+    workspace: Json.parse(workspace.snapshotJson()).unwrap(), recentLog: logLines.slice(Std.int(Math.max(0,
       logLines.length - 8)))
   };
 
@@ -3247,7 +3248,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (semanticRecordPath == null) return;
     lastSemanticAction = {action: action, data: data};
     try std.fs.Files.appendText(semanticRecordPath,
-      Json.stringify({kind: "action", at: Sys.time(), action: action, data: data}) + "\n").unwrap()
+      Json.print(DocumentCodec.toJsonValue({kind: "action", at: Sys.time(), action: action, data: data})) + "\n")
+      .unwrap()
     catch (error:Dynamic)
       Sys.println("Materia recording failed: " + Std.string(error));
   }

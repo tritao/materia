@@ -2,12 +2,13 @@ package app;
 
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.DocumentCodec;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolverSettings;
-import haxe.Json;
+import std.json.Json;
 
 /** Versioned persistence for the editor's isolated, possibly unfinished sketch draft. */
 class SketchDraftCodec {
@@ -57,7 +58,7 @@ class SketchDraftCodec {
       if (constraint.inactive) Reflect.setField(record, "inactive", true);
       constraints.push(record);
     }
-    var encoded = Json.stringify({
+    var encoded = Json.print(DocumentCodec.toJsonValue({
       format: FORMAT,
       version: VERSION,
       featureIndex: featureIndex,
@@ -78,7 +79,7 @@ class SketchDraftCodec {
         entities: entities,
         constraints: constraints
       }
-    });
+    }));
     if (encoded.length > 10000000) throw "sketch draft exceeds the persistence size limit";
     return encoded;
   }
@@ -87,7 +88,7 @@ class SketchDraftCodec {
     if (text == null
       || text.length == 0 || text.length > 10000000 || containsNul(text)) throw "invalid sketch draft data";
     var root:Dynamic;
-    try root = Json.parse(text) catch (_:Dynamic) throw "invalid sketch draft JSON";
+    try root = DocumentCodec.parseJson(text) catch (_:Dynamic) throw "invalid sketch draft JSON";
     if (stringField(root,
       "format") != FORMAT || integerField(root, "version") != VERSION) throw "unsupported sketch draft format";
     var featureIndex = integerField(root, "featureIndex");

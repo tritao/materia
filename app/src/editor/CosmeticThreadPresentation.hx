@@ -7,7 +7,7 @@ import app.CadGeometryData.CadDetailGeometry;
 import app.EditorScene;
 import app.EditorScene.SceneBridge;
 import cadkit.threads.DetailTexture;
-import haxe.Json;
+import materia.project.CanonicalJson;
 import materia.project.LiveDisplay;
 import materia.project.SurfaceDetailRenderData.SurfaceDetailKinds;
 import nativekit.scene.Geometry;
@@ -92,7 +92,12 @@ private typedef ThreadGroup = {
       seen.set(item.id, true);
       var parent = owner.runtimeFor(item.id).node;
       var parentKey = SceneBridge.nodeKey(parent);
-      var appearance = Json.stringify({red: item.red, green: item.green, blue: item.blue, appearance: item.appearance});
+      var appearance = CanonicalJson.write({
+        red: item.red,
+        green: item.green,
+        blue: item.blue,
+        appearance: item.appearance
+      });
       var old = groups.get(item.id);
       if (old != null && old.source == source && old.parent == parentKey && old.appearance == appearance) continue;
       if (old != null) remove(owner, item.id);

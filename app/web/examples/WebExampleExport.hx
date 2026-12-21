@@ -1,15 +1,20 @@
 import app.MateriaProjectRunner;
 import app.PreparedProjectCache;
 import app.editor.ExampleCatalog;
-import haxe.Json;
 import materia.project.AtomicWrite;
+import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Publish the desktop catalog as immutable, independently downloadable example resources. */
 class WebExampleExport {
   static var destination:String;
-  static function asset(bytes:Bytes, path:String, extension:String):Dynamic {
+  static function asset(bytes:Bytes, path:String,
+      extension:String):{url:String, sha256:String, bytes:Int, path:String} {
     if (bytes.length == 0 || bytes.length > 150000000) throw "Example resource exceeds its size limit";
     var digest = PreparedProjectCache.hex(Sha256.digest(bytes));
     var object = "objects/" + digest + extension;
@@ -29,16 +34,23 @@ class WebExampleExport {
     destination = std.fs.Files.canonical(args[0]).unwrap().toString();
     std.fs.Files.createDirectory(destination + "/objects").unwrap();
     var only = args.length > 1 ? args[1].split(",") : null;
-    var published:Array<Dynamic> = [];
+    var published:Array<JsonValue> = [];
     for (entry in ExampleCatalog.entries) {
       if (only != null && only.indexOf(entry.id) < 0) continue;
       Sys.println("Publishing browser example: " + entry.id);
-      var files:Array<Dynamic> = [];
+      var files:Array<JsonValue> = [];
       var source = "";
+      function fileJson(record:{url:String, sha256:String, bytes:Int, path:String}):JsonValue
+        return JsonValue.Object(JsonObject.of([
+          new JsonField("url", JsonValue.Text(record.url)),
+          new JsonField("sha256", JsonValue.Text(record.sha256)),
+          new JsonField("bytes", JsonValue.Integer(Int64.ofInt(record.bytes))),
+          new JsonField("path", JsonValue.Text(record.path))
+        ]));
       switch entry.kind {
         case Project(path):
           var record = asset(MateriaProjectRunner.exportArtifact(path, entry.variantId), "", ".mtrg");
-          files.push(record);
+          files.push(fileJson(record));
           source = record.path;
         case Script(_):
         // This setup is already compiled into the guest and needs no downloads.
@@ -47,37 +59,46 @@ class WebExampleExport {
             == "worker-gallery" ? "app/examples/worker-gallery.materia" : "app/examples/worker-rack-to-table.materia";
           source = "/" + path;
           var content = std.fs.Files.read(path).unwrap();
-          files.push(asset(content, source, ".materia"));
-          var root:Dynamic = Json.parse(content.toString());
+          files.push(fileJson(asset(content, source, ".materia")));
+          var root = Json.parse(content.toString()).unwrap().asObject();
+          var objects = root == null ? null : root.array("objects");
           var assets = new Map<String, Bool>();
-          for (object in (cast Reflect.field(root, "objects"):Array<Dynamic>)) {
+          if (objects != null) for (object in objects) {
             // Character data is nested under the human component in saved documents.
             collectAssets(object, assets);
           }
-          for (path in assets.keys()) files.push(asset(std.fs.Files.read(path).unwrap(), "/" + path, ".glb"));
+          for (path in assets.keys()) files.push(fileJson(asset(std.fs.Files.read(path).unwrap(), "/" + path, ".glb")));
       }
-      published.push({id: entry.id, source: source, files: files});
+      published.push(JsonValue.Object(JsonObject.of([
+        new JsonField("id", JsonValue.Text(entry.id)),
+        new JsonField("source", JsonValue.Text(source)),
+        new JsonField("files", JsonValue.List(files))
+      ])));
     }
     if (only != null && published.length != only.length) throw "Unknown example selection";
-    AtomicWrite.text(destination + "/catalog.json", Json.stringify({version: 1, examples: published}));
+    AtomicWrite.text(destination + "/catalog.json",
+      Json.print(JsonValue.Object(JsonObject.of([
+        new JsonField("version", JsonValue.Integer(Int64.ofInt(1))),
+        new JsonField("examples", JsonValue.List(published))
+      ]))));
     Sys.println('Published ${published.length} browser examples to $destination');
     return 0;
   }
 
-  static function collectAssets(value:Dynamic, assets:Map<String, Bool>):Void {
-    if (value == null || Std.isOfType(value,
-      String) || Std.isOfType(value, Float) || Std.isOfType(value, Int) || Std.isOfType(value,
-      Bool)) return;
-    if (Std.isOfType(value, Array)) {
-      for (item in (cast value:Array<Dynamic>)) collectAssets(item, assets);
-      return;
-    }
-    for (name in Reflect.fields(value)) {
-      var item:Dynamic = Reflect.field(value, name);
-      if (name == "asset" && Std.isOfType(item, String)
-        && StringTools.startsWith(item, "animkit/assets/")) assets.set(item,
-        true);
-      else collectAssets(item, assets);
+  static function collectAssets(value:JsonValue, assets:Map<String, Bool>):Void {
+    switch value {
+      case List(items):
+        for (item in items) collectAssets(item, assets);
+      case Object(obj):
+        for (entry in obj) {
+          switch entry.value {
+            case Text(s) if (entry.name == "asset" && StringTools.startsWith(s, "animkit/assets/")):
+              assets.set(s, true);
+            case _:
+              collectAssets(entry.value, assets);
+          }
+        }
+      case _:
     }
   }
 }

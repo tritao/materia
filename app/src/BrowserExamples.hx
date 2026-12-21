@@ -1,9 +1,9 @@
 package app;
 
 #if wasm
-import haxe.Json;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
+import std.json.Json;
 
 typedef BrowserExampleFile = {
   var url:String;
@@ -23,19 +23,26 @@ class BrowserExamples {
   public static function configure():Void {
     var response = MateriaWebFiles.materia_examples_catalog();
     if (response.status != 0) return;
-    var root:Dynamic = Json.parse(response.data.toString());
-    if (root.version != 1 || !Std.isOfType(root.examples, Array)) throw "Unsupported browser example catalog";
-    for (value in (cast root.examples:Array<Dynamic>)) {
-      if (!Std.isOfType(value.id, String) || !Std.isOfType(value.source,
-        String) || !Std.isOfType(value.files, Array)) throw "Invalid browser example";
-      var entry:BrowserExample = {id: value.id, source: value.source, files: []};
+    var root = Json.parse(response.data.toString()).unwrap().asObject();
+    var examples = root == null ? null : root.array("examples");
+    if (root == null || root.int("version") != 1 || examples == null) throw "Unsupported browser example catalog";
+    for (rawEntry in examples) {
+      var value = rawEntry.asObject();
+      var id = value == null ? null : value.string("id");
+      var source = value == null ? null : value.string("source");
+      var rawFiles = value == null ? null : value.array("files");
+      if (id == null || source == null || rawFiles == null) throw "Invalid browser example";
+      var entry:BrowserExample = {id: id, source: source, files: []};
       if (app.editor.ExampleCatalog.find(entry.id) == null
         || entries.exists(entry.id)) throw "Unknown or duplicate browser example";
-      for (raw in (cast value.files:Array<Dynamic>)) {
-        if (!Std.isOfType(raw.url,
-          String) || !Std.isOfType(raw.sha256, String) || !Std.isOfType(raw.bytes, Int) || !Std.isOfType(raw.path,
-          String)) throw "Invalid browser resource fields";
-        var file:BrowserExampleFile = {url: raw.url, sha256: raw.sha256, bytes: raw.bytes, path: raw.path};
+      for (rawFile in rawFiles) {
+        var raw = rawFile.asObject();
+        var url = raw == null ? null : raw.string("url");
+        var sha256 = raw == null ? null : raw.string("sha256");
+        var bytes = raw == null ? null : raw.int("bytes");
+        var path = raw == null ? null : raw.string("path");
+        if (url == null || sha256 == null || bytes == null || path == null) throw "Invalid browser resource fields";
+        var file:BrowserExampleFile = {url: url, sha256: sha256, bytes: bytes, path: path};
         if (!validDigest(file.sha256) || file.bytes <= 0 || file.bytes > 150000000 || !StringTools.startsWith(file.url,
           "objects/" + file.sha256) || !(StringTools.startsWith(file.path,
           "/files/examples/") || StringTools.startsWith(file.path,

@@ -1,9 +1,10 @@
 package app;
 
 #if wasm
-import haxe.Json;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
+import std.json.Json;
+import std.json.JsonValue;
 import app.BrowserExamples.BrowserExampleFile;
 
 /** Cancellable download stage. Publishes only complete, hash-verified resources to browser storage. */
@@ -22,7 +23,8 @@ class BrowserExampleDownload {
       return;
     }
     control.phase("Downloading example");
-    id = MateriaWebFiles.materia_example_start(example, Json.stringify([for (file in files) file.path]));
+    id = MateriaWebFiles.materia_example_start(example,
+      Json.print(JsonValue.List([for (file in files) JsonValue.Text(file.path)])));
     if (id <= 0) throw "Could not start example download";
     var self = this;
     control.attachCancellation(function() {

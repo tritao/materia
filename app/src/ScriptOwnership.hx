@@ -1,10 +1,11 @@
 package app;
 
-import haxe.Json;
+import cadkit.parametric.DocumentCodec;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import materia.project.CanonicalJson;
 import robotkit.runtime.RobotRuntimeCompiler;
+import std.json.Json;
 
 typedef ScriptMaterialization = {
   var scene:EditorScene;
@@ -94,7 +95,7 @@ class ScriptOwnership {
   }
   public function materialize():ScriptMaterialization {
     var source:SensorConfiguration = baseline.sensors;
-    var record:Dynamic = Json.parse(Json.stringify(source.records()));
+    var record:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(source.records()));
     var sensors = new SensorConfiguration(record, document);
     try {
       var objects = cloneObjects();
@@ -282,7 +283,7 @@ class ScriptOwnership {
     var sensors:Null<SensorConfiguration> = null;
     try {
       var source:SensorConfiguration = baseline.sensors;
-      var records:Dynamic = Json.parse(Json.stringify(source.records()));
+      var records:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(source.records()));
       sensors = new SensorConfiguration(records);
       var objects = cloneObjects();
       var settings:ScriptSettings = {backend: baseline.backend, timestep: baseline.timestep};
@@ -295,7 +296,7 @@ class ScriptOwnership {
   }
   function validateCandidate(changedKey:String):Void {
     var source:SensorConfiguration = baseline.sensors;
-    var records:Dynamic = Json.parse(Json.stringify(source.records()));
+    var records:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(source.records()));
     var sensors = new SensorConfiguration(records);
     try {
       var objects = cloneObjects();
@@ -322,8 +323,11 @@ class ScriptOwnership {
   function cloneObjects():Array<SceneObjectData> {
     var objects:Array<Dynamic> = [];
     for (object in baseline.objects) objects.push(SceneCodec.encodeObject(object));
-    return SceneCodec.decode(Json.stringify({format: SceneCodec.FORMAT,
-      version: SceneCodec.VERSION, objects: objects}));
+    return SceneCodec.decode(Json.print(DocumentCodec.toJsonValue({
+      format: SceneCodec.FORMAT,
+      version: SceneCodec.VERSION,
+      objects: objects
+    })));
   }
   static function validateSetup(value:ScriptedSetup, expectedReference:String):Void {
     if (value.reference != expectedReference || StringTools.trim(value.reference).length == 0
@@ -520,11 +524,16 @@ class ScriptOwnership {
   }
   public static function overrideRecord(targetId:String,
       property:String, kind:String, value:Dynamic):ScriptOverrideRecord {
-    return {targetId: targetId, property: property, kind: kind, encodedValue: Json.stringify(value)};
+    return {
+      targetId: targetId,
+      property: property,
+      kind: kind,
+      encodedValue: Json.print(DocumentCodec.toJsonValue(value))
+    };
   }
   static function overrideValue(item:ScriptOverrideRecord):Dynamic {
     try {
-      return Json.parse(item.encodedValue);
+      return DocumentCodec.parseJson(item.encodedValue);
     } catch (error:Dynamic) {
       throw 'Invalid ${item.property} override value: ' + Std.string(error);
     }

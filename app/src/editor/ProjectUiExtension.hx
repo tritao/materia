@@ -8,7 +8,7 @@ import std.process.Environment;
 #end
 import app.Main.ReferenceEditorApp;
 import app.ProjectSourceLoader;
-import haxe.Json;
+import cadkit.parametric.DocumentCodec;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
@@ -16,6 +16,7 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 import std.fs.Files;
+import std.json.Json;
 
 /** A project-declared editor panel and selection handler, hosted through JSON files.
  * The project's program owns its state and view description; the editor owns widgets. Haxeon builds the program when the
@@ -39,7 +40,7 @@ class ProjectUiExtension {
       case Ok(path): path;
       case Err(error): throw 'Project $projectPath: $error';
     };
-    var root:Dynamic = Json.parse(readText(absolute));
+    var root:Dynamic = DocumentCodec.parseJson(readText(absolute));
     var declaration:Dynamic = Reflect.field(root, "uiExtension");
     if (declaration == null) return null;
     if (Reflect.field(declaration, "kind") != "haxeon-command" || Reflect.field(declaration,
@@ -151,7 +152,8 @@ class ProjectUiExtension {
     throw "Project UI extensions run as a child process, which the browser build cannot start";
     #else
     var input = temporaryDirectory.join("request.json"), output = temporaryDirectory.join("response.json");
-    switch Files.writeText(input, Json.stringify({protocol: "materia.project-ui.v1", actions: actions})) {
+    switch Files.writeText(input,
+      Json.print(DocumentCodec.toJsonValue({protocol: "materia.project-ui.v1", actions: actions}))) {
       case Ok(_):
       case Err(error): throw 'Could not write $input: $error';
     }
@@ -161,7 +163,7 @@ class ProjectUiExtension {
     }
     program.run([command, input.toString(), output.toString()], "Could not run project UI extension");
     var value:Dynamic = switch Files.readText(output) {
-      case Ok(text): Json.parse(text);
+      case Ok(text): DocumentCodec.parseJson(text);
       case Err(_): throw "Project UI extension did not write a response";
     };
     if (Reflect.field(value, "protocol") != "materia.project-ui.v1" || Reflect.field(value,

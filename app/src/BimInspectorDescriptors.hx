@@ -318,7 +318,7 @@ class BimInspectorDescriptors {
       Int) || Std.isOfType(property.value,
       Float)) return Std.string(property.value);
     try {
-      return haxe.Json.stringify(property.value);
+      return std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(property.value));
     } catch (_:Dynamic) {
       return Std.string(property.value);
     }

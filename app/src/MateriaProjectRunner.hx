@@ -6,9 +6,9 @@ import toolpathkit.tool.Tool;
 
 import cadkit.cache.DiskStore;
 import cadkit.modeling.AssemblyState;
-import haxe.Json;
-import materia.assembly.AssemblyDefinition;
+import cadkit.parametric.DocumentCodec;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.project.LaunchPaths;
 import materia.project.SceneArtifact;
@@ -16,6 +16,7 @@ import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.fs.Files;
 import std.fs.Path;
+import std.json.Json;
 #if !wasm
 import std.process.Environment;
 #end
@@ -38,7 +39,7 @@ class MateriaProjectRunner {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
       })) throw 'Materia project file not found: $manifestPath';
-    var root:Dynamic = Json.parse(std.fs.Files.readText(manifestPath).unwrap());
+    var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap());
     if (fieldText(root,
       "format") != "materia.project" || fieldInt(root, "version") != 1) throw "Unsupported Materia project format";
     var build = field(root, "build");
@@ -68,7 +69,8 @@ class MateriaProjectRunner {
       ?variantId:String):GeneratedAssemblyScene {
     var scene = loadGeneratedProject(projectPath, recipeDocument, control, variantId);
     var manifestPath = LaunchPaths.existing(projectPath);
-    var selected = ProjectVariants.selected(Json.parse(std.fs.Files.readText(manifestPath).unwrap()), variantId);
+    var selected = ProjectVariants.selected(DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap()),
+      variantId);
     scene.projectVariant = selected == null ? null : selected.id;
     var motion = motionDocument(manifestPath);
     scene.robotMotions = projectMotions(motion, scene);
@@ -79,7 +81,7 @@ class MateriaProjectRunner {
 
   /** The project's motion file, or null when its manifest names none. */
   static function motionDocument(manifestPath:String):Dynamic {
-    var root:Dynamic = Json.parse(std.fs.Files.readText(manifestPath).unwrap());
+    var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap());
     var reference:Dynamic = Reflect.field(root, "robotMotions");
     if (reference == null) return null;
     if (!Std.isOfType(reference,
@@ -89,7 +91,7 @@ class MateriaProjectRunner {
       case Ok(_m): _m.isDirectory();
       case Err(_): false;
     })) throw 'Project robot motion file not found: $file';
-    var document:Dynamic = Json.parse(std.fs.Files.readText(file).unwrap());
+    var document:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(file).unwrap());
     if (Reflect.field(document, "version") != 1 || !Std.isOfType(Reflect.field(document,
       "tracks"), Array)) throw "Unsupported project robot motion file";
     return document;
@@ -100,7 +102,7 @@ class MateriaProjectRunner {
    * bolting to their assembly, such as a workpiece; they need mass and must not be joined to anything.
    */
   static function applyDynamicParts(manifestPath:String, scene:GeneratedAssemblyScene):Void {
-    var root:Dynamic = Json.parse(std.fs.Files.readText(manifestPath).unwrap());
+    var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap());
     var listed:Dynamic = Reflect.field(root, "dynamicParts");
     if (listed == null) return;
     if (!Std.isOfType(listed, Array)) throw 'Project field "dynamicParts" must be a list of part ids';
@@ -158,7 +160,7 @@ class MateriaProjectRunner {
         case Err(_): false;
       })) throw 'Materia project file not found: $manifestPath';
     var projectRoot = directory(manifestPath), root:Dynamic;
-    try root = Json.parse(std.fs.Files.readText(manifestPath).unwrap()) catch (error:Dynamic)
+    try root = DocumentCodec.parseJson(std.fs.Files.readText(manifestPath).unwrap()) catch (error:Dynamic)
       throw "Could not parse Materia project "
       + manifestPath + ": " + Std.string(error);
     if (fieldText(root,
@@ -270,7 +272,7 @@ class MateriaProjectRunner {
       case Err(error): throw 'Haxeon project manifest $manifest: $error';
     };
     var packageName = switch Files.readText(manifestPath) {
-      case Ok(text): fieldText(field(Json.parse(text), "package"), "name");
+      case Ok(text): fieldText(field(DocumentCodec.parseJson(text), "package"), "name");
       case Err(error): throw 'Could not read $manifestPath: $error';
     };
     var project = cache.join("materia/generators/" + Sha256.digest(std.bytes.Bytes.ofString([
@@ -292,7 +294,7 @@ class MateriaProjectRunner {
     Reflect.setField(config, "dependencies", dependencies);
     generatorMutex.acquire();
     try {
-      writeIfChanged(project.join("haxeon.json"), Json.stringify(config, null, "  ") + "\n");
+      writeIfChanged(project.join("haxeon.json"), Json.print(DocumentCodec.toJsonValue(config), "  ") + "\n");
       writeIfChanged(project.join("src/MateriaGeneratedEntrypoint.hx"),
         entrypointSource(module, functionName, documentInput));
       var plan = HaxeonLaunchPlan.build(project, "Could not build the Materia project entrypoint", control);
@@ -377,7 +379,7 @@ class MateriaProjectRunner {
   public static function exportArtifact(projectPath:String, ?variantId:String):Bytes {
     var path = LaunchPaths.existing(projectPath);
     var artifact = SceneArtifact.decodeView(generateArtifact(path, null, null, variantId));
-    var manifest:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
+    var manifest:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
     var selected = ProjectVariants.selected(manifest, variantId);
     var motion:Dynamic = motionDocument(path);
     mergeProjectSettings(artifact, manifest, selected, motion);
@@ -399,7 +401,7 @@ class MateriaProjectRunner {
       // Reserved top-level artifact name must never overwrite a dependency.
       if (job.programFile == "preview.mtrg") throw "Program path conflicts with the bundle artifact";
       files.set(job.programFile, program);
-      var manifest:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
+      var manifest:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
       var selected = ProjectVariants.selected(manifest, variantId);
       var motion:Dynamic = motionDocument(path);
       mergeProjectSettings(artifact, manifest, selected, motion);

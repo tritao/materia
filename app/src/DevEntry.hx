@@ -9,11 +9,13 @@ class DevEntry {
 
   public static function start(arguments:String):Void {
     if (session != null) throw "Materia development session is already active";
-    var values:Array<Dynamic> = haxe.Json.parse(arguments);
+    var values = std.json.Json.parse(arguments).unwrap().asList();
+    if (values == null) throw "Live arguments must be a JSON array";
     var parsed:Array<String> = [];
     for (value in values) {
-      if (!Std.isOfType(value, String)) throw "Live arguments must be strings";
-      parsed.push(Std.string(value));
+      var text = value.asText();
+      if (text == null) throw "Live arguments must be strings";
+      parsed.push(text);
     }
     session = Main.open(parsed);
   }

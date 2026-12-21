@@ -3,8 +3,12 @@ package app.scripted;
 import app.ApplicationSimulation;
 import app.ScriptOwnership;
 import app.examples.TwoRobotSetupScript;
-import haxe.Json;
 import robotkit.world.RobotWorld;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Headless evaluator/validator/instantiator for the same registered setups Materia opens. */
 class Main {
@@ -39,14 +43,15 @@ class Main {
       simulation.setBackend(setup.backend);
       simulation.setTimestep(setup.timestep);
       if (!simulation.rebuild(setup.sensors, setup.scene)) throw simulation.error;
-      Sys.println(Json.stringify({
-        reference: reference,
-        version: ownership.configurationVersion,
-        robots: setup.sensors.configuredRobotIds(),
-        objects: setup.scene.records().length,
-        backend: simulation.userBackendName(),
-        timestep: simulation.timestep
-      }));
+      Sys.println(Json.print(JsonValue.Object(JsonObject.of([
+        new JsonField("reference", JsonValue.Text(reference)),
+        new JsonField("version", JsonValue.Integer(Int64.ofInt(ownership.configurationVersion))),
+        new JsonField("robots",
+          JsonValue.List([for (id in setup.sensors.configuredRobotIds()) JsonValue.Text(id)])),
+        new JsonField("objects", JsonValue.Integer(Int64.ofInt(setup.scene.records().length))),
+        new JsonField("backend", JsonValue.Text(simulation.userBackendName())),
+        new JsonField("timestep", JsonValue.Number(simulation.timestep))
+      ]))));
       setup.scene.dispose();
       setup.sensors.dispose();
       simulation.dispose();

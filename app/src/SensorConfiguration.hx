@@ -290,7 +290,7 @@ class SensorConfiguration implements Observable {
   function singleRecordFor(id:String, value:robotkit.model.RobotDefinition):Dynamic return {
     schemaVersion: 1,
     robotId: id,
-    model: haxe.Json.parse(RobotModelCodec.encode(value.model).toString()),
+    model: cadkit.parametric.DocumentCodec.parseJson(RobotModelCodec.encode(value.model).toString()),
     profile: robotkit.profile.RobotProfileCodec.toRecord(value.profile),
     pose: {position: robotPosition(id), rotation: robotRotation(id)}
   };
@@ -354,7 +354,7 @@ class SensorConfiguration implements Observable {
     robotId = requiredString(data, "robotId");
     if (Reflect.field(data, "schemaVersion") != 1) throw "Unsupported robot authoring schema version";
     active = new robotkit.model.RobotDefinition(RobotModelCodec.decode(std.bytes.Bytes
-      .ofString(haxe.Json.stringify(Reflect.field(data, "model")))),
+      .ofString(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(Reflect.field(data, "model"))))),
       robotkit.profile.RobotProfileCodec.fromRecord(Reflect.field(data, "profile")));
     var pose:Dynamic = Reflect.field(data, "pose");
     var loadedPosition = vector(pose, "position", 3);

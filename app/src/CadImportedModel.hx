@@ -35,14 +35,14 @@ class CadImportedModel implements CadSessionModel {
   public function setSupplierProduct(product:machinekit.catalog.MotedisCatalog.MotedisProduct):Void {
     var element = document.createObject("Supplier product identity");
     element.setProperty(cadkit.parametric.TypedProperty.text(PRODUCT,
-      haxe.Json.stringify({version: 1, product: product})));
+      std.json.Json.print(DocumentCodec.toJsonValue({version: 1, product: product}))));
   }
 
   public function supplierProduct():Null<machinekit.catalog.MotedisCatalog.MotedisProduct> {
     for (element in document.allElements()) {
       var property = element.property(PRODUCT);
       if (property != null) {
-        var payload:Dynamic = haxe.Json.parse(cast property.value);
+        var payload:Dynamic = DocumentCodec.parseJson(cast property.value);
         if (Reflect.field(payload, "version") != 1) throw "Unsupported supplier identity snapshot";
         var product:Dynamic = Reflect.field(payload, "product");
         if (product == null || !Std.isOfType(Reflect.field(product, "sku"), String)

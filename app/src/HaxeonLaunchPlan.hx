@@ -1,9 +1,10 @@
 package app;
 
 #if !wasm
-import haxe.Json;
 import std.fs.Files;
 import std.fs.Path;
+import std.json.Json;
+import std.json.JsonValue;
 import std.process.Environment;
 
 /**
@@ -63,21 +64,30 @@ class HaxeonLaunchPlan {
   }
 
   static function parse(json:String):HaxeonLaunchPlan {
-    var value:Dynamic = Json.parse(json);
+    var value = Json.parse(json).unwrap().asObject();
+    if (value == null) throw "Haxeon launch plan must be a JSON object";
     function text(name:String):String {
-      var field:Dynamic = Reflect.field(value, name);
-      if (!Std.isOfType(field, String)) throw 'Haxeon launch plan has no "$name"';
+      var field = value.string(name);
+      if (field == null) throw 'Haxeon launch plan has no "$name"';
       return field;
     }
-    var arguments:Dynamic = Reflect.field(value, "arguments"), variables:Dynamic = Reflect.field(value, "environment");
-    if (!Std.isOfType(arguments, Array)
-      || variables == null) throw "Haxeon launch plan has no arguments or environment";
+    var arguments = value.array("arguments"), variables = value.object("environment");
+    if (arguments == null || variables == null) throw "Haxeon launch plan has no arguments or environment";
     var environment:Map<String, String> = [];
-    for (name in Reflect.fields(variables)) environment.set(name, Std.string(Reflect.field(variables, name)));
+    for (entry in variables) environment.set(entry.name, scalarText(entry.value));
     return new HaxeonLaunchPlan(text("command"),
-      [for (argument in (cast arguments:Array<Dynamic>)) Std.string(argument)],
+      [for (argument in arguments) scalarText(argument)],
       Path.of(text("cwd")), environment, text("identity"));
   }
+
+  static function scalarText(value:JsonValue):String return switch value {
+    case Text(s): s;
+    case Null: "null";
+    case Bool(b): b ? "true" : "false";
+    case Integer(v): '$v';
+    case Number(v): Std.string(v);
+    case _: Json.print(value);
+  };
 
   /**
    * Runs the program with `extra` after its own arguments, in `workingDirectory` (else the plan's); returns what it wrote to

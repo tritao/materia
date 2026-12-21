@@ -137,23 +137,27 @@ class ProjectAssemblyMates {
   /** The feature face `faceIndex` offers a mate, from its component's `descriptors`; null when it offers none. */
   public static function describedFeature(descriptors:Null<String>, faceIndex:Int):Null<GeometricFeatureKind> {
     if (descriptors == null) return null;
-    var records:Array<Dynamic> = haxe.Json.parse(descriptors);
-    for (record in records) if (Reflect.field(record, "index") == faceIndex) {
-      var feature:String = Reflect.field(record, "feature");
-      return switch feature {
-        case "plane":
-          GeometricFeatureKind.Plane;
-        case "axis":
-          GeometricFeatureKind.Axis;
-        case "sphere":
-          GeometricFeatureKind.Sphere;
-        case "circle":
-          GeometricFeatureKind.Circle;
-        case "line":
-          GeometricFeatureKind.Line;
-        default:
-          null;
-      };
+    var records = std.json.Json.parse(descriptors).unwrap().asList();
+    if (records == null) return null;
+    for (raw in records) {
+      var record = raw.asObject();
+      if (record != null && record.int("index") == faceIndex) {
+        var feature = record.string("feature");
+        return switch feature {
+          case "plane":
+            GeometricFeatureKind.Plane;
+          case "axis":
+            GeometricFeatureKind.Axis;
+          case "sphere":
+            GeometricFeatureKind.Sphere;
+          case "circle":
+            GeometricFeatureKind.Circle;
+          case "line":
+            GeometricFeatureKind.Line;
+          default:
+            null;
+        };
+      }
     }
     return null;
   }

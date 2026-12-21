@@ -1,16 +1,20 @@
 package app;
 
-import std.wire.WireFailure;
-import haxe.Json;
-import std.wire.JsonWire;
-import humankit.job.HumanJobSpec;
 import bimkit.BimCodec;
 import bimkit.BimDocument;
-import materia.project.Appearance;
+import cadkit.parametric.DocumentCodec;
+import humankit.job.HumanJobSpec;
 import materia.project.Appearance.Appearances;
+import materia.project.Appearance;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import processkit.session.RobotMotionTrack;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
+import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 class SceneCodec {
   public static inline var FORMAT:String = "materia.scene";
@@ -30,20 +34,19 @@ class SceneCodec {
     var objects = script == null ? (authoredObjects == null ? scene.recordsForSave() : authoredObjects) : [];
     var encodedObjects:Array<Dynamic> = [];
     for (object in objects) encodedObjects.push(encodeObject(object, custom));
-    return Json.stringify({
+    return Json.print(DocumentCodec.toJsonValue({
       format: FORMAT,
       version: VERSION,
       objects: encodedObjects,
       sensors: script == null && sensors != null ? sensors.records() : null,
       script: script,
       project: project,
-      materials: Json.parse(JsonWire.encode(MaterialLibrary.all().concat(custom))),
-      bim: bim == null ? null : Json.parse(BimCodec.encode(bim)),
+      materials: Json.parse(JsonWire.encode(MaterialLibrary.all().concat(custom))).unwrap(),
+      bim: bim == null ? null : Json.parse(BimCodec.encode(bim)).unwrap(),
       recipeDocument: recipeDocument,
       robotMotions: robotMotions == null
         || robotMotions.length == 0 ? null : [for (track in robotMotions) track.record()]
-    },
-      null,
+    }),
       "  ") + "\n";
   }
 
@@ -93,7 +96,7 @@ class SceneCodec {
 
   /** Parse once before decoding independently validated sections. */
   public static function parse(text:String):Dynamic {
-    var root:Dynamic = Json.parse(text);
+    var root:Dynamic = DocumentCodec.parseJson(text);
     if (stringField(root,
       "format") != FORMAT || numberField(root, "version") != VERSION) throw "Unsupported scene document";
     return root;
@@ -106,7 +109,7 @@ class SceneCodec {
     var raw:Dynamic = Reflect.field(root, "materials");
     var custom:Array<MaterialDef> = [];
     var seen = new Map<String, Bool>();
-    var materials:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(Json.stringify(raw)) {
+    var materials:Array<MaterialDef> = switch JsonWire.decode<Array<MaterialDef>>(wireEnvelopeText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -242,7 +245,7 @@ class SceneCodec {
       if (overrideVersion == 1) overrideValue = field(item, "value");
       else {
         var encoded = stringField(item, "encodedValue");
-        try overrideValue = Json.parse(encoded) catch (_:Dynamic) throw "Invalid encoded script override";
+        try overrideValue = DocumentCodec.parseJson(encoded) catch (_:Dynamic) throw "Invalid encoded script override";
       }
       validateOverrideValue(kind, overrideValue);
       overrides.push(ScriptOwnership.overrideRecord(stringField(item, "targetId"),
@@ -286,7 +289,19 @@ class SceneCodec {
 
   public static function decodeBimRoot(root:Dynamic):BimDocument {
     var value:Dynamic = Reflect.field(root, "bim");
-    return value == null ? new BimDocument() : BimCodec.decode(Json.stringify(value));
+    return value == null ? new BimDocument() : BimCodec.decode(Json.print(DocumentCodec.toJsonValue(value)));
+  }
+
+  static function wireEnvelopeText(raw:Dynamic):String {
+    if (Std.isOfType(raw, JsonValue)) return Json.print(cast raw);
+    if (raw != null && Reflect.hasField(raw, "version") && Reflect.hasField(raw, "value")
+      && Reflect.fields(raw).length == 2) {
+      return Json.print(JsonValue.Object(JsonObject.of([
+        new JsonField("version", DocumentCodec.toJsonValue(Reflect.field(raw, "version"))),
+        new JsonField("value", DocumentCodec.toJsonValue(Reflect.field(raw, "value")))
+      ])));
+    }
+    return Json.print(DocumentCodec.toJsonValue(raw));
   }
 
   static function validateOverrideValue(kind:String, value:Dynamic):Void switch kind {

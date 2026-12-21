@@ -1,11 +1,15 @@
 package app;
 
 import app.PreparedProjectPart;
-import haxe.Json;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
+import std.Int64;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
 import std.crypto.Sha256;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Validated portable binary data shared by cache storage and worker messages. */
 class PreparedSceneCodec {
@@ -19,14 +23,16 @@ class PreparedSceneCodec {
     for (i in 0...32) if (bytes.get(end + i) != digest.get(i)) throw "Prepared cache checksum mismatch";
     var length = bytes.getInt32(4);
     if (length <= 0 || length > end - 8) throw "Invalid prepared cache metadata";
-    var entries:Array<Dynamic> = Json.parse(bytes.getString(8, length));
-    if (entries.length != parts.length) throw "Prepared cache part count mismatch";
+    var entries = Json.parse(bytes.getString(8, length)).unwrap().asList();
+    if (entries == null || entries.length != parts.length) throw "Prepared cache part count mismatch";
     var offset = 8 + length;
     var result:Array<PreparedProjectPart> = [];
     for (i in 0...parts.length) {
-      var source = parts[i], entry = entries[i];
-      if (entry.id != source.id) throw "Prepared cache part identity mismatch";
-      var hullCount:Int = entry.hullCount;
+      var source = parts[i], entry = entries[i].asObject();
+      if (entry == null || entry.string("id") != source.id) throw "Prepared cache part identity mismatch";
+      var hullCountOpt = entry.int("hullCount");
+      if (hullCountOpt == null) throw "Invalid prepared hull count";
+      var hullCount:Int = hullCountOpt;
       if (hullCount < 12 || hullCount > cadkit.ConvexHullVertices.MAX_VERTICES * 3
         || hullCount % 3 != 0) throw "Invalid prepared hull count";
       var size = source.vertexCount * 12;
@@ -43,21 +49,22 @@ class PreparedSceneCodec {
       finiteArray(minimum, 3);
       finiteArray(maximum, 3);
       for (axis in 0...3) if (minimum[axis] > maximum[axis]) throw "Invalid prepared bounds";
+      var materialId = entry.string("materialId");
       var physical:AssemblyPhysicalPart = {
         id: source.id,
-        materialId: entry.materialId,
+        materialId: materialId == null ? "" : materialId,
         volume: scalars[0],
         density: scalars[1],
         collisionErrorRatio: scalars[2],
         centerOfMass: numbers(3),
         inertia: numbers(9),
         collisionHull: numbers(hullCount),
-        collisionWarning: entry.collisionWarning
+        collisionWarning: entry.string("collisionWarning")
       };
       ProjectScenePreparation.restoreAuthoredMass(source, physical);
       var positions = Bytes.view(bytes, offset, size), normals = Bytes.view(bytes, offset + size, size);
       offset += size * 2;
-      if (physical.id != source.id || physical.materialId == null || !Math.isFinite(physical.volume) || physical.volume
+      if (physical.id != source.id || materialId == null || !Math.isFinite(physical.volume) || physical.volume
         < 0 || !Math.isFinite(physical.density) || physical.density <= 0) throw "Invalid prepared physical properties";
       finiteArray(physical.centerOfMass, 3);
       finiteArray(physical.inertia, 9);
@@ -77,15 +84,19 @@ class PreparedSceneCodec {
   }
 
   public static function encode(parts:Array<PreparedProjectPart>):Bytes {
-    var entries = [for (part in parts) {
+    var entries:Array<JsonValue> = [for (part in parts) {
       var hull = part.physical.collisionHull;
       if (hull == null) throw "Missing collision hull";
-      {
-        id:part.id,
-          materialId:part.physical.materialId, collisionWarning:part.physical.collisionWarning, hullCount:hull.length
-      };
+      JsonValue.Object(JsonObject.of([
+        new JsonField("id", JsonValue.Text(part.id)),
+        new JsonField("materialId",
+          part.physical.materialId == null ? JsonValue.Null : JsonValue.Text(part.physical.materialId)),
+        new JsonField("collisionWarning",
+          part.physical.collisionWarning == null ? JsonValue.Null : JsonValue.Text(part.physical.collisionWarning)),
+        new JsonField("hullCount", JsonValue.Integer(Int64.ofInt(hull.length)))
+      ]));
     }];
-    var metadata = Bytes.ofString(Json.stringify(entries));
+    var metadata = Bytes.ofString(Json.print(JsonValue.List(entries)));
     var output = new BytesBuffer();
     output.addInt32(0x5052544d);
     output.addInt32(metadata.length);
