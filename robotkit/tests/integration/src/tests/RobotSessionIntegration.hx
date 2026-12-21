@@ -107,7 +107,8 @@ class RobotSessionIntegration {
         if (!hadEvent) controller.wait(0.01);
       }
       if (!controller.hasControlLease()
-        || Math.abs(positionOf(controller) - 0.25) > 1e-3) throw "active RobotClient did not keep its control lease renewed";
+        || Math.abs(positionOf(controller) - 0.25) > 1e-3)
+        throw "active RobotClient did not keep its control lease renewed";
 
       // A silent controller must also lose a plan that is still in flight.
       controller.stop("prepare lease plan", false);
@@ -275,7 +276,8 @@ class RobotSessionIntegration {
 
       var observerNormalStopRejected = false;
       try observer.stop("observer normal stop", false) catch (_:Dynamic) observerNormalStopRejected = true;
-      if (!observerNormalStopRejected) throw "observer non-emergency stop was not rejected by the client lease boundary";
+      if (!observerNormalStopRejected)
+        throw "observer non-emergency stop was not rejected by the client lease boundary";
       // Emergency stop must remain transmissible even without a control lease.
       stage = "observer emergency stop";
       observer.stop("observer emergency stop", true);

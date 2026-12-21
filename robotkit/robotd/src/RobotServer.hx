@@ -22,7 +22,6 @@ import robotkit.protocol.ControlHeartbeat;
 import robotkit.protocol.Fault;
 import robotkit.protocol.CameraFrame;
 import robotkit.protocol.Hello;
-import robotkit.protocol.JointTargetValue;
 import robotkit.protocol.JointTargets;
 import robotkit.protocol.RobotDescription;
 import robotkit.protocol.RobotFrame;
