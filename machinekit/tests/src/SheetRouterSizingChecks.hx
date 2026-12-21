@@ -179,22 +179,33 @@ class SheetRouterSizingChecks {
     for (length in [2600.0, 3150.0]) {
       var machine = new SheetRouter(new SheetRouterSpec(length)), rows:Array<Dynamic> = [];
       var stated = 0;
-      // Current CAD inputs: X/Z moving masses
-      // 66.815329989/30.623211758 kg; Y 192.998808648/193.115958648 kg.
-      // Recomputed with the same 1 kHz assumption and reducer mapping;
-      // the frozen study's earlier masses/inertias give its old goldens.
+      var rowsByAxis = new Map<String, Dynamic>();
+      for (axis in ["x", "y", "z"]) rowsByAxis.set(axis, SheetRouterSizing.report(machine, axis));
       for (joint in machine.definition().joints) {
-        var expected = switch joint.id {
+        var spec = switch joint.id {
           case "pinionX-turn":
-            395347.9281300384;
+            {axis: "x", ratio: 7.5};
           case "pinionYLeft-turn", "pinionYRight-turn":
-            length == 2600 ? 238797.9886132685 : 238673.0553328066;
+            {axis: "y", ratio: 5.0};
           case "screwZ-turn":
-            5626661.175559509;
+            {axis: "z", ratio: 1.0};
           case _:
-            0.0;
+            null;
         };
-        if (expected == 0) continue;
+        if (spec == null) continue;
+        var row = rowsByAxis.get(spec.axis);
+        var input:LinearDriveInput = cast row.input;
+        var rated:Float = cast row.motorRatings.ratedNm;
+        var peak:Float = cast row.motorRatings.peakNm;
+        var statedRotor:Float = cast row.motorRatings.rotorInertiaKgM2;
+        var rotor = Math.max(statedRotor, 1.5e-4), q = input.metresPerRadian;
+        var reflected = input.massKg / input.motors * q * q;
+        var effective = rotor + (reflected + input.rotaryInertiaKgM2) / input.efficiency;
+        var sustained = (input.cuttingForceN
+          + input.dragForceN + input.gravityForceN) / input.motors * q / input.efficiency + input.rotaryDragNm;
+        var headroom = peak - sustained - effective * input.acceleration / q;
+        var slew = 2 * Math.PI * 1000 * Math.min(0.1 * rated, headroom);
+        var expected = (slew / effective) / spec.ratio;
         var jerk = joint.limits.jerk;
         if (jerk == null) throw "Router position drive lost its stated jerk ceiling";
         near(jerk.maximum, expected, "SR4/current-loop jerk in output joint units, reducer counted once");
