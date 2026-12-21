@@ -18,7 +18,6 @@ import nativekit.sim.MotionType;
 import nativekit.sim.SimFixedJoint;
 import nativekit.sim.SimInertialProperties;
 import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import robotkit.spatial.Quat;
@@ -275,11 +274,13 @@ class SimulatedSheet {
     return new Transform3(new Vec3(p.origin.x * 0.001, p.origin.y * 0.001, p.origin.z * 0.001),
       Quat.fromRotationMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
   }
-  static function toPose(value:Transform3):SimPose {
+  static function toPose(value:Transform3):spatialkit.Transform3 {
     var p = value.translation, q = value.rotation;
-    return new SimPose(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
+    return new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
   }
-  static function fromPose(value:SimPose):Transform3 return new Transform3(new Vec3(value.x, value.y, value.z),
+  static function fromPose(value:spatialkit.Transform3):Transform3 return new Transform3(new Vec3(value.x,
+    value.y,
+    value.z),
     new Quat(value.qx, value.qy, value.qz, value.qw));
 }
 

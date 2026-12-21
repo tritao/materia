@@ -3,8 +3,8 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import app.examples.TwoRobotSetupScript;
 import haxeon.ui.FontCollection;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
+import spatialkit.Transform3;
 
 /** A humanoid character preview takes part in the application simulation as a person. */
 class HumanSimulationTests {
@@ -59,7 +59,7 @@ class HumanSimulationTests {
     editor.dispose();
   }
 
-  static function torsoDistance(session:SimSession):Float return session.raycast(new SimPose(2.5, -3.0, 1.0),
+  static function torsoDistance(session:SimSession):Float return session.raycast(new Transform3(2.5, -3.0, 1.0),
     0.0,
     1.0,
     0.0,

@@ -2,11 +2,11 @@ package robotkit.simulation;
 
 import NativeKitSim;
 import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
+import spatialkit.Transform3;
 
 /** Retains an identified environment body on a live fixture and reports its actual native ownership. */
 interface SimulationObjectFixture {
-  function retain(body:SimObject, world:SimPose):Void;
+  function retain(body:SimObject, world:Transform3):Void;
   /** Final rigid retention at the measured pose; dynamic fixtures must retain the member's physical mass. */
   function retainRigid(body:SimObject):Void;
   /** Release this fixture's retained body at its measured pose for a qualified continuation. */

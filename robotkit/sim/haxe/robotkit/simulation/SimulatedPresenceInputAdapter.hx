@@ -1,7 +1,6 @@
 package robotkit.simulation;
 
 import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.RobotRuntimeSensorBlueprint;
@@ -62,7 +61,7 @@ class SimulatedPresenceInputAdapter implements SimulationStepObserver {
       var mount = parent.compose(local);
       var direction = mount.transformVector(0.0, 0.0, 1.0);
       var range = sensor.maxRange;
-      var volume = new SimPose(mount.x + direction.x * range * 0.5,
+      var volume = new Transform3(mount.x + direction.x * range * 0.5,
         mount.y + direction.y * range * 0.5,
         mount.z + direction.z * range * 0.5,
         mount.qx,

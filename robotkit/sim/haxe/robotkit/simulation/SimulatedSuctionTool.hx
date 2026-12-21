@@ -2,11 +2,11 @@ package robotkit.simulation;
 
 import nativekit.sim.MotionType;
 import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
 import robotkit.execution.ProcessEventValue;
 import robotkit.runtime.RobotContactOtherKind;
 import robotkit.runtime.RobotRuntime;
 import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
 import std.Int64;
 
 /**
@@ -106,7 +106,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
     var toObject = new Vec3(pose.x - link.position[0], pose.y - link.position[1], pose.z - link.position[2]);
     if (away.dot(toObject) < 0.0) away = new Vec3(-away.x, -away.y, -away.z);
     var shift = Math.max(0.0, CLEARANCE - touched.distance);
-    var seated = new SimPose(pose.x + away.x * shift,
+    var seated = new Transform3(pose.x + away.x * shift,
       pose.y + away.y * shift,
       pose.z + away.z * shift,
       pose.qx,
@@ -121,18 +121,18 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   }
 
   /** Attaches an explicitly identified screw or part using the same holding path as contact sealing. */
-  public function attach(object:SimObject, worldPose:SimPose):Void {
+  public function attach(object:SimObject, worldPose:Transform3):Void {
     if (object == null
-      || worldPose == null || held != null) throw "Suction attach needs an unoccupied tool and a part pose";
+      || held != null) throw "Suction attach needs an unoccupied tool and a part pose";
     var link = simulation.linkPose(robotIndex, linkIndex);
     simulation.holdObjectOnLink(object, robotIndex, linkIndex, relativePose(link.position, link.rotation, worldPose));
     held = object;
   }
 
   /** Changes the held part's pose through the existing link attachment. */
-  public function placeHeld(worldPose:SimPose):Void {
+  public function placeHeld(worldPose:Transform3):Void {
     var object = held;
-    if (object == null || worldPose == null) throw "Suction placement needs a held part";
+    if (object == null) throw "Suction placement needs a held part";
     var link = simulation.linkPose(robotIndex, linkIndex);
     simulation.holdObjectOnLink(object, robotIndex, linkIndex, relativePose(link.position, link.rotation, worldPose));
   }
@@ -160,16 +160,14 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   }
 
   /** The object's pose in the frame of the link that carries it. */
-  static function relativePose(linkPosition:Array<Float>, linkRotation:Array<Float>, object:SimPose):SimPose {
-    var x = -linkRotation[0], y = -linkRotation[1], z = -linkRotation[2], w = linkRotation[3];
-    var v = [object.x - linkPosition[0], object.y - linkPosition[1], object.z - linkPosition[2]];
-    var tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
-    return new SimPose(v[0] + w * tx + y * tz - z * ty,
-      v[1] + w * ty + z * tx - x * tz,
-      v[2] + w * tz + x * ty - y * tx,
-      w * object.qx + x * object.qw + y * object.qz - z * object.qy,
-      w * object.qy - x * object.qz + y * object.qw + z * object.qx,
-      w * object.qz + x * object.qy - y * object.qx + z * object.qw,
-      w * object.qw - x * object.qx - y * object.qy - z * object.qz);
+  static function relativePose(linkPosition:Array<Float>, linkRotation:Array<Float>, object:Transform3):Transform3 {
+    var link = new Transform3(linkPosition[0],
+      linkPosition[1],
+      linkPosition[2],
+      linkRotation[0],
+      linkRotation[1],
+      linkRotation[2],
+      linkRotation[3]);
+    return link.inverse().compose(object);
   }
 }

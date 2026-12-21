@@ -37,6 +37,7 @@
     "robotkit-serial": {"path": "../../robotkit/serial"},
     "robotkit-sim": {"path": "../../robotkit/sim"},
     "simkit": {"path": "../../simkit"},
+    "spatialkit": {"path": "../../spatialkit"},
     "stockkit": {"path": "../../stockkit"}
   },
   "target": "host"

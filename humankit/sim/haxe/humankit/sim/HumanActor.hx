@@ -4,9 +4,9 @@ import haxeon.animation.rig.HumanPose;
 import humankit.CapsulePlacement;
 import humankit.HumanBodyProxy;
 import nativekit.sim.SimActor;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
+import spatialkit.Transform3;
 
 /**
  * A person taking part in a SimKit session: the body proxy's capsules as one
@@ -31,8 +31,8 @@ class HumanActor {
 
   public function dispose():Void actor.dispose();
 
-  static function simPoses(placements:Array<CapsulePlacement>):Array<SimPose> return [for (placement in placements)
-    new SimPose(placement.center[0],
+  static function simPoses(placements:Array<CapsulePlacement>):Array<Transform3> return [for (placement in placements)
+    new Transform3(placement.center[0],
     placement.center[1],
     placement.center[2],
     placement.rotation[0],

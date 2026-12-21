@@ -1,8 +1,8 @@
 package humankit.sim;
 
-import nativekit.sim.SimPose;
 import robotkit.model.CollisionShape;
 import robotkit.model.RobotModel;
+import spatialkit.Transform3;
 
 /** Bounding spheres for a robot model's authored link collision shapes. */
 class RobotLinkBounds {
@@ -16,15 +16,15 @@ class RobotLinkBounds {
   }
 
   public static function radius(shape:CollisionShape):Float return collisionkit.CollisionBounds.of(shape.geometry,
-    spatialkit.Transform3.identity(),
+    Transform3.identity(),
     shape.inflation).radius;
 
   /** Applies a link's world rotation to a link-local collision centre. */
-  public static function worldCenter(position:Array<Float>, rotation:Array<Float>, offset:Array<Float>):SimPose {
+  public static function worldCenter(position:Array<Float>, rotation:Array<Float>, offset:Array<Float>):Transform3 {
     var x = offset[0], y = offset[1], z = offset[2];
     var qx = rotation[0], qy = rotation[1], qz = rotation[2], qw = rotation[3];
     var tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
-    return new SimPose(position[0] + x + qw * tx + qy * tz - qz * ty,
+    return new Transform3(position[0] + x + qw * tx + qy * tz - qz * ty,
       position[1] + y + qw * ty + qz * tx - qx * tz,
       position[2] + z + qw * tz + qx * ty - qy * tx);
   }

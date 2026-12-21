@@ -33,7 +33,7 @@ class TendingElectricSimCell {
   final doorOpenFrame:AssemblyFrame;
   final viseOpenFrame:AssemblyFrame;
   final viseClosedFrame:AssemblyFrame;
-  final stockField:SimPose;
+  final stockField:spatialkit.Transform3;
   public var progressPath = "machinekit/examples/machine-tending/build/electric-physics-progress.json";
   public final graspObservations:Array<Dynamic> = [];
   public final seatObservations:Array<Dynamic> = [];
@@ -97,7 +97,7 @@ class TendingElectricSimCell {
     var sensor = [for (s in sensorDefinitions) if (s.id == "mill/stock-present") s][0];
     var stockMount = fixtureState.worldConnector(sensor.occurrence, sensor.connector);
     var centre = AssemblyFrames.transformPoint(stockMount, 0, 0, 12.5);
-    stockField = new SimPose(centre.x * 0.001,
+    stockField = new spatialkit.Transform3(centre.x * 0.001,
       centre.y * 0.001,
       centre.z * 0.001,
       stockMount.qx,
@@ -197,7 +197,7 @@ class TendingElectricSimCell {
     zone = new TendingElectricZone(scene, harness.simulation, fixtureState, stock);
     tick();
   }
-  public static function pose(f:AssemblyFrame):SimPose return new SimPose(f.x * 0.001,
+  public static function pose(f:AssemblyFrame):spatialkit.Transform3 return new spatialkit.Transform3(f.x * 0.001,
     f.y * 0.001,
     f.z * 0.001,
     f.qx,

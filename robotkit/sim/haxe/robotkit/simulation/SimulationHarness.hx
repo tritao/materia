@@ -3,9 +3,9 @@ package robotkit.simulation;
 import RobotKitRuntime;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorldOptions;
+import spatialkit.Transform3;
 import std.Int64;
 
 /**
@@ -86,7 +86,7 @@ class SimulationHarness {
     stop();
     return space.session.createObject(MotionType.Static,
       SimShape.plane(),
-      new SimPose(at[0], at[1], at[2], facing[0], facing[1], facing[2], facing[3]));
+      new Transform3(at[0], at[1], at[2], facing[0], facing[1], facing[2], facing[3]));
   }
 
   /** Adds a box to the shared physics world and returns its owned session object. */
@@ -137,9 +137,9 @@ class SimulationHarness {
     space.dispose();
   }
 
-  function makePose(position:Array<Float>, ?rotation:Array<Float>):SimPose {
+  function makePose(position:Array<Float>, ?rotation:Array<Float>):Transform3 {
     var chosen = rotation == null ? [0.0, 0.0, 0.0, 1.0] : rotation;
     if (chosen.length != 4) throw "SimulationHarness pose rotation requires four components";
-    return new SimPose(position[0], position[1], position[2], chosen[0], chosen[1], chosen[2], chosen[3]);
+    return new Transform3(position[0], position[1], position[2], chosen[0], chosen[1], chosen[2], chosen[3]);
   }
 }

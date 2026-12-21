@@ -3,7 +3,7 @@
 `HumanWorker` owns a `HumanBody` action queue and a capsule `HumanActor`. Construct it while the session is unsealed, bind each physical `Pick` and `Place` to a `SimObject`, then call `advance()` before each explicit `SimSession.step()`. The worker writes poses three fixed ticks ahead, matching `CharacterPreview`.
 
 ```haxe
-var worker = new HumanWorker(session, character, proxy, new SimPose(0, 0, 0));
+var worker = new HumanWorker(session, character, proxy, Transform3.identity());
 var pick = new Pick(graspPoint, [ArmR]);
 var place = new Place(placePoint, [ArmR]);
 worker.bindPick(pick, part, graspPoint);

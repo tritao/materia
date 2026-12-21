@@ -53,7 +53,7 @@ class TendingReleasedStockReturnCheck {
       stock:SimObject,
       carried:Array<SimObject>,
       edges:Array<Dynamic>,
-      released:nativekit.sim.SimPose):Dynamic {
+      released:Transform3):Dynamic {
     var model = scene.arm.model, kinematic = robotkit.kinematics.RobotKinematics.compile(model);
     var identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
     var reference = new KinematicState(kinematic), armDofs = [for (i in 1...7) kinematic.dofIndex("j" + i)];
@@ -133,7 +133,7 @@ class TendingReleasedStockReturnCheck {
       Allow,
       Allowed);
     description.addFixed("observed released stock",
-      new Transform3(released.x, released.y, released.z, released.qx, released.qy, released.qz, released.qw),
+      released,
       Convex(stock.shape.convexVertices()),
       0,
       0,
@@ -198,7 +198,7 @@ class TendingReleasedStockReturnCheck {
         c[1],
         c[2]);
     var offset = centre(stock.shape.convexVertices());
-    var synthetic = new nativekit.sim.SimPose(world.x - offset[0], world.y - offset[1], world.z - offset[2]);
+    var synthetic = new Transform3(world.x - offset[0], world.y - offset[1], world.z - offset[2]);
     var rejected = false;
     try check(scene, sim, stock, [], edges, synthetic) catch (error:Dynamic) {
       var message = Std.string(error);

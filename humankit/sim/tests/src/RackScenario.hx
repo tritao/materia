@@ -10,9 +10,9 @@ import humankit.sim.HumanWorker;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
+import spatialkit.Transform3;
 
 /** How the rack and table are laid out: which hand fetches, the surfaces' height, and the layout's turn about the worker. */
 typedef RackLayout = {
@@ -70,7 +70,7 @@ class RackScenario {
   /** Every hand that does the work. */
   public function limbs():Array<HumanLimb> return layout.hand == "both" ? [ArmL, ArmR] : [limb()];
 
-  static function yawPose(x:Float, y:Float, z:Float, yaw:Float):SimPose return new SimPose(x,
+  static function yawPose(x:Float, y:Float, z:Float, yaw:Float):Transform3 return new Transform3(x,
     y,
     z,
     0.0,
@@ -89,7 +89,7 @@ class RackScenario {
     var human = new HumanCharacter(scene, asset, rig, null, "worker");
     human.advance(0.0);
     var proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
-    var worker = new HumanWorker(session, human, proxy, new SimPose(0.0, 0.0, 0.0));
+    var worker = new HumanWorker(session, human, proxy, new Transform3(0.0, 0.0, 0.0));
     var side0 = layout.partHalf == null ? 0.04 : layout.partHalf;
     var half:Array<Float> = layout.partSize == null ? [side0, side0, side0] : layout.partSize;
     var partHalf = half[2], surface = layout.surface, top = layout.surfaceHalf == null ? 0.2 : layout.surfaceHalf;
@@ -102,12 +102,12 @@ class RackScenario {
     var partStart = [rackXY[0], rackXY[1], surface + partHalf];
     var part = session.createObject(MotionType.Dynamic,
       SimShape.box(half[0], half[1], half[2]),
-      new SimPose(partStart[0], partStart[1], partStart[2]),
+      new Transform3(partStart[0], partStart[1], partStart[2]),
       0.1);
     session.createObject(MotionType.Static,
       SimShape.box(top, top, 0.05),
       yawPose(partStart[0], partStart[1], surface - 0.05, layout.yaw));
-    session.createObject(MotionType.Static, SimShape.box(4.0, 4.0, 0.1), new SimPose(0.0, 0.0, -0.05));
+    session.createObject(MotionType.Static, SimShape.box(4.0, 4.0, 0.1), new Transform3(0.0, 0.0, -0.05));
     var placePoint = [tableXY[0], tableXY[1], surface + partHalf];
     var tableObject = session.createObject(MotionType.Static,
       SimShape.box(top, top, 0.05),

@@ -1,26 +1,25 @@
 package processkit.simulation;
 
-import std.Int64;
 import NativeKitSim;
 import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
-import robotkit.simulation.Simulation;
+import processkit.screwdriving.*;
+import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
+import processkit.screwdriving.TighteningModel.TighteningJoint;
 import robotkit.runtime.RobotRuntime;
 import robotkit.simulation.SimulatedSuctionTool;
-import robotkit.simulation.SimulationStepObserver;
+import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationObjectFixture;
-import robotkit.tool.ScrewdriverContract;
-import robotkit.spatial.Transform3;
+import robotkit.simulation.SimulationStepObserver;
 import robotkit.spatial.Quat;
+import robotkit.spatial.Transform3;
 import robotkit.spatial.Vec3;
-import processkit.screwdriving.*;
-import processkit.screwdriving.TighteningModel.TighteningJoint;
-import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
+import robotkit.tool.ScrewdriverContract;
+import std.Int64;
 
 /** Starting head/socket frame (+Z into the screw), body pose and lead-in point, following the live work in metres. */
 typedef ScrewdriverWorkState = {
-  var head:SimPose;
-  var screwPose:SimPose;
+  var head:spatialkit.Transform3;
+  var screwPose:spatialkit.Transform3;
   var engagementPoint:Array<Float>;
   var hole:Array<Float>;
   var direction:Array<Float>;
@@ -338,7 +337,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       null;
   };
   /** Places the anchored screw on its threaded member at the process model's turned pose. */
-  function engage(screw:SimObject, fixture:SimulationObjectFixture, placed:SimPose):Void {
+  function engage(screw:SimObject, fixture:SimulationObjectFixture, placed:spatialkit.Transform3):Void {
     if (suctionScrew() != null) holding.release();
     carriage = Engaged(screw);
     fixture.retain(screw, placed);
@@ -379,7 +378,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       || reversed || armOwnsAxialMotion || setup.screw == null || carried() != setup.screw) return;
     var state = setup.work();
     if (state == null || state.hole == null || state.hole.length != 3 || state.direction == null
-      || state.direction.length != 3 || state.head == null || state.screwPose == null || state.engagementPoint == null
+      || state.direction.length != 3 || state.engagementPoint == null
       || state.engagementPoint.length != 3) throw "Physical thread engagement lost its qualified CAD work frame";
     var referenceHead = transform(state.head);
     var actualBody = transform(simulation.objectPose(setup.screw));
@@ -409,7 +408,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       holeAxis);
   }
   /** Holds the identified screw by vacuum at `worldPose`. */
-  function grip(screw:SimObject, worldPose:SimPose):Void {
+  function grip(screw:SimObject, worldPose:spatialkit.Transform3):Void {
     if (carried() != null) throw "Screwdriver suction needs an empty bit";
     holding.attach(screw, worldPose);
     carriage = Suction(screw);
@@ -428,7 +427,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     }
   }
   /** Removes a welded or threaded joint at the live pose, optionally regripping by vacuum. */
-  function unjoin(regrip:Bool):SimPose {
+  function unjoin(regrip:Bool):spatialkit.Transform3 {
     var screw = carried(), joint = jointOf();
     if (screw == null || joint == null) throw "Screwdriver has no jointed screw to release";
     simulation.stopForTopologyChange();
@@ -439,7 +438,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     return currentPose;
   }
   /** Lets the screw go by whichever path holds it, returning its live pose. */
-  function letGo():Null<SimPose> {
+  function letGo():Null<spatialkit.Transform3> {
     var engaged = engagedScrew();
     if (engaged != null) {
       // Unfastened, the thread start lets it go free where it stands; a fastened release retains it again.
@@ -629,7 +628,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     var axialOwner:Null<Void->Bool> = setup == null ? null : cast setup.armOwnsAxialMotion;
     var armOwnsAxialMotion = axialOwner != null && axialOwner();
     if (state != null && (state.hole == null || state.hole.length != 3 || state.direction == null
-      || state.direction.length != 3 || state.head == null || state.screwPose == null || state.engagementPoint == null
+      || state.direction.length != 3 || state.engagementPoint == null
       || state.engagementPoint.length != 3)) throw "Screwdriver live work needs a head and hole axis";
     if (start && !reverse && reversed) throw "Screwdriver needs a newly configured cycle after reversal";
     if (setup != null && process != null && threadedScrew() != null && reversed && !start && !reverse && vacuum) {
@@ -915,13 +914,13 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
   }
   static function quaternionDot(a:Quat, b:Quat):Float return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
   static function turnedPose(startingBody:Transform3,
-      head:Vec3, holeAxis:Array<Float>, angle:Float, advance:Float):SimPose {
+      head:Vec3, holeAxis:Array<Float>, angle:Float, advance:Float):spatialkit.Transform3 {
     var rotation = Quat.fromAxisAngle(new Vec3(holeAxis[0], holeAxis[1], holeAxis[2]), angle);
     var turned = rotation.multiply(startingBody.rotation);
     var offset = rotation.rotate(new Vec3(startingBody.translation.x - head.x,
       startingBody.translation.y - head.y,
       startingBody.translation.z - head.z));
-    return new SimPose(head.x + offset.x + holeAxis[0] * advance,
+    return new spatialkit.Transform3(head.x + offset.x + holeAxis[0] * advance,
       head.y + offset.y + holeAxis[1] * advance,
       head.z + offset.z + holeAxis[2] * advance,
       turned.x,
@@ -929,9 +928,11 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       turned.z,
       turned.w);
   }
-  static function transform(value:SimPose):Transform3 return new Transform3(new Vec3(value.x, value.y, value.z),
+  static function transform(value:spatialkit.Transform3):Transform3 return new Transform3(new Vec3(value.x,
+    value.y,
+    value.z),
     new Quat(value.qx, value.qy, value.qz, value.qw));
-  static function pose(value:Transform3):SimPose return new SimPose(value.translation.x,
+  static function pose(value:Transform3):spatialkit.Transform3 return new spatialkit.Transform3(value.translation.x,
     value.translation.y,
     value.translation.z,
     value.rotation.x,

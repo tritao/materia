@@ -1,13 +1,13 @@
 import RobotKitRuntime;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimInertialProperties;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorldOptions;
 import robotkit.core.JointTarget;
 import robotkit.model.*;
 import robotkit.runtime.*;
 import robotkit.spatial.Quat;
+import spatialkit.Transform3;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonField;
@@ -63,7 +63,7 @@ class TendingElectricGripperPhysicsChecks {
       var runtime = harness.simulation.addRobot(blueprint);
       var stock = harness.space.session.createObject(MotionType.Dynamic,
         SimShape.box(0.03, 0.03, 0.03),
-        new SimPose(0, 0, 0.03),
+        new Transform3(0, 0, 0.03),
         0.1944,
         null,
         SimulatedContactSurfaces.environmentPart(),
@@ -99,7 +99,7 @@ class TendingElectricGripperPhysicsChecks {
       if (!refused || !grip.closed) throw "Stop/hold opened the electric gripper";
       var heldPose = harness.simulation.objectPose(stock);
       harness.stop();
-      floor.teleport(new SimPose(0, 0, -1));
+      floor.teleport(new Transform3(0, 0, -1));
       // Measure steady holding from a loaded reference after the support-to-grip transfer.
       for (_ in 0...100) harness.step();
       var loadedPose = harness.simulation.objectPose(stock);
@@ -173,7 +173,7 @@ class TendingElectricGripperPhysicsChecks {
       grip.dispose();
       var releasedPosition = release.opening();
       harness.stop();
-      stock.teleport(new SimPose(2, 0, 0.03));
+      stock.teleport(new Transform3(2, 0, 0.03));
       var empty = new SimulatedElectricGripper(harness.simulation,
         0,
         1,

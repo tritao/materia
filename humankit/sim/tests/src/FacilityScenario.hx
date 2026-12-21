@@ -19,12 +19,12 @@ import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import robotkit.mobile.Footprint;
 import robotkit.mobile.Pose2;
 import robotkit.navigation.Path;
+import spatialkit.Transform3;
 
 /** Where the station stands and the lane between rack and station, and how high the surfaces are. */
 typedef FacilityLayout = {
@@ -70,7 +70,7 @@ class FacilityScenario {
     var human = new HumanCharacter(scene, asset, HumanoidRig.detect(asset), null, "facility worker");
     human.advance(0.0);
     var proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
-    var worker = new HumanWorker(session, human, proxy, new SimPose(0, 0, 0));
+    var worker = new HumanWorker(session, human, proxy, new Transform3(0, 0, 0));
     var surface = layout.surface, station = layout.station;
     var slotPoint = [0.9, -0.2, surface + 0.09], placePoint = [station[0], station[1], surface + 0.04];
     // A facility station is where a worker stands at the table, not the table itself: short of it along
@@ -104,13 +104,13 @@ class FacilityScenario {
     facility.addLane(new Lane("carry", "rack", "table", new Path(lane, "map"), 1, 1));
     var part = session.createObject(MotionType.Dynamic,
       SimShape.box(0.04, 0.04, 0.04),
-      new SimPose(0.9, -0.2, surface + 0.04),
+      new Transform3(0.9, -0.2, surface + 0.04),
       0.1);
-    session.createObject(MotionType.Static, SimShape.box(0.2, 0.2, 0.05), new SimPose(0.9, -0.2, surface - 0.05));
+    session.createObject(MotionType.Static, SimShape.box(0.2, 0.2, 0.05), new Transform3(0.9, -0.2, surface - 0.05));
     session.createObject(MotionType.Static,
       SimShape.box(0.2, 0.2, 0.05),
-      new SimPose(station[0], station[1], surface - 0.05));
-    session.createObject(MotionType.Static, SimShape.box(6, 6, 0.1), new SimPose(0, 0, -0.05));
+      new Transform3(station[0], station[1], surface - 0.05));
+    session.createObject(MotionType.Static, SimShape.box(6, 6, 0.1), new Transform3(0, 0, -0.05));
     var surfaces:Array<HumanTargetBox> = [
       {center: [0.9, -0.2, surface - 0.05], halfExtents: [0.2, 0.2, 0.05], yaw: 0.0},
       {center: [station[0], station[1], surface - 0.05], halfExtents: [0.2, 0.2, 0.05], yaw: 0.0}

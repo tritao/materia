@@ -1,6 +1,7 @@
 package nativekit.sim;
 
 import NativeKitSim;
+import spatialkit.Transform3;
 
 /** Immutable view of a session's bodies and clock after one tick. */
 class SimFrame {
@@ -20,22 +21,22 @@ class SimFrame {
 
   public function simulationTime():Float return clock().get_time();
 
-  public function objectPose(object:SimObject):SimPose {
+  public function objectPose(object:SimObject):Transform3 {
     ensureLive();
     var pose = new nksim_pose();
     pose.set_struct_size(nksim_pose.byteSize());
     SimWorld.check(NativeKitSim.nksim_frame_get_object_pose(owner.borrow(), object.handle, pose).status,
       "frame.objectPose");
-    return SimPose.fromNative(pose);
+    return SimPoseNative.fromNative(pose);
   }
 
-  public function actorPose(actor:SimActor, part:Int):SimPose {
+  public function actorPose(actor:SimActor, part:Int):Transform3 {
     ensureLive();
     var pose = new nksim_pose();
     pose.set_struct_size(nksim_pose.byteSize());
     SimWorld.check(NativeKitSim.nksim_frame_get_actor_pose(owner.borrow(), actor.handle, part, pose).status,
       "frame.actorPose");
-    return SimPose.fromNative(pose);
+    return SimPoseNative.fromNative(pose);
   }
 
   public function bodyState(body:nksim_body):BodyState {

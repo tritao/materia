@@ -16,6 +16,9 @@
     },
     "scenekit": {
       "path": "../scenekit"
+    },
+    "spatialkit": {
+      "path": "../spatialkit"
     }
   },
   "ffi": {

@@ -21,7 +21,6 @@ import motionkit.robot.PlanningLimits;
 import motionkit.robot.SessionState;
 import motionkit.robot.StepperSlip;
 import nativekit.scene.GeometryData;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import processkit.session.AssemblyRobot;
 import processkit.session.SessionAssemblyPlacement;
@@ -37,6 +36,7 @@ import robotkit.model.RobotModel;
 import robotkit.model.SteadyLoads;
 import robotkit.runtime.EncoderMonitor;
 import robotkit.simulation.Simulation;
+import spatialkit.Transform3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.Point3;
 import toolpathkit.motion.CncJob.CncJobStock;
@@ -764,7 +764,7 @@ class CncProgramPlayer extends ToolpathPlayer {
       });
     var direction = AssemblyRobot.rotate(mount.rotation, [0.0, 0.0, 1.0]);
     var center = [for (axis in 0...3) mount.position[axis] + direction[axis] * range * 0.5];
-    var volume = new SimPose(center[0],
+    var volume = new Transform3(center[0],
       center[1],
       center[2],
       mount.rotation[0],

@@ -1,6 +1,7 @@
 package nativekit.sim;
 
 import NativeKitSim;
+import spatialkit.Transform3;
 
 /**
  * A group of kinematic parts a session moves along a timed trajectory. They
@@ -23,7 +24,7 @@ class SimActor {
      * keyframes and hold the last one; a keyframe at or before an existing
      * one replaces it and every later one.
      */
-  public function pushKeyframe(time:Float, poses:Array<SimPose>):Void {
+  public function pushKeyframe(time:Float, poses:Array<Transform3>):Void {
     if (poses.length != partCount) throw "Actor keyframe needs one pose per part";
     // Keyframes are pushed every tick; the native values are reused rather than allocated per part each time.
     if (pushScratch == null) {
@@ -36,7 +37,7 @@ class SimActor {
       pushScratch = made;
     }
     var values:Array<nksim_pose> = pushScratch;
-    for (index in 0...partCount) poses[index].writeNative(values[index]);
+    for (index in 0...partCount) SimPoseNative.writeNative(poses[index], values[index]);
     SimWorld.check(NativeKitSim.nksim_session_push_actor_keyframe(session.nativeHandle(), handle, time, values),
       "actor.pushKeyframe");
   }

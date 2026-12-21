@@ -9,9 +9,9 @@ import humankit.sim.HumanWorker;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
+import spatialkit.Transform3;
 
 /** A wall panel at a height, turned about the worker, pressed with one hand. */
 class PressScenario {
@@ -39,14 +39,14 @@ class PressScenario {
     var human = new HumanCharacter(scene, asset, HumanoidRig.detect(asset), null, "presser");
     human.advance(0.0);
     var proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
-    var worker = new HumanWorker(session, human, proxy, new SimPose(0, 0, 0));
+    var worker = new HumanWorker(session, human, proxy, new Transform3(0, 0, 0));
     var halfThickness = 0.02, distance = 1.5;
     var cosine = Math.cos(yaw), sine = Math.sin(yaw);
     var center = [distance * cosine, distance * sine, height];
     session.createObject(MotionType.Static,
       SimShape.box(halfThickness, 0.12, 0.08),
-      new SimPose(center[0], center[1], center[2], 0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)));
-    session.createObject(MotionType.Static, SimShape.box(6, 6, 0.1), new SimPose(0, 0, -0.05));
+      new Transform3(center[0], center[1], center[2], 0.0, 0.0, Math.sin(yaw * 0.5), Math.cos(yaw * 0.5)));
+    session.createObject(MotionType.Static, SimShape.box(6, 6, 0.1), new Transform3(0, 0, -0.05));
     var targets = new JobTargets();
     targets.boxes.set("panel", {center: center, halfExtents: [halfThickness, 0.12, 0.08], yaw: yaw});
     worker.runSpec(HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"object":"panel","anchor":"front"},"hand":"'

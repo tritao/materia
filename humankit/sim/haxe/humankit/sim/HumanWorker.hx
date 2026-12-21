@@ -20,9 +20,9 @@ import humankit.job.HumanJobTargets;
 import nativekit.sim.MotionType;
 import nativekit.sim.SimActor;
 import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
+import spatialkit.Transform3;
 
 /** A job-driven animated worker and its physical capsule actor. */
 class HumanWorker {
@@ -39,7 +39,7 @@ class HumanWorker {
   /** How fast a Place turns a tilted part upright in the hand, in rad/s. */
   static inline var LEVEL_RATE:Float = 1.5;
   /** Where the stabiliser that pins parts during a reach sits, out of the way. */
-  static final STABILISER_POSE = new SimPose(0.0, 0.0, -10.0);
+  static final STABILISER_POSE = new Transform3(0.0, 0.0, -10.0);
   public final session:SimSession;
   public final body:HumanBody;
   public final actor:HumanActor;
@@ -62,7 +62,7 @@ class HumanWorker {
   /** Placed parts that stay pinned until the hands are back on their animation and clear of them. */
   var releasing:Array<{object:SimObject, hand:HumanLimb, both:Bool}> = [];
   /** Parts in a hand, with their offset from the hand capsule. */
-  var held:Array<{object:SimObject, hand:HumanLimb, both:Bool, offset:SimPose}> = [];
+  var held:Array<{object:SimObject, hand:HumanLimb, both:Bool, offset:Transform3}> = [];
   var job:Null<HumanJob>;
   var actionSteps:Array<Int> = [];
   var loopSpec:Null<HumanJobSpec>;
@@ -76,7 +76,7 @@ class HumanWorker {
   var bindings:Array<{action:Dynamic, object:SimObject, hand:HumanLimb, both:Bool, grasp:Array<Float>}> = [];
   var lastPick:Null<Pick> = null;
   var lastPlace:Null<Place> = null;
-  var links:Array<{id:String, pose:Void->SimPose, radius:Float}> = [];
+  var links:Array<{id:String, pose:Void->Transform3, radius:Float}> = [];
   /**
 	 * What one tick's pin, hold, free and re-hold decisions do. The decisions are
 	 * all made first and carried out together at the end of the tick, so none of
@@ -87,7 +87,7 @@ class HumanWorker {
     hand:HumanLimb,
     both:Bool,
     kind:Int,
-    carrier:Null<SimPose>,
+    carrier:Null<Transform3>,
     touch:Null<Array<Float>>
   }> = [];
   var lastAction:Dynamic;
@@ -96,7 +96,7 @@ class HumanWorker {
   var observer:Int;
   var disposed:Bool = false;
 
-  public function new(session:SimSession, character:HumanCharacter, proxy:HumanBodyProxy, startPose:SimPose) {
+  public function new(session:SimSession, character:HumanCharacter, proxy:HumanBodyProxy, startPose:Transform3) {
     this.session = session;
     body = new HumanBody(character);
     startX = startPose.x;
@@ -281,7 +281,7 @@ class HumanWorker {
   }
 
   /** Samples a robot runtime link's collision center after each physics tick. */
-  public function addRobotLinkPose(id:String, pose:Void->SimPose, radius:Float):Void {
+  public function addRobotLinkPose(id:String, pose:Void->Transform3, radius:Float):Void {
     if (radius < 0.0) throw "Robot link radius must be non-negative";
     links.push({id: id, pose: pose, radius: radius});
   }
@@ -404,7 +404,7 @@ class HumanWorker {
       var length = Math.sqrt(turned[0]
         * turned[0] + turned[1] * turned[1] + turned[2] * turned[2] + turned[3] * turned[3]);
       var next = multiply([-carrier[0], -carrier[1], -carrier[2], carrier[3]], [for (value in turned) value / length]);
-      entry.offset = new SimPose(entry.offset.x, entry.offset.y, entry.offset.z, next[0], next[1], next[2], next[3]);
+      entry.offset = new Transform3(entry.offset.x, entry.offset.y, entry.offset.z, next[0], next[1], next[2], next[3]);
       tickEvents.push({
         object: object,
         hand: entry.hand,
@@ -526,7 +526,7 @@ class HumanWorker {
       var capsule = actor.proxy.capsules[index];
       if (capsule.name.indexOf("hand") < 0 && capsule.name.indexOf("forearm") < 0) continue;
       var placement = placements[index];
-      var centre = new SimPose(placement.center[0],
+      var centre = new Transform3(placement.center[0],
         placement.center[1],
         placement.center[2],
         placement.rotation[0],
@@ -548,9 +548,9 @@ class HumanWorker {
   public function handBody(hand:HumanLimb):nksim_body return actor.actor.partBody(handIndex(hand));
 
   /** The hand capsule's world pose for the current animation pose. */
-  function handPlacement(hand:HumanLimb):SimPose {
+  function handPlacement(hand:HumanLimb):Transform3 {
     var placement = actor.proxy.place(body.character.pose, body.rootTransform())[handIndex(hand)];
-    return new SimPose(placement.center[0],
+    return new Transform3(placement.center[0],
       placement.center[1],
       placement.center[2],
       placement.rotation[0],
@@ -560,11 +560,11 @@ class HumanWorker {
   }
 
   /** A kinematic midpoint carrier driven by the left and right hand capsules. */
-  function twoHandPose():SimPose {
+  function twoHandPose():Transform3 {
     var left = handPlacement(ArmL), right = handPlacement(ArmR);
     var root = body.rootTransform();
     var yaw = Math.atan2(root[1], root[0]) * 0.5;
-    return new SimPose((left.x + right.x) * 0.5,
+    return new Transform3((left.x + right.x) * 0.5,
       (left.y + right.y) * 0.5,
       (left.z + right.z) * 0.5,
       0.0,
@@ -639,30 +639,16 @@ class HumanWorker {
     disposed = true;
   }
 
-  static function axisZ(p:SimPose):Array<Float> return [
+  static function axisZ(p:Transform3):Array<Float> return [
     2 * (p.qx * p.qz + p.qw * p.qy),
     2 * (p.qy * p.qz - p.qw * p.qx),
     1 - 2 * (p.qx * p.qx + p.qy * p.qy)
   ];
 
-  static function rotate(q:SimPose, x:Float, y:Float, z:Float):Array<Float> {
-    var tx = 2 * (q.qy * z - q.qz * y), ty = 2 * (q.qz * x - q.qx * z), tz = 2 * (q.qx * y - q.qy * x);
-    return [
-      x + q.qw * tx + q.qy * tz - q.qz * ty,
-      y + q.qw * ty + q.qz * tx - q.qx * tz,
-      z + q.qw * tz + q.qx * ty - q.qy * tx
-    ];
+  static function rotate(q:Transform3, x:Float, y:Float, z:Float):Array<Float> {
+    var v = q.transformVector(x, y, z);
+    return [v.x, v.y, v.z];
   }
 
-  static function relative(parent:SimPose, child:SimPose):SimPose {
-    var inverse = new SimPose(0, 0, 0, -parent.qx, -parent.qy, -parent.qz, parent.qw);
-    var point = rotate(inverse, child.x - parent.x, child.y - parent.y, child.z - parent.z);
-    return new SimPose(point[0],
-      point[1],
-      point[2],
-      inverse.qw * child.qx + inverse.qx * child.qw + inverse.qy * child.qz - inverse.qz * child.qy,
-      inverse.qw * child.qy - inverse.qx * child.qz + inverse.qy * child.qw + inverse.qz * child.qx,
-      inverse.qw * child.qz + inverse.qx * child.qy - inverse.qy * child.qx + inverse.qz * child.qw,
-      inverse.qw * child.qw - inverse.qx * child.qx - inverse.qy * child.qy - inverse.qz * child.qz);
-  }
+  static function relative(parent:Transform3, child:Transform3):Transform3 return parent.inverse().compose(child);
 }

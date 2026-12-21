@@ -16,7 +16,6 @@ import machinekit.process.pressbrake.SimulatedSheet;
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import robotkit.spatial.Quat;
@@ -78,7 +77,7 @@ class SheetSimulationChecks {
     var process = rule.predict(stock, bend.angle, bend.edgeA.span.length());
     var scene = Scene.create(), world = MujocoSimWorld.create(scene, {timestep: 0.001, physicsSubsteps: 5});
     var session = new SimSession(scene, world.nativeHandle());
-    var floor = session.createObject(MotionType.Static, SimShape.box(3, 3, 0.1), new SimPose(0, 0, -0.1));
+    var floor = session.createObject(MotionType.Static, SimShape.box(3, 3, 0.1), new spatialkit.Transform3(0, 0, -0.1));
     var diePieces:Array<Array<Float>> = [];
     for (piece in ToolProfiles.collisionSection(ToolProfile.SingleV(die), 0.01).convexPieces()) {
       var vertices:Array<Float> = [];
@@ -89,7 +88,9 @@ class SheetSimulationChecks {
       }
       diePieces.push(vertices);
     }
-    var carrier = session.createObject(MotionType.Static, SimShape.compoundConvex(diePieces), new SimPose(0, 0, 0.4));
+    var carrier = session.createObject(MotionType.Static,
+      SimShape.compoundConvex(diePieces),
+      new spatialkit.Transform3(0, 0, 0.4));
     var part = new SimulatedSheet(session,
       sheet,
       sheet.flat(),
@@ -144,7 +145,7 @@ class SheetSimulationChecks {
     near(released, bend.angle, Math.PI / 1800, "Nominal springback agrees with the process model");
     // Carry stock clear of the tooling before testing free rest on the table.
     session.stop();
-    session.holdObject(part.root, found.out_body, new SimPose(0.8, 0, 0.2));
+    session.holdObject(part.root, found.out_body, new spatialkit.Transform3(0.8, 0, 0.2));
     var transferTick = session.step();
     near(part.measuredAngle(bend.id), released, Math.PI / 1800, "Transfer preserves the manufactured bend");
     for (_ in 0...10) {
@@ -173,7 +174,7 @@ class SheetSimulationChecks {
       "The resting part keeps its orientation");
     // A completed part can transfer to a carrier with its fixed children intact.
     session.stop();
-    session.holdObject(part.root, found.out_body, new SimPose(0.8, 0, 0.2));
+    session.holdObject(part.root, found.out_body, new spatialkit.Transform3(0.8, 0, 0.2));
     var heldTick = session.step();
     near(session.objectPose(part.root).x, 0.8, 0.00005, "Regrip carries the completed rigid tree");
     near(session.objectPose(part.root).z, 0.6, 0.00005, "Regrip follows the carrier frame");

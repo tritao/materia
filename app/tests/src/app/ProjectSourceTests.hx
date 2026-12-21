@@ -1988,7 +1988,7 @@ class ProjectSourceTests {
     active.stop();
     var box = active.createObject(nativekit.sim.MotionType.Dynamic,
       nativekit.sim.SimShape.box(half[0], half[1], half[2]),
-      new nativekit.sim.SimPose(spot.x, spot.y, half[2] + 0.05, 0, 0, 0, 1),
+      new spatialkit.Transform3(spot.x, spot.y, half[2] + 0.05, 0, 0, 0, 1),
       2.0);
     var dropped = active.simulationTime();
     function boxFloorPose():Array<Float> {
@@ -2757,7 +2757,7 @@ class ProjectSourceTests {
     if (nested) {
       var parent = simulation.environmentObject("held-clearance-carrier");
       if (parent == null) throw "Retained clearance fixture lost its independent carrier";
-      mission.simulation.holdObjectOnObject(object, parent, new nativekit.sim.SimPose(0.08, 0, 0));
+      mission.simulation.holdObjectOnObject(object, parent, new spatialkit.Transform3(0.08, 0, 0));
       var forced = new Map<String, String>();
       forced.set("held-clearance-carrier", mission.robot.model.links[link].id);
       function checkLeaf(snapshot:cadbridge.CellCollisionSnapshot):Void {
@@ -2777,7 +2777,7 @@ class ProjectSourceTests {
       mission.simulation.holdObjectOnLink(parent,
         mission.robotIndex,
         link,
-        new nativekit.sim.SimPose(parentRelative.translation.x,
+        new spatialkit.Transform3(parentRelative.translation.x,
         parentRelative.translation.y,
         parentRelative.translation.z,
         parentRelative.rotation.x,
@@ -2791,7 +2791,7 @@ class ProjectSourceTests {
       mission.simulation.holdObjectOnLink(object,
         mission.robotIndex,
         link,
-        new nativekit.sim.SimPose(relative.translation.x,
+        new spatialkit.Transform3(relative.translation.x,
         relative.translation.y,
         relative.translation.z,
         relative.rotation.x,
@@ -3497,7 +3497,7 @@ class ProjectSourceTests {
 
   /** The held screw's lead-in point against the live hole entry, as the screwdriver's engagement test sees it. */
   static function screwEntryError(driver:processkit.simulation.SimulatedScrewdriver,
-      pose:Null<nativekit.sim.SimPose>):String {
+      pose:Null<spatialkit.Transform3>):String {
     var setup:Null<processkit.simulation.SimulatedScrewdriver.ScrewdriverSetup> = @:privateAccess driver.selected;
     if (setup == null || pose == null) return "none";
     var state = setup.work();
@@ -3950,7 +3950,7 @@ class ProjectSourceTests {
           || clock == null || body == null) throw "Drive-one CAD lost its mission or identified free screw";
         if (absent) {
           var before = mission.simulation.objectPose(body);
-          body.setPoseForNextTick(new nativekit.sim.SimPose(before.x + 0.1,
+          body.setPoseForNextTick(new spatialkit.Transform3(before.x + 0.1,
             before.y,
             before.z,
             before.qx,
@@ -6286,7 +6286,7 @@ class ProjectSourceTests {
       // Let the next pick plan against the blank, then remove it from the target at the next
       // physics step. The real jaws should close empty and the handling skill should report failure.
       simulation.step();
-      workpiece.setPoseForNextTick(new nativekit.sim.SimPose(3.0, 3.0, 1.0));
+      workpiece.setPoseForNextTick(new spatialkit.Transform3(3.0, 3.0, 1.0));
       var missDeadline = simulation.activeSession().simulationTime() + 120;
       while (mission.failure == null && simulation.activeSession().simulationTime() < missDeadline) simulation.step();
       check(mission.failure != null && mission.failure.indexOf("did not confirm a grasp") >= 0,
@@ -6628,7 +6628,7 @@ class ProjectSourceTests {
         BenchMill.STOCK_WIDTH * generated.metresPerUnit / 2,
         BenchMill.STOCK_DEPTH * generated.metresPerUnit / 2,
         BenchMill.STOCK_HEIGHT * generated.metresPerUnit / 2);
-      blankObject.setPoseForNextTick(new nativekit.sim.SimPose(blankCentre.x,
+      blankObject.setPoseForNextTick(new spatialkit.Transform3(blankCentre.x,
         blankCentre.y,
         blankCentre.z,
         presenceFrame.qx,
@@ -7016,7 +7016,7 @@ class ProjectSourceTests {
         var blankPart = mission.assemblyParts.get("project:infeed/blank-0-0");
         var center = blankPart.center;
         var at = AssemblyFrames.transformPoint(seat, center[0], center[1], center[2]);
-        freeBlank.setPoseForNextTick(new nativekit.sim.SimPose(at.x,
+        freeBlank.setPoseForNextTick(new spatialkit.Transform3(at.x,
           at.y,
           at.z + 0.001,
           seat.qx,
@@ -7052,7 +7052,7 @@ class ProjectSourceTests {
       var blankVisuals = simulation.capturePresentationSnapshot().environment;
       var blankPose = [for (entry in blankVisuals) if (entry.id == "project:infeed/blank-0-0") entry];
       if (blankPose.length != 1) throw "Tending cell could not capture its initial blank pose";
-      var originalBlank = new nativekit.sim.SimPose(blankPose[0].position[0],
+      var originalBlank = new spatialkit.Transform3(blankPose[0].position[0],
         blankPose[0].position[1],
         blankPose[0].position[2],
         blankPose[0].rotation[0],
@@ -7158,7 +7158,7 @@ class ProjectSourceTests {
         session.dispose();
         return;
       }
-      blank.setPoseForNextTick(new nativekit.sim.SimPose(3.0, 3.0, 3.0));
+      blank.setPoseForNextTick(new spatialkit.Transform3(3.0, 3.0, 3.0));
       check(simulation.emergencyStopRobot(mission.robotId()),
         "the tending cell accepts a targeted emergency stop for its robot");
       for (_ in 0...5) {
@@ -7235,7 +7235,7 @@ class ProjectSourceTests {
       check(closeRequested && mission.stepIndex == firstPick && mission.failure == null,
         'the missing-grasp injection waits for the real close command after planning '
         + '(failure=${mission.failure}, ticks=$closeTicks/$retryLimit)');
-      blank.setPoseForNextTick(new nativekit.sim.SimPose(3.0, 3.0, 3.0));
+      blank.setPoseForNextTick(new spatialkit.Transform3(3.0, 3.0, 3.0));
       for (_ in 0...retryLimit) {
         if (mission.failure != null) break;
         simulation.step();
@@ -7263,7 +7263,7 @@ class ProjectSourceTests {
       var carriedVisuals = simulation.capturePresentationSnapshot().environment;
       var carriedPose = [for (entry in carriedVisuals) if (entry.id == "project:infeed/blank-0-0") entry];
       if (carriedPose.length != 1) throw "The first blank disappeared before the part-drop fault check";
-      var beforeDrop = new nativekit.sim.SimPose(carriedPose[0].position[0],
+      var beforeDrop = new spatialkit.Transform3(carriedPose[0].position[0],
         carriedPose[0].position[1],
         carriedPose[0].position[2],
         carriedPose[0].rotation[0],
@@ -7307,7 +7307,7 @@ class ProjectSourceTests {
       // A stopped arm has moved during its controlled stop. Reseat the operator-
       // recovered blank at the current TCP using its measured grasp transform.
       var restoredBlank = gripperTcpPose().compose(gripperToBlank);
-      blank.setPoseForNextTick(new nativekit.sim.SimPose(restoredBlank.translation.x,
+      blank.setPoseForNextTick(new spatialkit.Transform3(restoredBlank.translation.x,
         restoredBlank.translation.y,
         restoredBlank.translation.z,
         restoredBlank.rotation.x,
@@ -7328,7 +7328,7 @@ class ProjectSourceTests {
       for (_ in 0...150) {
         // The operator supports the recovered blank while closing the jaws.
         // Entering the width switch's band alone does not establish a grasp.
-        if (settledGripSeconds == 0.0) blank.setPoseForNextTick(new nativekit.sim.SimPose(restoredBlank.translation.x,
+        if (settledGripSeconds == 0.0) blank.setPoseForNextTick(new spatialkit.Transform3(restoredBlank.translation.x,
           restoredBlank.translation.y,
           restoredBlank.translation.z,
           restoredBlank.rotation.x,
@@ -7424,7 +7424,7 @@ class ProjectSourceTests {
       // cylinder must meet real contact and fail to reach the open limit switch.
       var doorStop = jammedSession.createObject(nativekit.sim.MotionType.Static,
         nativekit.sim.SimShape.box(stopHalf[0], stopHalf[1], stopHalf[2]),
-        new nativekit.sim.SimPose(stopCenter[0],
+        new spatialkit.Transform3(stopCenter[0],
         stopCenter[1],
         stopCenter[2],
         doorFrame.rotation[0],
@@ -7553,14 +7553,14 @@ class ProjectSourceTests {
       var seatedImages = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id
         == "project:infeed/blank-0-0") entry];
       if (seatedImages.length != 1) throw "The first blank has no physical vise pose for clamp recovery";
-      var seatedPose = new nativekit.sim.SimPose(seatedImages[0].position[0],
+      var seatedPose = new spatialkit.Transform3(seatedImages[0].position[0],
         seatedImages[0].position[1],
         seatedImages[0].position[2],
         seatedImages[0].rotation[0],
         seatedImages[0].rotation[1],
         seatedImages[0].rotation[2],
         seatedImages[0].rotation[3]);
-      blank.setPoseForNextTick(new nativekit.sim.SimPose(3.0, 3.0, 3.0));
+      blank.setPoseForNextTick(new spatialkit.Transform3(3.0, 3.0, 3.0));
       for (_ in 0...30) {
         if (mission.failure != null) break;
         simulation.step();
@@ -8923,7 +8923,7 @@ class ProjectSourceTests {
         // Place stock against the measured carrier; the passive finger's angle is never prescribed.
         var tip = gaugeFace + measured.positions.get(gaugeX) - 0.002 + 0.002 * (advance + 1) / 20;
         simulation.stop();
-        stock.teleport(new nativekit.sim.SimPose(0,
+        stock.teleport(new spatialkit.Transform3(0,
           tip - 0.050, stockHeight + measured.positions.get(gaugeR) + 0.00075));
         for (_ in 0...2) {
           simulation.step();
@@ -8935,7 +8935,7 @@ class ProjectSourceTests {
       for (_ in 0...100) {
         var measured = world.snapshot().robots()[0];
         simulation.stop();
-        stock.teleport(new nativekit.sim.SimPose(0,
+        stock.teleport(new spatialkit.Transform3(0,
           gaugeFace + measured.positions.get(gaugeX) - 0.050,
           stockHeight + measured.positions.get(gaugeR) + 0.00075));
         simulation.step();
@@ -8950,7 +8950,7 @@ class ProjectSourceTests {
         && touching.positions.get(right) > -0.001 && leftContact == 1 && rightContact == 1,
         'stock contact closes both measured CAD finger switches: q=${touching.positions.get(left)}, ${touching.positions.get(right)}; signals=$leftContact, $rightContact; X=${touching.positions.get(gaugeX)} R=${touching.positions.get(gaugeR)}; initial contact=${contactDatum.x}, ${contactDatum.y}, ${contactDatum.z}');
       simulation.stop();
-      stock.teleport(new nativekit.sim.SimPose(0, -1, stockHeight + 0.00075));
+      stock.teleport(new spatialkit.Transform3(0, -1, stockHeight + 0.00075));
       for (_ in 0...100) simulation.step();
       var released = world.snapshot().robots()[0];
       check(released.positions.get(left) < -0.006 && released.positions.get(right) < -0.006 && pressSignal(released,

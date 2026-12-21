@@ -1,6 +1,5 @@
 package app;
 
-import nativekit.sim.SimPose;
 import processkit.screwdriving.*;
 import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
 import processkit.screwdriving.TighteningModel.TighteningJoint;
@@ -264,7 +263,7 @@ class ScrewdriverSimulationTests {
       var clamped = harness.spawnBox([0.03, 0.03, 0.101], [0.0001, 0.0001, 0.0001], true, 0.01);
       var freeFixture = harness.space.session.createObject(nativekit.sim.MotionType.Kinematic,
         nativekit.sim.SimShape.box(0.001, 0.001, 0.001),
-        new SimPose(0.02, 0.01, 0.1),
+        new spatialkit.Transform3(0.02, 0.01, 0.1),
         0);
       var channels:ScrewdriverChannelNames = {
         start: "start",
@@ -289,8 +288,8 @@ class ScrewdriverSimulationTests {
         1,
         model.turningInertia(spindle),
         model.turningInertia(feed));
-      var head = new SimPose(0.02, 0, 0.1, 0, 0, 0, 1);
-      var body = new SimPose(0.02, 0, 0.101, 0, 0, 0, 1);
+      var head = new spatialkit.Transform3(0.02, 0, 0.1, 0, 0, 0, 1);
+      var body = new spatialkit.Transform3(0.02, 0, 0.101, 0, 0, 0, 1);
       var fixture = new SimulationAssemblyPart("work-fixture",
         harness.simulation,
         [0.0, 0.0, 0.0],
@@ -614,12 +613,12 @@ class ScrewdriverSimulationTests {
         freeFixture);
       fixture.releaseRigid(screw);
       member.retain(screw, moved);
-      freeFixture.drive(new SimPose(0.02, 0.02, 0.1));
+      freeFixture.drive(new spatialkit.Transform3(0.02, 0.02, 0.1));
       step();
       step();
       check(member.carries(screw) && Math.abs(harness.simulation.objectPose(screw).y - moved.y - 0.01) < 0.0001,
         "A named environment fixture also carries its fastened screw without a robot-link guess");
-      refuses(() -> harness.simulation.holdObjectOnObject(screw, screw, new SimPose(0, 0, 0)));
+      refuses(() -> harness.simulation.holdObjectOnObject(screw, screw, new spatialkit.Transform3(0, 0, 0)));
       var plate = harness.spawnBox([0.05, 0.05, 0.1], [0.0001, 0.0001, 0.0001], true, 0.01);
       var assembly = new SimulationAssemblyPart("dynamic-plate", harness.simulation, [0.0, 0.0, 0.0], [], null, plate);
       member.releaseRigid(screw);
@@ -727,8 +726,8 @@ class ScrewdriverSimulationTests {
         1,
         model.turningInertia(spindle),
         model.turningInertia(feed));
-      var head = new SimPose(0, 0, 0.1, 0, 0, 0, 1);
-      var bodyPose = new SimPose(0, 0, 0.101, 0, 0, 0, 1);
+      var head = new spatialkit.Transform3(0, 0, 0.1, 0, 0, 0, 1);
+      var bodyPose = new spatialkit.Transform3(0, 0, 0.101, 0, 0, 0, 1);
       var armOwns = false;
       observer.configure(1,
         {

@@ -4,10 +4,10 @@ import NativeKitSim;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
 import processkit.session.AssemblyRobot.AssemblyPart;
 import processkit.session.SimulatedTools.GripObject;
 import robotkit.simulation.Simulation;
+import spatialkit.Transform3;
 
 /** A CAD occurrence's live frame and collision pieces, whether carried by a robot or a scene object. */
 class SimulationAssemblyPart implements robotkit.simulation.SimulationObjectFixture {
@@ -47,7 +47,7 @@ class SimulationAssemblyPart implements robotkit.simulation.SimulationObjectFixt
   }
 
   /** Whether this exact free body overlaps an oriented volume, using SimKit's shape-level test. */
-  public function overlapsVolume(pose:SimPose, halfExtents:Array<Float>):Bool {
+  public function overlapsVolume(pose:Transform3, halfExtents:Array<Float>):Bool {
     var body = object;
     return body != null && body.overlapsVolume(pose, halfExtents);
   }
@@ -88,7 +88,7 @@ class SimulationAssemblyPart implements robotkit.simulation.SimulationObjectFixt
   function get_attachedToRobotLink():Bool return fixedFollower != null;
 
   /** Fasten at the actual seated pose, preserving the member's live carrier and all offsets. */
-  public function retain(body:SimObject, world:SimPose):Void {
+  public function retain(body:SimObject, world:Transform3):Void {
     var member = part, carrier = object;
     var parent = member != null ? simulation.linkPose(member.robotIndex, member.linkIndex) : null;
     if (carrier != null) {
@@ -107,7 +107,7 @@ class SimulationAssemblyPart implements robotkit.simulation.SimulationObjectFixt
       qw: q[3]
     }),
       {x: world.x, y: world.y, z: world.z, qx: world.qx, qy: world.qy, qz: world.qz, qw: world.qw});
-    var pose = new SimPose(relative.x, relative.y, relative.z, relative.qx, relative.qy, relative.qz, relative.qw);
+    var pose = new Transform3(relative.x, relative.y, relative.z, relative.qx, relative.qy, relative.qz, relative.qw);
     if (member != null) simulation.holdObjectOnLink(body, member.robotIndex, member.linkIndex, pose);
     else if (carrier != null) simulation.holdObjectOnObject(body, carrier, pose);
   }

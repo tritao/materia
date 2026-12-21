@@ -1,24 +1,23 @@
 package processkit.screwdriving;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneScrewDefinition;
 import materia.project.SceneScrewDefinition.SceneScrew;
+import materia.project.SceneScrewDefinition;
+import processkit.screwdriving.ScrewPlan.ScrewFinalContact;
 import processkit.screwdriving.TighteningModel.TighteningJoint;
 import processkit.simulation.SimulatedScrewdriver.ScrewdriverWorkState;
-import robotkit.spatial.Transform3;
-import processkit.screwdriving.ScrewPlan.ScrewFinalContact;
-import robotkit.spatial.Vec3;
 import robotkit.spatial.Quat;
-import nativekit.sim.SimPose;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
 
 /** Interprets a current CAD packet in live occurrence frames; no geometry is guessed. */
 class ScrewScenePlan {
   public static function frame(value:AssemblyFrame):Transform3 return new Transform3(new Vec3(value.x, value.y,
     value.z),
     new Quat(value.qx, value.qy, value.qz, value.qw));
-  public static function pose(value:Transform3):SimPose {
+  public static function pose(value:Transform3):spatialkit.Transform3 {
     var p = value.translation, q = value.rotation;
-    return new SimPose(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
+    return new spatialkit.Transform3(p.x, p.y, p.z, q.x, q.y, q.z, q.w);
   }
   public static function plan(job:SceneScrew,
       presenter:Null<Transform3>,

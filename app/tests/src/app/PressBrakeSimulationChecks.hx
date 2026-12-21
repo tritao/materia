@@ -122,14 +122,14 @@ class PressBrakeSimulationChecks {
         var measured = robot.robot.snapshot();
         var tip = gaugeFace + measured.positions.get(gaugeX) - 0.002 + 0.002 * (advance + 1) / 20;
         simulation.stop();
-        stock.teleport(new nativekit.sim.SimPose(0,
+        stock.teleport(new spatialkit.Transform3(0,
           tip - 0.050, stockHeight + measured.positions.get(gaugeR) + 0.00075));
         for (_ in 0...2) simulation.step();
       }
       for (_ in 0...100) {
         var measured = robot.robot.snapshot();
         simulation.stop();
-        stock.teleport(new nativekit.sim.SimPose(0,
+        stock.teleport(new spatialkit.Transform3(0,
           gaugeFace + measured.positions.get(gaugeX) - 0.050,
           stockHeight + measured.positions.get(gaugeR) + 0.00075));
         simulation.step();
@@ -332,7 +332,7 @@ class PressBrakeSimulationChecks {
       // Teleport establishes the object's reset pose as well as its current pose.
       // Return the scripted fixture off the gauge before resetting the machine.
       simulation.stop();
-      stock.teleport(new nativekit.sim.SimPose(0, -1, stockHeight + 0.00075));
+      stock.teleport(new spatialkit.Transform3(0, -1, stockHeight + 0.00075));
       check(simulation.reset() && player.failure == null, "reset clears the hosted press fault");
       ticks = 0;
       while ((player.outputs == null || !player.outputs.ready) && player.failure == null && ticks++ < 2000) {

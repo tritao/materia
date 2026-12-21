@@ -7,7 +7,6 @@ import nativekit.sim.MotionType;
 import nativekit.sim.SimContactFilter;
 import nativekit.sim.SimContactSurface;
 import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import processkit.session.AssemblyRobot.AssemblyPart;
@@ -38,6 +37,7 @@ import robotkit.core.Robot;
 import robotkit.core.SensorFrame;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
+import spatialkit.Transform3;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.SimulatedPresenceInputAdapter;
 import robotkit.simulation.SimulatedRobot;
@@ -476,7 +476,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           ? (object.dynamicBody ? pneumaticWorkpieceSurface : null) : unlayeredWorkpieceSurface;
         var created = createdSpace.session.createObject(object.dynamicBody ? MotionType.Dynamic : MotionType.Static,
           shape,
-          new SimPose(centerX, centerY, centerZ, rotation[0], rotation[1], rotation[2], rotation[3]),
+          new Transform3(centerX, centerY, centerZ, rotation[0], rotation[1], rotation[2], rotation[3]),
           object.dynamicBody ? object.mass : 0.0,
           !object.dynamicBody && assembly != null && [for (part in assembly.occurrences) if (object.id
           == "project:" + part.id) part].length == 1 ? restContactGroup : null,

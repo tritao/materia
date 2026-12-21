@@ -17,6 +17,7 @@ import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.VirtualDeviceOptions;
 import robotkit.spatial.Vec3;
+import spatialkit.Transform3;
 import std.Int64;
 
 private typedef StepObserverEntry = {id:Int, observer:SimulationStepObserver};
@@ -1203,7 +1204,7 @@ class Simulation {
   }
 
   /** Where a session object is now. */
-  public function objectPose(object:nativekit.sim.SimObject):nativekit.sim.SimPose {
+  public function objectPose(object:nativekit.sim.SimObject):Transform3 {
     ensureLive();
     var frame = session.capture();
     try {
@@ -1220,7 +1221,7 @@ class Simulation {
   public function holdObjectOnLink(object:nativekit.sim.SimObject,
       robotIndex:Int,
       linkIndex:Int,
-      relative:nativekit.sim.SimPose):Void {
+      relative:Transform3):Void {
     ensureLive();
     session.holdObject(object, linkBody(robotIndex, linkIndex), relative);
     check(RobotKitSimKit.rk_simulation_bind_object_to_link(owner.borrow(), object.handle, robotIndex, linkIndex),
@@ -1244,7 +1245,7 @@ class Simulation {
   /** Retains a part in an identified environment object's body frame. */
   public function holdObjectOnObject(object:nativekit.sim.SimObject,
       carrier:nativekit.sim.SimObject,
-      relative:nativekit.sim.SimPose):Void {
+      relative:Transform3):Void {
     ensureLive();
     session.holdObjectOnObject(object, carrier, relative);
   }

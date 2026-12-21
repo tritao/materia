@@ -791,7 +791,7 @@ import robotkit.world.RobotWorld;
         var object = [for (entry in simulation.simulatedObjects) if (entry.id == frame.id) entry.object][0];
         var physics:robotkit.simulation.Simulation = cast simulation.simulation;
         var body = physics.objectPose(object);
-        object.teleport(new nativekit.sim.SimPose(body.x + 0.012,
+        object.teleport(new spatialkit.Transform3(body.x + 0.012,
           body.y - 0.008,
           body.z,
           body.qx,
@@ -819,7 +819,7 @@ import robotkit.world.RobotWorld;
         var nozzlePose = nozzlePart.pose();
         var rotatedCenter = AssemblyRobot.rotate(nozzlePose.rotation, nozzlePart.center);
         var nozzle = [for (axis in 0...3) nozzlePose.position[axis] + rotatedCenter[axis]];
-        object.teleport(new nativekit.sim.SimPose(nozzle[0], nozzle[1], nozzle[2], body.qx, body.qy, body.qz, body.qw));
+        object.teleport(new spatialkit.Transform3(nozzle[0], nozzle[1], nozzle[2], body.qx, body.qy, body.qz, body.qw));
         var blocked = mission.weldClearance(arm, tool.contact.occurrence, [cast step.metal]).violation(q);
         var workpiece = step.frame;
         if (blocked == null || (blocked.a != workpiece && blocked.b != workpiece))

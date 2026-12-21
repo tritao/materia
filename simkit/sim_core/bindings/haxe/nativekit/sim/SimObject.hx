@@ -1,6 +1,7 @@
 package nativekit.sim;
 
 import NativeKitSim;
+import spatialkit.Transform3;
 
 /** One environment body owned by a session. */
 class SimObject {
@@ -19,25 +20,26 @@ class SimObject {
   }
 
   /** Moves a kinematic object for the next tick, while stopped or running. */
-  public function drive(pose:SimPose):Void SimWorld.check(NativeKitSim.nksim_session_drive_object(session.nativeHandle(),
-    handle, pose.toNative()),
+  public function drive(pose:Transform3):Void SimWorld.check(NativeKitSim.nksim_session_drive_object(session.nativeHandle(),
+    handle, SimPoseNative.toNative(pose)),
     "object.drive");
 
   /** Moves the object at rest while stopped; the pose becomes its reset pose. */
-  public function teleport(pose:SimPose):Void SimWorld.check(NativeKitSim.nksim_session_teleport_object(session.nativeHandle(),
-    handle, pose.toNative()),
+  public function teleport(pose:Transform3):Void SimWorld.check(NativeKitSim.nksim_session_teleport_object(session.nativeHandle(),
+    handle, SimPoseNative.toNative(pose)),
     "object.teleport");
 
   /** Places a free dynamic object on the next physics tick and clears its velocity. */
-  public function setPoseForNextTick(pose:SimPose):Void session.setObjectPoseForNextTick(this, pose);
+  public function setPoseForNextTick(pose:Transform3):Void session.setObjectPoseForNextTick(this, pose);
 
   /** Whether this free dynamic body intersects an oriented volume. */
-  public function overlapsVolume(pose:SimPose, halfExtents:Array<Float>):Bool return session.objectOverlapsVolume(this,
+  public function overlapsVolume(pose:Transform3,
+      halfExtents:Array<Float>):Bool return session.objectOverlapsVolume(this,
     pose,
     halfExtents);
 
   /** Whether this dynamic body intersects an oriented volume even while carried. */
-  public function overlapsVolumeIncludingCarried(pose:SimPose,
+  public function overlapsVolumeIncludingCarried(pose:Transform3,
       halfExtents:Array<Float>):Bool return session.objectOverlapsVolumeIncludingCarried(this, pose, halfExtents);
 
   /** Changes this dynamic body's inertial mass without teleporting it. */

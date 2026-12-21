@@ -1,10 +1,10 @@
 import nativekit.scene.Scene;
 import nativekit.scene.Transform;
 import nativekit.sim.MotionType;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorld;
+import spatialkit.Transform3;
 
 /** Runtime smoke for scene ownership, simulation stepping, and Haxe resource cleanup. */
 class SimBindingRuntime {
@@ -43,10 +43,11 @@ class SimBindingRuntime {
     var scene = Scene.create();
     var world = new SimWorld(scene, {timestep: 0.01, gravity: [0.0, 0.0, -9.81]});
     var session = new SimSession(scene, world.nativeHandle());
-    var crate = session.createObject(MotionType.Dynamic, SimShape.box(0.2, 0.2, 0.2), new SimPose(3.0, 0.0, 5.0), 1.0);
-    var walker = session.createActor([SimShape.capsule(0.15, 0.8)], [new SimPose(0.0, 0.0, 0.6)]);
-    walker.pushKeyframe(0.0, [new SimPose(0.0, 0.0, 0.6)]);
-    walker.pushKeyframe(1.0, [new SimPose(1.0, 0.0, 0.6)]);
+    var crate = session.createObject(MotionType.Dynamic, SimShape.box(0.2, 0.2, 0.2), new Transform3(3.0, 0.0, 5.0),
+      1.0);
+    var walker = session.createActor([SimShape.capsule(0.15, 0.8)], [new Transform3(0.0, 0.0, 0.6)]);
+    walker.pushKeyframe(0.0, [new Transform3(0.0, 0.0, 0.6)]);
+    walker.pushKeyframe(1.0, [new Transform3(1.0, 0.0, 0.6)]);
     for (_ in 0...50) session.step();
     if (std.Int64.toInt(session.stepIndex()) != 50 || Math.abs(session.simulationTime() - 0.5) > 1e-9) return 10;
     var frame = session.capture();
@@ -54,7 +55,7 @@ class SimBindingRuntime {
     if (Math.abs(walked.x - 0.5) > 1e-6 || Math.abs(walked.z - 0.6) > 1e-6) return 11;
     if (frame.objectPose(crate).z >= 5.0) return 12;
     frame.dispose();
-    var hit = session.raycast(new SimPose(-1.0, 0.0, 0.6), 1.0, 0.0, 0.0, 10.0);
+    var hit = session.raycast(new Transform3(-1.0, 0.0, 0.6), 1.0, 0.0, 0.0, 10.0);
     if (Math.abs(hit - 1.35) > 1e-6) return 13;
     session.stop();
     session.reset();

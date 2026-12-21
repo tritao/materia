@@ -3,6 +3,7 @@ package nativekit.sim;
 import NativeKitScene;
 import NativeKitSim;
 import nativekit.scene.Scene;
+import spatialkit.Transform3;
 
 /**
  * One shared simulated space around a borrowed world and scene: the fixed
@@ -153,7 +154,7 @@ class SimSession {
 
   public function createObject(motion:MotionType,
       shape:SimShape,
-      pose:SimPose,
+      pose:Transform3,
       mass:Float = 0.0,
       ?restContactGroup:Int64,
       ?surface:SimContactSurface,
@@ -163,7 +164,7 @@ class SimSession {
     desc.set_struct_size(nksim_object_desc.byteSize());
     desc.set_motion_type(motion);
     desc.set_shape(shape.toNative());
-    desc.set_pose(pose.toNative());
+    desc.set_pose(SimPoseNative.toNative(pose));
     desc.set_mass(mass);
     if (inertial != null) inertial.writeNative(desc);
     if (restContactGroup != null) desc.set_rest_contact_group(restContactGroup);
@@ -215,13 +216,13 @@ class SimSession {
 
   /** Tests one free dynamic object against an oriented query box. */
   @:allow(nativekit.sim.SimObject) private function objectOverlapsVolume(object:SimObject,
-      pose:SimPose, halfExtents:Array<Float>):Bool {
+      pose:Transform3, halfExtents:Array<Float>):Bool {
     ensureLive();
     if (object.session != this || halfExtents == null
       || halfExtents.length != 3) throw "Object volume query needs this session's object and three half extents";
     var result = NativeKitSim.nksim_session_object_overlaps_volume(owner.borrow(),
       object.handle,
-      pose.toNative(),
+      SimPoseNative.toNative(pose),
       halfExtents[0],
       halfExtents[1],
       halfExtents[2]);
@@ -231,13 +232,13 @@ class SimSession {
 
   /** Tests one dynamic object against an oriented query box whether free or carried. */
   @:allow(nativekit.sim.SimObject) private function objectOverlapsVolumeIncludingCarried(object:SimObject,
-      pose:SimPose, halfExtents:Array<Float>):Bool {
+      pose:Transform3, halfExtents:Array<Float>):Bool {
     ensureLive();
     if (object.session != this || halfExtents == null
       || halfExtents.length != 3) throw "Object volume query needs this session's object and three half extents";
     var result = NativeKitSim.nksim_session_object_overlaps_volume_any(owner.borrow(),
       object.handle,
-      pose.toNative(),
+      SimPoseNative.toNative(pose),
       halfExtents[0],
       halfExtents[1],
       halfExtents[2]);
@@ -271,10 +272,13 @@ class SimSession {
   }
 
   /** Drive a dynamic object from a carrier body's frame on every tick. */
-  public function holdObject(object:SimObject, carrier:nksim_body, ?offset:SimPose):Void {
+  public function holdObject(object:SimObject, carrier:nksim_body, ?offset:Transform3):Void {
     ensureLive();
-    var local = offset == null ? new SimPose(0, 0, 0) : offset;
-    SimWorld.check(NativeKitSim.nksim_session_hold_object(owner.borrow(), object.handle, carrier, local.toNative()),
+    var local = offset == null ? Transform3.identity() : offset;
+    SimWorld.check(NativeKitSim.nksim_session_hold_object(owner.borrow(),
+      object.handle,
+      carrier,
+      SimPoseNative.toNative(local)),
       "session.holdObject");
   }
 
@@ -284,7 +288,7 @@ class SimSession {
   }
 
   /** Read this object's measured world pose, including while stopped. */
-  public function objectPose(object:SimObject):SimPose {
+  public function objectPose(object:SimObject):Transform3 {
     ensureLive();
     if (object == null || object.session != this) throw "Pose observation needs this session's object";
     var found = NativeKitSim.nksim_session_get_object_body(owner.borrow(), object.handle);
@@ -293,16 +297,16 @@ class SimSession {
   }
 
   /** Read a carrier's measured world pose from this shared world. */
-  public function bodyPose(body:nksim_body):SimPose {
+  public function bodyPose(body:nksim_body):Transform3 {
     ensureLive();
     var pose = new nksim_pose();
     pose.set_struct_size(nksim_pose.byteSize());
     SimWorld.check(NativeKitSim.nksim_session_get_body_pose(owner.borrow(), body, pose).status, "session.bodyPose");
-    return SimPose.fromNative(pose);
+    return SimPoseNative.fromNative(pose);
   }
 
   /** Hold one session object from another's measured frame without exposing a body handle. */
-  public function holdObjectFromObject(object:SimObject, carrier:SimObject, offset:SimPose):Void {
+  public function holdObjectFromObject(object:SimObject, carrier:SimObject, offset:Transform3):Void {
     ensureLive();
     if (object == null || carrier == null
       || object.session != this || carrier.session != this) throw "Object hold needs two objects from this session";
@@ -312,7 +316,7 @@ class SimSession {
   }
 
   /** Retains a dynamic part relative to an explicitly identified environment object. */
-  public function holdObjectOnObject(object:SimObject, carrier:SimObject, offset:SimPose):Void {
+  public function holdObjectOnObject(object:SimObject, carrier:SimObject, offset:Transform3):Void {
     ensureLive();
     if (object == null || carrier == null || object == carrier || object.session != this
       || carrier.session != this) throw "Object holding needs two distinct objects from this session";
@@ -332,7 +336,7 @@ class SimSession {
      * Places a free dynamic object at the start of the next physics tick and clears its velocity.
      * Unlike teleport(), this is safe while the session is hosted and does not change the reset pose.
      */
-  @:allow(nativekit.sim.SimObject) private function setObjectPoseForNextTick(object:SimObject, pose:SimPose):Void {
+  @:allow(nativekit.sim.SimObject) private function setObjectPoseForNextTick(object:SimObject, pose:Transform3):Void {
     ensureLive();
     if (object.session != this || object.motion
       != MotionType.Dynamic) throw "Only this session's dynamic objects can be placed for the next tick";
@@ -371,7 +375,7 @@ class SimSession {
   }
 
   /** Adds a group of kinematic parts, each starting at its pose. */
-  public function createActor(shapes:Array<SimShape>, poses:Array<SimPose>):SimActor {
+  public function createActor(shapes:Array<SimShape>, poses:Array<Transform3>):SimActor {
     ensureLive();
     if (shapes.length != poses.length) throw "Simulation actor needs one pose per shape";
     var parts:Array<nksim_actor_part> = [];
@@ -379,7 +383,7 @@ class SimSession {
       var part = new nksim_actor_part();
       part.set_struct_size(nksim_actor_part.byteSize());
       part.set_shape(shapes[index].toNative());
-      part.set_pose(poses[index].toNative());
+      part.set_pose(SimPoseNative.toNative(poses[index]));
       parts.push(part);
     }
     var result = NativeKitSim.nksim_session_create_actor(owner.borrow(), parts);
@@ -388,7 +392,7 @@ class SimSession {
   }
 
   /** Distance along a unit direction to the nearest object or actor, up to maxDistance. */
-  public function raycast(origin:SimPose, dirX:Float, dirY:Float, dirZ:Float, maxDistance:Float):Float {
+  public function raycast(origin:Transform3, dirX:Float, dirY:Float, dirZ:Float, maxDistance:Float):Float {
     ensureLive();
     var ray = new nksim_ray();
     ray.set_struct_size(nksim_ray.byteSize());

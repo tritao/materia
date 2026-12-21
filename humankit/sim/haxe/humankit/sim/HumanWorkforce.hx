@@ -12,12 +12,12 @@ import humankit.job.HumanJobTargets;
 import humankit.sim.WorkforceScene.WorkforceWorker;
 import nativekit.scene.Transform;
 import nativekit.sim.SimObject;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import processkit.session.SessionCapabilities.SessionOwnerThread;
 import processkit.session.SessionMember;
 import robotkit.model.RobotModel;
 import robotkit.simulation.Simulation;
+import spatialkit.Transform3;
 
 /** One worker with the character and asset it animates; the worker is set once it is built. */
 class WorkforceEntry {
@@ -102,7 +102,7 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
       var worker = new HumanWorker(session,
         character,
         proxy,
-        new SimPose(record.x, record.y, 0.0, rotation[0], rotation[1], rotation[2], rotation[3]));
+        new Transform3(record.x, record.y, 0.0, rotation[0], rotation[1], rotation[2], rotation[3]));
       entry.worker = worker;
       for (zoneId in data.zones) {
         var box = targets.box(zoneId);

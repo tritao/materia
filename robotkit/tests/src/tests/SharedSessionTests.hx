@@ -2,7 +2,6 @@ package tests;
 
 import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import nativekit.sim.SimWorld;
@@ -10,6 +9,7 @@ import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationPresentationSnapshot;
 import robotkit.simulation.SimulationStepObserver;
+import spatialkit.Transform3;
 import std.Int64;
 
 private class TickRecorder implements SimulationStepObserver {
@@ -42,12 +42,12 @@ class SharedSessionTests {
     counts[0] = 0;
     if (compoundShape.convexVertices()[0] != -0.4
       || compoundShape.convexPieceCounts()[0] != 24) throw "Compound shape lost ownership of its piece geometry";
-    var compound = session.createObject(MotionType.Dynamic, compoundShape, new SimPose(5, 0, 2), 0.8);
-    if (compound.overlapsVolume(new SimPose(5, 0, 2), [0.02, 0.02, 0.02])
-      || !compound.overlapsVolume(new SimPose(5.3, 0, 2),
+    var compound = session.createObject(MotionType.Dynamic, compoundShape, new Transform3(5, 0, 2), 0.8);
+    if (compound.overlapsVolume(new Transform3(5, 0, 2), [0.02, 0.02, 0.02])
+      || !compound.overlapsVolume(new Transform3(5.3, 0, 2),
       [0.02, 0.02, 0.02])) throw "Compound object's query filled its empty gap or lost its material";
-    if (Math.abs(session.raycast(new SimPose(5, 0, 3), 0, 0, -1, 3) - 3) > 1e-9
-      || Math.abs(session.raycast(new SimPose(5.3, 0, 3),
+    if (Math.abs(session.raycast(new Transform3(5, 0, 3), 0, 0, -1, 3) - 3) > 1e-9
+      || Math.abs(session.raycast(new Transform3(5.3, 0, 3),
       0,
       0,
       -1,
@@ -57,18 +57,20 @@ class SharedSessionTests {
     var runtime = simulation.addRobotAtPose(new RobotRuntimeBlueprint(1, 0, 1), [0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]);
     var ticks = new TickRecorder();
     simulation.addStepObserver(ticks);
-    var crate = session.createObject(MotionType.Dynamic, SimShape.box(0.2, 0.2, 0.2), new SimPose(3.0, 0.0, 2.0), 1.0);
+    var crate = session.createObject(MotionType.Dynamic, SimShape.box(0.2, 0.2, 0.2), new Transform3(3.0, 0.0, 2.0),
+      1.0);
     var connected = session.createObject(MotionType.Dynamic,
       SimShape.box(0.1, 0.1, 0.1),
-      new SimPose(3.6, 0.0, 2.0),
+      new Transform3(3.6, 0.0, 2.0),
       1.0);
     var rigid = session.createFixedJoint(crate, connected);
-    var person = session.createActor([SimShape.capsule(0.2, 1.2)], [new SimPose(-2.0, 0.0, 0.8)]);
-    var held = session.createObject(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1), new SimPose(-1.5, 0.0, 1.0), 1.0);
-    session.holdObject(held, person.partBody(0), new SimPose(0.5, 0.0, 0.2));
+    var person = session.createActor([SimShape.capsule(0.2, 1.2)], [new Transform3(-2.0, 0.0, 0.8)]);
+    var held = session.createObject(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1), new Transform3(-1.5, 0.0, 1.0),
+      1.0);
+    session.holdObject(held, person.partBody(0), new Transform3(0.5, 0.0, 0.2));
     if (session.objectCarrier(held) != person.partBody(0)) throw "Held object did not report its actor carrier";
-    person.pushKeyframe(0.0, [new SimPose(-2.0, 0.0, 0.8)]);
-    person.pushKeyframe(1.0, [new SimPose(-1.0, 0.0, 0.8)]);
+    person.pushKeyframe(0.0, [new Transform3(-2.0, 0.0, 0.8)]);
+    person.pushKeyframe(1.0, [new Transform3(-1.0, 0.0, 0.8)]);
 
     // A joined session's clock belongs to its owner: Simulation has no
     // step/start/stop/reset of its own to misuse; only the session does.

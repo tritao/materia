@@ -2,6 +2,7 @@ package nativekit.sim;
 
 import NativeKitScene;
 import NativeKitSim;
+import spatialkit.Transform3;
 
 /** Immutable copy of one simulated body's state. */
 class BodyState {
@@ -10,7 +11,7 @@ class BodyState {
   public final x:Float;
   public final y:Float;
   public final z:Float;
-  public final pose:SimPose;
+  public final pose:Transform3;
   public final linearVelocityX:Float;
   public final linearVelocityY:Float;
   public final linearVelocityZ:Float;
@@ -25,7 +26,7 @@ class BodyState {
     x = value.get_position(0);
     y = value.get_position(1);
     z = value.get_position(2);
-    pose = new SimPose(x,
+    pose = new Transform3(x,
       y,
       z,
       value.get_rotation(0),

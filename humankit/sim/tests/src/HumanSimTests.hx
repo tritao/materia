@@ -23,12 +23,12 @@ import nativekit.scene.Scene;
 import nativekit.sim.MotionType;
 import nativekit.sim.MujocoSimWorld;
 import nativekit.sim.SimFrame;
-import nativekit.sim.SimPose;
 import nativekit.sim.SimSession;
 import nativekit.sim.SimShape;
 import robotkit.mobile.Footprint;
 import robotkit.mobile.Pose2;
 import robotkit.navigation.Path;
+import spatialkit.Transform3;
 
 class HumanSimTests {
   static function main():Void {
@@ -61,7 +61,7 @@ class HumanSimTests {
     var human = new HumanCharacter(scene, asset, rig, null, "worker");
     human.advance(0.0);
     var proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
-    var worker = new HumanWorker(session, human, proxy, new SimPose(0.0, 0.0, 0.0));
+    var worker = new HumanWorker(session, human, proxy, new Transform3(0.0, 0.0, 0.0));
     worker.addZone(new HumanZone("start", [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]));
     var samples = 0, seenStart = false, leftStart = false;
     worker.onTick = (_, signals) -> {
@@ -76,18 +76,18 @@ class HumanSimTests {
     var partStart = [0.9, -0.2, surface + partHalf];
     var part = session.createObject(MotionType.Dynamic,
       SimShape.box(partHalf, partHalf, partHalf),
-      new SimPose(partStart[0], partStart[1], partStart[2]),
+      new Transform3(partStart[0], partStart[1], partStart[2]),
       0.1);
-    var robot = session.createActor([SimShape.sphere(0.05)], [new SimPose(3.0, 0.0, 1.5)]);
+    var robot = session.createActor([SimShape.sphere(0.05)], [new Transform3(3.0, 0.0, 1.5)]);
     worker.addRobotLink("arm", robot.partBody(0), 0.05);
     session.createObject(MotionType.Static,
       SimShape.box(0.2, 0.2, 0.05),
-      new SimPose(partStart[0], partStart[1], surface - 0.05));
-    session.createObject(MotionType.Static, SimShape.box(4.0, 4.0, 0.1), new SimPose(0.0, 0.0, -0.05));
+      new Transform3(partStart[0], partStart[1], surface - 0.05));
+    session.createObject(MotionType.Static, SimShape.box(4.0, 4.0, 0.1), new Transform3(0.0, 0.0, -0.05));
     var placePoint = [partStart[0] + 1.0, partStart[1], surface + partHalf];
     var table = session.createObject(MotionType.Static,
       SimShape.box(0.2, 0.2, 0.05),
-      new SimPose(placePoint[0], placePoint[1], surface - 0.05));
+      new Transform3(placePoint[0], placePoint[1], surface - 0.05));
     var targets = new JobTargets();
     targets.boxes.set("part", {center: partStart.copy(), halfExtents: [partHalf, partHalf, partHalf], yaw: 0.0});
     targets.boxes.set("table",
@@ -100,7 +100,7 @@ class HumanSimTests {
     worker.runSpec(spec, targets, objectsById);
     var noCarrier = session.objectCarrier(part);
     var sawHold = false, sawRelease = false;
-    var beforeRelease:Null<SimPose> = null;
+    var beforeRelease:Null<Transform3> = null;
     for (tick in 0...600) {
       worker.advance();
       session.step();
@@ -132,7 +132,7 @@ class HumanSimTests {
       beforeRelease = currentPose;
       if (worker.currentJobDone()) break;
     }
-    var finalPose:SimPose = null;
+    var finalPose:Null<Transform3> = null;
     var speed = Math.POSITIVE_INFINITY;
     for (settleTick in 0...450) {
       worker.advance();
@@ -166,8 +166,8 @@ class HumanSimTests {
       throw 'Placed part missed target: horizontal=$horizontal vertical=$vertical speed=$speed pose=${finalPose.x}, ${finalPose.y}, ${finalPose.z}';
     Sys.println('human sim placement: pick=${worker.pickError()} horizontal=$horizontal vertical=$vertical speed=$speed residual=${worker.placementError()}');
     var now = session.simulationTime();
-    robot.pushKeyframe(now, [new SimPose(3.0, 0.0, 1.5)]);
-    robot.pushKeyframe(now + 0.5, [new SimPose(2.0, 0.0, 1.5)]);
+    robot.pushKeyframe(now, [new Transform3(3.0, 0.0, 1.5)]);
+    robot.pushKeyframe(now + 0.5, [new Transform3(2.0, 0.0, 1.5)]);
     var previous = Math.POSITIVE_INFINITY;
     worker.onTick = (_, signals) -> {
       var value = signals.separation.get("arm");
@@ -200,14 +200,14 @@ class HumanSimTests {
     var human = new HumanCharacter(scene, asset, rig, null, "both hands worker");
     human.advance(0.0);
     var proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
-    var worker = new HumanWorker(session, human, proxy, new SimPose(0, 0, 0));
+    var worker = new HumanWorker(session, human, proxy, new Transform3(0, 0, 0));
     var part = session.createObject(MotionType.Dynamic,
       SimShape.box(0.18, 0.08, 0.04),
-      new SimPose(0.9, 0.0, 1.10),
+      new Transform3(0.9, 0.0, 1.10),
       0.2);
-    session.createObject(MotionType.Static, SimShape.box(0.25, 0.25, 0.05), new SimPose(0.9, 0, 1.01));
-    var table = session.createObject(MotionType.Static, SimShape.box(0.3, 0.3, 0.05), new SimPose(1.9, 0, 1.01));
-    session.createObject(MotionType.Static, SimShape.box(4, 4, 0.1), new SimPose(0, 0, -0.05));
+    session.createObject(MotionType.Static, SimShape.box(0.25, 0.25, 0.05), new Transform3(0.9, 0, 1.01));
+    var table = session.createObject(MotionType.Static, SimShape.box(0.3, 0.3, 0.05), new Transform3(1.9, 0, 1.01));
+    session.createObject(MotionType.Static, SimShape.box(4, 4, 0.1), new Transform3(0, 0, -0.05));
     var targets = new JobTargets();
     targets.boxes.set("wide-part", {center: [0.9, 0, 1.10], halfExtents: [0.18, 0.08, 0.04], yaw: 0.0});
     targets.boxes.set("table", {center: [1.9, 0, 1.01], halfExtents: [0.3, 0.3, 0.05], yaw: 0.0});
@@ -313,7 +313,7 @@ class HumanSimTests {
     scene.dispose();
   }
 
-  static function expectedSeparation(frame:SimFrame, worker:HumanWorker, point:SimPose, radius:Float):Float {
+  static function expectedSeparation(frame:SimFrame, worker:HumanWorker, point:Transform3, radius:Float):Float {
     var minimum = Math.POSITIVE_INFINITY;
     for (index in 0...worker.actor.proxy.capsules.length) {
       var capsule = worker.actor.proxy.capsules[index];
@@ -341,7 +341,7 @@ class HumanSimTests {
     var human = new HumanCharacter(scene, asset, rig, null, "facility worker");
     human.advance(0.0);
     var proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
-    var worker = new HumanWorker(session, human, proxy, new SimPose(0, 0, 0));
+    var worker = new HumanWorker(session, human, proxy, new Transform3(0, 0, 0));
     var facility = new Facility("short-retreat", "Short retreat");
     facility.addZone(new Zone("floor", "Floor", "map", Footprint.rectangle(8, 8)));
     var rack = new Rack("rack",
@@ -356,11 +356,11 @@ class HumanSimTests {
     facility.addLane(new Lane("carry", "rack", "table", new Path([rack.pose, table.pose], "map"), 1, 1));
     var part = session.createObject(MotionType.Dynamic,
       SimShape.box(0.04, 0.04, 0.04),
-      new SimPose(0.9, -0.2, 1.10),
+      new Transform3(0.9, -0.2, 1.10),
       0.1);
-    session.createObject(MotionType.Static, SimShape.box(0.2, 0.2, 0.05), new SimPose(0.9, -0.2, 1.01));
-    session.createObject(MotionType.Static, SimShape.box(0.25, 0.25, 0.05), new SimPose(2.55, -0.2, 1.01));
-    session.createObject(MotionType.Static, SimShape.box(4, 4, 0.1), new SimPose(0, 0, -0.05));
+    session.createObject(MotionType.Static, SimShape.box(0.2, 0.2, 0.05), new Transform3(0.9, -0.2, 1.01));
+    session.createObject(MotionType.Static, SimShape.box(0.25, 0.25, 0.05), new Transform3(2.55, -0.2, 1.01));
+    session.createObject(MotionType.Static, SimShape.box(4, 4, 0.1), new Transform3(0, 0, -0.05));
     var job = FacilityJobs.fetch(facility, "rack", "part").deliver("table", [2.55, -0.2, 1.15]);
     var actions = job.orderedActions();
     worker.bindPick(cast actions[1], part, [0.9, -0.2, 1.15]);
@@ -402,16 +402,17 @@ class HumanSimTests {
     var human = new HumanCharacter(scene, asset, rig, null, "release worker");
     human.advance(0.0);
     var proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
-    var worker = new HumanWorker(session, human, proxy, new SimPose(0, 0, 0));
+    var worker = new HumanWorker(session, human, proxy, new Transform3(0, 0, 0));
     // A part on a pedestal whose top is at 1.06 m, picked from above.
     var part = session.createObject(MotionType.Dynamic,
       SimShape.box(0.04, 0.04, 0.04),
-      new SimPose(0.9, -0.3, 1.10),
+      new Transform3(0.9, -0.3, 1.10),
       0.05);
-    session.createObject(MotionType.Static, SimShape.box(0.1, 0.1, 0.05), new SimPose(0.9, -0.3, 1.01));
+    session.createObject(MotionType.Static, SimShape.box(0.1, 0.1, 0.05), new Transform3(0.9, -0.3, 1.01));
     var point = [0.9, -0.3, 1.15];
-    session.createObject(MotionType.Static, SimShape.box(4, 4, 0.1), new SimPose(0, 0, -0.1));
-    var freeBox = session.createObject(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1), new SimPose(0.5, 0, 0.1), 0.2);
+    session.createObject(MotionType.Static, SimShape.box(4, 4, 0.1), new Transform3(0, 0, -0.1));
+    var freeBox = session.createObject(MotionType.Dynamic, SimShape.box(0.1, 0.1, 0.1), new Transform3(0.5, 0, 0.1),
+      0.2);
     var pick = new Pick(point, [ArmR], 0.1);
     worker.bindPick(pick, part, point);
     worker.run(new HumanJob().add(new ApproachFor(point, ArmR)).add(pick).add(new WalkTo([1.5, 0], 1.0)));
