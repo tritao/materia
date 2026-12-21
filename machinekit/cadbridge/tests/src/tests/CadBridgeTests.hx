@@ -921,6 +921,18 @@ class CadBridgeTests {
   }
 
   static function testAssemblySimulationBridge():Void {
+    var sourceAssembly = new MachineAssembly();
+    sourceAssembly.addComponent("base", new machinekit.robotics.RobotFlange(63));
+    sourceAssembly.addComponent("arm", new machinekit.robotics.RobotFlange(31.5));
+    sourceAssembly.addMate("hinge", "revolute", "base", "face", "arm", "face");
+    sourceAssembly.setJointJerkLimit("hinge", 12.0, "Bridge fixture stated rotary drive jerk");
+    var included = new MachineAssembly();
+    included.include("fixture", sourceAssembly);
+    var rebuilt = MachineAssembly.decode(included.encode()).definition();
+    var savedJerk = rebuilt.joints[0].limits.jerk;
+    check(savedJerk != null && savedJerk.maximum == 12.0
+      && savedJerk.source == "Bridge fixture stated rotary drive jerk",
+      "authored jerk survives machine include/copy and saved transport");
     var assembly = new AssemblyModel();
     assembly.add("base");
     assembly.add("slider");
@@ -934,7 +946,13 @@ class CadBridgeTests {
       "mount",
       {x: 0, y: 1, z: 0},
       0,
-      {lower: 0, upper: 100, velocity: 20, effort: 50});
+      {
+        lower: 0,
+        upper: 100,
+        velocity: 20,
+        effort: 50,
+        jerk: {maximum: 1250, source: "Bridge fixture explicit drive jerk in mm/s^3"}
+      });
     assembly.actuateDrive({
       id: "drive",
       joint: "slide",
@@ -977,6 +995,9 @@ class CadBridgeTests {
     check(Math.abs(slide.limits.upper - 0.1) < 1e-9
       && slide.axis[1] == 1 && Math.abs(translated.model.links[1].mass - 7.85) < 1e-9,
       "assembly limits and material mass convert to SI units");
+    check(Math.abs(slide.limits.requireJerk() - 1.25) < 1e-12
+      && slide.limits.jerkSource == "Bridge fixture explicit drive jerk in mm/s^3",
+      "authored prismatic jerk converts to SI and retains its source");
     check(RobotRuntimeCompiler.validate(translated.model, new robotkit.profile.RobotProfile()).length == 0,
       "translated assembly is a valid RobotKit runtime model");
     check(translated.model.actuators.length == 1 && translated.model.actuators[0].fullStepsPerRevolution == 200,

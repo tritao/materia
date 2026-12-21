@@ -51,7 +51,7 @@ class StraightCurveReview {
     var clear = false;
     var error:Null<String> = null;
     try {
-      proof = new JointCurveClearance(clearance, curve, 1e-6, false);
+      proof = new JointCurveClearance(clearance, curve, [for (_ in 0...curve.jointCount) 1e-6], false);
       clear = proof.check();
     } catch (failure:Dynamic) {
       error = Std.string(failure);

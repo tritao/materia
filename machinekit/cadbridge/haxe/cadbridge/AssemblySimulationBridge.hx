@@ -535,6 +535,7 @@ class AssemblySimulationBridge {
         quantity: value.quantity, label: value.label
       }];
       if (edge.limits.acceleration != null) joint.limits.maxAcceleration = edge.limits.acceleration * factor;
+      if (edge.limits.jerk != null) joint.limits.setJerk(edge.limits.jerk.maximum * factor, edge.limits.jerk.source);
       joint.limits.rackingTolerance = edge.limits.rackingTolerance
         == null ? 0.0 : edge.limits.rackingTolerance * factor;
       joint.limits.overtravel = edge.limits.overtravel != null ? edge.limits.overtravel * factor

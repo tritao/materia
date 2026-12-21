@@ -29,6 +29,20 @@ class CncRouterPreview {
   public static function router(belts:Bool = false, foldedZ:Bool = false):Bytes {
     var router = new CncRouter(belts, foldedZ);
     var scene = AssemblyPreview.scene(router, ASSEMBLY_ID);
+    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
+    var model = cadbridge.AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+      physical, scene.assemblyState).model;
+    var motors = new Map<String, machinekit.motion.NemaStepper>();
+    for (row in router.components()) if (Std.isOfType(row.component, machinekit.motion.NemaStepper)) motors.set(row.id,
+      cast row.component);
+    cadbridge.StepperJerkAssumptions.apply(scene.assemblyDefinition,
+      model,
+      motors,
+      ["x", "y", "z"],
+      CncRouter.SUPPLY_VOLTS,
+      0.1,
+      physical.metresPerUnit,
+      "desktop-router commissioning; configuration-invariant Cartesian inertia");
     var plate = motorPlate();
     var part = plate.geometry(ComponentDetail.Preview);
     var program = MountPlateJob.program(router, plate, part);

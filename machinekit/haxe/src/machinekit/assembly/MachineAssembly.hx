@@ -91,7 +91,7 @@ typedef MachineAssemblyMassProperties = {
  */
 @:allow(machinekit.assembly) class MachineAssembly {
   /** Current MachineKit assembly format; older descriptions must be regenerated. */
-  public static inline var SCHEMA_VERSION:Int = 28;
+  public static inline var SCHEMA_VERSION:Int = 29;
   /** Findings from rebuilding sources; invalid transmissions remain available for repair. */
   public final diagnostics:Diagnostics = new Diagnostics();
   final mechanical:MechanicalAssembly = new MechanicalAssembly();
@@ -511,6 +511,20 @@ typedef MachineAssemblyMassProperties = {
     if (joint.role == AssemblyJointRole.Closure && tolerance != null) saved.closureTolerance = tolerance;
     mechanical.joints.push(saved);
     changed();
+  }
+
+  /** State a drive/commissioning jerk ceiling with its provenance in authored joint units/s³. */
+  public function setJointJerkLimit(jointId:String, maximum:Float, source:String):Void {
+    if (!Math.isFinite(maximum) || maximum < 0 || source == null || StringTools.trim(source).length
+      == 0) throw "A stated joint jerk ceiling needs a finite nonnegative value and nonempty source";
+    for (joint in mechanical.joints) if (joint.id == jointId) {
+      if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type))
+        throw 'Assembly joint "$jointId" needs a scalar tree coordinate for its jerk ceiling';
+      joint.limits.jerk = {maximum: maximum, source: source};
+      changed();
+      return;
+    }
+    throw 'Missing assembly joint "$jointId"';
   }
 
   /** Declare physical motion without host position control or a power-on hold. */

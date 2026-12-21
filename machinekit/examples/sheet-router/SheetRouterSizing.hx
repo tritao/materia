@@ -230,6 +230,66 @@ class SheetRouterSizing {
       failures: failures
     };
   }
+  /** User-approved representative drive class, not supplier-qualified ratings.
+     * Current-loop lower sweep endpoint and worst assumed rotor inertia; the
+     * structural error policy is optimised separately.
+     */
+  public static function assumedDriveJerk(machine:SheetRouter, axis:String):{motorJerk:Float, source:String} {
+    var row = report(machine, axis);
+    var input:LinearDriveInput = cast row.input;
+    var rated:Float = cast row.motorRatings.ratedNm;
+    var peak:Float = cast row.motorRatings.peakNm;
+    var rpm:Float = cast row.motorRatings.ratedRpm;
+    if (Math.abs(rated * rpm * 2 * Math.PI / 60 - 750)
+      > 1e-6) throw "Router jerk assumptions require the stated 750 W servo class";
+    var statedRotor:Float = cast row.motorRatings.rotorInertiaKgM2;
+    var rotor = Math.max(statedRotor, 1.5e-4), q = input.metresPerRadian;
+    var reflected = input.massKg / input.motors * q * q;
+    var effective = rotor + (reflected + input.rotaryInertiaKgM2) / input.efficiency;
+    var sustained = (input.cuttingForceN
+      + input.dragForceN + input.gravityForceN) / input.motors * q / input.efficiency + input.rotaryDragNm;
+    var headroom = peak - sustained - effective * input.acceleration / q;
+    if (!(headroom > 0)) throw "Router drive has no peak torque headroom at the SR4 load";
+    var slew = 2 * Math.PI * 1000 * Math.min(0.1 * rated, headroom);
+    return {
+      motorJerk: slew / effective,
+      source: 'OM-R1 assumed 400 V-class, 750 W, 80 frame low-inertia AC drive: current loop 1 kHz (1-3 kHz sweep), '
+        + '10% rated torque lag allocation, rotor max(stated,1.5e-4) kg m^2; '
+        + 'SR4 axis ' + axis + ' mass ' + input.massKg + ' kg, '
+        + input.motors + ' nominal equal shares at ' + input.acceleration + ' m/s^2, ' + 'effective inertia '
+        + effective
+        + ' kg m^2, torque ramp ' + slew + ' Nm/s; ' + 'unselected/unmeasured; replace after drive selection and SR6-C'
+    };
+  }
+
+  public static function applyDriveJerkAssumptions(machine:SheetRouter):Void {
+    var caps = [for (axis in ["x", "y", "z"]) assumedDriveJerk(machine, axis)];
+    var model = new cadkit.modeling.AssemblyModel();
+    machine.addTo(model, "");
+    var definition = model.definition("sheet-router-drive-jerk"), count = 0;
+    if (definition.actuators == null) throw "Router position drives are missing";
+    for (drive in definition.actuators) {
+      var axis = switch drive.id {
+        case "motorX":
+          0;
+        case "motorYLeft", "motorYRight":
+          1;
+        case "motorZ":
+          2;
+        case _:
+          -1;
+      };
+      if (axis < 0) continue;
+      var ratio = drive.gearRatio == null ? 1.0 : Math.abs(drive.gearRatio);
+      if (!Math.isFinite(ratio) || ratio <= 0) throw "Router jerk needs a finite nonzero drive ratio";
+      machine.setJointJerkLimit(drive.joint,
+        caps[axis].motorJerk / ratio,
+        caps[axis].source + '; motor/joint ratio ' + ratio);
+      count++;
+    }
+    if (count != 4) throw "Router jerk assumptions require its four named position drives";
+  }
+
   public static function main():Void {
     var reports:Array<Dynamic> = [];
     for (length in [2600.0, 3150.0]) {

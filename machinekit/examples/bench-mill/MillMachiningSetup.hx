@@ -68,6 +68,10 @@ class MillMachiningSetup {
     for (joint in definition.joints) if (axes.indexOf(joint.id) >= 0) {
       joint.limits.velocity = 20;
       joint.limits.acceleration = 100;
+      joint.limits.jerk = {
+        maximum: 1000,
+        source: "Mill machining packaging preview: explicit 1000 mm/s^3 commissioning assumption (0.1 s acceleration rise to the authored 100 mm/s^2); no fitted-drive rating or measured structural guarantee"
+      };
     }
     var gauge = state.worldPose("spindle/spindle"), stock = state.worldPose("machining-stock");
     var offset = [

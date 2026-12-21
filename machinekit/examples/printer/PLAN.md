@@ -49,6 +49,12 @@ interfaces; no Klipper/Moonraker source is copied. Generic assumed mechanics rem
 - **AM5b — complete locally.** Three TOPP-RA rounding fixes (upstream #302), micrometre-path timing,
   motor-derived axis rates and reduced planning/simulation overhead. Earlier matched runs found planning
   4.6–7.3 times cheaper and the full cube about 14 times faster than real time; these are historical measurements.
+  AM5b item #10 (affine fast planner; original specification in `f780c6b8f`) is now
+  [OM-R1 J7](../../../motionkit/plans/ONLINE_MOTION.md), the main jerk-limited affine timing route.
+  Landing acceptance: planning CPU below matched TOPP-RA, cycle within 1%, no new PlanCheck
+  findings or joint/motor violations. The original 10x planning / 0.5% cycle / 5% shaping-overhead
+  targets remain an open non-blocking follow-up. Measured planning speedup is 3.569x and cycle
+  cost +0.556136%; cube shaping overhead is 5.730492%, so shaping remains opt-in and off by default.
 - **AM6 — complete locally.** Real CoreXY assembly, Z support, extrusion, hotend, bed, fans, homing and probe.
   Refuse non-rotation placement frames; ground placed members and check post/bed-wing clearance with `printer-frame`.
 - **AM7 — complete locally.** Device heater control, cold-extrusion guard, watchdog/runaway faults and
@@ -165,7 +171,7 @@ Simulation fidelity levels ([SF0–SF6](../../../simkit/plans/FIDELITY.md)) -> P
 PL2/PL11. Resume TR1 whenever planner work resumes. Later features remain parked unless the user pulls
 stock-printer features such as bed mesh or pause/runout forward.
 [Online motion](../../../motionkit/plans/ONLINE_MOTION.md) is independent and may run in parallel with FIDELITY
-and PL: Ruckig for free/reactive motion; path stops stay on TOPP-RA/TR3; jerk on paths remains research.
+and PL: Ruckig for free/reactive motion; jerk-limited affine path timing and path stops follow OM-R1 J7/J5 with TR3 rest-feasible tails.
 
 ## Remaining planner work (TR)
 

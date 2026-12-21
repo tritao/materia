@@ -24,6 +24,13 @@ torque-speed curves are unchanged. Frame and demo envelope checks do not rate th
 bend sequence. Tool contact and bend-order collisions are checked by the later
 single-bend and sequence-planning steps.
 
+The depth/X/R positioning drives carry an explicit 1 kHz current-loop
+engineering assumption on `GENERIC-LV-SERVO-AMP`. Their jerk limits are derived
+from 10% rated-torque ramp lag and the assembled motor/screw loads, with
+provenance. These are generic-drive commissioning assumptions, not measured
+ratings. Real amplifier slew data remains an open sourcing item in
+[the press plan](../../../cadkit/plans/SHEET_METAL.md#open-drive-sourcing-press-positioning-jerk).
+
 Both ram cylinders are bound to their existing guide joints through a shared
 closed-centre valve block. Its pressure feed and tank return, and each cylinder's
 A/B hoses through two distribution blocks, are assembly service connections included in the BOM. Regulated

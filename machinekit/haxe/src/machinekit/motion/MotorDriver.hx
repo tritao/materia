@@ -34,6 +34,8 @@ typedef MotorDriverRating = {
   var maximumStepRate:Float;
   /** Assumed drive position-loop frequency in Hz; zero for stepper drivers. */
   var positionLoopRate:Float;
+  /** Explicit current-loop assumption; null when the drive has no stated slew basis. */
+  var currentLoop:Null<{bandwidthHz:Float, source:String}>;
   var width:Float;
   var height:Float;
   var depth:Float;
@@ -67,6 +69,7 @@ class MotorDriver extends MachineComponent {
         maximumMicrosteps: 256,
         maximumStepRate: 250000.0,
         positionLoopRate: 0.0,
+        currentLoop: null,
         width: 20.0,
         height: 16.0,
         depth: 12.0
@@ -82,6 +85,7 @@ class MotorDriver extends MachineComponent {
         maximumMicrosteps: 128,
         maximumStepRate: 200000.0,
         positionLoopRate: 0.0,
+        currentLoop: null,
         width: 118.0,
         height: 75.0,
         depth: 34.0
@@ -97,6 +101,7 @@ class MotorDriver extends MachineComponent {
         maximumMicrosteps: 1,
         maximumStepRate: 0.0,
         positionLoopRate: 4000.0,
+        currentLoop: null,
         width: 100.0,
         height: 60.0,
         depth: 30.0
@@ -112,6 +117,7 @@ class MotorDriver extends MachineComponent {
         maximumMicrosteps: 1,
         maximumStepRate: 0.0,
         positionLoopRate: 4000.0,
+        currentLoop: null,
         width: 120.0,
         height: 80.0,
         depth: 45.0
@@ -127,6 +133,10 @@ class MotorDriver extends MachineComponent {
         maximumMicrosteps: 1,
         maximumStepRate: 0.0,
         positionLoopRate: 4000.0,
+        currentLoop: {
+          bandwidthHz: 1000.0,
+          source: "engineering assumption, generic drive; replace when a real drive is chosen; 1 kHz, conservative against the assumed 1–3 kHz commercial 400 V AC servo class"
+        },
         width: 120.0,
         height: 80.0,
         depth: 45.0
@@ -143,6 +153,7 @@ class MotorDriver extends MachineComponent {
       maximumMicrosteps: 1,
       maximumStepRate: 0.0,
       positionLoopRate: 4000.0,
+      currentLoop: null,
       width: 110.0,
       height: 110.0,
       depth: 80.2},
@@ -157,6 +168,10 @@ class MotorDriver extends MachineComponent {
         maximumMicrosteps: 1,
         maximumStepRate: 0.0,
         positionLoopRate: 4000.0,
+        currentLoop: {
+          bandwidthHz: 1000.0,
+          source: "engineering assumption, generic drive; replace when a real drive is chosen; 1 kHz, conservative against the assumed 1–3 kHz commercial LV servo class"
+        },
         width: 120.0,
         height: 70.0,
         depth: 45.0
@@ -174,6 +189,7 @@ class MotorDriver extends MachineComponent {
         maximumMicrosteps: 1,
         maximumStepRate: 0.0,
         positionLoopRate: 4000.0,
+        currentLoop: null,
         width: 80.0,
         height: 175.0,
         depth: 179.0

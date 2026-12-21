@@ -17,7 +17,7 @@ class BenchMillPreview {
   public static inline var TARGET_PART:String = "machining-target";
   public static function mill():Bytes {
     var mill = new BenchMill();
-    var scene = AssemblyPreview.scene(mill, ASSEMBLY_ID);
+    var scene = sceneWithDriveJerk(mill, "");
     var block = new BearingBlock(BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, BenchMill.STOCK_HEIGHT);
     var part = block.geometry(ComponentDetail.Preview);
     var program = BearingBlockJob.program(mill, block, part);
@@ -47,7 +47,7 @@ class BenchMillPreview {
   /** Enclosed vise job; final G53 moves bring its datum to the doorway. */
   public static function enclosed():Bytes {
     var cell = new EnclosedBenchMill(), mill = cell.mill;
-    var scene = AssemblyPreview.scene(cell, ASSEMBLY_ID);
+    var scene = sceneWithDriveJerk(cell, "mill/");
     var block = new BearingBlock(BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, BenchMill.STOCK_HEIGHT);
     var part = block.geometry(ComponentDetail.Preview);
     var program = BearingBlockJob.program(mill, block, part, cell.loadPosition);
@@ -71,6 +71,31 @@ class BenchMillPreview {
       controllerId: "cncController"
     };
     return SceneArtifact.encode(scene);
+  }
+
+  /** Axis servo jerk limits follow the assembled motor/ballscrew loads and generic 400 V amplifier assumption. */
+  static function sceneWithDriveJerk(assembly:machinekit.assembly.MachineAssembly,
+      prefix:String):materia.project.SceneArtifact.SceneArtifactData {
+    var scene = AssemblyPreview.scene(assembly, ASSEMBLY_ID);
+    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
+    var model = cadbridge.AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+      physical,
+      scene.assemblyState).model;
+    var drivers = new Map<String, machinekit.motion.MotorDriver>();
+    for (entry in assembly.components()) if (Std.isOfType(entry.component, machinekit.motion.MotorDriver)) {
+      for (axis in ["X", "Y", "Z"]) {
+        var actuatorId = prefix + "motor" + axis;
+        if (entry.id == actuatorId + "Driver") drivers.set(actuatorId, cast entry.component);
+      }
+    }
+    cadbridge.ServoJerkAssumptions.apply(scene.assemblyDefinition,
+      model,
+      drivers,
+      [prefix + "x", prefix + "y", prefix + "z"],
+      0.1,
+      physical.metresPerUnit,
+      "bench-mill axis servo commissioning; configuration-invariant Cartesian load");
+    return scene;
   }
 
 }

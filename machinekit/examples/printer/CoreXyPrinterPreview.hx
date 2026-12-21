@@ -24,14 +24,14 @@ class CoreXyPrinterPreview {
   public static function cube():Bytes {
     var printer = new CoreXyPrinter();
     var scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
-    return withPrinting(scene, CoreXyPrinterJob.calibrationCube(printer, 20.0, 0.15));
+    return withPrinting(scene, CoreXyPrinterJob.calibrationCube(printer, 20.0, 0.15), printer);
   }
 
   /** The same block 4 mm tall and solid (20 layers): the regular dimensional check, a few minutes of printing. */
   public static function cubeShort():Bytes {
     var printer = new CoreXyPrinter();
     var scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
-    return withPrinting(scene, CoreXyPrinterJob.calibrationCube(printer, 4.0, 1.0));
+    return withPrinting(scene, CoreXyPrinterJob.calibrationCube(printer, 4.0, 1.0), printer);
   }
 
   /**
@@ -41,14 +41,26 @@ class CoreXyPrinterPreview {
   public static function printer():Bytes {
     var printer = new CoreXyPrinter();
     var scene = AssemblyPreview.scene(printer, ASSEMBLY_ID);
-    return withPrinting(scene, CoreXyPrinterJob.smallTab(printer));
+    return withPrinting(scene, CoreXyPrinterJob.smallTab(printer), printer);
   }
   /** Tune once from the complete physical travel range, then keep the kernel fixed through queued motion. */
   static function withPrinting(scene:materia.project.SceneArtifact.SceneArtifactData,
-      job:materia.project.SceneArtifact.SceneArtifactPrinting):Bytes {
+      job:materia.project.SceneArtifact.SceneArtifactPrinting,
+      printer:CoreXyPrinter):Bytes {
+    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
     var model = cadbridge.AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
-      cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene),
-      scene.assemblyState).model;
+      physical, scene.assemblyState).model;
+    var motors = new Map<String, NemaStepper>();
+    for (row in printer.components()) if (Std.isOfType(row.component, NemaStepper)) motors.set(row.id,
+      cast row.component);
+    cadbridge.StepperJerkAssumptions.apply(scene.assemblyDefinition,
+      model,
+      motors,
+      ["x", "y", "z", "e"],
+      CoreXyPrinter.SUPPLY_VOLTS,
+      0.1,
+      physical.metresPerUnit,
+      "printer commissioning; configuration-invariant Cartesian/extruder inertia");
     var soft = robotkit.model.DriveLoads.of(model, null, ["x", "y"]);
     var hard = robotkit.model.DriveLoads.stiffest(model, null, ["x", "y"]);
     var damping = 1.0;

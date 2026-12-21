@@ -35,6 +35,7 @@ class PrintingJobBindingTests {
     job.filamentDiameter = 0.00285;
     job.maxFlow = 2.1e-8;
     var raw = AssemblySimulationBridge.toRobotModel(definition, physical, placement.record()).model;
+    jerkAllocationChecks(raw);
     var model = DeviceBinding.planningModel(raw, job.controller.stepTickHz);
     var context:PrintingMotionContext = {
       definition: definition,
@@ -46,7 +47,10 @@ class PrintingJobBindingTests {
       channels: new ToolpathChannels(""),
       steady: new SteadyLoads()
     };
-    var configured = new PrintingMotionBinding(job, context);
+    var plainDefault = new PrintingMotionBinding(job, context);
+    check(!plainDefault.printer.shapers.exists(job.axes[0]) && !plainDefault.printer.shapers.exists(job.axes[1]),
+      "Printer shaping must be an explicit opt-in");
+    var configured = new PrintingMotionBinding(job, context, null, true);
     var pose = configured.binding.solver.forward([for (_ in model.joints) 0.0]);
     near(pose.x, 0.07, "Adapter lost the scene's non-default X placement");
     near(pose.y, 0.09, "Adapter lost the scene's non-default Y placement");
@@ -77,5 +81,35 @@ class PrintingJobBindingTests {
     check(!variant.printer.shapers.keys().hasNext(), "Explicit unshaped comparison was ignored");
     near(job.pressureAdvance, 0.031, "Comparison variant mutated the scene job");
     Sys.println('Printing job binding checks passed ($assertions assertions)');
+  }
+
+  /** Check all simultaneous jerk sign corners through the independent torque evaluator. */
+  static function jerkAllocationChecks(model:robotkit.model.RobotModel):Void {
+    var loads = robotkit.model.DriveLoads.of(model, null, ["x", "y", "z", "e"]);
+    check(loads.length == 4, "Printer jerk assumptions cover every physical axis");
+    for (corner in 0...16) {
+      var rates = new Map<String, Float>();
+      for (index in 0...loads.length) {
+        var load = loads[index], limit = model.coupledLimits(load.axis).requireJerk();
+        var sign = (corner & (1 << index)) == 0 ? -1.0 : 1.0;
+        for (motor in load.motors) {
+          var before = load.motorTorqueWithoutDrag(motor, 1.0, 0.0, 0.0);
+          var after = load.motorTorqueWithoutDrag(motor, 1.0, sign * limit * 1e-6, 0.0);
+          var id = motor.actuator.id;
+          rates.set(id, (rates.exists(id) ? rates.get(id) : 0.0) + (after - before) / 1e-6);
+        }
+      }
+      for (id in rates.keys()) {
+        // Independent constants from the named catalog assumptions, not the allocator.
+        var electrical = id == "motorE" ? 2.4 * 0.13 / 0.0035 : 2.4 * (0.45 / 1.68) / 0.0028;
+        check(Math.abs(rates.get(id)) <= electrical * (1 + 1e-8),
+          'Printer jerk sign corner $corner exceeds the stated current-slew budget on $id');
+      }
+    }
+    for (id in ["x", "y", "z", "e"]) {
+      var bound = model.coupledLimits(id);
+      check(bound.requireJerk() > 0 && bound.jerkSource.indexOf("unmeasured") >= 0,
+        'Printer axis $id retains its conditional jerk provenance');
+    }
   }
 }

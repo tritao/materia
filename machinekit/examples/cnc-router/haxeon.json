@@ -6,6 +6,7 @@
 	"sources": ["CncRouter.hx", "CncRouterPreview.hx", "NemaMountPlate.hx", "MountPlateJob.hx"],
 	"sourceRoots": ["."],
 	"dependencies": {
+		"cadbridge": { "path": "../../cadbridge" },
 		"projectkit": { "path": "../../../projectkit" },
 		"cadkit": { "path": "../../../cadkit" },
 		"machinekit": { "path": "../../" },

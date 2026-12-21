@@ -52,6 +52,7 @@ class MachineProgramPlayer implements SessionMember {
     readyAt = session.simulationTime() + synchronizationDelay;
     indices = [];
     var velocities:Array<Float> = [], accelerations:Array<Float> = [], jerks:Array<Float> = [];
+    var sources:Array<String> = [];
     var limits = new ValidationLimits(authored.axes.length,
       Int64.ofInt(robot.blueprint.revision),
       Int64.ofInt(robot.blueprint.calibrationRevision));
@@ -64,7 +65,8 @@ class MachineProgramPlayer implements SessionMember {
         == joint.id) coupling].length > 0) throw "Machine programs must plan independent axes";
       velocities.push(bound.requireVelocity() * 0.95);
       accelerations.push(bound.requireAcceleration() * 0.95);
-      jerks.push(bound.requireAcceleration() * 40.0);
+      jerks.push(bound.requireJerk());
+      sources.push(bound.jerkSource);
       if (bound.lower < bound.upper) limits.position(i, bound.lower, bound.upper);
       limits.velocity(i, velocities[i]);
       limits.acceleration(i, accelerations[i]);
@@ -78,6 +80,7 @@ class MachineProgramPlayer implements SessionMember {
       velocities,
       accelerations,
       jerks,
+      sources,
       StartTolerances.uniform(indices.length, tolerance, 0.02, 0.02));
     compiler.motorSpace = MotorSpaceConstraints.of(robot.model, authored.axes, 0.95);
     compiler.planCheck = new PlanCheck(robot.model, authored.axes);

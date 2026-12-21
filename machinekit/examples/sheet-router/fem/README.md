@@ -29,21 +29,212 @@ design and measured-mode commissioning. Historical runs below retain their own
 load histories and model scope. See [condensed evidence](rack-results/summary.json)
 and [archive inventory](rack-results/provenance.json).
 
+## OM-R1 jerk-limit studies
+
+The dated studies below retain their original experimental results. Current
+requirements/status are in [ONLINE_MOTION.md](../../../../motionkit/plans/ONLINE_MOTION.md);
+full evidence is in [OM_R1_RESULTS.md](../../../../motionkit/plans/OM_R1_RESULTS.md).
+Modes remain computed and unmeasured; drive values remain engineering assumptions.
+
+`jerk_limits.py` reads the archived frozen structure at `33637d0f1`, including SR4
+moving masses and all modal residues. It sweeps explicitly assumed 750 W / 400 V-class
+servo parameters, current-loop bandwidth, rotor inertia, damping and frequency.
+Nothing is selected or measured; SR6-C tap-test values replace the computed modes.
+The finite-S-curve residual bound is conditional on jerk variation per move. It
+cannot establish curved-contour error without quasistatic acceleration response
+and the actual move sequence. See MotionKit's `ONLINE_MOTION.md`, J7 progress, for
+formulas, provenance, timing comparisons and open acceptance gates.
+
+The native sampler now requires an explicit jerk input:
+
+```
+planner-sample affine distance vmax initialV finalV jerk dt
+```
+
+It also accepts `toppra` and `ruckig`, and continuously certifies concatenated J7
+windows. `dynamic_error.py` requires `--jerk` and `--jerk-source`; it no longer
+silently supplies 20 m/s³. The new study can compare the same admitted moving
+boundary speeds using `--response-sampler`:
+
+```
+python3 machinekit/examples/sheet-router/fem/jerk_limits.py \
+  --freeze-archive /path/to/freeze.tar.gz \
+  --output build/om-r1/router-jerk-study/assumptions.json \
+  --benchmark build/om-r1/native/motionkit_affine_timing_benchmark \
+  --response-sampler build/om-r1/planner-sample-j7
+```
+
+This response screen uses six exact-stop straight edges. It does **not** replace
+OM-R1 J6's real-contour test with arcs and curvature-continuous blends. Historical
+results below retain their original inputs and geometry provenance.
+
+### Curve and handover jerk search (conditional, 2026-10-21)
+
+`curved_jerk.py --help` describes the unshaped finite search against the curved
+panel and a separate moving Y handover. Supply the frozen bed assumptions,
+explicit drive ceilings/source, production sampler/bytecode/library roots and
+an identical-geometry TOPP-RA export manifest. It admits the selected candidate
+against all 903 sampled uncertainties and independent half-step native exports.
+Production certificate refusals are recorded as infeasible candidates with
+their manifests; invocation and runtime-identity errors abort the study.
+
+Both bed searches pass the 0.04 mm design target at the settings recorded in
+`motionkit/plans/ONLINE_MOTION.md`. This is not a global optimum, a measured
+rating, a combined modal-history handover, or a shaped-policy recommendation.
+Scalar ZV/ZVD streaming is implemented; the curved-policy comparison and final machine integration remain open.
+
+### Curved-contour screen (in progress, 2026-10-21)
+
+`contour-sampler/haxeon.json` exports the normal `ProgramCompiler` output for the
+300 x 180 mm notched panel with four 10 mm circular corners and nine accepted J2
+blends. Its entry takes a JSON configuration and an output prefix. Required
+configuration fields are `backend` (`affine` or informational `toppra`),
+`entry` (`none` or `rapid-x`), `shaping` (`{kind,frequencyHz,dampingRatio}`),
+`jerkX`, `jerkY`, `jerkZ` (m/s³), `jerkSource`, `dt` (seconds, at most 1 ms),
+and `clockAdmission` (`{accelerationStepMPerS2,source}`). The positive acceleration
+step allowance needs explicit physical/executor provenance. `clock_admission.py`
+derives the router XY allocation from all frozen modes and audits RKD6 coefficient
+spacing; the sampler uses it as its C2 claim through the existing continuous
+validator. Exported `executorContinuity` records C0 = 0.666667 nm (one 1 ns
+tick at 40 m/min) and C1 = 5.96046448e-8 m/s: the maximum of one tick at the
+authored 3 m/s² and one RKD6 binary32 c1 ULP at 40 m/min with unit actuator
+ratio. `clock_admission.py` also bounds a velocity step as an acceleration
+impulse, summing all modal residue vector norms divided by damped frequency.
+Simultaneous XY steps at this C1 allocation have bounds 0.819925 / 0.731001 nm
+for the 2600 / 3150 beds, across the ±15% frequency and 0.5–3% damping range.
+These are per-event bounds using computed, unmeasured modes and the sampler's
+explicit transmission assumption; real drive mapping and SR6-C measurements
+replace them. Repeated events still require the complete modal-history screen.
+Pointwise V/A/J limits and the native jerk-join certificate remain unchanged. Z stays constant in this fixture. Pointwise V/A/J limits are unchanged.
+Independent timestep exports must retain the same admission allocation.
+Shaping `kind` is `none`, `zv` or `zvd`; `none` requires zero frequency/damping.
+ZV/ZVD use the affine timing backend on **path distance**, then the normal
+compiler/certification/device pipeline. Frequency and damping must be stated
+engineering assumptions pending SR6-C. A half-step audit must retain the same
+shaping inputs as well as the physical jerk limits.
+
+Shaping carries source history across moving windows and charges its final tail
+once per authored rest-to-rest domain. Feed changes are anticipated at added
+planning knots, rather than applying the lowest feed to an entire long piece.
+For each physical path span, preparation inverts the actual filtered distance
+law at its endpoints and finds the oldest/youngest contributing source
+positions. It intersects that span's feed and joint/motor V/A/J boxes over
+those source intervals, replans, and verifies the resulting transport again.
+The union of earlier intervals is retained during bounded refinement (eight
+passes by default); exhaustion refuses admission without changing the stream.
+Temporary envelopes use O(path knots) storage, and replay retains only bounded
+source windows plus the impulse-delay history. Pure delay needs no expansion.
+The output is lowered against the original geometry and checked continuously
+against the original feed/axis limits; nonlinear joint feasibility is not
+inferred from scalar convexity. Internal mandatory stops require separate
+shaping domains. The sampler records Linux process VmHWM immediately after
+compilation as `planningPeakRssKiB`; it includes VM startup and excludes CSV
+construction, so small inter-run differences are not planner-memory savings.
+The Cartesian fixture tests timing and geometry; it does not select drive hardware.
+Output contains uniform-time XY position/velocity/acceleration/jerk samples and
+a certificate summary for every compiled plan. `sample_contour.py` records a generation manifest containing
+bytecode and actually loaded planner-library identities plus output hashes.
+
+`curved_error.py` reads that export and the frozen modal model. It retains
+quasistatic residual flexibility and measures exact closest distance to the
+**authored lines and arcs**, including the blend allocation. It sweeps 129
+frequency scales across ±15% and seven damping ratios across 0.5–3%. Use
+`--corners-from` with independently finer native samples for the timestep audit.
+With `entry: none`, a stopped contour's residual is reported separately;
+it is not a rapid-to-cut handover result. With `entry: rapid-x`, the normal
+compiler prepends a 300 mm collinear lead-in at 40 m/min, then crosses into
+the 20 m/min cutting line without a stop. `processStartTimeS` is found on the
+integer clock from the compiled position. The response retains every mode's
+history from the start of the rapid. It reports contour error after that
+crossing and the elastic displacement over the entire first steady cutting interval up to
+the next acceleration. Native samples must prove that velocity plateau with
+zero acceleration; it must last at least 0.1 s. `--baseline-prefix` and `--baseline-manifest` compare cycle time
+on identical geometry, with added motion time averaged over the ten contour
+primitives plus the rapid entry when present. Process-only added time is also
+reported using each compiled entry crossing.
+
+```sh
+python3 machinekit/examples/sheet-router/fem/curved_error.py \
+  --trajectory-prefix build/om-r1/router-curved/CASE \
+  --planner-manifest build/om-r1/logs/CASE-report.json \
+  --freeze-archive /path/to/freeze.tar.gz \
+  --assumptions build/om-r1/router-jerk-study/short-bed-assumptions.json \
+  --bed 2600 --output build/om-r1/router-curved/CASE-response.json
+```
+
+First **nine-case** 2600-bed screen: the conservative Jx/Jy **22.4034 / 9.48913**
+gives **0.03379 mm** contour error and a **6.303919408 s** cycle. The earlier
+straight-edge optimised **130.05565 / 36.75718** gives **0.06368 mm**, exceeding
+the 0.05 mm budget, at **4.606633691 s**. These preliminary values demonstrate
+why the straight-only policy must not be installed as a curved-path policy.
+The **903-case** sweeps and independent 0.125 ms checks now confirm conservative
+peaks **0.033791 / 0.030213 mm** (2600 / 3150), but straight-only optimised peaks
+**0.068828 / 0.060457 mm** fail. Conservative cycles are **6.303919408 /
+5.966328137 s** versus **3.546036130 s** TOPP-RA on the same geometry: added
+**275.788 / 242.029 ms per authored primitive** (ten primitives).
+These reports measure a stopped contour; moving handover and a full curve-aware
+policy comparison remain required. Computed modes and assumed drives remain unmeasured; re-tune after SR6-C.
+The analytical modal/geometry tests run with
+`python3 -m unittest discover -s machinekit/examples/sheet-router/fem -p 'test_*response.py'`.
+
+### J4 jerk-policy optimisation (preparatory study, 2026-10-21)
+
+`jerk_policy.py` compares unshaped, ZVD and ZV on the same six-edge contour and
+moving-entry handover, with explicit per-drive ceilings and a 0.04 mm design
+reserve inside the 0.05 mm budget. All 40 frozen modes are retained. Validation
+samples 17 frequency scales across ±15% and seven damping values across 0.5–3%,
+then halves the timestep at the governing cases. This is a sampled uncertainty
+study, not a continuous robust certificate or the J6 curved-contour acceptance.
+The fast ZOH recurrence in `modal_response.py` agrees with independent analytical
+step/shaper fixtures and the existing scalar response at identical physical inputs.
+It needs NumPy/SciPy; run `test_modal_response.py` through Python unittest.
+
+| Bed | Policy | Jx / Jy m/s³ | Contour / handover s | Contour / residual mm |
+|---|---|---|---|---|
+| 2600 | unshaped optimised | 135.90 / 36.76 | 3.857741 / 0.498715 | 0.03895 / 0.03983 |
+| 2600 | ZVD | 6230.49 / 3741.52 | 3.769231 / 0.514595 | 0.03079 / 0.01598 |
+| 2600 | ZV | 381.91 / 112.73 | 3.759423 / 0.502999 | 0.03993 / 0.03494 |
+| 3150 | unshaped optimised | 170.11 / 37.08 | 3.842264 / 0.498533 | 0.03943 / 0.03835 |
+| 3150 | ZVD | 287.00 / 3739.59 | 3.802782 / 0.515200 | 0.03984 / 0.01628 |
+| 3150 | ZV | 191.93 / 97.24 | 3.797284 / 0.504380 | 0.03907 / 0.02184 |
+
+The fastest sampled policy on the straight-edge screen for both beds is **ZV**, including its tail at every
+stop. Its contour cost versus the same TOPP-RA probe is 34.28 ms/move (2600) and
+40.59 ms/move (3150), substantially below the original 3150 probe's 170.49 ms/move.
+The original jerk's denser-sweep worst contour is 0.01304 / 0.01266 mm for the
+2600 / 3150 beds; the coarse corner sweep missed interior-frequency maxima.
+
+These values are **provisional engineering assumptions**, not production router
+settings or measured drive ratings. The servo/current-loop/inertia assumptions
+and SR4 masses supply the ceilings; the modal-error reserve binds the chosen ZV
+jerk. For 3150 ZVD, the X limit comes from higher modes (notably nominal 47.55 Hz),
+while Y reaches the conditional drive ceiling. The short-bed ZVD reaches both
+drive ceilings. Shapers use each frozen bed's computed tuning: 27.4344 Hz (2600)
+and 26.98592 Hz (3150). Re-tune all settings after SR6-C tap-test/drive measurements
+and validate them on actual arcs and curvature-continuous corners before selection.
+Use `jerk_policy.py --help` for required provenance/drive inputs and `--refine-from`
+to refine a result with identical frozen-bed, sampler and assumption identities.
+Generated evidence remains in `build/om-r1/router-jerk-study/`; detailed search
+limits, worst cases and timing are recorded in MotionKit's plan.
+
+
 ## Evidence retention (2026-10-20)
 
-Cited historical runs are compressed under `build/sheet-router-evidence/` (or an
-external evidence archive directory `$SHEET_ROUTER_EVIDENCE_DIR` holding `modal.tar.gz`,
-`system.tar.gz`, and the brace archive). Verified hashes are recorded in the relocation
+Cited historical runs are compressed under `build/sheet-router-evidence/`;
+`modal.tar.gz` and `system.tar.gz` are retained on the separate DEV filesystem at
+`/media/joao/DEV/materia-fem-runs/sheet-router-evidence/` because DATA1 is full.
+The brace archive is also there. Verified hashes are recorded in the relocation
 record and brace provenance.
-The freeze archive (`freeze.tar.gz`) was moved, byte-for-byte verified, to external
-evidence storage on 2026-10-22; see [relocation hash](brace-results/evidence-relocation.json).
+The freeze archive was moved, byte-for-byte verified, to
+`/media/joao/DATA1/materia-router-evidence/freeze.tar.gz` on 2026-10-22 to keep
+root above 8 GB free; see [relocation hash](brace-results/evidence-relocation.json).
 `archive-index.json` maps each original directory to its archive. Loose binaries,
 packets and solver output were removed after archive validation; no tracked files
 were deleted. Paths below use an on-demand extraction directory. For example:
 
 ```sh
 mkdir -p build/sheet-router-evidence/unpacked
-tar -xzf "$SHEET_ROUTER_EVIDENCE_DIR/freeze.tar.gz" -C build/sheet-router-evidence/unpacked
+tar -xzf /media/joao/DATA1/materia-router-evidence/freeze.tar.gz -C build/sheet-router-evidence/unpacked
 ```
 
 Extract only the needed archive and remove its loose copy when finished. Old
@@ -93,7 +284,7 @@ The native wrench fixture, seven effective-length/life regressions, 33 mill
 plus seven router exporter assertions, and fresh two-bed CAD exports pass.
 
 Reproduction uses existing CCX and the retained planner sampler, without an
-OCCT rebuild. Extract `$SHEET_ROUTER_EVIDENCE_DIR/sr6-qualified.tar.gz` under
+OCCT rebuild. Extract `/media/joao/DEV/materia-fem-runs/sheet-router-evidence/sr6-qualified.tar.gz` under
 `build/sheet-router-evidence/unpacked/`, then from the repository root:
 
 ```sh
@@ -245,6 +436,21 @@ Under the damping/frequency uncertainty screen, maximum TOPPRA contour/residual 
 | 40 Hz unshaped | 0.08892 | 0.07011 |
 
 ZVD remains inside the proposed motion allocation in these cases; ZV does not under ±15% frequency variation. Jerk-limited current-design motion stays below0.013 mm contour and 0.010 mm residual without shaping in this screen, at a longer contour time (4.435 s versus3.554 s TOPPRA; TOPPRA+ZVD is 3.784 s). These are conditional model predictions requiring measured damping, modal tracking over travel and actual execution/servo validation.
+
+### Controlled contour excitation exports (under validation)
+
+The contour sampler also accepts an optional `control` object for J5 excitation
+exports, for example
+`{"action":"hold-resume","atSeconds":1.5,"feedRatio":0.75,"dwellSeconds":0.05}`.
+Use `action:"override"` and zero dwell for a moving feed revision. These scenarios
+retain the full preceding rapid/contour history and use `ProgramCompiler`'s
+ordinary certified stop/retime/resume producers on the original geometry. The
+joined prefix, stopping tail, dwell and suffix must pass continuous C2/V/A/J
+certification before CSV export. Request times must be inside a publication;
+runtime boundary admission and request-to-effect latency are measured separately
+through the runner. `controlPreparationCpuS`/`controlPreparationWallS` describe
+offline preparation, not operator latency. This export support is under
+validation; it does not establish the router error or latency acceptance gates.
 
 ### Tool participation and truncation check
 
@@ -452,14 +658,17 @@ export LD_LIBRARY_PATH="$PWD/machinekit/examples/bench-mill/build/fem/tools/calc
 router_python=machinekit/examples/bench-mill/build/fem/venv/bin/python
 router_ccx=machinekit/examples/bench-mill/build/fem/tools/calculix/usr/bin/ccx
 router_packets=build/sheet-router-evidence/unpacked/sheet-router-modal/anchored
-"$router_python" machinekit/examples/sheet-router/fem/study.py --packets "$router_packets" --ccx "$router_ccx" --floor anchored
+/home/joao/dev/materia-cache/tools/heavy-run --mem 6G --need 1G --label router-modal-full \
+  "$router_python" machinekit/examples/sheet-router/fem/study.py --packets "$router_packets" --ccx "$router_ccx" --floor anchored
 "$router_python" machinekit/examples/sheet-router/fem/report.py "$router_packets"
-"$router_python" machinekit/examples/sheet-router/fem/sensitivity.py --packets "$router_packets" --ccx "$router_ccx" --output build/sheet-router-evidence/unpacked/sheet-router-modal/sensitivities
-"$router_python" machinekit/examples/sheet-router/fem/extended_modes.py --packets "$router_packets" --ccx "$router_ccx" --output build/sheet-router-evidence/unpacked/sheet-router-modal/extended
+/home/joao/dev/materia-cache/tools/heavy-run --mem 5G --need 1G --label router-modal-sensitivity \
+  "$router_python" machinekit/examples/sheet-router/fem/sensitivity.py --packets "$router_packets" --ccx "$router_ccx" --output build/sheet-router-evidence/unpacked/sheet-router-modal/sensitivities
+/home/joao/dev/materia-cache/tools/heavy-run --mem 5G --need 1G --label router-extended-modes \
+  "$router_python" machinekit/examples/sheet-router/fem/extended_modes.py --packets "$router_packets" --ccx "$router_ccx" --output build/sheet-router-evidence/unpacked/sheet-router-modal/extended
 "$router_python" machinekit/examples/sheet-router/fem/diagnose.py --packets "$router_packets" \
   --extended build/sheet-router-evidence/unpacked/sheet-router-modal/extended/extended-modes.json \
   --sensitivities build/sheet-router-evidence/unpacked/sheet-router-modal/sensitivities/sensitivities.json \
-  --baseline "${SHEET_ROUTER_SR6_BASELINE:?set path to unpacked sr6 baseline}"
+  --baseline /media/joao/DATA1/materia-router-sr6/final
 ```
 
 The native beam/rotation/crossing gate, all 37 mill Python regressions, and both
@@ -533,8 +742,8 @@ New exports default to `build/sheet-router-evidence/unpacked/sheet-router-sr6`. 
 to place packets on another volume; pass that same path to `study.py`, `report.py`
 and the eccentric-load checker. `SHEET_ROUTER_FEM_BINARY`, `SHEET_ROUTER_BINARY`
 and `SHEET_ROUTER_SIZING_BINARY` relocate compiler outputs independently.
-This run placed packets and check logs in an external output volume (`<sr6-output>/final`
-and `<sr6-output>/logs`) via `SHEET_ROUTER_FEM_OUTPUT`.
+This run uses `/media/joao/DATA1/materia-router-sr6/final` for packets
+and `/media/joao/DATA1/materia-router-sr6/logs` for checks, because root is nearly full.
 
 The updated model uses per-block radial/lateral translation springs at actual CAD
 connectors and zero guide rotational springs. X/Z plate grillages span the contact
@@ -624,18 +833,20 @@ and baseline results below this command section are historical.
 
 Run from the repository root. Reuse the pinned mill Gmsh 4.12.2 environment and
 CalculiX 2.21 installation; no native build or new Python environment is needed.
-Optionally prefix heavy commands with `$MATERIA_HEAVY_RUN` on shared workstations.
+Use the project's `heavy-run` resource gate for compilation and the full study.
+The example gate below is the workstation tool used for this run.
 
 ```bash
+heavy_run=/home/joao/dev/materia-cache/tools/heavy-run
 fem_python=machinekit/examples/bench-mill/build/fem/venv/bin/python
 fem_ccx="$PWD/machinekit/examples/bench-mill/build/fem/tools/calculix/usr/bin/ccx"
 export LD_LIBRARY_PATH="$PWD/machinekit/examples/bench-mill/build/fem/tools/calculix/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-machinekit/scripts/test-sheet-router-fem
+"$heavy_run" --mem 10G --need 1G --label sr6-export -- machinekit/scripts/test-sheet-router-fem
 "$fem_python" machinekit/examples/sheet-router/fem/verify.py --ccx "$fem_ccx" --output build/sheet-router-evidence/unpacked/sheet-router-sr6/verification
-"$fem_python" machinekit/examples/sheet-router/fem/study.py --packets build/sheet-router-evidence/unpacked/sheet-router-sr6 --ccx "$fem_ccx"
+"$heavy_run" --mem 10G --need 1G --label sr6-study -- "$fem_python" machinekit/examples/sheet-router/fem/study.py --packets build/sheet-router-evidence/unpacked/sheet-router-sr6 --ccx "$fem_ccx"
 "$fem_python" machinekit/examples/sheet-router/fem/report.py build/sheet-router-evidence/unpacked/sheet-router-sr6
-machinekit/scripts/test-sheet-router-fem --y-loads
+"$heavy_run" --mem 10G --need 1G --label sr6-eccentric -- machinekit/scripts/test-sheet-router-fem --y-loads
 ```
 
 `--checks-only` runs the Haxe checks without exporting. `--export-only`
@@ -762,6 +973,16 @@ Generated evidence is under `build/sheet-router-evidence/unpacked/sheet-router-s
 are recorded. Generated files are intentionally outside project history.
 
 
+OM-R1 J4's latest finite complete-history comparison conditionally selects ZV
+for the 2600 bed (Jx/Jy 377.421337/57.813922 m/s³) and unshaped timing for 3150
+(134.712360/14.709000). Full 903-case sweeps and independent half-step exports
+give worst contour/moving error 0.038807599 / 0.038190305 mm respectively.
+Nominal times are 5.270061293 / 5.777883161 s, adding 106.338473 / 152.504097 ms
+per authored move against matched jerk-ignoring TOPP-RA. Detailed policy,
+residual and timing evidence remains in `OM_R1_RESULTS.md`. These finite-search
+recommendations are not installed production settings: redesigned publication-time
+hold/override histories and J6 remain open. Re-tune after SR6-C measurements.
+
 ## SR6 DIY foot-joint comparison
 
 The frozen welded candidate is unchanged. Two assumed bolted/dowelled joints
@@ -775,7 +996,7 @@ spring values do not qualify a physical preloaded/dowelled joint. Hardware mass
 was held unchanged in this interface-only screen.
 
 All twelve comparisons: [diy-feet-results.json](diy-feet-results.json). Full decks
-and results: `sr6-diy.tar.gz` (under `$SHEET_ROUTER_EVIDENCE_DIR`), extracted under
+and results: `/media/joao/DEV/materia-fem-runs/sheet-router-evidence/sr6-diy.tar.gz`, extracted under
 `build/sheet-router-evidence/unpacked/sr6-diy/`. The same archive retains prepared
 frame STEP files and native service checks; their local weld qualification is
 separate from the frozen beam-centreline model.

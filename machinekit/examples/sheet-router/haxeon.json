@@ -29,6 +29,12 @@
     },
     "machinekit-robot": {
       "path": "../../robot"
+    },
+    "motionkit-robot": {
+      "path": "../../../motionkit/robot"
+    },
+    "toolpathkit": {
+      "path": "../../../toolpathkit"
     }
   },
   "target": "host",

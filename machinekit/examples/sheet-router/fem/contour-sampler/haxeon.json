@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "package": {"name": "sheet-router-contour-sampler"},
+  "entry": "RouterContourSampler",
+  "sourceRoots": ["."],
+  "dependencies": {"motionkit-robot": {"path": "../../../../../motionkit/robot"}},
+  "target": "host",
+  "outputDir": "build"
+}

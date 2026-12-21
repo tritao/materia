@@ -511,7 +511,7 @@ class MachineAssemblyDescriptionTests {
 
   /** A coupling's ratio comes from the parts that drive it, so editing a part changes it. */
   static function transmissionsFollowTheirParts():Void {
-    for (version in [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]) {
+    for (version in 2...MachineAssembly.SCHEMA_VERSION) {
       var oldRejected = false;
       var oldVersion:machinekit.assembly.MachineAssemblyDescription.DescriptionVersion = {schemaVersion: version};
       var oldText = std.wire.JsonWire.encode(oldVersion);

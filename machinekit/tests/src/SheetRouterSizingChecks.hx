@@ -178,6 +178,31 @@ class SheetRouterSizingChecks {
     analytical();
     for (length in [2600.0, 3150.0]) {
       var machine = new SheetRouter(new SheetRouterSpec(length)), rows:Array<Dynamic> = [];
+      var stated = 0;
+      // Current CAD inputs: X/Z moving masses
+      // 66.815329989/30.623211758 kg; Y 192.998808648/193.115958648 kg.
+      // Recomputed with the same 1 kHz assumption and reducer mapping;
+      // the frozen study's earlier masses/inertias give its old goldens.
+      for (joint in machine.definition().joints) {
+        var expected = switch joint.id {
+          case "pinionX-turn":
+            395347.9281300384;
+          case "pinionYLeft-turn", "pinionYRight-turn":
+            length == 2600 ? 238797.9886132685 : 238673.0553328066;
+          case "screwZ-turn":
+            5626661.175559509;
+          case _:
+            0.0;
+        };
+        if (expected == 0) continue;
+        var jerk = joint.limits.jerk;
+        if (jerk == null) throw "Router position drive lost its stated jerk ceiling";
+        near(jerk.maximum, expected, "SR4/current-loop jerk in output joint units, reducer counted once");
+        check(jerk.source.indexOf("current loop 1 kHz") >= 0 && jerk.source.indexOf("unselected/unmeasured") >= 0,
+          "drive jerk retains its explicit commissioning assumption provenance");
+        stated++;
+      }
+      check(stated == 4, "both Y drives, X and Z each carry sourced jerk");
       for (axis in ["x", "y", "z"]) {
         var row = SheetRouterSizing.report(machine, axis);
         rows.push(row);

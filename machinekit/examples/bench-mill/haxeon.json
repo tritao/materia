@@ -47,6 +47,9 @@
     "machinekit": {
       "path": "../../"
     },
+    "cadbridge": {
+      "path": "../../cadbridge"
+    },
     "manufacturingkit": {
       "path": "../../../manufacturingkit"
     },

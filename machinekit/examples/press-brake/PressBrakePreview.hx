@@ -9,7 +9,7 @@ import std.bytes.Bytes;
 class PressBrakePreview {
   public static function pressBrake():Bytes {
     var press = new PressBrake();
-    var scene = AssemblyPreview.scene(press, "press-brake");
+    var scene = sceneWithDriveJerk(press);
     scene.presentation = presentation(press, scene.assemblyDefinition);
     var motion = scene.machineMotion;
     if (motion == null) throw "Press preview lost its machine metadata";
@@ -20,7 +20,7 @@ class PressBrakePreview {
   /** Controller fixture; registration stock is supplied by the script before requesting a stroke. */
   public static function controlledPressBrake():Bytes {
     var press = new PressBrake(), geometry = PressGeometry.of(press);
-    var scene = AssemblyPreview.scene(press, "press-brake");
+    var scene = sceneWithDriveJerk(press);
     scene.presentation = presentation(press, scene.assemblyDefinition);
     var motion = scene.machineMotion;
     if (motion == null) throw "Press preview lost its machine metadata";
@@ -57,6 +57,29 @@ class PressBrakePreview {
       releaseClosingForceN: 5000
     };
     return SceneArtifact.encode(scene);
+  }
+
+  /** The depth/backgauge servo limits follow their actual assembled motor/screw loads. */
+  static function sceneWithDriveJerk(press:PressBrake):materia.project.SceneArtifact.SceneArtifactData {
+    var scene = AssemblyPreview.scene(press, "press-brake");
+    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
+    var model = cadbridge.AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+      physical, scene.assemblyState).model;
+    var drivers = new Map<String, machinekit.motion.MotorDriver>();
+    for (entry in press.components()) if (Std.isOfType(entry.component, machinekit.motion.MotorDriver)) {
+      for (id in ["depth", "gaugeX", "gaugeR"]) if (entry.id == id + "-driver") drivers.set(id + "-drive",
+        cast entry.component);
+    }
+    var axes = ["depth", "X"];
+    for (joint in model.joints) if (joint.id == "R") axes.push("R");
+    cadbridge.ServoJerkAssumptions.apply(scene.assemblyDefinition,
+      model,
+      drivers,
+      axes,
+      0.1,
+      physical.metresPerUnit,
+      "press backgauge/depth commissioning; configuration-invariant Cartesian load");
+    return scene;
   }
 
   public static function presentation(press:PressBrake,

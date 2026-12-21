@@ -239,7 +239,10 @@ class CellRegistration {
     for (index in 0...worlds.length) {
       var proof:motionkit.robot.JointCurveClearance = null;
       try {
-        proof = new motionkit.robot.JointCurveClearance(worlds[index], curve, 1e-6, false);
+        proof = new motionkit.robot.JointCurveClearance(worlds[index],
+          curve,
+          [for (_ in 0...curve.jointCount) 1e-6],
+          false);
         var clear = proof.check();
         queries += proof.queries;
         if (!clear) return {

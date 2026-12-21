@@ -12,10 +12,10 @@ from pathlib import Path
 import re
 import subprocess
 from modes import displacements
-from study import make_model
 
 
 def modal_basis(packet,pose,dat,static):
+    from study import make_model, frequencies
     model=make_model(packet,pose,50);model.deck([])
     masses=list(model.mass_loads)
     for _,conn,row in model.elements:
@@ -23,7 +23,6 @@ def modal_basis(packet,pose,dat,static):
         if not rho:continue
         _,w,h,*walls=row['sec'];area=w*h-(w-2*walls[0])*(h-2*walls[0]);length=math.dist(model.nodes[conn[0]],model.nodes[conn[2]])
         for n,weight in zip(conn,(1/6,4/6,1/6)):masses.append((n,area*length*rho*weight,'y' if row['group']=='gantry' else 'frame'))
-    from study import frequencies
     hz=frequencies(dat);blocks=re.split(r'E I G E N V A L U E\s+N U M B E R\s+\d+',dat)[1:];rows=[]
     for index,(f,block) in enumerate(zip(hz,blocks),1):
         u=displacements(block);modal_mass=sum(m*sum(v*v for v in u[n]) for n,m,_ in masses)
@@ -37,12 +36,12 @@ def modal_basis(packet,pose,dat,static):
     return rows,equilibrium
 
 
-def profile(sampler,backend,distance,vmax,v0,v1,dt):
-    raw=subprocess.check_output([str(sampler.resolve()),backend,str(distance),str(vmax),str(v0),str(v1),str(dt)],text=True)
+def profile(sampler,backend,distance,vmax,v0,v1,jerk,dt):
+    raw=subprocess.check_output([str(sampler.resolve()),backend,str(distance),str(vmax),str(v0),str(v1),str(jerk),str(dt)],text=True)
     raw=raw[raw.index('# duration '):];duration=float(raw.splitlines()[0].split()[-1]);rows=[[float(v) for v in r] for r in list(csv.reader(io.StringIO(raw)))[2:]]
     if max(abs(r[3]) for r in rows)>3.00001:raise ValueError('Planner acceleration cap exceeded')
     if max(abs(r[2]) for r in rows)>vmax+1e-6:raise ValueError('Planner velocity cap exceeded')
-    if backend=='ruckig' and max(abs(r[4]) for r in rows)>20.00001:raise ValueError('Planner jerk cap exceeded')
+    if backend in ('ruckig','affine') and max(abs(r[4]) for r in rows)>jerk*(1+1e-6):raise ValueError('Planner jerk cap exceeded')
     return dict(duration=duration,rows=rows,times=[r[0] for r in rows],distance=distance,v0=rows[0][2],v1=rows[-1][2])
 
 
@@ -123,7 +122,7 @@ def run_response(basis,equilibrium,profiles,kind,scale,zeta,dt,count=40,detune=0
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--work-y',type=int,choices=(2600,3150),default=3150);p.add_argument('--packets',required=True,type=Path);p.add_argument('--extended',required=True,type=Path);p.add_argument('--sampler',required=True,type=Path);p.add_argument('--output',required=True,type=Path);args=p.parse_args();args.output.mkdir(parents=True,exist_ok=True)
+    p=argparse.ArgumentParser();p.add_argument('--jerk',required=True,type=float);p.add_argument('--jerk-source',required=True);p.add_argument('--work-y',type=int,choices=(2600,3150),default=3150);p.add_argument('--packets',required=True,type=Path);p.add_argument('--extended',required=True,type=Path);p.add_argument('--sampler',required=True,type=Path);p.add_argument('--output',required=True,type=Path);args=p.parse_args();args.output.mkdir(parents=True,exist_ok=True)
     packet=json.loads((args.packets/f'y{args.work_y}/manifest.json').read_text());packet['modeCount']=40;packet['floorSupport']='anchored';pose=None
     extended=json.loads((args.extended/'extended-modes.json').read_text());static=next(r for r in extended['rows'] if r['workY']==args.work_y)['results'][1]
     pose=static['pose'];tuning=next(m['frequencyHz'] for m in static['modalParticipation'] if m['gantryFraction']>=.5)
@@ -131,23 +130,23 @@ def main():
     for row in basis:row['shaperTuningHz']=tuning
     cases=[];dt=.0005
     lengths=[.3,.18,.12,.08,.18,.10]
-    for backend in ('toppra','ruckig'):
-        contour=[profile(args.sampler,backend,length,20/60,0,0,dt) for length in lengths]
-        rapid_test=profile(args.sampler,backend,.5,40/60,0,0,dt);actual_rapid=max(r[2] for r in rapid_test['rows']);actual_cut=max(r[2] for r in contour[0]['rows'])
-        rapid=[profile(args.sampler,backend,.3,40/60,actual_rapid,actual_cut,dt)];actual_rapid=rapid[0]['v0'];actual_cut=rapid[0]['v1']
+    for backend in ('toppra','affine','ruckig'):
+        contour=[profile(args.sampler,backend,length,20/60,0,0,args.jerk,dt) for length in lengths]
+        rapid_test=profile(args.sampler,backend,.5,40/60,0,0,args.jerk,dt);actual_rapid=max(r[2] for r in rapid_test['rows']);actual_cut=max(r[2] for r in contour[0]['rows'])
+        rapid=[profile(args.sampler,backend,.3,40/60,actual_rapid,actual_cut,args.jerk,dt)];actual_rapid=rapid[0]['v0'];actual_cut=rapid[0]['v1']
         for kind,scale in [('none',1.),('ZV',1.),('ZVD',1.),('none',40/tuning)]:
             row=dict(backend=backend,actualRapidMPerMin=actual_rapid*60,actualCutMPerMin=actual_cut*60,structure=('current' if scale==1 else 'uniform stiffness scaled to first gantry 40 Hz'),shaper=kind)
             row['contour']=run_response(basis,equilibrium,contour,kind,scale,.01,dt,trace=True)
             row['rapidToCut']=run_response(basis,equilibrium,rapid,kind,scale,.01,dt,trace=True)
             row['truncation']=[dict(modes=n,contour=run_response(basis,equilibrium,contour,kind,scale,.01,dt,n),rapidToCut=run_response(basis,equilibrium,rapid,kind,scale,.01,dt,n)) for n in (3,6,20)]
             row['uncertainty']=[dict(damping=z,detune=d,contour=run_response(basis,equilibrium,contour,kind,scale,z,dt,detune=d),rapidToCut=run_response(basis,equilibrium,rapid,kind,scale,z,dt,detune=d)) for z,d in ((.005,0),(.02,0),(.05,0),(.01,-.1),(.01,.1),(.01,-.15),(.01,.15))]
-            fine_contour=[profile(args.sampler,backend,length,20/60,0,0,dt/2) for length in lengths];fine_rapid=[profile(args.sampler,backend,.3,40/60,actual_rapid,actual_cut,dt/2)]
+            fine_contour=[profile(args.sampler,backend,length,20/60,0,0,args.jerk,dt/2) for length in lengths];fine_rapid=[profile(args.sampler,backend,.3,40/60,actual_rapid,actual_cut,args.jerk,dt/2)]
             row['timeStepCheck']=dict(contour=run_response(basis,equilibrium,fine_contour,kind,scale,.01,dt/2),rapidToCut=run_response(basis,equilibrium,fine_rapid,kind,scale,.01,dt/2))
             cases.append(row);print(backend,row['structure'],kind,row['contour']['peakContourErrorMm'],row['contour']['peakElasticFollowingMm'],row['rapidToCut']['residualPeakAfterTransitionMm'],flush=True)
     files=[Path(__file__),dat,args.sampler,Path('motionkit/robot/haxe/motionkit/robot/PlanningLimits.hx'),Path('motionkit/robot/haxe/motionkit/robot/ProgramCompiler.hx')]
     identity={str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
-    result=dict(status='Open-loop elastic check of approved SR-D3 motion allocation; commissioning and OM-R1 execution required',governingPose=pose,shaperTuningHz=tuning,budgetMm=.05,budgetSource='Review-proposed engineering allocation for motion-induced finishing contour deviation, not a universal wood/plastics tolerance or total part accuracy claim',
-        assumptions=['Damping 1% unmeasured; 0.5/2/5% and ±10% frequency sensitivities included','Perfect rigid command following; no servo-loop, backlash, cutting force or tool compliance dynamics','Native TOPPRA contours have acceleration steps and no certified jerk bound; native Ruckig comparison uses PlanningLimits default 20 m/s³','Exact-stop L-shaped 300x180 mm nested-panel perimeter with 180x80 notch; each shaped edge drains before the next edge','300 mm Y rapid transition from 40 to 20 m/min; residual measured for 0.5 s after shaper tail','Hypothetical 40 Hz case scales all stiffness by (40/tuned first gantry frequency)^2, unchanged mass and mode shapes; residual flexibility scaled consistently'],
+    result=dict(jerkLimitMPerS3=args.jerk,jerkSource=args.jerk_source,status='Open-loop elastic check of approved SR-D3 motion allocation; commissioning and OM-R1 execution required',governingPose=pose,shaperTuningHz=tuning,budgetMm=.05,budgetSource='Review-proposed engineering allocation for motion-induced finishing contour deviation, not a universal wood/plastics tolerance or total part accuracy claim',
+        assumptions=['Damping 1% unmeasured; 0.5/2/5% and ±10% frequency sensitivities included','Perfect rigid command following; no servo-loop, backlash, cutting force or tool compliance dynamics','Native TOPPRA contours have acceleration steps and no certified jerk bound; affine/Ruckig comparisons use the explicitly supplied jerk limit and source','Exact-stop L-shaped 300x180 mm nested-panel perimeter with 180x80 notch; each shaped edge drains before the next edge','300 mm Y rapid transition from 40 to 20 m/min; residual measured for 0.5 s after shaper tail','Hypothetical 40 Hz case scales all stiffness by (40/tuned first gantry frequency)^2, unchanged mass and mode shapes; residual flexibility scaled consistently'],
         modalBasis=basis,staticAccelerationResponseMmPerMPerS2=equilibrium,cases=cases,identity=identity)
     (args.output/'dynamic-error.json').write_text(json.dumps(result,indent=2)+'\n')
 

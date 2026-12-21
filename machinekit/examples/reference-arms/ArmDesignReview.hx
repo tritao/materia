@@ -25,7 +25,7 @@ class ArmDesignReview {
         zeros);
     var review:motionkit.robot.JointCurveClearance = null;
     try {
-      review = new motionkit.robot.JointCurveClearance(clearance, curve, 1e-6, false);
+      review = new motionkit.robot.JointCurveClearance(clearance, curve, [for (_ in 0...curve.jointCount) 1e-6], false);
       var clear = review.check();
       return {
         clear: clear,

@@ -27,6 +27,11 @@ class MotorDriverTests {
         '$name declares ${expected} catalogue provenance');
       var driver = new MotorDriver(name, new machinekit.power.PhaseRmsCurrent(1.68), 1);
       var rebuilt:MotorDriver = cast driver.componentType().create(driver.values());
+      var loop = rebuilt.rating.currentLoop;
+      if (name == "GENERIC-LV-SERVO-AMP" || name == "GENERIC-400V-SERVO-AMP") check(loop != null
+        && loop.bandwidthHz == 1000.0 && loop.source.indexOf("engineering assumption, generic drive") >= 0,
+        "Only the named LV and 400 V generic amplifiers carry the approved sourced current-loop assumption");
+      else check(loop == null, "An unstated drive current loop stays unknown");
       check(rebuilt.current.amps() == driver.current.amps() && rebuilt.microsteps == driver.microsteps
         && rebuilt.statedVoltage == driver.statedVoltage && rebuilt.port("power").required,
         "Driver settings and wired source requirement must survive recipes");

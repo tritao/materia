@@ -198,6 +198,7 @@ class SheetRouter extends Gantry {
       if (!connected) exposePort(member.id + "-" + port.name, member.id, port.name);
     }
 
+    SheetRouterSizing.applyDriveJerkAssumptions(this);
   }
   function lift(joint:String,
       id:String,

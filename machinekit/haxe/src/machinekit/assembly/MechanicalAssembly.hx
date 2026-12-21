@@ -180,6 +180,7 @@ class MechanicalAssembly {
   }
 
   public static function copyJoint(joint:KinematicJoint, map:String->String):KinematicJoint {
+    var jerk = joint.limits.jerk;
     var copy:KinematicJoint = {
       id: map(joint.id),
       type: joint.type,
@@ -196,7 +197,8 @@ class MechanicalAssembly {
         effort: joint.limits.effort,
         overtravel: joint.limits.overtravel,
         acceleration: joint.limits.acceleration,
-        rackingTolerance: joint.limits.rackingTolerance
+        rackingTolerance: joint.limits.rackingTolerance,
+        jerk: jerk == null ? null : {maximum: jerk.maximum, source: jerk.source}
       },
       defaultValue: joint.defaultValue
     };
