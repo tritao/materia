@@ -211,7 +211,8 @@ class SyntheticGearRings implements GearRings {
     if (v[0] == 0 && v[v.length - 1] == tau) {
       v.shift();
       v.pop();
-      v.push(v.shift() + tau);
+      var first = v.shift();
+      if (first != null) v.push(first + tau);
     }
     for (i in 0...Std.int(v.length / 2)) {
       var lo = (v[2 * i] + shift) % tau, hi = (v[2 * i + 1] + shift) % tau;

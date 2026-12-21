@@ -116,9 +116,6 @@ class FormInterfaceTests {
       check(Iso1328.tolerance(opaque, "Falpha", 5) == Iso1328.tolerance(plain, "Falpha", 5), "ISO tolerance");
     }
     var rejected = "";
-    try new GearSpec(0.3, 200, 8, null) catch (e:Dynamic) rejected = Std.string(e);
-    check(rejected.indexOf("tooth form") >= 0, "a gear needs a tooth form");
-    rejected = "";
     try Involute.baseRadius(new GearSpec(0.3, 200, 8, new OpaqueForm(new Involute(alpha)))) catch (e:Dynamic) rejected =
       Std.string(e);
     check(rejected.indexOf("no base circle") >= 0, "base circle only exists for involute forms");

@@ -22,7 +22,8 @@ class ArcFitting {
     var run:Array<Vec3> = [];
     var runFeed = 0.0, runBlend = 0.0, runSpan:Null<Provenance> = null;
     function flush():Void {
-      if (run.length >= 2) emitRun(run, runFeed, runBlend, runSpan, tolerance, result);
+      var span = runSpan;
+      if (run.length >= 2 && span != null) emitRun(run, runFeed, runBlend, span, tolerance, result);
       run = [];
       runSpan = null;
     }

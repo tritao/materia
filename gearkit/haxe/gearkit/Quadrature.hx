@@ -3,11 +3,11 @@ package gearkit;
 /** Fixed-order Gauss-Legendre quadrature; nodes are found by Newton iteration on P_n. */
 class Quadrature {
   static final ORDER = 16;
-  static var nodes:Array<Float>;
-  static var weights:Array<Float>;
+  static var nodes:Array<Float> = [];
+  static var weights:Array<Float> = [];
 
   static function init():Void {
-    if (nodes != null) return;
+    if (nodes.length > 0) return;
     var n = ORDER, xs:Array<Float> = [], ws:Array<Float> = [];
     for (i in 0...n) {
       var x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), dp = 1.0;

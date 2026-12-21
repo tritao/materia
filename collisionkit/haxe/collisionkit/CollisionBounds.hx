@@ -111,7 +111,7 @@ class CollisionBounds {
           point(x, y, z);
           radius = Math.max(radius, Math.sqrt(x * x + y * y + z * z));
         }
-      case HeightField(x, y, heights, rows, min):
+      case HeightField(x, y, heights, _, min):
         positive(x);
         positive(y);
         if (heights == null || heights.length == 0) throw "Collision bounds need heights";

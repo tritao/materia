@@ -147,7 +147,7 @@ class CutterProfile {
       switch segment {
         case Line(r0, z0, r1, z1, zone):
           kept.push(Line(r0, z0, r0 + (r1 - r0) * (height - z0) / (z1 - z0), height, zone));
-        case Arc(cr, cz, r0, z0, r1, z1, zone):
+        case Arc(cr, cz, r0, z0, r1, _, zone):
           // The branch of the circle that lies between the arc's end radii.
           var radius = Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz));
           var half = Math.sqrt(Math.max(0.0, radius * radius - (height - cz) * (height - cz)));

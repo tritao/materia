@@ -27,7 +27,7 @@ class TravelEnvelope {
     var frame = ToolpathFrame.of(program);
     for (op in program.ops) {
       frame.advance(op);
-      var geometry:PathGeometry = null, span:Provenance = null;
+      var geometry:Null<PathGeometry> = null, span:Null<Provenance> = null;
       switch op {
         case Move(_, g, _, _, s):
           geometry = GeometryOffset.translate(g, frame.toMachine());
@@ -37,7 +37,7 @@ class TravelEnvelope {
           span = s;
         case _:
       }
-      if (geometry == null) continue;
+      if (geometry == null || span == null) continue;
       var distances = [0.0, GeometryTools.length(geometry)];
       switch geometry {
         case Arc(_, _, start, turn), Circular(_, _, start, turn, _, _):
