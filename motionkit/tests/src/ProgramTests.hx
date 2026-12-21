@@ -2229,7 +2229,8 @@ class ProgramTests extends MotionKitTestSupport {
       0.0,
       0.03,
       FeedChangePolicy.Adapt);
-    var run = new ProcessRun(recipe, path, device, "paint.flow", motion.session);
+    var run = new ProcessRun(recipe, path, device, "paint.flow",
+      processkit.ProcessMotionState.planned(motion.session));
     var approach = origin.copy();
     approach[0] -= 0.05;
     motion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(approach),

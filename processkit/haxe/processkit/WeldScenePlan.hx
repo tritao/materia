@@ -49,14 +49,16 @@ class WeldScenePlan {
         process.travelSpeed,
         weave.edgeDwell);
     }
-    var base = [for (segment in weld.path) new WeldSegment(pose(segment.start),
-      pose(segment.stop),
-      segment.seam,
-      open(segment))];
     var normals =
       [for (segment in weld.path)[for (normal in segment.normals) frame.transformVectorVec(new Vec3(normal[0],
       normal[1],
       normal[2]))]];
+    var base = [for (index in 0...weld.path.length) {
+      var segment = weld.path[index], start = pose(segment.start), stop = pose(segment.stop);
+      new WeldSegment(start, stop, segment.seam, open(segment),
+        normals[index][0].cross(normals[index][1]).norm() < 0.2 ? null : new WeldJointGeometry(start.translation(),
+        stop.translation(), normals[index][0], normals[index][1]));
+    }];
     return new WeldPlan(processkit.WeldPassPath.offset(base, normals, pass.offset[0], pass.offset[1]), parameters);
   }
 }

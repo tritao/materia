@@ -1,5 +1,13 @@
 @:access(WeldPlanningTests) class WeldPlanningMain {
   public static function main():Void {
+    if (Sys.getEnv("PROCESSKIT_ORIENTATION_ONLY") == "1") {
+      WeldPlanningTests.testOfflineOrientation();
+      return;
+    }
+    if (Sys.getEnv("PROCESSKIT_PASS_PATH_ONLY") == "1") {
+      WeldPassPathTests.run();
+      return;
+    }
     WeldPlanningTests.run();
     WeldPassPathTests.run();
     var cell = WeldPlanningTests.cell(null);

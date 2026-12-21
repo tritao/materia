@@ -284,7 +284,8 @@ class WeldPathPlanner {
         segment.start.rotation().multiply(spin)),
         Transform3.from(segment.stop.translation(), segment.stop.rotation().multiply(spin)),
         segment.name,
-        segment.open);
+        segment.open,
+        segment.joint);
       var label =
         '${segment.name == "" ? 'segment $index' : segment.name} at roll ${Math.round(roll * 180 / Math.PI)} degrees';
       if (index == 0) {

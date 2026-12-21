@@ -1,8 +1,10 @@
 package processkit;
 
+import RobotKitRuntime;
 import processkit.ContactProbeRunner.ContactProbeRequest;
 import processkit.perception.ContactRegistrationSequence;
 import spatialkit.Transform3;
+import std.Int64;
 
 /** Execute all contact stages through one exclusive probe owner and expose only a fully accepted work frame. */
 class ContactRegistrationRunner {
@@ -19,6 +21,9 @@ class ContactRegistrationRunner {
   var betweenStages = false;
   var returnTarget:Null<Array<Float>> = null;
   var pendingProbe:Null<ContactProbeRequest> = null;
+  var returnCompletedAt:Null<Int64> = null;
+  var returnRestDeadline:Null<Int64> = null;
+  var returnHasProgram:Bool = true;
 
   public function new(probe:ContactProbeRunner, sequence:ContactRegistrationSequence) {
     if (probe == null
@@ -48,12 +53,30 @@ class ContactRegistrationRunner {
       if (probe.motion.robot.snapshot().sourceClockId
         != sourceClock) throw "Contact registration joint clock changed epoch";
       if (returning) {
-        probe.motion.update(dt);
-        if (probe.motion.failure != null) throw 'Contact registration return failed: ${probe.motion.failure}';
-        if (!probe.motion.completed) return;
+        if (returnHasProgram) {
+          probe.motion.update(dt);
+          if (probe.motion.failure != null) throw 'Contact registration return failed: ${probe.motion.failure}';
+          if (!probe.motion.completed) return;
+        }
         if (returnTarget == null || returnTarget.length
           != probe.motion.jointIndices.length) throw "Contact registration return has no valid checked target";
         var snapshot = probe.motion.robot.snapshot();
+        if (returnCompletedAt == null) {
+          var brakingSeconds = 0.0;
+          for (joint in 0...probe.motion.jointIndices.length) brakingSeconds = Math.max(brakingSeconds,
+            Math.abs(snapshot.velocities.get(probe.motion.jointIndices[joint]))
+            / probe.motion.compiler.maxAcceleration[joint]);
+          returnCompletedAt = snapshot.sourceTimestampNs;
+          returnRestDeadline = snapshot.sourceTimestampNs + Int64.fromFloat((brakingSeconds + 2.0) * 1e9);
+        }
+        if (snapshot.sourceTimestampNs > cast(returnRestDeadline, Int64))
+          throw "Contact registration return did not reach observed rest";
+        if (snapshot.sourceTimestampNs <= cast(returnCompletedAt, Int64)) return;
+        if (snapshot.trajectoryActive || snapshot.trajectoryQueueDepth > 0
+          || snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE) return;
+        // The native program's end is a setpoint event. Publish its work frame
+        // only after a fresh encoder sample confirms the contact owner's rest.
+        for (index in probe.motion.jointIndices) if (Math.abs(snapshot.velocities.get(index)) > 1e-5) return;
         var target:Array<Float> = cast returnTarget;
         for (joint in 0...target.length) if (Math.abs(snapshot.positions.get(probe.motion.jointIndices[joint])
           - target[joint])
@@ -98,9 +121,12 @@ class ContactRegistrationRunner {
         var moved = false;
         for (joint in 0...target.length) if (Math.abs(current[joint] - target[joint]) > 1e-12) moved = true;
         if (!moved) {
-          workFrame = acceptedFrame;
-          acceptedFrame = null;
-          active = false;
+          // Even an unchanged posture needs a fresh observed-rest handoff.
+          returnTarget = target.copy();
+          returning = true;
+          returnHasProgram = false;
+          returnCompletedAt = null;
+          returnRestDeadline = null;
         } else {
           // A contact sequence is a measurement operation. Restore its measured
           // start through the same collision-aware planner before publishing the
@@ -109,6 +135,9 @@ class ContactRegistrationRunner {
           probe.motion.reset();
           probe.motion.run(restore.program);
           returnTarget = target.copy();
+          returnHasProgram = true;
+          returnCompletedAt = null;
+          returnRestDeadline = null;
           returning = true;
         }
       }
@@ -134,6 +163,9 @@ class ContactRegistrationRunner {
     probe.motion.run(approach.program);
     pendingProbe = request;
     returnTarget = target.copy();
+    returnHasProgram = true;
+    returnCompletedAt = null;
+    returnRestDeadline = null;
     returning = true;
     betweenStages = true;
   }

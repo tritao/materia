@@ -191,7 +191,8 @@ class WelderProcessTests {
       FeedChangePolicy.Reject,
       new ProcessEngagement([], [MotionOp.SetOutput("a", EventValue.Digital(false))]),
       0.08);
-    var session = new MotionSession(), run = new ProcessRun(recipe, seamPath(), device, "w", session);
+    var session = new MotionSession(),
+      run = new ProcessRun(recipe, seamPath(), device, "w", processkit.ProcessMotionState.planned(session));
     expectFailure(() -> run.activatePrepared(0), "prepared activation requires a ready process");
     run.start();
     run.update(0);
@@ -234,7 +235,8 @@ class WelderProcessTests {
       new ProcessEngagement([MotionOp.SetOutput(channels.arc, EventValue.Digital(true))],
       [MotionOp.SetOutput(channels.arc, EventValue.Digital(false))]),
       0.08);
-    var run = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed, new MotionSession());
+    var run = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
+      processkit.ProcessMotionState.planned(new MotionSession()));
     run.start();
     run.update(0.0);
     run.takeProgram(closing());
@@ -276,7 +278,8 @@ class WelderProcessTests {
       null,
       null,
       1.0);
-    var run = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed, new MotionSession());
+    var run = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
+      processkit.ProcessMotionState.planned(new MotionSession()));
     run.start();
     run.update(0.0, 0.5);
     check(run.state == ProcessRunState.Preparation, "a welder in fault is waited for at first");
@@ -292,7 +295,7 @@ class WelderProcessTests {
       seamPath(),
       new WelderProcessDevice(supply, supply, channels, {voltage: 24.0}),
       channels.wireSpeed,
-      new MotionSession());
+      processkit.ProcessMotionState.planned(new MotionSession()));
     healthy.start();
     healthy.update(0.0, 0.1);
     check(healthy.state == ProcessRunState.Ready, "a healthy welder prepares within the timeout");
@@ -353,7 +356,8 @@ class WelderProcessTests {
       new ProcessEngagement(entry, exit),
       0.08);
     var session = new MotionSession();
-    var run = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed, session);
+    var run = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
+      processkit.ProcessMotionState.planned(session));
     run.start();
     run.update(0.0);
     check(run.state == ProcessRunState.Ready, "a prepared welder is ready");
@@ -394,7 +398,8 @@ class WelderProcessTests {
     expectFailure(() -> run.finish(), "a finished run cannot finish again");
 
     // An interruption at 0.09 m restarts 10 mm back, and the restart engages again.
-    var again = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed, session);
+    var again = new ProcessRun(recipe, seamPath(), device, channels.wireSpeed,
+      processkit.ProcessMotionState.planned(session));
     again.start();
     again.update(0.0);
     again.takeProgram(closing());
@@ -420,7 +425,8 @@ class WelderProcessTests {
       FeedChangePolicy.Reject,
       new ProcessEngagement(entry, exit, [entry[0], entry[1]]),
       0.08);
-    var gentle = new ProcessRun(gentleRecipe, seamPath(), device, channels.wireSpeed, session);
+    var gentle = new ProcessRun(gentleRecipe, seamPath(), device, channels.wireSpeed,
+      processkit.ProcessMotionState.planned(session));
     gentle.start();
     gentle.update(0.0);
     check(kinds(gentle.takeProgram(closing())) == kinds(program), "the first engagement retains its dwell");
@@ -445,7 +451,7 @@ class WelderProcessTests {
       seamPath(),
       device,
       channels.wireSpeed,
-      new MotionSession());
+      processkit.ProcessMotionState.planned(new MotionSession()));
     plain.start();
     plain.update(0.0);
     check(kinds(plain.takeProgram()) == "MoveL,FollowPath" && plain.followOp == 1,

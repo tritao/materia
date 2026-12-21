@@ -38,7 +38,8 @@ class WeldPassPath {
       result.push(new WeldSegment(Transform3.from(starts[index], segment.start.rotation()),
         Transform3.from(stops[index], segment.stop.rotation()),
         segment.name,
-        segment.open));
+        segment.open,
+        segment.joint));
     }
     return result;
   }

@@ -12,8 +12,10 @@
     "contact-search-motion",
     "device",
     "guard",
+    "laser",
     "modbus",
     "planning",
+    "runs",
     "stations",
     "../../robotkit/tests/support"
   ],
@@ -21,6 +23,9 @@
     "collisionkit-native": {"path": "../../collisionkit/native"},
     "processkit": {
       "path": ".."
+    },
+    "sensorkit-laser": {
+      "path": "../../sensorkit/laser"
     },
     "spatialkit": {"path": "../../spatialkit"}
   },

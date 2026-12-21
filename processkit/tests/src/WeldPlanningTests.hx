@@ -39,6 +39,7 @@ class WeldPlanningTests {
     assertions = 0;
     testCornerTurn();
     testJoinedPathProblem();
+    testOfflineOrientation();
     testProblemTravelAlternatives();
     testAirEntryGeometry();
     testRetainedWeaveGrid();
@@ -56,9 +57,56 @@ class WeldPlanningTests {
     return assertions;
   }
 
+  static function testOfflineOrientation():Void {
+    var camera = Transform3.from(new Vec3(0.0, 0.04, -0.08), Quat.fromAxisAngle(new Vec3(0.0, 1.0, 0.0), Math.PI / 2));
+    var views = processkit.WeldLaserView.rolls(camera, new Vec3(0.0, 0.0, 1.0), 0.0);
+    check(views.length == 2 && views[0] == 0.0 && views[1] == Math.PI,
+      "CAD transverse sheet through the wire permits both physical viewing sides");
+    check(processkit.WeldLaserView.rolls(camera, new Vec3(0.0, 0.0, 1.0), 0.001).length == 1,
+      "an offset laser sheet cannot claim a coincident half-turn view");
+    check(processkit.WeldLaserView.rolls(Transform3.identity(), new Vec3(0.0, 0.0, 1.0), 0.0).length == 1,
+      "a sheet normal along the wire has no transverse half-turn view");
+    var original = seam();
+    var rolled = original.rolled(Math.PI);
+    near(rolled.start().translation().sub(original.start().translation()).norm(), 0.0, 0.0,
+      "viewing side preserves seam position");
+    near(rolled.start().rotation().rotate(new Vec3(0.0, 0.0, 1.0))
+      .sub(original.start().rotation().rotate(new Vec3(0.0, 0.0, 1.0)))
+      .norm(), 0.0, 1e-12, "viewing side preserves physical wire direction");
+    var fixture = cell(null);
+    var planning = processkit.WeldingPlanRunner.planning(fixture.clearance.arm, 2.0, fixture.clearance);
+    var selected = planning.checked(seam(), fixture.start, processkit.TrackedWeldingRunner.ORIENTATION_POLICY,
+      [Math.PI]);
+    check(selected.problem.plan.start().rotation().angularDistance(rolled.start().rotation()) < 1e-7,
+      "offline verification retains its permitted physical viewing side");
+    for (section in selected.problem.sections) for (primitive in section.primitives)
+      check(primitive.orientationPolicy() == processkit.TrackedWeldingRunner.ORIENTATION_POLICY,
+      "offline station verification uses the tracked execution orientation policy");
+    for (index in 0...selected.curves.length) {
+      var curve = selected.curves[index];
+      for (sample in 0...curve.q.length) {
+        var actual = planning.compiler.solver.forward(curve.q[sample]);
+        var wanted = selected.problem.sections[index].poseAt(curve.s[sample]);
+        near(motionkit.path.PoseMath.angle(actual, wanted), 0.0, 1e-4,
+          "retained offline joint curve reaches the complete authored torch orientation");
+      }
+    }
+    Sys.println('Tracked offline station orientation passed ($assertions assertions)');
+  }
+
   static function testJoinedPathProblem():Void {
     var requested = seam();
     var problem = new processkit.WeldPathProblem(requested, WRIST, [WeldCorner.AROUND], "weld-task");
+    var trackedPlan = new WeldPlan([
+      new processkit.skill.WeldPlan.WeldSegment(requested.start(), requested.stop(), "observable seam",
+        new Vec3(0, 0, 1))
+    ], requested.parameters);
+    var tracked = new processkit.WeldPathProblem(trackedPlan, WRIST, [WeldCorner.AROUND], "weld-task", 0.05, 0.0, 0.0,
+      motionkit.path.OrientationPolicy.Interpolated);
+    for (alternative in [tracked, tracked.reversed(), tracked.recovery(0.02), tracked.withAirClearance(0.01)])
+      for (section in alternative.sections) for (primitive in section.primitives)
+        check(primitive.orientationPolicy() == motionkit.path.OrientationPolicy.Interpolated,
+        "tracked planning preserves full observable orientation across route alternatives");
     near(problem.seamOffset, PARAMETERS.approach, 1e-12, "joined weld retains approach distance before deposition");
     near(problem.seamLength, requested.length(), 1e-12, "joined weld preserves deposited seam length");
     near(problem.path.length(),

@@ -29,6 +29,7 @@ class WeldPathProblem {
   final wrist:WristLimits;
   final approachSpeed:Float;
   final airClearance:Float;
+  public final orientationPolicy:OrientationPolicy;
   public final seam:PosePath;
   public final path:PosePath;
   public final sections:Array<PosePath>;
@@ -51,17 +52,20 @@ class WeldPathProblem {
       frame:String,
       approachSpeed:Float = 0.05,
       startDistance:Float = 0.0,
-      airClearance:Float = 0.0) {
+      airClearance:Float = 0.0,
+      ?orientationPolicy:OrientationPolicy) {
     if (plan == null || wrist == null || styles == null || styles.length != plan.segments.length || frame == null
       || frame == "" || !Math.isFinite(approachSpeed) || approachSpeed <= 0 || !Math.isFinite(airClearance)
       || airClearance < 0) throw "Weld path problem requires a plan, corner styles, task frame and approach speed";
     for (style in styles) if (style < 0 || style >= WeldCorner.STYLES) throw "Unknown weld corner style";
     this.plan = plan;
     this.styles = styles.copy();
+    this.orientationPolicy = orientationPolicy == null ? OrientationPolicy.FreeAboutTool : orientationPolicy;
     this.wrist = {angularSpeed: wrist.angularSpeed, angularAcceleration: wrist.angularAcceleration};
     this.approachSpeed = approachSpeed;
     this.airClearance = airClearance;
-    var authored = new PosePath(frame, WeldingPlanRunner.pathOf(plan, plan.parameters.travelSpeed, wrist, styles));
+    var authored = new PosePath(frame,
+      WeldingPlanRunner.pathOf(plan, plan.parameters.travelSpeed, wrist, styles, this.orientationPolicy));
     if (!Math.isFinite(startDistance) || startDistance < 0
       || startDistance >= authored.length()) throw "Weld restart distance lies outside the authored seam";
     this.startDistance = startDistance;
@@ -131,7 +135,8 @@ class WeldPathProblem {
     path.frameId,
     approachSpeed,
     startDistance,
-    distance);
+    distance,
+    orientationPolicy);
 
   function openAt(pose:Transform3):Null<Vec3> {
     var point = new Vec3(pose.x, pose.y, pose.z), nearest = Math.POSITIVE_INFINITY, result:Null<Vec3> = null;
@@ -165,13 +170,15 @@ class WeldPathProblem {
     path.frameId,
     approachSpeed,
     distance,
-    airClearance);
+    airClearance,
+    orientationPolicy);
 
   /** The opposite travel alternative, preserving each physical corner style. */
   public function reversed():WeldPathProblem {
     var reversedStyles = [WeldCorner.AROUND];
     for (index in 1...styles.length) reversedStyles.push(styles[styles.length - index]);
-    return new WeldPathProblem(plan.reversed(), wrist, reversedStyles, path.frameId, approachSpeed, 0, airClearance);
+    return new WeldPathProblem(plan.reversed(), wrist, reversedStyles, path.frameId, approachSpeed, 0, airClearance,
+      orientationPolicy);
   }
 
   /** Author a corner alternative as geometry, without enumerating roll/entry
@@ -182,7 +189,8 @@ class WeldPathProblem {
     path.frameId,
     approachSpeed,
     0,
-    airClearance);
+    airClearance,
+    orientationPolicy);
 
   /** Select this complete geometry from the measured robot state. The default
    * leaves the approach start free; external lattice/rules and motion weights
@@ -319,10 +327,10 @@ class WeldPathProblem {
       frame.rotation().w);
   }
 
-  static function line(from:Transform3, to:Transform3,
+  function line(from:Transform3, to:Transform3,
       speed:Float):PoseLine return new PoseLine(new PoseWaypoint(from, WeldingPlanRunner.PATH_TOLERANCE, 0.01),
     new PoseWaypoint(to, WeldingPlanRunner.PATH_TOLERANCE, 0.01),
-    OrientationPolicy.FreeAboutTool,
+    orientationPolicy,
     0.1,
     speed);
 }

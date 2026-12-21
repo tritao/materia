@@ -5,7 +5,6 @@ import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
 import motionkit.planner.JointPathSamples;
 import motionkit.program.Blend;
-import motionkit.program.InputPredicate;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
@@ -58,12 +57,8 @@ class WeldPathProgram {
     phases = problem.phases.copy();
     quantity = parameters.wireSpeed / parameters.travelSpeed;
     endRate = parameters.wireSpeed;
-    var ops:Array<MotionOp> = [
-      MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(0)),
-      MotionOp.SetOutput(channels.arc, EventValue.Digital(false)),
-      MotionOp.SetOutput(channels.voltage, EventValue.Analog(parameters.voltage)),
-      MotionOp.MoveJ(MoveTarget.JointTarget(this.curves[0].q[0].copy()), new MotionOptions(), Blend.ExactStop)
-    ];
+    var ops = WeldEngagementPolicy.preparation(parameters, channels);
+    ops.push(MotionOp.MoveJ(MoveTarget.JointTarget(this.curves[0].q[0].copy()), new MotionOptions(), Blend.ExactStop));
     lengths = [for (path in problem.sections) path.length()];
     seamOffsets = [];
     var seamProgress = 0.0;
@@ -76,19 +71,12 @@ class WeldPathProgram {
     for (i in 0...problem.sections.length) {
       var phase = phases[i], path = problem.sections[i];
       if (phase == Weld && !engaged) {
-        ops.push(MotionOp.SetOutput(channels.wireSpeed,
-          EventValue.Analog(recovering ? processkit.tool.WeldArcModel.MIN_WIRE_SPEED : parameters.wireSpeed)));
-        ops.push(MotionOp.SetOutput(channels.arc, EventValue.Digital(true)));
-        ignition = ops.length;
-        ops.push(MotionOp.WaitInput(WeldingPlanRunner.ARC_ESTABLISHED,
-          InputPredicate.Equals(EventValue.Digital(true)),
-          WeldingPlanRunner.IGNITION_TIMEOUT));
-        if (!recovering && parameters.startDwell > 0) ops.push(MotionOp.Dwell(parameters.startDwell));
+        ignition = ops.length + 2;
+        for (op in WeldEngagementPolicy.ignition(parameters, channels, recovering)) ops.push(op);
         engaged = true;
       }
       if (phase == Burnback) {
-        if (parameters.craterDwell > 0) ops.push(MotionOp.Dwell(parameters.craterDwell));
-        ops.push(MotionOp.SetOutput(channels.wireSpeed, EventValue.Analog(0)));
+        for (op in WeldEngagementPolicy.crater(parameters, channels)) ops.push(op);
       }
       sectionOps.push(ops.length);
       if (phase == Weld) finalWeld = ops.length;
@@ -155,7 +143,27 @@ class WeldPathProgram {
       start:Array<Float>,
       planId:Int64,
       ?clearance:ClearanceWorld,
-      ?configuration:motionkit.kinematics.SixAxisConfiguration):CompiledProgram {
+      ?configuration:motionkit.kinematics.SixAxisConfiguration):CompiledProgram
+    return compileProgram(compiler, group, start, planId, clearance, configuration, program);
+
+  /** Retain the checked selection through the approach, ending at rest before
+   * ignition so measured tracking can acquire the arm exclusively. */
+  public function compileApproach(compiler:ProgramCompiler,
+      group:KinematicGroup,
+      start:Array<Float>,
+      planId:Int64,
+      ?clearance:ClearanceWorld,
+      ?configuration:motionkit.kinematics.SixAxisConfiguration):CompiledProgram
+    return compileProgram(compiler, group, start, planId, clearance, configuration,
+      new MotionProgram(program.ops.slice(0, ignitionOp - 2)));
+
+  function compileProgram(compiler:ProgramCompiler,
+      group:KinematicGroup,
+      start:Array<Float>,
+      planId:Int64,
+      clearance:Null<ClearanceWorld>,
+      configuration:Null<motionkit.kinematics.SixAxisConfiguration>,
+      source:MotionProgram):CompiledProgram {
     var checking = new StructuredJointPathPlanner(group,
       null,
       null,
@@ -194,7 +202,7 @@ class WeldPathProgram {
         processkit.tool.WeldArcModel.MIN_WIRE_SPEED);
     };
     var began = Sys.time();
-    var compiled = execution.compile(configuration == null ? program : new MotionProgram(program.ops, configuration),
+    var compiled = execution.compile(configuration == null ? source : new MotionProgram(source.ops, configuration),
       start,
       planId);
     if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") {

@@ -140,7 +140,7 @@ class ScrewdrivingRunner {
     }
   }
   /** Recover a process NOK with the same held body and program; motion faults are not recoverable here. */
-  public function recover(reject:Transform3):Void {
+  public function recover(reject:Null<Transform3>):Void {
     var result = tighteningResult;
     if (phase != Failed || result == null || result.outcome == ScrewdriverContract.OK
       || reject == null) throw "Screw recovery needs a failed tightening result and a qualified reject pose";

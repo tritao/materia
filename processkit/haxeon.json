@@ -7,6 +7,7 @@
   "scopeSourceRoots": false,
   "dependencies": {
     "spatialkit": { "path": "../spatialkit" },
+    "sensorkit-laser": { "path": "../sensorkit/laser" },
     "haxeon-http": { "path": "../haxeon/packages/http" },
     "haxeon-platform": { "path": "../haxeon/packages/platform" },
     "projectkit": { "path": "../projectkit" },
