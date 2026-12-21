@@ -522,9 +522,11 @@ class MachineKitSmoke {
 
   static function componentRecipes():Void {
     for (recipe in MachineKitComponents.defaultRegistry().all()) {
-      // A recipe with a required input is only made from given values (its source part's); it is checked there.
-      if (!recipe.hasDefaultPart()) continue;
-      var original = try recipe.create() catch (error:Dynamic) throw '${recipe.id}: creating with its defaults: $error';
+      // A recipe with a required input and no fixture is only made from given values (its source part's).
+      if (!recipe.hasDefaultPart() && !ComponentRecipeFixtures.hasFixture(recipe)) continue;
+      var fixture = ComponentRecipeFixtures.hasFixture(recipe) ? ComponentRecipeFixtures.values(recipe) : null;
+      var original = try recipe.create(fixture) catch (error:Dynamic)
+        throw '${recipe.id}: creating with its defaults: $error';
       check(original.type == recipe, 'recipe type mismatch ${recipe.id}');
       var values = original.values();
       var restored = try recipe.create(values) catch (error:Dynamic)
@@ -649,10 +651,11 @@ class MachineKitSmoke {
     var registryDocument = new Document();
     for (registered in MachineKitComponents.defaultRegistry().all()) {
       check(DefinitionEvaluatorRegistry.isRegistered(registered.id), "MachineKit evaluator registration");
-      // A recipe with a required input has no default part to define a document from.
-      if (!registered.hasDefaultPart()) continue;
-      var recipeDefinition = MachineKitDocuments.define(registryDocument, registered);
-      var defaultComponent = registered.create();
+      // A recipe with a required input and no fixture has no default part to define a document from.
+      if (!registered.hasDefaultPart() && !ComponentRecipeFixtures.hasFixture(registered)) continue;
+      var fixture = ComponentRecipeFixtures.hasFixture(registered) ? ComponentRecipeFixtures.values(registered) : null;
+      var recipeDefinition = MachineKitDocuments.define(registryDocument, registered, fixture);
+      var defaultComponent = registered.create(fixture);
       var toolInputCount = 0;
       for (tool in defaultComponent.toolSpecs()) toolInputCount += tool.parameters().length;
       check(recipeDefinition.output("body").purpose == DefinitionOutput.Geometry, "MachineKit recipe geometry output");
@@ -3094,6 +3097,10 @@ class MachineKitSmoke {
       name: "RecipeContractTests",
       run: RecipeContractTests.run,
       weight: 7.1
+    }, {
+      name: "SupplierEnvelopeTests",
+      run: SupplierEnvelopeTests.run,
+      weight: 0.1
     }, {
       name: "MotorDriverTests",
       run: MotorDriverTests.run,

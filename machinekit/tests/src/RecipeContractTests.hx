@@ -105,11 +105,11 @@ class RecipeContractTests {
         if (prior != null && prior != key) throw '${type.id}: part number "$partNumber" aliases different values';
         partNumbers.set(partNumber, key);
 
-        // A supplier's model is its solids as shipped (a vise is many); generated geometry is one solid.
-        var solid = component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier
-          ? checkValid : checkSolid;
-        solid(component.geometry(Envelope), '${type.id} $key Envelope');
-        solid(component.geometry(Preview), '${type.id} $key Preview');
+        // Every recipe produces one solid Envelope; purchased supplier models keep their shipped solids in Preview.
+        checkSolid(component.geometry(Envelope), '${type.id} $key Envelope');
+        if (component.geometryFidelity() == machinekit.component.GeometryFidelity.Supplier)
+          checkValid(component.geometry(Preview), '${type.id} $key Preview');
+        else checkSolid(component.geometry(Preview), '${type.id} $key Preview');
         for (tool in component.toolSpecs()) checkValid(component.tool(tool.name, tool.defaults()),
           '${type.id} $key tool "${tool.name}"');
       }
@@ -166,15 +166,11 @@ class RecipeContractTests {
   static function facetWords(component:machinekit.component
     .MachineComponent):Array<String> return [for (facet in component.facets()) facet.describe()];
 
-  static function hasFixture(type:machinekit.component.ComponentType):Bool return type.id
-    == machinekit.structural.CastInsert.recipeType().id;
+  static function hasFixture(type:machinekit.component
+    .ComponentType):Bool return ComponentRecipeFixtures.hasFixture(type);
 
-  static function fixtureValues(type:machinekit.component.ComponentType):ComponentValues {
-    // A recipe with a required input has no default part: the fixture names one.
-    if (hasFixture(type)) return type.resolve(new ComponentValues().setToken("role",
-      materia.casting.InsertSpec.InsertRole.GenericMount));
-    return type.defaults();
-  }
+  static function fixtureValues(type:machinekit.component.ComponentType):ComponentValues
+    return ComponentRecipeFixtures.hasFixture(type) ? ComponentRecipeFixtures.values(type) : type.defaults();
 
   static function cases(type:machinekit.component.ComponentType):Array<ComponentValues> {
     var result = [fixtureValues(type)];

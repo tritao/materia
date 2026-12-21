@@ -4,6 +4,24 @@ import cadkit.modeling.Part;
 
 /** MachineKit helpers that consume parts, plus its joint-axis convention. */
 class Solids {
+  /** Return a single conservative bounding solid and close the supplied part. */
+  public static function envelope(part:Part):Part {
+    try {
+      var bounds = part.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
+      var result = Part.prism([
+        new cadkit.modeling.Vector(lo.get_x(), lo.get_y()),
+        new cadkit.modeling.Vector(hi.get_x(), lo.get_y()),
+        new cadkit.modeling.Vector(hi.get_x(), hi.get_y()),
+        new cadkit.modeling.Vector(lo.get_x(), hi.get_y())
+      ], lo.get_z(), hi.get_z());
+      part.close();
+      return result;
+    } catch (error:Dynamic) {
+      part.close();
+      throw error;
+    }
+  }
+
   /** Build a result while tracking temporary parts. If the callback throws, every still-open
 	 * part in `parts` is closed before the original error is rethrown. Successful callbacks keep
 	 * the same consuming semantics as `union` and `cut`.

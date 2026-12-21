@@ -142,6 +142,7 @@
 		{ "path": "machinekit/tests/haxeon.sealed-scale.json", "name": "machinekit-sealed-scale", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/haxeon.sheet-router-fem.json", "name": "machinekit-sheet-router-fem", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/haxeon.sheet-router-parts.json", "name": "machinekit-sheet-router-parts", "tags": ["cadkit"] },
+		{ "path": "machinekit/tests/haxeon.supplier-envelope.json", "name": "machinekit-supplier-envelope", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/haxeon.way-cover.json", "name": "machinekit-way-cover", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/mobile-welder-stations/haxeon.json", "name": "machinekit-mobile-welder-stations", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/mounting/haxeon.access.json", "name": "machinekit-mounting-access", "tags": ["cadkit"] },

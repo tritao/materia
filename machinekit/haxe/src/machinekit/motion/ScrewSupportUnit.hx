@@ -269,14 +269,29 @@ class ScrewSupportUnit extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   /**
-   * The nominal drawing (a foot support or a flange support), or the drawn maker's pinned model placed in the support frame;
-   * the envelope is the table's box either way.
+   * The nominal drawing (a foot support or a flange support), or the drawn maker's pinned model placed in the support frame.
+   * For nominal drawings the envelope is the table's box; for a maker's pinned model the envelope encloses the complete placed
+   * supplier assembly (including locknuts and seals) as one conservative solid.
    */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var e = envelopeBox();
-    if (detail == Envelope) return b.label(b.boxBetween(e.min.x, e.max.x, e.min.y, e.max.y, e.min.z, e.max.z),
-      "Envelope");
+    if (detail == Envelope) {
+      if (drawing == NOMINAL) {
+        var e = envelopeBox();
+        return b.label(b.boxBetween(e.min.x, e.max.x, e.min.y, e.max.y, e.min.z, e.max.z), "Envelope");
+      }
+      var preview = geometry(Preview);
+      try {
+        var bounds = preview.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
+        var feature = b.label(b.boxBetween(lo.get_x(), hi.get_x(), lo.get_y(), hi.get_y(), lo.get_z(), hi.get_z()),
+          "Envelope");
+        preview.close();
+        return feature;
+      } catch (error:Dynamic) {
+        preview.close();
+        throw error;
+      }
+    }
     if (drawing == NOMINAL) return spec.base ? footDrawing(b) : flangeDrawing(b);
     var source = drawingSource(), pose = source.cadPose, sha = source.cadSha256;
     if (pose == null || sha == null) throw '${spec.model} from ${source.maker} has no pinned model';

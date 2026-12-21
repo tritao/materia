@@ -52,6 +52,12 @@ class SupplierCadComponent extends MachineComponent {
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
     if (closed) throw "Supplier CAD component is closed";
+    if (detail == Envelope) {
+      // Purchased units may contain disconnected bearings and hardware.
+      // Keep their complete imported geometry for Preview and a single
+      // conservative solid for callers requesting a collision envelope.
+      return Solids.envelope(new Part(source.cloneShape()));
+    }
     return new Part(source.cloneShape());
   }
 
