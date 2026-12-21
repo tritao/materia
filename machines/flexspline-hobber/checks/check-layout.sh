@@ -6,10 +6,9 @@ cd "$root"
 mode=${1:-all}
 case "$mode" in all|initial) ;; *) echo "Usage: $0 [all|initial]" >&2; exit 2;; esac
 layout_evidence=${HOBBER_LAYOUT_EVIDENCE:-"$root/build/flexspline-layout"}
-cache=${HOBBER_NATIVE_CACHE:-"$root/../machine-tending/app/build/host/native"}
+cache=${HOBBER_NATIVE_CACHE:-"$root/app/build/host/native"}
 stock=${HOBBER_STOCK_NATIVE:-"$root/build/flexspline-shared-sweep/native-pair"}
-export CADKIT_OCCT_DIR=${CADKIT_OCCT_DIR:-"$HOME/dev/materia-cache/occt-f1dc4efb-release"}
-export LD_LIBRARY_PATH="$stock:$CADKIT_OCCT_DIR/lib:$root/haxeon/out"
+export LD_LIBRARY_PATH="$stock:${CADKIT_OCCT_DIR:+$CADKIT_OCCT_DIR/lib:}$root/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 for provider in "$cache"/*; do [[ ! -d "$provider" ]] || LD_LIBRARY_PATH+=":$provider"; done
 export HAXEON_COMPILER_SERVER=0
 ulimit -s 65536

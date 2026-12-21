@@ -217,8 +217,8 @@ produce bit-identical compliance matrices on all four mesh/support combinations.
 The original flexibility-only run is preserved at
 `build/fem/center-nose-influence-qualified` with an archive-location map.
 
-Generated artifacts live behind the ignored `build/fem` symlink at
-`/media/joao/DEV/materia-fem-runs/bench-mill-20261019`. Completed static FRDs
+Generated artifacts live under the git-ignored `build/fem` directory (or a
+symlink to an external FEM run directory such as `<fem-run-dir>/bench-mill-20261019`). Completed static FRDs
 may be losslessly gzip-archived: `field-archives.json` records verified raw and
 compressed hashes and source report/deck identities. Inputs, DAT files and
 logs remain intact. Modal FRDs remain raw for mode-motion post-processing.
@@ -412,8 +412,8 @@ It captures analysis source/submodule patches before solving and rejects changes
 to its Python sources or configuration during the run. CAD build identities
 come from the frozen input packet. `--resume` reuses a completed solve only when
 the regenerated input deck is byte-identical; all result gates are evaluated again.
-On this shared workstation, run large meshes through the machine-wide
-`/home/joao/dev/materia-cache/tools/heavy-run` queue with adequate memory headroom.
+On a shared workstation, run large meshes through an optional resource wrapper
+(`$MATERIA_HEAVY_RUN`) with adequate memory headroom.
 An unpartitioned 20 mm solve was terminated by the host's earlyoom service
 when available memory
 fell below its threshold; that incomplete run is not a passed result.

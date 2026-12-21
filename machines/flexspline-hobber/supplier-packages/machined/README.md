@@ -4,13 +4,12 @@ Builds the quote package for the hobber's made parts that go to a CNC shop or a 
 with a `ManufacturingRoute` facet (FRAME_PLAN H8). The exporter builds the installed machine and exports its actual parts and joint-derived holes; `machined_package.py` makes the drawings, tables and checks from its output.
 
 ```sh
-# Run from the repository root in your task worktree.
-source /media/joao/DATA1/claude-hobber-tools/env-fe.sh
-# the motor mounts' reference STEP (HZMotion) must be installed: build/suppliers/hzmotion, or MATERIA_HZMOTION_ROOT
+# Run from the repository root.
+# The motor mounts' reference STEP (HZMotion) must be installed: build/suppliers/hzmotion, or MATERIA_HZMOTION_ROOT.
 HL=machines/flexspline-hobber/supplier-packages/machined
 OUT=$PWD/$HL/build                      # the exporter takes an absolute directory (haxeon run changes directory)
-/media/joao/DATA1/claude-hobber-tools/run-fe.sh "$HL/haxeon.json" "$OUT"
-python3 $HL/machined_package.py $OUT
+./haxeon/scripts/haxeon run --project="$HL/haxeon.json" -- "$OUT"
+python3 "$HL/machined_package.py" "$OUT"
 ```
 
 The exporter needs CadKit's native library at run time (the `haxeon run` flow sets it up). The script needs

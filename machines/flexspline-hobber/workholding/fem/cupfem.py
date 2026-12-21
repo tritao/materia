@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "../../../.."))
 CCX = REPO + "/machinekit/examples/bench-mill/build/fem/tools/calculix/usr/bin/ccx"
 LIB = REPO + "/machinekit/examples/bench-mill/build/fem/tools/calculix/usr/lib/x86_64-linux-gnu"
-HEAVY = "/home/joao/dev/materia-cache/tools/heavy-run"
+HEAVY = os.environ.get("MATERIA_HEAVY_RUN", "")
 WORK = os.environ.get("CUPFEM_WORK", HERE + "/work")
 
 E, NU = 210000.0, 0.3
@@ -232,7 +232,7 @@ def run_model(name, spec):
     a("*END STEP")
     with open(f"{d}/m.inp", "w") as f: f.write("\n".join(L) + "\n")
     env = dict(os.environ, LD_LIBRARY_PATH=LIB + ":" + os.environ.get("LD_LIBRARY_PATH", ""), OMP_NUM_THREADS="4")
-    cmd = [HEAVY, "--mem", "6G", "--need", "3G", "--slots", "4", "--label", "cupfem-" + name, "--", CCX, "m"]
+    cmd = ([HEAVY, "--mem", "6G", "--need", "3G", "--slots", "4", "--label", "cupfem-" + name, "--"] if HEAVY else []) + [CCX, "m"]
     r = subprocess.run(cmd, cwd=d, env=env, capture_output=True, text=True)
     open(f"{d}/run.log", "w").write(r.stdout + r.stderr)
     if not os.path.exists(f"{d}/m.dat") or "*ERROR" in r.stdout:

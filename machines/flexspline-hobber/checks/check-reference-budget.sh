@@ -18,7 +18,7 @@ PYNATIVE
   )
 fi
 stock=${HOBBER_STOCK_NATIVE:-"$default_stock"}
-cache=${HOBBER_NATIVE_CACHE:-"$root/../machine-tending/app/build/host/native"}
+cache=${HOBBER_NATIVE_CACHE:-"$root/app/build/host/native"}
 mkdir -p "$evidence"
 exec 9>"$evidence/run.lock"
 flock -n 9 || { echo 'Reference budget is already running in this evidence directory.' >&2; exit 2; }
@@ -27,8 +27,7 @@ if [[ "$mode" != parallel && -z "${HOBBER_STOCK_NATIVE:-}" ]]; then
   cmake --build "$stock" --target stockkit_core -j2 >> "$evidence/native-build.log" 2>&1
 fi
 export HAXEON_COMPILER_SERVER=0
-export CADKIT_OCCT_DIR=${CADKIT_OCCT_DIR:-"$HOME/dev/materia-cache/occt-f1dc4efb-release"}
-export LD_LIBRARY_PATH="$stock:$CADKIT_OCCT_DIR/lib:$root/haxeon/out"
+export LD_LIBRARY_PATH="$stock:${CADKIT_OCCT_DIR:+$CADKIT_OCCT_DIR/lib:}$root/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 for provider in "$cache"/*; do [[ ! -d "$provider" ]] || LD_LIBRARY_PATH+=":$provider"; done
 export LD_LIBRARY_PATH
 ulimit -s 65536

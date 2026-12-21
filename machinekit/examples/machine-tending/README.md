@@ -408,7 +408,7 @@ remain unqualified.
 Run the isolated feedback-driver checks against the latest review with:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-runtime-checks.json -- /home/joao/dev/materia/machinekit/examples/machine-tending/build/electric-cycle-review.json
+./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-runtime-checks.json -- machinekit/examples/machine-tending/build/electric-cycle-review.json
 ```
 
 This checks 28 round trips (1,308 edges) and nine latched faults, including a

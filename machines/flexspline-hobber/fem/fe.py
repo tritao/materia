@@ -6,18 +6,20 @@ Units: length mm, force N, E in N/mm^2, density in tonne/mm^3 (steel 7.85e-9) so
 Verified against a beam (`selftest`) before use; this is a screening model, not a stress qualification (linear tets, no contact: see each case).
 """
 import os
+from pathlib import Path
 import sys
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spl
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
 GMSH_SITES = [
     os.environ.get("GMSH_SITE", ""),
-    "/home/joao/dev/materia/machinekit/examples/bench-mill/build/fem/venv/lib/python3.12/site-packages",
+    str(REPO_ROOT / "machinekit/examples/bench-mill/build/fem/venv/lib/python3.12/site-packages"),
 ]
 
 
-PYAMG_SITES = [os.environ.get("PYAMG_SITE", ""), "/media/joao/DATA1/claude-hobber-tools/tmp/pylib"]
+PYAMG_SITES = [os.environ.get("PYAMG_SITE", "")]
 
 
 def import_pyamg():

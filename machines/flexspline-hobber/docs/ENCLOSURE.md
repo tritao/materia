@@ -50,7 +50,7 @@ a round port uses a circumscribed-square aperture proxy, while its CAD is round.
 Run the focused CAD acceptance from the worktree root:
 
 ```sh
-/home/joao/dev/materia-cache/tools/heavy-run --mem 4G --need 3G --label hobber-enclosure -- env HAXEON_COMPILER_SERVER=0 CADKIT_OCCT_DIR=/home/joao/dev/materia-cache/occt-f1dc4efb-release ./haxeon/scripts/haxeon run --jobs=1 --project=machines/flexspline-hobber/haxeon.enclosure-checks.json
+HAXEON_COMPILER_SERVER=0 ./haxeon/scripts/haxeon run --jobs=1 --project=machines/flexspline-hobber/haxeon.enclosure-checks.json
 ```
 
 The external electrical rack, power supply, and all drivers are hidden by default
@@ -136,7 +136,7 @@ qualification is claimed by this simulation.
 Run the native integration check (using this branch's native libraries):
 
 ```sh
-/home/joao/dev/materia-cache/tools/heavy-run --mem 6G --need 5G --label enclosure-live -- env HAXEON_COMPILER_SERVER=0 ./haxeon/scripts/haxeon run --jobs=1 --project=app/tests/enclosure-guard/haxeon.json
+HAXEON_COMPILER_SERVER=0 ./haxeon/scripts/haxeon run --jobs=1 --project=app/tests/enclosure-guard/haxeon.json
 ```
 
 Validation: 43 shared-controller assertions and 371 fitted-door assertions pass.
@@ -239,7 +239,7 @@ qualification remain engineering work.
 Generate the checked comparison and section drawing from the worktree root:
 
 ```sh
-/home/joao/dev/materia-cache/tools/heavy-run --mem 3G --need 2G --label hobber-base-interface -- env HAXEON_COMPILER_SERVER=0 ./haxeon/scripts/haxeon run --jobs=1 --project=machines/flexspline-hobber/haxeon.base-interface.json
+HAXEON_COMPILER_SERVER=0 ./haxeon/scripts/haxeon run --jobs=1 --project=machines/flexspline-hobber/haxeon.base-interface.json
 ```
 
 Outputs: `build/base-interface/interface.json` and `interface.svg` beneath this

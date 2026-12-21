@@ -1,12 +1,9 @@
 # Shared linear-mount source checks
 
-Run from the repository root through the heavy-run gate, reusing prebuilt OCCT:
+Run from the repository root (set `CADKIT_OCCT_DIR` if reusing a prebuilt OCCT installation):
 
 ```sh
-CADKIT_OCCT_DIR=/home/joao/dev/materia-cache/occt-f1dc4efb-release \
-  /home/joao/dev/materia-cache/tools/heavy-run --mem 4G --need 4G --margin 2G \
-  --label linear-mount -- ./haxeon/scripts/haxeon run \
-  --project=machinekit/tests/mounting/haxeon.json
+./haxeon/scripts/haxeon run --project=machinekit/tests/mounting/haxeon.json
 ```
 
 `MountedElement` adapts the rail or catalogue rack's own connectors, counterbores,

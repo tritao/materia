@@ -33,10 +33,10 @@ Focused data checks:
 HAXEON_COMPILER_SERVER=0 ./haxeon/scripts/haxeon run --project=machinekit/tests/enclosure/haxeon.json
 ```
 
-CAD acceptance (through the shared resource wrapper):
+CAD acceptance (set `CADKIT_OCCT_DIR` if using a prebuilt OCCT installation):
 
 ```sh
-/home/joao/dev/materia-cache/tools/heavy-run --mem 4G --need 3G --label enclosure-geometry -- env HAXEON_COMPILER_SERVER=0 CADKIT_OCCT_DIR=/home/joao/dev/materia-cache/occt-f1dc4efb-release ./haxeon/scripts/haxeon run --jobs=1 --project=machinekit/tests/enclosure/haxeon.geometry.json
+HAXEON_COMPILER_SERVER=0 ./haxeon/scripts/haxeon run --jobs=1 --project=machinekit/tests/enclosure/haxeon.geometry.json
 ```
 
 Checks cover panel volume and mass, recipe reconstruction, BOM aggregation and

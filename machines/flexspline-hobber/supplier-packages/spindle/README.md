@@ -9,7 +9,7 @@ assumed packaging, accuracy and allowable belt load. The linked NT30 drawing
 on the listing is not BT30 interface evidence.
 
 ```sh
-cd ~/dev/materia
+# Run from the repository root
 ./haxeon/scripts/haxeon build --compiler-only \
   --project=machines/flexspline-hobber/supplier-packages/spindle/haxeon.json
 N=$PWD/app/build/host/native

@@ -7,14 +7,10 @@ cd "$root"
 evidence="$root/build/flexspline-quick"
 mkdir -p "$evidence/logs"
 cache=${HOBBER_NATIVE_CACHE:-"$root/app/build/host/native"}
-if [[ ! -f "$cache/app/libnativekit_sim_mujoco.so" ]]; then
-  cache=${HOBBER_NATIVE_CACHE:-"$root/../machine-tending/app/build/host/native"}
-fi
 [[ -f "$cache/app/libnativekit_sim_mujoco.so" ]] || { echo 'Set HOBBER_NATIVE_CACHE to an existing app/build/host/native directory.' >&2; exit 2; }
 stock=${HOBBER_STOCK_NATIVE:-"$root/build/flexspline-hb3/native"}
 [[ -f "$stock/libstockkit_core.so" ]] || { echo 'Set HOBBER_STOCK_NATIVE to the current StockKit native library directory.' >&2; exit 2; }
 export HAXEON_COMPILER_SERVER=0
-export CADKIT_OCCT_DIR=${CADKIT_OCCT_DIR:-"$HOME/dev/materia-cache/occt-f1dc4efb-release"}
 export CMAKE_BUILD_PARALLEL_LEVEL=1
 ulimit -s 65536
 printf 'Reusing native dependencies from %s; rebuilding RobotKit only.\n' "$cache"
@@ -24,7 +20,7 @@ cmake -S machines/flexspline-hobber/tests/hobber/quick-native -B "$evidence/runt
 cmake --build "$evidence/runtime" --target robotkit_runtime -j1 > "$evidence/logs/native.log" 2>&1
 export LD_LIBRARY_PATH="$evidence/runtime/robotkit/runtime:$stock"
 for provider in "$cache"/*; do [[ ! -d "$provider" ]] || LD_LIBRARY_PATH+=":$provider"; done
-export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$CADKIT_OCCT_DIR/lib:$root/haxeon/out"
+export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:${CADKIT_OCCT_DIR:+$CADKIT_OCCT_DIR/lib:}$root/haxeon/out"
 {
   git rev-parse HEAD
   git diff --binary HEAD | sha256sum

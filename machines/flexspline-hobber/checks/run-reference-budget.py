@@ -199,8 +199,18 @@ def main():
     env['HOBBER_BUDGET_THREADS'] = str(args.threads)
     env.pop('HOBBER_BUDGET_LEGACY_ENDS', None)
     env['STOCKKIT_RAKE_BATCH_DOMAINS'] = '1' if proof else '0'
-    env['LD_LIBRARY_PATH'] = ':'.join(map(str, [args.native.resolve(), root / '../machine-tending/app/build/host/native/cadkit',
-        Path('/home/joao/dev/materia-cache/occt-f1dc4efb-release/lib'), root / 'haxeon/out']))
+    ld_paths = [args.native.resolve()]
+    for candidate in [
+        os.environ.get('CADKIT_NATIVE_DIR'),
+        root / 'app/build/host/native/cadkit',
+        (Path(os.environ['CADKIT_OCCT_DIR']) / 'lib') if os.environ.get('CADKIT_OCCT_DIR') else None,
+        root / 'haxeon/out',
+    ]:
+        if candidate:
+            ld_paths.append(Path(candidate))
+    if env.get('LD_LIBRARY_PATH'):
+        ld_paths.append(env['LD_LIBRARY_PATH'])
+    env['LD_LIBRARY_PATH'] = ':'.join(map(str, ld_paths))
 
     stopping, children, child_lock = threading.Event(), set(), threading.Lock()
 

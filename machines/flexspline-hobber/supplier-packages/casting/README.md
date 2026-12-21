@@ -8,7 +8,7 @@ and needs CadKit's native library at run time. Each casting runs the full anchor
 and the base about two.
 
 ```sh
-cd ~/dev/materia
+# Run from the repository root
 export HAXEON_COMPILER_SERVER=0; ulimit -s 65536
 ./haxeon/scripts/haxeon build --compiler-only \
   --project=machines/flexspline-hobber/supplier-packages/casting/haxeon.json

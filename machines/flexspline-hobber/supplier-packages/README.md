@@ -7,7 +7,7 @@ derived from the same gear the way `FlexsplineHobber` builds it. The exporter
 depends on `gearkit` and `camkit`.
 
 ```sh
-cd ~/dev/materia
+# Run from the repository root
 ./haxeon/scripts/haxeon build --compiler-only \
   --project=machines/flexspline-hobber/supplier-packages/haxeon.json
 LD_LIBRARY_PATH=$PWD/haxeon/out ./haxeon/out/sdk/bin/hl \

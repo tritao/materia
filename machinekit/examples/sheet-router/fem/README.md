@@ -31,21 +31,19 @@ and [archive inventory](rack-results/provenance.json).
 
 ## Evidence retention (2026-10-20)
 
-Cited historical runs are compressed under `build/sheet-router-evidence/`;
-`modal.tar.gz` and `system.tar.gz` are retained on the separate DEV filesystem at
-`/media/joao/DEV/materia-fem-runs/sheet-router-evidence/` because DATA1 is full.
-The brace archive is also there. Verified hashes are recorded in the relocation
+Cited historical runs are compressed under `build/sheet-router-evidence/` (or an
+external evidence archive directory `$SHEET_ROUTER_EVIDENCE_DIR` holding `modal.tar.gz`,
+`system.tar.gz`, and the brace archive). Verified hashes are recorded in the relocation
 record and brace provenance.
-The freeze archive was moved, byte-for-byte verified, to
-`/media/joao/DATA1/materia-router-evidence/freeze.tar.gz` on 2026-10-22 to keep
-root above 8 GB free; see [relocation hash](brace-results/evidence-relocation.json).
+The freeze archive (`freeze.tar.gz`) was moved, byte-for-byte verified, to external
+evidence storage on 2026-10-22; see [relocation hash](brace-results/evidence-relocation.json).
 `archive-index.json` maps each original directory to its archive. Loose binaries,
 packets and solver output were removed after archive validation; no tracked files
 were deleted. Paths below use an on-demand extraction directory. For example:
 
 ```sh
 mkdir -p build/sheet-router-evidence/unpacked
-tar -xzf /media/joao/DATA1/materia-router-evidence/freeze.tar.gz -C build/sheet-router-evidence/unpacked
+tar -xzf "$SHEET_ROUTER_EVIDENCE_DIR/freeze.tar.gz" -C build/sheet-router-evidence/unpacked
 ```
 
 Extract only the needed archive and remove its loose copy when finished. Old
@@ -95,7 +93,7 @@ The native wrench fixture, seven effective-length/life regressions, 33 mill
 plus seven router exporter assertions, and fresh two-bed CAD exports pass.
 
 Reproduction uses existing CCX and the retained planner sampler, without an
-OCCT rebuild. Extract `/media/joao/DEV/materia-fem-runs/sheet-router-evidence/sr6-qualified.tar.gz` under
+OCCT rebuild. Extract `$SHEET_ROUTER_EVIDENCE_DIR/sr6-qualified.tar.gz` under
 `build/sheet-router-evidence/unpacked/`, then from the repository root:
 
 ```sh
@@ -454,17 +452,14 @@ export LD_LIBRARY_PATH="$PWD/machinekit/examples/bench-mill/build/fem/tools/calc
 router_python=machinekit/examples/bench-mill/build/fem/venv/bin/python
 router_ccx=machinekit/examples/bench-mill/build/fem/tools/calculix/usr/bin/ccx
 router_packets=build/sheet-router-evidence/unpacked/sheet-router-modal/anchored
-/home/joao/dev/materia-cache/tools/heavy-run --mem 6G --need 1G --label router-modal-full \
-  "$router_python" machinekit/examples/sheet-router/fem/study.py --packets "$router_packets" --ccx "$router_ccx" --floor anchored
+"$router_python" machinekit/examples/sheet-router/fem/study.py --packets "$router_packets" --ccx "$router_ccx" --floor anchored
 "$router_python" machinekit/examples/sheet-router/fem/report.py "$router_packets"
-/home/joao/dev/materia-cache/tools/heavy-run --mem 5G --need 1G --label router-modal-sensitivity \
-  "$router_python" machinekit/examples/sheet-router/fem/sensitivity.py --packets "$router_packets" --ccx "$router_ccx" --output build/sheet-router-evidence/unpacked/sheet-router-modal/sensitivities
-/home/joao/dev/materia-cache/tools/heavy-run --mem 5G --need 1G --label router-extended-modes \
-  "$router_python" machinekit/examples/sheet-router/fem/extended_modes.py --packets "$router_packets" --ccx "$router_ccx" --output build/sheet-router-evidence/unpacked/sheet-router-modal/extended
+"$router_python" machinekit/examples/sheet-router/fem/sensitivity.py --packets "$router_packets" --ccx "$router_ccx" --output build/sheet-router-evidence/unpacked/sheet-router-modal/sensitivities
+"$router_python" machinekit/examples/sheet-router/fem/extended_modes.py --packets "$router_packets" --ccx "$router_ccx" --output build/sheet-router-evidence/unpacked/sheet-router-modal/extended
 "$router_python" machinekit/examples/sheet-router/fem/diagnose.py --packets "$router_packets" \
   --extended build/sheet-router-evidence/unpacked/sheet-router-modal/extended/extended-modes.json \
   --sensitivities build/sheet-router-evidence/unpacked/sheet-router-modal/sensitivities/sensitivities.json \
-  --baseline /media/joao/DATA1/materia-router-sr6/final
+  --baseline "${SHEET_ROUTER_SR6_BASELINE:?set path to unpacked sr6 baseline}"
 ```
 
 The native beam/rotation/crossing gate, all 37 mill Python regressions, and both
@@ -538,8 +533,8 @@ New exports default to `build/sheet-router-evidence/unpacked/sheet-router-sr6`. 
 to place packets on another volume; pass that same path to `study.py`, `report.py`
 and the eccentric-load checker. `SHEET_ROUTER_FEM_BINARY`, `SHEET_ROUTER_BINARY`
 and `SHEET_ROUTER_SIZING_BINARY` relocate compiler outputs independently.
-This run uses `/media/joao/DATA1/materia-router-sr6/final` for packets
-and `/media/joao/DATA1/materia-router-sr6/logs` for checks, because root is nearly full.
+This run placed packets and check logs in an external output volume (`<sr6-output>/final`
+and `<sr6-output>/logs`) via `SHEET_ROUTER_FEM_OUTPUT`.
 
 The updated model uses per-block radial/lateral translation springs at actual CAD
 connectors and zero guide rotational springs. X/Z plate grillages span the contact
@@ -629,20 +624,18 @@ and baseline results below this command section are historical.
 
 Run from the repository root. Reuse the pinned mill Gmsh 4.12.2 environment and
 CalculiX 2.21 installation; no native build or new Python environment is needed.
-Use the project's `heavy-run` resource gate for compilation and the full study.
-The example gate below is the workstation tool used for this run.
+Optionally prefix heavy commands with `$MATERIA_HEAVY_RUN` on shared workstations.
 
 ```bash
-heavy_run=/home/joao/dev/materia-cache/tools/heavy-run
 fem_python=machinekit/examples/bench-mill/build/fem/venv/bin/python
 fem_ccx="$PWD/machinekit/examples/bench-mill/build/fem/tools/calculix/usr/bin/ccx"
 export LD_LIBRARY_PATH="$PWD/machinekit/examples/bench-mill/build/fem/tools/calculix/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-"$heavy_run" --mem 10G --need 1G --label sr6-export -- machinekit/scripts/test-sheet-router-fem
+machinekit/scripts/test-sheet-router-fem
 "$fem_python" machinekit/examples/sheet-router/fem/verify.py --ccx "$fem_ccx" --output build/sheet-router-evidence/unpacked/sheet-router-sr6/verification
-"$heavy_run" --mem 10G --need 1G --label sr6-study -- "$fem_python" machinekit/examples/sheet-router/fem/study.py --packets build/sheet-router-evidence/unpacked/sheet-router-sr6 --ccx "$fem_ccx"
+"$fem_python" machinekit/examples/sheet-router/fem/study.py --packets build/sheet-router-evidence/unpacked/sheet-router-sr6 --ccx "$fem_ccx"
 "$fem_python" machinekit/examples/sheet-router/fem/report.py build/sheet-router-evidence/unpacked/sheet-router-sr6
-"$heavy_run" --mem 10G --need 1G --label sr6-eccentric -- machinekit/scripts/test-sheet-router-fem --y-loads
+machinekit/scripts/test-sheet-router-fem --y-loads
 ```
 
 `--checks-only` runs the Haxe checks without exporting. `--export-only`
@@ -782,7 +775,7 @@ spring values do not qualify a physical preloaded/dowelled joint. Hardware mass
 was held unchanged in this interface-only screen.
 
 All twelve comparisons: [diy-feet-results.json](diy-feet-results.json). Full decks
-and results: `/media/joao/DEV/materia-fem-runs/sheet-router-evidence/sr6-diy.tar.gz`, extracted under
+and results: `sr6-diy.tar.gz` (under `$SHEET_ROUTER_EVIDENCE_DIR`), extracted under
 `build/sheet-router-evidence/unpacked/sr6-diy/`. The same archive retains prepared
 frame STEP files and native service checks; their local weld qualification is
 separate from the frozen beam-centreline model.

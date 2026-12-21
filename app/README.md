@@ -802,14 +802,14 @@ To benchmark camera orbit through the complete desktop editor frame path on the
 flexspline hobber (requires a display and the pinned release HashLink runtime):
 
 ```sh
-export CADKIT_OCCT_DIR=$HOME/dev/materia-cache/occt-f1dc4efb-release
+export CADKIT_OCCT_DIR=/path/to/occt-release
 python3 app/tools/benchmark-orbit.py --output=/absolute/path/to/orbit-run
 ```
 
 Run once to populate the scene cache, then compare warm opens on the same machine.
-On the shared development machine, add
-`--launcher='/home/joao/dev/materia-cache/tools/heavy-run --slots 4 --need 4G --label viewport --'`
-to queue the editor build/run with the other sessions.
+On a shared development machine, optionally add
+`--launcher="$MATERIA_HEAVY_RUN --slots 4 --need 4G --label viewport --"`
+to queue the editor build/run with other sessions.
 The runner sets `MATERIA_ROOT` to this checkout for supplier CAD resolution
 (Haxeon launches the app with `app/` as its working directory), and keeps
 temporary project-generation files inside the output directory.

@@ -5,6 +5,7 @@ exported together with --pose-matrix true; this command never edits CAD.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -23,7 +24,7 @@ def reusable(path,manifest,config):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('packets',type=Path);parser.add_argument('--output',type=Path,required=True)
-    parser.add_argument('--ccx',required=True);parser.add_argument('--heavy-run',type=Path,default=Path('/home/joao/dev/materia-cache/tools/heavy-run'))
+    parser.add_argument('--ccx',required=True);parser.add_argument('--heavy-run',type=Path,default=Path(os.environ['MATERIA_HEAVY_RUN']) if os.environ.get('MATERIA_HEAVY_RUN') else None)
     parser.add_argument('--config',type=Path,default=Path(__file__).with_name('frame-study.json'))
     parser.add_argument('--sizes',nargs='+',type=float,default=[40,30]);parser.add_argument('--resume',action='store_true')
     parser.add_argument('--threads',type=int,choices=[1],default=1,help='Only serial execution is qualified for this CalculiX build')
@@ -45,7 +46,8 @@ def main():
         records.append((entry,manifest))
     def study(script,manifest,output,extra,sizes=None):
         if args.resume and reusable(output/'report.json',manifest,args.config):return
-        command=[str(args.heavy_run),'--slots','4','--mem','6G','--need','4G','--margin','6G','--label','mill-pose-study','--',sys.executable,
+        prefix=[str(args.heavy_run),'--slots','4','--mem','6G','--need','4G','--margin','6G','--label','mill-pose-study','--'] if args.heavy_run else []
+        command=[*prefix,sys.executable,
             str(Path(__file__).with_name(script)),str(manifest),'--ccx',args.ccx,'--config',str(args.config),'--output',str(output),
             '--threads',str(args.threads),'--sizes',*[str(v) for v in (sizes or args.sizes)],*extra]
         print('Starting '+str(output),flush=True)
