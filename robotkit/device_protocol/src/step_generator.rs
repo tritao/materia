@@ -148,17 +148,17 @@ impl<const A: usize> StepGenerator<A> {
     /// Individual motor measurements remain separate; paired queue coordinates
     /// share their leader, as they do in host feedback reconstruction.
     pub fn stopped_targets<B: Board>(&self, board: &B, joints: &[u8; A],
-        ratios: &[f32; A], count: usize) -> Option<[f64; A]> {
+        ratios: &[f64; A], count: usize) -> Option<[f64; A]> {
         if count > A { return None; }
         let mut positions = [0.0; A];
         for a in 0..count {
-            let ratio = ratios[a] as f64;
+            let ratio = ratios[a];
             if !ratio.is_finite() || ratio == 0.0 { return None; }
             let mut numerator = 0.0;
             let mut denominator = 0.0;
             for b in 0..count {
                 if joints[b] != joints[a] { continue; }
-                let r = ratios[b] as f64;
+                let r = ratios[b];
                 if !r.is_finite() || r == 0.0 { return None; }
                 numerator += r * self.counter_position(board, b)?;
                 denominator += r * r;

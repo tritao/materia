@@ -52,6 +52,15 @@ public:
         return rkd_virtual_set_peripheral_input(device_, kind, input, value) != 0;
     }
     unsigned baud() const noexcept override { return config_.baud; }
+    std::optional<DeviceTimebaseBound6> timebase_bound() const noexcept override {
+        // Exact configured VirtualBoard model (integer floor of this rate),
+        // not an inferred physical oscillator rating. Round the bound outward.
+        const long double rate=static_cast<long double>(config_.device_tick_hz)*
+            (1'000'000LL+config_.drift_ppm)/1'000'000.L;
+        return DeviceTimebaseBound6 {std::nextafter(static_cast<double>(rate),
+            std::numeric_limits<double>::infinity()),
+            "VirtualBoard::advance_host_ns configured fixed-drift model"};
+    }
     std::uint64_t received_at_ns() const noexcept override { return received_at_ns_; }
     std::optional<std::size_t> queued_output_bytes() const noexcept override {
         if (host_tx_ready_ns_ <= now_ns_) return 0;
@@ -67,6 +76,16 @@ public:
         if (rkd_virtual_actuator_positions(device_, result.data(), result.size()) != count_)
             return {};
         return result;
+    }
+    std::optional<motionkit::PathClockRateJet> clock_rate() const {
+        std::array<double,4> values{};
+        if(!rkd_virtual_clock_rate(device_,values.data(),values.size()))return std::nullopt;
+        return motionkit::PathClockRateJet {values[0],values[1],values[2],values[3]};
+    }
+    std::optional<std::uint64_t> control_revision() const {
+        std::uint64_t revision=0;
+        if(!rkd_virtual_control_revision(device_,&revision))return std::nullopt;
+        return revision;
     }
     std::vector<float> channels() const {
         std::vector<float> result(32);
@@ -314,6 +333,12 @@ std::vector<double> VirtualDeviceEndpoint::joint_positions() const {
     }
     inner_->reconstruct_feedback(state);
     return std::vector<double>(state.position, state.position + joint_count_);
+}
+std::optional<motionkit::PathClockRateJet> VirtualDeviceEndpoint::simulated_clock_rate() const {
+    return link_->clock_rate();
+}
+std::optional<std::uint64_t> VirtualDeviceEndpoint::simulated_control_revision() const {
+    return link_->control_revision();
 }
 std::vector<float> VirtualDeviceEndpoint::channel_values() const { return link_->channels(); }
 std::vector<VirtualStepRecord6> VirtualDeviceEndpoint::step_log() const { return link_->steps(); }

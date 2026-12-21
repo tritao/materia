@@ -48,6 +48,16 @@ size_t rkd_virtual_link_device_to_host(rkd_virtual_device *device,
     uint8_t *bytes, size_t capacity);
 size_t rkd_virtual_actuator_positions(const rkd_virtual_device *device,
     double *positions, size_t capacity);
+/* Simulation instrumentation, like actuator_positions: read the actual board
+ * filter jet [rate, first, second, third], without UART/status delay. This does
+ * not advance the board or substitute for production source-clock feedback.
+ * Returns one iff a published clock exists and capacity is at least four. */
+int32_t rkd_virtual_clock_rate(const rkd_virtual_device *device,
+    double *jet, size_t capacity);
+/* Read the core's command revision even before its first clock publication.
+ * Returns one for an initialized session; never steps or changes the core. */
+int32_t rkd_virtual_control_revision(const rkd_virtual_device *device,
+    uint64_t *revision);
 size_t rkd_virtual_channel_values(const rkd_virtual_device *device,
     float *values, size_t capacity);
 size_t rkd_virtual_step_log(const rkd_virtual_device *device,

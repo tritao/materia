@@ -479,7 +479,7 @@ ordering key: robot and sensor source timestamps retain their clock-domain IDs
 and are never compared across domains. MessagePack preserves their full-width
 integers. Payload schemas cover joint targets, execution plans and lifecycle
 commands, robot snapshots, individual sensor frames, faults, world snapshots,
-world lifecycle events and process events. Readers accept version 8 only.
+world lifecycle events and process events. Readers accept version 9 only.
 Recorded commands are history only; loading a file never forwards them to a
 live adapter.
 
@@ -552,6 +552,6 @@ sequence numbers within each source clock. Samples preserve source and receipt
 timestamps and clock identities. `"*"` subscribes to all streams; inference samples
 use `"inference/" + pipelineId` and expose `sample.detection`. Cancel subscriptions
 when their owner closes. Recording stores streams separately from control
-snapshots (schema 8), and replay retains stream data without adding control ticks.
+snapshots (schema 9), and replay retains stream data without adding control ticks.
 Remote adapters authenticate a second TCP connection for bulk streams; see
 [robotd authorization](robotd/README.md).

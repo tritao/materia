@@ -1,5 +1,6 @@
 #include "rkd6_endpoint.hpp"
 #include "device_frame6.hpp"
+#include "device_publication6.hpp"
 #include "coupling_terms.hpp"
 #include <algorithm>
 #include <cmath>
@@ -72,24 +73,25 @@ bool BufferedLinkQualification6::append(std::uint64_t duration_ns) {
 }
 
 std::uint64_t Rkd6Endpoint::minimum_baud(std::uint8_t actuator_count,
-    std::uint64_t minimum_segment_ns, std::uint64_t processing_allowance_ns) {
-    if (actuator_count == 0 || minimum_segment_ns <= processing_allowance_ns) return UINT64_MAX;
+    std::uint64_t minimum_segment_ns) {
+    if (actuator_count == 0 || minimum_segment_ns == 0) return UINT64_MAX;
     const auto bytes = device_frame6::HEADER_SIZE + device_frame6::CRC_SIZE +
         device_wire6::Segment6Header::SIZE +
-        actuator_count * device_wire6::Segment6Coefficients::SIZE;
+        actuator_count * device_wire6::Segment6Coefficients::SIZE +
+        device_frame6::HEADER_SIZE + device_frame6::CRC_SIZE + device_wire6::Commit6::SIZE;
     return static_cast<std::uint64_t>(std::ceil(
-        10.0L * bytes * 1e9L / (minimum_segment_ns - processing_allowance_ns)));
+        10.0L * bytes * 1e9L / minimum_segment_ns));
 }
 
 std::uint16_t Rkd6Endpoint::minimum_queue_depth(unsigned baud, std::uint8_t actuator_count,
     std::uint64_t minimum_segment_ns, std::uint64_t link_latency_ns,
-    std::uint64_t clock_uncertainty_ns) {
+    std::uint64_t clock_uncertainty_ns, std::uint64_t processing_allowance_ns) {
     if (baud == 0 || minimum_segment_ns == 0) return UINT16_MAX;
     const auto bytes = device_frame6::HEADER_SIZE + device_frame6::CRC_SIZE +
         device_wire6::Segment6Header::SIZE +
         actuator_count * device_wire6::Segment6Coefficients::SIZE;
     const auto frame_ns = std::ceil(10.0L * bytes * 1e9L / baud);
-    const auto depth = std::ceil((frame_ns + link_latency_ns +
+    const auto depth = std::ceil((frame_ns + link_latency_ns + processing_allowance_ns +
         2.0L * clock_uncertainty_ns) / minimum_segment_ns) + 1;
     return static_cast<std::uint16_t>(std::min<long double>(depth, UINT16_MAX));
 }
@@ -187,11 +189,11 @@ std::shared_ptr<Rkd6Endpoint> Rkd6Endpoint::attach(std::unique_ptr<Rkd6Transport
         begin.actuator_lower_limit[i] = lower_limit;
         begin.actuator_upper_limit[i] = upper_limit;
         begin.actuator_overtravel[i] = overtravel;
-        begin.steps_per_unit[i] = static_cast<float>(mapping.steps_per_unit);
+        begin.steps_per_unit[i] = mapping.steps_per_unit;
         begin.min_step_ticks[i] = mapping.min_step_ticks;
         begin.direction_setup_ticks[i] = mapping.direction_setup_ticks;
         begin.actuator_joint[i] = mapping.joint;
-        begin.actuator_ratio[i] = static_cast<float>(mapping.ratio);
+        begin.actuator_ratio[i] = mapping.ratio;
         begin.dual_drive_skew_bound[i] = static_cast<float>(mapping.dual_drive_skew_bound);
         begin.max_acceleration = std::max(begin.max_acceleration,
             begin.actuator_max_acceleration[i]);
@@ -274,15 +276,17 @@ std::shared_ptr<Rkd6Endpoint> Rkd6Endpoint::attach(std::unique_ptr<Rkd6Transport
     const auto period_ns = blueprint.owner_period_ns ? blueprint.owner_period_ns : 10'000'000ULL;
     const auto allowance_ns = blueprint.serial_processing_allowance_ns
         ? blueprint.serial_processing_allowance_ns : 2'000'000ULL;
-    const auto required_baud = minimum_baud(ack.actuator_count, period_ns, allowance_ns);
+    const auto required_baud = minimum_baud(ack.actuator_count, period_ns);
     const auto required_depth = minimum_queue_depth(transport->baud(), ack.actuator_count,
-        period_ns, link_latency_ns, clock_bound_ns);
+        period_ns, link_latency_ns, clock_bound_ns, allowance_ns);
     const auto segment_bytes = device_frame6::HEADER_SIZE + device_frame6::CRC_SIZE +
         device_wire6::Segment6Header::SIZE +
         ack.actuator_count * device_wire6::Segment6Coefficients::SIZE;
+    // Processing is the declared one-way latency, not serialized CPU service.
+    // Cover it with queue depth/prefill. Baud covers a row plus its compact commit.
     const auto minimum_period_ns = transport->baud() == 0 ? UINT64_MAX :
-        allowance_ns + static_cast<std::uint64_t>(std::ceil(
-            10.0L * segment_bytes * 1e9L / transport->baud()));
+        static_cast<std::uint64_t>(std::ceil(10.0L * (segment_bytes+
+            device_frame6::HEADER_SIZE+device_frame6::CRC_SIZE+device_wire6::Commit6::SIZE)*1e9L/transport->baud()));
     if (transport->baud() < required_baud || ack.segment_capacity < required_depth) {
         std::fprintf(stderr, "Rkd6Endpoint: unqualified serial link: minimum_baud=%llu "
             "minimum_queue_depth=%u minimum_period_ns=%llu configured_period_ns=%llu configured_baud=%u configured_queue_depth=%u\n",
@@ -308,104 +312,11 @@ std::shared_ptr<Rkd6Endpoint> Rkd6Endpoint::attach(std::unique_ptr<Rkd6Transport
 }
 
 bool Rkd6Endpoint::configure_feedback(const rk_robot_runtime_blueprint &blueprint) {
-    feedback_couplings_.assign(blueprint.couplings, blueprint.couplings + blueprint.coupling_count);
-    std::array<std::uint32_t, RK_MAX_JOINTS> order{};
-    std::uint32_t count = 0;
-    if (!internal::order_followers(blueprint.couplings, blueprint.coupling_count,
-            joint_count_, nullptr, order.data(), count)) return false;
-    feedback_followers_.assign(order.begin(), order.begin() + count);
-    std::vector<bool> follower(joint_count_, false), measured(joint_count_, false);
-    for (auto joint : feedback_followers_) follower[joint] = true;
-    for (std::size_t i = 0; i < (layout_.empty() ? joint_count_ : layout_.size()); ++i) {
-        const auto joint = layout_.empty() ? i : layout_[i].measured_joint();
-        // Explicit shaft mappings must not silently overwrite another motor measurement.
-        if (measured[joint] && !layout_.empty() && layout_[i].feedback_joint != 255) return false;
-        if (!measured[joint]) feedback_joints_.push_back(joint);
-        measured[joint] = true;
-    }
-    const auto n = joint_count_;
-    std::vector<double> jacobian(n * n, 0.0), offsets(n, 0.0);
-    for (std::size_t joint = 0; joint < n; ++joint)
-        if (!follower[joint]) jacobian[joint * n + joint] = 1.0;
-    for (auto joint : feedback_followers_)
-        for (const auto &term : feedback_couplings_) if (term.follower == joint) {
-            offsets[joint] += term.offset + term.ratio * offsets[term.leader];
-            for (std::size_t root = 0; root < n; ++root)
-                jacobian[joint * n + root] += term.ratio * jacobian[term.leader * n + root];
-        }
-    for (std::size_t root = 0; root < n; ++root) if (!follower[root]) {
-        bool observed = false;
-        for (auto joint : feedback_joints_) observed |= jacobian[joint * n + root] != 0;
-        if (observed) feedback_roots_.push_back(root);
-    }
-    const auto roots = feedback_roots_.size(), rows = feedback_joints_.size();
-    std::vector<double> scale(roots, 0.0), a(rows * roots), inverse(roots * roots, 0.0);
-    for (std::size_t k = 0; k < roots; ++k) {
-        for (auto joint : feedback_joints_)
-            scale[k] = std::hypot(scale[k], jacobian[joint * n + feedback_roots_[k]]);
-        for (std::size_t row = 0; row < rows; ++row)
-            a[row * roots + k] = jacobian[feedback_joints_[row] * n + feedback_roots_[k]] / scale[k];
-        inverse[k * roots + k] = 1.0;
-    }
-    std::vector<double> normal(roots * roots, 0.0);
-    for (std::size_t i = 0; i < roots; ++i)
-        for (std::size_t j = 0; j < roots; ++j)
-            for (std::size_t row = 0; row < rows; ++row)
-                normal[i * roots + j] += a[row * roots + i] * a[row * roots + j];
-    for (std::size_t k = 0; k < roots; ++k) {
-        auto pivot = k;
-        for (std::size_t i = k + 1; i < roots; ++i)
-            if (std::abs(normal[i * roots + k]) > std::abs(normal[pivot * roots + k])) pivot = i;
-        // An unobservable combination of leaders cannot be reconstructed from this wiring.
-        if (std::abs(normal[pivot * roots + k]) < 1e-12) return false;
-        for (std::size_t j = 0; j < roots; ++j) {
-            std::swap(normal[k * roots + j], normal[pivot * roots + j]);
-            std::swap(inverse[k * roots + j], inverse[pivot * roots + j]);
-        }
-        const auto diagonal = normal[k * roots + k];
-        for (std::size_t j = 0; j < roots; ++j) {
-            normal[k * roots + j] /= diagonal;
-            inverse[k * roots + j] /= diagonal;
-        }
-        for (std::size_t i = 0; i < roots; ++i) if (i != k) {
-            const auto factor = normal[i * roots + k];
-            for (std::size_t j = 0; j < roots; ++j) {
-                normal[i * roots + j] -= factor * normal[k * roots + j];
-                inverse[i * roots + j] -= factor * inverse[k * roots + j];
-            }
-        }
-    }
-    feedback_inverse_.assign(roots * rows, 0.0);
-    for (std::size_t i = 0; i < roots; ++i)
-        for (std::size_t row = 0; row < rows; ++row)
-            for (std::size_t j = 0; j < roots; ++j)
-                feedback_inverse_[i * rows + row] += inverse[i * roots + j] * a[row * roots + j] / scale[i];
-    for (auto joint : feedback_joints_) feedback_offsets_.push_back(offsets[joint]);
-    return true;
+    return feedback_.configure(blueprint,layout_);
 }
 
 void Rkd6Endpoint::reconstruct_feedback(rk_robot_state &state) const {
-    const auto rows = feedback_joints_.size();
-    std::array<double, RK_MAX_JOINTS> positions{}, velocities{};
-    for (std::size_t row = 0; row < rows; ++row) {
-        positions[row] = state.position[feedback_joints_[row]] - feedback_offsets_[row];
-        velocities[row] = state.velocity[feedback_joints_[row]];
-    }
-    for (std::size_t i = 0; i < feedback_roots_.size(); ++i) {
-        const auto root = feedback_roots_[i];
-        state.position[root] = state.velocity[root] = 0.0;
-        for (std::size_t row = 0; row < rows; ++row) {
-            state.position[root] += feedback_inverse_[i * rows + row] * positions[row];
-            state.velocity[root] += feedback_inverse_[i * rows + row] * velocities[row];
-        }
-    }
-    for (auto joint : feedback_followers_) {
-        if (std::find(feedback_joints_.begin(), feedback_joints_.end(), joint) != feedback_joints_.end()) continue;
-        state.position[joint] = internal::coupled_follower_value(feedback_couplings_.data(),
-            feedback_couplings_.size(), joint, state.position, true);
-        state.velocity[joint] = internal::coupled_follower_value(feedback_couplings_.data(),
-            feedback_couplings_.size(), joint, state.velocity, false);
-    }
+    feedback_.apply(state.position,state.velocity);
 }
 
 rk_result Rkd6Endpoint::identify(std::unique_ptr<Rkd6Transport> transport,
@@ -471,6 +382,24 @@ bool Rkd6Endpoint::send_segment(const DeviceSegment6 &segment) {
     return send_record(6, body);
 }
 
+bool Rkd6Endpoint::clock_commit_ready(std::uint64_t through_ticks) const {
+    if(!clock_window_)return true;
+    const auto &window=*clock_window_;
+    const auto last=std::find_if(sent_.begin(),sent_.end(),[&](const auto &row){
+        return row.header.t0_ticks+row.header.duration_ticks==through_ticks;});
+    if(last==sent_.end() || through_ticks>window.support_until_ticks)return false;
+    const auto span=3ULL*window.width_periods*window.owner_period_ticks;
+    const auto support=span/2+span%2+window.owner_period_ticks;
+    if(!last->header.ends_at_rest && through_ticks<support)return false;
+    const auto primary=std::min<std::uint64_t>(window.primary_until_ticks,
+        last->header.ends_at_rest?through_ticks:through_ticks-support);
+    const auto bound=transport_->timebase_bound();
+    if(!bound || !std::isfinite(bound->maximum_tick_rate_hz) || bound->maximum_tick_rate_hz<=0)return false;
+    const long double at_delivery=static_cast<long double>(queue_cursor_ticks())+
+        std::ceil(static_cast<long double>(commit_margin_ns())*bound->maximum_tick_rate_hz/1e9L);
+    return primary>at_delivery;
+}
+
 bool Rkd6Endpoint::send_commit(std::uint64_t through_ticks) {
     device_wire6::Commit6 commit{through_ticks};
     std::array<std::uint8_t, device_wire6::Commit6::SIZE> body{};
@@ -479,26 +408,34 @@ bool Rkd6Endpoint::send_commit(std::uint64_t through_ticks) {
     return true;
 }
 
-rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
-    std::uint64_t base_time_ns, std::uint64_t owner_now_ns,
-    std::uint64_t committed_through_ns, const rk_robot_runtime_blueprint &blueprint) {
-    now_ns_ = std::max(now_ns_, owner_now_ns);
+rk_result Rkd6Endpoint::capture_device_plan(std::shared_ptr<const PlanRequest> source,
+    std::uint64_t base_time_ns,std::uint64_t owner_now_ns,
+    const rk_robot_runtime_blueprint &blueprint,std::shared_ptr<DevicePlanPreparation> &out) {
+    out.reset();
+    if(!source)return RK_ERROR_INVALID_ARGUMENT;
+    const auto &plan=*source;
+    const bool controlled=plan.path_clock.width_periods!=0;
+    // Typed Held adoption is connected separately; never revive its old source
+    // with an ordinary queue begin or silently drop a publication policy.
+    if(plan.path_clock.restart_from_held)return RK_ERROR_UNSUPPORTED;
+    if(held_restart_)return RK_ERROR_INVALID_STATE;
+    const auto timebase=transport_->timebase_bound();
+    if(controlled && (!timebase || !std::isfinite(timebase->maximum_tick_rate_hz) ||
+        timebase->maximum_tick_rate_hz<=0 || timebase->provenance.empty() ||
+        plan.path_clock.width_periods>ack_.max_path_clock_width_periods))return RK_ERROR_UNSUPPORTED;
     if (counter_batch_ || counter_state_pending_) return RK_ERROR_INVALID_STATE;
     if (stop_failed_ || transport_->failed()) return RK_ERROR_SAFETY_STOPPED;
     if (!clock_.may_commit()) return RK_ERROR_INVALID_STATE;
-    if (base_time_ns == 0 && plan.replace_after_plan_id == 0 &&
-        status_.executing_plan_id == 0 &&
-        status_.remaining_segments == ack_.segment_capacity && pending_.empty()) {
-        epoch_set_ = false;
-        sent_.clear();
-        chunk_timings_.clear();
-        sent_events_.clear();
-        next_commit_ = 0;
-        committed_until_ticks_ = 0;
-        qualification_prefix_.reset();
-        qualification_rows_.clear();
-    }
-    if (!epoch_set_) {
+    std::optional<std::pair<std::uint64_t,std::uint64_t>> completed_clock;
+    const bool reset_source=base_time_ns==0 && plan.replace_after_plan_id==0 &&
+        status_.executing_plan_id==0 && status_.remaining_segments==ack_.segment_capacity && pending_.empty();
+    if(reset_source && controlled && clock_window_ && epoch_set_ && has_state_)
+        completed_clock={{state_header_.timestamp_ticks,state_header_.path_clock_ticks}};
+    auto host_epoch=host_epoch_ns_,device_epoch=device_epoch_ticks_;
+    if(!reset_source && clock_window_ && !controlled)return RK_ERROR_INVALID_STATE;
+    if(!reset_source && controlled && !clock_window_ && (!sent_.empty() || !pending_.empty() ||
+        status_.executing_plan_id!=0 || status_.remaining_segments<ack_.segment_capacity))return RK_ERROR_INVALID_STATE;
+    if (reset_source || !epoch_set_) {
         std::uint64_t prefill_count = 0;
         for (const auto &segment : plan.segments.segments) {
             const auto rows = ack_.profile == 2 ?
@@ -509,7 +446,8 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
         const auto envelope = device_frame6::HEADER_SIZE + device_frame6::CRC_SIZE;
         const auto startup_bytes = envelope + device_wire6::QueueBegin6::SIZE +
             plan.events.size() * (envelope + device_wire6::Event6::SIZE) +
-            envelope + device_wire6::Commit6::SIZE;
+            envelope + device_wire6::Commit6::SIZE +
+            (controlled?envelope+device_wire6::ClockWindow6::SIZE:0);
         const auto startup_ns = static_cast<std::uint64_t>(std::ceil(
             10.0L * startup_bytes * 1e9L / transport_->baud()));
         const auto processing_ns = blueprint.serial_processing_allowance_ns
@@ -519,18 +457,32 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
         const auto delay = static_cast<long double>(link_latency_ns_) + 2.0L * clock_.uncertainty_ns() +
             prefill.prefill_ns(prefill_count) + owner_period_ns_ + startup_ns;
         if (delay > UINT64_MAX - owner_now_ns) return RK_ERROR_LIMIT;
-        host_epoch_ns_ = owner_now_ns + static_cast<std::uint64_t>(std::ceil(delay));
-        device_epoch_ticks_ = clock_.map_host_ns(host_epoch_ns_);
-        epoch_set_ = true;
+        host_epoch = owner_now_ns + static_cast<std::uint64_t>(std::ceil(delay));
+        device_epoch = clock_.map_host_ns(host_epoch);
+        if(completed_clock) {
+            // A completed controlled source retains its executor feed. Its
+            // cursor may lag physical time; continue that cursor, not the wall
+            // clock. STATE6 observes both clocks atomically. k<=1 bounds source
+            // advance by the physical prefill interval, including observation age.
+            const auto [physical,source]=*completed_clock;
+            if(device_epoch<physical)return RK_ERROR_INVALID_STATE;
+            const auto delta=device_epoch-physical;
+            if(delta==UINT64_MAX)return RK_ERROR_LIMIT;
+            // STATE6 reports whole source ticks; cover its omitted fraction.
+            const auto lead=delta+1;
+            if(lead>UINT64_MAX-source)return RK_ERROR_LIMIT;
+            device_epoch=source+lead;
+        }
     }
-    if (host_epoch_ns_ > UINT64_MAX - base_time_ns) return RK_ERROR_LIMIT;
+    if (host_epoch > UINT64_MAX - base_time_ns) return RK_ERROR_LIMIT;
     // A plan that continues or replaces the queued path starts on the device tick the
     // queued path has at that time, through the mapping it was compiled with: a time
     // sync since would move a freshly mapped boundary off the queued segments.
-    const std::uint64_t anchor_ticks = base_time_ns != 0 ? device_ticks_at(base_time_ns) : 0;
-    const bool append = plan.replace_after_plan_id == 0 && anchor_ticks != 0;
-    const auto replace_ticks = anchor_ticks != 0 ? anchor_ticks :
-        clock_.map_host_ns(host_epoch_ns_ + base_time_ns);
+    const auto anchor_ticks = base_time_ns != 0 ? device_ticks_at(base_time_ns) :
+        completed_clock?std::optional<std::uint64_t>(device_epoch):std::nullopt;
+    const bool append = plan.replace_after_plan_id == 0 && base_time_ns != 0 && anchor_ticks.has_value();
+    const auto replace_ticks = anchor_ticks ? *anchor_ticks :
+        clock_.map_host_ns(host_epoch + base_time_ns);
     if (plan.replace_after_plan_id && replace_ticks < committed_until_ticks_)
         return RK_ERROR_INVALID_STATE;
     // The device begins a revision only at a segment boundary. A replacement inside a
@@ -560,65 +512,84 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
             revision_ticks = within->header.t0_ticks;
         }
     }
-    const auto segment_bytes = device_frame6::HEADER_SIZE + device_frame6::CRC_SIZE +
-        device_wire6::Segment6Header::SIZE + ack_.actuator_count * device_wire6::Segment6Coefficients::SIZE;
-    const long double service_ns = std::ceil(10.0L * segment_bytes * 1e9L / transport_->baud());
-    const long double commit_ns = std::ceil(10.0L * (device_frame6::HEADER_SIZE + device_frame6::CRC_SIZE +
-        device_wire6::Commit6::SIZE) * 1e9L / transport_->baud());
-    const auto period_ns = owner_period_ns_ ? owner_period_ns_ : 10'000'000ULL;
-    const auto frames_per_period = std::floor(std::max(0.0L, period_ns - commit_ns) / service_ns);
-    const DeviceLink6 link{static_cast<std::uint32_t>(segment_bytes), transport_->baud(), ack_.segment_capacity,
-        static_cast<double>(frames_per_period * 1e9L / period_ns),
-        (blueprint.serial_processing_allowance_ns ? blueprint.serial_processing_allowance_ns : 2'000'000ULL) +
-            commit_margin_ns() + segment_backlog_budget_ns()};
-    auto compiled = compile_device_segments6(
-        std::span(plan.segments.segments), plan.plan_id,
-        plan.ends_at_rest != 0, host_epoch_ns_ + base_time_ns, clock_, blueprint,
-        ack_.device_tick_hz, ack_.step_tick_hz, ack_.max_degree, target_error_, layout_,
-        anchor_ticks, (plan.flags & RK_PLAN_HOMING) != 0, plan.position_tolerance, link);
-    if (!compiled.ok) {
-        std::fprintf(stderr, "Rkd6Endpoint: device plan conversion failed: %s\n", compiled.error.c_str());
-        return RK_ERROR_LIMIT;
+    const auto link=publication_link(blueprint);
+    DevicePublicationSettings6 settings(clock_);
+    settings.device=ack_;settings.host_epoch_ns=host_epoch;settings.base_time_ns=base_time_ns;
+    settings.owner_period_ns=owner_period_ns_;settings.anchor_ticks=anchor_ticks;
+    settings.target_error=target_error_;settings.maximum_tick_rate_hz=timebase?timebase->maximum_tick_rate_hz:0;
+    settings.baud=transport_->baud();settings.link=link;settings.layout=layout_;
+    settings.endpoint_scale=(!reset_source && clock_source_scale_)?clock_source_scale_:
+        std::optional<double>(ack_.device_tick_hz/std::max(static_cast<double>(ack_.device_tick_hz),clock_.snapshot().rate*1e9));
+    auto result=std::shared_ptr<DevicePublicationPreparation6>(new DevicePublicationPreparation6(
+        this,std::move(source),blueprint,std::move(settings)));
+    result->generation_=publication_generation_;result->revision_=revision_;
+    result->replace_ticks_=replace_ticks;result->revision_ticks_=revision_ticks;
+    result->head_=std::move(head);result->append_=append;
+    result->captured_host_epoch_=host_epoch_ns_;result->captured_epoch_set_=epoch_set_;
+    result->device_epoch_=device_epoch;result->reset_source_=reset_source;
+    out=std::move(result);
+    return RK_OK;
+}
+
+DevicePublicationPreparation6::DevicePublicationPreparation6(const Rkd6Endpoint *owner,
+    std::shared_ptr<const PlanRequest> source,const rk_robot_runtime_blueprint &blueprint,
+    DevicePublicationSettings6 settings):owner_(owner),source_(std::move(source)),
+    blueprint_(std::make_unique<const rk_robot_runtime_blueprint>(blueprint)),
+    layout_(settings.layout.begin(),settings.layout.end()),settings_(std::move(settings)) {
+    settings_.layout=layout_;
+}
+rk_result DevicePublicationPreparation6::prepare() {
+    if(!attempted_) {
+        attempted_=true;
+        publication_=prepare_device_publication6(*source_,*blueprint_,settings_);
     }
-    for (auto &segment : compiled.segments)
-        segment.header.purpose = (plan.flags & RK_PLAN_HOMING) ? 2 : (plan.flags & RK_PLAN_JOG) ? 1 : 0;
-    const auto event_count = static_cast<std::uint32_t>(plan.events.size());
-    if (event_count > ack_.event_capacity)
-        return RK_ERROR_LIMIT;
-    std::vector<device_wire6::Event6> wire_events;
-    wire_events.reserve(event_count);
-    for (std::uint32_t i = 0; i < event_count; ++i) {
-        const auto &source = plan.events[i];
-        if (base_time_ns > UINT64_MAX - source.time_ns ||
-            host_epoch_ns_ > UINT64_MAX - base_time_ns - source.time_ns ||
-            !std::isfinite(source.value.analog) || !std::isfinite(source.value.argument) ||
-            std::abs(source.value.analog) > std::numeric_limits<float>::max() ||
-            std::abs(source.value.argument) > std::numeric_limits<float>::max())
-            return RK_ERROR_LIMIT;
-        std::uint32_t channel = blueprint.channel_count;
-        for (std::uint32_t j = 0; j < blueprint.channel_count; ++j)
-            if (std::strcmp(source.channel, blueprint.channels[j].id) == 0) {
-                channel = j; break;
-            }
-        if (channel == blueprint.channel_count ||
-            source.value.kind != blueprint.channels[channel].kind) return RK_ERROR_INVALID_ARGUMENT;
-        device_wire6::Event6 event{};
-        event.plan_id = plan.plan_id;
-        const auto timing = std::find_if(compiled.segments.rbegin(), compiled.segments.rend(),
-            [&](const auto &segment) { return source.time_ns >= segment.host_time_from_start_ns; });
-        if (timing == compiled.segments.rend()) return RK_ERROR_INVALID_ARGUMENT;
-        event.path_ticks = timing->header.t0_ticks + static_cast<std::uint64_t>(std::llround(
-            static_cast<long double>(source.time_ns - timing->host_time_from_start_ns) *
-            timing->header.duration_ticks / timing->host_duration_ns));
-        event.channel = static_cast<std::uint8_t>(channel);
-        event.kind = static_cast<std::uint8_t>(source.value.kind);
-        event.hold_policy = static_cast<std::uint8_t>(source.hold_policy);
-        event.digital = static_cast<std::uint8_t>(source.value.digital);
-        event.analog = static_cast<float>(source.value.analog);
-        event.argument = static_cast<float>(source.value.argument);
-        std::memcpy(event.command.data(), source.value.command, RK_PROCESS_COMMAND_BYTES);
-        wire_events.push_back(event);
+    return publication_.status;
+}
+
+rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,std::uint64_t base_time_ns,
+    std::uint64_t owner_now_ns,std::uint64_t committed_through_ns,
+    const rk_robot_runtime_blueprint &blueprint) {
+    std::shared_ptr<DevicePlanPreparation> prepared;
+    auto status=capture_device_plan(std::make_shared<const PlanRequest>(plan),base_time_ns,owner_now_ns,blueprint,prepared);
+    if(status!=RK_OK)return status;
+    status=prepared->prepare();
+    if(status!=RK_OK)return status;
+    return submit_prepared_device_plan(prepared,base_time_ns,owner_now_ns,committed_through_ns,blueprint);
+}
+
+rk_result Rkd6Endpoint::submit_prepared_device_plan(const std::shared_ptr<DevicePlanPreparation> &opaque,
+    std::uint64_t base_time_ns,std::uint64_t owner_now_ns,std::uint64_t committed_through_ns,
+    const rk_robot_runtime_blueprint &blueprint) {
+    const auto candidate=std::dynamic_pointer_cast<DevicePublicationPreparation6>(opaque);
+    if(!candidate || candidate->owner_!=this || !candidate->attempted_ || candidate->consumed_)
+        return RK_ERROR_INVALID_ARGUMENT;
+    if(candidate->blueprint_->revision!=blueprint.revision ||
+        candidate->blueprint_->calibration_revision!=blueprint.calibration_revision)return RK_ERROR_MODEL_MISMATCH;
+    if(candidate->settings_.base_time_ns!=base_time_ns || candidate->generation_!=publication_generation_ ||
+        candidate->revision_!=revision_ || candidate->captured_epoch_set_!=epoch_set_ ||
+        candidate->captured_host_epoch_!=host_epoch_ns_)return RK_ERROR_STALE_COMMAND;
+    if(counter_batch_ || counter_state_pending_ || held_restart_ || !clock_.may_commit())return RK_ERROR_INVALID_STATE;
+    const auto &plan=*candidate->source_;
+    const auto controlled=plan.path_clock.width_periods!=0;
+    const auto replace_ticks=candidate->replace_ticks_,revision_ticks=candidate->revision_ticks_;
+    const auto append=candidate->append_;
+    auto head=candidate->head_;
+    if(plan.replace_after_plan_id && (replace_ticks<committed_until_ticks_ ||
+        (head && revision_ticks<status_.committed_until_ticks)))return RK_ERROR_INVALID_STATE;
+    if(!append && base_time_ns==0 && owner_now_ns>=candidate->settings_.host_epoch_ns) {
+        return RK_ERROR_QUEUE_FULL;
     }
+    auto &prepared=candidate->publication_;
+    if(prepared.status!=RK_OK)return prepared.status;
+    candidate->consumed_=true;
+    now_ns_=std::max(now_ns_,owner_now_ns);
+    auto &compiled=prepared.compiled;
+    auto &publication=prepared.clock_window;
+    auto &wire_events=prepared.events;
+    const auto publication_wire_ns=prepared.declaration_wire_ns;
+    if(publication && !candidate->reset_source_ && clock_window_ && (publication->width_periods!=clock_window_->width_periods ||
+        publication->owner_period_ticks!=clock_window_->owner_period_ticks ||
+        publication->primary_until_ticks<clock_window_->primary_until_ticks))return RK_ERROR_INVALID_STATE;
     // The first device segment may cover several of the plan's (merged), or be a piece of one (the minimal profile).
     const auto first_host_duration = compiled.segments.front().host_duration_ns;
     const auto path_rate = static_cast<double>(compiled.segments.front().header.duration_ticks) /
@@ -629,6 +600,7 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
     // Preserve the admitted prefix across chunks: a new chunk cannot borrow a new
     // full queue. A replacement changes only the rows at its revision boundary.
     auto rows = qualification_rows_;
+    if(candidate->reset_source_)rows.clear();
     if (plan.replace_after_plan_id)
         while (!rows.empty() && rows.back().start_ticks >= revision_ticks) rows.pop_back();
     const auto add_row = [&](const DeviceSegment6 &segment) {
@@ -641,9 +613,9 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
     };
     if (head && !add_row(*head)) return RK_ERROR_LIMIT;
     for (const auto &segment : compiled.segments) if (!add_row(segment)) return RK_ERROR_LIMIT;
-    auto qualification = qualification_prefix_.value_or(BufferedLinkQualification6(
+    auto qualification = (candidate->reset_source_?std::optional<BufferedLinkQualification6>{}:qualification_prefix_).value_or(BufferedLinkQualification6(
         transport_->baud(), ack_.actuator_count, ack_.segment_capacity, allowance_ns, 0, owner_period_ns_));
-    qualification.reserve_guard(commit_margin_ns() + segment_backlog_budget_ns());
+    qualification.reserve_guard(commit_margin_ns() + segment_backlog_budget_ns() + publication_wire_ns);
     for (const auto &row : rows)
         if (!qualification.append(row.duration_ns)) {
             std::fprintf(stderr, "Rkd6Endpoint: serial refill misses segment at tick %llu "
@@ -651,6 +623,17 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
                 ack_.segment_capacity, transport_->baud());
             return RK_ERROR_LIMIT;
         }
+    // Capture is observational. Only successful owner admission retires the
+    // completed source or installs a newly prepared activation epoch.
+    if(candidate->reset_source_) {
+        sent_.clear();chunk_timings_.clear();sent_events_.clear();
+        next_commit_=0;committed_until_ticks_=0;
+        qualification_prefix_.reset();qualification_rows_.clear();clock_window_.reset();
+        clock_source_final_rest_=false;clock_stop_pending_=false;
+    }
+    clock_source_scale_=candidate->settings_.endpoint_scale;
+    host_epoch_ns_=candidate->settings_.host_epoch_ns;
+    device_epoch_ticks_=candidate->device_epoch_;epoch_set_=true;
     // A queue begin opens a revision at a replacement boundary, or a fresh queue. An
     // append is more segments of the current revision: a new revision would make
     // the device drop segments still waiting to be sent under the old one.
@@ -660,6 +643,7 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
         revision_boundary_ticks_ = revision_ticks;
         begin.replace_after_ticks = revision_ticks;
         begin.actuator_count = ack_.actuator_count;
+        begin.clock_required=controlled?1:0;
         for (std::size_t i = 0; i < ack_.actuator_count; ++i) {
             const auto mapping = layout_.empty() ? DeviceActuator6{static_cast<std::uint8_t>(i)} : layout_[i];
             begin.expected_position[i] = mapping.ratio *
@@ -704,6 +688,13 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
         std::array<std::uint8_t, device_wire6::QueueBegin6::SIZE> body{};
         if (!device_wire6::encode(begin, body) || !send_record(5, body)) return RK_ERROR_BACKEND;
     }
+    if(publication) {
+        publication->queue_revision=revision_;
+        std::array<std::uint8_t,device_wire6::ClockWindow6::SIZE> body{};
+        if(!device_wire6::encode(*publication,body) || !send_record(25,body))return RK_ERROR_BACKEND;
+        clock_window_=publication;
+        clock_source_final_rest_=compiled.segments.back().header.ends_at_rest!=0;
+    }
     // A revision drops the device's events from its boundary on: send again the ones
     // the replaced path scheduled before the replacement takes over.
     if (plan.replace_after_plan_id) {
@@ -739,10 +730,8 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
             plan_tags_.pop_back();
         if (!plan_tags_.empty() && plan_tags_.back().end_ticks > replace_ticks) {
             auto &previous = plan_tags_.back();
-            previous.duration_ns = static_cast<std::uint64_t>(std::llround(
-                static_cast<long double>(previous.duration_ns) *
-                (replace_ticks - previous.start_ticks) /
-                (previous.end_ticks - previous.start_ticks)));
+            previous.duration_ns = std::min(previous.duration_ns,
+                base_time_ns>=previous.host_start_ns?base_time_ns-previous.host_start_ns:0);
             previous.end_ticks = replace_ticks;
         }
         while (!pending_.empty() && pending_.back().header.t0_ticks >= revision_ticks)
@@ -760,7 +749,7 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
     const auto plan_start_ticks = compiled.segments.front().header.t0_ticks;
     if (!qualification_prefix_) qualification_prefix_.emplace(
         transport_->baud(), ack_.actuator_count, ack_.segment_capacity, allowance_ns, 0, owner_period_ns_);
-    qualification_prefix_->reserve_guard(commit_margin_ns() + segment_backlog_budget_ns());
+    qualification_prefix_->reserve_guard(commit_margin_ns() + segment_backlog_budget_ns() + publication_wire_ns);
     qualification_rows_ = std::move(rows);
     const auto plan_end_ticks = compiled.segments.back().header.t0_ticks +
         compiled.segments.back().header.duration_ticks;
@@ -770,7 +759,7 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
     }
     const auto &last_host_segment = plan.segments.segments.back();
     plan_tags_.push_back({plan.plan_id, plan_start_ticks, plan_end_ticks,
-        last_host_segment.time_from_start_ns + last_host_segment.duration_ns});
+        last_host_segment.time_from_start_ns + last_host_segment.duration_ns,base_time_ns});
     const auto occupied = std::count_if(sent_.begin(), sent_.end(), [&](const auto &row) {
         return row.header.t0_ticks + row.header.duration_ticks >= status_.path_clock_ticks;
     });
@@ -783,16 +772,19 @@ rk_result Rkd6Endpoint::submit_device_plan(const PlanRequest &plan,
     }
     if (next_commit_ < sent_.size()) {
         const auto queued_target = device_ticks_at(committed_through_ns);
-        const auto target = queued_target != 0 ? queued_target :
+        const auto target = queued_target ? *queued_target :
             clock_.map_host_ns(host_epoch_ns_ + committed_through_ns);
         std::size_t chosen = next_commit_;
         while (chosen + 1 < sent_.size() &&
                sent_[chosen + 1].header.t0_ticks + sent_[chosen + 1].header.duration_ticks <= target)
             ++chosen;
         const auto end = sent_[chosen].header.t0_ticks + sent_[chosen].header.duration_ticks;
-        if (!send_commit(end)) return RK_ERROR_BACKEND;
-        next_commit_ = chosen + 1;
+        if(clock_commit_ready(end)) {
+            if (!send_commit(end)) return RK_ERROR_BACKEND;
+            next_commit_ = chosen + 1;
+        }
     }
+    ++publication_generation_;
     return RK_OK;
 }
 
@@ -815,6 +807,22 @@ rk_result Rkd6Endpoint::write_output(uint32_t channel, const rk_event_value &val
 
 rk_result Rkd6Endpoint::apply(const rk_robot_command &command) {
     std::uint8_t kind = 0;
+    if(command.kind==RK_COMMAND_FEED_OVERRIDE) {
+        if(!clock_window_)return RK_ERROR_UNSUPPORTED;
+        if(!std::isfinite(command.feed_scale) || command.feed_scale<=0)return RK_ERROR_INVALID_ARGUMENT;
+        const device_wire6::FeedOverride6 request {std::min(1.0,command.feed_scale)};
+        std::array<std::uint8_t,device_wire6::FeedOverride6::SIZE> body{};
+        return device_wire6::encode(request,body) && send_record(19,body)?RK_OK:RK_ERROR_BACKEND;
+    }
+    if(command.kind==RK_COMMAND_RESUME && clock_window_) {
+        // RESUME can release only a fully consumed certified rest endpoint.
+        // Any remaining source uses the typed, newly certified restart instead.
+        if(clock_stop_pending_ || held_restart_ || !clock_source_final_rest_ || !observed_clock_ ||
+            observed_clock_->rate!=0 || observed_clock_->first!=0 || observed_clock_->second!=0 ||
+            observed_clock_->path_ticks<clock_window_->support_until_ticks || !pending_.empty() ||
+            status_.executing_plan_id!=0 || status_.remaining_segments!=ack_.segment_capacity || status_.fault)
+            return RK_ERROR_INVALID_STATE;
+    }
     switch (command.kind) {
         case RK_COMMAND_HOLD: kind = 8; break;
         case RK_COMMAND_RESUME: kind = 9; break;
@@ -826,7 +834,10 @@ rk_result Rkd6Endpoint::apply(const rk_robot_command &command) {
         default: return RK_ERROR_UNSUPPORTED;
     }
     const bool is_stop = kind >= 10 && kind <= 12;
-    if (is_stop) {
+    const bool clocked_stop = kind == 11 && clock_window_ && !held_restart_;
+    if (is_stop && !clocked_stop) {
+        clock_stop_pending_ = false;
+        held_restart_.reset(); held_state_.reset(); pending_clock_.reset(); observed_clock_.reset();
         if (control_sequence_ && !counter_batch_) control_accepted_ = false;
         homing_stop_pending_ = false;
         pending_.clear(); sent_.clear(); sent_events_.clear();
@@ -838,7 +849,19 @@ rk_result Rkd6Endpoint::apply(const rk_robot_command &command) {
         if (is_stop) stop_failed_ = true;
         return RK_ERROR_BACKEND;
     }
+    ++publication_generation_;
+    if (kind == 8 && held_restart_ && !held_restart_->adopted) held_restart_->cancelled = true;
+    if (clocked_stop) {
+        // Core STOP already brakes with the publication clock and applies
+        // process STOP policies immediately. Retain its executed source until
+        // physical rest feedback; never replace it with a host stop forecast.
+        pending_.clear(); sent_events_.clear(); next_commit_ = sent_.size();
+        clock_stop_pending_ = true;
+        return RK_OK;
+    }
     if (kind == 13) {
+        clock_stop_pending_ = false;
+        held_restart_.reset(); held_state_.reset(); pending_clock_.reset(); observed_clock_.reset();
         if (control_sequence_ && !counter_batch_) control_accepted_ = false;
         homing_stop_pending_ = false;
         stop_failed_ = false;
@@ -887,6 +910,21 @@ void Rkd6Endpoint::poll_frames(std::uint64_t owner_now_ns) {
                     counter_batch_.reset();
                 }
             }
+        } else if (decoded.kind == 26) {
+            device_wire6::HeldRestartAck6 ack{};
+            if(device_wire6::decode(decoded.payload,ack) && ack.session==ack_.session && held_restart_ &&
+                ack.queue_revision==held_restart_->preparation->request_.queue_revision &&
+                ack.control_revision==held_restart_->preparation->request_.control_revision &&
+                (!ack.accepted || ack.plan_id==(ack.phase==0?held_restart_->preparation->request_.plan_id:held_restart_->preparation->source_->plan_id))) {
+                if(ack.phase==0 && !held_restart_->adopted)held_restart_->begin_accepted=ack.accepted!=0;
+                if(ack.phase==1 && held_restart_->adopted && !ack.accepted)held_restart_->commit_refused=true;
+            }
+        } else if (decoded.kind == 27) {
+            device_wire6::HeldState6 held{};
+            if(device_wire6::decode(decoded.payload,held) && held.session==ack_.session)held_state_=held;
+        } else if (decoded.kind == 28) {
+            device_wire6::ClockState6 clock{};
+            if(device_wire6::decode(decoded.payload,clock) && clock.session==ack_.session)pending_clock_=clock;
         } else if (decoded.kind == 14) {
             device_wire6::QueueStatus6 decoded_status{};
             if (device_wire6::decode(decoded.payload, decoded_status) &&
@@ -894,15 +932,22 @@ void Rkd6Endpoint::poll_frames(std::uint64_t owner_now_ns) {
                 status_ = decoded_status;
                 has_status_ = true;
                 status_at_ns_ = transport_->received_at_ns() ? transport_->received_at_ns() : owner_now_ns;
+                if(!restart_waiting_for_source()) {
                 while (!qualification_rows_.empty() &&
                     qualification_rows_.front().start_ticks + qualification_rows_.front().duration_ticks <
                         status_.path_clock_ticks) {
                     qualification_prefix_->append(qualification_rows_.front().duration_ns);
                     qualification_rows_.pop_front();
                 }
-                const bool mismatch = status_.queue_revision > revision_ ||
+                }
+                // Begin acceptance opens the device revision while its physical
+                // cursor still belongs to the old Held source.
+                const bool staging=held_restart_ &&
+                    (status_.queue_revision==held_restart_->preparation->request_.queue_revision ||
+                     status_.queue_revision==held_restart_->preparation->request_.held_source_revision);
+                const bool mismatch = !staging && (status_.queue_revision > revision_ ||
                     (revision_ != 0 && status_.queue_revision < revision_ &&
-                     status_.path_clock_ticks >= revision_boundary_ticks_);
+                     status_.path_clock_ticks >= revision_boundary_ticks_));
                 if (mismatch && !queue_revision_mismatch_)
                     std::fprintf(stderr, "Rkd6Endpoint: queue revision mismatch: expected=%llu observed=%llu path_ticks=%llu boundary_ticks=%llu plan=%llu remaining=%u\n",
                         static_cast<unsigned long long>(revision_),
@@ -912,6 +957,7 @@ void Rkd6Endpoint::poll_frames(std::uint64_t owner_now_ns) {
                         static_cast<unsigned long long>(status_.executing_plan_id),
                         status_.remaining_segments);
                 queue_revision_mismatch_ = mismatch;
+                if(!restart_waiting_for_source()) {
                 std::size_t retired = 0;
                 while (retired < sent_.size() &&
                        sent_[retired].header.t0_ticks +
@@ -925,12 +971,16 @@ void Rkd6Endpoint::poll_frames(std::uint64_t owner_now_ns) {
                 sent_events_.erase(std::remove_if(sent_events_.begin(), sent_events_.end(),
                     [&](const auto &event) { return event.path_ticks < status_.path_clock_ticks; }),
                     sent_events_.end());
+                // QUEUE_STATUS may be newer than the paired STATE/CLOCK_STATE
+                // observation. Keep its mapping until that observed cursor
+                // retires it; otherwise a running source looks like prefill.
                 while (chunk_timings_.size() > 1 &&
-                       chunk_timings_[1].device_start_ticks <= status_.path_clock_ticks)
+                       chunk_timings_[1].device_start_ticks <= state_header_.path_clock_ticks)
                     chunk_timings_.pop_front();
                 while (plan_tags_.size() > 1 &&
                        plan_tags_[1].start_ticks <= state_header_.path_clock_ticks)
                     plan_tags_.erase(plan_tags_.begin());
+                }
             }
         } else if (decoded.kind == 15) {
             device_wire6::State6Header header{};
@@ -940,6 +990,14 @@ void Rkd6Endpoint::poll_frames(std::uint64_t owner_now_ns) {
                 header.input_count != input_layout_.size() ||
                 (counter_state_pending_ && header.accepted_sequence < counter_state_sequence_)) continue;
             state_header_ = header;
+            observed_clock_.reset();
+            if(pending_clock_ && pending_clock_->timestamp_ticks==header.timestamp_ticks &&
+                pending_clock_->path_ticks==header.path_clock_ticks)observed_clock_=pending_clock_;
+            pending_clock_.reset();
+            if(held_restart_ && held_restart_->adopted && observed_clock_ &&
+                observed_clock_->source_revision==held_restart_->preparation->request_.queue_revision &&
+                observed_clock_->queue_revision==held_restart_->preparation->request_.queue_revision)
+                held_restart_.reset();
             for (std::size_t i = 0; i < state_header_.actuator_count; ++i)
                 device_wire6::decode(decoded.payload.subspan(device_wire6::State6Header::SIZE +
                     i * device_wire6::ActuatorState6::SIZE,
@@ -1025,27 +1083,39 @@ void Rkd6Endpoint::send_due_commit() {
         static_cast<double>(ack_.device_tick_hz) / 1e9);
     const auto stall_ticks = static_cast<std::uint64_t>(kStallAllowanceNs *
         static_cast<double>(ack_.device_tick_hz) / 1e9);
-    // Keep the stall allowance ahead of the measured path. Waiting until only
-    // the wire margin remains makes a late host wakeup underflow even though
-    // the device already has the next segments buffered.
+    // Refill usable motion, not its reserved braking tail. A long owner
+    // cadence can make the ready-stop support exceed the ordinary stall
+    // allowance; waiting for the guarded end then causes a permanent Held
+    // state even with future source rows already received by the device.
+    uint64_t support=0;
+    if(clock_window_) {
+        const auto span=3ULL*clock_window_->width_periods*clock_window_->owner_period_ticks;
+        support=span/2+span%2+clock_window_->owner_period_ticks;
+    }
     const auto replenish_ticks = std::max(margin_ticks, stall_ticks);
-    if (next_commit_ >= sent_.size() ||
-        status_.path_clock_ticks + replenish_ticks < committed_until_ticks_) return;
-    // Keep the committed horizon bounded, leaving later motion replaceable.
-    const auto wanted = status_.path_clock_ticks + std::max(2 * margin_ticks, stall_ticks);
+    const auto source_ticks=queue_cursor_ticks();
+    const auto primary=committed_until_ticks_>support?committed_until_ticks_-support:0;
+    if(next_commit_>=sent_.size() || (source_ticks<primary && primary-source_ticks>replenish_ticks))return;
+    // Keep only the ordinary horizon plus its required stopping support
+    // committed. Saturation avoids wrapping an absolute device clock.
+    const auto add=[](uint64_t a,uint64_t b){return b>UINT64_MAX-a?UINT64_MAX:a+b;};
+    const auto wanted=add(add(source_ticks,support),std::max(add(margin_ticks,margin_ticks),stall_ticks));
     auto chosen = next_commit_;
     while (chosen + 1 < sent_.size() &&
            sent_[chosen].header.t0_ticks + sent_[chosen].header.duration_ticks < wanted)
         ++chosen;
     const auto &segment = sent_[chosen];
-    if (send_commit(segment.header.t0_ticks + segment.header.duration_ticks))
+    if (clock_commit_ready(segment.header.t0_ticks + segment.header.duration_ticks) &&
+        send_commit(segment.header.t0_ticks + segment.header.duration_ticks))
         next_commit_ = chosen + 1;
 }
 
 void Rkd6Endpoint::pump_queue() {
+    if (clock_stop_pending_) return;
+    if (held_restart_ && (!held_restart_->adopted || held_restart_->commit_refused)) return;
     if (homing_stop_pending_ || stop_failed_ || transport_->failed() || !clock_.may_commit()) return;
     const auto occupied = std::count_if(sent_.begin(), sent_.end(), [&](const auto &row) {
-        return row.header.t0_ticks + row.header.duration_ticks >= status_.path_clock_ticks;
+        return row.header.t0_ticks + row.header.duration_ticks >= queue_cursor_ticks();
     });
     auto available = ack_.segment_capacity > occupied ? ack_.segment_capacity - occupied : 0;
     while (available > 0 && !pending_.empty() && link_has_room(pending_.front())) {
@@ -1071,6 +1141,7 @@ rk_result Rkd6Endpoint::sample(std::uint64_t timestamp_ns, rk_robot_state &state
     if (stop_failed_ || transport_->failed()) return RK_ERROR_BACKEND;
     pump_queue();
     if (!has_state_) return RK_ERROR_STALE_STATE;
+    if(held_restart_ && held_restart_->commit_refused)return RK_ERROR_BACKEND;
     // A control acknowledgement precedes its state frame. Keep reporting the last
     // coherent measurement while homing readiness and input captures remain blocked.
     // Its original source timestamp is retained; a missing confirming frame times out.
@@ -1115,11 +1186,16 @@ rk_result Rkd6Endpoint::sample(std::uint64_t timestamp_ns, rk_robot_state &state
     // Motion is still to come while segments wait to be sent, or were sent
     // and end after the device's path clock: the device reports its own
     // queue only, so a queue it has not received or started yet counts too.
-    state.trajectory_active = status_.executing_plan_id != 0 || state.trajectory_queue_depth != 0 ||
+    const bool clock_stop_complete=clock_stop_pending_ && status_.executing_plan_id==0 &&
+        status_.remaining_segments==ack_.segment_capacity && status_.rate==0;
+    state.trajectory_active = !clock_stop_complete && (status_.executing_plan_id != 0 || state.trajectory_queue_depth != 0 ||
         !pending_.empty() || (!sent_.empty() &&
-            sent_.back().header.t0_ticks + sent_.back().header.duration_ticks > status_.path_clock_ticks);
+            sent_.back().header.t0_ticks + sent_.back().header.duration_ticks > status_.path_clock_ticks));
     state.trajectory_time_ns = state.trajectory_active
         ? path_time_ns(state_header_.path_clock_ticks) : 0;
+    if(state.trajectory_active) {
+        if(const auto clock=device_source_clock())state.trajectory_time_ns=clock->path_time_ns;
+    }
     state.active_plan_id = status_.executing_plan_id;
     state.committed_until_ns = path_time_ns(committed_until_ticks_);
     state.trajectory_duration_ns = state.trajectory_active
@@ -1133,14 +1209,26 @@ rk_result Rkd6Endpoint::sample(std::uint64_t timestamp_ns, rk_robot_state &state
         }
         if (tag) {
             state.trajectory_tag = tag->plan_id;
-            const auto elapsed_ticks = std::min(path_ticks, tag->end_ticks) - tag->start_ticks;
-            const auto total_ticks = tag->end_ticks - tag->start_ticks;
-            state.trajectory_tag_time_ns = total_ticks == 0 ? 0 :
-                static_cast<std::uint64_t>(std::llround(
-                    static_cast<long double>(tag->duration_ns) * elapsed_ticks / total_ticks));
+            // Tags and the global source cursor must share the same piecewise
+            // clock conversion. A whole-chunk ratio can differ by an ns even
+            // for a single piece (round vs floor), creating a fictitious C0
+            // step when a Held source is materialized from its tag cursor.
+            const auto source_ns=state.trajectory_active?state.trajectory_time_ns:path_time_ns(path_ticks);
+            state.trajectory_tag_time_ns=source_ns>=tag->host_start_ns
+                ?std::min(tag->duration_ns,source_ns-tag->host_start_ns):0;
         }
     }
-    state.session_state = status_.rate == 0.0f ? RK_SESSION_HELD :
+    if(restart_waiting_for_source()) {
+        // The accepted candidate shares the certified stationary start. Until
+        // paired new-source feedback arrives, retain the measured position and
+        // its original timestamp, but never interpret the old positive cursor
+        // in the newly adopted zero-origin namespace.
+        state.trajectory_active=1;state.trajectory_time_ns=0;
+        state.active_plan_id=held_restart_->preparation->source_->plan_id;
+        state.trajectory_tag=held_restart_->preparation->source_->segments.tag;
+        state.trajectory_tag_time_ns=0;
+    }
+    state.session_state = clock_stop_complete ? RK_SESSION_IDLE : status_.rate == 0.0f ? RK_SESSION_HELD :
         (state.trajectory_active ? RK_SESSION_EXECUTING : RK_SESSION_IDLE);
     return RK_OK;
 }
@@ -1160,16 +1248,19 @@ std::uint64_t Rkd6Endpoint::path_time_ns(std::uint64_t device_ticks) const noexc
     return 0;
 }
 
-std::uint64_t Rkd6Endpoint::device_ticks_at(std::uint64_t path_ns) const noexcept {
+std::optional<std::uint64_t> Rkd6Endpoint::device_ticks_at(std::uint64_t path_ns) const noexcept {
     for (auto it = chunk_timings_.rbegin(); it != chunk_timings_.rend(); ++it)
         if (path_ns >= it->host_path_start_ns) {
-            const auto ticks = static_cast<long double>(it->device_start_ticks) +
-                static_cast<long double>(path_ns - it->host_path_start_ns) *
-                it->device_duration_ticks / it->host_duration_ns;
-            if (ticks >= static_cast<long double>(UINT64_MAX)) return 0;
-            return static_cast<std::uint64_t>(std::llround(ticks));
+            if(!it->host_duration_ns)return std::nullopt;
+            // Round the relative offset exactly before adding the integer
+            // origin. Zero and origins above INT64_MAX are ordinary anchors.
+            const auto numerator=static_cast<unsigned __int128>(path_ns-it->host_path_start_ns)*
+                it->device_duration_ticks;
+            const auto offset=(numerator+it->host_duration_ns/2)/it->host_duration_ns;
+            if(offset>UINT64_MAX-it->device_start_ticks)return std::nullopt;
+            return it->device_start_ticks+static_cast<std::uint64_t>(offset);
         }
-    return 0;
+    return std::nullopt;
 }
 
 } // namespace robotkit

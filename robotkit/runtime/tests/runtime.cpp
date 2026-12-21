@@ -4,9 +4,12 @@
 #include "../src/process_channels.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <future>
 #include <cassert>
 #include <chrono>
 #include <cstddef>
+#include <cstdlib>
 #include <cstring>
 #include <cmath>
 #include <initializer_list>
@@ -76,14 +79,39 @@ public:
     robotkit::PlanRequest received_plan;
     rk_robot_runtime_blueprint received_blueprint{};
     bool executes_trajectory_queue() const noexcept override { return true; }
-    rk_result submit_device_plan(const robotkit::PlanRequest &plan, uint64_t,
-        uint64_t, uint64_t, const rk_robot_runtime_blueprint &blueprint) override {
-        received_plan = plan; received_blueprint = blueprint;
-        ++plans;
+    std::atomic<bool> block_preparation{false},preparing{false},release_preparation{false};
+    int holds=0;
+    struct Preparation final : robotkit::DevicePlanPreparation {
+        QueueExecutingEndpoint &endpoint;
+        std::shared_ptr<const robotkit::PlanRequest> plan;
+        rk_robot_runtime_blueprint blueprint;
+        Preparation(QueueExecutingEndpoint &e,std::shared_ptr<const robotkit::PlanRequest> p,
+            const rk_robot_runtime_blueprint &b):endpoint(e),plan(std::move(p)),blueprint(b) {}
+        rk_result prepare() override {
+            endpoint.preparing=true;
+            const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+            while(endpoint.block_preparation && !endpoint.release_preparation) {
+                if(std::chrono::steady_clock::now()>=deadline)return RK_ERROR_BACKEND;
+                std::this_thread::yield();
+            }
+            return RK_OK;
+        }
+    };
+    rk_result capture_device_plan(std::shared_ptr<const robotkit::PlanRequest> plan,uint64_t,
+        uint64_t,const rk_robot_runtime_blueprint &blueprint,
+        std::shared_ptr<robotkit::DevicePlanPreparation> &out) override {
+        out=std::make_shared<Preparation>(*this,std::move(plan),blueprint);
+        return RK_OK;
+    }
+    rk_result submit_prepared_device_plan(const std::shared_ptr<robotkit::DevicePlanPreparation> &opaque,
+        uint64_t,uint64_t,uint64_t,const rk_robot_runtime_blueprint &) override {
+        const auto p=std::dynamic_pointer_cast<Preparation>(opaque);assert(p);
+        received_plan=*p->plan;received_blueprint=p->blueprint;++plans;
         return RK_OK;
     }
     rk_result apply(const rk_robot_command &command) override {
         if (command.kind == RK_COMMAND_JOINT_TARGETS) ++sampled_targets;
+        if (command.kind == RK_COMMAND_HOLD) ++holds;
         return RK_OK;
     }
     rk_result sample(uint64_t timestamp_ns, rk_robot_state &state) override {
@@ -895,6 +923,428 @@ void mixed_queue_depth_counts_knots(const rk_robot_runtime_blueprint &blueprint)
     assert(state.trajectory_queue_depth == 1);
 }
 
+void stated_drive_jerk_controls_admission(const rk_robot_runtime_blueprint &source) {
+    for(bool incoming_unchecked:{false,true}) {
+        auto blueprint=std::make_unique<rk_robot_runtime_blueprint>(source);
+        for(uint32_t joint=0;joint<blueprint->joint_count;++joint) {
+            blueprint->joints[joint].max_jerk=1;
+            blueprint->joints[joint].limit_flags|=RK_LIMIT_JERK;
+        }
+        auto endpoint=std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count);
+        auto runtime=std::make_unique<robotkit::RobotRuntime>(*blueprint,endpoint);
+        robotkit::PlanRequest first{};first.sequence=1;first.plan_id=30;
+        first.model_revision=blueprint->revision;first.calibration_revision=blueprint->calibration_revision;
+        first.required_capabilities=RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE;
+        first.flags=RK_PLAN_JERK_UNCHECKED;
+        first.segments=linear_segment_chunk(0,0,1'000'000'000,30);
+        assert(runtime->submit_plan(first)==RK_OK);
+        auto second=first;second.sequence=2;second.plan_id=31;
+        second.flags=incoming_unchecked?RK_PLAN_JERK_UNCHECKED:0;
+        second.segments=cubic_plan_chunk(31);
+        for(auto &coefficient:second.segments.segments[0].coefficients)coefficient.value[3]*=.25;
+        // An unchecked prefix must not mask the checked incoming jerk (1.5).
+        assert(runtime->submit_plan(second)==(incoming_unchecked?RK_OK:RK_ERROR_LIMIT));
+    }
+    for(bool first_unchecked:{false,true}) {
+        auto blueprint=std::make_unique<rk_robot_runtime_blueprint>(source);
+        for(uint32_t joint=0;joint<blueprint->joint_count;++joint) {
+            blueprint->joints[joint].max_jerk=10;
+            blueprint->joints[joint].limit_flags|=RK_LIMIT_JERK;
+        }
+        auto endpoint=std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count);
+        auto runtime=std::make_unique<robotkit::RobotRuntime>(*blueprint,endpoint);
+        robotkit::PlanRequest first{};first.sequence=1;first.plan_id=20;
+        first.model_revision=blueprint->revision;first.calibration_revision=blueprint->calibration_revision;
+        first.required_capabilities=RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE;
+        first.flags=first_unchecked?RK_PLAN_JERK_UNCHECKED:0;
+        first.segments=linear_segment_chunk(0,0,1'000'000'000,20);
+        assert(runtime->submit_plan(first)==RK_OK);
+        auto second=first;second.sequence=2;second.plan_id=21;second.flags=RK_PLAN_JERK_UNCHECKED;
+        second.segments.tag=21;second.segments.segments[0].degree=2;
+        for(uint32_t joint=0;joint<blueprint->joint_count;++joint) {
+            const auto acceleration=joint==0?.1:-.1;
+            second.start_acceleration[joint]=acceleration;
+            second.segments.segments[0].coefficients[joint].value[2]=acceleration/2;
+        }
+        assert(runtime->submit_plan(second)==RK_OK);
+    }
+    for(bool unchecked:{false,true}) {
+        auto blueprint=std::make_unique<rk_robot_runtime_blueprint>(source);
+        for(uint32_t joint=0;joint<blueprint->joint_count;++joint) {
+            blueprint->joints[joint].max_jerk=10;
+            blueprint->joints[joint].limit_flags|=RK_LIMIT_JERK;
+        }
+        auto endpoint=std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count);
+        auto runtime=std::make_unique<robotkit::RobotRuntime>(*blueprint,endpoint);
+        robotkit::PlanRequest plan{};plan.sequence=1;plan.plan_id=10;
+        plan.model_revision=blueprint->revision;plan.calibration_revision=blueprint->calibration_revision;
+        plan.required_capabilities=RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE;
+        plan.flags=unchecked?RK_PLAN_JERK_UNCHECKED:0;
+        plan.segments=linear_segment_chunk(0,0,1'000'000'000,10);
+        auto second=plan.segments.segments.front();second.time_from_start_ns=1'000'000'000;
+        second.degree=2;second.coefficients[0].value[2]=.05;second.coefficients[1].value[2]=-.05;
+        plan.segments.segments.push_back(second);
+        assert(runtime->submit_plan(plan)==(unchecked?RK_OK:RK_ERROR_LIMIT));
+    }
+    for(unsigned scenario=0;scenario<4;++scenario) {
+        auto blueprint=std::make_unique<rk_robot_runtime_blueprint>(source);
+        blueprint->joints[0].max_jerk=scenario==3?1:scenario==2?.5:0;
+        if(scenario)blueprint->joints[0].limit_flags|=RK_LIMIT_JERK;
+        auto endpoint=std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count);
+        auto runtime=std::make_unique<robotkit::RobotRuntime>(*blueprint,endpoint);
+        robotkit::PlanRequest plan{};
+        plan.sequence=1;plan.plan_id=11;
+        plan.model_revision=blueprint->revision;
+        plan.calibration_revision=blueprint->calibration_revision;
+        plan.required_capabilities=RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE;
+        // Explicit TOPP-RA compatibility leaves jerk unchecked; V/A remain enforced.
+        plan.flags=RK_PLAN_JERK_UNCHECKED;
+        plan.segments=cubic_plan_chunk(11);
+        for(auto& c:plan.segments.segments[0].coefficients)c.value[3]*=.125;
+        const auto expected=RK_OK;
+        assert(runtime->submit_plan(plan)==expected);
+    }
+}
+
+void published_clock_hold_and_override(const rk_robot_runtime_blueprint &source) {
+    auto blueprint=std::make_unique<rk_robot_runtime_blueprint>(source);
+    blueprint->channel_count=1;
+    std::strcpy(blueprint->channels[0].id,"clock.restore");
+    blueprint->channels[0].kind=RK_EVENT_DIGITAL;
+    blueprint->channels[0].safe_value.kind=RK_EVENT_DIGITAL;
+    for(uint32_t joint=0;joint<blueprint->joint_count;++joint) {
+        auto &limit=blueprint->joints[joint];
+        limit.limit_flags|=RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK;
+        limit.max_velocity=2;limit.max_acceleration=100;limit.max_jerk=10000;
+    }
+    mk_trajectory_handle trajectory{};
+    assert(runtime_fixtures::rest_two(&trajectory)==MK_OK);
+    robotkit::PlanRequest publication{};
+    publication.sequence=1;publication.plan_id=11;
+    publication.model_revision=blueprint->revision;
+    publication.calibration_revision=blueprint->calibration_revision;
+    publication.required_capabilities=RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE|RK_PLAN_CAPABILITY_EVENTS|RK_PLAN_CAPABILITY_PATH_CLOCK;
+    publication.ends_at_rest=true;
+    publication.segments=segments_from_native(trajectory);
+    publication.path_clock={20,0,1'500'000'000,.001};
+    rk_timed_event event{};std::strcpy(event.channel,"clock.restore");
+    event.value.kind=RK_EVENT_DIGITAL;event.value.digital=1;event.hold_policy=RK_EVENT_RESTORE_ON_RESUME;
+    publication.events.push_back(event);
+    {
+        // A terminal Keep/off crossed during ready-stop braking supersedes
+        // the earlier RestoreOnResume latch before the source becomes Held.
+        int64_t duration=0;assert(mk_trajectory_duration_ns(trajectory,&duration)==MK_OK);
+        auto terminal=publication;
+        terminal.path_clock.primary_duration_ns=duration;
+        auto off=event;off.time_ns=duration;off.value.digital=0;off.hold_policy=RK_EVENT_KEEP;
+        terminal.events.push_back(off);
+        auto runtime=std::make_unique<robotkit::RobotRuntime>(*blueprint,
+            std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count),std::chrono::milliseconds(1));
+        assert(runtime->submit_plan(terminal)==RK_OK);
+        uint64_t now=0;rk_robot_snapshot state{};state.struct_size=sizeof(state);
+        auto step=[&]() {
+            assert(runtime->apply_pending_commands(now)==RK_OK);
+            assert(runtime->publish_sample(now+=1'000'000)==RK_OK);
+            assert(runtime->snapshot_full(state)==RK_OK);
+            assert(state.fault_code==0);
+        };
+        for(unsigned tick=0;state.trajectory_time_ns+10'000'000<static_cast<uint64_t>(duration) &&
+                tick<static_cast<uint64_t>(duration)/1'000'000+100;++tick)step();
+        assert(state.trajectory_time_ns+10'000'000>=static_cast<uint64_t>(duration));
+        assert(runtime->submit(lifecycle_command(2,RK_COMMAND_HOLD))==RK_OK);
+        for(unsigned tick=0;tick<100;++tick)step();
+        assert(state.session_state==RK_SESSION_HELD && state.trajectory_time_ns==static_cast<uint64_t>(duration));
+        rk_event_value value{};
+        assert(runtime->channel_value("clock.restore",value)==RK_OK && value.digital==0);
+        assert(runtime->submit(lifecycle_command(3,RK_COMMAND_RESUME))==RK_OK);
+        for(unsigned tick=0;tick<10;++tick) {
+            step();
+            assert(runtime->channel_value("clock.restore",value)==RK_OK && value.digital==0);
+        }
+    }
+    {
+        // Executor feed intent can be queued between publishing a window and
+        // appending its successor, before the next owner tick. Preserve the
+        // source and append identity while that command is pending.
+        int64_t duration=0;assert(mk_trajectory_duration_ns(trajectory,&duration)==MK_OK);
+        mk_trajectory_handle first{},second{};
+        assert(mk_trajectory_slice(trajectory,0,1'000'000'000,&first)==MK_OK);
+        assert(mk_trajectory_slice(trajectory,1'000'000'000,duration,&second)==MK_OK);
+        auto prefix=publication;prefix.ends_at_rest=false;prefix.segments=segments_from_native(first);
+        prefix.path_clock.primary_duration_ns=969'000'000;
+        auto suffix=publication;suffix.sequence=3;suffix.plan_id=12;suffix.events.clear();
+        suffix.segments=segments_from_native(second);suffix.path_clock.primary_duration_ns=duration-1'000'000'000;
+        mk_trajectory_state anchor{};anchor.struct_size=sizeof(anchor);
+        assert(mk_trajectory_evaluate(trajectory,1'000'000'000,&anchor)==MK_OK);
+        for(uint32_t joint=0;joint<blueprint->joint_count;++joint) {
+            suffix.start_position[joint]=anchor.position[joint];
+            suffix.start_velocity[joint]=anchor.velocity[joint];
+            suffix.start_acceleration[joint]=anchor.acceleration[joint];
+        }
+        auto runtime=std::make_unique<robotkit::RobotRuntime>(*blueprint,
+            std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count),std::chrono::milliseconds(1));
+        assert(runtime->submit_plan(prefix)==RK_OK);
+        auto feed=lifecycle_command(2,RK_COMMAND_FEED_OVERRIDE);feed.feed_scale=.5;
+        assert(runtime->submit(feed)==RK_OK);
+        assert(runtime->submit_plan(suffix)==RK_ERROR_QUEUE_FULL);
+        assert(runtime->apply_pending_commands(0)==RK_OK);
+        assert(runtime->publish_sample(1'000'000)==RK_OK);
+        const auto appended=runtime->submit_plan(suffix);
+        if(appended!=RK_OK)std::fprintf(stderr,"PENDING_CLOCK_FEED_APPEND result=%d\n",appended);
+        assert(appended==RK_OK);
+        rk_robot_snapshot state{};state.struct_size=sizeof(state);
+        assert(runtime->snapshot_full(state)==RK_OK);
+        assert(state.fault_code==0 && state.active_plan_id==prefix.plan_id);
+        assert(state.queue_end_time_ns==static_cast<uint64_t>(duration));
+        mk_trajectory_destroy(first);mk_trajectory_destroy(second);
+    }
+    for(unsigned phase:{0u,1u,199u,500u,1499u,1580u}) {
+        auto endpoint=std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count);
+        auto runtime=std::make_unique<robotkit::RobotRuntime>(*blueprint,endpoint,std::chrono::milliseconds(1));
+        assert(runtime->submit_plan(publication)==RK_OK);
+        uint64_t now=0;
+        auto step=[&]() {
+            assert(runtime->apply_pending_commands(now)==RK_OK);
+            assert(runtime->publish_sample(now+=1'000'000)==RK_OK);
+            rk_robot_snapshot state{};state.struct_size=sizeof(state);
+            assert(runtime->snapshot_full(state)==RK_OK);
+            return state;
+        };
+        for(unsigned tick=0;tick<phase;++tick)step();
+        assert(runtime->submit(lifecycle_command(2,RK_COMMAND_HOLD))==RK_OK);
+        auto state=step();
+        assert(state.session_state==RK_SESSION_HOLDING || state.session_state==RK_SESSION_HELD);
+        unsigned stopping_ticks=0;
+        while(state.session_state!=RK_SESSION_HELD && stopping_ticks++<61)state=step();
+        assert(state.session_state==RK_SESSION_HELD);
+        const auto held_clock=state.trajectory_time_ns;
+        for(unsigned tick=0;tick<10;++tick) {
+            state=step();
+            assert(state.session_state==RK_SESSION_HELD && state.trajectory_time_ns==held_clock);
+            mk_trajectory_state expected{};expected.struct_size=sizeof(expected);
+            assert(mk_trajectory_evaluate(trajectory,held_clock,&expected)==MK_OK);
+            for(uint32_t joint=0;joint<blueprint->joint_count;++joint)
+                assert(std::abs(state.position[joint]-expected.position[joint])<1e-9);
+        }
+        if(phase==0)assert(held_clock==0); // Before the first owner tick, HOLD must not initiate motion.
+        rk_event_value held_output{};
+        assert(runtime->channel_value("clock.restore",held_output)==RK_OK && held_output.digital==0);
+        if(phase==199) {
+            // The host's normal planner supplies a new rest-start law. Retire
+            // the paused raw source instead of joining its nonzero raw speed.
+            auto resume=publication;resume.sequence=3;
+            resume.plan_id=phase==1?publication.plan_id:12;resume.segments.tag=12;
+            resume.events.clear(); // the event preceding the Held cursor must not be replayed
+            resume.replace_after_plan_id=11;resume.replace_after_time_ns=held_clock;
+            resume.path_clock.restart_from_held=1;
+            const auto &last=resume.segments.segments.back();
+            resume.path_clock.primary_duration_ns=last.time_from_start_ns+last.duration_ns;
+            const double scale=(.5-state.position[0])/.5;
+            for(uint32_t joint=0;joint<blueprint->joint_count;++joint) {
+                resume.start_position[joint]=state.position[joint];
+                for(auto &segment:resume.segments.segments) {
+                    for(auto &coefficient:segment.coefficients[joint].value)coefficient*=scale;
+                    segment.coefficients[joint].value[0]+=state.position[joint];
+                }
+            }
+            auto stale=resume;++stale.replace_after_time_ns;
+            assert(runtime->submit_plan(stale)==RK_ERROR_INVALID_STATE);
+            auto displaced=resume;
+            for(uint32_t joint=0;joint<blueprint->joint_count;++joint) {
+                const double shift=joint==0?-5e-5:5e-5;
+                displaced.position_tolerance[joint]=.02;
+                displaced.start_position[joint]+=shift;
+                for(auto &segment:displaced.segments.segments)segment.coefficients[joint].value[0]+=shift;
+            }
+            auto moving=resume;moving.ends_at_rest=false;
+            moving.path_clock.primary_duration_ns-=100'000'000;
+            for(uint32_t joint=0;joint<blueprint->joint_count;++joint) {
+                const double velocity=joint==0?-.001:.001;
+                moving.velocity_tolerance[joint]=.02;
+                moving.start_velocity[joint]=velocity;
+                for(auto &segment:moving.segments.segments) {
+                    segment.coefficients[joint].value[0]+=velocity*(segment.time_from_start_ns*1e-9);
+                    segment.coefficients[joint].value[1]+=velocity;
+                    segment.degree=std::max(segment.degree,1u);
+                }
+            }
+            const bool velocity_first=std::getenv("ROBOTKIT_TEST_RESTART_VELOCITY_FIRST")!=nullptr;
+            if(velocity_first)assert(runtime->submit_plan(moving)==RK_ERROR_LIMIT);
+            assert(runtime->submit_plan(displaced)==RK_ERROR_LIMIT);
+            if(!velocity_first)assert(runtime->submit_plan(moving)==RK_ERROR_LIMIT);
+            // A new intent may arrive before the owner has applied the later
+            // HOLD. Keep the candidate unpublished and retry after that tick.
+            assert(runtime->submit(lifecycle_command(3,RK_COMMAND_HOLD))==RK_OK);
+            resume.sequence=4;
+            const auto pending_hold_result=runtime->submit_plan(resume);
+            if(pending_hold_result!=RK_ERROR_QUEUE_FULL)
+                std::fprintf(stderr,"PENDING_HOLD_RESTART result=%d expected=%d\n",pending_hold_result,RK_ERROR_QUEUE_FULL);
+            assert(pending_hold_result==RK_ERROR_QUEUE_FULL);
+            state=step();
+            assert(state.session_state==RK_SESSION_HELD && state.trajectory_time_ns==held_clock);
+            assert(runtime->channel_value("clock.restore",held_output)==RK_OK && held_output.digital==0);
+            assert(runtime->submit_plan(resume)==RK_OK);
+            assert(runtime->channel_value("clock.restore",held_output)==RK_OK && held_output.digital==0);
+            state=step();
+            assert(runtime->channel_value("clock.restore",held_output)==RK_OK && held_output.digital==1);
+            assert(state.active_plan_id==resume.plan_id && state.trajectory_time_ns==0);
+            for(unsigned tick=0;tick<1700 && state.trajectory_active;++tick)state=step();
+            assert(!state.trajectory_active && state.session_state==RK_SESSION_IDLE);
+            assert(std::abs(state.position[0]-.5)<1e-9 && std::abs(state.position[1]+.5)<1e-9);
+        }
+    }
+    {
+        // An absent successor selects the published ready stop. It is a
+        // resumable Held source, not a trajectory-underflow diagnostic.
+        mk_trajectory_handle prefix{};
+        assert(mk_trajectory_slice(trajectory,0,1'000'000'000,&prefix)==MK_OK);
+        auto window=publication;window.plan_id=33;window.ends_at_rest=false;
+        window.segments=segments_from_native(prefix);
+        window.path_clock.primary_duration_ns=969'000'000;
+        auto runtime=std::make_unique<robotkit::RobotRuntime>(*blueprint,
+            std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count),std::chrono::milliseconds(1));
+        assert(runtime->submit_plan(window)==RK_OK);
+        uint64_t now=0;rk_robot_snapshot state{};state.struct_size=sizeof(state);
+        for(unsigned tick=0;tick<1200;++tick) {
+            assert(runtime->apply_pending_commands(now)==RK_OK);
+            assert(runtime->publish_sample(now+=1'000'000)==RK_OK);
+            assert(runtime->snapshot_full(state)==RK_OK);
+            assert(state.fault_code==0 && state.safety==RK_SAFETY_READY);
+        }
+        assert(state.session_state==RK_SESSION_HELD && state.trajectory_active && state.active_plan_id==33);
+        assert(state.trajectory_time_ns>=969'000'000 && state.trajectory_time_ns<1'000'000'000);
+        mk_trajectory_state expected{};expected.struct_size=sizeof(expected);
+        assert(mk_trajectory_evaluate(prefix,static_cast<int64_t>(state.trajectory_time_ns),&expected)==MK_OK);
+        for(uint32_t joint=0;joint<blueprint->joint_count;++joint) {
+            assert(std::abs(state.position[joint]-expected.position[joint])<1e-9);
+            assert(state.velocity[joint]==0);
+        }
+        rk_event_value held_output{};
+        assert(runtime->channel_value("clock.restore",held_output)==RK_OK && held_output.digital==0);
+        mk_trajectory_destroy(prefix);
+    }
+    {
+        // Preview and failed-world rollback must not consume clock history.
+        auto left=std::make_unique<robotkit::RobotRuntime>(*blueprint,
+            std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count),std::chrono::milliseconds(1));
+        auto right=std::make_unique<robotkit::RobotRuntime>(*blueprint,
+            std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count),std::chrono::milliseconds(1));
+        assert(left->submit_plan(publication)==RK_OK && right->submit_plan(publication)==RK_OK);
+        uint64_t now=0;
+        for(unsigned tick=0;tick<400;++tick) {
+            if(tick==100) {
+                auto request=lifecycle_command(2,RK_COMMAND_FEED_OVERRIDE);request.feed_scale=.5;
+                assert(left->submit(request)==RK_OK && right->submit(request)==RK_OK);
+            }
+            if(tick>100) {
+                assert(left->apply_pending_commands(now)==RK_OK);
+                left->discard_pending_commands();
+            }
+            assert(left->apply_pending_commands(now)==RK_OK && right->apply_pending_commands(now)==RK_OK);
+            now+=1'000'000;
+            assert(left->publish_sample(now)==RK_OK && right->publish_sample(now)==RK_OK);
+            rk_robot_snapshot a{},b{};a.struct_size=sizeof(a);b.struct_size=sizeof(b);
+            assert(left->snapshot_full(a)==RK_OK && right->snapshot_full(b)==RK_OK);
+            assert(a.trajectory_time_ns==b.trajectory_time_ns && a.session_state==b.session_state);
+            for(uint32_t joint=0;joint<blueprint->joint_count;++joint)assert(a.position[joint]==b.position[joint]);
+        }
+    }
+    {
+        auto endpoint=std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count);
+        auto runtime=std::make_unique<robotkit::RobotRuntime>(*blueprint,endpoint,std::chrono::milliseconds(1));
+        assert(runtime->submit_plan(publication)==RK_OK);
+        uint64_t now=0;
+        auto step=[&]() {
+            assert(runtime->apply_pending_commands(now)==RK_OK);
+            assert(runtime->publish_sample(now+=1'000'000)==RK_OK);
+            rk_robot_snapshot state{};state.struct_size=sizeof(state);
+            assert(runtime->snapshot_full(state)==RK_OK);return state;
+        };
+        for(unsigned tick=0;tick<200;++tick)step();
+        auto request=lifecycle_command(2,RK_COMMAND_FEED_OVERRIDE);request.feed_scale=.5;
+        assert(runtime->submit(request)==RK_OK);
+        for(unsigned tick=0;tick<65;++tick)step();
+        auto before=step();auto after=step();
+        assert(after.trajectory_time_ns-before.trajectory_time_ns==500'000);
+        request.sequence=3;request.feed_scale=2;
+        assert(runtime->submit(request)==RK_OK);
+        for(unsigned tick=0;tick<65;++tick)step();
+        before=step();after=step();
+        assert(after.trajectory_time_ns-before.trajectory_time_ns==1'000'000);
+    }
+    {
+        auto endpoint=std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count);
+        auto runtime=std::make_unique<robotkit::RobotRuntime>(*blueprint,endpoint,std::chrono::milliseconds(1));
+        auto missing_guard=publication;missing_guard.ends_at_rest=false;
+        const auto &last=missing_guard.segments.segments.back();
+        missing_guard.path_clock.primary_duration_ns=last.time_from_start_ns+last.duration_ns;
+        assert(runtime->submit_plan(missing_guard)==RK_ERROR_LIMIT);
+        auto unchecked=publication;unchecked.flags|=RK_PLAN_JERK_UNCHECKED;
+        assert(runtime->submit_plan(unchecked)==RK_ERROR_INVALID_ARGUMENT);
+        auto lost_policy=publication;lost_policy.path_clock={};
+        assert(runtime->submit_plan(lost_policy)==RK_ERROR_INVALID_ARGUMENT);
+        auto lost_capability=publication;
+        lost_capability.required_capabilities&=~RK_PLAN_CAPABILITY_PATH_CLOCK;
+        assert(runtime->submit_plan(lost_capability)==RK_ERROR_INVALID_ARGUMENT);
+        // Even an initially empty queue needs the complete incoming-path
+        // certificate before the locked junction-only admission can succeed.
+        auto invalid_interior=lost_policy;
+        invalid_interior.required_capabilities&=~RK_PLAN_CAPABILITY_PATH_CLOCK;
+        invalid_interior.segments.segments.back().coefficients[0].value[0]=100;
+        assert(runtime->submit_plan(invalid_interior)==RK_ERROR_LIMIT);
+    }
+    {
+        auto runtime=std::make_unique<robotkit::RobotRuntime>(*blueprint,
+            std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count),std::chrono::milliseconds(1));
+        assert(runtime->submit_plan(publication)==RK_OK);
+        auto following=publication;following.sequence=2;following.plan_id=12;
+        following.start_position[0]=.5;following.start_position[1]=-.5;
+        for(auto &segment:following.segments.segments) {
+            segment.coefficients[0].value[0]+=.5;
+            segment.coefficients[1].value[0]-=.5;
+        }
+        assert(runtime->submit_plan(following)==RK_OK);
+        uint64_t now=0;
+        for(unsigned tick=0;tick<1700;++tick) {
+            assert(runtime->apply_pending_commands(now)==RK_OK);
+            assert(runtime->publish_sample(now+=1'000'000)==RK_OK);
+        }
+        rk_robot_snapshot state{};state.struct_size=sizeof(state);
+        assert(runtime->snapshot_full(state)==RK_OK);
+        assert(state.session_state==RK_SESSION_EXECUTING && state.trajectory_time_ns>1'600'000'000);
+        assert(state.position[0]>.5 && state.position[1]<-.5);
+    }
+    for(auto kind:{RK_COMMAND_STOP,RK_COMMAND_ABORT}) {
+        auto stopped=std::make_unique<robotkit::RobotRuntime>(*blueprint,
+            std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count),std::chrono::milliseconds(1));
+        auto held=std::make_unique<robotkit::RobotRuntime>(*blueprint,
+            std::make_shared<robotkit::InMemoryRobot>(blueprint->joint_count),std::chrono::milliseconds(1));
+        assert(stopped->submit_plan(publication)==RK_OK && held->submit_plan(publication)==RK_OK);
+        uint64_t now=0;
+        auto step=[&]() {
+            assert(stopped->apply_pending_commands(now)==RK_OK && held->apply_pending_commands(now)==RK_OK);
+            now+=1'000'000;
+            assert(stopped->publish_sample(now)==RK_OK && held->publish_sample(now)==RK_OK);
+        };
+        for(unsigned tick=0;tick<200;++tick)step();
+        assert(stopped->submit(lifecycle_command(2,kind))==RK_OK);
+        assert(held->submit(lifecycle_command(2,RK_COMMAND_HOLD))==RK_OK);
+        for(unsigned tick=0;tick<70;++tick) {
+            step();
+            rk_robot_snapshot a{},b{};a.struct_size=sizeof(a);b.struct_size=sizeof(b);
+            assert(stopped->snapshot_full(a)==RK_OK && held->snapshot_full(b)==RK_OK);
+            for(uint32_t joint=0;joint<blueprint->joint_count;++joint)
+                assert(a.position[joint]==b.position[joint]);
+            if(tick==0)assert(a.session_state==RK_SESSION_STOPPING);
+            if(tick==69) {
+                assert(!a.trajectory_active && a.session_state==RK_SESSION_IDLE && a.trajectory_queue_depth==0);
+                assert(b.trajectory_active && b.session_state==RK_SESSION_HELD);
+            }
+        }
+    }
+    mk_trajectory_destroy(trajectory);
+}
+
 void plan_submission_checks_and_replacement(const rk_robot_runtime_blueprint &source) {
     auto blueprint = source;
     blueprint.revision = 42;
@@ -998,6 +1448,41 @@ void device_queue_endpoint_does_not_receive_sampled_targets(
     assert(snapshot.active_plan_id == 99 && snapshot.committed_until_ns == 250'000'000);
 }
 
+void device_preparation_does_not_block_operator_dispatch(const rk_robot_runtime_blueprint &source) {
+    auto blueprint=source;
+    for(auto &joint:blueprint.joints) {
+        joint.max_velocity=2;joint.max_acceleration=20;joint.max_jerk=1000;
+        joint.limit_flags|=RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK;
+    }
+    auto endpoint=std::make_shared<QueueExecutingEndpoint>();
+    robotkit::RobotRuntime runtime(blueprint,endpoint,std::chrono::milliseconds(10));
+    robotkit::PlanRequest plan{};plan.sequence=1;plan.plan_id=99;
+    plan.model_revision=blueprint.revision;plan.calibration_revision=blueprint.calibration_revision;
+    plan.segments=cubic_plan_chunk(99);
+    for(auto &segment:plan.segments.segments)for(auto &row:segment.coefficients)row={};
+    plan.ends_at_rest=1;plan.path_clock={60,0,1'000'000'000,.01};
+    plan.required_capabilities=RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE|RK_PLAN_CAPABILITY_PATH_CLOCK;
+    assert(runtime.submit_plan(plan)==RK_OK);
+    endpoint->preparing=false;endpoint->block_preparation=true;
+    plan.sequence=2;plan.plan_id=100;
+    auto worker=std::async(std::launch::async,[&]{return runtime.submit_plan(plan);});
+    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(1);
+    while(!endpoint->preparing && std::chrono::steady_clock::now()<deadline)std::this_thread::yield();
+    assert(endpoint->preparing);
+    auto owner=std::async(std::launch::async,[&] {
+        const auto hold=lifecycle_command(3,RK_COMMAND_HOLD);
+        const auto result=runtime.submit(hold);
+        uint64_t timestamp=0;apply_cycle(runtime,timestamp);
+        return result;
+    });
+    const bool dispatched=owner.wait_for(std::chrono::milliseconds(100))==std::future_status::ready;
+    // Release even on failure so the regression terminates without deadlock.
+    endpoint->release_preparation=true;
+    assert(owner.get()==RK_OK);const auto submitted=worker.get();
+    assert(dispatched && endpoint->holds==1);
+    assert(submitted==RK_ERROR_STALE_COMMAND && endpoint->plans==1);
+}
+
 void plan_events_follow_path_clock(const rk_robot_runtime_blueprint &source) {
     auto blueprint = source;
     for (uint32_t joint = 0; joint < blueprint.joint_count; ++joint)
@@ -1052,6 +1537,77 @@ void plan_events_follow_path_clock(const rk_robot_runtime_blueprint &source) {
     assert(records.records[0].applied_owner_time_ns >= records.records[0].scheduled_time_ns);
 }
 
+// A certified on-path brake finishes before HOLD changes process latches. This
+// must also work once its queue is empty, without a second motion clock brake.
+void completed_plan_rest_preserves_hold_process_latches(const rk_robot_runtime_blueprint &source) {
+    auto blueprint=source;blueprint.channel_count=3;
+    const char* channels[]={"keep","safe","restore"};
+    for(uint32_t i=0;i<3;++i) {
+        std::strcpy(blueprint.channels[i].id,channels[i]);
+        blueprint.channels[i].kind=RK_EVENT_DIGITAL;
+        blueprint.channels[i].safe_value.kind=RK_EVENT_DIGITAL;
+        blueprint.channels[i].safe_value.digital=0;
+    }
+    for(uint32_t joint=0;joint<blueprint.joint_count;++joint) {
+        blueprint.joints[joint].limit_flags|=RK_LIMIT_ACCELERATION;
+        blueprint.joints[joint].max_acceleration=100;
+    }
+    auto endpoint=std::make_shared<robotkit::InMemoryRobot>(blueprint.joint_count);
+    robotkit::RobotRuntime runtime(blueprint,endpoint,std::chrono::milliseconds(10));
+    robotkit::PlanRequest plan{};plan.sequence=1;plan.plan_id=100;
+    plan.model_revision=blueprint.revision;plan.calibration_revision=blueprint.calibration_revision;
+    plan.required_capabilities=RK_PLAN_CAPABILITY_EVENTS;plan.ends_at_rest=true;
+    plan.segments=linear_segment_chunk(0,0,100'000'000,100);
+    plan.segments.segments[0].degree=3;
+    for(uint32_t channel=0;channel<3;++channel) {
+        rk_timed_event event{};
+        std::strcpy(event.channel,channels[channel]);event.value.kind=RK_EVENT_DIGITAL;event.value.digital=1;
+        event.hold_policy=static_cast<rk_event_hold_policy>(channel);plan.events.push_back(event);
+    }
+    assert(runtime.submit_plan(plan)==RK_OK);
+    uint64_t timestamp=0;for(int tick=0;tick<13;++tick)apply_cycle(runtime,timestamp);
+    rk_robot_snapshot snapshot{};snapshot.struct_size=sizeof(snapshot);
+    assert(runtime.snapshot_full(snapshot)==RK_OK);
+    assert(!snapshot.trajectory_active && snapshot.session_state==RK_SESSION_IDLE);
+    rk_event_record_batch records{};records.struct_size=sizeof(records);
+    assert(runtime.poll_events(records)==RK_OK && records.count==3);
+    assert(runtime.submit(lifecycle_command(2,RK_COMMAND_HOLD))==RK_OK);
+    apply_cycle(runtime,timestamp);
+    assert(runtime.snapshot_full(snapshot)==RK_OK);
+    assert(!snapshot.trajectory_active && snapshot.session_state==RK_SESSION_HELD);
+    assert(runtime.poll_events(records)==RK_OK && records.count==2);
+    for(uint32_t i=0;i<records.count;++i)assert(records.records[i].cause==RK_EVENT_HOLD_SAFE);
+    for(uint32_t channel=0;channel<3;++channel) {
+        rk_event_value value{};assert(runtime.channel_value(channels[channel],value)==RK_OK);
+        assert(value.digital==(channel==0?1u:0u));
+    }
+    assert(runtime.submit(lifecycle_command(3,RK_COMMAND_RESUME))==RK_OK);
+    apply_cycle(runtime,timestamp);
+    assert(runtime.snapshot_full(snapshot)==RK_OK);
+    assert(!snapshot.trajectory_active && snapshot.session_state==RK_SESSION_IDLE);
+    assert(runtime.poll_events(records)==RK_OK && records.count==1);
+    assert(records.records[0].cause==RK_EVENT_RESUME_RESTORE);
+    for(uint32_t channel=0;channel<3;++channel) {
+        rk_event_value value{};assert(runtime.channel_value(channels[channel],value)==RK_OK);
+        assert(value.digital==(channel==1?0u:1u));
+    }
+    // Resuming idle process state must not leave the next certified path frozen.
+    plan.sequence=4;plan.plan_id=101;plan.events.clear();
+    auto& segment=plan.segments.segments[0];segment.degree=5;
+    segment.coefficients[0].value[3]=1;segment.coefficients[0].value[4]=-15;segment.coefficients[0].value[5]=60;
+    assert(runtime.submit_plan(plan)==RK_OK);
+    for(int tick=0;tick<13;++tick)apply_cycle(runtime,timestamp);
+    rk_robot_state state{};assert(runtime.snapshot(state)==RK_OK);
+    assert(std::abs(state.position[0]-1e-4)<1e-10);
+    // A direct velocity command invalidates the completed-plan rest witness.
+    rk_robot_command velocity=lifecycle_command(5,RK_COMMAND_JOINT_TARGETS);
+    velocity.target_count=1;velocity.targets[0].joint=0;velocity.targets[0].mode=RK_TARGET_VELOCITY;
+    velocity.targets[0].target=.1;
+    assert(runtime.submit(velocity)==RK_OK);apply_cycle(runtime,timestamp);
+    assert(runtime.submit(lifecycle_command(6,RK_COMMAND_HOLD))==RK_OK);
+    assert(runtime.apply_pending_commands()==RK_ERROR_INVALID_STATE);
+}
+
 void plan_event_records_report_overflow(const rk_robot_runtime_blueprint &source) {
     auto blueprint = source;
     blueprint.channel_count = 1;
@@ -1084,6 +1640,61 @@ void plan_event_records_report_overflow(const rk_robot_runtime_blueprint &source
     assert(records.records[0].value.digital == 0);
     assert(runtime.poll_events(records) == RK_OK);
     assert(records.count == 0 && records.overflow == 0);
+}
+
+void queued_source_revision_can_replace_before_its_playhead(
+    const rk_robot_runtime_blueprint &blueprint) {
+    auto endpoint=std::make_shared<robotkit::InMemoryRobot>(blueprint.joint_count);
+    auto control_endpoint=std::make_shared<robotkit::InMemoryRobot>(blueprint.joint_count);
+    auto runtime=std::make_unique<robotkit::RobotRuntime>(blueprint,endpoint,std::chrono::milliseconds(1));
+    auto reference=std::make_unique<robotkit::RobotRuntime>(blueprint,control_endpoint,std::chrono::milliseconds(1));
+    robotkit::PlanRequest first{};
+    first.sequence=1;first.plan_id=901;first.model_revision=blueprint.revision;
+    first.calibration_revision=blueprint.calibration_revision;first.segments=cubic_plan_chunk(901);
+    for(int joint=0;joint<2;++joint)first.segments.segments[0].coefficients[joint].value[3]*=.001;
+    assert(runtime->submit_plan(first)==RK_OK && reference->submit_plan(first)==RK_OK);
+    auto second=first;second.sequence=2;second.plan_id=902;second.segments.tag=902;
+    for(int joint=0;joint<2;++joint) {
+        const double sign=joint==0?1:-1;
+        second.start_position[joint]=.001*sign;second.start_velocity[joint]=.003*sign;
+        second.start_acceleration[joint]=.006*sign;
+        auto& c=second.segments.segments[0].coefficients[joint].value;
+        c[0]=.001*sign;c[1]=.003*sign;c[2]=.003*sign;c[3]=.001*sign;
+    }
+    assert(runtime->submit_plan(second)==RK_OK && reference->submit_plan(second)==RK_OK);
+    uint64_t time=0,reference_time=0;
+    for(int tick=0;tick<995;++tick) {apply_cycle(*runtime,time);apply_cycle(*reference,reference_time);}
+    rk_robot_snapshot before{};before.struct_size=sizeof(before);
+    assert(runtime->snapshot_full(before)==RK_OK && before.active_plan_id==901);
+    auto replacement=first;replacement.sequence=3;replacement.plan_id=903;
+    replacement.replace_after_plan_id=902;replacement.replace_after_time_ns=1'005'000'000;
+    replacement.segments.tag=903;replacement.segments.segments[0].duration_ns=500'000'000;
+    for(int joint=0;joint<2;++joint) {
+        const double sign=joint==0?1:-1,t=1.005;
+        replacement.start_position[joint]=.001*t*t*t*sign;
+        replacement.start_velocity[joint]=.003*t*t*sign;
+        replacement.start_acceleration[joint]=.006*t*sign;
+        auto& c=replacement.segments.segments[0].coefficients[joint].value;
+        c[0]=replacement.start_position[joint];c[1]=replacement.start_velocity[joint];
+        c[2]=replacement.start_acceleration[joint]/2;c[3]=0;
+    }
+    auto wrong=replacement;wrong.replace_after_plan_id=901;
+    assert(runtime->submit_plan(wrong)==RK_ERROR_INVALID_STATE); // current id does not own the future anchor
+    assert(runtime->submit_plan(replacement)==RK_OK);
+    auto retired=replacement;retired.sequence=4;retired.plan_id=904;retired.segments.tag=904;
+    retired.replace_after_time_ns=1'010'000'000;
+    assert(runtime->submit_plan(retired)==RK_ERROR_INVALID_STATE); // id 902 survives only before 1.005 s
+    for(int tick=995;tick<1005;++tick) {
+        const auto actual=apply_cycle(*runtime,time),expected=apply_cycle(*reference,reference_time);
+        for(uint32_t joint=0;joint<blueprint.joint_count;++joint) {
+            assert(std::memcmp(&actual.position[joint],&expected.position[joint],sizeof(double))==0);
+            assert(std::memcmp(&actual.velocity[joint],&expected.velocity[joint],sizeof(double))==0);
+        }
+    }
+    const auto actual=apply_cycle(*runtime,time),expected=apply_cycle(*reference,reference_time);
+    assert(actual.trajectory_time_ns==replacement.replace_after_time_ns);
+    assert(actual.trajectory_tag==903 && std::abs(actual.position[0]-expected.position[0])<1e-14);
+    assert(std::abs(actual.velocity[0]-expected.velocity[0])<1e-14);
 }
 
 void accepted_plan_keeps_committed_region_identical(
@@ -2577,6 +3188,8 @@ void queued_coordinate_calibration_translates_device_plan(const rk_robot_runtime
 }
 
 int main() {
+    // Heap-own the long-lived runtimes below so this aggregate fixture leaves
+    // room for owner calls on the standard 8 MiB test-thread stack.
     process_channel_reads_are_typed();
     static_assert(sizeof(rk_robot_command) < 20'000,
         "trajectory payload must not be embedded in the command mailbox value");
@@ -2628,9 +3241,14 @@ int main() {
     mixed_queue_depth_counts_knots(blueprint);
     queued_coordinate_calibration_translates_device_plan(blueprint);
     plan_submission_checks_and_replacement(blueprint);
+    stated_drive_jerk_controls_admission(blueprint);
+    published_clock_hold_and_override(blueprint);
     device_queue_endpoint_does_not_receive_sampled_targets(blueprint);
+    device_preparation_does_not_block_operator_dispatch(blueprint);
     plan_events_follow_path_clock(blueprint);
+    completed_plan_rest_preserves_hold_process_latches(blueprint);
     plan_event_records_report_overflow(blueprint);
+    queued_source_revision_can_replace_before_its_playhead(blueprint);
     accepted_plan_keeps_committed_region_identical(blueprint);
     moving_degree_one_plan_cannot_retarget(blueprint);
     initial_coupled_anchor_preserves_feedback(blueprint);

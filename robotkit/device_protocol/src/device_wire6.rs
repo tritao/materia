@@ -3,8 +3,9 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error { ShortBuffer, WrongLength }
 
-pub const PROTOCOL_VERSION: u8 = 17;
+pub const PROTOCOL_VERSION: u8 = 22;
 pub const MAX_ACTUATORS: u8 = 64;
+pub const MAX_PATH_CLOCK_WIDTH_PERIODS: u16 = 64;
 
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,6 +28,12 @@ pub enum MessageType6 {
     Event = 16,
     Sensor6 = 17,
     ControllerOutput = 18,
+    FeedOverride = 19,
+    HeldRestart = 20,
+    ClockWindow = 25,
+    HeldRestartAck = 26,
+    HeldState = 27,
+    ClockState = 28,
     HomingScope = 21,
     HomingSide = 22,
     HomingControlAck = 23,
@@ -47,11 +54,11 @@ pub struct SessionBegin6 {
     pub actuator_lower_limit: [f64; 64],
     pub actuator_upper_limit: [f64; 64],
     pub actuator_overtravel: [f64; 64],
-    pub steps_per_unit: [f32; 64],
+    pub steps_per_unit: [f64; 64],
     pub min_step_ticks: [u32; 64],
     pub direction_setup_ticks: [u16; 64],
     pub actuator_joint: [u8; 64],
-    pub actuator_ratio: [f32; 64],
+    pub actuator_ratio: [f64; 64],
     pub dual_drive_skew_bound: [f32; 64],
     pub link_loss_timeout_ns: u64,
     pub channel_count: u8,
@@ -68,7 +75,7 @@ pub struct SessionBegin6 {
 }
 
 impl SessionBegin6 {
-    pub const SIZE: usize = 6805;
+    pub const SIZE: usize = 7317;
 
     pub fn encode(&self, out: &mut [u8]) -> Result<usize, Error> {
         if out.len() < Self::SIZE { return Err(Error::ShortBuffer); }
@@ -110,8 +117,8 @@ impl SessionBegin6 {
             offset += 8;
         }
         for value in self.steps_per_unit {
-            out[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
-            offset += 4;
+            out[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+            offset += 8;
         }
         for value in self.min_step_ticks {
             out[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
@@ -126,8 +133,8 @@ impl SessionBegin6 {
             offset += 1;
         }
         for value in self.actuator_ratio {
-            out[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
-            offset += 4;
+            out[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+            offset += 8;
         }
         for value in self.dual_drive_skew_bound {
             out[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
@@ -245,12 +252,12 @@ impl SessionBegin6 {
             *item = f64::from_le_bytes(bytes);
             offset += 8;
         }
-        let mut steps_per_unit = [0 as f32; 64];
+        let mut steps_per_unit = [0 as f64; 64];
         for item in &mut steps_per_unit {
-            let mut bytes = [0u8; 4];
-            bytes.copy_from_slice(&input[offset..offset + 4]);
-            *item = f32::from_le_bytes(bytes);
-            offset += 4;
+            let mut bytes = [0u8; 8];
+            bytes.copy_from_slice(&input[offset..offset + 8]);
+            *item = f64::from_le_bytes(bytes);
+            offset += 8;
         }
         let mut min_step_ticks = [0 as u32; 64];
         for item in &mut min_step_ticks {
@@ -273,12 +280,12 @@ impl SessionBegin6 {
             *item = u8::from_le_bytes(bytes);
             offset += 1;
         }
-        let mut actuator_ratio = [0 as f32; 64];
+        let mut actuator_ratio = [0 as f64; 64];
         for item in &mut actuator_ratio {
-            let mut bytes = [0u8; 4];
-            bytes.copy_from_slice(&input[offset..offset + 4]);
-            *item = f32::from_le_bytes(bytes);
-            offset += 4;
+            let mut bytes = [0u8; 8];
+            bytes.copy_from_slice(&input[offset..offset + 8]);
+            *item = f64::from_le_bytes(bytes);
+            offset += 8;
         }
         let mut dual_drive_skew_bound = [0 as f32; 64];
         for item in &mut dual_drive_skew_bound {
@@ -474,10 +481,11 @@ pub struct SessionAck6 {
     pub actuator_count: u8,
     pub profile: u8,
     pub config_digest: u64,
+    pub max_path_clock_width_periods: u16,
 }
 
 impl SessionAck6 {
-    pub const SIZE: usize = 53;
+    pub const SIZE: usize = 55;
 
     pub fn encode(&self, out: &mut [u8]) -> Result<usize, Error> {
         if out.len() < Self::SIZE { return Err(Error::ShortBuffer); }
@@ -508,6 +516,8 @@ impl SessionAck6 {
         offset += 1;
         out[offset..offset + 8].copy_from_slice(&self.config_digest.to_le_bytes());
         offset += 8;
+        out[offset..offset + 2].copy_from_slice(&self.max_path_clock_width_periods.to_le_bytes());
+        offset += 2;
         Ok(offset)
     }
 
@@ -565,8 +575,12 @@ impl SessionAck6 {
         bytes.copy_from_slice(&input[offset..offset + 8]);
         let config_digest = u64::from_le_bytes(bytes);
         offset += 8;
+        let mut bytes = [0u8; 2];
+        bytes.copy_from_slice(&input[offset..offset + 2]);
+        let max_path_clock_width_periods = u16::from_le_bytes(bytes);
+        offset += 2;
         let _ = offset;
-        Ok(Self { session, protocol_version, controller, status, device_tick_hz, segment_capacity, event_capacity, step_tick_hz, max_degree, actuator_count, profile, config_digest })
+        Ok(Self { session, protocol_version, controller, status, device_tick_hz, segment_capacity, event_capacity, step_tick_hz, max_degree, actuator_count, profile, config_digest, max_path_clock_width_periods })
     }
 }
 
@@ -647,10 +661,11 @@ pub struct QueueBegin6 {
     pub expected_position: [f64; 64],
     pub expected_velocity: [f32; 64],
     pub actuator_count: u8,
+    pub clock_required: u8,
 }
 
 impl QueueBegin6 {
-    pub const SIZE: usize = 785;
+    pub const SIZE: usize = 786;
 
     pub fn encode(&self, out: &mut [u8]) -> Result<usize, Error> {
         if out.len() < Self::SIZE { return Err(Error::ShortBuffer); }
@@ -668,6 +683,8 @@ impl QueueBegin6 {
             offset += 4;
         }
         out[offset..offset + 1].copy_from_slice(&self.actuator_count.to_le_bytes());
+        offset += 1;
+        out[offset..offset + 1].copy_from_slice(&self.clock_required.to_le_bytes());
         offset += 1;
         Ok(offset)
     }
@@ -701,8 +718,12 @@ impl QueueBegin6 {
         bytes.copy_from_slice(&input[offset..offset + 1]);
         let actuator_count = u8::from_le_bytes(bytes);
         offset += 1;
+        let mut bytes = [0u8; 1];
+        bytes.copy_from_slice(&input[offset..offset + 1]);
+        let clock_required = u8::from_le_bytes(bytes);
+        offset += 1;
         let _ = offset;
-        Ok(Self { queue_revision, replace_after_ticks, expected_position, expected_velocity, actuator_count })
+        Ok(Self { queue_revision, replace_after_ticks, expected_position, expected_velocity, actuator_count, clock_required })
     }
 }
 
@@ -885,6 +906,417 @@ impl Commit6 {
         offset += 8;
         let _ = offset;
         Ok(Self { through_ticks })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ClockWindow6 {
+    pub queue_revision: u64,
+    pub width_periods: u16,
+    pub owner_period_ticks: u32,
+    pub primary_until_ticks: u64,
+    pub support_until_ticks: u64,
+}
+
+impl ClockWindow6 {
+    pub const SIZE: usize = 30;
+
+    pub fn encode(&self, out: &mut [u8]) -> Result<usize, Error> {
+        if out.len() < Self::SIZE { return Err(Error::ShortBuffer); }
+        let mut offset = 0usize;
+        out[offset..offset + 8].copy_from_slice(&self.queue_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 2].copy_from_slice(&self.width_periods.to_le_bytes());
+        offset += 2;
+        out[offset..offset + 4].copy_from_slice(&self.owner_period_ticks.to_le_bytes());
+        offset += 4;
+        out[offset..offset + 8].copy_from_slice(&self.primary_until_ticks.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.support_until_ticks.to_le_bytes());
+        offset += 8;
+        Ok(offset)
+    }
+
+    pub fn decode(input: &[u8]) -> Result<Self, Error> {
+        if input.len() != Self::SIZE { return Err(Error::WrongLength); }
+        let mut offset = 0usize;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let queue_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 2];
+        bytes.copy_from_slice(&input[offset..offset + 2]);
+        let width_periods = u16::from_le_bytes(bytes);
+        offset += 2;
+        let mut bytes = [0u8; 4];
+        bytes.copy_from_slice(&input[offset..offset + 4]);
+        let owner_period_ticks = u32::from_le_bytes(bytes);
+        offset += 4;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let primary_until_ticks = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let support_until_ticks = u64::from_le_bytes(bytes);
+        offset += 8;
+        let _ = offset;
+        Ok(Self { queue_revision, width_periods, owner_period_ticks, primary_until_ticks, support_until_ticks })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HeldRestart6 {
+    pub session: u64,
+    pub queue_revision: u64,
+    pub held_source_revision: u64,
+    pub control_revision: u64,
+    pub plan_id: u64,
+    pub path_ticks: u64,
+    pub fraction_bits: u64,
+    pub actuator_count: u8,
+    pub maximum_position_step: [f64; 64],
+}
+
+impl HeldRestart6 {
+    pub const SIZE: usize = 569;
+
+    pub fn encode(&self, out: &mut [u8]) -> Result<usize, Error> {
+        if out.len() < Self::SIZE { return Err(Error::ShortBuffer); }
+        let mut offset = 0usize;
+        out[offset..offset + 8].copy_from_slice(&self.session.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.queue_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.held_source_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.control_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.plan_id.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.path_ticks.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.fraction_bits.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 1].copy_from_slice(&self.actuator_count.to_le_bytes());
+        offset += 1;
+        for value in self.maximum_position_step {
+            out[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+            offset += 8;
+        }
+        Ok(offset)
+    }
+
+    pub fn decode(input: &[u8]) -> Result<Self, Error> {
+        if input.len() != Self::SIZE { return Err(Error::WrongLength); }
+        let mut offset = 0usize;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let session = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let queue_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let held_source_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let control_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let plan_id = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let path_ticks = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let fraction_bits = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 1];
+        bytes.copy_from_slice(&input[offset..offset + 1]);
+        let actuator_count = u8::from_le_bytes(bytes);
+        offset += 1;
+        let mut maximum_position_step = [0 as f64; 64];
+        for item in &mut maximum_position_step {
+            let mut bytes = [0u8; 8];
+            bytes.copy_from_slice(&input[offset..offset + 8]);
+            *item = f64::from_le_bytes(bytes);
+            offset += 8;
+        }
+        let _ = offset;
+        Ok(Self { session, queue_revision, held_source_revision, control_revision, plan_id, path_ticks, fraction_bits, actuator_count, maximum_position_step })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HeldRestartAck6 {
+    pub session: u64,
+    pub queue_revision: u64,
+    pub control_revision: u64,
+    pub plan_id: u64,
+    pub phase: u8,
+    pub accepted: u8,
+}
+
+impl HeldRestartAck6 {
+    pub const SIZE: usize = 34;
+
+    pub fn encode(&self, out: &mut [u8]) -> Result<usize, Error> {
+        if out.len() < Self::SIZE { return Err(Error::ShortBuffer); }
+        let mut offset = 0usize;
+        out[offset..offset + 8].copy_from_slice(&self.session.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.queue_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.control_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.plan_id.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 1].copy_from_slice(&self.phase.to_le_bytes());
+        offset += 1;
+        out[offset..offset + 1].copy_from_slice(&self.accepted.to_le_bytes());
+        offset += 1;
+        Ok(offset)
+    }
+
+    pub fn decode(input: &[u8]) -> Result<Self, Error> {
+        if input.len() != Self::SIZE { return Err(Error::WrongLength); }
+        let mut offset = 0usize;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let session = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let queue_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let control_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let plan_id = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 1];
+        bytes.copy_from_slice(&input[offset..offset + 1]);
+        let phase = u8::from_le_bytes(bytes);
+        offset += 1;
+        let mut bytes = [0u8; 1];
+        bytes.copy_from_slice(&input[offset..offset + 1]);
+        let accepted = u8::from_le_bytes(bytes);
+        offset += 1;
+        let _ = offset;
+        Ok(Self { session, queue_revision, control_revision, plan_id, phase, accepted })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HeldState6 {
+    pub session: u64,
+    pub timestamp_ticks: u64,
+    pub queue_revision: u64,
+    pub held_source_revision: u64,
+    pub control_revision: u64,
+    pub plan_id: u64,
+    pub path_ticks: u64,
+    pub fraction_bits: u64,
+}
+
+impl HeldState6 {
+    pub const SIZE: usize = 64;
+
+    pub fn encode(&self, out: &mut [u8]) -> Result<usize, Error> {
+        if out.len() < Self::SIZE { return Err(Error::ShortBuffer); }
+        let mut offset = 0usize;
+        out[offset..offset + 8].copy_from_slice(&self.session.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.timestamp_ticks.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.queue_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.held_source_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.control_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.plan_id.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.path_ticks.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.fraction_bits.to_le_bytes());
+        offset += 8;
+        Ok(offset)
+    }
+
+    pub fn decode(input: &[u8]) -> Result<Self, Error> {
+        if input.len() != Self::SIZE { return Err(Error::WrongLength); }
+        let mut offset = 0usize;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let session = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let timestamp_ticks = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let queue_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let held_source_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let control_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let plan_id = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let path_ticks = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let fraction_bits = u64::from_le_bytes(bytes);
+        offset += 8;
+        let _ = offset;
+        Ok(Self { session, timestamp_ticks, queue_revision, held_source_revision, control_revision, plan_id, path_ticks, fraction_bits })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ClockState6 {
+    pub session: u64,
+    pub timestamp_ticks: u64,
+    pub queue_revision: u64,
+    pub source_revision: u64,
+    pub control_revision: u64,
+    pub path_ticks: u64,
+    pub fraction_bits: u64,
+    pub rate: f64,
+    pub first: f64,
+    pub second: f64,
+    pub third: f64,
+}
+
+impl ClockState6 {
+    pub const SIZE: usize = 88;
+
+    pub fn encode(&self, out: &mut [u8]) -> Result<usize, Error> {
+        if out.len() < Self::SIZE { return Err(Error::ShortBuffer); }
+        let mut offset = 0usize;
+        out[offset..offset + 8].copy_from_slice(&self.session.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.timestamp_ticks.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.queue_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.source_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.control_revision.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.path_ticks.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.fraction_bits.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.rate.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.first.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.second.to_le_bytes());
+        offset += 8;
+        out[offset..offset + 8].copy_from_slice(&self.third.to_le_bytes());
+        offset += 8;
+        Ok(offset)
+    }
+
+    pub fn decode(input: &[u8]) -> Result<Self, Error> {
+        if input.len() != Self::SIZE { return Err(Error::WrongLength); }
+        let mut offset = 0usize;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let session = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let timestamp_ticks = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let queue_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let source_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let control_revision = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let path_ticks = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let fraction_bits = u64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let rate = f64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let first = f64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let second = f64::from_le_bytes(bytes);
+        offset += 8;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let third = f64::from_le_bytes(bytes);
+        offset += 8;
+        let _ = offset;
+        Ok(Self { session, timestamp_ticks, queue_revision, source_revision, control_revision, path_ticks, fraction_bits, rate, first, second, third })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FeedOverride6 {
+    pub scale: f64,
+}
+
+impl FeedOverride6 {
+    pub const SIZE: usize = 8;
+
+    pub fn encode(&self, out: &mut [u8]) -> Result<usize, Error> {
+        if out.len() < Self::SIZE { return Err(Error::ShortBuffer); }
+        let mut offset = 0usize;
+        out[offset..offset + 8].copy_from_slice(&self.scale.to_le_bytes());
+        offset += 8;
+        Ok(offset)
+    }
+
+    pub fn decode(input: &[u8]) -> Result<Self, Error> {
+        if input.len() != Self::SIZE { return Err(Error::WrongLength); }
+        let mut offset = 0usize;
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&input[offset..offset + 8]);
+        let scale = f64::from_le_bytes(bytes);
+        offset += 8;
+        let _ = offset;
+        Ok(Self { scale })
     }
 }
 

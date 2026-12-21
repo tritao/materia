@@ -353,6 +353,50 @@ import std.wire.MessagePack;
       false);
     check(plan.segments.length == 1, "execution plan uses polynomial payload");
     check(plan.copy().segments[0].coefficients[1][1] == -1.0, "execution plan copy keeps coefficients");
+    var controlled = new ExecutionPlanSubmission(
+      Int64.ofInt(9),
+      Int64.ofInt(1),
+      Int64.ofInt(1),
+      0,
+      [0.0, 0.0],
+      [0.0, 0.0],
+      [0.0, 0.0],
+      [segment],
+      null,
+      null,
+      null,
+      null,
+      null,
+      false,
+      null,
+      false,
+      null,
+      null,
+      robotkit.execution.ExecutionPlanPurpose.Program,
+      new robotkit.execution.PathClockPolicy(20, Int64.ofInt(50000000), 0.001)
+    );
+    var portable = robotkit.protocol.PlanSubmission.fromWorld(Int64.ofInt(1), controlled);
+    var restored = portable.toWorld();
+    check(
+      restored.pathClock != null && restored.pathClock.widthPeriods == 20 && restored.pathClock.primaryDurationNs
+      == Int64.ofInt(50000000) && restored.pathClock.derivativeMargin == 0.001 && !restored.pathClock.restartFromHeld,
+      "remote conversion preserves the publication clock policy"
+    );
+    portable.pathClock = null;
+    var clockLossRejected = false;
+    try portable.toWorld() catch (_:Dynamic) clockLossRejected = true;
+    check(clockLossRejected, "remote conversion refuses a lost required clock policy");
+    var clockRecording = new RobotRecording();
+    clockRecording.recordCommand(RobotCommand.ExecutionPlan(controlled));
+    switch roundTripRecording(clockRecording.entries[0]).event {
+      case Command(ExecutionPlan(value)):
+        check(
+          value.pathClock != null && value.pathClock.widthPeriods == 20 && value.pathClock.derivativeMargin == 0.001,
+          "publication clock survives encoded recording round trip"
+        );
+      case _:
+        throw "Expected recorded controlled-clock plan";
+    }
     var gapRejected = false;
     try new robotkit.execution.ExecutionPlanSubmission(Int64.ofInt(8),
       Int64.ofInt(1),
@@ -5655,7 +5699,7 @@ import std.wire.MessagePack;
     if (!std.fs.Files.metadata(v5Path).isOk()) v5Path = Sys.getCwd() + "/fixtures/recording-v5.mcap";
     var v5Error = "";
     try McapRecordingReader.load(v5Path) catch (error:Dynamic) v5Error = Std.string(error);
-    check(v5Error.indexOf("schema version is not 8") >= 0, "Haxe reader rejects a pre-v7 MCAP file");
+    check(v5Error.indexOf("schema version is not 9") >= 0, "Haxe reader rejects a pre-v7 MCAP file");
     var fixtureRoot = v5Path.substr(0, v5Path.lastIndexOf("/") + 1);
     var mismatchPath = fixtureRoot + "recording-schema-mismatch.mcap";
     var mismatch = new McapRecordingReader(mismatchPath, null, true);
@@ -7571,6 +7615,8 @@ import std.wire.MessagePack;
       'resume';
     case Abort:
       'abort';
+    case FeedOverride(scale):
+      'feed:$scale';
   };
 
   static function advanceReplaySample(replay:ReplayRobot):Bool {

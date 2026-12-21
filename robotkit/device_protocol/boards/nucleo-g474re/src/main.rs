@@ -13,7 +13,7 @@ use cortex_m_rt::entry;
 use embedded_hal_old::serial::{Read, Write};
 use nb::Error::WouldBlock;
 use panic_halt as _;
-use robotkit_device_protocol::{ActuatorLimits, Board, InputBinding, InputCapture, ScheduledCore, ScheduledSegment, StopReason};
+use robotkit_device_protocol::{ActuatorLimits, Board, HeldPathToken, InputBinding, InputCapture, PublishedClockPolicy, ScheduledCore, ScheduledSegment, StopReason};
 use robotkit_device_protocol::config_digest::{config_digest6, controller_matches};
 use robotkit_device_protocol::device_wire6::*;
 use robotkit_device_protocol::frame6::{decode_frame6, encode_frame6,
@@ -90,6 +90,7 @@ fn publish<T: Write<u8>>(tx: &mut T, core: &ScheduledCore<ACTUATORS, CAPACITY>,
         Some(StopReason::LinkLost) => 3, Some(StopReason::DualDriveSkew) => 4,
         Some(_) => 1,
     };
+    let held=core.held_token();
     let status = QueueStatus6 {
         queue_revision: core.revision(), committed_until_ticks: core.committed_until(),
         executing_plan_id: core.executing_plan_id(), executing_segment: core.executing_segment(),
@@ -101,6 +102,19 @@ fn publish<T: Write<u8>>(tx: &mut T, core: &ScheduledCore<ACTUATORS, CAPACITY>,
     let mut body = [0u8; State6Header::SIZE + JOINTS * ActuatorState6::SIZE + INPUTS * InputState6::SIZE];
     status.encode(&mut body).ok();
     send(tx, 14, &body[..QueueStatus6::SIZE], frame);
+    if let Some(source_revision)=core.clock_source_revision() {
+        let jet=core.clock_rate_jet().unwrap();
+        let context=ClockState6 {session,timestamp_ticks:board.ticks,queue_revision:core.revision(),
+            source_revision,control_revision:core.control_revision(),path_ticks:core.path_clock(),
+            fraction_bits:core.path_fraction().to_bits(),rate:jet.rate,first:jet.first,second:jet.second,third:jet.third};
+        let mut clock_body=[0;ClockState6::SIZE];context.encode(&mut clock_body).ok();send(tx,28,&clock_body,frame);
+    }
+    if let Some(token)=held {
+        let observation=HeldState6 {session,timestamp_ticks:board.ticks,queue_revision:core.revision(),
+            held_source_revision:token.queue_revision,control_revision:token.control_revision,
+            plan_id:token.plan_id,path_ticks:token.path_ticks,fraction_bits:token.fraction_bits};
+        let mut held_body=[0;HeldState6::SIZE];observation.encode(&mut held_body).ok();send(tx,27,&held_body,frame);
+    }
     let header = State6Header {
         session, timestamp_ticks: board.ticks, accepted_sequence: 0,
         safety: if fault == 0 { 0 } else { 3 }, fault, actuator_count: active_count as u8,
@@ -152,6 +166,7 @@ fn handle<T: Write<u8>>(input: &[u8], board: &mut StubBoard,
                 device_tick_hz: TICK_HZ, segment_capacity: CAPACITY as u16,
                 event_capacity: 0, step_tick_hz: 40_000, max_degree: 1,
                 actuator_count: if accepted { begin.actuator_count } else { JOINTS as u8 }, profile: 2,
+                max_path_clock_width_periods: MAX_PATH_CLOCK_WIDTH_PERIODS,
             };
             if accepted {
                 let mut max_acceleration = [1.0f32; ACTUATORS];
@@ -165,7 +180,7 @@ fn handle<T: Write<u8>>(input: &[u8], board: &mut StubBoard,
                 lower[..n].copy_from_slice(&begin.actuator_lower_limit[..n]);
                 upper[..n].copy_from_slice(&begin.actuator_upper_limit[..n]);
                 overtravel[..n].copy_from_slice(&begin.actuator_overtravel[..n]);
-                for i in 0..n { steps_per_unit[i] = begin.steps_per_unit[i] as f64; }
+                steps_per_unit[..n].copy_from_slice(&begin.steps_per_unit[..n]);
                 let link_ticks = begin.link_loss_timeout_ns / 1_000;
                 let mut next = ScheduledCore::new(TICK_HZ, ActuatorLimits {
                     max_velocity, max_acceleration, lower, upper, overtravel, steps_per_unit,
@@ -205,8 +220,8 @@ fn handle<T: Write<u8>>(input: &[u8], board: &mut StubBoard,
                     let positions = core.positions();
                     core.prepare_stopped_queue(board.now_ticks(), positions).ok();
                 }
-                core.queue_begin_with_state(begin.queue_revision, begin.replace_after_ticks,
-                    begin.expected_position, begin.expected_velocity).ok();
+                core.queue_begin_declared(begin.queue_revision, begin.replace_after_ticks,
+                    begin.expected_position, begin.expected_velocity, begin.clock_required!=0).ok();
             }
         }
         6 => {
@@ -230,10 +245,44 @@ fn handle<T: Write<u8>>(input: &[u8], board: &mut StubBoard,
         }
         7 => {
             let Ok(commit) = Commit6::decode(payload) else { return; };
-            if let Some(core) = core.as_mut() { core.commit(commit.through_ticks).ok(); }
+            if let Some(core) = core.as_mut() {
+                let restart=core.staged_held_restart();
+                let result=core.commit_received(commit.through_ticks);
+                if let Some((revision,control,plan))=restart {
+                    let ack=HeldRestartAck6 {session:*session,queue_revision:revision,
+                        control_revision:control,plan_id:plan,phase:1,accepted:result.is_ok() as u8};
+                    let mut body=[0;HeldRestartAck6::SIZE];ack.encode(&mut body).ok();send(tx,26,&body,frame);
+                }
+            }
+        }
+        20 => {
+            let Ok(request)=HeldRestart6::decode(payload) else {return;};
+            let token=HeldPathToken {queue_revision:request.held_source_revision,
+                control_revision:request.control_revision,plan_id:request.plan_id,
+                path_ticks:request.path_ticks,fraction_bits:request.fraction_bits};
+            let accepted=if request.session!=*session || request.actuator_count as usize!=*active_count {false}
+            else if let Some(core)=core.as_mut() {
+                core.held_restart_matches(request.queue_revision,token,request.maximum_position_step) ||
+                    core.begin_held_restart(request.queue_revision,token,request.maximum_position_step).is_ok()
+            } else {false};
+            let ack=HeldRestartAck6 {session:*session,queue_revision:request.queue_revision,
+                control_revision:request.control_revision,plan_id:request.plan_id,phase:0,accepted:accepted as u8};
+            let mut body=[0;HeldRestartAck6::SIZE];ack.encode(&mut body).ok();send(tx,26,&body,frame);
+        }
+        25 => {
+            let Ok(window)=ClockWindow6::decode(payload) else {return;};
+            if let Some(core)=core.as_mut() {
+                core.declare_clock_window(window.queue_revision,PublishedClockPolicy {
+                    width_periods:window.width_periods,owner_period_ticks:window.owner_period_ticks,
+                    primary_until_ticks:window.primary_until_ticks},window.support_until_ticks).ok();
+            }
         }
         8 => { if let Some(core) = core.as_mut() { core.hold(); } }
         9 => { if let Some(core) = core.as_mut() { core.resume(); } }
+        19 => {
+            let Ok(request) = FeedOverride6::decode(payload) else { return; };
+            if let Some(core) = core.as_mut() { core.feed_override(request.scale).ok(); }
+        }
         10 => { if let Some(core) = core.as_mut() { core.abort(); } }
         11 => { if let Some(core) = core.as_mut() { core.stop(StopReason::Stop); } }
         12 => { if let Some(core) = core.as_mut() { core.emergency_stop(board); } }
@@ -274,6 +323,7 @@ fn main() -> ! {
         if let Some(core) = core.as_mut() {
             if !board.sample_inputs() { core.emergency_stop(&mut board); }
             core.tick(&mut board);
+            core.take_restart_release(); // This board profile has no process-event queue.
         }
         if board.ticks.saturating_sub(last_state) >= STATE_PERIOD_TICKS {
             if let Some(core) = core.as_ref() {

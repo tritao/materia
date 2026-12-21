@@ -59,6 +59,8 @@ pub struct DeviceEvents<const CAP: usize> {
     replace_after: u64,
     committed_until: u64,
     held: bool,
+    /// A replacement source has not yet been accepted by its physical owner.
+    awaiting_restart_release: bool,
     stopped: bool,
     stop_reason: Option<StopReason>,
     channel_count: usize,
@@ -89,7 +91,8 @@ impl<const CAP: usize> DeviceEvents<CAP> {
                 argument: session.safe_argument[i], command };
         }
         Self { events: [None; CAP], len: 0, next: 0, revision: 0,
-            replace_after: 0, committed_until: 0, held: false, stopped: false, stop_reason: None,
+            replace_after: 0, committed_until: 0, held: false, awaiting_restart_release: false,
+            stopped: false, stop_reason: None,
             channel_count: session.channel_count as usize,
             channel_kind: session.channel_kind, safe, live: safe, keep_on_stop, fired: [Value::ZERO; CHANNELS],
             fired_policy: [0; CHANNELS], has_fired: [false; CHANNELS],
@@ -97,6 +100,7 @@ impl<const CAP: usize> DeviceEvents<CAP> {
     }
 
     pub fn remaining_capacity(&self) -> usize { CAP - self.len }
+    pub fn is_held(&self) -> bool { self.held }
     /// Any channel away from its safe value requires a live host link: safe-on-stop channels
     /// use the standard link-loss timeout, while keep-on-stop channels use a bounded extended lease.
     pub fn link_lease(&self) -> ProcessLinkLease {
@@ -168,7 +172,20 @@ impl<const CAP: usize> DeviceEvents<CAP> {
             self.stopped = false;
             self.stop_reason = None;
             self.held = false;
+            self.awaiting_restart_release = false;
         }
+        Ok(())
+    }
+
+    pub fn can_begin_held_restart(&self,revision:u64) -> bool {
+        self.held && !self.stopped && revision>self.revision
+    }
+    /// Retire the held suffix without restoring or forgetting process history.
+    pub fn begin_held_restart(&mut self,revision:u64) -> Result<(),EventError> {
+        if !self.can_begin_held_restart(revision) {return Err(EventError::BadRevision);}
+        self.events.fill(None);self.len=0;self.next=0;
+        self.revision=revision;self.replace_after=0;self.committed_until=0;
+        self.awaiting_restart_release=true;
         Ok(())
     }
 
@@ -197,15 +214,21 @@ impl<const CAP: usize> DeviceEvents<CAP> {
     }
 
     pub fn tick<B: Board>(&mut self, path_ticks: u64, board: &mut B) {
-        if self.stopped || self.held { return; }
+        if self.stopped || self.awaiting_restart_release { return; }
         while self.next < self.len {
             let event = self.events[self.next].unwrap();
             if event.path_ticks > path_ticks || event.path_ticks > self.committed_until { break; }
             let channel = event.channel as usize;
             let value = Value { kind: event.kind, digital: event.digital,
                 analog: event.analog, argument: event.argument, command: event.command };
-            value.apply(channel, board);
-            self.live[channel] = value;
+            // A published HOLD still advances the source while braking.
+            // Consume crossed events so terminal policy supersedes the old
+            // resume latch, without energizing a held non-Keep channel.
+            let live = if self.held && event.hold_policy != 0 {
+                self.safe[channel]
+            } else { value };
+            live.apply(channel, board);
+            self.live[channel] = live;
             if self.record_count == CAP {
                 self.records.copy_within(1..CAP, 0);
                 self.record_count -= 1;
@@ -239,14 +262,26 @@ impl<const CAP: usize> DeviceEvents<CAP> {
     }
 
     pub fn resume<B: Board>(&mut self, board: &mut B) {
+        self.restore_for_resume(None, board);
+    }
+    /// New events due on the first resumed tick supersede the old live value.
+    /// Do not briefly energize a ResumeLast output before its new safe event.
+    pub fn resume_at<B: Board>(&mut self, path_ticks: u64, board: &mut B) {
+        self.restore_for_resume(Some(path_ticks), board);
+        self.tick(path_ticks, board);
+    }
+    fn restore_for_resume<B: Board>(&mut self, path_ticks: Option<u64>, board: &mut B) {
         if self.stopped || !self.held { return; }
         for i in 0..self.channel_count {
-            if self.has_fired[i] && self.fired_policy[i] == 2 {
-                self.fired[i].apply(i, board);
-                self.live[i] = self.fired[i];
+            let superseded=path_ticks.is_some_and(|now|self.events[self.next..self.len].iter().flatten()
+                .take_while(|e|e.path_ticks<=now && e.path_ticks<=self.committed_until)
+                .any(|e|e.channel as usize==i));
+            if !superseded && self.has_fired[i] && self.fired_policy[i]==2 {
+                self.fired[i].apply(i,board);self.live[i]=self.fired[i];
             }
         }
-        self.held = false;
+        self.held=false;
+        self.awaiting_restart_release=false;
     }
 
     /// An explicit command must safe any independently reactivated outputs again.

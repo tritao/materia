@@ -19,6 +19,8 @@ package robotkit.protocol;
   @:id(15) public var replaceAfterPlanId:Int64;
   @:id(16) public var replaceAfterTimeNs:Int64;
 
+  @:id(18) public var pathClock:Null<PathClockPolicyMsg>;
+
   @:optional @:id(17) public var controlAcceleration:Null<Array<Float>>;
 
   public function new() {}

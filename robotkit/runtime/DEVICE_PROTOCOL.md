@@ -1,9 +1,9 @@
-# RobotKit scheduled device protocol (generation 6, wire revision 17)
+# RobotKit scheduled device protocol (generation 6, wire revision 22)
 
-The protocol name is **RKD generation 6, wire revision 17**. The four-byte sync
+The protocol name is **RKD generation 6, wire revision 22**. The four-byte sync
 marker `RKD6` identifies the scheduled-execution generation, not the wire revision.
 `PROTOCOL_VERSION` identifies the wire revision; peers must agree on its exact value
-(currently 17). A receiver never infers a revision from the marker or accepts an older
+(currently 22). A receiver never infers a revision from the marker or accepts an older
 revision. The `6` suffix in `device_wire6`, `device_frame6`, `Rkd6Endpoint`,
 `rkd6_endpoint`, `device_compiler6`, `robotkit_device_compiler6` and the serial C API
 likewise means generation 6. Keep these generation names when incrementing a wire
@@ -23,11 +23,11 @@ CRC mismatch, or malformed session, segment and event records.
 | Type | Message | Direction | Payload |
 | ---: | --- | --- | --- |
 | 1 | `SESSION_BEGIN6` | host → device | `SessionBegin6`: expected controller, actuators, channels, inputs |
-| 2 | `SESSION_ACK6` | device → host | `SessionAck6`: own id, status, tick rates, capacities, profile, digest |
+| 2 | `SESSION_ACK6` | device → host | `SessionAck6`: own id, status, tick rates, capacities, profile, digest, maximum publication-clock width |
 | 3, 4 | `TIME_SYNC_REQUEST`, `TIME_SYNC_REPLY` | both | clock samples |
 | 5 | `QUEUE_BEGIN` | host → device | `QueueBegin6`: revision, replacement boundary, expected state |
 | 6 | `SEGMENT` | host → device | `Segment6Header` + one `Segment6Coefficients` per actuator |
-| 7 | `COMMIT` | host → device | `Commit6`: committed through tick |
+| 7 | `COMMIT` | host → device | `Commit6`: compact received-prefix commit through tick |
 | 8–12 | `HOLD`, `RESUME`, `ABORT`, `STOP`, `EMERGENCY_STOP` | host → device | none |
 | 13 | `RESET_SAFETY` | host → device | none (see [Recovery](#recovery-after-a-stop)) |
 | 14 | `QUEUE_STATUS` | device → host | `QueueStatus6` |
@@ -35,7 +35,120 @@ CRC mismatch, or malformed session, segment and event records.
 | 16 | `EVENT` | host → device | `Event6`: a channel value at a path tick |
 | 17 | `SENSOR6` | device → host | `Sensor6Header` + `Sensor6Value` rows |
 | 18 | `CONTROLLER_OUTPUT` | host → device | `ControllerOutput6` |
+| 19 | `FEED_OVERRIDE` | host → device | `FeedOverride6`: positive finite scale, capped at 100% by the executor |
+| 20 | `HELD_RESTART` | host → device | `HeldRestart6`: session, exact Held token, new revision, C0 admission budget |
+| 27 | `HELD_STATE` | device → host | `HeldState6`: atomic Held source observation, only while Held |
+| 26 | `HELD_RESTART_ACK` | device → host | `HeldRestartAck6`: plan identity, begin/commit phase, acceptance or benign refusal |
+| 28 | `CLOCK_STATE` | device → host | `ClockState6`: paired source identity, fractional cursor and rate derivatives |
+| 25 | `CLOCK_WINDOW` | host → device | `ClockWindow6`: queue revision, filter cadence and certified primary/support ends |
 | 21–24 | `HOMING_SCOPE`, `HOMING_SIDE`, `HOMING_CONTROL_ACK`, `HOMING_COUNTER_BATCH` | see [Homing](#inputs-and-homing) | |
+
+Publication clocks require an explicit `QueueBegin6.clock_required` mode. For
+that mode a `CLOCK_WINDOW` declaration supplies the filter width, owner period
+and primary/support end source ticks once per window. The ordinary 8-byte commit
+advances only the prefix actually received: its effective primary is capped by
+the received end minus complete ready-stop support, unless the received prefix
+ends at certified rest. Missing or stale declarations fail closed; a lost next
+window declaration cannot authorize that window's extra source. Cadence stays
+fixed while moving. Revision 19 separates this declaration from prefix commits
+so a four-axis 2-Mbaud line retains its 1-ms owner-period admission (180-byte
+segment plus 20-byte framed commit). A declaration is 42 framed bytes, sent
+once per window; host activation must charge it to the publication's line budget. No older wire
+reader is retained.
+
+The endpoint certifies the actual compiled joint/motor rows, clock-transform
+terms and rounded drive envelopes before sending a controlled window. A final
+rest exception additionally checks the transmitted endpoint against a constant
+hold through the common continuity validator, with an exact integer-tick unit
+change for certification only. An authored rest flag is insufficient. A
+piecewise-constant source with position jumps is not a stationary source.
+Time-sync uncertainty does not establish a physical frequency rating: the
+transport must provide an explicit maximum device tick rate and provenance.
+The virtual transport derives its bound from the configured fixed-drift model;
+an unqualified transport refuses controlled publications before queue mutation.
+
+The attach-time serial rate covers a whole segment plus its compact commit per
+owner period. The documented processing allowance is one-way latency and is
+covered by queue depth and prefill, rather than subtracted from every period as
+serialized CPU service. Per-window declarations are additionally charged to the
+publication startup/refill budget. This preserves 1-ms ownership where baud and
+prefill qualify; it does not change a physical processing or drive limit.
+
+`FEED_OVERRIDE` uses the same filtered source clock and does not release HOLD.
+A declared source retains feed intent during prefill, before its first clock
+commit. A fresh rest start consumes that intent once; later windows and Held
+restarts retain it. After normal source completion the cursor still belongs to
+that executor clock. A new source is anchored from the paired source/physical
+`STATE6` observation with bounded prefill lead, rather than rebased to a wall
+clock the overridden source no longer follows. One source tick covers the
+observation's omitted fractional tick.
+Nonempty controlled Held sources resume through a certified new rest-start publication,
+not the old `RESUME` command. The endpoint binds post-compilation rate-filter
+certification. Runtime device-queue references follow paired executor clock
+observations, without running a second filter. Held restarts retain an immutable
+request through the begin acknowledgment and adopt it before dispatching commit.
+A fully consumed, certified rest source has no moving suffix: ordinary RESUME
+may release its process latches once its clock is settled, queue is empty and
+physical velocity is zero. The executor preserves its exact cursor and retained
+feed at that physical rest, without publishing a dummy move. Moving/nonempty
+sources, commanded stops and stale Held transactions cannot use this release.
+
+Revision 20 adds a separate atomic `HELD_STATE` observation: session, device
+timestamp, current queue revision, Held source revision, control revision, plan
+ID, integer source tick and exact fractional-tick bits. It is emitted only
+while physically Held, so ordinary status and uncontrolled startup/refill
+traffic stay unchanged. A 76-byte framed observation takes 380 us at 2 Mbaud;
+its arrival is an observation, not restart authority. A later HOLD/STOP, new
+publication or resumed motion can invalidate it before the device recheck.
+`HELD_RESTART` names that exact token and session, a newer queue revision and
+per-actuator physical position budgets. The device retains its frozen reference
+while staging and admits only an actual transmitted rest start within both the
+budget and coefficient/evaluation roundoff. Acceptance is acknowledged before
+the host may retire the old source. An identical acknowledgment retry is
+idempotent while the token remains current; a later HOLD invalidates it. A
+stale intent is refused without faulting the queue. HOLD/STOP before first
+activation wins. Process ResumeLast restoration waits for successful physical
+owner activation; due new-source events take precedence over old values.
+The 581-byte framed request takes 2.905 ms at 2 Mbaud; its 46-byte acknowledgment
+takes 230 us. These are wire occupancies, not measured end-to-end resume latency.
+
+Revision 21 distinguishes restart begin acknowledgment (phase 0) from source
+commit acknowledgment (phase 1). Phase 0 names the Held source from the request;
+phase 1 names the first candidate plan. The host
+must adopt the prepared zero-origin source before dispatching its commit; begin
+acceptance alone never starts motion. A later HOLD still wins during staging.
+Controlled sources additionally emit `CLOCK_STATE`, paired with `STATE6` by
+physical timestamp and integer source tick. It carries queue/source/control
+revisions, exact fractional-tick bits and the source rate through its third
+physical-time derivative. Its 100 framed bytes occupy 500 us at 2 Mbaud; this
+controlled-only traffic must be included in latency measurements. Ordinary
+startup telemetry is unchanged. Host clock mirroring remains an integration
+requirement, not established by the wire fixture alone.
+
+The endpoint restart transaction retains one immutable candidate and prepares it
+once. Begin-only QUEUE_FULL polling cannot send an executable commit. After
+begin acceptance, OK adopts its metadata at zero; the next owner sample may
+dispatch segments and commit. Paired new-source feedback ends the stationary
+namespace handover. Refill and commit admission use zero during that handover,
+then the paired source cursor, so an old positive status cursor cannot reject or
+retire the new source. Later HOLD cancels an unadopted intent, or keeps the adopted
+source Held. Restart capture owns the deployment/layout/clock/source snapshot; compilation
+and certification run in a separate worker operation before token-checked
+admission. The endpoint maps paired integer/fractional ticks and rate derivatives into
+the submitted source coordinates, retaining the physical measurement timestamp.
+The runtime consumes this observation and prepares Held restarts outside its
+owner lock. STOP uses the device's certified clock tail and retains source
+metadata until physical rest, while applying device process-stop policies at
+request dispatch. Regular window preparation outside the owner lock and the
+production runner remain open integration work.
+
+Revision 18 preserves `steps_per_unit` and `actuator_ratio` as binary64
+calibration values. The compiler, integer-base evaluator, step generator and
+stopped-counter projection use the same scale, including after long rotary
+travel. Quantizing calibration to binary32 would create an error proportional
+to the absolute coordinate; it is not a restart tolerance. Polynomial local
+coefficients remain binary32. Current fixtures are regenerated and revision 17
+is rejected without an old-format reader.
 
 `device_wire6.wire.idl` is the canonical fixed-record schema; `wire6.json`
 generates Rust and C++ codecs. Segment coefficients are `f32` in local seconds,

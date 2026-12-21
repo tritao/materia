@@ -1,10 +1,14 @@
 #include "robotkit_runtime.hpp"
 #include "coupling_terms.hpp"
+#include "clock_step_admission.hpp"
+#include "trajectory_path_clock_certificate.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <cstdio>
+#include <cstdlib>
 #include <limits>
 #include <new>
 #include <utility>
@@ -197,7 +201,7 @@ uint64_t monotonic_now_ns() {
 
 bool lifecycle_kind(rk_command_kind kind) {
     return kind != RK_COMMAND_NONE && kind != RK_COMMAND_JOINT_TARGETS &&
-        kind != RK_COMMAND_TRAJECTORY_SEGMENTS;
+        kind != RK_COMMAND_TRAJECTORY_SEGMENTS && kind != RK_COMMAND_FEED_OVERRIDE;
 }
 
 }  // namespace
@@ -267,15 +271,30 @@ rk_result validate_appended_path(
     const std::deque<RobotRuntime::RuntimeTrajectoryPoint> &queued,
     const std::vector<RobotRuntime::RuntimeTrajectoryPoint> &added,
     const rk_robot_runtime_blueprint &blueprint, bool homing = false,
-    const double *start_tolerance = nullptr) {
+    const double *start_tolerance = nullptr, bool junction_only = false) {
+    if (junction_only && queued.empty()) return RK_OK;
+    if (!junction_only && !queued.empty()) {
+        // The queued source already owns its certificate. Check the incoming
+        // source independently before checking the seam, so an unchecked
+        // neighbour cannot remove a checked source's jerk claim (or add one).
+        const auto incoming = validate_appended_path({}, added, blueprint, homing,
+            start_tolerance);
+        return incoming == RK_OK
+            ? validate_appended_path(queued, added, blueprint, homing, start_tolerance, true)
+            : incoming;
+    }
     mk_trajectory_handle handle{};
     if (mk_trajectory_create(blueprint.joint_count, &handle) != MK_OK)
         return RK_ERROR_OUT_OF_MEMORY;
     uint32_t segments = 0;
+    bool jerk_unchecked = !junction_only;
     auto append = [&](const RobotRuntime::RuntimeTrajectoryPoint &knot) {
         if (!knot.has_segment) return true;
         const auto native = knot.segment.native();
         if (mk_trajectory_append_segment(handle, &native) != MK_OK) return false;
+        const bool unchecked = (knot.plan_flags & RK_PLAN_JERK_UNCHECKED) != 0;
+        if (junction_only) jerk_unchecked |= unchecked;
+        else jerk_unchecked &= unchecked;
         ++segments;
         return true;
     };
@@ -287,11 +306,13 @@ rk_result validate_appended_path(
             }
             break;
         }
-    for (const auto &knot : added)
+    for (const auto &knot : added) {
         if (!append(knot)) {
             mk_trajectory_destroy(handle);
             return RK_ERROR_LIMIT;
         }
+        if (junction_only && knot.has_segment) break;
+    }
     if (segments == 0) {
         mk_trajectory_destroy(handle);
         return RK_OK;
@@ -299,6 +320,10 @@ rk_result validate_appended_path(
     mk_limits limits{};
     limits.struct_size = sizeof(limits);
     limits.joint_count = blueprint.joint_count;
+    limits.executor_time_resolution_ns=1;
+    if(!jerk_unchecked && !internal::apply_clock_step_admission(blueprint,limits,1)) {
+        mk_trajectory_destroy(handle);return RK_ERROR_INVALID_ARGUMENT;
+    }
     limits.max_continuity_jump[0] = 1e-9;
     for (uint32_t joint = 0; joint < blueprint.joint_count; ++joint) {
         const auto &source = blueprint.joints[joint];
@@ -320,8 +345,15 @@ rk_result validate_appended_path(
         }
         limits.max_velocity[joint] = source.max_velocity;
         limits.max_acceleration[joint] = source.max_acceleration;
+        limits.max_jerk[joint] = source.max_jerk;
         limits.derivative_claimed[joint] = ((source.limit_flags & RK_LIMIT_VELOCITY) ? 1u : 0u) |
-            ((source.limit_flags & RK_LIMIT_ACCELERATION) ? 2u : 0u);
+            ((source.limit_flags & RK_LIMIT_ACCELERATION) ? 2u : 0u) |
+            ((source.limit_flags & RK_LIMIT_JERK) ? 4u : 0u);
+        // TOPP-RA explicitly leaves jerk unchecked. Preserve V/A enforcement
+        // and report only a cheap jerk summary. A seam touching an unchecked
+        // source makes no jerk claim; checked sources remain checked separately.
+        if(jerk_unchecked)
+            limits.derivative_claimed[joint] = (limits.derivative_claimed[joint]&~4u) | MK_DERIVATIVE_JERK_SUMMARY_ONLY;
     }
     mk_validation_report report{};
     report.struct_size = sizeof(report);
@@ -331,6 +363,75 @@ rk_result validate_appended_path(
     for (const auto &check : report.checks)
         if (check.status == MK_CHECK_FAILED) return RK_ERROR_LIMIT;
     return RK_OK;
+}
+
+// A Held restart joins a stationary physical reference, not the old raw
+// source's moving derivatives. Validate that seam with the normal continuous
+// certifier; authored start tolerances cannot hide a finite-jerk discontinuity.
+rk_result validate_held_restart(const RobotRuntime::RuntimeTrajectoryPoint &incoming,
+        const double *held_position,double rate,int64_t period_ns,
+        const rk_robot_runtime_blueprint &blueprint,bool homing) {
+    RobotRuntime::RuntimeTrajectoryPoint held{};
+    held.has_segment=true;
+    held.segment.joint_count=blueprint.joint_count;
+    held.segment.duration_ns=std::min<int64_t>(period_ns,INT64_MAX/2);
+    held.segment.coefficients.assign(held_position,held_position+blueprint.joint_count);
+    auto first=incoming;
+    first.segment.t0_ns=held.segment.duration_ns;
+    first.segment.duration_ns=std::min(first.segment.duration_ns,held.segment.duration_ns);
+    first.point.time_from_start_ns=static_cast<uint64_t>(first.segment.t0_ns);
+    for(uint32_t joint=0;joint<blueprint.joint_count;++joint) {
+        double power=rate;
+        for(uint32_t order=1;order<=first.segment.degree;++order) {
+            first.segment.coefficients[joint*(first.segment.degree+1)+order]*=power;
+            power*=rate;
+        }
+    }
+    return validate_appended_path({held},{first},blueprint,homing,nullptr,true);
+}
+
+// Preparation belongs to publication, before the owner lock. Its certificate
+// covers every possible [0,1] rate history. Rest-ending support is conditional
+// on the ordinary endpoint certificate checked before publication below.
+rk_result prepare_path_clock(const PlanRequest &plan,const rk_robot_runtime_blueprint &blueprint,
+        int64_t period_ns,std::shared_ptr<motionkit::PathClockRateFilter> &prepared) {
+    if(!plan.path_clock.width_periods)return RK_OK;
+    if(period_ns<=0)return RK_ERROR_UNSUPPORTED;
+    try {
+        auto filter=std::make_shared<motionkit::PathClockRateFilter>(plan.path_clock.width_periods,period_ns);
+        const auto &terminal=plan.segments.segments.back();
+        const auto end=terminal.time_from_start_ns+terminal.duration_ns;
+        if(end>INT64_MAX || plan.path_clock.primary_duration_ns>end)return RK_ERROR_INVALID_ARGUMENT;
+        const auto guard=motionkit::certifyPathClockGuard(0,
+            static_cast<int64_t>(plan.path_clock.primary_duration_ns),static_cast<int64_t>(end),
+            plan.ends_at_rest?motionkit::PathClockSourceEnd::CertifiedRest:motionkit::PathClockSourceEnd::Moving,*filter);
+        if(!guard.accepted())return RK_ERROR_LIMIT;
+        motionkit::SegmentDerivativeBounds source{};
+        for(const auto &segment:plan.segments.segments) {
+            motionkit::SegmentDerivativeBounds bounds;
+            if(segment.time_from_start_ns>INT64_MAX || segment.duration_ns>INT64_MAX ||
+                    !motionkit::bound_segment_derivatives(native_segment(segment,0).native(),bounds))return RK_ERROR_LIMIT;
+            for(uint32_t joint=0;joint<blueprint.joint_count;++joint)
+                for(unsigned derivative=0;derivative<3;++derivative)
+                    source[joint][derivative]=std::max(source[joint][derivative],bounds[joint][derivative]);
+        }
+        for(uint32_t joint=0;joint<blueprint.joint_count;++joint) {
+            const auto &limit=blueprint.joints[joint];
+            const auto &bound=source[joint];
+            if(bound[0]==0 && bound[1]==0 && bound[2]==0)continue;
+            if((limit.limit_flags&(RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK))!=
+                    (RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK))return RK_ERROR_UNSUPPORTED;
+            const motionkit::PathClockRowReserve reserve{
+                limit.max_acceleration*static_cast<long double>(plan.path_clock.derivative_margin),
+                limit.max_jerk*static_cast<long double>(plan.path_clock.derivative_margin)};
+            if(!motionkit::certifyPathClockRow({bound[0],bound[1],bound[2]},
+                    {limit.max_velocity,limit.max_acceleration,limit.max_jerk},*filter,reserve).accepted())
+                return RK_ERROR_LIMIT;
+        }
+        prepared=std::move(filter);
+        return RK_OK;
+    } catch(const std::invalid_argument&) {return RK_ERROR_INVALID_ARGUMENT;}
+      catch(const std::bad_alloc&) {return RK_ERROR_OUT_OF_MEMORY;}
 }
 
 /** Missing acceleration has no numeric sentinel: presence is carried in the blueprint. */
@@ -786,24 +887,148 @@ rk_result RobotRuntime::limit_input(uint32_t joint, bool active) {
     return RK_OK;
 }
 
-rk_result RobotRuntime::submit_plan(const PlanRequest &plan) {
-    // A device-owned path clock needs its own release handshake. The host gate
-    // cannot certify an independently executing queue.
-    if (blueprint_.brake_count && endpoint_->executes_trajectory_queue())
-        return RK_ERROR_UNSUPPORTED;
-    if (validate_plan_for_blueprint(plan, blueprint_) != RK_OK)
-        return RK_ERROR_INVALID_ARGUMENT;
-    for (const auto &event : plan.events) if (ElectronicGear::follower(event.channel) >= 0) {
-        if (endpoint_->executes_trajectory_queue()) return RK_ERROR_UNSUPPORTED;
-        if (!std::strcmp(event.value.command, "gear.loop") && period_.count() * event.value.argument > 1e9 + 0.5)
-            return RK_ERROR_LIMIT;
-    }
-    if ((plan.required_capabilities & ~(RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE |
-            RK_PLAN_CAPABILITY_EVENTS)) != 0 ||
-        !supports_trajectory_queue())
-        return RK_ERROR_UNSUPPORTED;
-    const bool ends_at_rest = plan.ends_at_rest;
+rk_result RobotRuntime::submit_plan(const PlanRequest &incoming) {
     try {
+        // Submission preparation is serialized without blocking the owner. Retain
+        // the exact immutable request across asynchronous device begin polling.
+        std::lock_guard submission_lock(submission_mutex_);
+        const bool device=endpoint_->executes_trajectory_queue();
+        if(device && incoming.path_clock.restart_from_held) {
+            if(!pending_device_restart_ || pending_device_restart_->source->sequence!=incoming.sequence) {
+                pending_device_restart_.emplace(PendingDeviceRestart{std::make_shared<const PlanRequest>(incoming),{}});
+            }
+        } else pending_device_restart_.reset();
+        if(pending_device_restart_ && pending_device_restart_->source->plan_id!=incoming.plan_id)
+            return RK_ERROR_STALE_COMMAND;
+        const auto &plan=pending_device_restart_?*pending_device_restart_->source:incoming;
+        auto model=std::make_unique<rk_robot_runtime_blueprint>();
+        std::array<double,RK_MAX_JOINTS> source_offsets{};
+        {
+            std::lock_guard owner_lock(owner_mutex_);
+            if(plan.path_clock.restart_from_held) {
+                std::lock_guard queue_lock(queue_mutex_);
+                // A later HOLD may still be waiting for its owner tick. Do
+                // not capture an obsolete handover token or fault a prepared
+                // host candidate while lifecycle commands are being applied.
+                if(!commands_.empty())return RK_ERROR_QUEUE_FULL;
+            }
+            *model=blueprint_;source_offsets=coordinate_offsets_;
+        }
+        if(model->brake_count && device)return RK_ERROR_UNSUPPORTED;
+        const bool host_certified=pending_device_restart_ && pending_device_restart_->host_certified;
+        if(!host_certified && validate_plan_for_blueprint(plan,*model)!=RK_OK)return RK_ERROR_INVALID_ARGUMENT;
+        std::shared_ptr<motionkit::PathClockRateFilter> prepared_clock;
+        const auto prepared=host_certified?RK_OK:prepare_path_clock(plan,*model,period_.count(),prepared_clock);
+        if(prepared!=RK_OK)return prepared;
+        for (const auto &event : plan.events) if (ElectronicGear::follower(event.channel) >= 0) {
+            if (endpoint_->executes_trajectory_queue()) return RK_ERROR_UNSUPPORTED;
+            if (!std::strcmp(event.value.command, "gear.loop") && period_.count() * event.value.argument > 1e9 + 0.5)
+                return RK_ERROR_LIMIT;
+        }
+        if ((plan.required_capabilities & ~(RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE |
+                RK_PLAN_CAPABILITY_EVENTS | RK_PLAN_CAPABILITY_PATH_CLOCK)) != 0 ||
+            !supports_trajectory_queue())
+            return RK_ERROR_UNSUPPORTED;
+        const bool ends_at_rest = plan.ends_at_rest;
+        std::optional<PendingDeviceRestart> retired_device_restart;
+        std::vector<RuntimeTrajectoryPoint> added;
+        if(host_certified)added=pending_device_restart_->points;
+        else {
+            added.reserve(plan.segments.segments.size() + 1);
+            for (const auto &source : plan.segments.segments) {
+                if (source.time_from_start_ns > static_cast<uint64_t>(INT64_MAX) ||
+                    source.duration_ns > static_cast<uint64_t>(INT64_MAX) - source.time_from_start_ns)
+                    return RK_ERROR_INVALID_ARGUMENT;
+                RuntimeTrajectoryPoint knot{};
+                knot.segment = native_segment(source, 0);
+                knot.has_segment = true;
+                knot.point.time_from_start_ns = static_cast<uint64_t>(knot.segment.t0_ns);
+                knot.point.joint_count = source.joint_count;
+                knot.chunk_base_time_ns = 0;
+                knot.tag = plan.segments.tag;
+                knot.plan_id = plan.plan_id;
+                knot.plan_flags = plan.flags;
+                knot.clock_primary_end_ns = plan.path_clock.width_periods?plan.path_clock.primary_duration_ns:0;
+                knot.ends_at_rest = ends_at_rest;
+                std::copy_n(plan.control_acceleration, RK_MAX_TRAJECTORY_JOINTS, knot.control_acceleration);
+                added.push_back(std::move(knot));
+            }
+            RuntimeTrajectoryPoint end{};
+            const auto &last = added.back();
+            end.point.time_from_start_ns = static_cast<uint64_t>(last.segment.t0_ns + last.segment.duration_ns);
+            end.point.joint_count = model->joint_count;
+            end.point.positions.resize(end.point.joint_count);
+            evaluate_knot(last, end.point.time_from_start_ns, end.point.positions.data());
+            end.chunk_base_time_ns = 0;
+            end.tag = plan.segments.tag;
+            end.plan_id = plan.plan_id;
+            end.plan_flags = plan.flags;
+            end.clock_primary_end_ns = plan.path_clock.width_periods?plan.path_clock.primary_duration_ns:0;
+            end.ends_at_rest = ends_at_rest;
+            std::copy_n(plan.control_acceleration, RK_MAX_TRAJECTORY_JOINTS, end.control_acceleration);
+            added.push_back(std::move(end));
+            const auto incoming_checked=validate_appended_path({},added,*model,
+                (plan.flags & RK_PLAN_HOMING)!=0,plan.position_tolerance);
+            if(incoming_checked!=RK_OK)return incoming_checked;
+            if(pending_device_restart_) {
+                pending_device_restart_->points=added;
+                pending_device_restart_->host_certified=true;
+            }
+        }
+        std::shared_ptr<DevicePlanPreparation> publication_preparation;
+        if(device && !pending_device_restart_) {
+            auto endpoint_source=std::make_shared<PlanRequest>(plan);
+            auto endpoint_model=std::make_unique<rk_robot_runtime_blueprint>(*model);
+            for(std::uint32_t joint=0;joint<model->joint_count;++joint) {
+                const auto offset=source_offsets[joint];
+                endpoint_source->start_position[joint]-=offset;
+                for(auto &piece:endpoint_source->segments.segments)piece.coefficients[joint].value[0]-=offset;
+                endpoint_model->joints[joint].lower_limit-=offset;
+                endpoint_model->joints[joint].upper_limit-=offset;
+            }
+            {
+                std::lock_guard owner_lock(owner_mutex_);
+                std::lock_guard queue_lock(queue_mutex_);
+                if(blueprint_.revision!=model->revision || blueprint_.calibration_revision!=model->calibration_revision)
+                    return RK_ERROR_MODEL_MISMATCH;
+                const auto &queue=trajectory_.knots();
+                const auto base=plan.replace_after_plan_id?plan.replace_after_time_ns:
+                    queue.empty()?0:queue.back().point.time_from_start_ns;
+                const auto now=externally_driven_?last_owner_timestamp_ns_:monotonic_now_ns();
+                const auto captured=endpoint_->capture_device_plan(std::move(endpoint_source),base,now,
+                    *endpoint_model,publication_preparation);
+                if(captured!=RK_OK)return captured;
+            }
+            // Conversion and the full publication certificate must not block
+            // owner ticks or operator dispatch. Admission rechecks source,
+            // deployment, queue base and endpoint command generation below.
+            const auto checked=publication_preparation->prepare();
+            if(checked!=RK_OK)return checked;
+        }
+        if(pending_device_restart_ && !pending_device_restart_->preparation) {
+            auto endpoint_source=std::make_shared<PlanRequest>(plan);
+            auto endpoint_model=std::make_unique<rk_robot_runtime_blueprint>(*model);
+            for(std::uint32_t joint=0;joint<model->joint_count;++joint) {
+                const auto offset=source_offsets[joint];
+                endpoint_source->start_position[joint]-=offset;
+                for(auto &piece:endpoint_source->segments.segments)piece.coefficients[joint].value[0]-=offset;
+                endpoint_model->joints[joint].lower_limit-=offset;
+                endpoint_model->joints[joint].upper_limit-=offset;
+            }
+            {
+                std::lock_guard owner_lock(owner_mutex_);
+                if(blueprint_.revision!=model->revision || blueprint_.calibration_revision!=model->calibration_revision)
+                    return RK_ERROR_MODEL_MISMATCH;
+                const auto now=externally_driven_?last_owner_timestamp_ns_:monotonic_now_ns();
+                const auto captured=endpoint_->capture_device_restart(std::move(endpoint_source),now,*endpoint_model,
+                    pending_device_restart_->preparation);
+                if(captured!=RK_OK)return captured;
+            }
+            // No owner, queue or state lock is held during device compilation,
+            // source/clock certification or serial-envelope qualification.
+            const auto checked=pending_device_restart_->preparation->prepare();
+            if(checked!=RK_OK)return checked;
+        }
         std::lock_guard owner_lock(owner_mutex_);
         std::lock_guard queue_lock(queue_mutex_);
         if (pending_drive_calibration_ || pending_homing_stop_ || pending_device_stop_source_) return RK_ERROR_INVALID_STATE;
@@ -818,7 +1043,16 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &plan) {
         if (plan.sequence <= last_command_sequence_) return RK_ERROR_STALE_COMMAND;
         // A pending command could change the anchor before the owner applies
         // it. Reject rather than accepting a plan against stale state.
-        if (!commands_.empty()) return RK_ERROR_INVALID_STATE;
+        if (!commands_.empty()) {
+            // A queued clock feed request does not invalidate the source
+            // endpoint used by an append. Wait for its owner tick as normal
+            // flow control; keep other pending lifecycle changes a refusal.
+            const bool clock_feed_pending=plan.path_clock.width_periods && control_.clock_controlled() &&
+                std::all_of(commands_.begin(),commands_.end(),[](const auto &queued) {
+                    return queued.command.kind==RK_COMMAND_FEED_OVERRIDE;
+                });
+            return clock_feed_pending?RK_ERROR_QUEUE_FULL:RK_ERROR_INVALID_STATE;
+        }
         std::lock_guard state_lock(state_mutex_);
         const bool stopped_and_held = state_.safety == RK_SAFETY_STOPPING &&
             !control_.trajectory_active && !control_.stop_ramp_active;
@@ -827,6 +1061,22 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &plan) {
             return RK_ERROR_INVALID_STATE;
         // Read in place: an append validates and adds only its own segments.
         const auto &queue = trajectory_.knots();
+        const bool restart_held=plan.path_clock.restart_from_held!=0;
+        if(restart_held && device && control_.clock_controlled() &&
+                pending_device_restart_ && pending_device_restart_->preparation &&
+                (!control_.hold_requested || control_.trajectory_rate!=0)) {
+            // Capture/prepare has proved a paired physical Held token, but its
+            // final zero-rate frame may be newer than the last owner update.
+            // Retain the immutable candidate and wait for that owner tick.
+            // Never clip a small remaining rate or move the restart anchor.
+            return RK_ERROR_QUEUE_FULL;
+        }
+        if(restart_held && (!control_.clock_controlled() || !control_.hold_requested || control_.trajectory_rate!=0 ||
+                plan.replace_after_time_ns!=control_.trajectory_time_ns))return RK_ERROR_INVALID_STATE;
+        if(!queue.empty() && !restart_held &&
+                (control_.clock_controlled()!=(plan.path_clock.width_periods!=0) ||
+                 (plan.path_clock.width_periods && control_.path_clock_width_periods!=plan.path_clock.width_periods)))
+            return RK_ERROR_INVALID_STATE;
         auto candidate_events = control_.events;
         const bool replace = plan.replace_after_plan_id != 0;
         uint64_t base_time = 0;
@@ -836,8 +1086,7 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &plan) {
             ? UINT64_MAX : control_.trajectory_time_ns + lead;
         if (replace) {
             if (!control_.trajectory_active || queue.empty() ||
-                plan.replace_after_plan_id != control_.active_plan_id ||
-                plan.replace_after_time_ns < committed ||
+                (!restart_held && plan.replace_after_time_ns < committed) ||
                 plan.replace_after_time_ns > queue.back().point.time_from_start_ns)
                 return RK_ERROR_INVALID_STATE;
             base_time = plan.replace_after_time_ns;
@@ -872,6 +1121,12 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &plan) {
         } else {
             const RuntimeTrajectoryPoint *anchor = &queue.front();
             if (replace) {
+                // The revision names the immutable queued source at the
+                // anchor, which may be ahead of the playhead. Requiring the
+                // currently selected chunk would make look-ahead boundaries
+                // unreplaceable until the owner happened to enter them.
+                // The time/range check below rejects a retired source even
+                // when an earlier prefix with that id is still queued.
                 anchor = nullptr;
                 for (const auto &knot : queue) {
                     if (!knot.has_segment || knot.plan_id != plan.replace_after_plan_id)
@@ -894,6 +1149,11 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &plan) {
             }
             evaluate_knot(*anchor, base_time, anchor_position, anchor_velocity,
                 anchor_acceleration, anchor_jerk);
+            if(restart_held) {
+                std::fill_n(anchor_velocity,blueprint_.joint_count,0);
+                std::fill_n(anchor_acceleration,blueprint_.joint_count,0);
+                std::fill_n(anchor_jerk,blueprint_.joint_count,0);
+            }
             check_anchor_velocity = anchor->has_segment;
             check_anchor_acceleration = anchor->has_segment && anchor->segment.degree != 1;
             if (replace && (!anchor->has_segment || anchor->segment.degree < 2))
@@ -942,6 +1202,13 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &plan) {
                     (std::abs(first.coefficients[joint].value[1] - plan.start_velocity[joint]) > velocity_tolerance ||
                      std::abs(2.0 * first.coefficients[joint].value[2] - plan.start_acceleration[joint]) > acceleration_tolerance)))
             {
+                if(std::getenv("ROBOTKIT_TRACE_PLAN_ANCHOR"))
+                    std::fprintf(stderr,"PLAN_ANCHOR joint=%u base=%llu flags=%u p=%.17g/%.17g v=%.17g/%.17g a=%.17g/%.17g first=%.17g,%.17g,%.17g tol=%.17g,%.17g,%.17g jerk=%.17g/%.17g\n",
+                        joint,static_cast<unsigned long long>(base_time),plan.flags,
+                        plan.start_position[joint],anchor_position[joint],plan.start_velocity[joint],anchor_velocity[joint],
+                        plan.start_acceleration[joint],anchor_acceleration[joint],first.coefficients[joint].value[0],
+                        first.coefficients[joint].value[1],2*first.coefficients[joint].value[2],
+                        position_tolerance,velocity_tolerance,acceleration_tolerance,anchor_jerk[joint],first_jerk);
                 return RK_ERROR_INVALID_STATE;
             }
         }
@@ -989,8 +1256,10 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &plan) {
             }
         }
         // A replacement keeps the queue only up to its anchor, so it works on a copy.
+        if(restart_held)base_time=0; // new source clock; the Held anchor above used the retired source clock
         std::deque<RuntimeTrajectoryPoint> replaced;
-        if (replace) {
+        if(restart_held)candidate_events.clear();
+        else if (replace) {
             replaced = queue;
             while (!candidate_events.empty() && candidate_events.back().time_ns >= base_time)
                 candidate_events.pop_back();
@@ -1016,75 +1285,39 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &plan) {
         }
         if (candidate_events.size() > RK_MAX_TRAJECTORY_QUEUE_POINTS)
             return RK_ERROR_QUEUE_FULL;
-        std::vector<RuntimeTrajectoryPoint> added;
-        added.reserve(plan.segments.segments.size() + 1);
-        for (const auto &source : plan.segments.segments) {
-            if (source.time_from_start_ns > static_cast<uint64_t>(INT64_MAX) - base_time ||
-                source.duration_ns > static_cast<uint64_t>(INT64_MAX) - base_time - source.time_from_start_ns)
+        // Local coefficients and internal seams were certified before the
+        // owner lock. Only timestamps and the newly joined seam depend on it.
+        for (auto &knot : added) {
+            if (base_time > static_cast<uint64_t>(INT64_MAX) - knot.point.time_from_start_ns ||
+                    (knot.has_segment && knot.segment.duration_ns >
+                        INT64_MAX - static_cast<int64_t>(base_time) - knot.segment.t0_ns))
                 return RK_ERROR_INVALID_ARGUMENT;
-            RuntimeTrajectoryPoint knot{};
-            knot.segment = native_segment(source, base_time);
-            knot.has_segment = true;
-            knot.point.time_from_start_ns = static_cast<uint64_t>(knot.segment.t0_ns);
-            knot.point.joint_count = source.joint_count;
-            knot.chunk_base_time_ns = base_time;
-            knot.tag = plan.segments.tag;
-            knot.plan_id = plan.plan_id;
-            knot.plan_flags = plan.flags;
-            knot.ends_at_rest = ends_at_rest;
-            std::copy_n(plan.control_acceleration, RK_MAX_TRAJECTORY_JOINTS, knot.control_acceleration);
-            added.push_back(std::move(knot));
+            knot.point.time_from_start_ns += base_time;
+            if(knot.has_segment)knot.segment.t0_ns += static_cast<int64_t>(base_time);
+            knot.chunk_base_time_ns=base_time;
+            if(plan.path_clock.width_periods)knot.clock_primary_end_ns += base_time;
         }
-        RuntimeTrajectoryPoint end{};
-        const auto &last = added.back();
-        end.point.time_from_start_ns = static_cast<uint64_t>(last.segment.t0_ns + last.segment.duration_ns);
-        end.point.joint_count = blueprint_.joint_count;
-        end.point.positions.resize(end.point.joint_count);
-        evaluate_knot(last, end.point.time_from_start_ns, end.point.positions.data());
-        end.chunk_base_time_ns = base_time;
-        end.tag = plan.segments.tag;
-        end.plan_id = plan.plan_id;
-        end.plan_flags = plan.flags;
-        end.ends_at_rest = ends_at_rest;
-        std::copy_n(plan.control_acceleration, RK_MAX_TRAJECTORY_JOINTS, end.control_acceleration);
-        added.push_back(std::move(end));
         if (knots_after_append(kept, added) > RK_MAX_TRAJECTORY_QUEUE_POINTS)
             return RK_ERROR_QUEUE_FULL;
-        const auto checked = validate_appended_path(kept, added, blueprint_,
-            (plan.flags & RK_PLAN_HOMING) != 0, plan.position_tolerance);
+        const auto checked = restart_held
+            ? validate_held_restart(added.front(),anchor_position,control_.requested_feed_scale,
+                period_.count(),blueprint_,(plan.flags & RK_PLAN_HOMING)!=0)
+            : validate_appended_path(kept, added, blueprint_,
+                (plan.flags & RK_PLAN_HOMING) != 0, plan.position_tolerance, true);
         if (checked != RK_OK) return checked;
         if (endpoint_->executes_trajectory_queue()) {
             const auto owner_now = externally_driven_ ? last_owner_timestamp_ns_ : monotonic_now_ns();
-            bool translated = false;
-            for (uint32_t joint = 0; joint < blueprint_.joint_count; ++joint)
-                translated |= coordinate_offsets_[joint] != 0.0;
-            rk_result submitted;
-            if (translated) {
-                // Host validation and queue anchors use referenced coordinates;
-                // device polynomials and deployment limits use endpoint coordinates.
-                auto device_plan = plan;
-                auto device_blueprint = std::make_unique<rk_robot_runtime_blueprint>(blueprint_);
-                for (uint32_t joint = 0; joint < blueprint_.joint_count; ++joint) {
-                    const auto offset = coordinate_offsets_[joint];
-                    device_plan.start_position[joint] -= offset;
-                    for (auto &segment : device_plan.segments.segments)
-                        segment.coefficients[joint].value[0] -= offset;
-                    device_blueprint->joints[joint].lower_limit -= offset;
-                    device_blueprint->joints[joint].upper_limit -= offset;
-                }
-                submitted = endpoint_->submit_device_plan(device_plan, base_time, owner_now,
-                    committed, *device_blueprint);
-            } else {
-                submitted = endpoint_->submit_device_plan(plan, base_time, owner_now,
-                    committed, blueprint_);
-            }
+            const auto submitted=restart_held
+                ? endpoint_->submit_device_restart(pending_device_restart_->preparation,owner_now,blueprint_)
+                : endpoint_->submit_prepared_device_plan(publication_preparation,base_time,owner_now,committed,blueprint_);
             if (submitted != RK_OK) return submitted;
         }
-        const bool was_idle = !control_.trajectory_active;
+        const bool was_idle = !control_.trajectory_active || restart_held;
         if (replace) trajectory_.replace(std::move(replaced));
         trajectory_.append(std::move(added));
         control_.events = std::move(candidate_events);
         control_.trajectory_active = true;
+        control_.idle_plan_rest = false;
         // A plan takes over every joint, as a trajectory chunk does: targets
         // set before it must not come back when it ends, or the robot would
         // return to where it stood before the plan.
@@ -1095,20 +1328,40 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &plan) {
         // A chunk appended before the first cycle keeps that cycle at the
         // plan's start, so chunking never changes the motion's timing.
         if (was_idle) control_.plan_just_submitted = true;
+        if(was_idle) {
+            control_.path_clock_width_periods=plan.path_clock.width_periods;
+            control_.path_clock=device?nullptr:std::move(prepared_clock);
+            control_.path_clock_rest_hold=false;
+            control_.path_clock_discard_at_rest=false;
+            if(control_.path_clock)control_.path_clock->resetAtRest(control_.requested_feed_scale);
+            control_.trajectory_time_remainder_ns=0;
+            control_.trajectory_rate=device?0:control_.requested_feed_scale;
+            control_.trajectory_history_valid=false;
+            control_.resume_restore_pending=restart_held;
+            if(restart_held) {
+                control_.hold_requested=false;control_.resume_requested=false;
+            }
+        }
         if (was_idle) control_.trajectory_time_ns = 0;
-        control_.active_plan_id = replace ? control_.active_plan_id : plan.plan_id;
+        // Appending does not make a future source active. Its owner tick
+        // selects the plan together with the corresponding tag/source cursor.
+        if(was_idle)control_.active_plan_id=plan.plan_id;
         control_.diagnostic_code = 0;
         state_.trajectory_active = 1;
         state_.trajectory_queue_depth = queued_knot_count(trajectory_.knots());
         state_.trajectory_time_ns = control_.trajectory_time_ns;
         state_.trajectory_duration_ns = trajectory_.back().point.time_from_start_ns;
         state_.queue_end_time_ns = state_.trajectory_duration_ns;
-        state_.committed_until_ns = committed;
+        state_.committed_until_ns = restart_held?lead:committed;
         state_.active_plan_id = control_.active_plan_id;
         state_.session_state = RK_SESSION_EXECUTING;
         state_.mode = RK_ROBOT_MODE_TRACKING;
         state_.safety = RK_SAFETY_READY;
         last_command_sequence_ = plan.sequence;
+        // Release the retired source/certificate buffers after owner/state/queue
+        // locks unwind, rather than on the latency-sensitive owner path.
+        retired_device_restart=std::move(pending_device_restart_);
+        pending_device_restart_.reset();
         return RK_OK;
     } catch (const std::bad_alloc &) {
         return RK_ERROR_OUT_OF_MEMORY;
@@ -1262,6 +1515,8 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
         device_path_time_ns = state_.trajectory_time_ns;
     }
     control_backup_ = control_;
+    path_clock_tick_backup_.reset();
+    if(control_.path_clock)path_clock_tick_backup_=control_.path_clock->checkpoint();
     brake_backup_.interlocks = brake_interlocks_;
     std::copy_n(brake_sample_sequences_, RK_MAX_JOINTS, brake_backup_.sample_sequences);
     std::copy_n(brake_sample_owner_ns_, RK_MAX_JOINTS, brake_backup_.sample_owner_ns);
@@ -1351,12 +1606,73 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
             ? control_.control_acceleration[joint] : 0.0;
         return requested > 0.0 ? std::min(physical, requested) : physical;
     };
+    bool path_clock_failed=false,preview_clock=false;
     auto advance_reference_clock = [&]() {
         if (!brakes_motion_ready_) return;
         if (control_.trajectory_active && !trajectory_.empty()) {
             const auto period_count = period_.count();
             const auto period_ns = period_count > 0 ? static_cast<uint64_t>(period_count) : 0;
             const double period_seconds = static_cast<double>(period_ns) / 1'000'000'000.0;
+            if(control_.clock_controlled() && endpoint_->executes_trajectory_queue()) {
+                // The device owns this clock. Repeated owner/preview calls are
+                // observational: never run a second rate-filter history here.
+                control_.plan_just_submitted=false;
+                if(const auto observed=endpoint_->device_source_clock()) {
+                    const auto end=trajectory_.back().point.time_from_start_ns;
+                    control_.trajectory_time_ns=std::min(observed->path_time_ns,end);
+                    control_.trajectory_time_remainder_ns=observed->path_time_ns>=end?0:observed->path_fraction_ns;
+                    control_.trajectory_rate=static_cast<double>(observed->rate.rate);
+                    control_.device_queue_end_ns=end;
+                    if(observed->held && !control_.hold_requested) {
+                        // A paired device Held token is physical rest, not
+                        // the zero-rate prefill or an old restart namespace.
+                        control_.hold_requested=true;control_.resume_requested=false;
+                        if(!preview_clock)safe_channels(owner_time_ns,RK_EVENT_HOLD_SAFE,true);
+                    }
+                }
+            } else if(control_.path_clock) {
+                if(control_.path_clock_rest_hold && control_.hold_requested) {
+                    control_.trajectory_rate=0;
+                } else if(control_.plan_just_submitted) {
+                    control_.plan_just_submitted=false;
+                    control_.device_queue_end_ns=0;
+                } else {
+                    // An appended certified window extends the available stop
+                    // support. Earlier windows' guard boundaries are retired by
+                    // that publication, rather than stopping a healthy stream.
+                    const auto primary_end=trajectory_.back().clock_primary_end_ns;
+                    if(primary_end && control_.trajectory_time_ns>=primary_end && !control_.hold_requested) {
+                        control_.hold_requested=true;control_.resume_requested=false;
+                        control_.path_clock->request(0);
+                        // Reaching prepared stop support is normal Held.
+                        // Actual source exhaustion retains its fault path.
+                        if(!preview_clock)safe_channels(owner_time_ns,RK_EVENT_HOLD_SAFE,true);
+                    }
+                    const auto end=trajectory_.back().point.time_from_start_ns;
+                    if(control_.hold_requested && control_.trajectory_time_ns>=end && trajectory_.back().ends_at_rest) {
+                        // The source has already reached its certified physical
+                        // rest. No moving state is clipped to manufacture Held.
+                        control_.trajectory_rate=0;
+                    } else {
+                        motionkit::PathClockCursor cursor(control_.trajectory_time_ns);
+                        const auto advance=control_.path_clock->advance();
+                        if(!cursor.advance(control_.trajectory_time_remainder_ns) || !cursor.advance(advance)) {
+                            path_clock_failed=true;return;
+                        }
+                        if(cursor.wholeNs()>=end) {
+                            if(!trajectory_.back().ends_at_rest) {path_clock_failed=true;return;}
+                            control_.trajectory_time_ns=end;
+                            control_.trajectory_time_remainder_ns=0;
+                            control_.trajectory_rate=control_.hold_requested?0:
+                                static_cast<double>(control_.path_clock->state().rate);
+                        } else {
+                            control_.trajectory_time_ns=cursor.wholeNs();
+                            control_.trajectory_time_remainder_ns=cursor.fractionNs();
+                            control_.trajectory_rate=static_cast<double>(control_.path_clock->state().rate);
+                        }
+                    }
+                }
+            } else {
             double time_ns = static_cast<double>(control_.trajectory_time_ns) +
                 control_.trajectory_time_remainder_ns;
             if (control_.plan_just_submitted) {
@@ -1510,6 +1826,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                 control_.trajectory_time_remainder_ns = time_ns - static_cast<double>(whole);
 
             }
+            }
         }
         if (control_.stop_ramp_active) {
             const auto period_count = period_.count();
@@ -1523,6 +1840,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
 
     };
     advance_reference_clock();
+    if(path_clock_failed)return RK_ERROR_LIMIT;
 
     bool controlled_stop = false;
     auto refresh_trajectory_progress = [&]() {
@@ -1675,6 +1993,23 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
         return true;
     };
 
+    auto request_clock_stop = [&]() {
+        control_.hold_requested=true;control_.resume_requested=false;
+        if(endpoint_->executes_trajectory_queue())return; // HOLD already dispatched; await physical clock feedback.
+        control_.path_clock->request(0);
+        const auto *source=&trajectory_.front();
+        for(const auto &candidate:trajectory_) {
+            if(candidate.point.time_from_start_ns>control_.trajectory_time_ns)break;
+            source=&candidate;
+        }
+        double positions[RK_MAX_JOINTS]{},velocities[RK_MAX_JOINTS]{},accelerations[RK_MAX_JOINTS]{};
+        evaluate_knot(*source,control_.trajectory_time_ns,positions,velocities,accelerations);
+        bool rest=true;
+        for(uint32_t joint=0;joint<blueprint_.joint_count;++joint)
+            rest&=velocities[joint]==0 && accelerations[joint]==0;
+        if(rest) {control_.path_clock_rest_hold=true;control_.trajectory_rate=0;}
+    };
+
     auto apply_intermediate_lifecycle = [&](rk_robot_command &value) {
         // The caller sequence belongs to the runtime mailbox. Lifecycle
         // commands sent through an endpoint also need the endpoint-local
@@ -1738,6 +2073,31 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                     if (result != RK_OK)
                         return result;
                 }
+                continue;
+            }
+
+            if ((value.kind==RK_COMMAND_STOP || value.kind==RK_COMMAND_ABORT) &&
+                    control_.clock_controlled() && control_.trajectory_active && !trajectory_.empty()) {
+                // A controlled process path already owns a certified rest tail.
+                // Retire it only at physical rest; never substitute a joint ramp.
+                safe_channels(owner_time_ns,RK_EVENT_STOP_SAFE,false,true);
+                if(endpoint_->executes_trajectory_queue()) {
+                    auto stop=value;stop.kind=RK_COMMAND_STOP;
+                    const auto applied=apply_intermediate_lifecycle(stop);
+                    if(applied!=RK_OK)return applied;
+                    // A new queue after device STOP starts at standstill shaft
+                    // counters, just like the ordinary device-stop route below.
+                    // Keep Held restart ownership separate: HOLD retains its
+                    // exact continuous source reference instead.
+                    if(!pending_device_stop_source_) {
+                        std::lock_guard state_lock(state_mutex_);
+                        pending_device_stop_source_=state_.source_timestamp_ns;
+                    }
+                }
+                request_clock_stop();
+                control_.path_clock_discard_at_rest=true;
+                control_.resume_restore_pending=false;
+                controlled_stop=true;safety=RK_SAFETY_READY;
                 continue;
             }
 
@@ -1830,10 +2190,14 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
             }
 
             if (value.kind == RK_COMMAND_HOLD) {
-                if (!control_.trajectory_active || trajectory_.empty() ||
+                const bool idle_rest = !control_.trajectory_active && trajectory_.empty() &&
+                    control_.idle_plan_rest &&
+                    std::none_of(control_.active, control_.active + blueprint_.joint_count,
+                        [](bool active) { return active; });
+                if ((!idle_rest && (!control_.trajectory_active || trajectory_.empty())) ||
                     control_.stop_ramp_active)
                     return RK_ERROR_INVALID_STATE;
-                for (uint32_t joint = 0; joint < blueprint_.joint_count; ++joint)
+                if (!idle_rest && !control_.clock_controlled()) for (uint32_t joint = 0; joint < blueprint_.joint_count; ++joint)
                     if (control_acceleration(joint) <= 0.0)
                         return RK_ERROR_UNSUPPORTED;
                 if (endpoint_->executes_trajectory_queue()) {
@@ -1841,13 +2205,52 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                     if (result != RK_OK) return result;
                 }
                 safe_channels(owner_time_ns, RK_EVENT_HOLD_SAFE, true);
+                // The path has already stopped under its own certificate. Only
+                // process latches change; do not run a second clock brake.
+                if (idle_rest) control_.trajectory_rate = 0.0;
                 control_.hold_requested = true;
                 control_.resume_requested = false;
+                if(control_.clock_controlled() && !idle_rest)request_clock_stop();
+                continue;
+            }
+
+            if(value.kind==RK_COMMAND_FEED_OVERRIDE) {
+                // A source can complete between operator submission and this
+                // owner tick. Keep its published-clock intent at certified
+                // rest so the next publication receives the requested feed.
+                if(!control_.clock_controlled() ||
+                    (!control_.trajectory_active && !control_.idle_plan_rest) || control_.stop_ramp_active ||
+                    control_.path_clock_discard_at_rest)
+                    return RK_ERROR_UNSUPPORTED;
+                control_.requested_feed_scale=std::min(1.0,value.feed_scale);
+                if(endpoint_->executes_trajectory_queue()) {
+                    const auto applied=apply_intermediate_lifecycle(value);
+                    if(applied!=RK_OK)return applied;
+                } else if(!control_.hold_requested)control_.path_clock->request(control_.requested_feed_scale);
                 continue;
             }
 
             if (value.kind == RK_COMMAND_RESUME) {
-                if (!control_.trajectory_active || trajectory_.empty() ||
+                // Controlled path resume is a new rest-start Ruckig-on-s
+                // publication. Do not revive the old acceleration-only ramp.
+                if(control_.path_clock_discard_at_rest)return RK_ERROR_INVALID_STATE;
+                if(control_.clock_controlled() && control_.trajectory_active) {
+                    if(!control_.hold_requested || control_.trajectory_rate!=0 || trajectory_.empty() ||
+                            !trajectory_.back().ends_at_rest ||
+                            control_.trajectory_time_ns<trajectory_.back().point.time_from_start_ns)
+                        return RK_ERROR_UNSUPPORTED;
+                    // Empty geometric suffix: release process latches without
+                    // restarting any of the retired source's motion.
+                    trajectory_.clear();control_.trajectory_active=false;
+                    control_.idle_plan_rest=true;control_.trajectory_time_ns=0;
+                    control_.trajectory_time_remainder_ns=0;control_.path_clock.reset();control_.path_clock_width_periods=0;
+                    control_.path_clock_rest_hold=false;
+                }
+                const bool idle_rest = !control_.trajectory_active && trajectory_.empty() &&
+                    control_.idle_plan_rest &&
+                    std::none_of(control_.active, control_.active + blueprint_.joint_count,
+                        [](bool active) { return active; });
+                if ((!idle_rest && (!control_.trajectory_active || trajectory_.empty())) ||
                     !control_.hold_requested || control_.stop_ramp_active)
                     return RK_ERROR_INVALID_STATE;
                 if (endpoint_->executes_trajectory_queue()) {
@@ -1861,11 +2264,13 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                             control_.active_plan_id, control_.trajectory_time_ns,
                             owner_time_ns, RK_EVENT_RESUME_RESTORE);
                 control_.hold_requested = false;
-                control_.resume_requested = true;
+                control_.resume_requested = !idle_rest;
+                if (idle_rest) control_.trajectory_rate = 1.0;
                 continue;
             }
 
             if (value.kind == RK_COMMAND_JOINT_TARGETS) {
+                control_.idle_plan_rest = false;
                 // A target batch is a replacement when trajectory execution
                 // is active, but remains a partial update during ordinary
                 // target control. This preserves independent drive/arm
@@ -1988,12 +2393,22 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                     controlled_stop = false;
                 }
                 control_.trajectory_active = true;
+                control_.idle_plan_rest = false;
             }
         }
     }
 
+    if(control_.resume_restore_pending && brakes_motion_ready_ && control_.trajectory_active &&
+            control_.clock_controlled() && !control_.hold_requested && !control_.stop_ramp_active) {
+        for(uint32_t channel=0;channel<blueprint_.channel_count;++channel)
+            if(control_.channel_has_fired[channel] &&
+                    control_.channel_hold_policies[channel]==RK_EVENT_RESTORE_ON_RESUME)
+                record_event(channel,control_.last_fired_values[channel],control_.active_plan_id,
+                    control_.trajectory_time_ns,owner_time_ns,RK_EVENT_RESUME_RESTORE);
+        control_.resume_restore_pending=false;
+    }
     if (control_.trajectory_active && !control_.stop_ramp_active &&
-        !control_.hold_requested) {
+        (!control_.hold_requested || control_.clock_controlled())) {
         while (!control_.events.empty() &&
                control_.events.front().time_ns <= control_.trajectory_time_ns) {
             const auto queued = control_.events.front();
@@ -2005,6 +2420,14 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                     control_.last_fired_values[channel] = queued.event.value;
                     control_.channel_hold_policies[channel] = queued.event.hold_policy;
                     control_.channel_has_fired[channel] = true;
+                    // Published HOLD still advances the certified source while
+                    // braking. Consume crossed events and their ownership now,
+                    // including terminal Keep/off, rather than restoring an
+                    // obsolete latch on Resume. Safe policies remain safe for
+                    // the entire hold; the owner dispatches only the final value.
+                    if (control_.hold_requested && queued.event.hold_policy != RK_EVENT_KEEP)
+                        record_event(channel, blueprint_.channels[channel].safe_value,
+                            queued.plan_id, queued.time_ns, owner_time_ns, RK_EVENT_HOLD_SAFE);
                     break;
                 }
         }
@@ -2086,13 +2509,17 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
         // Predict with the same clock integration the next cycle will use. Holding and
         // resuming therefore use the next command's state, including its path clock rate.
         const auto saved_control = control_;
+        std::optional<motionkit::PathClockRateFilter::Checkpoint> saved_clock;
+        if(control_.path_clock)saved_clock=control_.path_clock->checkpoint();
         const bool saved_crossed = stop_crossed_queue_end;
         const double saved_crossing_rate = stop_crossing_rate;
         const double saved_after_crossing = stop_after_crossing_seconds;
         const bool saved_completed = trajectory_stop_completed;
         double saved_stop_velocities[RK_MAX_JOINTS]{};
         std::copy_n(stop_path_velocities, blueprint_.joint_count, saved_stop_velocities);
+        preview_clock=true;
         advance_reference_clock();
+        preview_clock=false;
         const auto end_time = control_.trajectory_time_ns;
         double end_rate = control_.trajectory_rate;
         const RuntimeTrajectoryPoint *end_knot = &front;
@@ -2139,7 +2566,9 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
             }
             end_rate = 1.0;
         }
+        if(saved_clock && !control_.path_clock->restore(*saved_clock))return RK_ERROR_INVALID_STATE;
         control_ = saved_control;
+        if(path_clock_failed)return RK_ERROR_LIMIT;
         std::copy_n(saved_stop_velocities, blueprint_.joint_count, stop_path_velocities);
         stop_crossed_queue_end = saved_crossed;
         stop_crossing_rate = saved_crossing_rate;
@@ -2164,14 +2593,18 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
         }
         const bool queue_exhausted =
             control_.trajectory_time_ns >= trajectory_.back().point.time_from_start_ns;
-        if (queue_exhausted || trajectory_stop_completed) {
+        const bool certified_terminal_hold=queue_exhausted && control_.clock_controlled() &&
+            control_.hold_requested && trajectory_.back().ends_at_rest;
+        const bool clock_discard_rest=control_.clock_controlled() && control_.path_clock_discard_at_rest &&
+            control_.hold_requested && control_.trajectory_rate==0;
+        if (clock_discard_rest || ((queue_exhausted || trajectory_stop_completed) && !certified_terminal_hold)) {
             // Report the chunk and time where motion actually ended; a stop
             // can finish inside an earlier chunk than the last one queued.
             refresh_trajectory_progress();
             const bool declared_continuation = queue_exhausted &&
                 !trajectory_.back().ends_at_rest &&
                 trajectory_.back().plan_id != 0;
-            const bool ramp_at_end = queue_exhausted && !trajectory_stop_completed &&
+            const bool ramp_at_end = !clock_discard_rest && queue_exhausted && !trajectory_stop_completed &&
                 declared_continuation;
             if (ramp_at_end) {
                 // The stop ran out of queued path before reaching rest. Finish
@@ -2214,6 +2647,17 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                     static_cast<uint64_t>(stop_after_crossing_seconds * 1'000'000'000.0));
                 write_stop_ramp_targets(output);
             } else {
+                control_.idle_plan_rest = clock_discard_rest || (queue_exhausted && !trajectory_stop_completed &&
+                    trajectory_.back().ends_at_rest && trajectory_.back().plan_id != 0);
+                if(clock_discard_rest) {
+                    if(endpoint_->executes_trajectory_queue()) {
+                        rk_robot_command stop{};stop.struct_size=sizeof(stop);stop.kind=RK_COMMAND_STOP;
+                        const auto applied=apply_intermediate_lifecycle(stop);
+                        if(applied!=RK_OK)return applied;
+                    }
+                    control_.path_clock.reset();control_.path_clock_width_periods=0;control_.path_clock_rest_hold=false;
+                    control_.path_clock_discard_at_rest=false;control_.events.clear();
+                }
                 trajectory_.clear();
                 control_.trajectory_history_valid = false;
                 control_.trajectory_time_ns = 0;
@@ -2304,7 +2748,13 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
             output.targets[active_count++] = target;
         }
         output.target_count = active_count;
-        if (active_count == 0 && has_command && final_kind == RK_COMMAND_NONE)
+        // A completed plan's HOLD/RESUME changes process latches and session
+        // state even though it needs no new joint target. Keep these cycles
+        // on the ordinary publication path instead of the idle fast return.
+        const bool idle_plan_lifecycle = control_.idle_plan_rest &&
+            (control_.hold_requested || (has_command && final_kind == RK_COMMAND_RESUME));
+        if (active_count == 0 &&
+                ((has_command && final_kind == RK_COMMAND_NONE) || idle_plan_lifecycle))
             output.kind = RK_COMMAND_NONE;
         else if (active_count == 0 && (!blueprint_.brake_count || !servo_enabled) &&
                  !stop_holding && !was_brake_stopping) {
@@ -2516,7 +2966,8 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
     }
     state_.session_state = state_.safety == RK_SAFETY_FAULT ||
         state_.safety == RK_SAFETY_EMERGENCY_STOP ? RK_SESSION_FAULTED :
-        state_.safety == RK_SAFETY_STOPPING || control_.stop_ramp_active ? RK_SESSION_STOPPING :
+        state_.safety == RK_SAFETY_STOPPING || control_.stop_ramp_active ||
+        control_.path_clock_discard_at_rest ? RK_SESSION_STOPPING :
         control_.hold_requested ? (control_.trajectory_rate <= 0.0 ? RK_SESSION_HELD :
             RK_SESSION_HOLDING) :
         control_.trajectory_active ? RK_SESSION_EXECUTING : RK_SESSION_IDLE;
@@ -2770,6 +3221,8 @@ void RobotRuntime::discard_pending_commands_locked() noexcept {
         state_ = state_backup_;
         trajectory_.undo_tick();
         control_ = control_backup_;
+        if(path_clock_tick_backup_ && control_.path_clock &&
+                !control_.path_clock->restore(*path_clock_tick_backup_))std::terminate();
         brake_interlocks_ = brake_backup_.interlocks;
         std::copy_n(brake_backup_.sample_sequences, RK_MAX_JOINTS, brake_sample_sequences_);
         std::copy_n(brake_backup_.sample_owner_ns, RK_MAX_JOINTS, brake_sample_owner_ns_);

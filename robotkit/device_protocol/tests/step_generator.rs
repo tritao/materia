@@ -3,17 +3,18 @@ use robotkit_device_protocol::{Board, Output, SkewGroup, StepFault, StepGenerato
 
 #[test]
 // Holding at the position read back from the step counter, whatever its rounding, never retracts a step.
-fn captured_integer_counter_is_held_without_retracting() {
+fn captured_integer_counter_does_not_retract_after_coordinate_conversion() {
     let mut board = VirtualBoard::<1, 1>::new(1_000_000, 0, 0, [1000.0]);
     let mut generator = StepGenerator::new([1000.0], [0], [1]).unwrap();
-    for _ in 0..166 { board.step_pulse(0, true); }
+    for _ in 0..1001 { board.step_pulse(0, true); }
     board.advance_host_ns(1_000_000);
-    let held = generator.counter_position(&board, 0).unwrap() as f64;
+    let held = generator.counter_position(&board, 0).unwrap();
+    assert!((held * 1000.0) < 1001.0);
     generator.tick(&mut board, [held]).unwrap();
-    assert_eq!(board.step_count(0), 166);
+    assert_eq!(board.step_count(0), 1001);
     board.advance_host_ns(2_000_000);
-    generator.tick(&mut board, [0.1655]).unwrap();
-    assert_eq!(board.step_count(0), 165);
+    generator.tick(&mut board, [1.0005]).unwrap();
+    assert_eq!(board.step_count(0), 1000);
 }
 
 #[test]

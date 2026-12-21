@@ -83,7 +83,7 @@ fn session_begin_carries_per_actuator_acceleration_limits() {
     assert_eq!(encode_frame6(1, &body[..body.len() - 1], &mut frame),
                Err(Frame6Error::BadLength));
     // Obsolete protocol revisions are rejected rather than migrated.
-    for revision in [14, 15, 16] {
+    for revision in [14, 15, 16, 17, 18, 19, 20, 21] {
         let mut obsolete = begin;
         obsolete.protocol_version = revision;
         obsolete.encode(&mut body).unwrap();
@@ -133,7 +133,7 @@ fn shared_frame_vectors() {
             .collect();
         let (kind, payload) = decode_frame6(&bytes).unwrap();
         let expected = match name { "time_sync_request" => 3, "hold" => 8, "stop" => 11,
-            "session_begin6_v17" => 1, "digital_event" => 16, "sensor6" => 17, "controller_output" => 18,
+            "session_begin6_v22" => 1, "session_ack6_v22" => 2, "prefix_commit" => 7, "clock_window" => 25, "held_restart" => 20, "held_restart_ack" => 26, "held_state" => 27, "clock_state" => 28, "feed_override" => 19, "digital_event" => 16, "sensor6" => 17, "controller_output" => 18,
             _ => panic!("unknown vector") };
         assert_eq!(kind, expected);
         let mut encoded = [0; MAX_FRAME_SIZE];
@@ -211,4 +211,101 @@ fn controller_output_requires_a_session_sequence_and_canonical_value() {
     assert!(encode_frame6(18,&body,&mut frame).is_ok());
     output.analog = f32::NAN; output.encode(&mut body).unwrap();
     assert_eq!(encode_frame6(18,&body,&mut frame),Err(Frame6Error::BadPayload));
+}
+
+#[test]
+fn publication_clock_records_have_strict_current_layouts() {
+    use robotkit_device_protocol::device_wire6::{Commit6,ClockWindow6,FeedOverride6,MAX_PATH_CLOCK_WIDTH_PERIODS};
+    let mut body=[0;Commit6::SIZE];let mut frame=[0;MAX_FRAME_SIZE];
+    Commit6 {through_ticks:1_000_000}.encode(&mut body).unwrap();
+    assert_eq!(body.len(),8);
+    assert!(encode_frame6(7,&body,&mut frame).is_ok());
+    assert_eq!(encode_frame6(7,&[0;22],&mut frame),Err(Frame6Error::BadLength));
+    let mut window=ClockWindow6 {queue_revision:1,width_periods:60,
+        owner_period_ticks:1000,primary_until_ticks:900_000,support_until_ticks:1_000_000};
+    let mut body=[0;ClockWindow6::SIZE];window.encode(&mut body).unwrap();
+    assert!(encode_frame6(25,&body,&mut frame).is_ok());
+    window.width_periods=0;window.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(25,&body,&mut frame),Err(Frame6Error::BadPayload));
+    window.width_periods=MAX_PATH_CLOCK_WIDTH_PERIODS+1;window.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(25,&body,&mut frame),Err(Frame6Error::BadPayload));
+    window.width_periods=60;window.primary_until_ticks=1_000_001;window.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(25,&body,&mut frame),Err(Frame6Error::BadPayload));
+    for scale in [0.5,1.0,2.0] {
+        let mut body=[0;FeedOverride6::SIZE];FeedOverride6 {scale}.encode(&mut body).unwrap();
+        assert!(encode_frame6(19,&body,&mut frame).is_ok());
+    }
+    for scale in [0.0,-1.0,f64::NAN,f64::INFINITY] {
+        let mut body=[0;FeedOverride6::SIZE];FeedOverride6 {scale}.encode(&mut body).unwrap();
+        assert_eq!(encode_frame6(19,&body,&mut frame),Err(Frame6Error::BadPayload));
+    }
+}
+
+#[test]
+fn calibration_records_preserve_non_binary32_scales_and_ratios() {
+    let scale=3200.0/(2.0*core::f64::consts::PI);
+    let ratio=core::f64::consts::PI/3.0;
+    assert_ne!(scale,(scale as f32) as f64);
+    assert_ne!(ratio,(ratio as f32) as f64);
+    let mut begin=SessionBegin6::decode(&[0;SessionBegin6::SIZE]).unwrap();
+    begin.steps_per_unit[0]=scale;begin.actuator_ratio[0]=ratio;
+    let mut body=[0;SessionBegin6::SIZE];begin.encode(&mut body).unwrap();
+    let decoded=SessionBegin6::decode(&body).unwrap();
+    assert_eq!(decoded.steps_per_unit[0],scale);
+    assert_eq!(decoded.actuator_ratio[0],ratio);
+}
+
+#[test]
+fn held_restart_records_reject_invalid_ownership_and_roundtrip_exact_fraction_bits() {
+    use robotkit_device_protocol::device_wire6::{HeldRestart6,HeldRestartAck6,HeldState6};
+    let mut request=HeldRestart6 {session:9,queue_revision:2,held_source_revision:1,
+        control_revision:7,plan_id:8,path_ticks:123456789,fraction_bits:0.375f64.to_bits(),
+        actuator_count:2,maximum_position_step:[1e-9;64]};
+    let mut body=[0;HeldRestart6::SIZE];let mut frame=[0;MAX_FRAME_SIZE];
+    request.encode(&mut body).unwrap();
+    let len=encode_frame6(20,&body,&mut frame).unwrap();
+    let (_,payload)=decode_frame6(&frame[..len]).unwrap();
+    let actual=HeldRestart6::decode(payload).unwrap();
+    assert_eq!(actual.fraction_bits,request.fraction_bits);
+    assert_eq!(actual.maximum_position_step,request.maximum_position_step);
+    for fraction in [-0.1,1.0,f64::NAN,f64::INFINITY] {
+        request.fraction_bits=fraction.to_bits();request.encode(&mut body).unwrap();
+        assert_eq!(encode_frame6(20,&body,&mut frame),Err(Frame6Error::BadPayload));
+    }
+    request.fraction_bits=0.375f64.to_bits();request.queue_revision=1;request.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(20,&body,&mut frame),Err(Frame6Error::BadPayload));
+    request.queue_revision=2;request.maximum_position_step[63]=f64::NAN;request.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(20,&body,&mut frame),Err(Frame6Error::BadPayload));
+    let mut state=HeldState6 {session:9,timestamp_ticks:123456800,queue_revision:2,
+        held_source_revision:1,control_revision:7,plan_id:8,path_ticks:123456789,
+        fraction_bits:0.375f64.to_bits()};
+    let mut body=[0;HeldState6::SIZE];state.encode(&mut body).unwrap();
+    assert!(encode_frame6(27,&body,&mut frame).is_ok());
+    state.queue_revision=0;state.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(27,&body,&mut frame),Err(Frame6Error::BadPayload));
+    let mut body=[0;HeldRestartAck6::SIZE];
+    HeldRestartAck6 {session:9,queue_revision:2,control_revision:7,plan_id:8,phase:0,accepted:2}.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(26,&body,&mut frame),Err(Frame6Error::BadPayload));
+}
+
+#[test]
+fn clock_context_and_restart_phases_have_strict_current_layouts() {
+    use robotkit_device_protocol::device_wire6::{ClockState6,HeldRestartAck6};
+    let mut state=ClockState6 {session:9,timestamp_ticks:300_000,queue_revision:2,
+        source_revision:1,control_revision:7,path_ticks:123_456,fraction_bits:0.375f64.to_bits(),
+        rate:0.5,first:0.25,second:-0.125,third:0.0625};
+    let mut body=[0;ClockState6::SIZE];let mut frame=[0;MAX_FRAME_SIZE];
+    state.encode(&mut body).unwrap();let size=encode_frame6(28,&body,&mut frame).unwrap();
+    assert_eq!(decode_frame6(&frame[..size]).unwrap().0,28);
+    state.source_revision=3;state.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(28,&body,&mut frame),Err(Frame6Error::BadPayload));
+    state.source_revision=1;state.second=f64::NAN;state.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(28,&body,&mut frame),Err(Frame6Error::BadPayload));
+    let mut ack=HeldRestartAck6 {session:9,queue_revision:2,control_revision:7,plan_id:8,phase:0,accepted:1};
+    let mut body=[0;HeldRestartAck6::SIZE];ack.encode(&mut body).unwrap();
+    assert!(encode_frame6(26,&body,&mut frame).is_ok());
+    ack.phase=1;ack.plan_id=10;ack.encode(&mut body).unwrap();
+    assert!(encode_frame6(26,&body,&mut frame).is_ok());
+    ack.phase=2;ack.encode(&mut body).unwrap();
+    assert_eq!(encode_frame6(26,&body,&mut frame),Err(Frame6Error::BadPayload));
 }

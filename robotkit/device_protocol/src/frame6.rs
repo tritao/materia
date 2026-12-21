@@ -72,6 +72,12 @@ fn validate_payload(kind: u8, bytes: &[u8]) -> Result<(), Frame6Error> {
         16 => Some(Event6::SIZE),
         17 => None,
         18 => Some(ControllerOutput6::SIZE),
+        19 => Some(FeedOverride6::SIZE),
+        20 => Some(HeldRestart6::SIZE),
+        26 => Some(HeldRestartAck6::SIZE),
+        27 => Some(HeldState6::SIZE),
+        28 => Some(ClockState6::SIZE),
+        25 => Some(ClockWindow6::SIZE),
         21 => Some(HomingScope6::SIZE), 22 => Some(HomingSide6::SIZE),
         23 => Some(HomingControlAck6::SIZE),
         24 => Some(HomingCounterBatch6::SIZE),
@@ -149,6 +155,61 @@ fn validate_payload(kind: u8, bytes: &[u8]) -> Result<(), Frame6Error> {
                 return Err(Frame6Error::BadPayload);
             }
         }
+    }
+    if kind == 2 {
+        let ack = SessionAck6::decode(bytes).map_err(|_| Frame6Error::BadPayload)?;
+        if ack.protocol_version != PROTOCOL_VERSION || ack.max_path_clock_width_periods > MAX_PATH_CLOCK_WIDTH_PERIODS {
+            return Err(Frame6Error::BadPayload);
+        }
+    }
+    if kind == 5 {
+        let begin=QueueBegin6::decode(bytes).map_err(|_| Frame6Error::BadPayload)?;
+        if begin.clock_required>1 {return Err(Frame6Error::BadPayload);}
+    }
+    if kind == 25 {
+        let window=ClockWindow6::decode(bytes).map_err(|_| Frame6Error::BadPayload)?;
+        if window.queue_revision==0 || window.width_periods==0 ||
+            window.width_periods>MAX_PATH_CLOCK_WIDTH_PERIODS || window.owner_period_ticks==0 ||
+            window.primary_until_ticks==0 || window.primary_until_ticks>window.support_until_ticks {
+            return Err(Frame6Error::BadPayload);
+        }
+    }
+    if kind == 20 {
+        let request=HeldRestart6::decode(bytes).map_err(|_|Frame6Error::BadPayload)?;
+        let fraction=f64::from_bits(request.fraction_bits);
+        if request.session==0 || request.queue_revision<=request.held_source_revision ||
+            request.held_source_revision==0 || request.plan_id==0 ||
+            request.actuator_count==0 || request.actuator_count>MAX_ACTUATORS ||
+            !fraction.is_finite() || !(0.0..1.0).contains(&fraction) ||
+            request.maximum_position_step.iter().any(|x|!x.is_finite() || *x<0.0) {
+            return Err(Frame6Error::BadPayload);
+        }
+    }
+    if kind == 26 {
+        let ack=HeldRestartAck6::decode(bytes).map_err(|_|Frame6Error::BadPayload)?;
+        if ack.session==0 || ack.queue_revision==0 || ack.accepted>1 || ack.phase>1 ||
+            (ack.accepted!=0 && ack.plan_id==0) {return Err(Frame6Error::BadPayload);}
+    }
+    if kind == 28 {
+        let state=ClockState6::decode(bytes).map_err(|_|Frame6Error::BadPayload)?;
+        let fraction=f64::from_bits(state.fraction_bits);
+        if state.session==0 || state.source_revision==0 || state.source_revision>state.queue_revision ||
+            !fraction.is_finite() || !(0.0..1.0).contains(&fraction) ||
+            !state.rate.is_finite() || !(0.0..=1.0).contains(&state.rate) ||
+            [state.first,state.second,state.third].iter().any(|x|!x.is_finite()) {
+            return Err(Frame6Error::BadPayload);
+        }
+    }
+    if kind == 27 {
+        let state=HeldState6::decode(bytes).map_err(|_|Frame6Error::BadPayload)?;
+        let fraction=f64::from_bits(state.fraction_bits);
+        if state.session==0 || state.held_source_revision==0 || state.plan_id==0 ||
+            state.queue_revision<state.held_source_revision ||
+            !fraction.is_finite() || !(0.0..1.0).contains(&fraction) {return Err(Frame6Error::BadPayload);}
+    }
+    if kind == 19 {
+        let request = FeedOverride6::decode(bytes).map_err(|_| Frame6Error::BadPayload)?;
+        if !request.scale.is_finite() || request.scale <= 0.0 { return Err(Frame6Error::BadPayload); }
     }
     if kind == 21 {
         let scope = HomingScope6::decode(bytes).map_err(|_| Frame6Error::BadPayload)?;

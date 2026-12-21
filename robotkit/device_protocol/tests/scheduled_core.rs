@@ -102,6 +102,40 @@ fn evaluates_and_stops_on_link_loss() {
 }
 
 #[test]
+fn hold_after_rest_queue_drains_reports_held_and_resumes_next_path() {
+    let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(2.0, -10.0, 10.0), 5_000);
+    let mut board = TestBoard::default();
+    core.queue_begin(1, 0).unwrap();
+    core.push_segment(ScheduledSegment::new(1, 0, 100, 3,
+        [[0.0; 6]], true).unwrap()).unwrap();
+    core.commit(100).unwrap();
+    board.tick = 101; core.tick(&mut board);
+    assert_eq!(core.remaining_capacity(), 4);
+    let rest_clock = core.path_clock();
+    core.hold();
+    board.tick = 102; core.tick(&mut board);
+    assert_eq!(core.rate(), 0.0);
+    assert_eq!(core.path_clock(), rest_clock);
+    board.tick = 200; core.tick(&mut board);
+    assert_eq!(core.path_clock(), rest_clock);
+    assert_eq!(board.velocity, 0.0);
+    core.resume();
+    board.tick = 201; core.tick(&mut board);
+    assert_eq!(core.rate(), 1.0);
+    let start = core.path_clock();
+    assert_eq!(start, rest_clock + 1);
+    core.queue_begin(2, start).unwrap();
+    core.push_segment(ScheduledSegment::new(2, start, 1_000, 5,
+        [[0.0, 0.0, 0.0, 0.1, -0.15, 0.06]], true).unwrap()).unwrap();
+    core.commit(start + 1_000).unwrap();
+    for tick in 202..=1_202 { board.tick = tick; core.tick(&mut board); }
+    assert_eq!(core.stop_reason(), None);
+    assert_eq!(core.remaining_capacity(), 4);
+    assert!((board.position - 0.01).abs() < 1e-6);
+    assert_eq!(board.velocity, 0.0);
+}
+
+#[test]
 fn hold_resume_respects_acceleration() {
     let mut core = ScheduledCore::<1, 4>::new(1_000, core_limits(2.0, -10.0, 10.0), 5_000);
     let mut board = TestBoard::default();

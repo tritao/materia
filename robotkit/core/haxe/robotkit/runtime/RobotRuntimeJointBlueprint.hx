@@ -19,6 +19,8 @@ class RobotRuntimeJointBlueprint {
   public final maxEffort:Null<Float>;
   public final maxRate:Null<Float>;
   public final maxAcceleration:Null<Float>;
+  /** Stated model jerk rating; null remains unknown in the native blueprint. */
+  public final maxJerk:Null<Float>;
   public final parentFramePosition:Array<Float>;
   public final parentFrameRotation:Array<Float>;
   public final childFramePosition:Array<Float>;
@@ -60,7 +62,8 @@ class RobotRuntimeJointBlueprint {
       ?childFramePosition:Array<Float>,
       ?childFrameRotation:Array<Float>,
       ?axis:Array<Float>,
-      ?maxAcceleration:Float) {
+      ?maxAcceleration:Float,
+      ?maxJerk:Float) {
     this.joint = joint;
     this.type = type;
     this.parentLink = parentLink;
@@ -70,6 +73,7 @@ class RobotRuntimeJointBlueprint {
     this.maxEffort = maxEffort;
     this.maxRate = maxRate;
     this.maxAcceleration = maxAcceleration;
+    this.maxJerk = maxJerk;
     this.parentFramePosition = parentFramePosition == null ? [0.0, 0.0, 0.0] : parentFramePosition.copy();
     this.parentFrameRotation = parentFrameRotation == null ? [0.0, 0.0, 0.0, 1.0] : parentFrameRotation.copy();
     this.childFramePosition = childFramePosition == null ? [0.0, 0.0, 0.0] : childFramePosition.copy();
@@ -100,9 +104,11 @@ class RobotRuntimeJointBlueprint {
     value.set_max_effort(maxEffort == null ? 0.0 : maxEffort);
     value.set_max_acceleration(maxAcceleration == null ? 0.0 : maxAcceleration);
     value.set_max_velocity(maxRate == null ? 0.0 : maxRate);
+    value.set_max_jerk(maxJerk == null ? 0.0 : maxJerk);
     value.set_limit_flags((maxEffort == null ? 0 : RobotKitRuntimeConstants.RK_LIMIT_EFFORT) | (maxRate
       == null ? 0 : RobotKitRuntimeConstants.RK_LIMIT_VELOCITY) | (maxAcceleration
-      == null ? 0 : RobotKitRuntimeConstants.RK_LIMIT_ACCELERATION));
+      == null ? 0 : RobotKitRuntimeConstants.RK_LIMIT_ACCELERATION) | (maxJerk
+      == null ? 0 : RobotKitRuntimeConstants.RK_LIMIT_JERK));
     for (i in 0...3) {
       value.set_parent_frame_position(i, parentFramePosition[i]);
       value.set_child_frame_position(i, childFramePosition[i]);

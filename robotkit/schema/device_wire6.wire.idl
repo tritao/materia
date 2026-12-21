@@ -1,7 +1,8 @@
 # RKD generation 6 scheduled payload records; independent wire revision below.
 # Outer frame uses the generation marker RKD6, length and CRC32.
-const PROTOCOL_VERSION : u8 = 17;
+const PROTOCOL_VERSION : u8 = 22;
 const MAX_ACTUATORS : u8 = 64;
+const MAX_PATH_CLOCK_WIDTH_PERIODS : u16 = 64;
 
 enum MessageType6 : u8 {
     session_begin6 = 1
@@ -22,6 +23,12 @@ enum MessageType6 : u8 {
     event = 16
     sensor6 = 17
     controller_output = 18
+    feed_override = 19
+    held_restart = 20
+    clock_window = 25
+    held_restart_ack = 26
+    held_state = 27
+    clock_state = 28
     homing_scope = 21
     homing_side = 22
     homing_control_ack = 23
@@ -42,11 +49,12 @@ packed SessionBegin6 endian little {
     actuator_lower_limit : f64[64]
     actuator_upper_limit : f64[64]
     actuator_overtravel : f64[64]
-    steps_per_unit : f32[64]
+    # Calibration must match integer-base compilation without cumulative drift.
+    steps_per_unit : f64[64]
     min_step_ticks : u32[64]
     direction_setup_ticks : u16[64]
     actuator_joint : u8[64]
-    actuator_ratio : f32[64]
+    actuator_ratio : f64[64]
     dual_drive_skew_bound : f32[64]
     link_loss_timeout_ns : u64
     channel_count : u8
@@ -90,6 +98,8 @@ packed SessionAck6 endian little {
     profile : u8
     # 64-bit FNV-1a of the SessionBegin6 payload after its session field, as the device received it.
     config_digest : u64
+    # Zero refuses publication clocks; otherwise the fixed filter storage limit.
+    max_path_clock_width_periods : u16
 }
 
 packed TimeSyncRequest endian little {
@@ -108,6 +118,8 @@ packed QueueBegin6 endian little {
     expected_position : f64[64]
     expected_velocity : f32[64]
     actuator_count : u8
+    # Required policy mode; absence of a window declaration cannot downgrade it.
+    clock_required : u8
 }
 
 packed Segment6Header endian little {
@@ -136,6 +148,72 @@ packed Segment6Coefficients endian little {
 
 packed Commit6 endian little {
     through_ticks : u64
+}
+
+# One declaration per published window, independent of received-prefix commits.
+packed ClockWindow6 endian little {
+    queue_revision : u64
+    width_periods : u16
+    owner_period_ticks : u32
+    primary_until_ticks : u64
+    support_until_ticks : u64
+}
+
+# Acknowledgment is required before the host retires its Held source ownership.
+packed HeldRestart6 endian little {
+    session : u64
+    queue_revision : u64
+    held_source_revision : u64
+    control_revision : u64
+    plan_id : u64
+    path_ticks : u64
+    fraction_bits : u64
+    actuator_count : u8
+    maximum_position_step : f64[64]
+}
+
+packed HeldRestartAck6 endian little {
+    session : u64
+    queue_revision : u64
+    control_revision : u64
+    plan_id : u64
+    # 0 accepts the stationary staging transaction; 1 accepts its source commit.
+    phase : u8
+    accepted : u8
+}
+
+# Separate from ordinary status so unclocked startup/refill traffic is unchanged.
+# This is an observation, not authority to restart: the device rechecks the token.
+packed HeldState6 endian little {
+    session : u64
+    timestamp_ticks : u64
+    queue_revision : u64
+    held_source_revision : u64
+    control_revision : u64
+    plan_id : u64
+    path_ticks : u64
+    fraction_bits : u64
+}
+
+# Controlled-only context paired with STATE6 by timestamp and whole source tick.
+# Ordinary startup/status traffic retains its existing size.
+packed ClockState6 endian little {
+    session : u64
+    timestamp_ticks : u64
+    queue_revision : u64
+    source_revision : u64
+    control_revision : u64
+    path_ticks : u64
+    fraction_bits : u64
+    rate : f64
+    first : f64
+    second : f64
+    third : f64
+}
+
+packed FeedOverride6 endian little {
+    # Positive finite request; the executor caps above 100% before filtering.
+    scale : f64
 }
 
 packed QueueStatus6 endian little {

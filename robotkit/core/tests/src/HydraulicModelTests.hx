@@ -106,7 +106,7 @@ class HydraulicModelTests {
     var text = encoded.toString();
     check(text.indexOf('"schemaVersion":' + robotkit.model.RobotModel.CURRENT_VERSION) >= 0,
       "serialized current version");
-    for (version in [9, 10, 11, 12]) {
+    for (version in 9...robotkit.model.RobotModel.CURRENT_VERSION) {
       var old = Bytes.ofString(StringTools.replace(text,
         '"schemaVersion":' + robotkit.model.RobotModel.CURRENT_VERSION,
         '"schemaVersion":' + version));

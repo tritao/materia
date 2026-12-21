@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -77,8 +78,21 @@ double wire_position(const device_wire6::Segment6Coefficients &c, std::uint8_t d
 /**
   Compiles host segments starting at `host_plan_start_ns` into device segments.
   Clock mapping schedules the start; durations round conservatively without
-  compressing physical motion. A nonzero `anchor_ticks` starts the plan on
-  that tick so a continuation meets the queued path exactly.
+  compressing physical motion. An explicit `anchor_ticks` (including zero) starts the plan on
+  that tick so a continuation meets the queued path exactly. `endpoint_scale`
+  owns one continuous source's derivative clock (0 < scale <= 1); retain it
+  across appended windows despite later clock-sync refinements. When absent,
+  derive it from this clock snapshot, clamped against physical compression.
+  Tick-rounded pieces use bounded degree-five C2 correction within target_error;
+  unchanged physical V/A/J and actuator step-rate checks still apply.
+  If independent tick rounding makes that fit violate jerk, publication lowering
+  may relocate interior polynomial boundaries through the common continuous
+  source-deviation merger. It first certifies the original source's physical
+  limits; source translation/merging and final conversion share target_error.
+  The fitted result still undergoes every ordinary device certification check.
+  `initial_positions` may retain a Held device reference at the first boundary.
+  A degree-five C2 correction returns to the nominal end; its complete source
+  deviation consumes the same target_error, with no extra geometry allowance.
   Homing alone may use the blueprint's declared overtravel past soft limits;
   derivative and actuator step-rate limits still apply.
   `start_tolerance`, when given, is the plan's per-joint start position tolerance, which the shared
@@ -92,7 +106,9 @@ CompiledDevicePlan6 compile_device_segments6(
     std::uint64_t device_tick_hz, std::uint64_t step_tick_hz,
     std::uint8_t max_degree, double target_error,
     std::span<const DeviceActuator6> layout = {},
-    std::uint64_t anchor_ticks = 0, bool homing = false,
-    const double *start_tolerance = nullptr, const DeviceLink6 &link = {});
+    std::optional<std::uint64_t> anchor_ticks = std::nullopt, bool homing = false,
+    const double *start_tolerance = nullptr, const DeviceLink6 &link = {},
+    std::optional<double> endpoint_scale = std::nullopt,
+    std::span<const double> initial_positions = {}, bool jerk_unchecked = false);
 
 } // namespace robotkit

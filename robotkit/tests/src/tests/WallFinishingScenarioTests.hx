@@ -326,6 +326,7 @@ class WallFinishingScenarioTests {
           toppraCompiler.maxVelocity,
           toppraCompiler.maxAcceleration,
           toppraCompiler.maxJerk,
+          toppraCompiler.jerkProvenance,
           toppraCompiler.startTolerances,
           new SimplePathTiming(),
           0.01,

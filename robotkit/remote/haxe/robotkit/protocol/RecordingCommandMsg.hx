@@ -8,5 +8,7 @@ package robotkit.protocol;
   @:id(4) public var expiryNs:Int64;
   @:id(7) public var plan:Null<RecordingPlanMsg>;
 
+  @:id(8) public var feedScale:Float;
+
   public function new() {}
 }

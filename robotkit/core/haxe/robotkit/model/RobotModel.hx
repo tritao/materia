@@ -5,7 +5,7 @@ import robotkit.model.Transmission;
 
 /** Editable static definition of a robot's links, joints, and sensors. */
 class RobotModel {
-  public static inline var CURRENT_VERSION:Int = 14;
+  public static inline var CURRENT_VERSION:Int = 15;
   public final schemaVersion:Int = CURRENT_VERSION;
   public final name:String;
   public final links:Array<Link> = [];
@@ -96,22 +96,17 @@ class RobotModel {
    * A follower that sums several leaders (a CoreXY motor) binds each leader inside a box: the axis's
    * speed is limited to the follower's limit over the sum of the ratios' magnitudes (through chains,
    * `couplingWeight`), so every combination of moves within the per-axis limits stays inside it.
-   * `motorSpaceVelocity` returns the single-axis velocity envelope instead: callers must enforce the
-   * coupled motor velocity sums in their planner and retain follower limits in the runtime.
+   * `motorSpaceBounds` returns the single-axis velocity and jerk envelopes instead: callers must enforce
+   * the coupled motor rows in their planner and retain follower limits in the runtime. Acceleration
+   * still uses the load-sharing envelope below, with torque checked against the complete drive model.
    * Each axis likewise gets only its share of such a motor's force, in proportion to its ratio.
    */
-  public function coupledLimits(id:JointId, ?steady:SteadyLoads, ?motorSpaceVelocity:Bool = false):JointLimits {
+  public function coupledLimits(id:JointId, ?steady:SteadyLoads, ?motorSpaceBounds:Bool = false):JointLimits {
     var joint = [for (candidate in joints) if (candidate.id == id) candidate];
     if (joint.length != 1) throw 'Robot model has no joint "$id"';
     var own = joint[0].mechanicalLimits;
     if (own == null) own = joint[0].limits;
-    var limits = new JointLimits(own.lower, own.upper, own.velocity, own.effort, own.maxAcceleration);
-    limits.assumptions = [for (value in own.assumptions) {
-      quantity: value.quantity, label: value.label
-    }];
-    limits.overtravel = own.overtravel;
-    limits.rackingTolerance = own.rackingTolerance;
-    limits.velocityLimiter = own.velocityLimiter;
+    var limits = own.copy();
     function tighten(current:Null<Float>,
         bound:Null<Float>):Null<Float> return bound == null ? current : current == null ? bound : Math.min(current,
       bound);
@@ -134,7 +129,7 @@ class RobotModel {
         var terms = 0.0;
         for (other in couplings) if (other.follower == coupling.follower) terms += Math.abs(other.ratio);
         var box = couplingWeight(coupling.follower, 0) / axisWeight;
-        var velocityScale = motorSpaceVelocity ? scale : box;
+        var velocityScale = motorSpaceBounds ? scale : box;
         reached.push(coupling.follower);
         scales.push(scale);
         boxes.push(box);
@@ -153,6 +148,12 @@ class RobotModel {
             limits.velocity = tighten(limits.velocity, velocity / velocityScale);
           }
           if (acceleration != null) limits.maxAcceleration = tighten(limits.maxAcceleration, acceleration / box);
+          if (mechanical.maxJerk != null) {
+            var jerkScale = motorSpaceBounds ? scale : box;
+            var jerk = mechanical.requireJerk() / jerkScale;
+            if (limits.maxJerk == null || jerk < limits.requireJerk()) limits.setJerk(jerk,
+              'joint "${follower.id}": ${mechanical.jerkSource}; coupling ${motorSpaceBounds ? "row" : "box"} $jerkScale');
+          }
         }
       }
     }
@@ -165,7 +166,7 @@ class RobotModel {
         var gearing = Math.abs(ratio) * scales[index];
         var motorRate = actuator.planningRate();
         if (motorRate != null) {
-          var rate = motorRate / (Math.abs(ratio) * (motorSpaceVelocity ? scales[index] : boxes[index]));
+          var rate = motorRate / (Math.abs(ratio) * (motorSpaceBounds ? scales[index] : boxes[index]));
           if (limits.velocity == null || rate <= limits.velocity) {
             for (value in actuator.assumptions) if (value.quantity == "speed limit")
               EngineeringAssumptions.add(limits.assumptions,
@@ -204,12 +205,13 @@ class RobotModel {
   }
 
   /** Materialise all drive caps from one snapshot, then fill missing follower caps from their leaders. */
-  public function materializeLimits(?motorSpaceVelocity:Bool = false):Void {
+  public function materializeLimits(?motorSpaceBounds:Bool = false):Void {
     for (joint in joints) if (joint.mechanicalLimits == null) joint.mechanicalLimits = joint.limits.copy();
-    var effective = [for (joint in joints) coupledLimits(joint.id, null, motorSpaceVelocity)];
+    var effective = [for (joint in joints) coupledLimits(joint.id, null, motorSpaceBounds)];
     for (_ in 0...couplings.length) for (index in 0...joints.length) {
-      var velocity = 0.0, acceleration = 0.0;
-      var any = false, hasVelocity = true, hasAcceleration = true;
+      var velocity = 0.0, acceleration = 0.0, jerk = 0.0;
+      var any = false, hasVelocity = true, hasAcceleration = true, hasJerk = true;
+      var jerkTerms:Array<String> = [];
       for (coupling in couplings) if (coupling.follower == joints[index].id) {
         any = true;
         var leader = [for (slot in 0...joints.length) if (joints[slot].id == coupling.leader) slot][0];
@@ -218,10 +220,22 @@ class RobotModel {
         else velocity += Math.abs(coupling.ratio) * rate;
         if (accel == null) hasAcceleration = false;
         else acceleration += Math.abs(coupling.ratio) * accel;
+        var leaderJerk = effective[leader].maxJerk;
+        if (leaderJerk == null) hasJerk = false;
+        else {
+          jerk += Math.abs(coupling.ratio) * leaderJerk;
+          jerkTerms.push('|${coupling.ratio}| * ${coupling.leader}: ${effective[leader].jerkSource}');
+        }
       }
       if (any && hasVelocity && effective[index].velocity == null) effective[index].velocity = velocity;
       if (any
         && hasAcceleration && effective[index].maxAcceleration == null) effective[index].maxAcceleration = acceleration;
+      // A passive follower has no independent drive rating. Its derivative
+      // envelope follows the same affine coupling as its position; offsets
+      // disappear and simultaneous leaders contribute absolute ratio sums.
+      // Unknown nonzero leader terms stay unknown, and authored caps win.
+      if (any && hasJerk && effective[index].maxJerk == null) effective[index].setJerk(jerk,
+        'Coupled follower ${joints[index].id}: ' + jerkTerms.join(' + '));
     }
     for (index in 0...joints.length) {
       joints[index].limits.velocity = effective[index].velocity;
@@ -229,6 +243,9 @@ class RobotModel {
       joints[index].limits.assumptions = effective[index].assumptions;
       joints[index].limits.effort = effective[index].effort;
       joints[index].limits.maxAcceleration = effective[index].maxAcceleration;
+      if (effective[index].maxJerk != null) joints[index].limits.setJerk(effective[index].requireJerk(),
+        effective[index].jerkSource);
+      else joints[index].limits.clearJerk();
     }
   }
 

@@ -540,6 +540,31 @@
       ],
       "kind": "class"
     },
+    "PathClockPolicyMsg": {
+      "fields": [
+        {
+          "id": 1,
+          "name": "widthPeriods",
+          "type": "Int"
+        },
+        {
+          "id": 2,
+          "name": "primaryDurationNs",
+          "type": "Int64"
+        },
+        {
+          "id": 3,
+          "name": "derivativeMargin",
+          "type": "Float"
+        },
+        {
+          "id": 4,
+          "name": "restartFromHeld",
+          "type": "Bool"
+        }
+      ],
+      "kind": "class"
+    },
     "PathControl": {
       "fields": [
         {
@@ -551,6 +576,11 @@
           "id": 2,
           "name": "action",
           "type": "Int"
+        },
+        {
+          "id": 3,
+          "name": "feedScale",
+          "type": "Float"
         }
       ],
       "kind": "class"
@@ -688,6 +718,11 @@
           "id": 17,
           "name": "controlAcceleration",
           "type": "Null<Array<Float>>"
+        },
+        {
+          "id": 18,
+          "name": "pathClock",
+          "type": "Null<PathClockPolicyMsg>"
         }
       ],
       "kind": "class"
@@ -718,6 +753,11 @@
           "id": 7,
           "name": "plan",
           "type": "Null<RecordingPlanMsg>"
+        },
+        {
+          "id": 8,
+          "name": "feedScale",
+          "type": "Float"
         }
       ],
       "kind": "class"
@@ -898,6 +938,11 @@
           "id": 17,
           "name": "controlAcceleration",
           "type": "Null<Array<Float>>"
+        },
+        {
+          "id": 18,
+          "name": "pathClock",
+          "type": "Null<PathClockPolicyMsg>"
         }
       ],
       "kind": "class"

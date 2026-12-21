@@ -21,6 +21,9 @@ class RobotRuntimeBlueprint {
   public final linkCount:Int;
   public final frameCount:Int;
   public final joints:Array<RobotRuntimeJointBlueprint> = [];
+  /** Sourced machine admission configured before creation; changing it requires
+   * a new compiled model revision. Unknown coordinates remain unallocated. */
+  public var clockAdmission:Null<trajectorykit.validation.ClockStepAdmission> = null;
   /** Fastest specified drive position loop, Hz. */
   public function fastestPositionLoopRate():Float {
     var rate = 0.0;
@@ -238,6 +241,29 @@ class RobotRuntimeBlueprint {
     value.set_commit_lead_ns(commitLeadNs);
     if (std.Int64.compare(ownerPeriodNs, std.Int64.ofInt(0)) < 0) throw "Invalid runtime owner period";
     value.set_owner_period_ns(ownerPeriodNs);
+    if (clockAdmission != null) {
+      var admission = clockAdmission, semantic = identity;
+      if (semantic == null) throw "Clock-step admission needs compiled joint identities";
+      admission.validateCoordinates([for (index in 0...jointCount) {
+        var id = semantic.jointId(index);
+        if (id == null) throw "Clock-step admission has an unmapped compiled joint";
+        Std.string(id);
+      }]);
+      var policy = new rk_clock_step_admission();
+      policy.set_source_resolution_ns(admission.resolutionNs);
+      policy.set_window_ns(admission.windowNs);
+      for (index in 0...jointCount) {
+        var row = admission.coordinate(index);
+        if (row == null) continue;
+        var unit = joints[index].type == RobotKitRuntimeConstants.RK_RUNTIME_JOINT_PRISMATIC
+          ? "m" : joints[index].type == RobotKitRuntimeConstants.RK_RUNTIME_JOINT_REVOLUTE ? "rad" : null;
+        if (unit == null
+          || row.unit != unit) throw 'Clock-step units for ${row.id} do not match its compiled joint type';
+        policy.set_acceleration_step(index, row.accelerationStep);
+        policy.set_coefficient_acceleration_resolution(index, row.coefficientAccelerationResolution);
+      }
+      value.set_clock_step_admission(policy);
+    }
     if (std.Int64.compare(serialProcessingAllowanceNs,
       std.Int64.ofInt(0)) < 0) throw "Invalid serial processing allowance";
     value.set_serial_processing_allowance_ns(serialProcessingAllowanceNs);

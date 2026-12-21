@@ -8,8 +8,9 @@
 
 namespace robotkit::device_wire6 {
 
-inline constexpr std::uint8_t PROTOCOL_VERSION = 17;
+inline constexpr std::uint8_t PROTOCOL_VERSION = 22;
 inline constexpr std::uint8_t MAX_ACTUATORS = 64;
+inline constexpr std::uint16_t MAX_PATH_CLOCK_WIDTH_PERIODS = 64;
 
 enum class MessageType6 : std::uint8_t {
     session_begin6 = 1,
@@ -30,13 +31,19 @@ enum class MessageType6 : std::uint8_t {
     event = 16,
     sensor6 = 17,
     controller_output = 18,
+    feed_override = 19,
+    held_restart = 20,
+    clock_window = 25,
+    held_restart_ack = 26,
+    held_state = 27,
+    clock_state = 28,
     homing_scope = 21,
     homing_side = 22,
     homing_control_ack = 23,
     homing_counter_batch = 24,
 };
 
-inline constexpr std::size_t SessionBegin6_SIZE = 6805;
+inline constexpr std::size_t SessionBegin6_SIZE = 7317;
 struct SessionBegin6 {
     static constexpr std::size_t SIZE = SessionBegin6_SIZE;
     std::uint64_t session{};
@@ -51,11 +58,11 @@ struct SessionBegin6 {
     std::array<double, 64> actuator_lower_limit{};
     std::array<double, 64> actuator_upper_limit{};
     std::array<double, 64> actuator_overtravel{};
-    std::array<float, 64> steps_per_unit{};
+    std::array<double, 64> steps_per_unit{};
     std::array<std::uint32_t, 64> min_step_ticks{};
     std::array<std::uint16_t, 64> direction_setup_ticks{};
     std::array<std::uint8_t, 64> actuator_joint{};
-    std::array<float, 64> actuator_ratio{};
+    std::array<double, 64> actuator_ratio{};
     std::array<float, 64> dual_drive_skew_bound{};
     std::uint64_t link_loss_timeout_ns{};
     std::uint8_t channel_count{};
@@ -151,11 +158,15 @@ inline bool encode(const SessionBegin6 &value, std::span<std::uint8_t> out) {
         out[offset++] = static_cast<std::uint8_t>(bits_actuator_overtravel >> 56);
     }
     for (std::size_t i = 0; i < 64; ++i) {
-        const std::uint32_t bits_steps_per_unit = std::bit_cast<std::uint32_t>(value.steps_per_unit[i]);
+        const std::uint64_t bits_steps_per_unit = std::bit_cast<std::uint64_t>(value.steps_per_unit[i]);
         out[offset++] = static_cast<std::uint8_t>(bits_steps_per_unit >> 0);
         out[offset++] = static_cast<std::uint8_t>(bits_steps_per_unit >> 8);
         out[offset++] = static_cast<std::uint8_t>(bits_steps_per_unit >> 16);
         out[offset++] = static_cast<std::uint8_t>(bits_steps_per_unit >> 24);
+        out[offset++] = static_cast<std::uint8_t>(bits_steps_per_unit >> 32);
+        out[offset++] = static_cast<std::uint8_t>(bits_steps_per_unit >> 40);
+        out[offset++] = static_cast<std::uint8_t>(bits_steps_per_unit >> 48);
+        out[offset++] = static_cast<std::uint8_t>(bits_steps_per_unit >> 56);
     }
     for (std::size_t i = 0; i < 64; ++i) {
         const std::uint32_t bits_min_step_ticks = static_cast<std::uint32_t>(value.min_step_ticks[i]);
@@ -174,11 +185,15 @@ inline bool encode(const SessionBegin6 &value, std::span<std::uint8_t> out) {
         out[offset++] = static_cast<std::uint8_t>(bits_actuator_joint >> 0);
     }
     for (std::size_t i = 0; i < 64; ++i) {
-        const std::uint32_t bits_actuator_ratio = std::bit_cast<std::uint32_t>(value.actuator_ratio[i]);
+        const std::uint64_t bits_actuator_ratio = std::bit_cast<std::uint64_t>(value.actuator_ratio[i]);
         out[offset++] = static_cast<std::uint8_t>(bits_actuator_ratio >> 0);
         out[offset++] = static_cast<std::uint8_t>(bits_actuator_ratio >> 8);
         out[offset++] = static_cast<std::uint8_t>(bits_actuator_ratio >> 16);
         out[offset++] = static_cast<std::uint8_t>(bits_actuator_ratio >> 24);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_ratio >> 32);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_ratio >> 40);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_ratio >> 48);
+        out[offset++] = static_cast<std::uint8_t>(bits_actuator_ratio >> 56);
     }
     for (std::size_t i = 0; i < 64; ++i) {
         const std::uint32_t bits_dual_drive_skew_bound = std::bit_cast<std::uint32_t>(value.dual_drive_skew_bound[i]);
@@ -342,12 +357,16 @@ inline bool decode(std::span<const std::uint8_t> input, SessionBegin6 &value) {
         value.actuator_overtravel[i] = std::bit_cast<double>(bits_actuator_overtravel);
     }
     for (std::size_t i = 0; i < 64; ++i) {
-        std::uint32_t bits_steps_per_unit = 0;
-        bits_steps_per_unit |= static_cast<std::uint32_t>(input[offset++]) << 0;
-        bits_steps_per_unit |= static_cast<std::uint32_t>(input[offset++]) << 8;
-        bits_steps_per_unit |= static_cast<std::uint32_t>(input[offset++]) << 16;
-        bits_steps_per_unit |= static_cast<std::uint32_t>(input[offset++]) << 24;
-        value.steps_per_unit[i] = std::bit_cast<float>(bits_steps_per_unit);
+        std::uint64_t bits_steps_per_unit = 0;
+        bits_steps_per_unit |= static_cast<std::uint64_t>(input[offset++]) << 0;
+        bits_steps_per_unit |= static_cast<std::uint64_t>(input[offset++]) << 8;
+        bits_steps_per_unit |= static_cast<std::uint64_t>(input[offset++]) << 16;
+        bits_steps_per_unit |= static_cast<std::uint64_t>(input[offset++]) << 24;
+        bits_steps_per_unit |= static_cast<std::uint64_t>(input[offset++]) << 32;
+        bits_steps_per_unit |= static_cast<std::uint64_t>(input[offset++]) << 40;
+        bits_steps_per_unit |= static_cast<std::uint64_t>(input[offset++]) << 48;
+        bits_steps_per_unit |= static_cast<std::uint64_t>(input[offset++]) << 56;
+        value.steps_per_unit[i] = std::bit_cast<double>(bits_steps_per_unit);
     }
     for (std::size_t i = 0; i < 64; ++i) {
         std::uint32_t bits_min_step_ticks = 0;
@@ -369,12 +388,16 @@ inline bool decode(std::span<const std::uint8_t> input, SessionBegin6 &value) {
         value.actuator_joint[i] = bits_actuator_joint;
     }
     for (std::size_t i = 0; i < 64; ++i) {
-        std::uint32_t bits_actuator_ratio = 0;
-        bits_actuator_ratio |= static_cast<std::uint32_t>(input[offset++]) << 0;
-        bits_actuator_ratio |= static_cast<std::uint32_t>(input[offset++]) << 8;
-        bits_actuator_ratio |= static_cast<std::uint32_t>(input[offset++]) << 16;
-        bits_actuator_ratio |= static_cast<std::uint32_t>(input[offset++]) << 24;
-        value.actuator_ratio[i] = std::bit_cast<float>(bits_actuator_ratio);
+        std::uint64_t bits_actuator_ratio = 0;
+        bits_actuator_ratio |= static_cast<std::uint64_t>(input[offset++]) << 0;
+        bits_actuator_ratio |= static_cast<std::uint64_t>(input[offset++]) << 8;
+        bits_actuator_ratio |= static_cast<std::uint64_t>(input[offset++]) << 16;
+        bits_actuator_ratio |= static_cast<std::uint64_t>(input[offset++]) << 24;
+        bits_actuator_ratio |= static_cast<std::uint64_t>(input[offset++]) << 32;
+        bits_actuator_ratio |= static_cast<std::uint64_t>(input[offset++]) << 40;
+        bits_actuator_ratio |= static_cast<std::uint64_t>(input[offset++]) << 48;
+        bits_actuator_ratio |= static_cast<std::uint64_t>(input[offset++]) << 56;
+        value.actuator_ratio[i] = std::bit_cast<double>(bits_actuator_ratio);
     }
     for (std::size_t i = 0; i < 64; ++i) {
         std::uint32_t bits_dual_drive_skew_bound = 0;
@@ -594,7 +617,7 @@ inline bool decode(std::span<const std::uint8_t> input, Event6 &value) {
     return true;
 }
 
-inline constexpr std::size_t SessionAck6_SIZE = 53;
+inline constexpr std::size_t SessionAck6_SIZE = 55;
 struct SessionAck6 {
     static constexpr std::size_t SIZE = SessionAck6_SIZE;
     std::uint64_t session{};
@@ -609,6 +632,7 @@ struct SessionAck6 {
     std::uint8_t actuator_count{};
     std::uint8_t profile{};
     std::uint64_t config_digest{};
+    std::uint16_t max_path_clock_width_periods{};
 };
 
 inline bool encode(const SessionAck6 &value, std::span<std::uint8_t> out) {
@@ -666,6 +690,9 @@ inline bool encode(const SessionAck6 &value, std::span<std::uint8_t> out) {
     out[offset++] = static_cast<std::uint8_t>(bits_config_digest >> 40);
     out[offset++] = static_cast<std::uint8_t>(bits_config_digest >> 48);
     out[offset++] = static_cast<std::uint8_t>(bits_config_digest >> 56);
+    const std::uint16_t bits_max_path_clock_width_periods = static_cast<std::uint16_t>(value.max_path_clock_width_periods);
+    out[offset++] = static_cast<std::uint8_t>(bits_max_path_clock_width_periods >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_max_path_clock_width_periods >> 8);
     return true;
 }
 
@@ -736,6 +763,10 @@ inline bool decode(std::span<const std::uint8_t> input, SessionAck6 &value) {
     bits_config_digest |= static_cast<std::uint64_t>(input[offset++]) << 48;
     bits_config_digest |= static_cast<std::uint64_t>(input[offset++]) << 56;
     value.config_digest = bits_config_digest;
+    std::uint16_t bits_max_path_clock_width_periods = 0;
+    bits_max_path_clock_width_periods |= static_cast<std::uint16_t>(input[offset++]) << 0;
+    bits_max_path_clock_width_periods |= static_cast<std::uint16_t>(input[offset++]) << 8;
+    value.max_path_clock_width_periods = bits_max_path_clock_width_periods;
     return true;
 }
 
@@ -853,7 +884,7 @@ inline bool decode(std::span<const std::uint8_t> input, TimeSyncReply &value) {
     return true;
 }
 
-inline constexpr std::size_t QueueBegin6_SIZE = 785;
+inline constexpr std::size_t QueueBegin6_SIZE = 786;
 struct QueueBegin6 {
     static constexpr std::size_t SIZE = QueueBegin6_SIZE;
     std::uint64_t queue_revision{};
@@ -861,6 +892,7 @@ struct QueueBegin6 {
     std::array<double, 64> expected_position{};
     std::array<float, 64> expected_velocity{};
     std::uint8_t actuator_count{};
+    std::uint8_t clock_required{};
 };
 
 inline bool encode(const QueueBegin6 &value, std::span<std::uint8_t> out) {
@@ -904,6 +936,8 @@ inline bool encode(const QueueBegin6 &value, std::span<std::uint8_t> out) {
     }
     const std::uint8_t bits_actuator_count = static_cast<std::uint8_t>(value.actuator_count);
     out[offset++] = static_cast<std::uint8_t>(bits_actuator_count >> 0);
+    const std::uint8_t bits_clock_required = static_cast<std::uint8_t>(value.clock_required);
+    out[offset++] = static_cast<std::uint8_t>(bits_clock_required >> 0);
     return true;
 }
 
@@ -953,6 +987,9 @@ inline bool decode(std::span<const std::uint8_t> input, QueueBegin6 &value) {
     std::uint8_t bits_actuator_count = 0;
     bits_actuator_count |= static_cast<std::uint8_t>(input[offset++]) << 0;
     value.actuator_count = bits_actuator_count;
+    std::uint8_t bits_clock_required = 0;
+    bits_clock_required |= static_cast<std::uint8_t>(input[offset++]) << 0;
+    value.clock_required = bits_clock_required;
     return true;
 }
 
@@ -1226,6 +1263,850 @@ inline bool decode(std::span<const std::uint8_t> input, Commit6 &value) {
     bits_through_ticks |= static_cast<std::uint64_t>(input[offset++]) << 48;
     bits_through_ticks |= static_cast<std::uint64_t>(input[offset++]) << 56;
     value.through_ticks = bits_through_ticks;
+    return true;
+}
+
+inline constexpr std::size_t ClockWindow6_SIZE = 30;
+struct ClockWindow6 {
+    static constexpr std::size_t SIZE = ClockWindow6_SIZE;
+    std::uint64_t queue_revision{};
+    std::uint16_t width_periods{};
+    std::uint32_t owner_period_ticks{};
+    std::uint64_t primary_until_ticks{};
+    std::uint64_t support_until_ticks{};
+};
+
+inline bool encode(const ClockWindow6 &value, std::span<std::uint8_t> out) {
+    if (out.size() < ClockWindow6_SIZE) return false;
+    std::size_t offset = 0;
+    const std::uint64_t bits_queue_revision = static_cast<std::uint64_t>(value.queue_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 56);
+    const std::uint16_t bits_width_periods = static_cast<std::uint16_t>(value.width_periods);
+    out[offset++] = static_cast<std::uint8_t>(bits_width_periods >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_width_periods >> 8);
+    const std::uint32_t bits_owner_period_ticks = static_cast<std::uint32_t>(value.owner_period_ticks);
+    out[offset++] = static_cast<std::uint8_t>(bits_owner_period_ticks >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_owner_period_ticks >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_owner_period_ticks >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_owner_period_ticks >> 24);
+    const std::uint64_t bits_primary_until_ticks = static_cast<std::uint64_t>(value.primary_until_ticks);
+    out[offset++] = static_cast<std::uint8_t>(bits_primary_until_ticks >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_primary_until_ticks >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_primary_until_ticks >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_primary_until_ticks >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_primary_until_ticks >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_primary_until_ticks >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_primary_until_ticks >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_primary_until_ticks >> 56);
+    const std::uint64_t bits_support_until_ticks = static_cast<std::uint64_t>(value.support_until_ticks);
+    out[offset++] = static_cast<std::uint8_t>(bits_support_until_ticks >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_support_until_ticks >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_support_until_ticks >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_support_until_ticks >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_support_until_ticks >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_support_until_ticks >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_support_until_ticks >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_support_until_ticks >> 56);
+    return true;
+}
+
+inline bool decode(std::span<const std::uint8_t> input, ClockWindow6 &value) {
+    if (input.size() != ClockWindow6_SIZE) return false;
+    std::size_t offset = 0;
+    std::uint64_t bits_queue_revision = 0;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.queue_revision = bits_queue_revision;
+    std::uint16_t bits_width_periods = 0;
+    bits_width_periods |= static_cast<std::uint16_t>(input[offset++]) << 0;
+    bits_width_periods |= static_cast<std::uint16_t>(input[offset++]) << 8;
+    value.width_periods = bits_width_periods;
+    std::uint32_t bits_owner_period_ticks = 0;
+    bits_owner_period_ticks |= static_cast<std::uint32_t>(input[offset++]) << 0;
+    bits_owner_period_ticks |= static_cast<std::uint32_t>(input[offset++]) << 8;
+    bits_owner_period_ticks |= static_cast<std::uint32_t>(input[offset++]) << 16;
+    bits_owner_period_ticks |= static_cast<std::uint32_t>(input[offset++]) << 24;
+    value.owner_period_ticks = bits_owner_period_ticks;
+    std::uint64_t bits_primary_until_ticks = 0;
+    bits_primary_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_primary_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_primary_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_primary_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_primary_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_primary_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_primary_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_primary_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.primary_until_ticks = bits_primary_until_ticks;
+    std::uint64_t bits_support_until_ticks = 0;
+    bits_support_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_support_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_support_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_support_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_support_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_support_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_support_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_support_until_ticks |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.support_until_ticks = bits_support_until_ticks;
+    return true;
+}
+
+inline constexpr std::size_t HeldRestart6_SIZE = 569;
+struct HeldRestart6 {
+    static constexpr std::size_t SIZE = HeldRestart6_SIZE;
+    std::uint64_t session{};
+    std::uint64_t queue_revision{};
+    std::uint64_t held_source_revision{};
+    std::uint64_t control_revision{};
+    std::uint64_t plan_id{};
+    std::uint64_t path_ticks{};
+    std::uint64_t fraction_bits{};
+    std::uint8_t actuator_count{};
+    std::array<double, 64> maximum_position_step{};
+};
+
+inline bool encode(const HeldRestart6 &value, std::span<std::uint8_t> out) {
+    if (out.size() < HeldRestart6_SIZE) return false;
+    std::size_t offset = 0;
+    const std::uint64_t bits_session = static_cast<std::uint64_t>(value.session);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 56);
+    const std::uint64_t bits_queue_revision = static_cast<std::uint64_t>(value.queue_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 56);
+    const std::uint64_t bits_held_source_revision = static_cast<std::uint64_t>(value.held_source_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 56);
+    const std::uint64_t bits_control_revision = static_cast<std::uint64_t>(value.control_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 56);
+    const std::uint64_t bits_plan_id = static_cast<std::uint64_t>(value.plan_id);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 56);
+    const std::uint64_t bits_path_ticks = static_cast<std::uint64_t>(value.path_ticks);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 56);
+    const std::uint64_t bits_fraction_bits = static_cast<std::uint64_t>(value.fraction_bits);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 56);
+    const std::uint8_t bits_actuator_count = static_cast<std::uint8_t>(value.actuator_count);
+    out[offset++] = static_cast<std::uint8_t>(bits_actuator_count >> 0);
+    for (std::size_t i = 0; i < 64; ++i) {
+        const std::uint64_t bits_maximum_position_step = std::bit_cast<std::uint64_t>(value.maximum_position_step[i]);
+        out[offset++] = static_cast<std::uint8_t>(bits_maximum_position_step >> 0);
+        out[offset++] = static_cast<std::uint8_t>(bits_maximum_position_step >> 8);
+        out[offset++] = static_cast<std::uint8_t>(bits_maximum_position_step >> 16);
+        out[offset++] = static_cast<std::uint8_t>(bits_maximum_position_step >> 24);
+        out[offset++] = static_cast<std::uint8_t>(bits_maximum_position_step >> 32);
+        out[offset++] = static_cast<std::uint8_t>(bits_maximum_position_step >> 40);
+        out[offset++] = static_cast<std::uint8_t>(bits_maximum_position_step >> 48);
+        out[offset++] = static_cast<std::uint8_t>(bits_maximum_position_step >> 56);
+    }
+    return true;
+}
+
+inline bool decode(std::span<const std::uint8_t> input, HeldRestart6 &value) {
+    if (input.size() != HeldRestart6_SIZE) return false;
+    std::size_t offset = 0;
+    std::uint64_t bits_session = 0;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.session = bits_session;
+    std::uint64_t bits_queue_revision = 0;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.queue_revision = bits_queue_revision;
+    std::uint64_t bits_held_source_revision = 0;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.held_source_revision = bits_held_source_revision;
+    std::uint64_t bits_control_revision = 0;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.control_revision = bits_control_revision;
+    std::uint64_t bits_plan_id = 0;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.plan_id = bits_plan_id;
+    std::uint64_t bits_path_ticks = 0;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.path_ticks = bits_path_ticks;
+    std::uint64_t bits_fraction_bits = 0;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.fraction_bits = bits_fraction_bits;
+    std::uint8_t bits_actuator_count = 0;
+    bits_actuator_count |= static_cast<std::uint8_t>(input[offset++]) << 0;
+    value.actuator_count = bits_actuator_count;
+    for (std::size_t i = 0; i < 64; ++i) {
+        std::uint64_t bits_maximum_position_step = 0;
+        bits_maximum_position_step |= static_cast<std::uint64_t>(input[offset++]) << 0;
+        bits_maximum_position_step |= static_cast<std::uint64_t>(input[offset++]) << 8;
+        bits_maximum_position_step |= static_cast<std::uint64_t>(input[offset++]) << 16;
+        bits_maximum_position_step |= static_cast<std::uint64_t>(input[offset++]) << 24;
+        bits_maximum_position_step |= static_cast<std::uint64_t>(input[offset++]) << 32;
+        bits_maximum_position_step |= static_cast<std::uint64_t>(input[offset++]) << 40;
+        bits_maximum_position_step |= static_cast<std::uint64_t>(input[offset++]) << 48;
+        bits_maximum_position_step |= static_cast<std::uint64_t>(input[offset++]) << 56;
+        value.maximum_position_step[i] = std::bit_cast<double>(bits_maximum_position_step);
+    }
+    return true;
+}
+
+inline constexpr std::size_t HeldRestartAck6_SIZE = 34;
+struct HeldRestartAck6 {
+    static constexpr std::size_t SIZE = HeldRestartAck6_SIZE;
+    std::uint64_t session{};
+    std::uint64_t queue_revision{};
+    std::uint64_t control_revision{};
+    std::uint64_t plan_id{};
+    std::uint8_t phase{};
+    std::uint8_t accepted{};
+};
+
+inline bool encode(const HeldRestartAck6 &value, std::span<std::uint8_t> out) {
+    if (out.size() < HeldRestartAck6_SIZE) return false;
+    std::size_t offset = 0;
+    const std::uint64_t bits_session = static_cast<std::uint64_t>(value.session);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 56);
+    const std::uint64_t bits_queue_revision = static_cast<std::uint64_t>(value.queue_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 56);
+    const std::uint64_t bits_control_revision = static_cast<std::uint64_t>(value.control_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 56);
+    const std::uint64_t bits_plan_id = static_cast<std::uint64_t>(value.plan_id);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 56);
+    const std::uint8_t bits_phase = static_cast<std::uint8_t>(value.phase);
+    out[offset++] = static_cast<std::uint8_t>(bits_phase >> 0);
+    const std::uint8_t bits_accepted = static_cast<std::uint8_t>(value.accepted);
+    out[offset++] = static_cast<std::uint8_t>(bits_accepted >> 0);
+    return true;
+}
+
+inline bool decode(std::span<const std::uint8_t> input, HeldRestartAck6 &value) {
+    if (input.size() != HeldRestartAck6_SIZE) return false;
+    std::size_t offset = 0;
+    std::uint64_t bits_session = 0;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.session = bits_session;
+    std::uint64_t bits_queue_revision = 0;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.queue_revision = bits_queue_revision;
+    std::uint64_t bits_control_revision = 0;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.control_revision = bits_control_revision;
+    std::uint64_t bits_plan_id = 0;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.plan_id = bits_plan_id;
+    std::uint8_t bits_phase = 0;
+    bits_phase |= static_cast<std::uint8_t>(input[offset++]) << 0;
+    value.phase = bits_phase;
+    std::uint8_t bits_accepted = 0;
+    bits_accepted |= static_cast<std::uint8_t>(input[offset++]) << 0;
+    value.accepted = bits_accepted;
+    return true;
+}
+
+inline constexpr std::size_t HeldState6_SIZE = 64;
+struct HeldState6 {
+    static constexpr std::size_t SIZE = HeldState6_SIZE;
+    std::uint64_t session{};
+    std::uint64_t timestamp_ticks{};
+    std::uint64_t queue_revision{};
+    std::uint64_t held_source_revision{};
+    std::uint64_t control_revision{};
+    std::uint64_t plan_id{};
+    std::uint64_t path_ticks{};
+    std::uint64_t fraction_bits{};
+};
+
+inline bool encode(const HeldState6 &value, std::span<std::uint8_t> out) {
+    if (out.size() < HeldState6_SIZE) return false;
+    std::size_t offset = 0;
+    const std::uint64_t bits_session = static_cast<std::uint64_t>(value.session);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 56);
+    const std::uint64_t bits_timestamp_ticks = static_cast<std::uint64_t>(value.timestamp_ticks);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 56);
+    const std::uint64_t bits_queue_revision = static_cast<std::uint64_t>(value.queue_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 56);
+    const std::uint64_t bits_held_source_revision = static_cast<std::uint64_t>(value.held_source_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_held_source_revision >> 56);
+    const std::uint64_t bits_control_revision = static_cast<std::uint64_t>(value.control_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 56);
+    const std::uint64_t bits_plan_id = static_cast<std::uint64_t>(value.plan_id);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_plan_id >> 56);
+    const std::uint64_t bits_path_ticks = static_cast<std::uint64_t>(value.path_ticks);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 56);
+    const std::uint64_t bits_fraction_bits = static_cast<std::uint64_t>(value.fraction_bits);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 56);
+    return true;
+}
+
+inline bool decode(std::span<const std::uint8_t> input, HeldState6 &value) {
+    if (input.size() != HeldState6_SIZE) return false;
+    std::size_t offset = 0;
+    std::uint64_t bits_session = 0;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.session = bits_session;
+    std::uint64_t bits_timestamp_ticks = 0;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.timestamp_ticks = bits_timestamp_ticks;
+    std::uint64_t bits_queue_revision = 0;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.queue_revision = bits_queue_revision;
+    std::uint64_t bits_held_source_revision = 0;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_held_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.held_source_revision = bits_held_source_revision;
+    std::uint64_t bits_control_revision = 0;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.control_revision = bits_control_revision;
+    std::uint64_t bits_plan_id = 0;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_plan_id |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.plan_id = bits_plan_id;
+    std::uint64_t bits_path_ticks = 0;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.path_ticks = bits_path_ticks;
+    std::uint64_t bits_fraction_bits = 0;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.fraction_bits = bits_fraction_bits;
+    return true;
+}
+
+inline constexpr std::size_t ClockState6_SIZE = 88;
+struct ClockState6 {
+    static constexpr std::size_t SIZE = ClockState6_SIZE;
+    std::uint64_t session{};
+    std::uint64_t timestamp_ticks{};
+    std::uint64_t queue_revision{};
+    std::uint64_t source_revision{};
+    std::uint64_t control_revision{};
+    std::uint64_t path_ticks{};
+    std::uint64_t fraction_bits{};
+    double rate{};
+    double first{};
+    double second{};
+    double third{};
+};
+
+inline bool encode(const ClockState6 &value, std::span<std::uint8_t> out) {
+    if (out.size() < ClockState6_SIZE) return false;
+    std::size_t offset = 0;
+    const std::uint64_t bits_session = static_cast<std::uint64_t>(value.session);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_session >> 56);
+    const std::uint64_t bits_timestamp_ticks = static_cast<std::uint64_t>(value.timestamp_ticks);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_timestamp_ticks >> 56);
+    const std::uint64_t bits_queue_revision = static_cast<std::uint64_t>(value.queue_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_queue_revision >> 56);
+    const std::uint64_t bits_source_revision = static_cast<std::uint64_t>(value.source_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_source_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_source_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_source_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_source_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_source_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_source_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_source_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_source_revision >> 56);
+    const std::uint64_t bits_control_revision = static_cast<std::uint64_t>(value.control_revision);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_control_revision >> 56);
+    const std::uint64_t bits_path_ticks = static_cast<std::uint64_t>(value.path_ticks);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_path_ticks >> 56);
+    const std::uint64_t bits_fraction_bits = static_cast<std::uint64_t>(value.fraction_bits);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_fraction_bits >> 56);
+    const std::uint64_t bits_rate = std::bit_cast<std::uint64_t>(value.rate);
+    out[offset++] = static_cast<std::uint8_t>(bits_rate >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_rate >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_rate >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_rate >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_rate >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_rate >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_rate >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_rate >> 56);
+    const std::uint64_t bits_first = std::bit_cast<std::uint64_t>(value.first);
+    out[offset++] = static_cast<std::uint8_t>(bits_first >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_first >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_first >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_first >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_first >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_first >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_first >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_first >> 56);
+    const std::uint64_t bits_second = std::bit_cast<std::uint64_t>(value.second);
+    out[offset++] = static_cast<std::uint8_t>(bits_second >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_second >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_second >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_second >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_second >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_second >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_second >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_second >> 56);
+    const std::uint64_t bits_third = std::bit_cast<std::uint64_t>(value.third);
+    out[offset++] = static_cast<std::uint8_t>(bits_third >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_third >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_third >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_third >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_third >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_third >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_third >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_third >> 56);
+    return true;
+}
+
+inline bool decode(std::span<const std::uint8_t> input, ClockState6 &value) {
+    if (input.size() != ClockState6_SIZE) return false;
+    std::size_t offset = 0;
+    std::uint64_t bits_session = 0;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_session |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.session = bits_session;
+    std::uint64_t bits_timestamp_ticks = 0;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_timestamp_ticks |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.timestamp_ticks = bits_timestamp_ticks;
+    std::uint64_t bits_queue_revision = 0;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_queue_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.queue_revision = bits_queue_revision;
+    std::uint64_t bits_source_revision = 0;
+    bits_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_source_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.source_revision = bits_source_revision;
+    std::uint64_t bits_control_revision = 0;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_control_revision |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.control_revision = bits_control_revision;
+    std::uint64_t bits_path_ticks = 0;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_path_ticks |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.path_ticks = bits_path_ticks;
+    std::uint64_t bits_fraction_bits = 0;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_fraction_bits |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.fraction_bits = bits_fraction_bits;
+    std::uint64_t bits_rate = 0;
+    bits_rate |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_rate |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_rate |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_rate |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_rate |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_rate |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_rate |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_rate |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.rate = std::bit_cast<double>(bits_rate);
+    std::uint64_t bits_first = 0;
+    bits_first |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_first |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_first |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_first |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_first |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_first |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_first |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_first |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.first = std::bit_cast<double>(bits_first);
+    std::uint64_t bits_second = 0;
+    bits_second |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_second |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_second |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_second |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_second |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_second |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_second |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_second |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.second = std::bit_cast<double>(bits_second);
+    std::uint64_t bits_third = 0;
+    bits_third |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_third |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_third |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_third |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_third |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_third |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_third |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_third |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.third = std::bit_cast<double>(bits_third);
+    return true;
+}
+
+inline constexpr std::size_t FeedOverride6_SIZE = 8;
+struct FeedOverride6 {
+    static constexpr std::size_t SIZE = FeedOverride6_SIZE;
+    double scale{};
+};
+
+inline bool encode(const FeedOverride6 &value, std::span<std::uint8_t> out) {
+    if (out.size() < FeedOverride6_SIZE) return false;
+    std::size_t offset = 0;
+    const std::uint64_t bits_scale = std::bit_cast<std::uint64_t>(value.scale);
+    out[offset++] = static_cast<std::uint8_t>(bits_scale >> 0);
+    out[offset++] = static_cast<std::uint8_t>(bits_scale >> 8);
+    out[offset++] = static_cast<std::uint8_t>(bits_scale >> 16);
+    out[offset++] = static_cast<std::uint8_t>(bits_scale >> 24);
+    out[offset++] = static_cast<std::uint8_t>(bits_scale >> 32);
+    out[offset++] = static_cast<std::uint8_t>(bits_scale >> 40);
+    out[offset++] = static_cast<std::uint8_t>(bits_scale >> 48);
+    out[offset++] = static_cast<std::uint8_t>(bits_scale >> 56);
+    return true;
+}
+
+inline bool decode(std::span<const std::uint8_t> input, FeedOverride6 &value) {
+    if (input.size() != FeedOverride6_SIZE) return false;
+    std::size_t offset = 0;
+    std::uint64_t bits_scale = 0;
+    bits_scale |= static_cast<std::uint64_t>(input[offset++]) << 0;
+    bits_scale |= static_cast<std::uint64_t>(input[offset++]) << 8;
+    bits_scale |= static_cast<std::uint64_t>(input[offset++]) << 16;
+    bits_scale |= static_cast<std::uint64_t>(input[offset++]) << 24;
+    bits_scale |= static_cast<std::uint64_t>(input[offset++]) << 32;
+    bits_scale |= static_cast<std::uint64_t>(input[offset++]) << 40;
+    bits_scale |= static_cast<std::uint64_t>(input[offset++]) << 48;
+    bits_scale |= static_cast<std::uint64_t>(input[offset++]) << 56;
+    value.scale = std::bit_cast<double>(bits_scale);
     return true;
 }
 

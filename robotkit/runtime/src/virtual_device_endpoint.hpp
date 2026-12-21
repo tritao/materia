@@ -92,6 +92,31 @@ public:
     rk_result submit_device_plan(const PlanRequest &, std::uint64_t base_time_ns,
         std::uint64_t owner_now_ns, std::uint64_t committed_through_ns,
         const rk_robot_runtime_blueprint &) override;
+    rk_result capture_device_plan(std::shared_ptr<const PlanRequest> source,std::uint64_t base,
+        std::uint64_t now,const rk_robot_runtime_blueprint &blueprint,
+        std::shared_ptr<DevicePlanPreparation> &out) override {
+        return inner_->capture_device_plan(std::move(source),base,now,blueprint,out);
+    }
+    rk_result submit_prepared_device_plan(const std::shared_ptr<DevicePlanPreparation> &prepared,
+        std::uint64_t base,std::uint64_t now,std::uint64_t committed,
+        const rk_robot_runtime_blueprint &blueprint) override {
+        return inner_->submit_prepared_device_plan(prepared,base,now,committed,blueprint);
+    }
+    rk_result capture_device_restart(std::shared_ptr<const PlanRequest> source,
+        std::uint64_t now,const rk_robot_runtime_blueprint &blueprint,
+        std::shared_ptr<DevicePlanPreparation> &out) override {
+        return inner_->capture_device_restart(std::move(source),now,blueprint,out);
+    }
+    rk_result submit_device_restart(const std::shared_ptr<DevicePlanPreparation> &prepared,
+        std::uint64_t now,const rk_robot_runtime_blueprint &blueprint) override {
+        return inner_->submit_device_restart(prepared,now,blueprint);
+    }
+    std::optional<DeviceSourceClockObservation> device_source_clock() const noexcept override {
+        return inner_->device_source_clock();
+    }
+    std::optional<device_wire6::ClockState6> source_clock_observation() const noexcept {
+        return inner_->source_clock_observation();
+    }
     /** Recreate the board and UART queues when its simulation clock resets. */
     bool reset();
     bool stop_device();
@@ -103,6 +128,10 @@ public:
     std::vector<double> actuator_positions() const;
     std::vector<double> joint_positions() const;
     std::vector<float> channel_values() const;
+    /** Read-only simulated board instrumentation; excludes status/UART delay.
+     * Production observation remains device_source_clock(). */
+    std::optional<motionkit::PathClockRateJet> simulated_clock_rate() const;
+    std::optional<std::uint64_t> simulated_control_revision() const;
     std::vector<VirtualStepRecord6> step_log() const;
     std::vector<VirtualEventRecord6> event_log() const;
 

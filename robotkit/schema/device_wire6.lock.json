@@ -4,9 +4,13 @@
       "type": "u8",
       "value": 64
     },
+    "MAX_PATH_CLOCK_WIDTH_PERIODS": {
+      "type": "u16",
+      "value": 64
+    },
     "PROTOCOL_VERSION": {
       "type": "u8",
-      "value": 17
+      "value": 22
     }
   },
   "enums": {
@@ -14,10 +18,16 @@
       "underlying": "u8",
       "values": {
         "abort": 10,
+        "clock_state": 28,
+        "clock_window": 25,
         "commit": 7,
         "controller_output": 18,
         "emergency_stop": 12,
         "event": 16,
+        "feed_override": 19,
+        "held_restart": 20,
+        "held_restart_ack": 26,
+        "held_state": 27,
         "hold": 8,
         "homing_control_ack": 23,
         "homing_counter_batch": 24,
@@ -65,6 +75,98 @@
         }
       ],
       "size": 24
+    },
+    "ClockState6": {
+      "endian": "little",
+      "fields": [
+        {
+          "length": 1,
+          "name": "session",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "timestamp_ticks",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "queue_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "source_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "control_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "path_ticks",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "fraction_bits",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "rate",
+          "type": "f64"
+        },
+        {
+          "length": 1,
+          "name": "first",
+          "type": "f64"
+        },
+        {
+          "length": 1,
+          "name": "second",
+          "type": "f64"
+        },
+        {
+          "length": 1,
+          "name": "third",
+          "type": "f64"
+        }
+      ],
+      "size": 88
+    },
+    "ClockWindow6": {
+      "endian": "little",
+      "fields": [
+        {
+          "length": 1,
+          "name": "queue_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "width_periods",
+          "type": "u16"
+        },
+        {
+          "length": 1,
+          "name": "owner_period_ticks",
+          "type": "u32"
+        },
+        {
+          "length": 1,
+          "name": "primary_until_ticks",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "support_until_ticks",
+          "type": "u64"
+        }
+      ],
+      "size": 30
     },
     "Commit6": {
       "endian": "little",
@@ -168,6 +270,150 @@
         }
       ],
       "size": 84
+    },
+    "FeedOverride6": {
+      "endian": "little",
+      "fields": [
+        {
+          "length": 1,
+          "name": "scale",
+          "type": "f64"
+        }
+      ],
+      "size": 8
+    },
+    "HeldRestart6": {
+      "endian": "little",
+      "fields": [
+        {
+          "length": 1,
+          "name": "session",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "queue_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "held_source_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "control_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "plan_id",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "path_ticks",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "fraction_bits",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "actuator_count",
+          "type": "u8"
+        },
+        {
+          "length": 64,
+          "name": "maximum_position_step",
+          "type": "f64"
+        }
+      ],
+      "size": 569
+    },
+    "HeldRestartAck6": {
+      "endian": "little",
+      "fields": [
+        {
+          "length": 1,
+          "name": "session",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "queue_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "control_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "plan_id",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "phase",
+          "type": "u8"
+        },
+        {
+          "length": 1,
+          "name": "accepted",
+          "type": "u8"
+        }
+      ],
+      "size": 34
+    },
+    "HeldState6": {
+      "endian": "little",
+      "fields": [
+        {
+          "length": 1,
+          "name": "session",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "timestamp_ticks",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "queue_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "held_source_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "control_revision",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "plan_id",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "path_ticks",
+          "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "fraction_bits",
+          "type": "u64"
+        }
+      ],
+      "size": 64
     },
     "HomingControlAck6": {
       "endian": "little",
@@ -361,9 +607,14 @@
           "length": 1,
           "name": "actuator_count",
           "type": "u8"
+        },
+        {
+          "length": 1,
+          "name": "clock_required",
+          "type": "u8"
         }
       ],
-      "size": 785
+      "size": 786
     },
     "QueueStatus6": {
       "endian": "little",
@@ -627,9 +878,14 @@
           "length": 1,
           "name": "config_digest",
           "type": "u64"
+        },
+        {
+          "length": 1,
+          "name": "max_path_clock_width_periods",
+          "type": "u16"
         }
       ],
-      "size": 53
+      "size": 55
     },
     "SessionBegin6": {
       "endian": "little",
@@ -697,7 +953,7 @@
         {
           "length": 64,
           "name": "steps_per_unit",
-          "type": "f32"
+          "type": "f64"
         },
         {
           "length": 64,
@@ -717,7 +973,7 @@
         {
           "length": 64,
           "name": "actuator_ratio",
-          "type": "f32"
+          "type": "f64"
         },
         {
           "length": 64,
@@ -785,7 +1041,7 @@
           "type": "u64"
         }
       ],
-      "size": 6805
+      "size": 7317
     },
     "State6Header": {
       "endian": "little",

@@ -20,6 +20,8 @@ enum RobotCommand {
   Hold;
   /** Resume a held native path. */
   Resume;
+  /** Positive feed multiplier; values above one are capped at one by the executor. */
+  FeedOverride(scale:Float);
   /** Controlled straight-ramp stop that discards the path. */
   Abort;
 }

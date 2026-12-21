@@ -196,6 +196,8 @@ class RemoteRobot implements Robot {
       client.hold();
     case Resume:
       client.resume();
+    case FeedOverride(scale):
+      client.feedOverride(scale);
     case Abort:
       client.abort();
   }

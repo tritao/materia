@@ -37,6 +37,7 @@
 /robotkit/tests/integration/__pycache__/
 
 /robotkit/core/tests/build/
+/robotkit/recording/tests/build/
 
 /processkit/tests/*/build/
 /app/tests/*/build/

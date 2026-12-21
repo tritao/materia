@@ -25,6 +25,38 @@ int main() {
         joint.axis[2] = 1.0;
     }
     assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_OK);
+    // Machine admission is independent of drive ratings and rejects incomplete
+    // clocks, unsourced representation floors and claims outside the model.
+    {
+        auto& policy=blueprint.clock_step_admission;
+        policy.source_resolution_ns=1;policy.window_ns=4;
+        policy.acceleration_step[0]=1e-6;policy.coefficient_acceleration_resolution[0]=2e-7;
+        assert(rk_robot_runtime_blueprint_validate(&blueprint)==RK_OK);
+        policy.coefficient_acceleration_resolution[0]=2e-6;
+        assert(rk_robot_runtime_blueprint_validate(&blueprint)==RK_ERROR_INVALID_ARGUMENT);
+        policy.coefficient_acceleration_resolution[0]=2e-7;policy.window_ns=5;
+        assert(rk_robot_runtime_blueprint_validate(&blueprint)==RK_ERROR_INVALID_ARGUMENT);
+        policy.window_ns=4;policy.acceleration_step[2]=1e-6;
+        assert(rk_robot_runtime_blueprint_validate(&blueprint)==RK_ERROR_INVALID_ARGUMENT);
+        policy.acceleration_step[2]=0;policy.source_resolution_ns=0;
+        assert(rk_robot_runtime_blueprint_validate(&blueprint)==RK_ERROR_INVALID_ARGUMENT);
+        policy={};
+        assert(rk_robot_runtime_blueprint_validate(&blueprint)==RK_OK);
+    }
+    // Unknown and an explicitly stated zero jerk are different contracts.
+    blueprint.joints[0].limit_flags |= RK_LIMIT_JERK;
+    assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_OK);
+    blueprint.joints[0].max_jerk = 12.0;
+    assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_OK);
+    blueprint.joints[0].max_jerk = -1.0;
+    assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_ERROR_INVALID_ARGUMENT);
+    blueprint.joints[0].max_jerk = INFINITY;
+    assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_ERROR_INVALID_ARGUMENT);
+    blueprint.joints[0].max_jerk = NAN;
+    assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_ERROR_INVALID_ARGUMENT);
+    blueprint.joints[0].max_jerk = 0.0;
+    blueprint.joints[0].limit_flags &= ~RK_LIMIT_JERK;
+    assert(rk_robot_runtime_blueprint_validate(&blueprint) == RK_OK);
     blueprint.channel_count = 1;
     std::strcpy(blueprint.channels[0].id, "z.brake.release");
     blueprint.channels[0].kind = RK_EVENT_DIGITAL;
@@ -139,6 +171,32 @@ int main() {
     command.targets[1].target = -0.3;
     trajectory.segments[0].coefficients[1].value[0] = 0.1;
     trajectory.segments[0].coefficients[1].value[1] = -20.0;
+    {
+        auto conditioned=trajectory;
+        auto &segment=conditioned.segments[0];
+        segment.degree=5;segment.duration_ns=1'000'000;
+        for(auto &row:segment.coefficients)for(auto &value:row.value)value=0;
+        segment.coefficients[0].value[0]=0.01;segment.coefficients[1].value[0]=0.08;
+        // Preserve the runtime's existing physical position allowance even
+        // when a residual exceeds arithmetic roundoff of a tiny coordinate.
+        segment.coefficients[1].value[0]+=5e-7;
+        assert(robotkit::validate_segments_for_blueprint(conditioned,blueprint)==RK_OK);
+        segment.coefficients[1].value[0]-=5e-7;
+        segment.coefficients[0].value[5]=1e15;
+        segment.coefficients[1].value[5]=-2e15+0.25;
+        // A quarter in a t^5 coefficient is only 2.5e-16 in this interval.
+        assert(robotkit::validate_segments_for_blueprint(conditioned,blueprint)==RK_OK);
+        segment.coefficients[1].value[5]=-2e15+1e10;
+        assert(robotkit::validate_segments_for_blueprint(conditioned,blueprint)==RK_ERROR_INVALID_ARGUMENT);
+        // Tiny position error alone must not hide a large acceleration error.
+        segment.duration_ns=1;
+        segment.coefficients[1].value[5]=1e30;
+        assert(robotkit::validate_segments_for_blueprint(conditioned,blueprint)==RK_ERROR_INVALID_ARGUMENT);
+        // Conversely a small raw coefficient can hide a real long-span error.
+        segment.duration_ns=10'000'000'000;
+        segment.coefficients[0].value[5]=0;segment.coefficients[1].value[5]=1e-8;
+        assert(robotkit::validate_segments_for_blueprint(conditioned,blueprint)==RK_ERROR_INVALID_ARGUMENT);
+    }
     assert(robotkit::validate_segments_for_blueprint(trajectory, blueprint) == RK_OK);
     trajectory.segments[0].coefficients[1].value[1] = -10.0;
     assert(robotkit::validate_segments_for_blueprint(trajectory, blueprint) == RK_ERROR_INVALID_ARGUMENT);

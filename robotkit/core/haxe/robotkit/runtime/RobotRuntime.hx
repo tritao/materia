@@ -281,6 +281,8 @@ class RobotRuntime {
     header.set_flags(flags);
     header.set_replace_after_plan_id(plan.replaceAfterPlanId);
     header.set_replace_after_time_ns(plan.replaceAfterTimeNs);
+    // The header is reused: explicitly clear a preceding controlled policy.
+    header.set_path_clock(plan.pathClock == null ? new rk_path_clock_policy() : plan.pathClock.nativeValue());
     var positions = plan.startPosition.toArray(),
       velocities = plan.startVelocity.toArray(),
       accelerations = plan.startAcceleration.toArray(),
@@ -435,6 +437,18 @@ class RobotRuntime {
   public function submitResume(sequence:Int):Void submitLifecycle(sequence, RobotKitRuntimeConstants.RK_COMMAND_RESUME);
 
   public function submitAbort(sequence:Int):Void submitLifecycle(sequence, RobotKitRuntimeConstants.RK_COMMAND_ABORT);
+
+  /** Changes an admitted clock; the owner caps requests above 100%. */
+  public function submitFeedOverride(sequence:Int, scale:Float):Void {
+    ensureLive();
+    if (!Math.isFinite(scale) || scale <= 0) throw "Feed override must be finite and positive";
+    var command = new rk_robot_command();
+    command.set_struct_size(rk_robot_command.byteSize());
+    command.set_sequence(Int64.ofInt(sequence));
+    command.set_kind(RobotKitRuntimeConstants.RK_COMMAND_FEED_OVERRIDE);
+    command.set_feed_scale(scale);
+    check(endpoint.submit(command), "runtime.submitFeedOverride");
+  }
 
   function submitLifecycle(sequence:Int, kind:Int):Void {
     ensureLive();

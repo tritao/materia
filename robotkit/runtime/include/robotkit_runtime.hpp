@@ -4,6 +4,7 @@
 #include "robotkit_runtime.h"
 #include "electronic_gear.hpp"
 #include "trajectory_core.hpp"
+#include "trajectory_path_clock_filter.hpp"
 #include "brake_release_interlock.hpp"
 
 #include <array>
@@ -60,8 +61,34 @@ struct PlanRequest {
     double velocity_tolerance[RK_MAX_TRAJECTORY_JOINTS]{};
     double acceleration_tolerance[RK_MAX_TRAJECTORY_JOINTS]{};
     double control_acceleration[RK_MAX_TRAJECTORY_JOINTS]{};
+    rk_path_clock_policy path_clock{};
     SegmentBatch segments;
     std::vector<rk_timed_event> events;
+};
+
+/** Coherent executor cursor in the submitted host source's time coordinates.
+ * Derivatives are against the endpoint's published source timestamp, in seconds.
+ * A stationary handover retains the original measurement timestamp and reports
+ * zero in the newly adopted source while its first commit is still in flight.
+ */
+struct DeviceSourceClockObservation {
+    std::uint64_t timestamp_ns=0;
+    std::uint64_t path_time_ns=0;
+    long double path_fraction_ns=0;
+    motionkit::PathClockRateJet rate{};
+    bool stationary_handover=false;
+    /** Paired physical Held token; excludes fresh-source prefill. */
+    bool held=false;
+};
+
+/** Owned worker preparation captured under endpoint ownership. prepare() uses
+ * only the captured immutable inputs and must run outside the owner lock.
+ * Admission rechecks live source/model/control ownership separately.
+ */
+class RK_API DevicePlanPreparation {
+public:
+    virtual ~DevicePlanPreparation() = default;
+    virtual rk_result prepare() = 0;
 };
 
 /** Checks segments: contiguous from zero, finite, degree at most five, all over one joint count. */
@@ -164,10 +191,29 @@ public:
     /** Device-owned polynomial queue: the runtime does not emit sampled targets. */
     virtual bool executes_trajectory_queue() const noexcept { return false; }
     virtual int32_t diagnostic_code() const noexcept { return 0; }
+    virtual std::optional<DeviceSourceClockObservation> device_source_clock() const noexcept {
+        return std::nullopt;
+    }
+
 
     /** Called after host validation, before a submitted plan becomes visible. */
     virtual rk_result submit_device_plan(const PlanRequest &, uint64_t,
         uint64_t, uint64_t, const rk_robot_runtime_blueprint &) { return RK_ERROR_UNSUPPORTED; }
+
+    /** Capture/admit run under owner serialization; prepare() must run outside it. */
+    virtual rk_result capture_device_plan(std::shared_ptr<const PlanRequest>,uint64_t,uint64_t,
+        const rk_robot_runtime_blueprint &,std::shared_ptr<DevicePlanPreparation> &) {
+        return RK_ERROR_UNSUPPORTED;
+    }
+    virtual rk_result submit_prepared_device_plan(const std::shared_ptr<DevicePlanPreparation> &,
+        uint64_t,uint64_t,uint64_t,const rk_robot_runtime_blueprint &) { return RK_ERROR_UNSUPPORTED; }
+
+    virtual rk_result capture_device_restart(std::shared_ptr<const PlanRequest>, uint64_t,
+        const rk_robot_runtime_blueprint &, std::shared_ptr<DevicePlanPreparation> &) {
+        return RK_ERROR_UNSUPPORTED;
+    }
+    virtual rk_result submit_device_restart(const std::shared_ptr<DevicePlanPreparation> &, uint64_t,
+        const rk_robot_runtime_blueprint &) { return RK_ERROR_UNSUPPORTED; }
 
     /**
      * Rolls back command effects staged during a failed simulation tick.
@@ -229,6 +275,9 @@ public:
     rk_result submit(const rk_robot_command &command);
     /** Queues segments; the command's kind is RK_COMMAND_TRAJECTORY_SEGMENTS. */
     rk_result submit_segments(const rk_robot_command &command, SegmentBatch batch);
+    /** QUEUE_FULL during device restart retains the immutable first request for
+     * that sequence. Poll with the same sequence; a changed intent needs a new one.
+     */
     rk_result submit_plan(const PlanRequest &plan);
     rk_result require_reference(uint32_t joint, bool required);
     rk_result limit_input(uint32_t joint, bool active);
@@ -287,6 +336,7 @@ public:
         uint64_t tag = 0;
         uint64_t plan_id = 0;
         uint32_t plan_flags = 0;
+        uint64_t clock_primary_end_ns = 0;
         bool ends_at_rest = true;
         double control_acceleration[RK_MAX_TRAJECTORY_JOINTS]{};
     };
@@ -340,14 +390,23 @@ private:
         bool trajectory_history_valid = false;
         uint64_t trajectory_time_ns = 0;
         bool trajectory_active = false;
+        /** Only a naturally completed rest-ending certified plan permits idle HOLD. */
+        bool idle_plan_rest = false;
         bool plan_just_submitted = false;
         uint64_t trajectory_tag = 0;
         uint64_t trajectory_tag_time_ns = 0;
         uint64_t active_plan_id = 0;
         /** Trajectory clock rate; below 1 only while a path-following stop runs. */
         double trajectory_rate = 1.0;
+        double requested_feed_scale = 1.0;
+        std::shared_ptr<motionkit::PathClockRateFilter> path_clock;
+        std::uint32_t path_clock_width_periods=0;
+        bool clock_controlled() const noexcept {return path_clock_width_periods!=0;}
+        bool path_clock_rest_hold = false;
+        bool path_clock_discard_at_rest = false;
+        bool resume_restore_pending = false;
         double control_acceleration[RK_MAX_TRAJECTORY_JOINTS]{};
-        double trajectory_time_remainder_ns = 0.0;
+        long double trajectory_time_remainder_ns = 0.0;
         uint64_t stop_ramp_time_ns = 0;
         uint64_t stop_ramp_duration_ns = 0;
         double stop_ramp_positions[RK_MAX_JOINTS]{};
@@ -402,6 +461,16 @@ private:
     std::array<bool, RK_MAX_JOINTS> references_locked() const;
     /** Serializes plan submission with owner queue/clock mutations. */
     mutable std::mutex owner_mutex_;
+    /** Worker submissions serialize independently; the owner never takes this lock. */
+    std::mutex submission_mutex_;
+    struct PendingDeviceRestart {
+        std::shared_ptr<const PlanRequest> source;
+        std::shared_ptr<DevicePlanPreparation> preparation;
+        std::vector<RuntimeTrajectoryPoint> points;
+        bool host_certified=false;
+    };
+    std::optional<PendingDeviceRestart> pending_device_restart_;
+
     /**
      * Each channel's output as its device sees it: the safe value until an event fires on it, then
      * the last value fired. Kept apart from the control state, which stops and resets clear.
@@ -452,6 +521,7 @@ private:
     int32_t latched_fault_code_ = 1;
     /** The control state at the start of the world tick, without its trajectory queue. */
     ControlState control_backup_{};
+    std::optional<motionkit::PathClockRateFilter::Checkpoint> path_clock_tick_backup_;
     /**
       The trajectory queue. Knots leave its front as the clock passes them and
       join its back as plans arrive; reads are open, and every change is

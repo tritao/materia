@@ -38,7 +38,10 @@ add_library(robotkit_runtime ${RK_LIBRARY_TYPE}
     src/recording.cpp
     src/clock_estimator6.cpp
     src/device_compiler6.cpp
-    src/rkd6_endpoint.cpp
+    src/device_feedback_projection6.cpp
+    src/device_clock_certificate6.cpp
+    src/device_publication6.cpp
+    src/rkd6_endpoint.cpp src/rkd6_restart.cpp
     src/virtual_device_endpoint.cpp)
 add_library(RobotKit::runtime ALIAS robotkit_runtime)
 # Large structs belong on the heap: worker threads may have only 512 KiB of stack (macOS) and the browser 1 MiB.
@@ -118,7 +121,7 @@ if(RK_BUILD_TESTS)
     set_tests_properties(robotkit_segment_vectors PROPERTIES LABELS "robot;wire;motion" TIMEOUT 30)
 
     add_executable(robotkit_device_compiler6_tests tests/device_compiler6.cpp
-        src/device_compiler6.cpp src/clock_estimator6.cpp)
+        src/device_publication6.cpp src/device_compiler6.cpp src/device_feedback_projection6.cpp src/device_clock_certificate6.cpp src/clock_estimator6.cpp)
     target_compile_features(robotkit_device_compiler6_tests PRIVATE cxx_std_20)
     target_include_directories(robotkit_device_compiler6_tests PRIVATE src include generated)
     target_link_libraries(robotkit_device_compiler6_tests PRIVATE trajectory_core)
@@ -126,7 +129,7 @@ if(RK_BUILD_TESTS)
     set_tests_properties(robotkit_device_compiler6 PROPERTIES LABELS "robot;runtime;wire" TIMEOUT 30)
 
     add_executable(robotkit_rkd6_endpoint_tests tests/rkd6_endpoint.cpp
-        src/rkd6_endpoint.cpp src/device_compiler6.cpp src/clock_estimator6.cpp)
+        src/validation.cpp src/rkd6_endpoint.cpp src/rkd6_restart.cpp src/device_publication6.cpp src/device_compiler6.cpp src/device_feedback_projection6.cpp src/device_clock_certificate6.cpp src/clock_estimator6.cpp)
     target_compile_features(robotkit_rkd6_endpoint_tests PRIVATE cxx_std_20)
     target_include_directories(robotkit_rkd6_endpoint_tests PRIVATE src include generated)
     target_link_libraries(robotkit_rkd6_endpoint_tests PRIVATE trajectory_core)

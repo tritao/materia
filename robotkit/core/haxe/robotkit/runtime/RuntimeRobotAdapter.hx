@@ -32,6 +32,7 @@ class RuntimeRobotAdapter implements Robot {
   var changeListener:Null<RobotId->Void> = null;
   var observationOwner:RobotThreadToken;
   var commandSequence:Int = 0;
+  var pendingPlanSequence:Null<{planId:Int64, sequence:Int}>;
   var observedSequence:Int64 = Int64.ofInt(-1);
   var observedReceipt:Int64 = Int64.ofInt(-1);
   var observedClock:String = "";
@@ -199,8 +200,24 @@ class RuntimeRobotAdapter implements Robot {
           var degree = payload == null ? plan.segments[index].degree : payload.degrees.get(index);
           if (degree > contract.maximumPolynomialDegree) throw "Plan exceeds endpoint polynomial degree";
         }
-        commandSequence++;
-        runtime.submitPlan(plan, commandSequence);
+        var pending = pendingPlanSequence;
+        var sequence:Int;
+        if (pending != null
+          && pending.sequence == commandSequence && pending.planId == plan.planId) sequence = pending.sequence;
+        else {
+          commandSequence++;
+          sequence = commandSequence;
+        }
+        pendingPlanSequence = null;
+        try runtime.submitPlan(plan, sequence) catch (error:RobotRuntimeError) {
+          // Retry an immutable publication without consuming another identity.
+          // Intervening commands advance commandSequence and supersede it.
+          if (error.status == RobotKitRuntimeConstants.RK_ERROR_QUEUE_FULL) pendingPlanSequence = {
+            planId: plan.planId,
+            sequence: sequence
+          };
+          throw error;
+        }
       case Hold:
         if (!robotCapabilities.execution.holdResume) throw "Endpoint cannot hold a plan";
         commandSequence++;
@@ -209,6 +226,9 @@ class RuntimeRobotAdapter implements Robot {
         if (!robotCapabilities.execution.holdResume) throw "Endpoint cannot resume a plan";
         commandSequence++;
         runtime.submitResume(commandSequence);
+      case FeedOverride(scale):
+        commandSequence++;
+        runtime.submitFeedOverride(commandSequence, scale);
       case Abort:
         commandSequence++;
         runtime.submitAbort(commandSequence);

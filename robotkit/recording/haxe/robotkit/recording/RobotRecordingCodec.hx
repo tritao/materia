@@ -30,9 +30,9 @@ import robotkit.protocol.RecordingWorldEventMsg;
 import robotkit.protocol.RecordingWorldMsg;
 import std.Int64;
 
-/** Typed conversions between world values and v8 MessagePack payloads. */
+/** Typed conversions between world values and v9 MessagePack payloads. */
 class RobotRecordingCodec {
-  public static inline final VERSION:Int = 8;
+  public static inline final VERSION:Int = 9;
 
   public static function command(value:RobotCommand, robotId:RobotId):RecordingCommandMsg {
     var result = new RecordingCommandMsg();
@@ -40,6 +40,7 @@ class RobotRecordingCodec {
     result.targets = [];
     result.expiryNs = Int64.ofInt(0);
     result.plan = null;
+    result.feedScale = 1;
     switch value {
       case JointTargets(targets, expiryNs):
         result.kind = 1;
@@ -54,6 +55,10 @@ class RobotRecordingCodec {
         result.kind = 5;
       case Abort:
         result.kind = 6;
+      case FeedOverride(scale):
+        if (!Math.isFinite(scale) || scale <= 0) throw "Invalid recorded feed override";
+        result.kind = 7;
+        result.feedScale = scale;
     }
     return result;
   }
@@ -70,6 +75,9 @@ class RobotRecordingCodec {
       Resume;
     case 6:
       Abort;
+    case 7:
+      if (!Math.isFinite(msg.feedScale) || msg.feedScale <= 0) throw "Invalid recorded feed override";
+      FeedOverride(msg.feedScale);
     case _:
       throw "Unsupported recorded command kind";
   };
@@ -132,6 +140,7 @@ class RobotRecordingCodec {
     msg.endsAtRest = value.endsAtRest;
     msg.jerkUnchecked = value.jerkUnchecked;
     msg.controlAcceleration = value.statedControlAcceleration();
+    msg.pathClock = value.pathClock == null ? null : robotkit.protocol.PathClockPolicyMsg.fromWorld(value.pathClock);
     msg.segments = [for (segment in value.segments) segmentMsg(segment)];
     msg.events = [for (event in value.events) timedEvent(event)];
     msg.replaceAfterPlanId = value.replaceAfterPlanId;
@@ -162,7 +171,9 @@ class RobotRecordingCodec {
       [for (event in msg.events) readTimedEvent(event)],
       msg.jerkUnchecked,
       null,
-      msg.controlAcceleration);
+      msg.controlAcceleration,
+      robotkit.execution.ExecutionPlanPurpose.Program,
+      msg.pathClock == null ? null : msg.pathClock.toWorld());
   }
   static function timedEvent(value:ProcessTimedEvent):RecordingTimedEventMsg {
     var msg = new RecordingTimedEventMsg();

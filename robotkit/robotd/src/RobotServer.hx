@@ -819,6 +819,8 @@ class RobotServer {
           runtime.submitResume(sequence);
         case 3:
           runtime.submitAbort(sequence);
+        case 4:
+          runtime.submitFeedOverride(sequence, value.feedScale);
         case _:
           throw "invalid path control action";
       }

@@ -6,6 +6,7 @@ extern crate std;
 pub mod config_digest;
 pub mod device_wire6;
 pub mod frame6;
+pub mod path_clock;
 mod board;
 mod input_capture;
 mod jog_gate;

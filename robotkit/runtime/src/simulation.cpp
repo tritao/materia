@@ -2572,6 +2572,21 @@ rk_result Simulation::publish(const nksim_tick &tick) {
     // instance because a joint is beyond its limit, faults on its own; the
     // robots after it in the list are neither skipped nor failed.
     for (std::size_t index = 0; index < runtimes_.size(); ++index) {
+        if (virtual_devices_[index] &&
+            virtual_sample_results_[index] == RK_ERROR_STALE_STATE &&
+            !virtual_devices_[index]->ready_for_plans()) {
+            rk_robot_state previous{};
+            previous.struct_size = sizeof(previous);
+            runtimes_[index]->snapshot(previous);
+            // A virtual UART attaches asynchronously. Until its first packet,
+            // there is no observation to publish, nor an epoch from which to
+            // admit motion. Do not fabricate feedback or fault a cold link.
+            // Once any packet was accepted, stale feedback follows the normal
+            // runtime fault policy, including during later clock resync.
+            if (previous.sequence == 0 && previous.safety == RK_SAFETY_READY &&
+                !previous.trajectory_active && previous.trajectory_queue_depth == 0)
+                continue;
+        }
         const auto sample_result = virtual_devices_[index]
             ? runtimes_[index]->publish_presampled(simulation_ns, virtual_samples_[index],
                                                   virtual_sample_results_[index])

@@ -130,7 +130,8 @@ class RobotRuntimeCompiler {
         joint.childFramePosition,
         joint.childFrameRotation,
         joint.axis,
-        joint.limits.maxAcceleration);
+        joint.limits.maxAcceleration,
+        joint.limits.maxJerk);
       compiled.overtravel = joint.limits.overtravel;
       compiled.passive = joint.passive;
       for (actuator in robot.actuators) switch actuator.transmission {

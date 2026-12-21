@@ -6,6 +6,8 @@
 #include "device_wire6.hpp"
 #include "clock_estimator6.hpp"
 #include "device_compiler6.hpp"
+#include "device_publication6.hpp"
+#include "device_feedback_projection6.hpp"
 #include <array>
 #include <cstdint>
 #include <deque>
@@ -36,6 +38,12 @@ private:
     std::deque<long double> ends_;
 };
 
+/** Explicit physical timebase evidence, independent of time-sync uncertainty. */
+struct DeviceTimebaseBound6 {
+    double maximum_tick_rate_hz = 0;
+    std::string_view provenance;
+};
+
 /** Complete-frame transport. The virtual link and serial adapter implement this. */
 class RK_API Rkd6Transport {
 public:
@@ -43,6 +51,8 @@ public:
     virtual bool send(std::span<const std::uint8_t> frame) = 0;
     virtual bool receive(std::vector<std::uint8_t> &frame) = 0;
     virtual unsigned baud() const noexcept = 0;
+    /** Unknown by default. A sync fit is not an oscillator frequency rating. */
+    virtual std::optional<DeviceTimebaseBound6> timebase_bound() const noexcept { return std::nullopt; }
     virtual std::uint64_t received_at_ns() const noexcept { return 0; }
     /** Bytes handed to the transport and not yet on the line, when it can tell. */
     virtual std::optional<std::size_t> queued_output_bytes() const noexcept { return std::nullopt; }
@@ -56,13 +66,56 @@ struct DeviceInputObservation6 {
     device_wire6::InputState6 capture{};
 };
 
+class Rkd6Endpoint;
+/** Snapshot owns deployment, layout, clock and source. No link or live endpoint
+ * is consulted during prepare(); its result is consumed exactly once.
+ */
+class DeviceRestartPreparation6 final : public DevicePlanPreparation {
+public:
+    rk_result prepare() override;
+private:
+    friend class Rkd6Endpoint;
+    DeviceRestartPreparation6(const Rkd6Endpoint *,std::shared_ptr<const PlanRequest>,
+        const rk_robot_runtime_blueprint &,DevicePublicationSettings6,device_wire6::HeldRestart6);
+    const Rkd6Endpoint *owner_;
+    std::shared_ptr<const PlanRequest> source_;
+    std::unique_ptr<const rk_robot_runtime_blueprint> blueprint_;
+    std::vector<DeviceActuator6> layout_;
+    DevicePublicationSettings6 settings_;
+    device_wire6::HeldRestart6 request_;
+    PreparedDevicePublication6 publication_;
+    bool attempted_=false,consumed_=false;
+};
+
+/** Ordinary publication owns the same immutable conversion inputs as a
+ * restart. Owner admission checks its captured queue/command generation. */
+class DevicePublicationPreparation6 final : public DevicePlanPreparation {
+public:
+    rk_result prepare() override;
+private:
+    friend class Rkd6Endpoint;
+    DevicePublicationPreparation6(const Rkd6Endpoint *,std::shared_ptr<const PlanRequest>,
+        const rk_robot_runtime_blueprint &,DevicePublicationSettings6);
+    const Rkd6Endpoint *owner_;
+    std::shared_ptr<const PlanRequest> source_;
+    std::unique_ptr<const rk_robot_runtime_blueprint> blueprint_;
+    std::vector<DeviceActuator6> layout_;
+    DevicePublicationSettings6 settings_;
+    PreparedDevicePublication6 publication_;
+    std::uint64_t generation_=0,revision_=0,replace_ticks_=0,revision_ticks_=0;
+    std::uint64_t captured_host_epoch_=0,device_epoch_=0;
+    bool captured_epoch_set_=false,reset_source_=false;
+    std::optional<DeviceSegment6> head_;
+    bool append_=false,attempted_=false,consumed_=false;
+};
+
 class RK_API Rkd6Endpoint final : public RobotEndpoint {
 public:
     static std::uint64_t minimum_baud(std::uint8_t actuator_count,
-        std::uint64_t minimum_segment_ns, std::uint64_t processing_allowance_ns);
+        std::uint64_t minimum_segment_ns);
     static std::uint16_t minimum_queue_depth(unsigned baud, std::uint8_t actuator_count,
         std::uint64_t minimum_segment_ns, std::uint64_t link_latency_ns,
-        std::uint64_t clock_uncertainty_ns);
+        std::uint64_t clock_uncertainty_ns, std::uint64_t processing_allowance_ns);
     static std::shared_ptr<Rkd6Endpoint> attach(std::unique_ptr<Rkd6Transport> transport,
         const rk_robot_runtime_blueprint &blueprint, std::array<std::uint8_t, 16> expected_controller,
         std::uint64_t session, double target_error, std::uint64_t clock_bound_ns,
@@ -106,6 +159,24 @@ public:
     rk_result submit_device_plan(const PlanRequest &plan, std::uint64_t base_time_ns,
         std::uint64_t owner_now_ns, std::uint64_t committed_through_ns,
         const rk_robot_runtime_blueprint &blueprint) override;
+    rk_result capture_device_plan(std::shared_ptr<const PlanRequest>,std::uint64_t base_time_ns,
+        std::uint64_t owner_now_ns,const rk_robot_runtime_blueprint &,
+        std::shared_ptr<DevicePlanPreparation> &) override;
+    rk_result submit_prepared_device_plan(const std::shared_ptr<DevicePlanPreparation> &,
+        std::uint64_t base_time_ns,std::uint64_t owner_now_ns,std::uint64_t committed_through_ns,
+        const rk_robot_runtime_blueprint &) override;
+    /** An immutable restart candidate is prepared once. QUEUE_FULL means only
+     * the begin handshake is in flight; no candidate commit has been sent.
+     * OK adopts host ownership; the next sample may dispatch its commit.
+     */
+    rk_result capture_device_restart(std::shared_ptr<const PlanRequest>,std::uint64_t owner_now_ns,
+        const rk_robot_runtime_blueprint &,std::shared_ptr<DevicePlanPreparation> &) override;
+    rk_result submit_device_restart(const std::shared_ptr<DevicePlanPreparation> &,
+        std::uint64_t owner_now_ns, const rk_robot_runtime_blueprint &) override;
+    std::optional<DeviceSourceClockObservation> device_source_clock() const noexcept override;
+    std::optional<device_wire6::ClockState6> source_clock_observation() const noexcept {
+        return observed_clock_;
+    }
     const char *fault_reason() const noexcept {
         return queue_revision_mismatch_ ? "queue_revision_mismatch" :
             clock_.clock_sync_lost() ? clock_.fault_reason() :
@@ -129,6 +200,7 @@ private:
     bool send_record(std::uint8_t kind, std::span<const std::uint8_t> payload);
     bool send_segment(const DeviceSegment6 &segment);
     bool send_commit(std::uint64_t through_ticks);
+    bool clock_commit_ready(std::uint64_t through_ticks) const;
     void poll_frames(std::uint64_t owner_now_ns);
     void pump_queue();
     /** How long the line takes to send what it already holds. */
@@ -154,10 +226,7 @@ private:
     device_wire6::SessionAck6 ack_{};
     std::vector<DeviceActuator6> layout_;
     std::uint32_t joint_count_ = 0;
-    /** Rows of the measured joint Jacobian inverted onto its independent leaders. */
-    std::vector<std::uint32_t> feedback_roots_, feedback_joints_, feedback_followers_;
-    std::vector<double> feedback_inverse_, feedback_offsets_;
-    std::vector<rk_robot_joint_coupling> feedback_couplings_;
+    DeviceFeedbackProjection6 feedback_;
     ClockEstimator6 clock_;
     double target_error_;
     std::uint64_t link_latency_ns_;
@@ -173,9 +242,30 @@ private:
     std::uint64_t host_epoch_ns_ = 0;
     std::uint64_t device_epoch_ticks_ = 0;
     bool epoch_set_ = false;
+    std::optional<device_wire6::ClockWindow6> clock_window_;
+    std::optional<device_wire6::ClockState6> pending_clock_, observed_clock_;
+    std::optional<device_wire6::HeldState6> held_state_;
+    struct HeldRestartPublication {
+        std::shared_ptr<DeviceRestartPreparation6> preparation;
+        std::optional<bool> begin_accepted;
+        std::uint64_t last_sent_ns=0;
+        bool adopted=false, cancelled=false, commit_refused=false;
+    };
+    std::optional<HeldRestartPublication> held_restart_;
+    DeviceLink6 publication_link(const rk_robot_runtime_blueprint &) const;
+    bool restart_waiting_for_source() const noexcept;
+    std::uint64_t queue_cursor_ticks() const noexcept;
+    bool send_restart_begin();
+
+    std::uint64_t publication_generation_ = 0;
     std::uint64_t revision_ = 0;
     std::uint64_t revision_boundary_ticks_ = 0;
     bool queue_revision_mismatch_ = false;
+    bool clock_stop_pending_ = false;
+    bool clock_source_final_rest_ = false;
+    // Immutable derivative ownership for one continuous admitted source. Sync
+    // refinements may move tick boundaries, never independently retime a seam.
+    std::optional<double> clock_source_scale_;
     std::uint64_t committed_until_ticks_ = 0;
     device_wire6::QueueStatus6 status_{};
     device_wire6::State6Header state_header_{};
@@ -220,12 +310,13 @@ private:
     /** Events sent and not yet passed, to resend when a replacement reopens their stretch. */
     std::vector<device_wire6::Event6> sent_events_;
     /** Device ticks of the queued path at `path_ns`, or 0 when no chunk covers it. */
-    std::uint64_t device_ticks_at(std::uint64_t path_ns) const noexcept;
+    std::optional<std::uint64_t> device_ticks_at(std::uint64_t path_ns) const noexcept;
     struct PlanTag {
         std::uint64_t plan_id;
         std::uint64_t start_ticks;
         std::uint64_t end_ticks;
         std::uint64_t duration_ns;
+        std::uint64_t host_start_ns;
     };
     std::vector<PlanTag> plan_tags_;
     struct QualificationRow {

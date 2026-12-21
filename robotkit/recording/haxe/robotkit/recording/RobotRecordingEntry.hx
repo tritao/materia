@@ -5,7 +5,7 @@ import robotkit.core.RobotId;
 import std.Int64;
 /** Versioned payload envelope with a recording-wide deterministic ordinal. */
 class RobotRecordingEntry {
-  public static inline final VERSION:Int = 8;
+  public static inline final VERSION:Int = 9;
   public final ordinal:Int64;
   public final robotId:RobotId;
   public final event:RobotRecordingEvent;

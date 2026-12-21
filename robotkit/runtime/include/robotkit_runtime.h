@@ -91,7 +91,7 @@ enum {
     RK_PROCESS_CHANNEL_ID_BYTES = 48,
     RK_PROCESS_COMMAND_BYTES = 48,
     RK_MAX_JOINT_COUPLINGS = 512,
-    RK_API_VERSION = 37 /**< Execution plans are the only way to queue trajectory segments through the C API. */
+    RK_API_VERSION = 38 /**< Execution plans, joint bias force, and sourced per-coordinate clock-step admission. */
 };
 
 /** Result returned by RobotKit C ABI functions. */
@@ -229,7 +229,8 @@ enum {
     RK_COMMAND_TRAJECTORY_SEGMENTS = 6, /**< Append polynomial trajectory segments. */
     RK_COMMAND_HOLD = 7, /**< Decelerate the path clock to zero, retaining the queue. */
     RK_COMMAND_RESUME = 8, /**< Accelerate a held path clock back to normal rate. */
-    RK_COMMAND_ABORT = 9 /**< Straight-line controlled stop, clearing the queue. */
+    RK_COMMAND_ABORT = 9, /**< Straight-line controlled stop, clearing the queue. */
+    RK_COMMAND_FEED_OVERRIDE = 10 /**< Change a certified path clock's requested rate; rates above one cap at one. */
 };
 
 /** Control interpretation of one joint target value. */
@@ -263,7 +264,8 @@ enum {
 /* RobotRuntime descriptions                                                 */
 /* ------------------------------------------------------------------------- */
 
-enum { RK_LIMIT_EFFORT = 1, RK_LIMIT_VELOCITY = 2, RK_LIMIT_ACCELERATION = 4 };
+enum { RK_LIMIT_EFFORT = 1, RK_LIMIT_VELOCITY = 2, RK_LIMIT_ACCELERATION = 4,
+    RK_LIMIT_JERK = 8 };
 
 /** One compiled joint and its limits in a RobotRuntimeBlueprint. */
 typedef struct rk_robot_runtime_joint {
@@ -281,6 +283,7 @@ typedef struct rk_robot_runtime_joint {
     double axis[3]; /**< Unit vector in the parent joint frame. */
     double max_acceleration; /**< Maximum joint acceleration when RK_LIMIT_ACCELERATION is claimed. */
     double max_velocity; /**< Maximum joint speed when RK_LIMIT_VELOCITY is claimed. */
+    double max_jerk; /**< Stated SI joint jerk ceiling when RK_LIMIT_JERK is claimed; unknown has no presence bit. */
     uint32_t limit_flags; /**< RK_LIMIT_* presence bits; a claimed zero limit prohibits motion. */
 } rk_robot_runtime_joint;
 
@@ -447,6 +450,19 @@ typedef struct rk_robot_brake_interlock {
     uint64_t feedback_max_age_ns;
 } rk_robot_brake_interlock;
 
+/** Physical acceleration-step allocations in compiled joint coordinates.
+ * Zero window disables the policy and requires all other fields zero. Enabled
+ * rows use the common trajectory certifier; zero rows retain ordinary checks.
+ * The source quantum is a representation floor, not an extra tolerance. The
+ * caller owns modal, unit and coefficient provenance in the compiled model.
+ */
+typedef struct rk_clock_step_admission {
+    uint64_t source_resolution_ns;
+    uint64_t window_ns; /**< At most four source clock ticks. */
+    double acceleration_step[RK_MAX_JOINTS];
+    double coefficient_acceleration_resolution[RK_MAX_JOINTS];
+} rk_clock_step_admission;
+
 typedef struct rk_robot_runtime_blueprint {
     uint32_t struct_size RK_STRUCT_SIZE; /**< Set to sizeof this struct. */
     uint64_t revision; /**< Compiled model revision. */
@@ -517,6 +533,9 @@ typedef struct rk_robot_runtime_blueprint {
      * critical damping.
      */
     double coupling_damping_ratio[RK_MAX_JOINT_COUPLINGS];
+    /** Machine admission policy, immutable during execution; not a generated
+     * time-law limit table or a change to physical drive V/A/J ratings. */
+    rk_clock_step_admission clock_step_admission;
 } rk_robot_runtime_blueprint;
 
 /* ------------------------------------------------------------------------- */
@@ -547,11 +566,30 @@ typedef struct rk_joint_servo {
 enum {
     RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE = 1u,
     /** Path-time process events; see motionkit/plans/CONTRACTS.md C1. */
-    RK_PLAN_CAPABILITY_EVENTS = 2u
+    RK_PLAN_CAPABILITY_EVENTS = 2u,
+    /** Requires the certified publication clock policy; never silently discard it. */
+    RK_PLAN_CAPABILITY_PATH_CLOCK = 4u
 };
 
 /** Validation property carried from MotionKit's plan report. */
+/** JERK_UNCHECKED makes no jerk claim, including within polynomial pieces.
+ * Velocity and acceleration limits remain enforced. Published jerk-certified
+ * path clocks reject this flag.
+ */
 enum { RK_PLAN_JERK_UNCHECKED = 1u, RK_PLAN_JOG = 2u, RK_PLAN_HOMING = 4u };
+
+/** Embedded publication policy; rk_plan_header's complete layout owns its version.
+ * A zero width disables path-clock control and requires all other fields zero.
+ * Enabled windows include a certified nominal guard beyond primary_duration_ns,
+ * or a certified rest endpoint. The derivative margin is a positive fraction of
+ * each original physical acceleration/jerk rating reserved for executor errors.
+ */
+typedef struct rk_path_clock_policy {
+    uint32_t width_periods;
+    uint32_t restart_from_held; /**< Atomically retire the named Held source and start a certified rest-start law at clock zero. */
+    uint64_t primary_duration_ns;
+    double derivative_margin;
+} rk_path_clock_policy;
 
 /**
  * A plan's identity and start state, submitted with its segments and events by
@@ -564,7 +602,7 @@ typedef struct rk_plan_header {
     uint64_t plan_id; /**< Nonzero caller-selected identity. */
     uint64_t model_revision;
     uint64_t calibration_revision;
-    uint64_t replace_after_plan_id; /**< Zero means append/start, not replace. */
+    uint64_t replace_after_plan_id; /**< Queued source revision owning the anchor time; zero means append/start. */
     uint64_t replace_after_time_ns;
     uint64_t tag; /**< Reported as the trajectory tag while the plan runs. */
     uint32_t flags; /**< RK_PLAN_JERK_UNCHECKED and optional exclusive RK_PLAN_JOG/RK_PLAN_HOMING purpose. */
@@ -579,6 +617,7 @@ typedef struct rk_plan_header {
     /** Per-plan controlled stop/resume acceleration; zero uses the physical rating.
      * Does not constrain trajectory admission or deliberate overload experiments. */
     double control_acceleration[RK_MAX_TRAJECTORY_JOINTS];
+    rk_path_clock_policy path_clock;
 } rk_plan_header;
 
 /** Runtime fault and diagnostic codes. Channel faults latch only the owning robot. */
@@ -636,6 +675,7 @@ typedef struct rk_robot_command {
     double reference_end_position[RK_MAX_SERVO_JOINTS];
     double reference_end_velocity[RK_MAX_SERVO_JOINTS];
     double reference_duration;
+    double feed_scale; /**< FEED_OVERRIDE only; finite and positive, capped at 1 by the owner. */
 } rk_robot_command;
 
 /** Mutable native state used internally while a runtime publishes a snapshot. */

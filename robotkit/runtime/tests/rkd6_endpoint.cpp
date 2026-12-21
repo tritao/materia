@@ -16,6 +16,7 @@ public:
     int time_sync_frames = 0;
     std::array<std::uint8_t, 16> controller{};
     bool minimal = false;
+    std::uint16_t maximum_clock_width = 0;
     /** The id the board reports when it is not the one the host expects. */
     std::optional<std::array<std::uint8_t, 16>> reported_controller;
     /** Channels the board reports, when not as many as the session asked for. */
@@ -78,6 +79,7 @@ public:
             ack.max_degree = minimal ? 1 : 5;
             ack.actuator_count = board_channels.value_or(begin.actuator_count);
             ack.profile = minimal ? 2 : 1;
+            ack.max_path_clock_width_periods=maximum_clock_width;
             push(2, ack);
             device_wire6::State6Header state{};
             state.session = begin.session;
@@ -219,15 +221,23 @@ int main() {
         for (int i = 0; i < 4; ++i) assert(stalled.append(10'000'000));
         assert(!stalled.append(10'000'000));
         assert(!steady.append(0));
+        // Four-axis 2-Mbaud binding: a 180-byte row plus ordinary commit
+        // must still fit a 1-ms owner period (the pre-clock-policy baseline).
+        BufferedLinkQualification6 four_axis(2'000'000, 4, 4, 0, 0, 1'000'000);
+        for (int i = 0; i < 100; ++i) assert(four_axis.append(10'000'000));
         BufferedLinkQualification6 invalid(0, 1, 4, 0, 0);
         assert(!invalid.append(10'000'000));
     }
-    assert(Rkd6Endpoint::minimum_baud(64, 10'000'000, 2'000'000) > 921'600);
+    assert(Rkd6Endpoint::minimum_baud(64, 10'000'000) > 921'600);
     assert(Rkd6Endpoint::minimum_queue_depth(921'600, 1, 10'000'000,
-        100'000, 500'000) <= 4);
-    assert(Rkd6Endpoint::minimum_baud(2, 10'000'000, 2'000'000) <= 921'600);
+        100'000, 500'000, 2'000'000) <= 4);
+    assert(Rkd6Endpoint::minimum_baud(2, 10'000'000) <= 921'600);
     assert(Rkd6Endpoint::minimum_queue_depth(921'600, 2, 10'000'000,
-        100'000, 30'000'000) <= 8);
+        100'000, 30'000'000, 2'000'000) <= 8);
+    // The documented 2-ms processing allowance is one-way latency; it
+    // requires prefetched rows, not a slower owner or an impossible baud.
+    assert(Rkd6Endpoint::minimum_baud(4,1'000'000)==2'000'000);
+    assert(Rkd6Endpoint::minimum_queue_depth(2'000'000,4,1'000'000,100'000,500'000,2'000'000)==5);
     rk_robot_runtime_blueprint blueprint{};
     blueprint.struct_size = sizeof(blueprint);
     blueprint.joint_count = 1;
@@ -237,6 +247,18 @@ int main() {
     blueprint.joints[0].max_velocity = (blueprint.joints[0].limit_flags |= RK_LIMIT_VELOCITY, 10);
     blueprint.joints[0].max_acceleration = (blueprint.joints[0].limit_flags |= RK_LIMIT_ACCELERATION, 10);
     unseen_backlog_holds_segments(blueprint);
+    {
+        auto known=blueprint;known.joints[0].limit_flags|=RK_LIMIT_JERK;known.joints[0].max_jerk=1000;
+        auto link=std::make_unique<MockLink>();auto *wire=link.get();wire->controller.fill(7);
+        wire->maximum_clock_width=64; // Board supports the filter, but this transport has no timebase evidence.
+        auto endpoint=Rkd6Endpoint::attach(std::move(link),known,wire->controller,89,1e-6,500'000,100'000);
+        assert(endpoint);
+        PlanRequest plan{};plan.plan_id=1;plan.path_clock={6,0,900'000'000,.01};
+        TrajectorySegment row{};row.duration_ns=1'000'000'000;row.degree=3;row.joint_count=1;
+        row.coefficients[0].value[3]=.01;plan.segments.segments.push_back(row);
+        assert(endpoint->submit_device_plan(plan,0,0,0,known)==RK_ERROR_UNSUPPORTED);
+        assert(wire->queue_begin_frames==0 && wire->segment_frames==0 && wire->commit_frames==0);
+    }
     {
         auto paired = blueprint;
         paired.joint_count = 2; paired.joints[1] = paired.joints[0];
@@ -500,6 +522,20 @@ int main() {
     observed->push(14, status);
     assert(endpoint->sample(150'200'000, state) == RK_OK);
     assert(endpoint->bookkeeping_counts().first == 0);
+    // Queue status alone cannot retire the timing owner of an older state.
+    assert(endpoint->bookkeeping_counts().second == 2);
+    device_wire6::State6Header caught_up{};
+    caught_up.session=77;caught_up.actuator_count=1;
+    caught_up.timestamp_ticks=200'300;caught_up.path_clock_ticks=status.path_clock_ticks;
+    std::vector<std::uint8_t> state_body(caught_up.SIZE+device_wire6::ActuatorState6::SIZE);
+    assert(device_wire6::encode(caught_up,std::span(state_body).first(caught_up.SIZE)));
+    device_wire6::ActuatorState6 actuator{};
+    assert(device_wire6::encode(actuator,std::span(state_body).subspan(caught_up.SIZE)));
+    std::vector<std::uint8_t> state_frame;
+    assert(device_frame6::encode(15,state_body,state_frame));
+    observed->incoming.push_back(std::move(state_frame));
+    observed->push(14,status);
+    assert(endpoint->sample(150'300'000,state)==RK_OK);
     assert(endpoint->bookkeeping_counts().second == 1);
     observed->jump_ticks = 10'000;
     assert(endpoint->sample(200'000'000, state) == RK_OK);

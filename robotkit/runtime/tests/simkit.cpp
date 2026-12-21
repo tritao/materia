@@ -1636,7 +1636,41 @@ void process_joint_drive_requires_process_ownership() {
     assert(stop(fixture.session) == RK_OK);
 }
 
+void delayed_virtual_uart_initializes_without_fabricated_feedback() {
+    SessionFixture fixture(0.001);
+    auto delayed=std::make_unique<rk_robot_runtime_blueprint>(blueprint(890));
+    auto direct=std::make_unique<rk_robot_runtime_blueprint>(blueprint(891));
+    delayed->joints[0].limit_flags |= RK_LIMIT_VELOCITY | RK_LIMIT_ACCELERATION;
+    delayed->joints[0].max_velocity = 1.0;
+    delayed->joints[0].max_acceleration = 10.0;
+    auto desc=std::make_unique<rk_simulation_robot_desc>();desc->struct_size=sizeof(*desc);
+    desc->virtual_device_enabled=1;desc->virtual_device_tick_hz=1'000'000;
+    desc->virtual_device_step_tick_hz=40'000;desc->virtual_device_offset_ticks=50'000;
+    desc->virtual_device_baud=2'000'000;desc->virtual_device_latency_ns=2'000'000;
+    desc->virtual_device_clock_bound_ns=5'000'000;desc->virtual_device_link_loss_timeout_ns=500'000'000;
+    desc->virtual_device_target_error=1e-6;desc->virtual_device_steps_per_unit[0]=1000;
+    rk_robot_runtime serial=RK_INVALID_ROBOT_RUNTIME,other=RK_INVALID_ROBOT_RUNTIME;
+    assert(rk_simulation_add_robot(fixture.simulation,delayed.get(),desc.get(),&serial)==RK_OK);
+    assert(rk_simulation_add_robot(fixture.simulation,direct.get(),nullptr,&other)==RK_OK);
+    bool waiting=false,observed=false;
+    for(unsigned tick=1;tick<=150;++tick) {
+        assert(step(fixture.session,tick*1'000'000ULL)==RK_OK);
+        const auto value=snapshot(serial),peer=snapshot(other);
+        assert(value.safety==RK_SAFETY_READY);
+        assert(peer.sequence==tick && peer.safety==RK_SAFETY_READY);
+        if(!value.sequence) {
+            waiting=true;
+            // No invented packet or accepted source epoch during handshake.
+            assert(value.source_timestamp_ns==0 && !value.trajectory_active);
+        } else observed=true;
+    }
+    uint32_t ready=0;
+    assert(rk_simulation_virtual_device_ready(fixture.simulation,0,&ready)==RK_OK);
+    assert(waiting && observed && ready);
+}
+
 int main() {
+    delayed_virtual_uart_initializes_without_fabricated_feedback();
     dual_home_removes_one_millimetre_startup_racking(true);
     dual_home_removes_one_millimetre_startup_racking(false);
     shape_descriptor_without_pose_keeps_default_placement();

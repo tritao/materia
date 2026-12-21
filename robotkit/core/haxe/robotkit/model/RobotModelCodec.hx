@@ -371,6 +371,17 @@ class RobotModelCodec {
         if (Reflect.hasField(mechanical, "velocityLimiter")) limits.velocityLimiter = text(mechanical,
           "velocityLimiter");
       }
+      if (Reflect.hasField(limits, "jerk")) {
+        var jerk = required(limits, "jerk");
+        joint.limits.setJerk(number(jerk, "maximum"), text(jerk, "source"));
+      }
+      if (joint.mechanicalLimits != null) {
+        var mechanical = Reflect.field(record, "mechanicalLimits");
+        if (Reflect.hasField(mechanical, "jerk")) {
+          var jerk = required(mechanical, "jerk");
+          joint.mechanicalLimits.setJerk(number(jerk, "maximum"), text(jerk, "source"));
+        }
+      }
       joint.limits.assumptions = readAssumptions(limits);
       if (joint.mechanicalLimits != null) joint.mechanicalLimits.assumptions = readAssumptions(Reflect.field(record,
         "mechanicalLimits"));
@@ -1050,6 +1061,11 @@ class RobotModelCodec {
       effort: limits.effort,
       maxAcceleration: limits.maxAcceleration
     };
+    if (limits.maxJerk != null) Reflect.setField(
+      result,
+      "jerk",
+      {maximum: limits.requireJerk(), source: limits.jerkSource}
+    );
     if (limits.assumptions.length > 0) Reflect.setField(result, "assumptions", limits.assumptions.copy());
     if (limits.velocityLimiter != "") Reflect.setField(result, "velocityLimiter", limits.velocityLimiter);
     if (limits.rackingTolerance > 0.0) Reflect.setField(result, "rackingTolerance", limits.rackingTolerance);

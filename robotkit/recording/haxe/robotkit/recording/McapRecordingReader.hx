@@ -4,7 +4,8 @@ import robotkit.core.RobotSnapshot;
 
 import RobotKitRuntime;
 import std.Int64;
-/** Incremental v8 MCAP cursor. Unknown channels can be skipped or rejected. */
+
+/** Incremental v9 MCAP cursor. Unknown channels can be skipped or rejected. */
 class McapRecordingReader {
   final owner:Ownedrk_recording_reader_handle;
   public final channels:RecordingChannels;
@@ -18,7 +19,7 @@ class McapRecordingReader {
     this.channels = channels == null ? new RecordingChannels() : channels;
     this.strict = strict;
     var opened = RobotKitRuntime.rk_recording_reader_open(path);
-    if (opened.status == RobotKitRuntimeConstants.RK_ERROR_UNSUPPORTED) throw "Recording schema version is not 8";
+    if (opened.status == RobotKitRuntimeConstants.RK_ERROR_UNSUPPORTED) throw "Recording schema version is not 9";
     if (opened.status
       != RobotKitRuntimeConstants.RK_OK) throw 'Open recording failed with RobotKit status ${opened.status}';
     owner = opened.out_reader;
@@ -33,7 +34,7 @@ class McapRecordingReader {
       if (result.status == RobotKitRuntimeConstants.RK_ERROR_STALE_STATE) return null;
       if (result.status
         != RobotKitRuntimeConstants.RK_OK) throw 'Read recording failed with RobotKit status ${result.status}';
-      if (message.get_schema_version() != RobotRecordingEntry.VERSION) throw "Recording schema version is not 8";
+      if (message.get_schema_version() != RobotRecordingEntry.VERSION) throw "Recording schema version is not 9";
       if (hasPrevious && Int64.compare(message.get_ordinal(),
         previous) <= 0) throw "Recording ordinals are not strictly increasing";
       previous = message.get_ordinal();
@@ -51,7 +52,8 @@ class McapRecordingReader {
       var encoded = schema.schema.toString();
       var separator = encoded.indexOf("\n");
       var data = separator < 0 ? "" : encoded.substr(separator + 1);
-      if (separator < 0 || encoded.substr(0, separator) != channel.wireClass || data != channel.schemaData) {
+      var compatible = data == channel.schemaData;
+      if (separator < 0 || encoded.substr(0, separator) != channel.wireClass || !compatible) {
         if (strict) throw 'Recording schema mismatch for channel $name';
         skippedUnknown++;
         continue;

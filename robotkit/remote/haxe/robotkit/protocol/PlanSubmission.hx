@@ -25,6 +25,8 @@ import std.Int64;
   @:id(15) public var replaceAfterTimeNs:Int64;
   @:id(16) public var jerkUnchecked:Bool;
 
+  @:id(18) public var pathClock:Null<PathClockPolicyMsg>;
+
   @:optional @:id(17) public var controlAcceleration:Null<Array<Float>>;
 
   public function new(?robotId:Int64,
@@ -43,7 +45,8 @@ import std.Int64;
       ?replaceAfterPlanId:Int64,
       ?replaceAfterTimeNs:Int64,
       ?jerkUnchecked:Bool = false,
-      ?controlAcceleration:Array<Float>) {
+      ?controlAcceleration:Array<Float>,
+      ?pathClock:PathClockPolicyMsg) {
     this.robotId = robotId == null ? Int64.ofInt(0) : robotId;
     this.planId = planId == null ? Int64.ofInt(0) : planId;
     this.modelRevision = modelRevision == null ? Int64.ofInt(0) : modelRevision;
@@ -58,6 +61,7 @@ import std.Int64;
     this.endsAtRest = endsAtRest;
     this.jerkUnchecked = jerkUnchecked;
     this.controlAcceleration = controlAcceleration;
+    this.pathClock = pathClock;
     this.segments = segments == null ? [] : segments;
     this.replaceAfterPlanId = replaceAfterPlanId == null ? Int64.ofInt(0) : replaceAfterPlanId;
     this.replaceAfterTimeNs = replaceAfterTimeNs == null ? Int64.ofInt(0) : replaceAfterTimeNs;
@@ -84,7 +88,8 @@ import std.Int64;
       plan.replaceAfterPlanId,
       plan.replaceAfterTimeNs,
       plan.jerkUnchecked,
-      plan.statedControlAcceleration());
+      plan.statedControlAcceleration(),
+      plan.pathClock == null ? null : PathClockPolicyMsg.fromWorld(plan.pathClock));
   }
 
   public function toWorld():ExecutionPlanSubmission {
@@ -120,6 +125,8 @@ import std.Int64;
       null,
       jerkUnchecked,
       null,
-      controlAcceleration);
+      controlAcceleration,
+      robotkit.execution.ExecutionPlanPurpose.Program,
+      pathClock == null ? null : pathClock.toWorld());
   }
 }

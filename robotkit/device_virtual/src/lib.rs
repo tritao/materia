@@ -3,7 +3,7 @@ use robotkit_device_protocol::config_digest::{config_digest6, controller_matches
 use robotkit_device_protocol::device_wire6::*;
 use robotkit_device_protocol::frame6::{decode_frame6, encode_frame6, MAX_FRAME_SIZE};
 use robotkit_device_protocol::{
-    ActuatorLimits, Board, DeviceEvents, InputBinding, JogGate, Output, ScheduledCore,
+    ActuatorLimits, Board, DeviceEvents, HeldPathToken, InputBinding, JogGate, Output, PublishedClockPolicy, ScheduledCore,
     ScheduledSegment, SkewGroup, StepGenerator, StopReason, jog_must_stop, VirtualBoard,
     VirtualSwitch,
 };
@@ -13,6 +13,8 @@ pub mod welder;
 pub mod nutrunner;
 #[cfg(test)]
 mod retrofit_tests;
+#[cfg(test)]
+mod publication_clock_tests;
 
 const ACTUATORS: usize = 64;
 const CHANNELS: usize = 32;
@@ -33,7 +35,7 @@ pub struct VirtualDevice {
     channel_kind: [u8; CHANNELS],
     input_count: usize,
     actuator_joint: [u8; ACTUATORS],
-    actuator_ratio: [f32; ACTUATORS],
+    actuator_ratio: [f64; ACTUATORS],
     homing_scope: Option<u64>,
     control_sequence: u64,
     output_sequence: u64,
@@ -310,6 +312,7 @@ impl VirtualDevice {
                     max_degree: if self.profile == 2 { 1 } else { 5 },
                     actuator_count: self.count as u8,
                     profile: self.profile,
+                    max_path_clock_width_periods: MAX_PATH_CLOCK_WIDTH_PERIODS,
                 };
                 if self.valid_weld_channels(&begin)
                     && self.valid_heater_channels(&begin)
@@ -321,7 +324,7 @@ impl VirtualDevice {
                     && begin.session != 0
                     && (0..begin.actuator_count as usize).all(|i| {
                         let physical = self.board.steps_per_unit()[i];
-                        ((begin.steps_per_unit[i] as f64 - physical) / physical).abs() < 1e-6
+                        ((begin.steps_per_unit[i] - physical) / physical).abs() < 1e-6
                     })
                 {
                     let mut max_acceleration = [1.0f32; ACTUATORS];
@@ -338,7 +341,7 @@ impl VirtualDevice {
                         lower[i] = begin.actuator_lower_limit[i];
                         upper[i] = begin.actuator_upper_limit[i];
                         overtravel[i] = begin.actuator_overtravel[i];
-                        steps_per_unit[i] = begin.steps_per_unit[i] as f64;
+                        steps_per_unit[i] = begin.steps_per_unit[i];
                         min_step_ticks[i] = begin.min_step_ticks[i] as u64;
                         setup[i] = begin.direction_setup_ticks[i] as u64;
                     }
@@ -353,8 +356,8 @@ impl VirtualDevice {
                                     .max(begin.dual_drive_skew_bound[j]) as f64;
                                 if bound > 0.0 {
                                     if !generator.set_skew_group(SkewGroup { first: i, second: j,
-                                        first_ratio: begin.actuator_ratio[i] as f64,
-                                        second_ratio: begin.actuator_ratio[j] as f64, bound }) {
+                                        first_ratio: begin.actuator_ratio[i],
+                                        second_ratio: begin.actuator_ratio[j], bound }) {
                                         return false;
                                     }
                                 }
@@ -512,11 +515,12 @@ impl VirtualDevice {
                 let result = self.core
                     .as_mut()
                     .unwrap()
-                    .queue_begin_with_state(
+                    .queue_begin_declared(
                         begin.queue_revision,
                         begin.replace_after_ticks,
                         begin.expected_position,
                         begin.expected_velocity,
+                        begin.clock_required != 0,
                     );
                 if let Err(error) = result {
                     eprintln!("Virtual RKD6 rejected QueueBegin: {:?}, revision={}, boundary={}",
@@ -577,13 +581,49 @@ impl VirtualDevice {
                 let Ok(commit) = Commit6::decode(payload) else {
                     return false;
                 };
-                let result = self.core
-                    .as_mut()
-                    .unwrap()
-                    .commit(commit.through_ticks);
-                if result.is_err() { return false; }
-                self.events.as_mut().unwrap().commit(commit.through_ticks);
+                let core = self.core.as_mut().unwrap();
+                let restart=core.staged_held_restart();
+                let result = core.commit_received(commit.through_ticks);
+                if result.is_ok() {self.events.as_mut().unwrap().commit(commit.through_ticks);}
+                if let Some((revision,control,plan))=restart {
+                    let ack=HeldRestartAck6 {session:self.session,queue_revision:revision,
+                        control_revision:control,plan_id:plan,phase:1,accepted:result.is_ok() as u8};
+                    let mut body=[0;HeldRestartAck6::SIZE];ack.encode(&mut body).unwrap();self.emit(26,&body);
+                    self.publish_state();
+                    true // A typed commit refusal is acknowledged without executing it.
+                } else {result.is_ok()}
+            }
+            20 => {
+                let Ok(request)=HeldRestart6::decode(payload) else {return false;};
+                let token=HeldPathToken {queue_revision:request.held_source_revision,
+                    control_revision:request.control_revision,plan_id:request.plan_id,
+                    path_ticks:request.path_ticks,fraction_bits:request.fraction_bits};
+                let accepted=if request.session!=self.session || request.actuator_count as usize!=self.active_count {
+                    false
+                } else {
+                    let core=self.core.as_mut().unwrap();
+                    let events=self.events.as_mut().unwrap();
+                    if core.held_restart_matches(request.queue_revision,token,request.maximum_position_step) {
+                        true
+                    } else if events.can_begin_held_restart(request.queue_revision) &&
+                        core.begin_held_restart(request.queue_revision,token,request.maximum_position_step).is_ok() {
+                        // Both are owned here; the precheck remains valid through adoption.
+                        events.begin_held_restart(request.queue_revision).unwrap();true
+                    } else {false}
+                };
+                let ack=HeldRestartAck6 {session:self.session,queue_revision:request.queue_revision,
+                    control_revision:request.control_revision,plan_id:request.plan_id,phase:0,accepted:accepted as u8};
+                let mut body=[0;HeldRestartAck6::SIZE];ack.encode(&mut body).unwrap();self.emit(26,&body);
+                self.publish_state();
+                // A stale resume intent is a benign refusal, never a queue fault.
                 true
+            }
+            25 => {
+                let Ok(window)=ClockWindow6::decode(payload) else {return false;};
+                self.core.as_mut().unwrap().declare_clock_window(window.queue_revision,
+                    PublishedClockPolicy {width_periods:window.width_periods,
+                        owner_period_ticks:window.owner_period_ticks,
+                        primary_until_ticks:window.primary_until_ticks},window.support_until_ticks).is_ok()
             }
             8 => {
                 self.core.as_mut().unwrap().hold();
@@ -592,7 +632,7 @@ impl VirtualDevice {
             }
             9 => {
                 let core = self.core.as_mut().unwrap();
-                core.resume();
+                if !core.resume() { return false; }
                 if core.stop_reason().is_none() {
                     self.events.as_mut().unwrap().resume(&mut self.board);
                 }
@@ -624,6 +664,10 @@ impl VirtualDevice {
                 true
             }
             13 => false,
+            19 => {
+                let Ok(request) = FeedOverride6::decode(payload) else { return false; };
+                self.core.as_mut().unwrap().feed_override(request.scale).is_ok()
+            }
             18 => {
                 let Ok(output) = ControllerOutput6::decode(payload) else { return false; };
                 if output.session != self.session || output.sequence <= self.output_sequence { return false; }
@@ -672,8 +716,6 @@ impl VirtualDevice {
                         self.events.as_mut().unwrap().apply_safe(&mut self.board, reason);
                         self.final_safe_applied = true;
                     }
-                } else {
-                    self.events.as_mut().unwrap().tick(core.path_clock(), &mut self.board);
                 }
                 if core.stop_reason().is_some() && !(self.homing_stop && core.stop_reason() == Some(StopReason::Stop)) {
                     self.steps.end_homing_pair(); self.homing_scope = None; self.homing_stop = false;
@@ -683,6 +725,17 @@ impl VirtualDevice {
                 if self.profile == 1 && self.steps.tick_active_with_purpose(&mut self.board, targets, self.active_count, purpose).is_err() {
                     self.steps.end_homing_pair(); self.homing_scope = None; self.homing_stop = false;
                     core.stop(StopReason::DualDriveSkew);
+                }
+                if core.stop_reason().is_none() {
+                    if core.clock_hold_requested() && !self.events.as_ref().unwrap().is_held() {
+                        self.events.as_mut().unwrap().hold(&mut self.board);
+                    }
+                    // Restore process values only after both source evaluation
+                    // and the physical target/step owner accepted this tick.
+                    if core.take_restart_release() {
+                        self.events.as_mut().unwrap().resume_at(core.path_clock(), &mut self.board);
+                    }
+                    self.events.as_mut().unwrap().tick(core.path_clock(), &mut self.board);
                 }
             }
             self.update_peripherals(step_ns as f64 / 1_000_000_000.0);
@@ -707,6 +760,14 @@ impl VirtualDevice {
             Some(StopReason::DualDriveSkew) => 4,
             Some(_) => 1,
         };
+        let clock_context=core.clock_source_revision().map(|source_revision| {
+            let jet=core.clock_rate_jet().unwrap();
+            ClockState6 {session:self.session,timestamp_ticks:self.board.now_ticks(),
+                queue_revision:core.revision(),source_revision,control_revision:core.control_revision(),
+                path_ticks:core.path_clock(),fraction_bits:core.path_fraction().to_bits(),
+                rate:jet.rate,first:jet.first,second:jet.second,third:jet.third}
+        });
+        let held=core.held_token();
         let status = QueueStatus6 {
             queue_revision: core.revision(),
             committed_until_ticks: core.committed_until(),
@@ -727,6 +788,16 @@ impl VirtualDevice {
         let mut bytes = [0; QueueStatus6::SIZE];
         status.encode(&mut bytes).unwrap();
         self.emit(14, &bytes);
+        if let Some(context)=clock_context {
+            let mut body=[0;ClockState6::SIZE];context.encode(&mut body).unwrap();self.emit(28,&body);
+        }
+        if let Some(token)=held {
+            let observation=HeldState6 {session:self.session,timestamp_ticks:self.board.now_ticks(),
+                queue_revision:status.queue_revision,held_source_revision:token.queue_revision,
+                control_revision:token.control_revision,plan_id:token.plan_id,
+                path_ticks:token.path_ticks,fraction_bits:token.fraction_bits};
+            let mut body=[0;HeldState6::SIZE];observation.encode(&mut body).unwrap();self.emit(27,&body);
+        }
         let core = self.core.as_ref().unwrap();
         let header = State6Header {
             session: self.session,
@@ -983,6 +1054,31 @@ pub unsafe extern "C" fn rkd_virtual_actuator_positions(
     }
 }
 
+/// Read-only simulation instrumentation; does not step or alter the core.
+#[no_mangle]
+pub unsafe extern "C" fn rkd_virtual_control_revision(
+    device: *const VirtualDevice, revision: *mut u64,
+) -> i32 {
+    let Some(core) = device.as_ref().and_then(|d| d.core.as_ref()) else { return 0; };
+    let Some(revision) = revision.as_mut() else { return 0; };
+    *revision = core.control_revision();
+    1
+}
+
+/// Read-only simulation instrumentation; does not step or alter the core.
+#[no_mangle]
+pub unsafe extern "C" fn rkd_virtual_clock_rate(
+    device: *const VirtualDevice, values: *mut f64, capacity: usize,
+) -> i32 {
+    let Some(device) = device.as_ref() else { return 0; };
+    if values.is_null() || capacity < 4 { return 0; }
+    let Some(jet) = device.core.as_ref().and_then(|core| core.clock_rate_jet()) else { return 0; };
+    for (index, value) in [jet.rate, jet.first, jet.second, jet.third].into_iter().enumerate() {
+        *values.add(index) = value;
+    }
+    1
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_channel_values(
     device: *const VirtualDevice,
@@ -1133,7 +1229,7 @@ mod tests {
             replace_after_ticks: 50_000,
             expected_position: [0.0; 64],
             expected_velocity: [0.0; 64],
-            actuator_count: 1,
+            actuator_count: 1, clock_required: 0,
         };
         let mut body = vec![0; QueueBegin6::SIZE];
         queue.encode(&mut body).unwrap();
@@ -1411,7 +1507,7 @@ mod tests {
         assert_eq!(ack_to(&mut d, &begin).0.status, 1);
 
         let queue = QueueBegin6 { queue_revision: 1, replace_after_ticks: 0,
-            expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1 };
+            expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1, clock_required: 0 };
         let mut q = [0; QueueBegin6::SIZE]; queue.encode(&mut q).unwrap();
         assert!(send::<QueueBegin6>(&mut d, 5, &q));
         let header = Segment6Header { queue_revision: 1, plan_id: 1, t0_ticks: 0,
@@ -1432,10 +1528,10 @@ mod tests {
 
         assert!(d.advance(10_000_000));
         assert_eq!(d.board.digital(0), Some(true));
-        // Emergency stop must turn spindle off, and a subsequent Resume frame must not re-energize it.
+        // Emergency stop must turn spindle off, and a subsequent Resume frame is rejected without re-energizing it.
         assert!(send::<SessionBegin6>(&mut d, 12, &[]));
         assert_eq!(d.board.digital(0), Some(false));
-        assert!(send::<SessionBegin6>(&mut d, 9, &[]));
+        assert!(!send::<SessionBegin6>(&mut d, 9, &[]));
         assert_eq!(d.board.digital(0), Some(false));
         assert!(d.advance(20_000_000));
         assert_eq!(d.board.digital(0), Some(false));
@@ -1458,7 +1554,7 @@ mod tests {
         begin.channel_stop_policy[2] = 1; begin.link_loss_timeout_ns = 100_000_000;
         assert_eq!(ack_to(&mut d, &begin).0.status, 1);
         let queue = QueueBegin6 { queue_revision: 1, replace_after_ticks: 0,
-            expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1 };
+            expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1 , clock_required: 0,};
         let mut q = [0; QueueBegin6::SIZE]; queue.encode(&mut q).unwrap();
         assert!(send::<QueueBegin6>(&mut d, 5, &q));
         let header = Segment6Header { queue_revision: 1, plan_id: 1, t0_ticks: 0,
@@ -1476,7 +1572,7 @@ mod tests {
             assert!(send::<Event6>(&mut d, 16, &body));
         }
         let mut body = [0; Commit6::SIZE];
-        Commit6 { through_ticks: duration_ticks }.encode(&mut body).unwrap();
+        Commit6 { through_ticks: duration_ticks, }.encode(&mut body).unwrap();
         assert!(send::<Commit6>(&mut d, 7, &body));
         d
     }
@@ -1573,7 +1669,7 @@ mod tests {
         assert_eq!(ack_to(&mut device, &begin).0.status, 1);
 
         let queue = QueueBegin6 { queue_revision: 1, replace_after_ticks: 0,
-            expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1 };
+            expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1, clock_required: 0 };
         let mut q = [0; QueueBegin6::SIZE]; queue.encode(&mut q).unwrap();
         assert!(send::<QueueBegin6>(&mut device, 5, &q));
 
@@ -1623,7 +1719,7 @@ mod tests {
             let t0 = device.board.now_ticks();
             let mut expected = [0.0; ACTUATORS]; expected[..2].fill(position);
             let record = QueueBegin6 { queue_revision: revision, replace_after_ticks: t0,
-                expected_position: expected, expected_velocity: [0.0; ACTUATORS], actuator_count: 2 };
+                expected_position: expected, expected_velocity: [0.0; ACTUATORS], actuator_count: 2 , clock_required: 0,};
             let mut body = [0; QueueBegin6::SIZE]; record.encode(&mut body).unwrap();
             assert!(send::<QueueBegin6>(device, 5, &body));
             let header = Segment6Header { queue_revision: revision, plan_id: revision,
@@ -1639,7 +1735,7 @@ mod tests {
             }
             assert!(send::<Segment6Header>(device, 6, &segment));
             let mut commit = [0; Commit6::SIZE];
-            Commit6 { through_ticks: t0 + duration }.encode(&mut commit).unwrap();
+            Commit6 { through_ticks: t0 + duration, }.encode(&mut commit).unwrap();
             assert!(send::<Commit6>(device, 7, &commit));
         };
         scope(&mut device, 1, 0);
@@ -1711,7 +1807,7 @@ mod tests {
         if ack_to(&mut d, &begin).0.status != 1 { return None; }
         let duration_ticks = seconds * 1_000_000;
         let queue = QueueBegin6 { queue_revision: 1, replace_after_ticks: 0,
-            expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1 };
+            expected_position: [0.0; 64], expected_velocity: [0.0; 64], actuator_count: 1 , clock_required: 0,};
         let mut q = [0; QueueBegin6::SIZE]; queue.encode(&mut q).unwrap();
         assert!(send::<QueueBegin6>(&mut d, 5, &q));
         let header = Segment6Header { queue_revision: 1, plan_id: 1, t0_ticks: 0,
@@ -1728,7 +1824,7 @@ mod tests {
             assert!(send::<Event6>(&mut d, 16, &body));
         }
         let mut body = [0; Commit6::SIZE];
-        Commit6 { through_ticks: duration_ticks }.encode(&mut body).unwrap();
+        Commit6 { through_ticks: duration_ticks, }.encode(&mut body).unwrap();
         assert!(send::<Commit6>(&mut d, 7, &body));
         Some(d)
     }

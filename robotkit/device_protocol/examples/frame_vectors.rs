@@ -22,7 +22,35 @@ fn main() {
     begin.steps_per_unit.fill(400.0); begin.min_step_ticks[..2].fill(1);
     begin.actuator_ratio.fill(1.0); begin.link_loss_timeout_ns = 500000000;
     let mut body = [0;SessionBegin6::SIZE]; begin.encode(&mut body).unwrap();
-    emit("session_begin6_v17",1,&body);
+    emit("session_begin6_v22",1,&body);
+    let mut ack = SessionAck6::decode(&[0; SessionAck6::SIZE]).unwrap();
+    ack.session=7; ack.protocol_version=PROTOCOL_VERSION; ack.controller=[3;16];
+    ack.status=1; ack.device_tick_hz=1_000_000; ack.segment_capacity=128;
+    ack.event_capacity=256; ack.step_tick_hz=40_000; ack.max_degree=5;
+    ack.actuator_count=2; ack.profile=1; ack.max_path_clock_width_periods=MAX_PATH_CLOCK_WIDTH_PERIODS;
+    let mut body=[0;SessionAck6::SIZE]; ack.encode(&mut body).unwrap();
+    emit("session_ack6_v22",2,&body);
+    let commit=Commit6 {through_ticks:1_000_000};
+    let mut body=[0;Commit6::SIZE];commit.encode(&mut body).unwrap();emit("prefix_commit",7,&body);
+    let window=ClockWindow6 {queue_revision:1,width_periods:60,owner_period_ticks:1000,
+        primary_until_ticks:900_000,support_until_ticks:1_000_000};
+    let mut body=[0;ClockWindow6::SIZE];window.encode(&mut body).unwrap();emit("clock_window",25,&body);
+    let restart=HeldRestart6 {session:7,queue_revision:2,held_source_revision:1,control_revision:9,
+        plan_id:8,path_ticks:123456789,fraction_bits:0.375f64.to_bits(),actuator_count:2,
+        maximum_position_step:[1e-9;64]};
+    let mut body=[0;HeldRestart6::SIZE];restart.encode(&mut body).unwrap();emit("held_restart",20,&body);
+    let ack=HeldRestartAck6 {session:7,queue_revision:2,control_revision:9,plan_id:8,phase:0,accepted:1};
+    let mut body=[0;HeldRestartAck6::SIZE];ack.encode(&mut body).unwrap();emit("held_restart_ack",26,&body);
+    let observation=HeldState6 {session:7,timestamp_ticks:123456800,queue_revision:1,
+        held_source_revision:1,control_revision:9,plan_id:8,path_ticks:123456789,
+        fraction_bits:0.375f64.to_bits()};
+    let mut body=[0;HeldState6::SIZE];observation.encode(&mut body).unwrap();emit("held_state",27,&body);
+    let context=ClockState6 {session:7,timestamp_ticks:123456800,queue_revision:2,source_revision:1,
+        control_revision:9,path_ticks:123456789,fraction_bits:0.375f64.to_bits(),
+        rate:0.5,first:0.25,second:-0.125,third:0.0625};
+    let mut body=[0;ClockState6::SIZE];context.encode(&mut body).unwrap();emit("clock_state",28,&body);
+    let mut body=[0;FeedOverride6::SIZE];FeedOverride6 {scale:0.5}.encode(&mut body).unwrap();
+    emit("feed_override",19,&body);
     let event = Event6 {queue_revision:1,plan_id:7,path_ticks:123,channel:0,kind:1,
         hold_policy:2,digital:1,analog:0.0,argument:0.0,command:[0;48]};
     let mut body = [0;Event6::SIZE]; event.encode(&mut body).unwrap(); emit("digital_event",16,&body);

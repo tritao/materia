@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <bit>
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -33,8 +34,7 @@ struct Frame {
 inline bool decode(std::span<const std::uint8_t> bytes, Frame &frame) {
     if (bytes.size() < HEADER_SIZE + CRC_SIZE || bytes.size() > MAX_FRAME_SIZE ||
         bytes[0] != 'R' || bytes[1] != 'K' || bytes[2] != 'D' || bytes[3] != '6' ||
-        bytes[5] != 0 || bytes[4] == 0 || bytes[4] > 24 ||
-        (bytes[4] >= 19 && bytes[4] <= 20)) return false;
+        bytes[5] != 0 || bytes[4] == 0 || bytes[4] > 28) return false;
     const auto length = std::size_t(bytes[6]) | (std::size_t(bytes[7]) << 8);
     if (length > MAX_PAYLOAD_SIZE || bytes.size() != HEADER_SIZE + length + CRC_SIZE) return false;
     const auto expected = std::uint32_t(bytes[8 + length]) |
@@ -51,10 +51,73 @@ inline bool decode(std::span<const std::uint8_t> bytes, Frame &frame) {
         (bytes[4] == 14 && length != device_wire6::QueueStatus6::SIZE) ||
         (bytes[4] == 16 && length != device_wire6::Event6::SIZE) ||
         (bytes[4] == 18 && length != device_wire6::ControllerOutput6::SIZE) ||
+        (bytes[4] == 19 && length != device_wire6::FeedOverride6::SIZE) ||
+        (bytes[4] == 20 && length != device_wire6::HeldRestart6::SIZE) ||
+        (bytes[4] == 26 && length != device_wire6::HeldRestartAck6::SIZE) ||
+        (bytes[4] == 27 && length != device_wire6::HeldState6::SIZE) ||
+        (bytes[4] == 28 && length != device_wire6::ClockState6::SIZE) ||
+        (bytes[4] == 25 && length != device_wire6::ClockWindow6::SIZE) ||
         (bytes[4] == 21 && length != device_wire6::HomingScope6::SIZE) ||
         (bytes[4] == 22 && length != device_wire6::HomingSide6::SIZE) ||
         (bytes[4] == 23 && length != device_wire6::HomingControlAck6::SIZE) ||
         (bytes[4] == 24 && length != device_wire6::HomingCounterBatch6::SIZE)) return false;
+    if (bytes[4] == 2) {
+        device_wire6::SessionAck6 ack{};
+        if (!device_wire6::decode(bytes.subspan(HEADER_SIZE, ack.SIZE), ack) ||
+            ack.protocol_version != device_wire6::PROTOCOL_VERSION ||
+            ack.max_path_clock_width_periods > device_wire6::MAX_PATH_CLOCK_WIDTH_PERIODS) return false;
+    }
+    if (bytes[4] == 5) {
+        device_wire6::QueueBegin6 begin{};
+        if (!device_wire6::decode(bytes.subspan(HEADER_SIZE, begin.SIZE), begin) ||
+            begin.clock_required > 1) return false;
+    }
+    if (bytes[4] == 25) {
+        device_wire6::ClockWindow6 window{};
+        if (!device_wire6::decode(bytes.subspan(HEADER_SIZE, window.SIZE), window) ||
+            !window.queue_revision || !window.width_periods ||
+            window.width_periods > device_wire6::MAX_PATH_CLOCK_WIDTH_PERIODS ||
+            !window.owner_period_ticks || !window.primary_until_ticks ||
+            window.primary_until_ticks > window.support_until_ticks) return false;
+    }
+    if (bytes[4] == 20) {
+        device_wire6::HeldRestart6 request{};
+        if (!device_wire6::decode(bytes.subspan(HEADER_SIZE, request.SIZE), request)) return false;
+        const double fraction=std::bit_cast<double>(request.fraction_bits);
+        if (!request.session || request.queue_revision<=request.held_source_revision ||
+            !request.held_source_revision || !request.plan_id || !request.actuator_count ||
+            request.actuator_count>device_wire6::MAX_ACTUATORS || !std::isfinite(fraction) ||
+            fraction<0 || fraction>=1 || std::any_of(request.maximum_position_step.begin(),
+                request.maximum_position_step.end(),[](double x){return !std::isfinite(x) || x<0;})) return false;
+    }
+    if (bytes[4] == 26) {
+        device_wire6::HeldRestartAck6 ack{};
+        if (!device_wire6::decode(bytes.subspan(HEADER_SIZE, ack.SIZE), ack) ||
+            !ack.session || !ack.queue_revision || ack.accepted>1 || ack.phase>1 ||
+            (ack.accepted && !ack.plan_id)) return false;
+    }
+    if (bytes[4] == 28) {
+        device_wire6::ClockState6 state{};
+        if (!device_wire6::decode(bytes.subspan(HEADER_SIZE, state.SIZE), state)) return false;
+        const double fraction=std::bit_cast<double>(state.fraction_bits);
+        if (!state.session || !state.source_revision || state.source_revision>state.queue_revision ||
+            !std::isfinite(fraction) || fraction<0 || fraction>=1 || !std::isfinite(state.rate) ||
+            state.rate<0 || state.rate>1 || !std::isfinite(state.first) ||
+            !std::isfinite(state.second) || !std::isfinite(state.third)) return false;
+    }
+    if (bytes[4] == 27) {
+        device_wire6::HeldState6 state{};
+        if (!device_wire6::decode(bytes.subspan(HEADER_SIZE, state.SIZE), state)) return false;
+        const double fraction=std::bit_cast<double>(state.fraction_bits);
+        if (!state.session || !state.held_source_revision || !state.plan_id ||
+            state.queue_revision<state.held_source_revision || !std::isfinite(fraction) ||
+            fraction<0 || fraction>=1) return false;
+    }
+    if (bytes[4] == 19) {
+        device_wire6::FeedOverride6 request{};
+        if (!device_wire6::decode(bytes.subspan(HEADER_SIZE, request.SIZE), request) ||
+            !std::isfinite(request.scale) || request.scale <= 0) return false;
+    }
     if (bytes[4] == 18) {
         device_wire6::ControllerOutput6 output{};
         if (!device_wire6::decode(bytes.subspan(HEADER_SIZE, output.SIZE), output) ||
@@ -167,7 +230,7 @@ inline bool decode(std::span<const std::uint8_t> bytes, Frame &frame) {
 
 inline bool encode(std::uint8_t kind, std::span<const std::uint8_t> payload,
                    std::vector<std::uint8_t> &out) {
-    if (kind == 0 || kind > 24 || payload.size() > MAX_PAYLOAD_SIZE) return false;
+    if (kind == 0 || kind > 28 || payload.size() > MAX_PAYLOAD_SIZE) return false;
     out.resize(HEADER_SIZE + payload.size() + CRC_SIZE);
     out[0] = 'R'; out[1] = 'K'; out[2] = 'D'; out[3] = '6';
     out[4] = kind; out[5] = 0;

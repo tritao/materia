@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstring>
 #include <cstdio>
+#include <cstdlib>
 
 using namespace robotkit;
 
@@ -723,6 +724,81 @@ std::vector<VirtualEventRecord6> run_event_pair(bool hold, bool stop, bool keep_
     return events;
 }
 
+// A jerk-limited brake reaches rest before the operator HOLD changes process
+// latches. Exercise that lifecycle through the actual RKD6 virtual device.
+void runtime_idle_rest_process_latches(rk_robot_runtime_blueprint blueprint,
+                                      VirtualDeviceConfig6 config) {
+    blueprint.channel_count = 3;
+    const char* names[] = {"keep", "safe", "restore"};
+    for (uint32_t i = 0; i < 3; ++i) {
+        blueprint.channels[i] = {};
+        std::strcpy(blueprint.channels[i].id, names[i]);
+        blueprint.channels[i].kind = RK_EVENT_DIGITAL;
+        blueprint.channels[i].safe_value.kind = RK_EVENT_DIGITAL;
+    }
+    config.controller.fill(13);
+    auto endpoint = VirtualDeviceEndpoint::create(blueprint, config);
+    assert(endpoint);
+    RobotRuntime runtime(blueprint, endpoint, std::chrono::milliseconds(10));
+    runtime.set_externally_driven(true);
+    uint64_t now = 0;
+    auto cycle = [&] {
+        now += 10'000'000;
+        assert(runtime.apply_pending_commands(now) == RK_OK);
+        assert(runtime.publish_sample(now) == RK_OK);
+        rk_robot_snapshot snapshot{};
+        assert(runtime.snapshot_full(snapshot) == RK_OK);
+        return snapshot;
+    };
+    for (int i = 0; i < 15; ++i) cycle();
+    PlanRequest plan{};
+    plan.sequence = 1; plan.plan_id = 101;
+    plan.model_revision = blueprint.revision;
+    plan.required_capabilities = RK_PLAN_CAPABILITY_EVENTS;
+    plan.ends_at_rest = true;
+    plan.segments.segments.resize(1);
+    auto& segment = plan.segments.segments[0];
+    segment.duration_ns = 100'000'000;
+    segment.degree = 3; segment.joint_count = 1;
+    for (uint32_t i = 0; i < 3; ++i) {
+        rk_timed_event event{};
+        std::strcpy(event.channel, names[i]);
+        event.value.kind = RK_EVENT_DIGITAL; event.value.digital = 1;
+        event.hold_policy = static_cast<rk_event_hold_policy>(i);
+        plan.events.push_back(event);
+    }
+    assert(runtime.submit_plan(plan) == RK_OK);
+    rk_robot_snapshot snapshot{};
+    for (int i = 0; i < 40; ++i) snapshot = cycle();
+    assert(!snapshot.trajectory_active && snapshot.session_state == RK_SESSION_IDLE);
+    for (uint32_t i = 0; i < 3; ++i) assert(endpoint->channel_values()[i] == 1.0f);
+    assert(endpoint->event_log().size() == 3);
+    assert(runtime.submit({.struct_size = sizeof(rk_robot_command),
+        .sequence = 2, .kind = RK_COMMAND_HOLD}) == RK_OK);
+    for (int i = 0; i < 10; ++i) snapshot = cycle();
+    assert(snapshot.session_state == RK_SESSION_HELD && !snapshot.trajectory_active);
+    auto values = endpoint->channel_values();
+    assert(values[0] == 1.0f && values[1] == 0.0f && values[2] == 0.0f);
+    assert(runtime.submit({.struct_size = sizeof(rk_robot_command),
+        .sequence = 3, .kind = RK_COMMAND_RESUME}) == RK_OK);
+    for (int i = 0; i < 10; ++i) snapshot = cycle();
+    assert(snapshot.session_state == RK_SESSION_IDLE && !snapshot.trajectory_active);
+    values = endpoint->channel_values();
+    assert(values[0] == 1.0f && values[1] == 0.0f && values[2] == 1.0f);
+    // An idle RESUME must also leave the subsequent path clock running.
+    plan.sequence = 4; plan.plan_id = 102; plan.events.clear();
+    segment.degree = 5;
+    segment.coefficients[0].value[3] = 10;
+    segment.coefficients[0].value[4] = -150;
+    segment.coefficients[0].value[5] = 600;
+    assert(runtime.submit_plan(plan) == RK_OK);
+    for (int i = 0; i < 40; ++i) snapshot = cycle();
+    assert(!snapshot.trajectory_active && snapshot.fault_code == 0);
+    assert(std::abs(snapshot.setpoint_position[0] - .001) < 1e-10);
+    assert(std::abs(endpoint->actuator_positions()[0] - .001) < .00051);
+    assert(endpoint->event_log().size() == 3);
+}
+
 void runtime_hold_rest_resume_fires_final_event() {
     rk_robot_runtime_blueprint blueprint{};
     blueprint.struct_size = sizeof(blueprint);
@@ -840,6 +916,7 @@ void runtime_hold_rest_resume_fires_final_event() {
     assert(events[1].scheduled_path_ticks > events[0].scheduled_path_ticks);
     assert(events[1].applied_path_ticks >= events[1].scheduled_path_ticks);
     assert(endpoint->channel_values()[0] == 0.0f);
+    runtime_idle_rest_process_latches(blueprint, config);
 }
 
 void runtime_boot_anchor_uses_device_counter_origin() {
@@ -1003,7 +1080,674 @@ void controller_outputs_cross_the_runtime_and_uart() {
     assert(endpoint->channel_values()[0] == 0);
 }
 
+void ordinary_publication_rechecks_command_and_model_ownership() {
+    rk_robot_runtime_blueprint blueprint{};blueprint.struct_size=sizeof(blueprint);
+    blueprint.revision=1;blueprint.joint_count=1;blueprint.owner_period_ns=1'000'000;
+    auto &joint=blueprint.joints[0];joint.lower_limit=-1;joint.upper_limit=1;
+    joint.max_velocity=2;joint.max_acceleration=20;joint.max_jerk=1000;
+    joint.limit_flags=RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK;
+    VirtualDeviceConfig6 config;config.baud=2'000'000;config.clock_bound_ns=2'000'000;
+    config.steps_per_unit={100'000};
+    auto endpoint=VirtualDeviceEndpoint::create(blueprint,config);assert(endpoint);
+    rk_robot_state state{};endpoint->sample(0,state);
+    for(std::uint64_t now=2'000'000;now<=120'000'000;now+=2'000'000)endpoint->sample(now,state);
+    auto source=std::make_shared<PlanRequest>();source->plan_id=180;source->ends_at_rest=1;
+    source->path_clock={60,0,1'000'000'000,.01};
+    TrajectorySegment row{};row.joint_count=1;row.duration_ns=1'000'000'000;
+    source->segments.segments.push_back(row);
+    std::shared_ptr<DevicePlanPreparation> preparation;
+    assert(endpoint->capture_device_plan(source,0,120'000'000,blueprint,preparation)==RK_OK);
+    assert(preparation->prepare()==RK_OK);
+    auto changed=blueprint;++changed.calibration_revision;
+    assert(endpoint->submit_prepared_device_plan(preparation,0,120'000'000,0,changed)==RK_ERROR_MODEL_MISMATCH);
+    assert(endpoint->submit_prepared_device_plan(preparation,1,120'000'000,0,blueprint)==RK_ERROR_STALE_COMMAND);
+    rk_robot_command command{};command.kind=RK_COMMAND_HOLD;
+    assert(endpoint->apply(command)==RK_OK);
+    assert(endpoint->submit_prepared_device_plan(preparation,0,120'000'000,0,blueprint)==RK_ERROR_STALE_COMMAND);
+    assert(endpoint->actuator_positions()[0]==0);
+}
+
+void certified_publication_clock_crosses_the_serial_endpoint() {
+    // Synthetic two-axis source/drive envelope; not a router modal budget.
+    for(int drift : {0,2000,-2000}) {
+        rk_robot_runtime_blueprint blueprint{};blueprint.struct_size=sizeof(blueprint);
+        blueprint.joint_count=2;blueprint.owner_period_ns=1'000'000;
+        for(auto &joint:blueprint.joints) {
+            joint.lower_limit=-1;joint.upper_limit=1;joint.max_velocity=2;
+            joint.max_acceleration=20;joint.max_jerk=1000;
+            joint.limit_flags=RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK;
+        }
+        VirtualDeviceConfig6 config;config.baud=2'000'000;config.steps_per_unit={100'000,100'000};
+        // Cover the serialized status/state burst ahead of a sync reply.
+        // This sync-uncertainty bound is separate from the known model rate.
+        config.clock_bound_ns=2'000'000;
+        config.drift_ppm=drift;
+        auto endpoint=VirtualDeviceEndpoint::create(blueprint,config);assert(endpoint);
+        rk_robot_state state{};assert(endpoint->sample(0,state)==RK_ERROR_STALE_STATE);
+        for(std::uint64_t now=2'000'000;now<=120'000'000;now+=2'000'000) {
+            const auto result=endpoint->sample(now,state);
+            assert(result==RK_OK || result==RK_ERROR_STALE_STATE);
+        }
+        PlanRequest plan{};plan.plan_id=80;plan.sequence=1;
+        plan.path_clock={60,0,1'800'000'000,.01};
+        TrajectorySegment source{};source.duration_ns=2'000'000'000;source.degree=4;source.joint_count=2;
+        source.coefficients[0].value[3]=.02;source.coefficients[1].value[4]=.01;
+        // Non-grid boundaries expose whole-chunk linear cursor interpolation:
+        // its rounding differs from the actual per-piece execution clock.
+        source.duration_ns=125'000'333;
+        plan.segments.segments.push_back(source);
+        auto tail=source;tail.time_from_start_ns=source.duration_ns;
+        tail.duration_ns=2'000'000'000-source.duration_ns;
+        const double t=source.duration_ns*1e-9;
+        tail.coefficients[0].value[0]=.02*t*t*t;tail.coefficients[0].value[1]=.06*t*t;
+        tail.coefficients[0].value[2]=.06*t;
+        tail.coefficients[1].value[0]=.01*t*t*t*t;tail.coefficients[1].value[1]=.04*t*t*t;
+        tail.coefficients[1].value[2]=.06*t*t;tail.coefficients[1].value[3]=.04*t;
+        plan.segments.segments.push_back(tail);
+        auto false_rest=plan;false_rest.ends_at_rest=1;false_rest.path_clock.primary_duration_ns=2'000'000'000;
+        assert(endpoint->submit_device_plan(false_rest,0,120'000'000,20'000'000,blueprint)==RK_ERROR_LIMIT);
+        auto tight=blueprint;tight.joints[0].max_jerk=1;tight.joints[1].max_jerk=1;
+        const auto tight_result=endpoint->submit_device_plan(plan,0,120'000'000,20'000'000,tight);
+        if(tight_result!=RK_ERROR_LIMIT)std::fprintf(stderr,"Clock binding tight refusal drift=%d result=%d\n",drift,tight_result);
+        assert(tight_result==RK_ERROR_LIMIT);
+        assert(endpoint->sample(121'000'000,state)==RK_OK);
+        assert(!state.trajectory_active); // Refusal preceded queue begin/retirement.
+        assert(endpoint->submit_device_plan(plan,0,121'000'000,20'000'000,blueprint)==RK_OK);
+        auto sample=[&](std::uint64_t now) {
+            assert(endpoint->sample(now,state)==RK_OK);
+            assert(state.safety==RK_SAFETY_READY);
+            if(const auto clock=endpoint->device_source_clock()) {
+                assert(clock->timestamp_ns==state.source_timestamp_ns);
+                assert(clock->path_fraction_ns>=0 && clock->path_fraction_ns<1);
+                assert(clock->rate.rate>=0 && clock->rate.rate<1.003);
+                if(state.trajectory_active)assert(clock->path_time_ns==state.trajectory_time_ns);
+            }
+            if(state.trajectory_active && state.trajectory_tag==80)
+                assert(state.trajectory_tag_time_ns==state.trajectory_time_ns);
+            if(state.trajectory_active) {
+                const double t=state.trajectory_time_ns*1e-9;
+                assert(std::abs(state.position[0]-.02*t*t*t)<2.1e-5);
+                assert(std::abs(state.position[1]-.01*t*t*t*t)<2.1e-5);
+            }
+        };
+        for(std::uint64_t now=122'000'000;now<=600'000'000;now+=1'000'000)sample(now);
+        assert(state.trajectory_time_ns>300'000'000);
+        rk_robot_command command{};command.kind=RK_COMMAND_FEED_OVERRIDE;command.feed_scale=.5;
+        assert(endpoint->apply(command)==RK_OK);
+        for(std::uint64_t now=601'000'000;now<=900'000'000;now+=1'000'000)sample(now);
+        const auto start=state.trajectory_time_ns;
+        for(std::uint64_t now=901'000'000;now<=1'100'000'000;now+=1'000'000)sample(now);
+        const auto advanced=state.trajectory_time_ns-start;
+        assert(advanced>88'000'000 && advanced<112'000'000);
+        command.kind=RK_COMMAND_HOLD;assert(endpoint->apply(command)==RK_OK);
+        for(std::uint64_t now=1'101'000'000;now<=1'400'000'000;now+=1'000'000)sample(now);
+        assert(state.session_state==RK_SESSION_HELD);
+        const auto frozen=state.trajectory_time_ns;
+        const double held_position=state.position[0];
+        command.kind=RK_COMMAND_FEED_OVERRIDE;command.feed_scale=2;assert(endpoint->apply(command)==RK_OK);
+        for(std::uint64_t now=1'401'000'000;now<=1'450'000'000;now+=1'000'000)sample(now);
+        assert(state.trajectory_time_ns==frozen && state.position[0]==held_position);
+        command.kind=RK_COMMAND_RESUME;assert(endpoint->apply(command)==RK_ERROR_INVALID_STATE);
+        auto downgrade=plan;downgrade.path_clock={};
+        assert(endpoint->submit_device_plan(downgrade,2'000'000'000,1'450'000'000,20'000'000,blueprint)==RK_ERROR_INVALID_STATE);
+    }
+}
+
+void runtime_hold_before_source_start_keeps_physical_rest() {
+    rk_robot_runtime_blueprint blueprint{};blueprint.struct_size=sizeof(blueprint);
+    blueprint.revision=1;blueprint.joint_count=1;blueprint.link_count=2;blueprint.owner_period_ns=1'000'000;
+    blueprint.collision_approximation=RK_COLLISION_APPROXIMATION_BOUNDS_BOX;
+    for(int i=0;i<2;++i) {blueprint.links[i].mass=1;
+        blueprint.links[i].inertia_tensor[0]=blueprint.links[i].inertia_tensor[4]=blueprint.links[i].inertia_tensor[8]=1;}
+    auto &joint=blueprint.joints[0];joint.type=RK_RUNTIME_JOINT_PRISMATIC;joint.child_link=1;
+    joint.parent_frame_rotation[3]=joint.child_frame_rotation[3]=1;joint.axis[0]=1;
+    joint.lower_limit=-1;joint.upper_limit=1;joint.max_velocity=.04;joint.max_acceleration=20;joint.max_jerk=1000;
+    joint.limit_flags=RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK;
+    VirtualDeviceConfig6 config;config.baud=2'000'000;config.latency_ns=2'000'000;
+    config.clock_bound_ns=5'000'000;config.steps_per_unit={1'000'000};
+    auto endpoint=VirtualDeviceEndpoint::create(blueprint,config);assert(endpoint);
+    rk_robot_state observed{};endpoint->sample(0,observed);
+    for(uint64_t t=2'000'000;t<=120'000'000;t+=2'000'000)endpoint->sample(t,observed);
+    auto runtime=std::make_unique<RobotRuntime>(blueprint,endpoint,std::chrono::milliseconds(1));runtime->set_externally_driven(true);
+    uint64_t now=120'000'000;rk_robot_snapshot state{};state.struct_size=sizeof(state);
+    auto cycle=[&] {
+        now+=1'000'000;assert(runtime->apply_pending_commands(now)==RK_OK);
+        assert(runtime->publish_sample(now)==RK_OK && runtime->snapshot_full(state)==RK_OK);
+        assert(state.safety==RK_SAFETY_READY && state.fault_code==0);
+    };
+    for(int i=0;i<10;++i)cycle();
+    assert(endpoint->simulated_control_revision()==std::optional<std::uint64_t>(0));
+    PlanRequest plan{};plan.plan_id=392;plan.sequence=1;plan.model_revision=1;
+    plan.required_capabilities=RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE|RK_PLAN_CAPABILITY_PATH_CLOCK;
+    plan.path_clock={60,0,800'000'000,.001};
+    // Split one exact q(t)=0.01*t^3 source into 100 pieces. Its declaration
+    // reserves cold prefill, even if the device compiler merges wire rows.
+    // Peak 0.03 m/s stays below 40 kHz / 1e6 steps/m = 0.04 m/s.
+    for(int i=0;i<100;++i) {
+        const double t=i*.01;TrajectorySegment row{};row.joint_count=1;
+        row.time_from_start_ns=i*10'000'000ULL;row.duration_ns=10'000'000;row.degree=3;
+        row.coefficients[0].value[0]=.01*t*t*t;row.coefficients[0].value[1]=.03*t*t;
+        row.coefficients[0].value[2]=.03*t;row.coefficients[0].value[3]=.01;
+        plan.segments.segments.push_back(row);
+    }
+    assert(runtime->submit_plan(plan)==RK_OK);
+    while(now<145'000'000)cycle();
+    assert(endpoint->actuator_positions()[0]==0 && endpoint->step_log().empty());
+    const auto before_hold=endpoint->simulated_clock_rate();
+    assert(before_hold && before_hold->rate==1);
+    rk_robot_command hold{};hold.struct_size=sizeof(hold);hold.sequence=2;hold.kind=RK_COMMAND_HOLD;
+    assert(runtime->submit(hold)==RK_OK);
+    while(now<500'000'000)cycle();
+    assert(endpoint->actuator_positions()[0]==0 && endpoint->step_log().empty());
+    const auto source=endpoint->device_source_clock();
+    assert(endpoint->simulated_control_revision()==std::optional<std::uint64_t>(1));
+    assert(source && source->held && source->path_time_ns==0 && source->rate.rate==0);
+    assert(state.session_state==RK_SESSION_HELD && state.active_plan_id==392);
+    assert(state.trajectory_time_ns==0 && state.position[0]==0);
+    hold.kind=RK_COMMAND_RESUME;assert(endpoint->apply(hold)==RK_ERROR_INVALID_STATE);
+}
+
+void runtime_override_survives_source_completion() {
+    rk_robot_runtime_blueprint blueprint{};blueprint.struct_size=sizeof(blueprint);
+    blueprint.revision=1;blueprint.joint_count=1;blueprint.link_count=2;blueprint.owner_period_ns=1'000'000;
+    blueprint.collision_approximation=RK_COLLISION_APPROXIMATION_BOUNDS_BOX;
+    for(int i=0;i<2;++i) {blueprint.links[i].mass=1;
+        blueprint.links[i].inertia_tensor[0]=blueprint.links[i].inertia_tensor[4]=blueprint.links[i].inertia_tensor[8]=1;}
+    auto &joint=blueprint.joints[0];joint.type=RK_RUNTIME_JOINT_PRISMATIC;joint.child_link=1;
+    joint.parent_frame_rotation[3]=joint.child_frame_rotation[3]=1;joint.axis[0]=1;
+    joint.lower_limit=-1;joint.upper_limit=1;joint.max_velocity=1;joint.max_acceleration=20;joint.max_jerk=1000;
+    joint.limit_flags=RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK;
+    VirtualDeviceConfig6 config;config.baud=2'000'000;config.clock_bound_ns=2'000'000;config.steps_per_unit={100'000};
+    assert(rk_robot_runtime_blueprint_validate(&blueprint)==RK_OK);
+    auto endpoint=VirtualDeviceEndpoint::create(blueprint,config);assert(endpoint);
+    rk_robot_state observed{};endpoint->sample(0,observed);
+    for(uint64_t t=2'000'000;t<=120'000'000;t+=2'000'000)endpoint->sample(t,observed);
+    auto runtime=std::make_unique<RobotRuntime>(blueprint,endpoint,std::chrono::milliseconds(1));runtime->set_externally_driven(true);
+    uint64_t now=120'000'000;rk_robot_snapshot state{};state.struct_size=sizeof(state);
+    auto cycle=[&] {
+        now+=1'000'000;assert(runtime->apply_pending_commands(now)==RK_OK);
+        assert(runtime->publish_sample(now)==RK_OK && runtime->snapshot_full(state)==RK_OK);
+        assert(state.safety==RK_SAFETY_READY && state.fault_code==0);
+    };
+    for(int i=0;i<10;++i)cycle();
+    PlanRequest plan{};plan.plan_id=390;plan.sequence=1;plan.model_revision=1;plan.ends_at_rest=1;
+    plan.required_capabilities=RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE|RK_PLAN_CAPABILITY_PATH_CLOCK;
+    plan.path_clock={60,0,200'000'000,.001};
+    TrajectorySegment row{};row.joint_count=1;row.duration_ns=200'000'000;plan.segments.segments={row};
+    assert(runtime->submit_plan(plan)==RK_OK);
+    while(now<600'000'000)cycle();
+    assert(!state.trajectory_active && state.session_state==RK_SESSION_IDLE && state.position[0]==0);
+    rk_robot_command override{};override.struct_size=sizeof(override);override.sequence=2;
+    override.kind=RK_COMMAND_FEED_OVERRIDE;override.feed_scale=.5;
+    assert(runtime->submit(override)==RK_OK);
+    while(now<650'000'000)cycle();
+    const auto changing=endpoint->simulated_clock_rate();assert(changing && changing->rate<1 && changing->rate>.5);
+    while(now<800'000'000)cycle();
+    const auto rate=endpoint->simulated_clock_rate();assert(rate && rate->rate==.5 && rate->first==0);
+    assert(!state.trajectory_active && state.position[0]==0);
+    plan.sequence=3;plan.plan_id=391;plan.path_clock.primary_duration_ns=500'000'000;
+    row.duration_ns=500'000'000;row.degree=5;
+    row.coefficients[0].value[3]=.08;row.coefficients[0].value[4]=-.24;row.coefficients[0].value[5]=.192;
+    plan.segments.segments={row};assert(runtime->submit_plan(plan)==RK_OK);
+    while(now<1'000'000'000)cycle();const auto before=state.trajectory_time_ns;
+    while(now<1'200'000'000)cycle();
+    assert(state.trajectory_time_ns-before>95'000'000 && state.trajectory_time_ns-before<105'000'000);
+    assert(state.trajectory_active && state.position[0]>0);
+}
+
+void completed_clocked_source_retains_feed_without_a_wall_clock_gap() {
+    for(double feed : {1.0,.5}) {
+        rk_robot_runtime_blueprint blueprint{};blueprint.struct_size=sizeof(blueprint);
+        blueprint.joint_count=1;blueprint.owner_period_ns=1'000'000;
+        auto &joint=blueprint.joints[0];joint.lower_limit=-1;joint.upper_limit=1;
+        joint.max_velocity=1;joint.max_acceleration=20;joint.max_jerk=1000;
+        joint.limit_flags=RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK;
+        VirtualDeviceConfig6 config;config.baud=2'000'000;config.clock_bound_ns=2'000'000;
+        config.steps_per_unit={100'000};
+        auto endpoint=VirtualDeviceEndpoint::create(blueprint,config);assert(endpoint);
+        rk_robot_state state{};endpoint->sample(0,state);
+        for(std::uint64_t now=2'000'000;now<=120'000'000;now+=2'000'000)endpoint->sample(now,state);
+        PlanRequest plan{};plan.plan_id=90;plan.ends_at_rest=1;
+        plan.path_clock={60,0,500'000'000,.01};
+        TrajectorySegment source{};source.joint_count=1;source.duration_ns=500'000'000;source.degree=5;
+        source.coefficients[0].value[3]=.8;source.coefficients[0].value[4]=-2.4;
+        source.coefficients[0].value[5]=1.92;plan.segments.segments.push_back(source);
+        assert(endpoint->submit_device_plan(plan,0,120'000'000,20'000'000,blueprint)==RK_OK);
+        rk_robot_command command{};command.kind=RK_COMMAND_FEED_OVERRIDE;command.feed_scale=feed;
+        assert(endpoint->apply(command)==RK_OK);
+        for(std::uint64_t now=121'000'000;now<=1'500'000'000;now+=1'000'000) {
+            assert(endpoint->sample(now,state)==RK_OK);assert(state.safety==RK_SAFETY_READY);
+            if(feed<1 && now==700'000'000) {
+                assert(state.trajectory_active && state.trajectory_time_ns>200'000'000 &&
+                    state.trajectory_time_ns<350'000'000);
+            }
+        }
+        assert(!state.trajectory_active && std::abs(state.position[0]-.01)<1.1e-5);
+        plan.plan_id=91;plan.start_position[0]=.01;plan.segments.segments[0].coefficients[0].value[0]=.01;
+        assert(endpoint->submit_device_plan(plan,0,1'500'000'000,20'000'000,blueprint)==RK_OK);
+        for(std::uint64_t now=1'501'000'000;now<=1'600'000'000;now+=1'000'000) {
+            assert(endpoint->sample(now,state)==RK_OK);assert(state.safety==RK_SAFETY_READY);
+        }
+        // Require source progress and an executed step after cold prefill;
+        // this is not the HOLD/override request-latency acceptance gate.
+        if(state.trajectory_time_ns<=20'000'000 || state.position[0]<.01001)
+            std::fprintf(stderr,"Completed clock source gap feed=%g q=%g source=%llu\n",
+                feed,state.position[0],static_cast<unsigned long long>(state.trajectory_time_ns));
+        assert(state.trajectory_time_ns>20'000'000 && state.position[0]>=.01001);
+        const auto first=state.trajectory_time_ns;
+        for(std::uint64_t now=1'601'000'000;now<=1'800'000'000;now+=1'000'000)
+            assert(endpoint->sample(now,state)==RK_OK);
+        const auto advance=state.trajectory_time_ns-first;
+        if(!(advance>static_cast<std::uint64_t>((feed*.2-.012)*1e9) &&
+            advance<static_cast<std::uint64_t>((feed*.2+.012)*1e9)))
+            std::fprintf(stderr,"Completed source progress feed=%g first=%llu last=%llu active=%u q=%g\n",
+                feed,static_cast<unsigned long long>(first),static_cast<unsigned long long>(state.trajectory_time_ns),
+                state.trajectory_active,state.position[0]);
+        assert(advance>static_cast<std::uint64_t>((feed*.2-.012)*1e9) &&
+            advance<static_cast<std::uint64_t>((feed*.2+.012)*1e9));
+    }
+}
+
+
+void held_restart_adopts_before_dispatch_and_keeps_later_hold() {
+    // The first source is stationary but has a positive executor cursor. This
+    // isolates the namespace/dispatch transaction from curve retiming.
+    for(int hold_phase : {0,1,2,3,4}) {
+        rk_robot_runtime_blueprint blueprint{};blueprint.struct_size=sizeof(blueprint);
+        blueprint.joint_count=1;blueprint.owner_period_ns=1'000'000;blueprint.link_count=2;
+        for(auto &link:blueprint.links) {
+            link.mass=1;link.inertia_tensor[0]=link.inertia_tensor[4]=link.inertia_tensor[8]=1;
+        }
+        blueprint.joints[0].type=RK_RUNTIME_JOINT_PRISMATIC;blueprint.joints[0].child_link=1;
+        blueprint.joints[0].parent_frame_rotation[3]=blueprint.joints[0].child_frame_rotation[3]=1;
+        blueprint.joints[0].axis[0]=1;
+        blueprint.joints[0].lower_limit=-1;blueprint.joints[0].upper_limit=1;
+        blueprint.joints[0].max_velocity=2;blueprint.joints[0].max_acceleration=20;
+        blueprint.joints[0].max_jerk=1000;
+        blueprint.joints[0].limit_flags=RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK;
+        VirtualDeviceConfig6 config;config.baud=2'000'000;config.clock_bound_ns=2'000'000;
+        config.steps_per_unit={100'000};
+        assert(rk_robot_runtime_blueprint_validate(&blueprint)==RK_OK);
+        auto endpoint=VirtualDeviceEndpoint::create(blueprint,config);assert(endpoint);
+        rk_robot_state state{};endpoint->sample(0,state);
+        for(std::uint64_t now=2'000'000;now<=120'000'000;now+=2'000'000)endpoint->sample(now,state);
+        PlanRequest initial{};initial.plan_id=180;initial.sequence=1;initial.ends_at_rest=1;
+        initial.path_clock={60,0,2'000'000'000,.01};
+        TrajectorySegment row{};row.joint_count=1;row.duration_ns=2'000'000'000;
+        initial.segments.segments.push_back(row);
+        assert(endpoint->submit_device_plan(initial,0,120'000'000,20'000'000,blueprint)==RK_OK);
+        rk_robot_command command{};command.kind=RK_COMMAND_FEED_OVERRIDE;
+        command.feed_scale=hold_phase==0?.5:1;
+        assert(endpoint->apply(command)==RK_OK);
+        for(std::uint64_t now=121'000'000;now<=1'300'000'000;now+=1'000'000)
+            assert(endpoint->sample(now,state)==RK_OK);
+        command.kind=RK_COMMAND_HOLD;assert(endpoint->apply(command)==RK_OK);
+        for(std::uint64_t now=1'301'000'000;now<=1'600'000'000;now+=1'000'000)
+            assert(endpoint->sample(now,state)==RK_OK);
+        assert(state.session_state==RK_SESSION_HELD && state.trajectory_time_ns>500'000'000);
+        auto clock=endpoint->source_clock_observation();assert(clock && clock->rate==0);
+        assert(clock->timestamp_ticks*1000==state.source_timestamp_ns);
+        PlanRequest candidate{};candidate.plan_id=181;candidate.sequence=2;candidate.ends_at_rest=1;
+        candidate.required_capabilities=RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE|RK_PLAN_CAPABILITY_PATH_CLOCK;
+        candidate.replace_after_plan_id=180;candidate.replace_after_time_ns=state.trajectory_time_ns;
+        candidate.path_clock={60,1,500'000'000,.01};
+        row.duration_ns=500'000'000;row.degree=5;
+        row.coefficients[0].value[3]=.8;row.coefficients[0].value[4]=-2.4;row.coefficients[0].value[5]=1.92;
+        candidate.segments.segments={row};
+        const auto owned=std::make_shared<const PlanRequest>(candidate);
+        std::shared_ptr<DevicePlanPreparation> preparation;
+        assert(endpoint->capture_device_restart(owned,1'600'000'000,blueprint,preparation)==RK_OK);
+        assert(preparation);
+        candidate.segments.segments[0].coefficients[0].value[0]=.7; // Caller storage is not the retained candidate.
+        if(hold_phase==3) {
+            assert(endpoint->apply(command)==RK_OK);
+            for(std::uint64_t now=1'601'000'000;now<=1'620'000'000;now+=1'000'000)
+                assert(endpoint->sample(now,state)==RK_OK);
+        }
+        if(hold_phase==4)++blueprint.revision;
+        // This worker operation has only owned clock/deployment/source inputs.
+        // Neither a newer HOLD nor a changed caller blueprint rewrites them.
+        assert(preparation->prepare()==RK_OK);
+        auto result=endpoint->submit_device_restart(preparation,
+            hold_phase==3?1'620'000'000:1'600'000'000,blueprint);
+        if(hold_phase>=3) {
+            assert(result==(hold_phase==3?RK_ERROR_STALE_STATE:RK_ERROR_MODEL_MISMATCH));
+            assert(endpoint->actuator_positions()[0]==0);
+            continue;
+        }
+        if(result!=RK_ERROR_QUEUE_FULL)std::fprintf(stderr,"restart begin phase=%d result=%d\n",hold_phase,result);
+        assert(result==RK_ERROR_QUEUE_FULL);
+        if(hold_phase==1)assert(endpoint->apply(command)==RK_OK);
+        for(std::uint64_t now=1'601'000'000;now<=1'620'000'000;now+=1'000'000) {
+            assert(endpoint->sample(now,state)==RK_OK);
+            assert(state.position[0]==0 && state.session_state==RK_SESSION_HELD);
+            assert(endpoint->diagnostic_code()==0);
+        }
+        result=endpoint->submit_device_restart(preparation,1'620'000'000,blueprint);
+        if(hold_phase==1) {
+            assert(result==RK_ERROR_STALE_COMMAND);
+        } else {
+            if(result!=RK_OK)std::fprintf(stderr,"restart adopt phase=%d result=%d\n",hold_phase,result);
+            assert(result==RK_OK);
+            // Adoption itself dispatched neither the first segment nor commit.
+            assert(endpoint->actuator_positions()[0]==0);
+            if(hold_phase==2)assert(endpoint->apply(command)==RK_OK);
+            assert(endpoint->sample(1'620'000'000,state)==RK_OK);
+            assert(state.trajectory_time_ns==0 && state.active_plan_id==181);
+            const auto adopted=endpoint->device_source_clock();assert(adopted);
+            assert(adopted->stationary_handover && adopted->path_time_ns==0 && adopted->rate.rate==0);
+            assert(adopted->timestamp_ns==state.source_timestamp_ns);
+        }
+        for(std::uint64_t now=1'621'000'000;now<=2'900'000'000;now+=1'000'000) {
+            assert(endpoint->sample(now,state)==RK_OK);
+            assert(state.safety==RK_SAFETY_READY && endpoint->diagnostic_code()==0);
+            if(hold_phase!=0)assert(state.position[0]==0);
+        }
+        if(hold_phase==0)assert(std::abs(state.position[0]-.01)<1.1e-5);
+        else assert(state.session_state==RK_SESSION_HELD);
+    }
+}
+
+void runtime_ready_guard_retains_the_serial_source_and_process() {
+    rk_robot_runtime_blueprint blueprint{};blueprint.struct_size=sizeof(blueprint);
+    blueprint.revision=1;blueprint.joint_count=1;blueprint.link_count=2;blueprint.owner_period_ns=1'000'000;
+    for(unsigned i=0;i<blueprint.link_count;++i) {
+        auto &link=blueprint.links[i];link.mass=1;
+        link.inertia_tensor[0]=link.inertia_tensor[4]=link.inertia_tensor[8]=1;
+    }
+    auto &joint=blueprint.joints[0];joint.type=RK_RUNTIME_JOINT_PRISMATIC;joint.child_link=1;
+    joint.parent_frame_rotation[3]=joint.child_frame_rotation[3]=1;joint.axis[0]=1;
+    joint.lower_limit=-1;joint.upper_limit=1;joint.max_velocity=2;joint.max_acceleration=20;joint.max_jerk=1000;
+    joint.limit_flags=RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK;
+    blueprint.channel_count=1;std::strcpy(blueprint.channels[0].id,"ready.process");
+    blueprint.channels[0].kind=RK_EVENT_DIGITAL;blueprint.channels[0].safe_value.kind=RK_EVENT_DIGITAL;
+    VirtualDeviceConfig6 config;config.baud=2'000'000;config.clock_bound_ns=2'000'000;
+    config.steps_per_unit={100'000};
+    auto endpoint=VirtualDeviceEndpoint::create(blueprint,config);assert(endpoint);
+    rk_robot_state initial_state{};endpoint->sample(0,initial_state);
+    for(std::uint64_t now=2'000'000;now<=120'000'000;now+=2'000'000)endpoint->sample(now,initial_state);
+    RobotRuntime runtime(blueprint,endpoint,std::chrono::milliseconds(1));runtime.set_externally_driven(true);
+    std::uint64_t now=120'000'000;rk_robot_snapshot state{};state.struct_size=sizeof(state);
+    auto cycle=[&] {
+        now+=1'000'000;assert(runtime.apply_pending_commands(now)==RK_OK);
+        assert(runtime.publish_sample(now)==RK_OK);assert(runtime.snapshot_full(state)==RK_OK);
+        assert(state.fault_code==0 && state.safety==RK_SAFETY_READY);
+    };
+    for(int i=0;i<10;++i)cycle();
+    PlanRequest plan{};plan.sequence=1;plan.plan_id=290;plan.model_revision=1;
+    plan.required_capabilities=RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE|RK_PLAN_CAPABILITY_PATH_CLOCK|RK_PLAN_CAPABILITY_EVENTS;
+    plan.path_clock={60,0,1'800'000'000,.01};plan.segments.tag=290;
+    TrajectorySegment row{};row.duration_ns=2'000'000'000;row.degree=3;row.joint_count=1;
+    row.coefficients[0].value[3]=.001;plan.segments.segments={row};
+    rk_timed_event event{};std::strcpy(event.channel,"ready.process");
+    event.value.kind=RK_EVENT_DIGITAL;event.value.digital=1;event.hold_policy=RK_EVENT_RESTORE_ON_RESUME;
+    plan.events.push_back(event);assert(runtime.submit_plan(plan)==RK_OK);
+    while(now<500'000'000)cycle();
+    rk_event_value value{};assert(runtime.channel_value("ready.process",value)==RK_OK && value.digital==1);
+    while(now<2'300'000'000)cycle();
+    assert(state.session_state==RK_SESSION_HELD && state.trajectory_active && state.active_plan_id==290);
+    const auto held=endpoint->device_source_clock();assert(held && held->held && !held->stationary_handover);
+    assert(held->rate.rate==0 && state.trajectory_time_ns<2'000'000'000);
+    assert(runtime.channel_value("ready.process",value)==RK_OK && value.digital==0);
+    assert(endpoint->channel_values()[0]==0);
+    const auto frozen=state.trajectory_time_ns;
+    for(int i=0;i<20;++i)cycle();
+    assert(state.trajectory_time_ns==frozen && endpoint->device_source_clock()->held);
+}
+
+void runtime_owns_the_serial_clock_and_acknowledged_restart() {
+    for(bool later_hold : {false,true}) {
+        rk_robot_runtime_blueprint blueprint{};blueprint.struct_size=sizeof(blueprint);
+        blueprint.revision=1;blueprint.joint_count=1;blueprint.link_count=2;blueprint.owner_period_ns=1'000'000;
+        for(unsigned i=0;i<blueprint.link_count;++i) {
+            auto &link=blueprint.links[i];link.mass=1;
+            link.inertia_tensor[0]=link.inertia_tensor[4]=link.inertia_tensor[8]=1;
+        }
+        auto &joint=blueprint.joints[0];joint.type=RK_RUNTIME_JOINT_PRISMATIC;joint.child_link=1;
+        joint.parent_frame_rotation[3]=joint.child_frame_rotation[3]=1;joint.axis[0]=1;
+        joint.lower_limit=-1;joint.upper_limit=1;joint.max_velocity=2;joint.max_acceleration=20;joint.max_jerk=1000;
+        joint.limit_flags=RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK;
+        VirtualDeviceConfig6 config;config.baud=2'000'000;config.clock_bound_ns=2'000'000;
+        config.steps_per_unit={7'000}; // Coarse synthetic counts expose reference-vs-standstill ownership.
+        auto endpoint=VirtualDeviceEndpoint::create(blueprint,config);assert(endpoint);
+        rk_robot_state state{};endpoint->sample(0,state);
+        for(std::uint64_t now=2'000'000;now<=120'000'000;now+=2'000'000)endpoint->sample(now,state);
+        RobotRuntime runtime(blueprint,endpoint,std::chrono::nanoseconds(1'000'000));runtime.set_externally_driven(true);
+        std::uint64_t now=120'000'000;
+        auto cycle=[&] {
+            now+=1'000'000;
+            const auto applied=runtime.apply_pending_commands(now);
+            if(applied!=RK_OK)std::fprintf(stderr,"runtime clock apply t=%llu result=%d\n",(unsigned long long)now,applied);
+            assert(applied==RK_OK);assert(runtime.publish_sample(now)==RK_OK);
+            assert(runtime.snapshot(state)==RK_OK);assert(state.safety==RK_SAFETY_READY);
+        };
+        for(int i=0;i<10;++i)cycle();
+        PlanRequest initial{};initial.sequence=1;initial.plan_id=280;initial.model_revision=1;initial.ends_at_rest=1;
+        initial.required_capabilities=RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE|RK_PLAN_CAPABILITY_PATH_CLOCK;
+        initial.path_clock={60,0,2'000'000'000,.01};initial.segments.tag=280;
+        TrajectorySegment row{};row.duration_ns=2'000'000'000;row.degree=3;row.joint_count=1;
+        initial.segments.segments={row};
+        assert(runtime.submit_plan(initial)==RK_OK);
+        while(now<500'000'000)cycle();
+        const auto before=state.trajectory_time_ns;
+        rk_robot_command command{};command.struct_size=sizeof(command);command.sequence=2;
+        command.kind=RK_COMMAND_FEED_OVERRIDE;command.feed_scale=.5;
+        assert(runtime.submit(command)==RK_OK);
+        while(now<900'000'000)cycle();
+        const auto progress=state.trajectory_time_ns-before;
+        assert(progress>190'000'000 && progress<260'000'000);
+        command.sequence=3;command.kind=RK_COMMAND_HOLD;assert(runtime.submit(command)==RK_OK);
+        while(now<1'200'000'000)cycle();
+        assert(state.session_state==RK_SESSION_HELD && state.trajectory_time_ns>0);
+        const auto frozen=state.trajectory_time_ns;
+        for(int i=0;i<20;++i)cycle();
+        assert(state.trajectory_time_ns==frozen);
+        PlanRequest restart{};restart.sequence=4;restart.plan_id=281;restart.model_revision=1;restart.ends_at_rest=1;
+        restart.required_capabilities=initial.required_capabilities;restart.replace_after_plan_id=280;
+        restart.replace_after_time_ns=frozen;restart.path_clock={60,1,500'000'000,.01};restart.segments.tag=281;
+        row.duration_ns=500'000'000;row.degree=5;
+        row.coefficients[0].value[3]=.8;row.coefficients[0].value[4]=-2.4;row.coefficients[0].value[5]=1.92;
+        restart.segments.segments={row};
+        auto submitted=runtime.submit_plan(restart);
+        if(submitted!=RK_ERROR_QUEUE_FULL)std::fprintf(stderr,"runtime restart stage=%d\n",submitted);
+        assert(submitted==RK_ERROR_QUEUE_FULL);
+        restart.segments.segments[0].coefficients[0].value[0]=.7; // The first request for sequence 4 is owned.
+        if(later_hold) {
+            command.sequence=5;command.kind=RK_COMMAND_HOLD;assert(runtime.submit(command)==RK_OK);
+        }
+        for(int i=0;i<20;++i)cycle();
+        submitted=runtime.submit_plan(restart);
+        if(later_hold)assert(submitted==RK_ERROR_STALE_COMMAND);
+        else {
+            if(submitted!=RK_OK)std::fprintf(stderr,"runtime restart adopt=%d\n",submitted);
+            assert(submitted==RK_OK);
+        }
+        while(now<2'600'000'000)cycle();
+        if(later_hold)assert(state.position[0]==0 && state.session_state==RK_SESSION_HELD);
+        else {
+            assert(std::abs(state.position[0]-.01)<1.0/7000+1e-9 && !state.trajectory_active);
+            // Holding after a complete source has no geometric suffix. Resume
+            // releases latches without publishing or replaying any motion.
+            command.sequence=5;command.kind=RK_COMMAND_HOLD;assert(runtime.submit(command)==RK_OK);
+            while(now<2'900'000'000)cycle();
+            assert(state.session_state==RK_SESSION_HELD && !state.trajectory_active);
+            const auto completed=state.position[0];
+            command.sequence=6;command.kind=RK_COMMAND_RESUME;assert(runtime.submit(command)==RK_OK);
+            for(int i=0;i<20;++i)cycle();
+            assert(!state.trajectory_active && state.position[0]==completed && state.session_state==RK_SESSION_IDLE);
+            restart.sequence=7;restart.plan_id=282;restart.replace_after_plan_id=0;restart.replace_after_time_ns=0;
+            restart.path_clock.restart_from_held=0;restart.start_position[0]=.01;
+            restart.segments.segments[0].coefficients[0].value[0]=.01;
+            assert(runtime.submit_plan(restart)==RK_OK);
+            while(now<3'220'000'000)cycle();
+            assert(state.position[0]>.01 && state.position[0]<.02);
+            command.sequence=8;command.kind=RK_COMMAND_STOP;assert(runtime.submit(command)==RK_OK);
+            while(now<3'520'000'000)cycle();
+            assert(!state.trajectory_active && state.session_state==RK_SESSION_IDLE);
+            const auto stopped=state.position[0];assert(stopped>.01 && stopped<.02);
+            for(int i=0;i<100;++i)cycle();
+            assert(state.position[0]==stopped);
+            restart.sequence=9;restart.plan_id=283;restart.start_position[0]=stopped;
+            auto &constant=restart.segments.segments[0];
+            for(auto &coefficient:constant.coefficients[0].value)coefficient=0;
+            constant.coefficients[0].value[0]=stopped;
+            const auto fresh=runtime.submit_plan(restart);
+            if(fresh!=RK_OK)std::fprintf(stderr,"fresh after clock STOP=%d q=%.17g\n",fresh,stopped);
+            assert(fresh==RK_OK);
+            for(int i=0;i<200;++i)cycle();
+            assert(state.position[0]==stopped);
+        }
+    }
+}
+
+// Dense one-second windows, the production 60-owner-period clock, four
+// serialized axes and the real virtual UART/board. This isolates dispatch from
+// geometry generation; the production runner separately covers actual path
+// certification, shaping, ownership and restart. No host stop solve is involved.
+void published_controls_respond_across_serial_window_phase() {
+    const bool exhaustive=std::getenv("ROBOTKIT_PUBLICATION_LATENCY_EXHAUSTIVE")!=nullptr;
+    for(auto latency_ns : {100'000ULL,2'000'000ULL}) for(int drift : {0,2000,-2000}) {
+        // Clock drift is part of the ordinary regression: appends retain one
+        // derivative clock and each rounded piece keeps a certified C2 seam.
+        std::vector<std::uint64_t> offsets;
+        if(exhaustive)for(unsigned phase=0;phase<1000;++phase)offsets.push_back(phase*1'000'000ULL);
+        else for(unsigned phase : {0u,1u,249u,250u,499u,500u,749u,750u,998u,999u})
+            offsets.push_back(phase*1'000'000ULL);
+        if(exhaustive)for(unsigned phase : {0u,249u,499u,749u,999u})
+            for(unsigned sub=1;sub<40;++sub)offsets.push_back(phase*1'000'000ULL+sub*25'000ULL);
+        for(bool hold : {true,false}) {
+            std::uint64_t worst=0,worst_phase=0,worst_feedback=0;
+            for(auto offset : offsets) {
+                rk_robot_runtime_blueprint blueprint{};blueprint.struct_size=sizeof(blueprint);
+                blueprint.joint_count=4;blueprint.owner_period_ns=1'000'000;
+                for(auto &joint:blueprint.joints) {
+                    joint.lower_limit=-1;joint.upper_limit=1;joint.max_velocity=2;
+                    joint.max_acceleration=20;joint.max_jerk=1000;
+                    joint.limit_flags=RK_LIMIT_VELOCITY|RK_LIMIT_ACCELERATION|RK_LIMIT_JERK;
+                }
+                VirtualDeviceConfig6 config;config.baud=2'000'000;config.latency_ns=latency_ns;
+                config.clock_bound_ns=5'000'000;config.drift_ppm=drift;
+                config.steps_per_unit={100'000,100'000,100'000,100'000};
+                auto endpoint=VirtualDeviceEndpoint::create(blueprint,config);assert(endpoint);
+                rk_robot_state state{};endpoint->sample(0,state);
+                for(std::uint64_t now=2'000'000;now<=120'000'000;now+=2'000'000)
+                    endpoint->sample(now,state);
+                // Every local cubic is the exact translation of q(t)=c*t^3.
+                // Fifty 20-ms pieces/window exercise compact commits and the
+                // queue's serial occupancy, rather than one unrealistically
+                // empty link and one long polynomial.
+                auto window=[&](unsigned index) {
+                    PlanRequest plan{};plan.plan_id=100+index;plan.sequence=index+1;
+                    plan.path_clock={60,0,909'000'000,.001};
+                    for(unsigned joint=0;joint<4;++joint) {
+                        const double c=(joint%2?-1:1)*.001*(joint+1),t=index;
+                        plan.start_position[joint]=c*t*t*t;
+                        plan.start_velocity[joint]=3*c*t*t;
+                        plan.start_acceleration[joint]=6*c*t;
+                    }
+                    for(unsigned piece=0;piece<50;++piece) {
+                        TrajectorySegment segment{};segment.duration_ns=20'000'000;
+                        segment.time_from_start_ns=piece*20'000'000;segment.degree=3;segment.joint_count=4;
+                        const double t=index+piece*.02;
+                        for(unsigned joint=0;joint<4;++joint) {
+                            const double c=(joint%2?-1:1)*.001*(joint+1);
+                            segment.coefficients[joint].value[0]=c*t*t*t;
+                            segment.coefficients[joint].value[1]=3*c*t*t;
+                            segment.coefficients[joint].value[2]=3*c*t;
+                            segment.coefficients[joint].value[3]=c;
+                        }
+                        plan.segments.segments.push_back(segment);
+                    }
+                    return plan;
+                };
+                assert(endpoint->submit_device_plan(window(0),0,120'000'000,20'000'000,blueprint)==RK_OK);
+                unsigned next=1;
+                std::uint64_t previous_source=0;
+                auto sample=[&](std::uint64_t now) {
+                    const auto result=endpoint->sample(now,state);
+                    if(result!=RK_OK || state.safety!=RK_SAFETY_READY)
+                        std::fprintf(stderr,"SERIAL_CLOCK_PHASE sample now=%llu result=%d safety=%d fault=%s\n",
+                            static_cast<unsigned long long>(now),result,state.safety,endpoint->fault_reason());
+                    assert(result==RK_OK && state.safety==RK_SAFETY_READY);
+                    if(const auto observed=endpoint->device_source_clock()) {
+                        // A newer queue report cannot retire the mapping of an
+                        // older coherent state report and manufacture prefill.
+                        assert(observed->path_time_ns>=previous_source);
+                        previous_source=observed->path_time_ns;
+                        if(state.trajectory_active && state.trajectory_tag>=100 && state.trajectory_tag<104)
+                            assert(state.trajectory_tag_time_ns+(state.trajectory_tag-100)*1'000'000'000ULL==state.trajectory_time_ns);
+                    }
+                    if(state.trajectory_time_ns+500'000'000>=next*1'000'000'000ULL && next<4) {
+                        const auto result=endpoint->submit_device_plan(window(next),next*1'000'000'000ULL,
+                            now,state.trajectory_time_ns+20'000'000,blueprint);
+                        if(result==RK_OK)++next;
+                        else {
+                            if(result!=RK_ERROR_QUEUE_FULL)std::fprintf(stderr,
+                                "SERIAL_CLOCK_APPEND result=%d latency=%llu drift=%d phase=%llu next=%u now=%llu source=%llu\n",
+                                result,latency_ns,drift,static_cast<unsigned long long>(offset),next,
+                                static_cast<unsigned long long>(now),static_cast<unsigned long long>(state.trajectory_time_ns));
+                            assert(result==RK_ERROR_QUEUE_FULL);
+                        }
+                    }
+                };
+                const auto request_ns=400'000'000+offset;
+                for(std::uint64_t now=121'000'000;now<=request_ns;now+=1'000'000)sample(now);
+                if(request_ns%1'000'000)sample(request_ns);
+                const auto before=endpoint->device_source_clock();
+                if(!before || before->rate.rate<=.99 || before->rate.rate>=1.01 || std::abs(before->rate.first)>=1e-6)
+                    std::fprintf(stderr,"SERIAL_CLOCK_BEFORE hold=%d latency=%llu drift=%d phase=%llu rate=%Lg first=%Lg source=%llu\n",
+                        hold,latency_ns,drift,static_cast<unsigned long long>(offset),before?before->rate.rate:-1.L,
+                        before?before->rate.first:-1.L,static_cast<unsigned long long>(state.trajectory_time_ns));
+                // Host source derivatives are expressed against the nominal
+                // device timestamp; configured drift changes that scale.
+                assert(before && before->rate.rate>.99 && before->rate.rate<1.01 && std::abs(before->rate.first)<1e-6);
+                const auto actual_before=endpoint->simulated_clock_rate();
+                assert(actual_before && actual_before->rate==1 && actual_before->first==0);
+                rk_robot_command command{};command.kind=hold?RK_COMMAND_HOLD:RK_COMMAND_FEED_OVERRIDE;
+                command.feed_scale=.5;assert(endpoint->apply(command)==RK_OK);
+                std::uint64_t response=0,feedback_response=0;
+                // Observe actual board activation separately from delayed host
+                // feedback. 1e-6/s excludes steady-filter roundoff; it is far
+                // below the first full owner response, not a relaxed drive limit.
+                for(unsigned tick=1;tick<=60;++tick) {
+                    sample(request_ns+tick*1'000'000);
+                    const auto clock=endpoint->device_source_clock();
+                    const auto actual=endpoint->simulated_clock_rate();
+                    if(!response && actual && actual->first < -1e-6)response=tick*1'000'000;
+                    if(!feedback_response && clock && clock->rate.first < -1e-6)feedback_response=tick*1'000'000;
+                    if(response && feedback_response)break;
+                }
+                if(!response || response>(hold?10'000'000ULL:50'000'000ULL))
+                    std::fprintf(stderr,"SERIAL_CLOCK_PHASE hold=%d latency=%llu drift=%d phase=%llu response=%llu\n",
+                        hold,latency_ns,drift,static_cast<unsigned long long>(offset),static_cast<unsigned long long>(response));
+                assert(response && response<=(hold?10'000'000ULL:50'000'000ULL));
+                assert(feedback_response);
+                if(response>worst){worst=response;worst_phase=offset;}
+                worst_feedback=std::max(worst_feedback,feedback_response);
+            }
+            std::printf("SERIAL_CLOCK_WINDOW_RESPONSE hold=%d exhaustive=%d phases=%zu window_ns=1000000000 "
+                "owner_ns=1000000 width=60 axes=4 pieces_per_window=50 baud=2000000 latency_ns=%llu "
+                "drift_ppm=%d worst_ns=%llu worst_phase_ns=%llu worst_host_observation_ns=%llu "
+                "serial_dispatch_included=true feedback_separate=true\n",
+                hold,exhaustive,offsets.size(),latency_ns,drift,
+                static_cast<unsigned long long>(worst),static_cast<unsigned long long>(worst_phase),
+                static_cast<unsigned long long>(worst_feedback));
+            std::fflush(stdout);
+        }
+    }
+}
+
 int main() {
+    published_controls_respond_across_serial_window_phase();
+    if(std::getenv("ROBOTKIT_PUBLICATION_LATENCY_ONLY"))return 0;
+    runtime_ready_guard_retains_the_serial_source_and_process();
+    runtime_owns_the_serial_clock_and_acknowledged_restart();
+    held_restart_adopts_before_dispatch_and_keeps_later_hold();
+    runtime_hold_before_source_start_keeps_physical_rest();
+    runtime_override_survives_source_completion();
+    completed_clocked_source_retains_feed_without_a_wall_clock_gap();
+    ordinary_publication_rechecks_command_and_model_ownership();
+    certified_publication_clock_crosses_the_serial_endpoint();
     controller_outputs_cross_the_runtime_and_uart();
     runtime_boot_anchor_uses_device_counter_origin();
     motor_feedback_reconstructs_leaders();
@@ -1091,8 +1835,12 @@ int main() {
         assert(ruckig_device);
         rk_robot_state state{};
         assert(ruckig_device->sample(0, state) == RK_ERROR_STALE_STATE);
-        for (std::uint64_t now = 2'000'000; now <= 20'000'000; now += 2'000'000)
-            assert(ruckig_device->sample(now, state) == RK_OK);
+        for (std::uint64_t now = 2'000'000; now <= 20'000'000; now += 2'000'000) {
+            const auto sampled=ruckig_device->sample(now,state);
+            if(sampled!=RK_OK)std::fprintf(stderr,"Ruckig device startup profile=%d now=%llu result=%d\n",
+                profile,static_cast<unsigned long long>(now),sampled);
+            assert(sampled==RK_OK);
+        }
         for (std::uint64_t now = 100'000'000; now <= 120'000'000; now += 2'000'000)
             assert(ruckig_device->sample(now, state) == RK_OK);
         robotkit::PlanRequest plan{};

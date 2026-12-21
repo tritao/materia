@@ -288,11 +288,20 @@ class RobotClient {
   public function resume():Int64 return sendPathControl(2);
   public function abort():Int64 return sendPathControl(3);
 
-  function sendPathControl(action:Int):Int64 {
+  public function feedOverride(scale:Float):Int64 {
+    if (!Math.isFinite(scale) || scale <= 0) throw "Feed override must be finite and positive";
+    return sendPathControl(4, scale);
+  }
+
+  function sendPathControl(action:Int, scale:Float = 1):Int64 {
     ensureReady();
     var sequence = nextCommandSequence();
-    send(RobotProtocol.pathControl(new PathControl(robotId(),
-      action), sessionId, sequence, NativeKit.nk_time_now_ns()));
+    send(RobotProtocol.pathControl(
+      new PathControl(robotId(), action, scale),
+      sessionId,
+      sequence,
+      NativeKit.nk_time_now_ns()
+    ));
     return sequence;
   }
 

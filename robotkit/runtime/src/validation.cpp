@@ -1,10 +1,13 @@
 #include "robotkit_runtime.hpp"
 #include "coupling_terms.hpp"
+#include "clock_step_admission.hpp"
 
 #include <cmath>
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
+#include <cstdio>
+#include <cstdlib>
 
 namespace {
 
@@ -83,7 +86,8 @@ rk_result RK_CALL rk_robot_runtime_blueprint_validate(const rk_robot_runtime_blu
         blueprint->serial_processing_allowance_ns > static_cast<uint64_t>(INT64_MAX) ||
         !is_finite(blueprint->observed_limit_tolerance) || blueprint->observed_limit_tolerance < 0.0 ||
         blueprint->coupling_count > RK_MAX_JOINT_COUPLINGS ||
-        blueprint->channel_count > RK_MAX_PROCESS_CHANNELS)
+        blueprint->channel_count > RK_MAX_PROCESS_CHANNELS ||
+        !robotkit::internal::valid_clock_step_admission(*blueprint))
         return RK_ERROR_INVALID_ARGUMENT;
     for (uint32_t joint = 0; joint < blueprint->joint_count; ++joint) {
         if (joint < RK_MAX_TRAJECTORY_JOINTS &&
@@ -232,10 +236,10 @@ rk_result RK_CALL rk_robot_runtime_blueprint_validate(const rk_robot_runtime_blu
             joint.child_link >= blueprint->link_count || joint.parent_link == joint.child_link ||
             !is_finite(joint.lower_limit) || !is_finite(joint.upper_limit) ||
             !is_finite(joint.max_effort) || !is_finite(joint.max_acceleration) ||
-            !is_finite(joint.max_velocity) ||
+            !is_finite(joint.max_velocity) || !is_finite(joint.max_jerk) ||
             joint.lower_limit > joint.upper_limit || joint.max_effort < 0.0 ||
-            joint.max_acceleration < 0.0 || joint.max_velocity < 0.0 ||
-            (joint.limit_flags & ~(RK_LIMIT_EFFORT | RK_LIMIT_VELOCITY | RK_LIMIT_ACCELERATION)))
+            joint.max_acceleration < 0.0 || joint.max_velocity < 0.0 || joint.max_jerk < 0.0 ||
+            (joint.limit_flags & ~(RK_LIMIT_EFFORT | RK_LIMIT_VELOCITY | RK_LIMIT_ACCELERATION | RK_LIMIT_JERK)))
             return RK_ERROR_INVALID_ARGUMENT;
         for (double value : joint.parent_frame_position) if (!is_finite(value)) return RK_ERROR_INVALID_ARGUMENT;
         for (double value : joint.child_frame_position) if (!is_finite(value)) return RK_ERROR_INVALID_ARGUMENT;
@@ -252,16 +256,19 @@ rk_result RK_CALL rk_robot_runtime_blueprint_validate(const rk_robot_runtime_blu
 rk_result RK_CALL rk_robot_command_validate(const rk_robot_command *command) {
     if (!has_full_struct(command) || command->target_count > RK_MAX_JOINTS)
         return RK_ERROR_INVALID_ARGUMENT;
-    if (command->kind > RK_COMMAND_ABORT || command->kind == 5)
+    if (command->kind > RK_COMMAND_FEED_OVERRIDE || command->kind == 5)
         return RK_ERROR_INVALID_ARGUMENT;
     if ((command->kind == RK_COMMAND_NONE || command->kind == RK_COMMAND_STOP ||
          command->kind == RK_COMMAND_EMERGENCY_STOP ||
          command->kind == RK_COMMAND_RESET_SAFETY ||
          command->kind == RK_COMMAND_HOLD || command->kind == RK_COMMAND_RESUME ||
-         command->kind == RK_COMMAND_ABORT) &&
+         command->kind == RK_COMMAND_ABORT || command->kind == RK_COMMAND_FEED_OVERRIDE) &&
         command->target_count != 0)
         return RK_ERROR_INVALID_ARGUMENT;
     if (command->kind == RK_COMMAND_TRAJECTORY_SEGMENTS && command->target_count != 0)
+        return RK_ERROR_INVALID_ARGUMENT;
+    if (command->kind == RK_COMMAND_FEED_OVERRIDE &&
+            (!is_finite(command->feed_scale) || command->feed_scale<=0))
         return RK_ERROR_INVALID_ARGUMENT;
 
     if (!is_finite(command->reference_duration) || command->reference_duration < 0.0)
@@ -414,15 +421,34 @@ rk_result validate_segments_for_blueprint(const SegmentBatch &batch,
         for (uint32_t i = 0; i < blueprint.coupling_count; ++i) {
             const auto &c = blueprint.couplings[i];
             if (!robotkit::internal::first_term_of_follower(blueprint.couplings, i)) continue;
+            motionkit::PolynomialIdentityRoundoff identity;
+            long double power=1;
+            const long double seconds=segment.duration_ns*1e-9L;
             for (uint32_t degree = 0; degree <= segment.degree; ++degree) {
-                double expected = 0.0;
+                long double expected=0,magnitude=0;
                 for (uint32_t k = 0; k < blueprint.coupling_count; ++k)
-                    if (blueprint.couplings[k].follower == c.follower)
-                        expected += blueprint.couplings[k].ratio *
-                                segment.coefficients[blueprint.couplings[k].leader].value[degree] +
-                            (degree == 0 ? blueprint.couplings[k].offset : 0.0);
-                if (std::abs(segment.coefficients[c.follower].value[degree] - expected) > 1e-6)
-                    return RK_ERROR_INVALID_ARGUMENT;
+                    if (blueprint.couplings[k].follower == c.follower) {
+                        const long double product=static_cast<long double>(blueprint.couplings[k].ratio)*
+                            segment.coefficients[blueprint.couplings[k].leader].value[degree];
+                        const long double offset=degree==0?blueprint.couplings[k].offset:0;
+                        expected+=product+offset;magnitude+=std::abs(product)+std::abs(offset);
+                    }
+                identity.coefficient(degree,segment.coefficients[c.follower].value[degree],expected,magnitude,power);
+                power*=seconds;
+            }
+            // Retain the existing microunit position allowance, now on the
+            // continuous polynomial rather than differently dimensioned powers.
+            const bool position_ok=identity.holds() ||
+                (std::isfinite(identity.residual) && identity.residual<=1e-6L);
+            if(!position_ok || !identity.stateHolds(seconds,1e-6L,1e-9L)) {
+                if(std::getenv("ROBOTKIT_TRACE_COUPLING"))
+                    std::fprintf(stderr,"RUNTIME_COUPLING t=%llu duration=%llu follower=%u residual=%.20Lg condition=%.20Lg velocity=%.20Lg acceleration=%.20Lg identity=%d state=%d\n",
+                        static_cast<unsigned long long>(segment.time_from_start_ns),
+                        static_cast<unsigned long long>(segment.duration_ns),c.follower,
+                        identity.residual,identity.condition,identity.state_residual[0]/seconds,
+                        identity.state_residual[1]/(seconds*seconds),identity.holds(),
+                        identity.stateHolds(seconds,1e-6L,1e-9L));
+                return RK_ERROR_INVALID_ARGUMENT;
             }
         }
     for (uint32_t joint = 0; joint < blueprint.joint_count; ++joint) {
@@ -437,13 +463,23 @@ rk_result validate_segments_for_blueprint(const SegmentBatch &batch,
 
 rk_result validate_plan_for_blueprint(const PlanRequest &plan,
     const rk_robot_runtime_blueprint &blueprint) {
+    const auto &clock=plan.path_clock;
+    if ((clock.width_periods != 0) !=
+            ((plan.required_capabilities & RK_PLAN_CAPABILITY_PATH_CLOCK) != 0))
+        return RK_ERROR_INVALID_ARGUMENT;
+    if(!is_finite(clock.derivative_margin) || clock.width_periods>8192 || clock.restart_from_held>1 ||
+            (clock.width_periods==0 && (clock.primary_duration_ns || clock.derivative_margin!=0 || clock.restart_from_held)) ||
+            (clock.restart_from_held && !plan.replace_after_plan_id) ||
+            (clock.width_periods && (!clock.primary_duration_ns ||
+                clock.derivative_margin<=0 || clock.derivative_margin>=1 ||
+                (plan.flags&RK_PLAN_JERK_UNCHECKED))))return RK_ERROR_INVALID_ARGUMENT;
     if (plan.sequence == 0 || plan.plan_id == 0 ||
         (plan.flags & ~(RK_PLAN_JERK_UNCHECKED | RK_PLAN_JOG | RK_PLAN_HOMING)) != 0 ||
         (plan.flags & (RK_PLAN_JOG | RK_PLAN_HOMING)) == (RK_PLAN_JOG | RK_PLAN_HOMING) ||
         ((plan.flags & (RK_PLAN_JOG | RK_PLAN_HOMING)) != 0 && !plan.events.empty()) ||
         validate_segments_for_blueprint(plan.segments, blueprint) != RK_OK ||
         (plan.replace_after_plan_id == 0 && plan.replace_after_time_ns != 0) ||
-        (plan.replace_after_plan_id != 0 && plan.replace_after_time_ns == 0))
+        (plan.replace_after_plan_id != 0 && plan.replace_after_time_ns == 0 && !clock.restart_from_held))
         return RK_ERROR_INVALID_ARGUMENT;
     for (uint32_t joint = 0; joint < blueprint.joint_count; ++joint)
         if (!is_finite(plan.start_position[joint]) ||

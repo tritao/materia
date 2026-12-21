@@ -363,6 +363,7 @@ rk_result RK_CALL rk_robot_runtime_submit_plan(rk_robot_runtime runtime,
         std::copy_n(header->acceleration_tolerance, RK_MAX_TRAJECTORY_JOINTS,
             plan.acceleration_tolerance);
         std::copy_n(header->control_acceleration, RK_MAX_TRAJECTORY_JOINTS, plan.control_acceleration);
+        plan.path_clock = header->path_clock;
         plan.segments.tag = header->tag;
         const auto copied = copy_segments(starts_ns, durations_ns, degrees, segment_count,
             coefficients, coefficient_count, joint_map, source_joint_count,

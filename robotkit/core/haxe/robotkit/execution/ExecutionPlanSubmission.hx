@@ -18,6 +18,7 @@ class ExecutionPlanSubmission {
   public final accelerationTolerances:ImmutableFloatArray;
   /** Requested acceleration for controlled stop/resume, zero for physical limits. */
   public final controlAcceleration:ImmutableFloatArray;
+  public final pathClock:Null<PathClockPolicy>;
   public final endsAtRest:Bool;
   public final jerkUnchecked:Bool;
   public final purpose:ExecutionPlanPurpose;
@@ -48,7 +49,8 @@ class ExecutionPlanSubmission {
       ?jerkUnchecked:Bool = false,
       ?arrays:SegmentArrays,
       ?controlAcceleration:Array<Float>,
-      ?purpose:ExecutionPlanPurpose = Program) {
+      ?purpose:ExecutionPlanPurpose = Program,
+      ?pathClock:PathClockPolicy) {
     var payloadJoints = arrays != null ? arrays.robotJointCount() : segments == null
       || segments.length == 0 || segments[0] == null ? -1 : segments[0].jointCount;
     if (planId == null || Int64.compare(planId,
@@ -93,8 +95,11 @@ class ExecutionPlanSubmission {
         expected) > 0) throw "Plan events must be sorted and within the plan duration";
       previous = event.timeNs;
     }
-    this.requiredCapabilities = requiredCapabilities | (this.events.length
-      > 0 ? RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS : 0);
+    if (pathClock == null && (requiredCapabilities & RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_PATH_CLOCK)
+      != 0) throw "Required publication clock policy is missing";
+    this.requiredCapabilities = requiredCapabilities | (pathClock
+      != null ? RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_PATH_CLOCK
+      : 0) | (this.events.length > 0 ? RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_EVENTS : 0);
     this.startPosition = new ImmutableFloatArray(startPosition);
     this.startVelocity = new ImmutableFloatArray(startVelocity);
     this.startAcceleration = new ImmutableFloatArray(startAcceleration);
@@ -121,6 +126,11 @@ class ExecutionPlanSubmission {
     storedSegments = segments == null ? null : [for (segment in segments) segment.copy()];
     this.replaceAfterPlanId = replaceAfterPlanId == null ? Int64.ofInt(0) : replaceAfterPlanId;
     this.replaceAfterTimeNs = replaceAfterTimeNs == null ? Int64.ofInt(0) : replaceAfterTimeNs;
+    if (pathClock != null && (jerkUnchecked || Int64.compare(pathClock.primaryDurationNs,
+      expected) > 0 || pathClock.restartFromHeld && Int64.compare(this.replaceAfterPlanId,
+      Int64.ofInt(0)) <= 0))
+      throw "Path clock publication needs a checked law, covered primary window and Held revision token";
+    this.pathClock = pathClock;
   }
 
   /**
@@ -141,7 +151,8 @@ class ExecutionPlanSubmission {
       endsAtRest:Bool,
       events:Array<ProcessTimedEvent>,
       jerkUnchecked:Bool,
-      ?purpose:ExecutionPlanPurpose = Program):ExecutionPlanSubmission return new ExecutionPlanSubmission(planId,
+      ?purpose:ExecutionPlanPurpose = Program,
+      ?pathClock:PathClockPolicy):ExecutionPlanSubmission return new ExecutionPlanSubmission(planId,
     modelRevision,
     calibrationRevision,
     requiredCapabilities,
@@ -159,7 +170,8 @@ class ExecutionPlanSubmission {
     jerkUnchecked,
     arrays,
     null,
-    purpose);
+    purpose,
+    pathClock);
 
   function get_segments():Array<TrajectorySegment> {
     var stored = storedSegments;
@@ -196,5 +208,6 @@ class ExecutionPlanSubmission {
     jerkUnchecked,
     arrays,
     controlAcceleration.toArray(),
-    purpose);
+    purpose,
+    pathClock);
 }
