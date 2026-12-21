@@ -12,6 +12,9 @@ import robotkit.spatial.Vec3;
 
 /** Press, mounted robot, stock supports and perimeter at an explicit reach-study placement. */
 class BendingCell extends BendingControllers {
+	public static inline final SHEET_ERROR_MM:Float = 0.05;
+	final regripStand:Null<SceneArtifactPlace>;
+	final outfeedStand:Null<SceneArtifactPlace>;
 	public final stockSeat:SceneArtifactPlace;
 	public final centringSeat:SceneArtifactPlace;
 	public final regripSeat:SceneArtifactPlace;
@@ -26,15 +29,28 @@ class BendingCell extends BendingControllers {
 	public function new(part:BendingPartPlan, cls:CobotClass, riser:Float, standOff:Float, sourceFaceAUp:Bool = false) {
 		super(part, cls, riser, standOff);
 		this.sourceFaceAUp = sourceFaceAUp;
-		stockSeat = support("stockTable", new BendingSupportTable(300, 300, 800, -50, 100),
+		var stockX = -50.0, stockY = 100.0;
+		if (part.part > 1) {
+			var blank = new BendingBlank(part.sheet).geometry(), bounds = blank.shape.bounds();
+			var low = bounds.get_min(), high = bounds.get_max();
+			if (high.get_x() - low.get_x() > 300 || high.get_y() - low.get_y() > 300) {
+				blank.close(); throw "Reference blank exceeds the source table";
+			}
+			stockX = -(low.get_x() + high.get_x()) / 2;
+			stockY = (sourceFaceAUp ? -1 : 1) * (low.get_y() + high.get_y()) / 2;
+			blank.close();
+		}
+		stockSeat = support("stockTable", new BendingSupportTable(300, 300, 800, stockX, stockY),
 			AssemblyFrames.translation(-600, -600, 0));
 		centringSeat = support("centringTable", new BendingSupportTable(250, 250, 800, -50, -50),
 			AssemblyFrames.translation(-350, -1200, 0));
 		regripSeat = support("regripTable", new BendingSupportTable(250, 250, 800, -50, -50),
 			AssemblyFrames.translation(400, -1200, 0));
 		// Trial P1 support: the narrow top leaves the downward flange beyond its edge.
-		outfeedSeat = support("outfeedTable", new BendingSupportTable(50, 120, 800, -25, 50),
+		outfeedSeat = support("outfeedTable", new BendingSupportTable(part.part == 1 ? 50 : 250, part.part == 1 ? 120 : 250, 800, part.part == 1 ? -25 : 0, part.part == 1 ? 50 : 0),
 			AssemblyFrames.translation(975, -550, 0));
+		regripStand = part.part == 1 ? null : support("regripStand", new BendingRegripStand(), AssemblyFrames.translation(400, -900, 0));
+		outfeedStand = part.part == 1 ? null : support("outfeedStand", new BendingRegripStand(), AssemblyFrames.translation(975, -900, 0));
 		addFence();
 		var poses = solvedPoses(), datums = press.pressGeometryDatums();
 		var installedBed = poses.get("press/" + datums.bed), originalBed = press.solvedPoses().get(datums.bed);
@@ -66,7 +82,8 @@ class BendingCell extends BendingControllers {
 		var seat = state.worldConnector(stockSeat.occurrence, stockSeat.connector);
 		var face = sourceFaceAUp ? Quat.identity() : Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI);
 		var rotation = new Quat(seat.qx, seat.qy, seat.qz, seat.qw).multiply(face);
-		addComponent("blank", new BendingBlank(part.sheet), {x: seat.x, y: seat.y, z: seat.z,
+		// Face A is the wall datum; its material extends one thickness toward face B.
+		addComponent("blank", new BendingBlank(part.sheet), {x: seat.x, y: seat.y, z: seat.z + (sourceFaceAUp ? part.sheet.thickness() : 0),
 			qx: rotation.x, qy: rotation.y, qz: rotation.z, qw: rotation.w});
 		var plane = part.sheet.evaluate(part.sheet.flat()).wall(grip.wall).compose(grip.localFrame(part.sheet)).plane;
 		var x = plane.xDirection, y = plane.yDirection, z = plane.normal, p = plane.origin;
@@ -86,7 +103,7 @@ class BendingCell extends BendingControllers {
 		pressBinding.bending = bendingRecord();
 		result.project = {dynamicParts: ["blank"], motions: []};
 		result.sheets = [{occurrence: "blank", graph: SheetDefinitionCodec.describe(part.sheet),
-			initialAngles: [], maximumErrorMm: 0.05}];
+			initialAngles: [], maximumErrorMm: SHEET_ERROR_MM}];
 		return result;
 	}
 
@@ -100,7 +117,18 @@ class BendingCell extends BendingControllers {
 		}]};
 	}
 
-	function support(id:String, table:BendingSupportTable, pose:AssemblyFrame):SceneArtifactPlace {
+	public function regripSupports():Array<SceneArtifactPlace> {
+		var result = [regripSeat], stand = regripStand;
+		if (stand != null) result.push(stand);
+		return result;
+	}
+	public function outfeedSupports():Array<SceneArtifactPlace> {
+		var result = [outfeedSeat], stand = outfeedStand;
+		if (stand != null) result.push(stand);
+		return result;
+	}
+
+	function support(id:String, table:machinekit.assembly.MachineAssembly, pose:AssemblyFrame):SceneArtifactPlace {
 		include(id, table, pose);
 		return {occurrence: id + "/top", connector: "seat"};
 	}

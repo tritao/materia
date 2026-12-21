@@ -180,6 +180,8 @@ typedef SceneArtifactProjectMotion = {
   /** Declares the cabinet's measured extraction-readiness capability. */
   @:id(15) @:optional var extraction:SceneArtifactPressExtraction;
   @:id(13) @:optional var bending:SceneArtifactPressBending;
+  /** Assembly-derived R position that clears all installed die tops during gauge repositioning. */
+  @:id(14) @:optional var gaugeClearanceRmm:Float;
 }
 
 @:wire typedef SceneArtifactBeltVisual = {
@@ -421,6 +423,8 @@ typedef SceneArtifactMobileEnergy = {
 	@:id(3) @:optional var powerUpOffsets:Array<SceneArtifactPowerUpOffset>;
 	@:id(4) @:optional var powerUpSideOffsets:Array<SceneArtifactPowerUpSideOffset>;
 	@:id(5) @:optional var controllerId:String;
+	/** Nominal execution seconds predicted before running the mission. */
+	@:id(11) @:optional var expectedDurationSeconds:Float;
 }
 
 /** One interchangeable physical end effector and its CAD docking interface. */
@@ -845,7 +849,7 @@ typedef SceneArtifactHeater = {
 
 /** Versioned, producer-independent scene geometry exchange format. */
 class SceneArtifact {
-	public static inline var VERSION:Int = 41;
+	public static inline var VERSION:Int = 42;
 	public static inline var MAX_BYTES:Int = 150000000;
 	static inline var MAX_VERTICES:Int = 2000000;
 	static inline var MAX_TRIANGLES:Int = 4000000;
@@ -1163,12 +1167,18 @@ class SceneArtifact {
             throw 'Press program exceeds bounded travel of axis "$id"';
         }
       }
+      if (press.gaugeClearanceRmm != null) {
+        if (press.gaugeR == null || !finite(press.gaugeClearanceRmm)) throw "Press gauge clearance needs a finite R coordinate";
+        pressTravel(press.gaugeR, press.gaugeClearanceRmm);
+      }
       for (step in press.steps) {
         if (step.station == null || step.station.length == 0) throw "Press program step needs an installed station identity";
         if (step.holdAfterDecompression == true && press.extraction == null)
           throw "An extraction hold needs the measured readiness capability";
-        for (value in [step.gaugeXmm, step.gaugeRmm, step.clampTravelMm, step.depthTravelMm, step.withdrawalMm])
+        for (value in [step.gaugeXmm, step.clampTravelMm, step.depthTravelMm, step.withdrawalMm])
           if (!finite(value) || value < 0) throw "Press program coordinates must be finite and nonnegative";
+        if (!finite(step.gaugeRmm) || step.gaugeRmm < 0 && press.gaugeClearanceRmm == null)
+          throw "Below-zero R registration needs a finite coordinate and a derived clearance position";
         if (step.depthTravelMm <= step.clampTravelMm || step.clampTravelMm <= press.positionToleranceMm ||
             press.releaseTravelMm >= step.depthTravelMm - step.clampTravelMm || step.withdrawalMm <= 0 ||
             (press.gaugeR == null && step.gaugeRmm != 0))
@@ -1858,98 +1868,27 @@ class SceneArtifact {
 		}
 	}
 
-	/** Robot tools from their JSON section, typed field by field. */
-	static function decodeRobotTools(decoded:Dynamic):Array<SceneArtifactRobotTool> {
-		function fail():Dynamic throw "Scene artifact robot tools are invalid";
-		function text(value:Dynamic, name:String):String {
-			var item:Dynamic = Reflect.field(value, name);
-			return Std.isOfType(item, String) ? item : fail();
-		}
-		function members(value:Dynamic, name:String):Array<String> {
-			var raw:Dynamic = Reflect.field(value, name);
-			if (!Std.isOfType(raw, Array)) fail();
-			return [for (item in (cast raw:Array<Dynamic>)) {
-				if (!Std.isOfType(item, String)) fail();
-				(item:String);
-			}];
-		}
-		if (!Std.isOfType(decoded, Array)) fail();
-		return [for (raw in (cast decoded:Array<Dynamic>)) {
-			var contact:Dynamic = Reflect.field(raw, "contact");
-			if (contact == null) fail();
-			var tool:SceneArtifactRobotTool = {kind: text(raw, "kind"), members: members(raw, "members"),
-				contact: {occurrence: text(contact, "occurrence"), connector: text(contact, "connector")},
-				channel: text(raw, "channel")};
-			if (Reflect.field(raw, "sensor") != null) tool.sensor = text(raw, "sensor");
-			if (Reflect.field(raw, "controller") != null) tool.controller = text(raw, "controller");
-			var gripper:Dynamic = Reflect.field(raw, "gripper");
-			if (gripper != null) {
-				function number(name:String):Float {
-					var item:Dynamic = Reflect.field(gripper, name);
-					return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
-				}
-				tool.gripper = {padMembers: members(gripper, "padMembers"), envelopeMembers: members(gripper, "envelopeMembers"),
-					minimumPartWidthMm: number("minimumPartWidthMm"),
-					nominalPartWidthMm: number("nominalPartWidthMm"),
-					maximumPartWidthMm: number("maximumPartWidthMm"), fingerLengthMm: number("fingerLengthMm"),
-					fingerPadFrictionCoefficient: number("fingerPadFrictionCoefficient")};
-			}
-			var driver:Dynamic = Reflect.field(raw, "screwdriver");
-			if (driver != null) {
-				function number(name:String):Float {
-					var item:Dynamic = Reflect.field(driver, name);
-					return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
-				}
-				var bit:Dynamic = Reflect.field(driver, "bit");
-				if (bit == null) fail();
-				tool.screwdriver = {bit: {kind: text(bit, "kind"), size: text(bit, "size")},
-					bitMember: text(driver, "bitMember"),
-					directionChannel: text(driver, "directionChannel"), programChannel: text(driver, "programChannel"),
-					vacuumChannel: text(driver, "vacuumChannel"), feedJoint: text(driver, "feedJoint"),
-					spindleJoint: text(driver, "spindleJoint"), strokeEncoder: text(driver, "strokeEncoder"),
-					maxTorque: number("maxTorque"), maxSpeed: number("maxSpeed"), strokeMm: number("strokeMm"), springRate: number("springRate")};
-			}
-			var welder:Dynamic = Reflect.field(raw, "torch");
-			if (welder != null) {
-				function number(name:String):Float {
-					var item:Dynamic = Reflect.field(welder, name);
-					return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
-				}
-				var work:Dynamic = Reflect.field(welder, "groundedWork");
-				if (!Std.isOfType(work, Array)) fail();
-				tool.torch = {wireSpeedChannel: text(welder, "wireSpeedChannel"), voltageChannel: text(welder, "voltageChannel"),
-					groundedWork: [for (id in (cast work:Array<Dynamic>)) Std.isOfType(id, String) ? (id:String) : fail()],
-					maxCurrentA: number("maxCurrentA"), efficiency: number("efficiency"),
-					wireDiameterMm: number("wireDiameterMm"), stickoutMm: number("stickoutMm"),
-					maxWireSpeedMPerMin: number("maxWireSpeedMPerMin"), depositionEfficiency: number("depositionEfficiency")};
-			}
-			tool;
-		}];
-	}
-
 	static function finiteFloorPose(pose:Null<SceneArtifactFloorPose>):Bool
 		return pose != null && finite(pose.x) && finite(pose.y) && finite(pose.yaw);
 
-	/** Mission envelopes retain their ordinary fields; wire invocations use their explicit IDs. */
-	static function encodeMission(mission:SceneArtifactMission):String {
-		var envelope:Dynamic = {};
-		for (name in Reflect.fields(mission)) if (name != "steps" && name != "screwFeeders" && name != "blowFeeds") Reflect.setField(envelope,name,Reflect.field(mission,name));
-		if (mission.blowFeeds != null) Reflect.setField(envelope,"blowFeeds",haxe.Json.parse(SceneWireJson.preserveNumbers(JsonWire.encode(mission.blowFeeds))));
-		if (mission.screwFeeders != null) Reflect.setField(envelope,"screwFeeders",haxe.Json.parse(SceneWireJson.preserveNumbers(JsonWire.encode(mission.screwFeeders))));
-		var steps:Array<Dynamic> = [];
-		for (step in mission.steps) {
-			var encoded:Dynamic = {};
-			for (name in Reflect.fields(step)) if (name != "screw") Reflect.setField(encoded,name,Reflect.field(step,name));
-			var invocation = step.screw;
-			if (invocation != null) Reflect.setField(encoded,"screw",haxe.Json.parse(SceneWireJson.preserveNumbers(JsonWire.encode(invocation))));
-			else if (Reflect.hasField(step,"screw")) Reflect.setField(encoded,"screw",null);
-			steps.push(encoded);
-		}
-		Reflect.setField(envelope,"steps",steps);
-		return haxe.Json.stringify(envelope);
+	/** Current mission wire records retain both bend and fastening capabilities. */
+	static function encodeMission(mission:SceneArtifactMission):String return JsonWire.encode(mission);
+	static function decodeMission(decoded:Dynamic):SceneArtifactMission {
+		var source = SceneWireJson.preserveNumbers(haxe.Json.stringify(decoded));
+		var result:SceneArtifactMission = JsonWire.decode(source);
+		SceneWireJson.missionIntegers(Reflect.field(decoded,"value"),
+			Reflect.field(haxe.Json.parse(JsonWire.encode(result)),"value"));
+		return result;
+	}
+	static function decodeMissions(source:String):Array<SceneArtifactMission> {
+		var preserved = SceneWireJson.preserveNumbers(source);
+		var result:Array<SceneArtifactMission> = JsonWire.decode(preserved);
+		SceneWireJson.missionIntegers(Reflect.field(haxe.Json.parse(preserved),"value"),
+			Reflect.field(haxe.Json.parse(JsonWire.encode(result)),"value"));
+		return result;
 	}
 
-static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySearch>, hasScrews:Bool,
+	static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySearch>, hasScrews:Bool,
 			maximumApproachMeters:Float, data:SceneArtifactData, fail:String -> Void):Void {
 		if (search == null) return;
 		if (!hasScrews) fail("has a screw entry-search profile but no screw steps");
@@ -2046,6 +1985,8 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 		validatePowerUpSideOffsets(mission.powerUpSideOffsets, data.assemblyDefinition);
 		if (mission.steps == null || mission.steps.length == 0) fail("has no steps");
 		SceneScrewInvocation.validate(mission.steps);
+		if (mission.expectedDurationSeconds != null && (!finite(mission.expectedDurationSeconds) || mission.expectedDurationSeconds <= 0))
+			fail("expected duration must be finite positive seconds");
 		var definition = data.assemblyDefinition;
 		var flat = definition == null ? null : AssemblyDefinitionFlattener.flattenView(definition);
 		var missionController:Null<SceneArtifactCellController> = null;
@@ -2166,6 +2107,29 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 			registrationToolKind:Null<String> = null;
 		var handlingTools:Array<SceneArtifactRobotTool> = ownedTools == null ? [] : [for (tool in ownedTools)
 			if (tool.kind == "gripper" || tool.kind == "suction") tool];
+		function validateJointWaypoints(index:Int, targets:Array<SceneArtifactJointTarget>):Void {
+									if (targets == null || targets.length == 0 || targets.length > 64)
+		fail('step $index joint via-point needs between one and 64 targets');
+		var seen = new Map<String, Bool>();
+		for (target in targets) {
+			if (target == null || target.joint == null || !finite(target.position) || seen.exists(target.joint))
+				fail('step $index has an invalid or repeated via-point joint');
+			seen.set(target.joint, true);
+			if (missionController == null || missionController.joints.indexOf(target.joint) < 0)
+				fail('step $index targets joint "${target.joint}" outside its controller');
+			var mechanism:AssemblyDefinition = cast flat;
+			var found = [for (joint in mechanism.joints) if (joint.id == target.joint) joint];
+			if (found.length != 1 || Std.string(found[0].role) != "tree" ||
+				(Std.string(found[0].type) != "revolute" && Std.string(found[0].type) != "continuous" && Std.string(found[0].type) != "prismatic"))
+				fail('step $index names no movable joint "${target.joint}"');
+			else {
+				var joint = found[0], scale = Std.string(joint.type) == "prismatic" ? data.metresPerUnit : 1.0;
+				if ((joint.limits.lower != null && target.position < joint.limits.lower * scale) ||
+					(joint.limits.upper != null && target.position > joint.limits.upper * scale))
+					fail('step $index targets joint "${target.joint}" past its limits');
+			}
+		}
+		}
 		for (index in 0...mission.steps.length) {
 			var step = mission.steps[index];
 			if (step == null) fail('step $index is empty');
@@ -2244,6 +2208,13 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 							var stocks = [for (stock in data.sheets) if (stock.occurrence == regrip.stock) stock];
 							if (stocks.length != 1) fail('step $index names no unique regrip stock');
 							else SceneBending.validateRegrip(regrip, stocks[0]);
+							if (regrip.approach != null) {
+                                if (regrip.approach.length == 0 || regrip.approach.length > 64) fail('step $index needs a bounded regrip approach');
+                                for (waypoint in regrip.approach) {
+                                    if (waypoint.pose != null || waypoint.joints == null) fail('step $index needs checked regrip joint waypoints');
+                                    else validateJointWaypoints(index, waypoint.joints);
+                                }
+                            }
 						}
 					}
 				case "bend":
@@ -2263,6 +2234,10 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 						var stocks = [for (stock in data.sheets) if (stock.occurrence == bend.stock) stock];
 						if (stocks.length != 1) fail('step $index names no unique physical bend stock');
 						else SceneBending.validateBend(bend, stocks[0], press.steps.length);
+						if (bend.clampApproach != null) {
+							if (bend.clampRegrip == null) fail('step $index has a clamp approach without a material grip handoff');
+							validateJointWaypoints(index, bend.clampApproach);
+						}
 					}
 				case "moveJoints":
 					if (!exists(step.at)) fail('step $index names no connector of an occurrence in the assembly');
@@ -2326,28 +2301,7 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 							fail('step $index cannot mix joint and pose via-points');
 						jointSpace = usesJoints;
 						if (usesJoints) {
-							var targets = waypoint.joints;
-							if (targets == null || targets.length == 0 || targets.length > 64)
-							fail('step $index joint via-point needs between one and 64 targets');
-							var seen = new Map<String, Bool>();
-							for (target in targets) {
-								if (target == null || target.joint == null || !finite(target.position) || seen.exists(target.joint))
-									fail('step $index has an invalid or repeated via-point joint');
-								seen.set(target.joint, true);
-								if (missionController == null || missionController.joints.indexOf(target.joint) < 0)
-									fail('step $index targets joint "${target.joint}" outside its controller');
-								var mechanism:AssemblyDefinition = cast flat;
-								var found = [for (joint in mechanism.joints) if (joint.id == target.joint) joint];
-								if (found.length != 1 || Std.string(found[0].role) != "tree" ||
-									(Std.string(found[0].type) != "revolute" && Std.string(found[0].type) != "continuous" && Std.string(found[0].type) != "prismatic"))
-									fail('step $index names no movable joint "${target.joint}"');
-								else {
-									var joint = found[0], scale = Std.string(joint.type) == "prismatic" ? data.metresPerUnit : 1.0;
-									if ((joint.limits.lower != null && target.position < joint.limits.lower * scale) ||
-										(joint.limits.upper != null && target.position > joint.limits.upper * scale))
-										fail('step $index targets joint "${target.joint}" past its limits');
-								}
-							}
+							validateJointWaypoints(index, waypoint.joints);
 						} else {
 							var pose = waypoint.pose;
 							if (pose == null || pose.position == null || pose.position.length != 3 || pose.rotation == null || pose.rotation.length != 4)
@@ -2640,234 +2594,9 @@ static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySear
 		}
 	}
 
-	static function decodeScrewEntrySearch(raw:Dynamic):SceneArtifactScrewEntrySearch {
-		function fail():Dynamic throw "Scene artifact screw entry-search profile is invalid";
-		function number(name:String):Float {
-			var value:Dynamic = Reflect.field(raw, name);
-			return Std.isOfType(value, Int) || Std.isOfType(value, Float) ? (value:Float) : fail();
-		}
-		function vector(name:String):Array<Float> {
-			var value:Dynamic = Reflect.field(raw, name);
-			if (!Std.isOfType(value, Array) || (cast value:Array<Dynamic>).length != 6) fail();
-			return [for (component in (cast value:Array<Dynamic>))
-				Std.isOfType(component, Int) || Std.isOfType(component, Float) ? (component:Float) : fail()];
-		}
-		var sensor:Dynamic = Reflect.field(raw, "sensor");
-		var samples:Dynamic = Reflect.field(raw, "confirmationSamples");
-		if (!Std.isOfType(sensor, String) || !Std.isOfType(samples, Int)) fail();
-		return {sensor: sensor, maximumAgeSeconds: number("maximumAgeSeconds"), contactForceN: number("contactForceN"),
-			contactThresholdN: number("contactThresholdN"), confirmationSamples: samples,
-			virtualMass: vector("virtualMass"), damping: vector("damping"),
-			maximumLinearSpeed: number("maximumLinearSpeed"), maximumAngularSpeed: number("maximumAngularSpeed"),
-			maximumStepSeconds: number("maximumStepSeconds"), approachSpeed: number("approachSpeed"),
-			maximumForceN: number("maximumForceN"), maximumTorqueNm: number("maximumTorqueNm"),
-			maximumTravelMeters: number("maximumTravelMeters"), maximumTravelRadians: number("maximumTravelRadians"),
-			maximumRunSeconds: number("maximumRunSeconds"), regionHalfUMeters: number("regionHalfUMeters"),
-			regionHalfVMeters: number("regionHalfVMeters"), spiralRadiusMeters: number("spiralRadiusMeters"),
-			spiralPitchMeters: number("spiralPitchMeters"), spiralSpeed: number("spiralSpeed"),
-			spiralTrackingGainPerSecond: number("spiralTrackingGainPerSecond"),
-			spiralTrackingToleranceMeters: number("spiralTrackingToleranceMeters"),
-			entryAdvanceMeters: number("entryAdvanceMeters"), stallSeconds: number("stallSeconds")};
-	}
 
-	static function decodeScrewEngagement(raw:Dynamic):SceneArtifactScrewEngagement {
-		function fail():Dynamic throw "Scene artifact screw engagement is invalid";
-		var mode:Dynamic = Reflect.field(raw, "mode");
-		if (!Std.isOfType(mode, String)) fail();
-		var result:SceneArtifactScrewEngagement = {mode: mode};
-		var maximumAxialForce:Dynamic = Reflect.field(raw, "maximumAxialForceN");
-		if (maximumAxialForce != null) {
-			if (!Std.isOfType(maximumAxialForce, Int) && !Std.isOfType(maximumAxialForce, Float)) fail();
-			result.maximumAxialForceN = maximumAxialForce;
-		}
-		var stiffness:Dynamic = Reflect.field(raw, "threadStiffnessNPerM");
-		if (stiffness != null) {
-			if (!Std.isOfType(stiffness, Int) && !Std.isOfType(stiffness, Float)) fail();
-			result.threadStiffnessNPerM = stiffness;
-		}
-		return result;
-	}
 
-	static function decodeToolChanger(raw:Dynamic):SceneArtifactToolChanger {
-		function fail():Dynamic throw "Scene artifact tool changer is invalid";
-		function name(value:Dynamic):String return Std.isOfType(value, String) ? value : fail();
-		function place(value:Dynamic):SceneArtifactPlace {
-			if (value == null) fail();
-			return {occurrence: name(Reflect.field(value, "occurrence")),
-				connector: name(Reflect.field(value, "connector"))};
-		}
-		var identity:Dynamic = Reflect.field(raw, "identityInputs");
-		var tools:Dynamic = Reflect.field(raw, "tools");
-		if (!Std.isOfType(identity, Array) || !Std.isOfType(tools, Array)) fail();
-		var initial:Dynamic = Reflect.field(raw, "initialToolId");
-		var output:Dynamic = Reflect.field(raw, "lockOutput");
-		var locked:Dynamic = Reflect.field(raw, "lockedInput");
-		var age:Dynamic = Reflect.field(raw, "maximumObservationAgeSeconds");
-		if (!Std.isOfType(initial, String) || !Std.isOfType(output, String) || !Std.isOfType(locked, String) ||
-			(!Std.isOfType(age, Float) && !Std.isOfType(age, Int))) fail();
-		var initialId:String = cast initial, outputName:String = cast output, lockedName:String = cast locked;
-		var maximumAge:Float = cast age;
-		return {master: place(Reflect.field(raw, "master")), lockOutput: outputName, lockedInput: lockedName,
-			identityInputs: [for (input in (cast identity:Array<Dynamic>)) name(input)],
-			initialToolId: initialId, maximumObservationAgeSeconds: maximumAge,
-			tools: [for (item in (cast tools:Array<Dynamic>)) {
-				var id:Dynamic = Reflect.field(item, "id"), channel:Dynamic = Reflect.field(item, "channel");
-				var occurrence:Dynamic = Reflect.field(item, "occurrence"), connector:Dynamic = Reflect.field(item, "connector");
-				var code:Dynamic = Reflect.field(item, "identityCode");
-				if (!Std.isOfType(id, String) || !Std.isOfType(channel, String) ||
-					!Std.isOfType(occurrence, String) || !Std.isOfType(connector, String) || !Std.isOfType(code, Int)) fail();
-				var toolId:String = cast id, toolChannel:String = cast channel,
-					toolOccurrence:String = cast occurrence, toolConnector:String = cast connector,
-					identityCode:Int = cast code;
-				{id: toolId, channel: toolChannel, occurrence: toolOccurrence, connector: toolConnector,
-					dock: place(Reflect.field(item, "dock")), identityCode: identityCode};
-			}]};
-	}
 
-	static function decodeMission(decoded:Dynamic):SceneArtifactMission {
-		function fail():Dynamic throw "Scene artifact mission is invalid";
-		function number(value:Dynamic, name:String):Float {
-			var item:Dynamic = Reflect.field(value, name);
-			return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
-		}
-		function place(value:Dynamic):SceneArtifactPlace {
-			var occurrence:Dynamic = Reflect.field(value, "occurrence"), connector:Dynamic = Reflect.field(value, "connector");
-			if (!Std.isOfType(occurrence, String) || !Std.isOfType(connector, String)) fail();
-			return {occurrence: occurrence, connector: connector};
-		}
-		function bool(value:Dynamic, name:String):Bool {
-			var item:Dynamic = Reflect.field(value, name);
-			return Std.isOfType(item, Bool) ? (item:Bool) : fail();
-		}
-		function missionPose(value:Dynamic):SceneArtifactTorchPose {
-			if (value == null) fail();
-			var position:Dynamic = Reflect.field(value, "position"), rotation:Dynamic = Reflect.field(value, "rotation");
-			if (!Std.isOfType(position, Array) || (cast position:Array<Dynamic>).length != 3 ||
-				!Std.isOfType(rotation, Array) || (cast rotation:Array<Dynamic>).length != 4) fail();
-			return {position: [for (item in (cast position:Array<Dynamic>))
-				Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail()],
-				rotation: [for (item in (cast rotation:Array<Dynamic>))
-				Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail()]};
-		}
-		var steps:Dynamic = Reflect.field(decoded, "steps");
-		if (!Std.isOfType(steps, Array)) fail();
-		var mission:SceneArtifactMission = {steps: [for (raw in (cast steps:Array<Dynamic>)) {
-			var kind:Dynamic = Reflect.field(raw, "kind");
-			if (!Std.isOfType(kind, String)) fail();
-			var step:SceneArtifactMissionStep = {kind: kind};
-			var configuration:Dynamic=Reflect.field(raw,"configuration");
-			if(configuration!=null){
-				var shoulder:Dynamic=Reflect.field(configuration,"shoulder"),elbow:Dynamic=Reflect.field(configuration,"elbow"),
-					wrist:Dynamic=Reflect.field(configuration,"wrist");
-				if(!Std.isOfType(shoulder,String) || !Std.isOfType(elbow,String) || !Std.isOfType(wrist,String))fail();
-				var pin:SceneArtifactArmConfiguration={shoulder:shoulder,elbow:elbow,wrist:wrist};
-				var turns:Dynamic=Reflect.field(configuration,"turns");
-				if(turns!=null){
-					if(!Std.isOfType(turns,Array))fail();
-					pin.turns=[for(turn in (cast turns:Array<Dynamic>)){
-						if(!Std.isOfType(turn,Int))fail();
-						(turn:Int);
-					}];
-				}
-				step.configuration=pin;
-			}
-			var pose:Dynamic = Reflect.field(raw, "pose");
-			if (pose != null) step.pose = {x: number(pose, "x"), y: number(pose, "y"), yaw: number(pose, "yaw")};
-			var at:Dynamic = Reflect.field(raw, "at");
-			if (at != null) step.at = place(at);
-			if (Reflect.field(raw, "yaw") != null) step.yaw = number(raw, "yaw");
-			if (Reflect.field(raw, "toolYaw") != null) step.toolYaw = number(raw, "toolYaw");
-			var targets:Dynamic = Reflect.field(raw, "joints");
-			if (targets != null) {
-				if (!Std.isOfType(targets, Array)) fail();
-				step.joints = [for (target in (cast targets:Array<Dynamic>)) {
-					var joint:Dynamic = Reflect.field(target, "joint");
-					if (!Std.isOfType(joint, String)) fail();
-					{joint: (joint:String), position: number(target, "position")};
-				}];
-			}
-			var weld:Dynamic = Reflect.field(raw, "weld");
-			if (weld != null) step.weld = decodeWeld(weld);
-			var screw:Dynamic = Reflect.field(raw,"screw");
-			if (screw != null) {
-				var invocation = SceneScrewInvocation.decode(haxe.Json.stringify(screw));
-				step.screw = invocation;
-			}
-			var contact:Dynamic = Reflect.field(raw, "contactWork");
-			if (contact != null) step.contactWork = SceneContactRegistration.decode(contact);
-			var signal:Dynamic = Reflect.field(raw, "signal");
-			if (signal != null) {
-				var name:Dynamic = Reflect.field(signal, "name");
-				if (!Std.isOfType(name, String)) fail();
-				step.signal = {name: name, value: bool(signal, "value")};
-			}
-			var waitFor:Dynamic = Reflect.field(raw, "waitFor");
-			if (waitFor != null) {
-				var name:Dynamic = Reflect.field(waitFor, "name");
-				if (!Std.isOfType(name, String)) fail();
-				step.waitFor = {name: name, value: bool(waitFor, "value"), timeout: number(waitFor, "timeout")};
-				var retryStep:Dynamic = Reflect.field(waitFor, "retryStep");
-				if (retryStep != null) {
-					var retry = number(waitFor, "retryStep");
-					if (retry < 0 || retry != Std.int(retry)) fail();
-					step.waitFor.retryStep = Std.int(retry);
-				}
-			}
-			var poses:Dynamic = Reflect.field(raw, "poses");
-			if (poses != null) {
-				if (!Std.isOfType(poses, Array)) fail();
-				step.poses = [for (waypoint in (cast poses:Array<Dynamic>)) {
-					var result:SceneArtifactMissionWaypoint = {};
-					var waypointJoints:Dynamic = Reflect.field(waypoint, "joints");
-					if (waypointJoints != null) {
-						if (!Std.isOfType(waypointJoints, Array)) fail();
-						result.joints = [for (target in (cast waypointJoints:Array<Dynamic>)) {
-							var joint:Dynamic = Reflect.field(target, "joint");
-							if (!Std.isOfType(joint, String)) fail();
-							{joint: joint, position: number(target, "position")};
-						}];
-					}
-					var targetPose:Dynamic = Reflect.field(waypoint, "pose");
-					if (targetPose != null) result.pose = missionPose(targetPose);
-					result;
-				}];
-			}
-			if (Reflect.field(raw, "timeoutSeconds") != null)
-				step.timeoutSeconds = number(raw, "timeoutSeconds");
-			if (Reflect.field(raw, "approachDistance") != null)
-				step.approachDistance = number(raw, "approachDistance");
-			var tool:Dynamic = Reflect.field(raw, "tool");
-			if (tool != null) {
-				if (!Std.isOfType(tool, String) || (tool:String).length == 0) fail();
-				step.tool = tool;
-			}
-			var targetToolId:Dynamic = Reflect.field(raw, "targetToolId");
-			if (targetToolId != null) {
-				if (!Std.isOfType(targetToolId, String) || (targetToolId:String).length == 0) fail();
-				step.targetToolId = targetToolId;
-			}
-			step;
-		}]};
-		var loop:Dynamic = Reflect.field(decoded, "loop");
-		if (loop != null) mission.loop = Std.isOfType(loop, Bool) ? (loop:Bool) : fail();
-		var offsets:Dynamic = Reflect.field(decoded, "powerUpOffsets");
-		if (offsets != null) mission.powerUpOffsets = decodePowerUpOffsets(offsets);
-		var sides:Dynamic = Reflect.field(decoded, "powerUpSideOffsets");
-		if (sides != null) mission.powerUpSideOffsets = decodePowerUpSideOffsets(sides);
-		var controllerId:Dynamic = Reflect.field(decoded, "controllerId");
-		if (controllerId != null) mission.controllerId = Std.isOfType(controllerId, String) ? controllerId : fail();
-		var blow:Dynamic = Reflect.field(decoded,"blowFeeds");
-		if (blow != null) mission.blowFeeds = materia.project.SceneBlowFeed.SceneBlowFeeds.decode(blow);
-		var feeders:Dynamic = Reflect.field(decoded,"screwFeeders");
-		if (feeders != null) mission.screwFeeders = materia.project.SceneScrewFeeder.SceneScrewFeeders.decode(feeders);
-		var search:Dynamic = Reflect.field(decoded, "screwEntrySearch");
-		if (search != null) mission.screwEntrySearch = decodeScrewEntrySearch(search);
-		var engagement:Dynamic = Reflect.field(decoded, "screwEngagement");
-		if (engagement != null) mission.screwEngagement = decodeScrewEngagement(engagement);
-		var changer:Dynamic = Reflect.field(decoded, "toolChanger");
-		if (changer != null) mission.toolChanger = decodeToolChanger(changer);
-		return mission;
-	}
 
 	static function validateMobileBase(base:SceneArtifactMobileBase, definition:Null<AssemblyDefinition>):Void {
 		function fail(detail:String):Void throw 'Scene artifact mobile base $detail';
@@ -3283,7 +3012,7 @@ private class SceneArtifactReader {
 		var missions:Null<Array<SceneArtifactMission>> = null;
 		var missionLength = readInt();
 		if (missionLength < 0 || missionLength > 1000000) throw "Scene artifact mission is too large";
-		if (missionLength > 0) missions = JsonWire.decode(readString(missionLength));
+		if (missionLength > 0) missions = @:privateAccess SceneArtifact.decodeMissions(readString(missionLength));
 		var robotTools:Null<Array<SceneArtifactRobotTool>> = null;
 		var toolsLength = readInt();
 		if (toolsLength < 0 || toolsLength > 100000) throw "Scene artifact robot tools are too large";

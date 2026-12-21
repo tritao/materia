@@ -17,7 +17,7 @@ class BendingCellServoTests {
 
   public static function run(root:String):Void {
     var manifest = root + "/machinekit/examples/press-brake/materia.cell.project.json";
-    var generated = MateriaProjectRunner.loadProject(manifest), work = generated.mission;
+    var generated = MateriaProjectRunner.loadProject(manifest), work = generated.missions == null ? null : generated.missions[0];
     if (work == null || work.steps.length != 5) throw "Servo replay needs the current cell mission";
     var at = work.steps[2].at;
     if (at == null) throw "Servo replay lost the mounted material datum";

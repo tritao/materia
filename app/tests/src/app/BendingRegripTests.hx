@@ -17,7 +17,7 @@ class BendingRegripTests {
 
   public static function run(root:String, ?support:SceneArtifactPlace):Void {
     var manifest = root + "/machinekit/examples/press-brake/materia.cell.project.json";
-    var generated = MateriaProjectRunner.loadProject(manifest), original = generated.mission;
+    var generated = MateriaProjectRunner.loadProject(manifest), original = generated.missions == null ? null : generated.missions[0];
     if (original == null || original.steps.length != 5) throw "Regrip test needs the current generated cell mission";
     var bend = original.steps[2].bend, frame = original.steps[2].at;
     if (bend == null || frame == null) throw "Regrip test lost the stock grip and mounted material datum";
@@ -28,7 +28,7 @@ class BendingRegripTests {
       toolRotation: pickup.toolRotation, approachAxis: [0, 0, 1], approachDistance: 0.1, timeoutSeconds: 90,
       regrip: {stock: bend.stock, toolFrame: frame, grip: {wall: bend.grip.wall,
         xMm: bend.grip.xMm + 3, yMm: bend.grip.yMm, faceA: bend.grip.faceA, rotation: bend.grip.rotation}}};
-    generated.mission = {controllerId: original.controllerId, steps: [pickup, regrip]};
+    generated.missions = [{controllerId: original.controllerId, steps: [pickup, regrip]}];
     var project = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
     try {
       project.openGeneratedProject(generated, manifest);

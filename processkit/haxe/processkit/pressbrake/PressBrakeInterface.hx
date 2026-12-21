@@ -25,6 +25,7 @@ class PressBrakeInterface {
 		var old = previous;
 		var stroke = input.requestStroke && (old == null || !old.requestStroke);
 		var clamp = input.requestClampOnly && (old == null || !old.requestClampOnly);
+		var resume = stroke && phase == Clamped && clampOnly;
 		var open = input.requestOpen && (old == null || !old.requestOpen);
 		var reset = input.faultReset && (old == null || !old.faultReset);
 		var clearance = input.clear && (old == null || !old.clear);
@@ -62,9 +63,13 @@ class PressBrakeInterface {
 			else if (phase != Idle && phase != Positioning && !input.depthStopInPosition) fail(PositioningLost);
 			else if ((phase == ClosingToClamp || phase == Clamped) && !input.axesInPosition)
 				fail(PositioningLost);
-			else if (phase != Idle && (stroke || clamp)) fail(Busy);
+			else if (phase != Idle && (stroke || clamp) && !resume) fail(Busy);
 		}
-		if (alarm == None && (stroke || clamp)) {
+		// A deliberate clamp-only regrip can resume the same configured stroke after the robot re-seals.
+		if (alarm == None && resume) {
+			if (!input.atClamp || input.decompressed || !input.holding) fail(StrokeInterlock);
+			else { clampOnly = false; begin(Withdrawing); }
+		} else if (alarm == None && (stroke || clamp)) {
 			if (!input.atTop || !input.decompressed || !input.axesInPosition || !input.depthStopInPosition ||
 				input.programStep != input.configuredStep || !input.fingerLeft ||
 				!input.fingerRight || !input.holding) fail(StrokeInterlock);
@@ -119,7 +124,7 @@ class PressBrakeInterface {
 			alarm == None && phase == Idle && input.atTop && input.decompressed &&
 				input.axesInPosition && input.depthStopInPosition && input.programStep == input.configuredStep,
 			input.axesInPosition, input.atTop, owned, input.atBottom, input.decompressed,
-			owned || phase == Opening, input.ramPositionMm, input.fingerLeft, input.fingerRight, extractionReady);
+			owned && phase != Clamped || phase == Opening, input.ramPositionMm, input.fingerLeft, input.fingerRight, extractionReady);
 	}
 
 	/** Hosting faults enter the same latched hold state as an interlock failure. */

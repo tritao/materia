@@ -60,7 +60,7 @@ class BendingHandlingPreview {
 		if (scene.robotTools == null || scene.robotTools.length != 1) throw "Bending handling lost its grouped tool";
 		scene.project = {dynamicParts: ["blank"], motions: []};
 		scene.sheets = [{occurrence: "blank", graph: SheetDefinitionCodec.describe(part.sheet), initialAngles: [], maximumErrorMm: 0.05}];
-		scene.mission = {controllerId: "robotController", steps: [{kind: "pick", tool: scene.robotTools[0].channel,
+		scene.missions = [{controllerId: "robotController", steps: [{kind: "pick", tool: scene.robotTools[0].channel,
 			at: {occurrence: "blank", connector: "grasp"}, toolRotation: [orientation.x, orientation.y, orientation.z, orientation.w],
 			approachAxis: [0.0, 0.0, 1.0], approachDistance: 0.100, timeoutSeconds: 90.0},
 			{kind: "moveJoints", at: scene.robotTools[0].contact, joints: [for (index in 0...ready.length)
@@ -70,7 +70,8 @@ class BendingHandlingPreview {
 					{joint: 'arm/j${index + 1}', position: approach[index]}]}], timeoutSeconds: 90.0},
 			{kind: "place", tool: scene.robotTools[0].channel, at: {occurrence: "outfeedTable", connector: "seat"},
 				toolRotation: [orientation.x, orientation.y, orientation.z, orientation.w], approachAxis: [0.0, 0.0, 1.0],
-				approachDistance: 0.100, timeoutSeconds: 90.0}]};
+				approachDistance: 0.100, timeoutSeconds: 90.0}]}];
+		SceneArtifact.assignToolControllers(scene);
 		return SceneArtifact.encode(scene);
 	}
 	public static function main():Void trace('Bending handling probe: ${SceneArtifact.decode(preview()).parts.length} parts');

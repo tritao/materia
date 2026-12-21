@@ -28,6 +28,9 @@ import robotkit.core.Robot;
  * wheels, hold still while the program runs.
  */
 class HandlingPlanRunner implements robotkit.skill.HandlingRunner {
+  public static inline var DEFAULT_TRAVEL_SPEED:Float = 0.3;
+  public static inline var DEFAULT_CONTACT_SPEED:Float = 0.08;
+  public static inline var DEFAULT_DWELL:Float = 0.4;
   public static inline var FRAME:String = "arm-base";
   /** Default vertical clearance between the grasp plane and the transport pose. */
   public static inline var DEFAULT_APPROACH_HEIGHT:Float = 0.12;
@@ -51,11 +54,13 @@ class HandlingPlanRunner implements robotkit.skill.HandlingRunner {
   public final pressDepth:Float;
   /** Open a physical gripper and allow its valve/stroke dwell before approaching a new part. */
   public final openBeforePick:Bool;
+  /** Optional arm-base lift direction after sealing; approach still follows the contact normal. */
+  public final pickupLiftAxis:Null<Vec3>;
 
   public static function create(robot:Robot, manipulator:KinematicGroup,
       eventSource:Void -> {events:Array<FiredProcessEvent>, overflow:Bool}, channel:String,
-      planning:PlanningLimits, ?approachHeight:Float = DEFAULT_APPROACH_HEIGHT, ?travelSpeed:Float = 0.3, ?contactSpeed:Float = 0.08,
-      ?dwell:Float = 0.4, ?pressDepth:Float = 0.003, openBeforePick:Bool = false, ?ikTolerance:IkTolerance):HandlingPlanRunner {
+      planning:PlanningLimits, ?approachHeight:Float = DEFAULT_APPROACH_HEIGHT, ?travelSpeed:Float = DEFAULT_TRAVEL_SPEED, ?contactSpeed:Float = DEFAULT_CONTACT_SPEED,
+      ?dwell:Float = DEFAULT_DWELL, ?pressDepth:Float = 0.003, openBeforePick:Bool = false, ?ikTolerance:IkTolerance):HandlingPlanRunner {
     var count = manipulator.group.count();
     planning.requireGroup(manipulator);
     var limits = planning.validation();
@@ -88,7 +93,7 @@ class HandlingPlanRunner implements robotkit.skill.HandlingRunner {
   }
 
   public function new(motion:ManipulatorMotion, channel:String, home:Array<Float>, homePose:Pose3,
-      approachHeight:Float, travelSpeed:Float, contactSpeed:Float, dwell:Float, pressDepth:Float, openBeforePick:Bool = false) {
+      approachHeight:Float, travelSpeed:Float, contactSpeed:Float, dwell:Float, pressDepth:Float, openBeforePick:Bool = false, ?pickupLiftAxis:Vec3) {
     if (motion == null || channel == null || channel.length == 0 || home == null || homePose == null ||
         !(approachHeight > 0) || !(travelSpeed > 0) || !(contactSpeed > 0) || !(dwell >= 0) || !(pressDepth >= 0))
       throw "HandlingPlanRunner needs motion, a channel, a home pose and positive speeds";
@@ -102,13 +107,20 @@ class HandlingPlanRunner implements robotkit.skill.HandlingRunner {
     this.dwell = dwell;
     this.pressDepth = pressDepth;
     this.openBeforePick = openBeforePick;
+    if (pickupLiftAxis != null && (!Math.isFinite(pickupLiftAxis.x) || !Math.isFinite(pickupLiftAxis.y)
+        || !Math.isFinite(pickupLiftAxis.z) || pickupLiftAxis.norm() <= 0))
+      throw "Pickup lift needs a finite nonzero direction";
+    this.pickupLiftAxis = pickupLiftAxis == null ? null : pickupLiftAxis.normalized();
   }
 
   public function run(contact:Vec3, hold:Bool, ?orientation:Quat, ?approach:Vec3):Void
     motion.run(program(contact, hold, orientation, approach));
 
   /** The program `run` executes. */
-  public function program(contact:Vec3, hold:Bool, ?orientation:Quat, ?approach:Vec3):MotionProgram {
+  /** A fixture handoff releases at the current contact, or seals without retracting from the fixture. */
+  public function program(contact:Vec3, hold:Bool, ?orientation:Quat, ?approach:Vec3,
+      releaseAtContact:Bool = false, retract:Bool = true):MotionProgram {
+    if (releaseAtContact && hold) throw "An in-place release cannot request a new hold";
     if (contact == null) throw "HandlingPlanRunner needs a contact point";
     var lift = approach == null ? new Vec3(0, 0, 1) : approach.normalized();
     var q = orientation == null ? new Quat(homePose.qx, homePose.qy, homePose.qz, homePose.qw) : orientation;
@@ -122,15 +134,17 @@ class HandlingPlanRunner implements robotkit.skill.HandlingRunner {
       ops.push(MotionOp.SetOutput(channel, EventValue.Digital(false)));
       ops.push(MotionOp.Dwell(dwell));
     }
-    ops = ops.concat([
+    if (!releaseAtContact) ops = ops.concat([
       MotionOp.MoveL(above, FRAME, travelSpeed, Blend.ExactStop,
         orientation == null ? policy : OrientationPolicy.Interpolated),
-      MotionOp.MoveL(at, FRAME, contactSpeed, Blend.ExactStop, policy),
-      MotionOp.SetOutput(channel, EventValue.Digital(hold)),
-      MotionOp.Dwell(dwell),
-      MotionOp.MoveL(above, FRAME, contactSpeed, Blend.ExactStop, policy)
+      MotionOp.MoveL(at, FRAME, contactSpeed, Blend.ExactStop, policy)
     ]);
-    if (orientation == null)
+    ops.push(MotionOp.SetOutput(channel, EventValue.Digital(hold)));
+    ops.push(MotionOp.Dwell(dwell));
+    var lifted = hold && pickupLiftAxis != null ? contact.add(pickupLiftAxis.scale(approachHeight)) : abovePoint;
+    var retreat = new Pose3(lifted.x, lifted.y, lifted.z, q.x, q.y, q.z, q.w);
+    if (retract) ops.push(MotionOp.MoveL(retreat, FRAME, contactSpeed, Blend.ExactStop, policy));
+    if (orientation == null && retract)
       ops.push(MotionOp.MoveJ(MoveTarget.JointTarget(home), new MotionOptions(), Blend.ExactStop));
     return new MotionProgram(ops, configuration);
   }
@@ -138,7 +152,14 @@ class HandlingPlanRunner implements robotkit.skill.HandlingRunner {
   /** Derive a step's approach while retaining the tool's actuation policy. */
   public function withApproachDistance(distance:Float):HandlingPlanRunner {
     return new HandlingPlanRunner(motion, channel, home, homePose, distance, travelSpeed,
-      contactSpeed, dwell, pressDepth, openBeforePick);
+      contactSpeed, dwell, pressDepth, openBeforePick, pickupLiftAxis);
+  }
+  /** Lift a sealed side grip clear of its support before transporting the part. */
+  public function withPickupLift(axis:Vec3):HandlingPlanRunner {
+    if (axis == null || !Math.isFinite(axis.x) || !Math.isFinite(axis.y) || !Math.isFinite(axis.z) || axis.norm() <= 0)
+      throw "Pickup lift needs a finite nonzero direction";
+    return new HandlingPlanRunner(motion, channel, home, homePose, approachHeight, travelSpeed,
+      contactSpeed, dwell, pressDepth, openBeforePick, axis.normalized());
   }
 
   public function update(dtSeconds:Float):Void motion.update(dtSeconds);

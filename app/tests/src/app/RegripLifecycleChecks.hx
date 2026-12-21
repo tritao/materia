@@ -33,7 +33,27 @@ class RegripLifecycleChecks {
     }
     if (unused.started || failedEvents.join(",") != "place" || !bad.cancelled)
       throw "A failed placement must stop its child without starting pickup or publishing a release";
-    Sys.println("Regrip confirmation order and failed-placement cancellation passed");
+    var moved:Array<String> = [], deposit = new RegripChild("place", moved),
+      transfer = new RegripChild("transfer", moved), acquire = new RegripChild("pick", moved);
+    var routed = new Regrip(() -> deposit, () -> acquire, () -> moved.push("released"), () -> moved.push("held"), () -> transfer);
+    routed.start(); deposit.outcome = Succeeded; var deposited = routed.update(snapshot, 0.01);
+    if (moved.join(",") != "place,released,transfer" || acquire.started || routed.placingStock())
+      throw "A supported regrip must release before planning the approach transfer";
+    var travelling = routed.update(snapshot, 0.01);
+    if (acquire.started) throw "Pickup must wait for the collision-planned transfer";
+    transfer.outcome = Succeeded; var positioned = routed.update(snapshot, 0.01);
+    if (moved.join(",") != "place,released,transfer,pick") throw "Pickup must observe stock after the completed transfer";
+    acquire.outcome = Succeeded; var acquired = routed.update(snapshot, 0.01);
+    switch acquired { case Succeeded: case _: throw "Transferred regrip did not confirm its new hold"; }
+    if (moved.join(",") != "place,released,transfer,pick,held") throw "Transferred regrip lost confirmation order";
+    var cancelledEvents:Array<String> = [], seat = new RegripChild("place", cancelledEvents),
+      move = new RegripChild("transfer", cancelledEvents), unusedPickup = new RegripChild("pick", cancelledEvents);
+    var interrupted = new Regrip(() -> seat, () -> unusedPickup, () -> cancelledEvents.push("released"), () -> cancelledEvents.push("held"), () -> move);
+    interrupted.start(); seat.outcome = Succeeded; var atSeat = interrupted.update(snapshot, 0.01);
+    interrupted.cancel();
+    if (!move.cancelled || unusedPickup.started || cancelledEvents.join(",") != "place,released,transfer")
+      throw "Cancelling a supported transfer must stop motion without starting pickup or publishing a hold";
+    Sys.println("Regrip release, planned transfer, pickup and cancellation passed");
   }
 }
 

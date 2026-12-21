@@ -15,16 +15,19 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
 	final baseFromPress:Transform3;
 	final gripFromTcp:Transform3;
 	final fixtures:Null<collisionkit.CollisionDescription>;
+	final initialFaceAUp:Null<Bool>;
 	final checks:Array<BendingRobotGripCheck> = [];
+	final approaches:Array<{setup:machinekit.pressbrake.planning.BendSetupResult, previous:machinekit.pressbrake.planning.SheetGrip, next:machinekit.pressbrake.planning.SheetGrip, q:Null<Array<Float>>}> = [];
+	final clamps:Array<{setup:machinekit.pressbrake.planning.BendSetupResult, grip:machinekit.pressbrake.planning.SheetGrip, q:Null<Array<Float>>}> = [];
 	public function new(mounted:EndEffector, arm:Manipulator, ready:Array<Float>,
-			baseFromPress:Transform3, gripFromTcp:Transform3, ?fixtures:collisionkit.CollisionDescription) {
+			baseFromPress:Transform3, gripFromTcp:Transform3, ?fixtures:collisionkit.CollisionDescription, ?initialFaceAUp:Bool) {
 		this.mounted = mounted; this.arm = arm; this.ready = ready.copy();
 		this.baseFromPress = baseFromPress; this.gripFromTcp = gripFromTcp;
-		this.fixtures = fixtures;
+		this.fixtures = fixtures; this.initialFaceAUp = initialFaceAUp;
 	}
 	public function create(press:PressGeometry, patch:GeometricGripCheck):GripCheck {
 		var check = new BendingRobotGripCheck(new BendingToolGripCheck(press, patch, mounted),
-			press, arm, ready, baseFromPress, gripFromTcp, fixtures);
+			press, arm, ready, baseFromPress, gripFromTcp, fixtures, initialFaceAUp);
 		checks.push(check);
 		return check;
 	}
@@ -33,6 +36,51 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
 		for (check in checks) for (failure in check.reachFailures()) result.push(failure);
 		return result;
 	}
+	public function checkedApproach(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep,
+			previous:machinekit.pressbrake.planning.SheetGrip, entry:Array<Float>):Null<Array<Float>> {
+		for (sample in approaches) if (sample.setup == step.setup
+			&& machinekit.pressbrake.planning.BendTimeModel.sameGrip(sample.previous, previous)
+			&& machinekit.pressbrake.planning.BendTimeModel.sameGrip(sample.next, step.grip)) return sample.q == null ? null : sample.q.copy();
+		for (check in checks) if (check.strokeFor(step.setup, step.grip, step.gauge) != null) {
+			var q:Null<Array<Float>> = null;
+			try q = check.clampApproach(sheet, step, previous, entry) catch (_:cadkit.sheetmetal.SheetDiagnosis) {}
+			approaches.push({setup: step.setup, previous: previous, next: step.grip, q: q}); return q;
+		}
+		throw "Clamp transfer has no stroke checker";
+	}
+	public function checkedClamp(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep, grip:machinekit.pressbrake.planning.SheetGrip):Null<Array<Float>> {
+		for (sample in clamps) if (sample.setup == step.setup && machinekit.pressbrake.planning.BendTimeModel.sameGrip(sample.grip, grip))
+			return sample.q == null ? null : sample.q.copy();
+		for (check in checks) for (result in check.checkClampCandidates(sheet, step.setup, [grip], step.gauge)) switch result {
+			case GripAccepted(_):
+				var q = check.clampFor(step.setup, grip, step.gauge);
+				clamps.push({setup: step.setup, grip: grip, q: q}); return q;
+			case GripRejected(_, _):
+		}
+		clamps.push({setup: step.setup, grip: grip, q: null}); return null;
+	}
+	/** A clamp-entry grip is accepted conservatively against the complete stroke before authoring a handoff. */
+	public function checkedGrip(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep, grip:machinekit.pressbrake.planning.SheetGrip):Null<BendingReachStroke> {
+		for (check in checks) for (result in check.checkCandidates(sheet, step.setup, [grip], step.gauge)) switch result {
+			case GripAccepted(_): return check.strokeFor(step.setup, grip, step.gauge);
+			case GripRejected(_, _):
+		}
+		return null;
+	}
+	/** Transfer feasibility participates in grip selection, before a program is accepted. */
+	public function supportRejection(placement:BendingSupportPlacement, cell:BendingCell,
+			sheet:cadkit.sheetmetal.Sheet, previous:machinekit.pressbrake.planning.SheetGrip,
+			next:BendProgramStep):Null<String> {
+		var evaluation = next.setup.stroke()[0].evaluation;
+		var reason = placement.rejection(evaluation, previous, next.grip);
+		if (reason != null) return reason;
+		var allFixtures = BendingHandlingReach.fixtures(cell, baseFromPress.compose(cell.cellFromPress.inverse()));
+		try placement.place(evaluation, previous, next.grip, cell.regripSupports(), "transition-check",
+			arm, ready, allFixtures, false)
+		catch (failure:Dynamic) return Std.string(failure);
+		return null;
+	}
+
 	/** A selected program must retain its actual sampled branch, not a later fresh IK result. */
 	public function strokeFor(step:BendProgramStep):BendingReachStroke {
 		for (check in checks) {

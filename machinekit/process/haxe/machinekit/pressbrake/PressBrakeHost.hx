@@ -27,6 +27,7 @@ class PressBrakeHost {
 	var selected:Int = 0;
 	var configured:Int = -1;
 	var positioning:Bool = false;
+	var axisMoves:Array<Array<PressAxisTarget>> = [];
 	var withdrawing:Bool = false;
 	var wasClosing:Bool = false;
 	var releaseFromMm:Null<Float>;
@@ -58,8 +59,10 @@ class PressBrakeHost {
 			bound(Depth, step.depthTravelMm); bound(GaugeX, step.gaugeXmm);
 			bound(GaugeX, step.gaugeXmm + step.withdrawalMm);
 			if (authored.gaugeR != null) bound(GaugeR, step.gaugeRmm);
+			if (step.gaugeRmm < 0 && authored.gaugeClearanceRmm == null) throw "Lowered R positioning needs an assembly clearance datum";
 			if (step.depthTravelMm > machine.strokeMm()) throw "Press program exceeds hydraulic travel";
 		}
+		if (authored.gaugeClearanceRmm != null) bound(GaugeR, authored.gaugeClearanceRmm);
 		logic = new PressBrakeInterface(authored.requestTimeoutSeconds);
 		readyAt = machine.simulationTime() + machine.timestep();
 	}
@@ -79,11 +82,22 @@ class PressBrakeHost {
 	}
 
 	function move(step:SceneArtifactPressBrakeStep, withdraw:Bool):Void {
-		var targets:Array<PressAxisTarget> = [{axis: Depth, mm: step.depthTravelMm},
-			{axis: GaugeX, mm: step.gaugeXmm + (withdraw ? step.withdrawalMm : 0)}];
-		if (authored.gaugeR != null) targets.push({axis: GaugeR, mm: step.gaugeRmm});
-		machine.moveAxes(targets, authored.positionToleranceMm);
-		positioning = true;
+		axisMoves = [];
+		var clearance = authored.gaugeClearanceRmm;
+		var route = !withdraw && authored.gaugeR != null && clearance != null
+			? PressGaugeRoute.registration(machine.axisMm(GaugeX), machine.axisMm(GaugeR), step, clearance)
+			: [{x: step.gaugeXmm + (withdraw ? step.withdrawalMm : 0), r: step.gaugeRmm}];
+		for (point in route) {
+			var targets:Array<PressAxisTarget> = [{axis: Depth, mm: step.depthTravelMm}, {axis: GaugeX, mm: point.x}];
+			if (authored.gaugeR != null) targets.push({axis: GaugeR, mm: point.r});
+			axisMoves.push(targets);
+		}
+		advanceMove(); positioning = true;
+	}
+	function advanceMove():Void {
+		var next = axisMoves.shift();
+		if (next == null) throw "Press positioning route has no next axis move";
+		machine.moveAxes(next, authored.positionToleranceMm);
 	}
 
 	/** Runs before each machine tick. */
@@ -123,7 +137,9 @@ class PressBrakeHost {
 		if (positioning && (prior == null || prior.alarm == None)) {
 			var moveFailure = machine.feedAxes();
 			if (moveFailure != null) { fail(AxisMotionFailure, 'Press positioning failed: $moveFailure'); return; }
-			if (machine.axesReached() && !withdrawing) configured = selected;
+			if (machine.axesReached() && !withdrawing) {
+				if (axisMoves.length > 0) advanceMove(); else configured = selected;
+			}
 		}
 		// Establish axis control before the first tick; switch frames arrive afterwards.
 		if (machine.simulationTime() < readyAt) return;
@@ -142,7 +158,9 @@ class PressBrakeHost {
 		// Loaded depth determines the manufactured angle. Axis positioning tolerance must
 		// not acknowledge the stroke before the ram has reached that programmed depth.
 		var atBottom = travelMm >= step.depthTravelMm;
-		var atClamp = !atBottom && travelMm >= step.clampTravelMm - authored.positionToleranceMm;
+		// A clamp-only handoff must reach actual sheet contact before stopping closing flow.
+		// A position-tolerance acknowledgement can stop short and leave the robot as the only carrier.
+		var atClamp = !atBottom && travelMm >= step.clampTravelMm;
 		// Quasi-static unloading: measured lift plus low net closing actuator load. This is the
 		// simulation's declared unloading model, not inferred chamber pressure.
 		var releaseOrigin = releaseFromMm;
@@ -210,6 +228,7 @@ class PressBrakeHost {
 	public function beforeReset():Void machine.stop();
 
 	public function reset():Void {
+		if (authored.gaugeClearanceRmm != null) bound(GaugeR, authored.gaugeClearanceRmm);
 		logic = new PressBrakeInterface(authored.requestTimeoutSeconds);
 		request = new PressBrakeRobotRequest(); selected = 0; configured = -1;
 		positioning = false; withdrawing = false; wasClosing = false; releaseFromMm = null;

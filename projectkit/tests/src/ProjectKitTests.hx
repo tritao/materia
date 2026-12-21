@@ -160,7 +160,7 @@ class ProjectKitTests {
       changerDecoded.steps[0].targetToolId == "screwdriver",
       "tool changer CAD interfaces, measured identity and change step round trip independently");
     rejects(() -> @:privateAccess SceneArtifact.decodeMission(haxe.Json.parse(
-      StringTools.replace(changerJson, "\"identityCode\":2", "\"identityCode\":2.5"))),
+      StringTools.replace(changerJson, "\"6:identityCode\",2", "\"6:identityCode\",2.5"))),
       "tool changer decoder rejects fractional physical identity codes");
     var noThreadForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
       mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread};
@@ -694,7 +694,29 @@ class ProjectKitTests {
     rejects(function() SceneArtifact.encode(data), "press depth must follow clamp travel");
     press.steps[0].depthTravelMm = 83; press.steps[0].gaugeRmm = 1;
     rejects(function() SceneArtifact.encode(data), "press cannot program an absent R axis");
-    press.steps[0].gaugeRmm = 0; motion.digitalProgram = digital;
+    press.steps[0].gaugeRmm = 0;
+    pressAssembly.occurrences.push({id: "R", definition: "body", initialPose: frame});
+    pressAssembly.joints.push({id: "R", type: AssemblyJointType.Prismatic, role: AssemblyJointRole.Tree,
+      parent: "base", parentConnector: "pin", child: "R", childConnector: "pin",
+      axis: {x: 0.0, y: 0.0, z: 1.0},
+      limits: {lower: -25.0, upper: 120.0, velocity: null, effort: null}, defaultValue: 0.0});
+    press.gaugeR = "R"; press.steps[0].gaugeRmm = -18.5;
+    rejects(function() SceneArtifact.encode(data), "negative gauge R needs its tooling clearance datum");
+    press.gaugeClearanceRmm = 4.5;
+    var lowMotion = SceneArtifact.decode(SceneArtifact.encode(data)).machineMotion;
+    if (lowMotion == null || lowMotion.pressBrake == null) throw "Press R axis disappeared";
+    var lowGauge = lowMotion.pressBrake;
+    check(lowGauge.gaugeClearanceRmm == 4.5 && lowGauge.steps[0].gaugeRmm == -18.5,
+      "below-datum gauge registration and safe clearance survive round trip");
+    press.steps[0].gaugeRmm = -25.1;
+    rejects(function() SceneArtifact.encode(data), "negative gauge R respects the physical lower stop");
+    press.steps[0].gaugeRmm = -18.5; press.gaugeClearanceRmm = 120.1;
+    rejects(function() SceneArtifact.encode(data), "gauge clearance respects the physical upper stop");
+    press.gaugeClearanceRmm = Math.NaN;
+    rejects(function() SceneArtifact.encode(data), "gauge clearance must be finite");
+    press.gaugeClearanceRmm = null; press.gaugeR = null; press.steps[0].gaugeRmm = 0;
+    pressAssembly.joints.pop(); pressAssembly.occurrences.pop();
+    motion.digitalProgram = digital;
     rejects(function() SceneArtifact.encode(data), "press cannot share hydraulic output authority");
     motion.digitalProgram = null; press.controllerId = "absent";
     rejects(function() SceneArtifact.encode(data), "press cannot name an absent cabinet");
@@ -790,7 +812,15 @@ class ProjectKitTests {
     base.robot = null; base.origin = {x: 1.0, y: -0.5, yaw: 0.25};
     var jointStep:materia.project.SceneArtifact.SceneArtifactMissionStep = {
       kind: "moveJoints", at: {occurrence: "mast", connector: "pin"}, joints: [{joint: "lift", position: 0.02}]};
-    data.missions = [{steps: [jointStep]}];
+    var prediction:materia.project.SceneArtifact.SceneArtifactMission = {steps: [jointStep], expectedDurationSeconds: 12.5};
+    data.missions = [prediction];
+    var timedMission = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
+    check(timedMission != null && timedMission.expectedDurationSeconds == 12.5, "mission prediction survives artifact round trip");
+    for (invalid in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
+      prediction.expectedDurationSeconds = invalid;
+      rejects(function() SceneArtifact.encode(data), "mission rejects an invalid duration prediction");
+    }
+    prediction.expectedDurationSeconds = null;
     var jointBack = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     check(jointBack != null && jointBack.steps[0].joints[0].position == 0.02 &&
       jointBack.steps[0].joints[0].joint == "lift", "absolute joint mission round trip in metres");
@@ -973,12 +1003,12 @@ class ProjectKitTests {
         limits: {lower: null, upper: null, velocity: null, effort: null}, defaultValue: 0.0});
     data.assemblyDefinition = assembly;
     data.controllers = [
-      {id: "handler", kind: "robot", joints: ["hinge"], sensors: [], channels: ["placed"]},
-      {id: "driver", kind: "robot", joints: ["hinge2"], sensors: [], channels: []}];
-    data.signals = [{name: "placed", from: {controller: "handler", port: "placed"}, to: {controller: "driver", port: "placed"}}];
+      {id: "handler", kind: "robot", joints: ["hinge"], sensors: [], channels: ["placed"], analogChannels: []},
+      {id: "driver", kind: "robot", joints: ["hinge2"], sensors: [], channels: [], analogChannels: []}];
+    data.signals = [{name: "placed", analog: false, from: {controller: "handler", port: "placed"}, to: {controller: "driver", port: "placed"}}];
     data.robotTools = [
-      {kind: "suction", members: ["toolA"], contact: {occurrence: "toolA", connector: "pin"}, channel: "grip-a"},
-      {kind: "suction", members: ["toolB"], contact: {occurrence: "toolB", connector: "pin"}, channel: "grip-b"}];
+      {kind: "suction", members: ["toolA"], suction: materia.project.SceneArtifactSuction.SuctionModels.standard(), suctionContacts: [{occurrence: "toolA", connector: "pin"}], contact: {occurrence: "toolA", connector: "pin"}, channel: "grip-a"},
+      {kind: "suction", members: ["toolB"], suction: materia.project.SceneArtifactSuction.SuctionModels.standard(), suctionContacts: [{occurrence: "toolB", connector: "pin"}], contact: {occurrence: "toolB", connector: "pin"}, channel: "grip-b"}];
     materia.project.SceneArtifact.assignToolControllers(data);
     check(data.robotTools[0].controller == "handler" && data.robotTools[1].controller == "driver",
       "Each tool belongs to the controller whose arm carries it");
@@ -1026,12 +1056,12 @@ class ProjectKitTests {
     ];
     data.assemblyDefinition = assembly;
     data.robotTools = [
-      {kind: "suction", controller: "robotController", members: ["toolA"], contact: {occurrence: "toolA", connector: "pin"}, channel: "grip-a"},
-      {kind: "suction", controller: "robotController", members: ["toolB"], contact: {occurrence: "toolB", connector: "pin"}, channel: "grip-b"}
+      {kind: "suction", controller: "robotController", members: ["toolA"], suction: materia.project.SceneArtifactSuction.SuctionModels.standard(), suctionContacts: [{occurrence: "toolA", connector: "pin"}], contact: {occurrence: "toolA", connector: "pin"}, channel: "grip-a"},
+      {kind: "suction", controller: "robotController", members: ["toolB"], suction: materia.project.SceneArtifactSuction.SuctionModels.standard(), suctionContacts: [{occurrence: "toolB", connector: "pin"}], contact: {occurrence: "toolB", connector: "pin"}, channel: "grip-b"}
     ];
     data.controllers = [{id: "robotController", kind: "robot", joints: ["hinge"],
-      sensors: ["changer/locked", "changer/id0", "changer/id1"], channels: ["changer.lock"]}];
-    data.signals = [{name: "changer.lock", from: {controller: "robotController", port: "lock"},
+      sensors: ["changer/locked", "changer/id0", "changer/id1"], channels: ["changer.lock"], analogChannels: []}];
+    data.signals = [{name: "changer.lock", analog: false, from: {controller: "robotController", port: "lock"},
       to: {controller: "robotController", port: "lock-command"}}];
     var changer:materia.project.SceneArtifact.SceneArtifactToolChanger = {
       master: {occurrence: "master", connector: "pin"}, lockOutput: "changer.lock",

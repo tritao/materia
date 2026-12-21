@@ -43,7 +43,7 @@ class BendRegistrationChecks {
 		var firstProcess = rule.predict(stock, first.angle, first.edgeA.span.length());
 		var initial = PressSheetPose.at(sheet, sheet.flat(), first.id, firstProcess, tooling, geometry.station(station.id), forward);
 		var edge = new GaugeEdge(first.wallB, new WallEdge(1));
-		var registered = BendRegistration.plan(sheet, initial, edge, forward, geometry);
+		var registered = BendRegistration.plan(sheet, initial, edge, geometry);
 		var expected = 40 - first.radius - stock.thickness + sheet.bendAllowance(first) / 2;
 		near(registered.x, expected, "First bend equals mould-line flange distance");
 		near(registered.r, 0, "Flat stock rests at the finger datum");
@@ -55,23 +55,23 @@ class BendRegistrationChecks {
 		var secondProcess = rule.predict(stock, second.angle, second.edgeA.span.length());
 		var laterState = sheet.flat().set(first.id, first.angle);
 		var laterPose = PressSheetPose.at(sheet, laterState, second.id, secondProcess, tooling, geometry.station(station.id), reverse);
-		var later = BendRegistration.plan(sheet, laterPose, edge, reverse, geometry);
+		var later = BendRegistration.plan(sheet, laterPose, edge, geometry);
 		near(later.x, expected + 20, "Later bend equals first setting plus outside flange difference");
 		near(later.r, 40, "Lift follows the folded flange's outside height");
 		diagnosis("press.gauge-edge-miss", function() {
-			var result = BendRegistration.plan(sheet, initial, edge, forward, PressGeometry.of(new PressBrake()));
+			var result = BendRegistration.plan(sheet, initial, edge, PressGeometry.of(new PressBrake()));
 		});
 		diagnosis("press.gauge-edge-miss", function() {
-			var result = BendRegistration.plan(sheet, initial, new GaugeEdge(first.wallA, new WallEdge(0)), forward, geometry);
+			var result = BendRegistration.plan(sheet, initial, new GaugeEdge(first.wallA, new WallEdge(0)), geometry);
 		});
 		var wrongEnd = PressSheetPose.at(sheet, sheet.flat(), first.id, firstProcess, tooling, geometry.station(station.id), reverse);
-		diagnosis("press.gauge-travel", function() { var result = BendRegistration.plan(sheet, wrongEnd, edge, reverse, geometry); });
+		diagnosis("press.gauge-travel", function() { var result = BendRegistration.plan(sheet, wrongEnd, edge, geometry); });
 		var tapered = shaped(stock, WallOutline.polygon([new Point2(0, 0), new Point2(40, 0), new Point2(60, 120), new Point2(0, 120)]));
 		var taperedBend = tapered.bends()[0];
 		var taperedProcess = rule.predict(stock, taperedBend.angle, 120);
 		var taperedPose = PressSheetPose.at(tapered, tapered.flat(), taperedBend.id, taperedProcess, tooling, geometry.station(station.id), forward);
 		diagnosis("press.gauge-incompatible", function() {
-			var result = BendRegistration.plan(tapered, taperedPose, new GaugeEdge(taperedBend.wallB, new WallEdge(1)), forward, geometry);
+			var result = BendRegistration.plan(tapered, taperedPose, new GaugeEdge(taperedBend.wallB, new WallEdge(1)), geometry);
 		});
 		var rounded = shaped(stock, new WallOutline([
 			Segment.line(new Point2(0, 0), new Point2(40, 0)),
@@ -80,9 +80,44 @@ class BendRegistrationChecks {
 			Segment.line(new Point2(0, 120), new Point2(0, 0))]));
 		var roundedBend = rounded.bends()[0], roundedProcess = rule.predict(stock, roundedBend.angle, 120);
 		var roundedPose = PressSheetPose.at(rounded, rounded.flat(), roundedBend.id, roundedProcess, tooling, geometry.station(station.id), forward);
-		var arc = BendRegistration.plan(rounded, roundedPose, new GaugeEdge(roundedBend.wallB, new WallEdge(1)), forward, geometry);
+		var arc = BendRegistration.plan(rounded, roundedPose, new GaugeEdge(roundedBend.wallB, new WallEdge(1)), geometry);
 		near(arc.x, rounded.bendAllowance(roundedBend) / 2 + 40 + Math.sqrt(60 * 60 - 30 * 30), "Arc contacts use exact circle intersections");
 		near(arc.r, 0, "Arc boundary remains in the stock plane");
+		// A downturned hat lip presents face A toward the rear gauge even though the active root faces up.
+		var hat = new BendingPartPlan(4), formed = hat.sheet.flat();
+		for (id in [2, 4]) { var applied = formed.set(id, hat.sheet.bend(id).angle); }
+		var installed = PressGeometry.of(hat.press), hatStation = installed.installedTools.stations()[0];
+		var setup = new machinekit.pressbrake.planning.BendSetup(installed).plan(hat.sheet, formed, 1,
+			hatStation, new BendOrientation(true, false, -25), new GaugeEdge(3, new WallEdge(1)),
+			new cadkit.sheetmetal.process.AirBending());
+		var wall = hat.sheet.wall(3), plane = setup.stroke()[0].wall(3).plane;
+		var rear = Math.NEGATIVE_INFINITY;
+		for (loop in wall.outline.loops()) for (curve in loop) for (point in curve.extrema())
+			for (z in [0.0, -hat.sheet.thickness()]) rear = Math.max(rear,
+				plane.toWorld(new cadkit.modeling.Vector(point.x, point.y, z)).y);
+		for (point in setup.registration.contacts()) near(point.y, rear, "Formed lip registers its rear exposed face");
+		var query = new machinekit.pressbrake.planning.PressStrokeCollision(installed,
+			new machinekit.pressbrake.planning.CoalPrismQuery());
+		switch query.query(hat.sheet, setup, new machinekit.pressbrake.planning.BackgaugeStroke(setup.registration, 20)) {
+			case Clear:
+			case failure: throw "Formed-lip registration must clear the full finger withdrawal and stroke: " + Std.string(failure);
+		}
+		var step:materia.project.SceneArtifact.SceneArtifactPressBrakeStep = {
+			station: setup.station, gaugeXmm: setup.registration.x, gaugeRmm: setup.registration.r,
+			clampTravelMm: installed.station(setup.station).ramTravel(-hat.sheet.thickness()),
+			depthTravelMm: setup.ramTravel, withdrawalMm: 20};
+		var record = machinekit.pressbrake.PressBrakeControlRecord.of(hat.press, "", "press", [step], PressBrakeControlSettings.reference());
+		if (record.gaugeClearanceRmm == null) throw "Lowered gauge registration needs its assembly clearance datum";
+		var route = machinekit.pressbrake.PressGaugeRoute.registration(0, 0, step, record.gaugeClearanceRmm);
+		var x = 0.0, r = 0.0, samples:Array<Map<String, Float>> = [];
+		for (point in route) {
+			for (fraction in [0.0, 0.25, 0.5, 0.75, 1.0]) samples.push([
+				"X" => x + (point.x - x) * fraction, "R" => r + (point.r - r) * fraction,
+				"depth" => setup.ramTravel]);
+			x = point.x; r = point.r;
+		}
+		machinekit.assembly.AssemblyIntegrity.check(hat.press,
+			{floorZ: 0, sweepStates: samples}).require();
 		trace("Press backgauge registration checks passed");
 	}
 }

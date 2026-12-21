@@ -1066,6 +1066,10 @@ class MissionPlayer implements SessionMember {
         case _:
       }
     }
+    if (activeStep.kind == "bend" && lastBend != null && lastBend.runner.regripping()) {
+      var channel = handlingToolChannel(activeStep);
+      switch robot.runtime.channelValue(channel) { case Digital(false): releasing = channel; case _: }
+    }
     for (channel in carryingTools.keys()) if (carryingTools.get(channel) == true && channel != releasing) {
       var tool = handlingTools.get(channel);
       if (tool == null || !toolSensorActive(snapshot, tool)) {
@@ -2236,11 +2240,48 @@ class MissionPlayer implements SessionMember {
     var contactGrip = stroke.contactGripPose();
     var registrationEntry = new Transform3(baseFromPress.transformPoint(new Vec3(job.registrationEntry[0], job.registrationEntry[1], job.registrationEntry[2])),
       contactGrip.rotation).compose(gripFromTcp);
+    var clampWork:Null<Void->Skill> = null;
+    var clampObserved:Null<Void->Bool> = null;
+    var nextGripRecord = job.clampRegrip;
+    if (nextGripRecord != null) {
+      var nextGrip = new SheetGrip(nextGripRecord.wall, new Point2(nextGripRecord.xMm, nextGripRecord.yMm),
+        nextGripRecord.faceA, nextGripRecord.rotation);
+      var primary = liveConnectorFrame(tool.contact);
+      var primaryPose = new Transform3(new Vec3(primary.x, primary.y, primary.z), frameRotation(primary));
+      var fixedGripFromPrimary = worldFromTcp.inverse().compose(primaryPose);
+      var reference = heldParts.get(channel);
+      if (reference == null || reference.occurrence != job.stock) throw "Clamped regrip lost its held stock identity";
+      function materialTarget(selectedGrip:SheetGrip):Transform3
+        return baseFromWorld.compose(stock.sheet.wallFrame(selectedGrip.wall)).compose(wallGripFrame(source, selectedGrip)).compose(fixedGripFromPrimary);
+      function materialAxis(selectedGrip:SheetGrip):Vec3 {
+        var normal = selectedGrip.localFrame(source).plane.normal;
+        return baseFromWorld.rotation.multiply(stock.sheet.wallFrame(selectedGrip.wall).rotation)
+          .rotate(new Vec3(normal.x, normal.y, normal.z));
+      }
+      clampObserved = () -> stroke.heldByPress() && device.feedback().clamping && !device.feedback().decompressed;
+      var ownership = clampObserved;
+      clampWork = () -> {
+        var handling = handlingRunner(step, channel);
+        handling.configuration = configurationFor(step);
+        return new processkit.skill.ClampRegrip(handling, ownership,
+          () -> toolSensorActive(robot.robot.snapshot(), tool),
+          () -> materialTarget(grip), () -> materialTarget(nextGrip),
+          () -> materialAxis(grip), () -> materialAxis(nextGrip),
+          () -> forgetHeld(channel), () -> {
+            var datum = liveConnectorFrame(at);
+            var observed = new Transform3(new Vec3(datum.x, datum.y, datum.z), frameRotation(datum));
+            var material = stock.sheet.wallFrame(nextGrip.wall).compose(wallGripFrame(source, nextGrip));
+            stroke.regrip(nextGrip, material.inverse().compose(observed));
+            heldParts.set(channel, reference); carryingTools.set(channel, true); captureHeldTransform(channel);
+          }, job.clampApproach == null ? null : () -> viaMove({kind: "moveVia", at: tool.contact,
+            poses: [{joints: job.clampApproach}]}));
+      };
+    }
     var bendRunner = new BendRunner(robot.robot, arm, device, job.programStep, stroke,
       new ServoPlanOptions(Int64.ofInt(robot.blueprint.revision), Int64.ofInt(robot.blueprint.calibrationRevision)),
       settings, () -> carryingTools.get(channel) == true && toolSensorActive(robot.robot.snapshot(), tool), stroke.releasedGripPose,
       registrationEntry, baseFromPress.rotation.rotate(new Vec3(job.withdrawalTranslation[0],
-        job.withdrawalTranslation[1], job.withdrawalTranslation[2])));
+        job.withdrawalTranslation[1], job.withdrawalTranslation[2])), clampWork, clampObserved);
     var length = source.bend(job.bend).edgeA.span.length(), pressFromWorld = worldFromPress.inverse();
     var operation = new BendMissionSkill(bendRunner, stroke, device, () -> {
       for (contact in press.runtime.contacts()) {
@@ -2300,16 +2341,18 @@ class MissionPlayer implements SessionMember {
     }, () -> {
       // The reference identifies the stock; the new contact comes from its current material wall, not that old connector.
       heldParts.set(channel, reference);
-      var pick = handlingRunner(step, channel);
+      var pick = handlingRunner(step, channel).withPickupLift(new Vec3(0, 0, 1));
+      // The internal joint transfer supersedes this runner's earlier placement setpoints.
+      if (job.approach != null) pick.motion.reset();
       pick.configuration = configurationFor(step);
       return HandlePart.pick(pick, localization, () -> observedTarget().translation, tool.sensor, graspThreshold(tool),
         () -> observedTarget().rotation, () -> stock.sheet.wallFrame(grip.wall).rotation.rotate(new Vec3(z.x, z.y, z.z)).normalized());
     }, () -> {
-      carryingTools.remove(channel); heldParts.remove(channel); currentGrasps.remove(channel);
-      heldToolOffsets.remove(channel); heldToolRotations.remove(channel); heldApproaches.remove(channel);
+      forgetHeld(channel);
     }, () -> {
       carryingTools.set(channel, true); captureHeldTransform(channel);
-    });
+    }, job.approach == null ? null : () -> viaMove({kind: "moveVia", at: tool.contact,
+      poses: job.approach}));
     lastRegrip = operation;
     return operation;
   }
@@ -3011,6 +3054,11 @@ class MissionPlayer implements SessionMember {
     var approach = AssemblyFrames.transformVector(connector, 0, 1, 0);
     return Grasp.find(faces, hull, new Vec3(approach.x, approach.y, approach.z),
       limit.minimumPartWidthMm, limit.nominalPartWidthMm, limit.maximumPartWidthMm, limit.fingerLengthMm);
+  }
+
+  function forgetHeld(channel:String):Void {
+    carryingTools.remove(channel); heldParts.remove(channel); currentGrasps.remove(channel);
+    heldToolOffsets.remove(channel); heldToolRotations.remove(channel); heldApproaches.remove(channel);
   }
 
   function captureHeldTransform(channel:String):Void {

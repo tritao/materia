@@ -1,0 +1,152 @@
+package processkit.skill;
+
+import motionkit.robot.HandlingPlanRunner;
+import robotkit.core.RobotSnapshot;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillLifecycle;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillStatus;
+import robotkit.spatial.Transform3;
+import robotkit.spatial.Vec3;
+
+/** Release before retreating from clamped stock, then seal at the measured new grip without lifting it. */
+class ClampRegrip implements Skill {
+	final runner:HandlingPlanRunner;
+	final clamped:Void -> Bool;
+	final holding:Void -> Bool;
+	final oldTarget:Void -> Transform3;
+	final newTarget:Void -> Transform3;
+	final oldAxis:Void -> Vec3;
+	final newAxis:Void -> Vec3;
+	final released:Void -> Void;
+	final picked:Void -> Void;
+	final reposition:Null < Void -> Skill >;
+	var transfer:Null<Skill> = null;
+	final lifecycle:SkillLifecycle = new SkillLifecycle();
+	var releasing:Bool = true;
+	var relieving:Bool = false;
+	/** Targets and normals are in the arm base frame; clamp ownership must come from physical feedback. */
+	public function new(
+		runner:HandlingPlanRunner,
+		clamped:Void -> Bool,
+		holding:Void -> Bool,
+		oldTarget:Void -> Transform3,
+		newTarget:Void -> Transform3,
+		oldAxis:Void -> Vec3,
+		newAxis:Void -> Vec3,
+		released:Void -> Void,
+		picked:Void -> Void,
+		? reposition:Void -> Skill
+	) {
+		if (runner == null || clamped == null || holding == null
+			|| oldTarget == null || newTarget == null || oldAxis == null || newAxis == null || released == null
+			|| picked == null) throw "Clamp regrip needs measured ownership, tool feedback and both material grips";
+		this.runner = runner;
+		this.clamped = clamped;
+		this.holding = holding;
+		this.oldTarget = oldTarget;
+		this.newTarget = newTarget;
+		this.oldAxis = oldAxis;
+		this.newAxis = newAxis;
+		this.released = released;
+		this.picked = picked;
+		this.reposition = reposition;
+	}
+	public function start():Void {
+		lifecycle.begin();
+		releasing = true;
+		relieving = false;
+		transfer = null;
+		try {
+			if (!clamped()
+				|| !holding()) throw "Clamp regrip requires confirmed press ownership and an initial tool hold";
+			var target = oldTarget();
+			runner.motion.run(runner.program(target.translation, false, target.rotation, oldAxis(), true));
+		} catch (failure:Dynamic) fail(Std.string(failure));
+	}
+	public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus {
+		if (!lifecycle.isRunning()) return lifecycle.status();
+		try {
+			if (!clamped()) throw "Clamp regrip lost confirmed press ownership";
+			var moving = transfer;
+			if (moving != null) {
+				switch moving.update(snapshot, durationSeconds) {
+					case Succeeded:
+						transfer = null;
+						runner.motion.reset();
+						beginPickup();
+					case Failed(reason):
+						throw "clamped tool transfer: " + reason;
+					case Cancelled:
+						cancel();
+					case _:
+				}
+				return lifecycle.status();
+			}
+			runner.update(durationSeconds);
+			var failure = runner.failure();
+			if (failure != null) throw failure;
+			if (runner.completed()) {
+				if (releasing) {
+					if (holding()) throw "Clamp regrip release did not clear its grasp sensor";
+					released();
+					releasing = false;
+					var make = reposition;
+					if (make != null) {
+						transfer = make();
+						transfer.start();
+					} else beginPickup();
+				} else {
+					if (!holding()) throw "Clamp regrip pickup did not confirm its new seal";
+					if (!relieving) {
+						// The press cannot move away from cup compression as a free pickup does.
+						// Relieve that compression to the ordinary holding-clearance target before following.
+						var target = newTarget();
+						relieving = true;
+						runner.motion.run(new motionkit.program.MotionProgram([motionkit.program.MotionOp.MoveL(
+							new motionkit.kinematics.Pose3(
+								target.translation.x,
+								target.translation.y,
+								target.translation.z,
+								target.rotation.x,
+								target.rotation.y,
+								target.rotation.z,
+								target.rotation.w
+							),
+							HandlingPlanRunner.FRAME,
+							runner.contactSpeed,
+							motionkit.program.Blend.ExactStop,
+							motionkit.path.OrientationPolicy.Fixed
+						)]));
+					} else {
+						picked();
+						lifecycle.succeed("new material grip sealed while the press carries the same stock");
+					}
+				}
+			}
+		} catch (failure:Dynamic) fail(Std.string(failure));
+		return lifecycle.status();
+	}
+	function beginPickup():Void {
+		var target = newTarget();
+		runner.motion.run(runner.program(target.translation, true, target.rotation, newAxis(), false, false));
+	}
+	public function cancel():Void {
+		if (!lifecycle.isRunning()) return;
+		var moving = transfer;
+		transfer = null;
+		if (moving != null) moving.cancel();
+		runner.abort();
+		lifecycle.cancel();
+	}
+	public function status():SkillStatus return lifecycle.status();
+	public function result():Null < SkillResult > return lifecycle.result();
+	function fail(reason:String):Void {
+		var moving = transfer;
+		transfer = null;
+		if (moving != null) try moving.cancel() catch (cleanup:Dynamic) reason += "; cancelling transfer: "
+			+ Std.string(cleanup);
+		try runner.abort() catch (cleanup:Dynamic) reason += "; aborting regrip: " + Std.string(cleanup);
+		lifecycle.fail(reason);
+	}
+}

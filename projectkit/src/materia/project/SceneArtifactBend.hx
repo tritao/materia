@@ -1,6 +1,8 @@
 package materia.project;
 
 import materia.project.SceneArtifact.SceneArtifactPlace;
+import materia.project.SceneArtifact.SceneArtifactJointTarget;
+import materia.project.SceneArtifact.SceneArtifactMissionWaypoint;
 import materia.sheetmetal.ProcessRuleRecord.ProcessToolingRecord;
 
 /** A bend names authored stock and a rebuilt press step; its tool frame is the mission step's `at`. */
@@ -17,6 +19,10 @@ import materia.sheetmetal.ProcessRuleRecord.ProcessToolingRecord;
 	@:id(8) var registrationEntry:Array<Float>;
 	/** Translation from released grip to tooling-clear grip, in press-frame metres. */
 	@:id(9) var withdrawalTranslation:Array<Float>;
+	/** Optional new material grip, sealed while the press holds at the clamping point. */
+	@:id(10) @:optional var clampRegrip:SceneArtifactSheetGrip;
+	/** Checked primary-tool joint approach, reached with a planned free-tool move while the press owns the stock. */
+	@:id(11) @:optional var clampApproach:Array<SceneArtifactJointTarget>;
 }
 
 /** Stock face, gauge-facing end and lateral bend centre; press dimensions use millimetres. */
@@ -53,6 +59,8 @@ import materia.sheetmetal.ProcessRuleRecord.ProcessToolingRecord;
 	@:id(1) var stock:String;
 	@:id(2) var grip:SceneArtifactSheetGrip;
 	@:id(3) var toolFrame:SceneArtifactPlace;
+	/** Checked new pickup approach, reached through the shared collision planner after releasing the stock. */
+	@:id(4) @:optional var approach:Array<SceneArtifactMissionWaypoint>;
 }
 
 /** Installed process facts live once on the press binding, rebuilt from its assembly and tooling. */

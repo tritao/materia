@@ -30,7 +30,11 @@
 		"BendingCell.hx",
 		"BendingSupportTable.hx",
 		"BendingMission.hx",
-		"BendingCellPreview.hx"
+		"BendingCellPreview.hx",
+		"BendingSupportPlacement.hx",
+		"BendingCellTime.hx",
+		"BendingTransfers.hx",
+		"BendingRegripStand.hx"
 	],
 	"sourceRoots": [
 		".",

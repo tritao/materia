@@ -151,7 +151,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     this.axis = [for (value in axis) value / norm]; this.channels = channels; this.sensorId = sensorId;
     this.strokeLimitMm = strokeLimitMm; this.maxSpeed = maxSpeed; this.maxTorque = maxTorque; this.springRate = springRate;
     this.spindleAxisAlignment = Math.max(-1, Math.min(1, spindleAxisAlignment));
-    holding = new SimulatedSuctionTool(simulation, runtime, robotIndex, linkIndex, null, []);
+    holding = new SimulatedSuctionTool(simulation, runtime, robotIndex, linkIndex, null, [], 80);
     observed = ScrewdriverSensor.idle();
   }
   public function configure(slot:Int, setup:ScrewdriverSetup):Null<processkit.screwdriving.ScrewPlan.ScrewFinalContact> {

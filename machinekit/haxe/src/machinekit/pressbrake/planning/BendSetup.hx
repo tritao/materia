@@ -56,7 +56,7 @@ class BendSetup {
 				throw new SheetDiagnosis("press.tool-support", "Installed punch and die do not support the material-bearing bend interval",
 					["bend:" + bend, station.id]);
 		}
-		var registration = BendRegistration.plan(sheet, initial, gaugeEdge, orientation, press);
+		var registration = BendRegistration.plan(sheet, initial, gaugeEdge, press);
 		var stroke:Array<PressSheetPose> = [], bounds = new SheetBounds();
 		var finalTravel = contact.ramTravel(prediction.depth);
 		for (i in 0...(samples + 1)) {

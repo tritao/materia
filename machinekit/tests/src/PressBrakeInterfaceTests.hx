@@ -27,8 +27,8 @@ class PressBrakeInterfaceTests {
 		check(output.command == CloseToClamp && !output.clamping, "valid registration starts approach");
 		image.atTop = false; image.atClamp = true; image.decompressed = false; image.ramPositionMm = 78.5;
 		output = tick(fsm, image);
-		check(output.clamping && output.retractBackgauge && output.command == Hold,
-			"measured pinch point holds while requesting backgauge withdrawal");
+		check(output.clamping && output.retractBackgauge == !only && output.command == Hold,
+			"clamp-only retains registration; a stroke requests backgauge withdrawal at the measured pinch point");
 		return output;
 	}
 	static function bottom(fsm:PressBrakeInterface, image:PressImage):PressBrakeOutputs {
@@ -229,6 +229,24 @@ class PressBrakeInterfaceTests {
 		check(output.phase == Clamped && output.alarm == None, "acknowledged clamp-only dwell does not expire");
 		image.requestOpen = true; output = tick(fsm, image);
 		check(output.command == Decompress, "held clamp accepts an open request");
+		image = new PressImage(); fsm = fresh(); output = clamp(fsm, image, true);
+		image.requestClampOnly = false; image.holding = false; image.fingerLeft = false; image.fingerRight = false;
+		output = tick(fsm, image);
+		check(output.phase == Clamped && output.alarm == None, "the confirmed clamp carries stock during a deliberate robot regrip");
+		image.holding = true; image.requestStroke = true;
+		output = tick(fsm, image);
+		check(output.phase == Withdrawing && output.alarm == None, "a fresh held stroke request resumes a clamp-only operation");
+		image.backgaugeWithdrawn = true; image.axesInPosition = false;
+		check(tick(fsm, image).phase == Working, "resumed bending waits for observed backgauge withdrawal");
+		for (missing in 0...3) {
+			image = new PressImage(); fsm = fresh(); output = clamp(fsm, image, true);
+			image.requestClampOnly = false; tick(fsm, image);
+			if (missing == 0) image.holding = false;
+			if (missing == 1) image.atClamp = false;
+			if (missing == 2) image.decompressed = true;
+			image.requestStroke = true;
+			fault(tick(fsm, image), StrokeInterlock, "clamp resume requires a held tool and measured loaded clamp");
+		}
 		image = new PressImage(); fsm = fresh(); output = clamp(fsm, image);
 		image.requestStroke = false; tick(fsm, image); image.requestStroke = true;
 		fault(tick(fsm, image), Busy, "a fresh stroke during a stroke is refused");

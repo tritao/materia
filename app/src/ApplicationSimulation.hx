@@ -313,7 +313,7 @@ class ApplicationSimulation {
           var processChannels = switch kind {
             case PressBrake: processkit.pressbrake.PressBrakeChannels.declarations(pressConfig != null && pressConfig.extraction != null);
             case Cnc: ownsJob ? CncProgramPlayer.processChannels(job, interfaceManaged) : null;
-            case Robot: control == null ? null : MissionPlayer.processChannels(session.mission, control);
+            case Robot: control == null ? null : MissionPlayer.processChannels(AssemblyRobot.programOf(session, control), control);
             case _: throw 'Controller cabinet kind "$kind" hosts no program';
           };
           var built = AssemblyRobot.add(candidate, scene, session, assembly, backend == MUJOCO,
@@ -558,7 +558,8 @@ class ApplicationSimulation {
         var suction = tool.suction;
         if (suction == null) throw 'Suction tool "${tool.channel}" has no explicit simulation model';
         candidate.addStepObserver(candidateTools.add(new robotkit.runtime.SimulatedSuctionTool(candidate,
-          toolRobot.runtime, toolIndex, carrier.linkIndex, tool.channel, suctionPayloads, suction.sealedVacuumKpa, tool.sensor)));
+          toolRobot.runtime, toolIndex, carrier.linkIndex, tool.channel, suctionPayloads, suction.sealedVacuumKpa, tool.sensor,
+          candidateTools.suctionContactFrames(toolRobot, tool, session))));
       }
       var programs = session == null || session.missions == null ? [] : session.missions;
       var cellTools = session == null ? [] : session.robotTools;
@@ -886,8 +887,23 @@ class ApplicationSimulation {
     if (running) throw "Stop realtime simulation before deterministic stepping";
     feedMembers();
     presentMembers();
-    active.session.step(timestampNs == null ? Int64.ofInt(0) : timestampNs);
+    stepSession(active.session, timestampNs, false);
     presentAssemblyPhysics = true;
+  }
+
+  /** Preserve a participant's specific rejection when the shared clock can report only a backend failure. */
+  function stepSession(session:nativekit.sim.SimSession, timestamp:Null<Int64>, paced:Bool):Void {
+    try {
+      if (paced) session.stepPaced(); else session.step(timestamp == null ? Int64.ofInt(0) : timestamp);
+    } catch (failure:Dynamic) {
+      var robots = simulation;
+      if (robots != null) {
+        var rejected = robots.rejection();
+        if (rejected != RobotKitRuntimeConstants.RK_OK)
+          throw 'RobotKit rejected the shared simulation tick with status $rejected: ' + Std.string(failure);
+      }
+      throw failure;
+    }
   }
 
   /** Every robot's latest observation. Built on request: stepping does not need it. */
@@ -1120,7 +1136,7 @@ class ApplicationSimulation {
         if (stopping) break;
       }
       feedMembers();
-      active.session.stepPaced();
+      stepSession(active.session, null, true);
     }
     if (present && count > 0) presentMembers();
   }

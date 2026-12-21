@@ -105,6 +105,25 @@ class SceneWireJson {
 		}
 		for (index in 0...source.length) if (index < expected.length) fieldMaps(source[index],expected[index]);
 	}
+	/** Check integer leaves before the typed reader's numeric conversions can hide malformed values. */
+	public static function missionIntegers(raw:Dynamic, canonical:Dynamic):Void {
+		if (!Std.isOfType(raw,Array) || !Std.isOfType(canonical,Array)) return;
+		var source:Array<Dynamic> = cast raw, expected:Array<Dynamic> = cast canonical;
+		if (expected.length > 0 && Std.isOfType(expected[0],Array)) {
+			var first:Array<Dynamic> = cast expected[0];
+			if (first.length == 2 && Std.isOfType(first[0],String) && (cast first[0]:String).indexOf(":") > 0) {
+				for (pair in pairs(raw)) for (field in pairs(canonical)) if (fieldId(pair[0]) == fieldId(field[0])) {
+					var label:String = cast field[0], name = label.substr(label.indexOf(":") + 1);
+					if (["identityCode", "confirmationSamples", "retryStep", "bufferCapacity", "hand", "slot", "wall", "bend", "programStep"].indexOf(name) >= 0 && Std.isOfType(field[1],Int)) integer(pair[1]);
+					if (name == "turns" && pair[1] != null) { for (turn in (cast pair[1]:Array<Dynamic>)) integer(turn); }
+					if (name == "Snug") { var arguments = enumArguments(raw,canonical); integer(arguments[1]); }
+					missionIntegers(pair[1],field[1]); break;
+				}
+				return;
+			}
+		}
+		for (index in 0...source.length) if (index < expected.length) missionIntegers(source[index],expected[index]);
+	}
 	/** Current enum arguments are the CAD job, the numeric snug slot or the named final reference. */
 	public static function enumArguments(raw:Dynamic, canonical:Dynamic):Array<Dynamic> {
 		var source = pairs(raw), expected = pairs(canonical);

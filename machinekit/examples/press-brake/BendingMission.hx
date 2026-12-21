@@ -4,12 +4,13 @@ import cadkit.modeling.Location;
 import machinekit.pressbrake.PressBendFollowTarget;
 import machinekit.pressbrake.planning.BendProgram;
 import materia.project.SceneArtifact.SceneArtifactMission;
+import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
 import robotkit.spatial.Transform3;
 import robotkit.spatial.Quat;
 import robotkit.spatial.Vec3;
 
-/** Generate the single-bend cell mission from its accepted mounted-tool branch and live support datums. */
+/** Execute each accepted bend branch, retaining the released material state between operations. */
 class BendingMission {
 	public static inline final APPROACH_METRES:Float = 0.100;
 	public static inline final REGISTRATION_GAP_METRES:Float = 0.006;
@@ -21,76 +22,142 @@ class BendingMission {
 	public static inline final DEADLINE_SECONDS:Float = 90;
 
 	public static function generate(cell:BendingCell, part:BendingPartPlan, program:BendProgram,
-			robot:BendingRobotGeometry, factory:BendingRobotGripFactory, channel:String):SceneArtifactMission {
+			robot:BendingRobotGeometry, factory:BendingRobotGripFactory, transfers:BendingTransfers, channel:String,
+			?clampPickup:machinekit.pressbrake.planning.SheetGrip):SceneArtifactMission {
 		var steps = program.steps();
-		if (steps.length != 1) throw "The SM13 cell mission requires one bend; multi-bend preparation belongs to SM14";
-		var step = steps[0], grip = step.grip, checked = factory.strokeFor(step);
+		if (steps.length == 0) throw "Bending cell needs at least one planned bend";
+		var firstGrip = clampPickup == null ? steps[0].grip : clampPickup;
 		var model = new AssemblyModel("mm"); cell.addTo(model, "");
 		var state = new AssemblyState(model.definition("bending-mission"));
 		var blank = state.worldPose("blank"), source = transform(blank);
-		var local = transformLocation(part.sheet.evaluate(part.sheet.flat()).wall(grip.wall).compose(grip.localFrame(part.sheet)))
-			.compose(BendingVacuumTool.gripFromTcp());
-		var pickup = cell.baseFromPress.compose(cell.cellFromPress.inverse()).compose(source).compose(local);
-		var first = PressBendFollowTarget.atPose(part.sheet, step.setup.stroke()[0], grip,
-			cell.baseFromPress, BendingVacuumTool.gripFromTcp());
+		var initialLocal = transformLocation(part.sheet.evaluate(part.sheet.flat()).wall(firstGrip.wall)
+			.compose(firstGrip.localFrame(part.sheet))).compose(BendingVacuumTool.gripFromTcp());
+		var pickup = cell.baseFromPress.compose(cell.cellFromPress.inverse()).compose(source).compose(initialLocal);
 		var gaugeAxis = cell.baseFromPress.rotation.rotate(new Vec3(0, 1, 0));
 		var vertical = cell.baseFromPress.rotation.rotate(new Vec3(0, 0, 1));
-		var contactGrip = PressBendFollowTarget.atPose(part.sheet, step.setup.stroke()[0], grip,
-			Transform3.identity(), Transform3.identity());
-		var registrationEntry = contactGrip.translation.sub(new Vec3(0, REGISTRATION_GAP_METRES, 0));
-		var approach = new Transform3(first.translation.sub(gaugeAxis.scale(REGISTRATION_GAP_METRES))
-			.add(vertical.scale(REGISTRATION_HEIGHT_METRES)), first.rotation);
-		var registrationAxis = new Vec3(0, 1, 0);
 		var fixtures = BendingHandlingReach.fixtures(cell, cell.baseFromPress.compose(cell.cellFromPress.inverse()));
-		for (support in [cell.centringSeat, cell.regripSeat]) {
-			var seat = transform(state.worldConnector(support.occurrence, support.connector));
-			var supported = new Transform3(seat.translation, source.rotation);
-			var toolPose = cell.baseFromPress.compose(cell.cellFromPress.inverse()).compose(supported).compose(local);
-			var above = new Transform3(toolPose.translation.add(new Vec3(0, 0, APPROACH_METRES)), toolPose.rotation);
-			var branch = BendingHandlingReach.solve(robot.arm, cell.arm.ready(), above, cell.baseFromPress,
-				fixtures, part.sheet, local);
-		}
-		var entry = BendingHandlingReach.solve(robot.arm, checked.samples()[0], approach, cell.baseFromPress,
-			fixtures, part.sheet, local);
-		var lastPose = step.setup.stroke()[step.setup.stroke().length - 1];
-		var last = PressBendFollowTarget.atPose(part.sheet, lastPose, grip, cell.baseFromPress, BendingVacuumTool.gripFromTcp());
-		var folded = part.sheet.evaluate(part.sheet.folded());
-		var retract = new Transform3(last.translation.sub(gaugeAxis.scale(RETRACT_FORWARD_METRES))
-			.add(cell.baseFromPress.rotation.rotate(new Vec3(0, 0, RETRACT_LIFT_METRES))), last.rotation);
-		var exit = BendingHandlingReach.solve(robot.arm, checked.samples()[checked.samples().length - 1], retract,
-			cell.baseFromPress, fixtures, part.sheet, local, folded);
-		var seat = state.worldConnector(cell.outfeedSeat.occurrence, cell.outfeedSeat.connector);
-		var rotation = Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI);
-		var landing = transform(seat).compose(new Transform3(Vec3.zero(), rotation));
-		var landingTool = cell.baseFromPress.compose(cell.cellFromPress.inverse()).compose(landing).compose(local);
-		var above = new Transform3(landingTool.translation.add(new Vec3(0, 0, APPROACH_METRES)), landingTool.rotation);
-		var outfeed = BendingHandlingReach.solve(robot.arm, exit, above, cell.baseFromPress, fixtures, part.sheet, local, folded);
 		var tool = cell.arm.tool;
 		if (tool == null || tool.primaryFrame == null) throw "Bending mission lost its mounted tool";
 		var primary = tool.workingFrameReference(tool.primaryFrame);
 		var endpoint = {occurrence: "arm/tool/" + primary.instanceId, connector: primary.connectorName};
-		return {controllerId: "robotController", steps: [
-			{kind: "pick", tool: channel, at: {occurrence: "blank", connector: "grasp"},
-				toolRotation: quaternion(pickup.rotation), approachAxis: [0.0, 0.0, 1.0],
-				approachDistance: APPROACH_METRES, timeoutSeconds: DEADLINE_SECONDS},
-			{kind: "moveVia", at: endpoint, poses: [{joints: joints(cell.arm.ready())}, {joints: joints(entry)}], timeoutSeconds: DEADLINE_SECONDS},
-			{kind: "bend", tool: channel, at: cell.bendToolFrame, timeoutSeconds: DEADLINE_SECONDS,
-				bend: {stock: "blank", bend: step.setup.bend, programStep: 0,
+		var mission:Array<SceneArtifactMissionStep> = [{kind: "pick", tool: channel,
+			at: {occurrence: "blank", connector: "grasp"}, toolRotation: quaternion(pickup.rotation),
+			approachAxis: [0.0, 0.0, 1.0], approachDistance: APPROACH_METRES, timeoutSeconds: DEADLINE_SECONDS}];
+		var timing = new BendingCellTime(robot.arm, cell.arm.ready());
+		timing.handling(pickup, true);
+		var released = part.sheet.flat(), reference = cell.arm.ready();
+		var supportPlacement = new BendingSupportPlacement(cell, part.sheet);
+		var previous:Null<machinekit.pressbrake.planning.SheetGrip> = null;
+		for (index in 0...steps.length) {
+			var step = steps[index], grip = step.grip, checked = factory.strokeFor(step);
+			var before = part.sheet.evaluate(released);
+			var clampEntry = step.regrip && previous != null ? transfers.clampEntry(part.sheet, previous, step) : null;
+			var entryGrip = index == 0 && clampPickup != null ? clampPickup : clampEntry != null ? previous : grip;
+			var entryJoints = clampEntry == null ? null : clampEntry.entry;
+			if (entryJoints == null) {
+				var witness = entryGrip == grip ? checked : factory.checkedGrip(part.sheet, step, entryGrip);
+				if (witness == null) throw "Clamp entry grip has no checked robot branch";
+				entryJoints = witness.samples()[0];
+			}
+			var local = transformLocation(before.wall(entryGrip.wall).compose(entryGrip.localFrame(part.sheet)))
+				.compose(BendingVacuumTool.gripFromTcp());
+			if (step.regrip && clampEntry == null) {
+				if (previous == null) throw "An initial pickup cannot require a previous grip";
+    var placement = supportPlacement.place(before, previous, grip, cell.regripSupports(), 'regrip-$index', robot.arm, reference, fixtures);
+    var table = placement.above;
+				timing.via([table]);
+				timing.handling(placement.heldTool, false, placement.heldAxis);
+				var nextLocal = transformLocation(before.wall(grip.wall).compose(grip.localFrame(part.sheet))).compose(BendingVacuumTool.gripFromTcp());
+				var heldLocal = transformLocation(before.wall(previous.wall).compose(previous.localFrame(part.sheet))).compose(BendingVacuumTool.gripFromTcp());
+				timing.via([cell.arm.ready(), placement.nextAbove]);
+				timing.handling(placement.heldTool.compose(heldLocal.inverse()).compose(nextLocal), true, placement.nextAxis, vertical);
+				mission.push({kind: "moveVia", at: endpoint, poses: [{joints: joints(table)}], timeoutSeconds: DEADLINE_SECONDS});
+				mission.push({kind: "regrip", tool: channel, at: placement.seat,
+					toolRotation: quaternion(placement.heldTool.rotation), approachAxis: [placement.heldAxis.x, placement.heldAxis.y, placement.heldAxis.z],
+					approachDistance: APPROACH_METRES, timeoutSeconds: DEADLINE_SECONDS,
+					regrip: {stock: "blank", toolFrame: cell.bendToolFrame, approach: [{joints: joints(cell.arm.ready())}, {joints: joints(placement.nextAbove)}],
+						grip: {wall: grip.wall, xMm: grip.center.x, yMm: grip.center.y, faceA: grip.faceA, rotation: grip.rotation}}});
+				reference = timing.configuration();
+			}
+			var first = PressBendFollowTarget.atPose(part.sheet, step.setup.stroke()[0], entryGrip,
+				cell.baseFromPress, BendingVacuumTool.gripFromTcp());
+			var contactGrip = PressBendFollowTarget.atPose(part.sheet, step.setup.stroke()[0], entryGrip,
+				Transform3.identity(), Transform3.identity());
+			var registrationEntry = contactGrip.translation.sub(new Vec3(0, REGISTRATION_GAP_METRES, 0));
+			var approach = new Transform3(first.translation.sub(gaugeAxis.scale(REGISTRATION_GAP_METRES))
+				.add(vertical.scale(REGISTRATION_HEIGHT_METRES)), first.rotation);
+			var entry = BendingHandlingReach.solve(robot.arm, entryJoints, approach, cell.baseFromPress,
+				fixtures, part.sheet, local, before);
+			var strokeSamples = checked.samples();
+			if (index > 0 && entryGrip == grip) {
+				var winding = BendingStrokeWinding.choose(robot.arm, BendingRobotGeometry.lifts(robot.arm),
+					entry, checked.limitSamples(), reference);
+				entry = winding.entry; strokeSamples = winding.samples.slice(0, strokeSamples.length);
+			}
+			timing.via(index == 0 ? [cell.arm.ready(), entry] : [entry]);
+			mission.push({kind: "moveVia", at: endpoint,
+				poses: index == 0 ? [{joints: joints(cell.arm.ready())}, {joints: joints(entry)}] : [{joints: joints(entry)}],
+				timeoutSeconds: DEADLINE_SECONDS});
+			mission.push({kind: "bend", tool: channel, at: cell.bendToolFrame, timeoutSeconds: DEADLINE_SECONDS,
+				bend: {stock: "blank", bend: step.setup.bend, programStep: index,
 					orientation: {faceAUp: step.setup.orientation.faceAUp, reverse: step.setup.orientation.reverse,
 						bedCenterMm: step.setup.orientation.bedCenter},
-					grip: {wall: grip.wall, xMm: grip.center.x, yMm: grip.center.y, faceA: grip.faceA, rotation: grip.rotation},
-					registrationAxis: [registrationAxis.x, registrationAxis.y, registrationAxis.z],
-					registrationEntry: [registrationEntry.x, registrationEntry.y, registrationEntry.z],
+					grip: {wall: entryGrip.wall, xMm: entryGrip.center.x, yMm: entryGrip.center.y, faceA: entryGrip.faceA, rotation: entryGrip.rotation},
+					clampRegrip: entryGrip == grip ? null : {wall: grip.wall, xMm: grip.center.x, yMm: grip.center.y, faceA: grip.faceA, rotation: grip.rotation},
+					clampApproach: clampEntry == null ? null : joints(clampEntry.approach),
+					registrationAxis: [0.0, 1.0, 0.0], registrationEntry: [registrationEntry.x, registrationEntry.y, registrationEntry.z],
 					withdrawalTranslation: [0.0, -RETRACT_FORWARD_METRES, RETRACT_LIFT_METRES],
-					control: {creepSpeedMetresPerSecond: CREEP_SPEED_METRES_PER_SECOND,
-						maximumCreepMetres: MAXIMUM_CREEP_METRES, phaseTimeoutSeconds: DEADLINE_SECONDS,
-						gain: 20.0, maximumLinearSpeed: 0.1, maximumAngularSpeed: 0.5, maximumFollowDeviationMetres: 0.001,
-						registrationDistanceMetres: 0.00005, registrationAngleRadians: 0.0001}}},
-			{kind: "moveVia", at: endpoint, poses: [{joints: joints(outfeed)}], timeoutSeconds: DEADLINE_SECONDS},
-			{kind: "place", tool: channel, at: cell.outfeedSeat, toolRotation: quaternion(landingTool.rotation),
-				approachAxis: [0.0, 0.0, 1.0], approachDistance: APPROACH_METRES, timeoutSeconds: DEADLINE_SECONDS}
-		]};
+					control: controlSettings()}});
+			if (entryGrip != grip) {
+				var held = PressBendFollowTarget.atPose(part.sheet, step.setup.stroke()[0], entryGrip, cell.baseFromPress, BendingVacuumTool.gripFromTcp());
+				var next = PressBendFollowTarget.atPose(part.sheet, step.setup.stroke()[0], grip, cell.baseFromPress, BendingVacuumTool.gripFromTcp());
+				var normal = transformLocation(entryGrip.frame(part.sheet, step.setup.stroke()[0])).rotation.rotate(new Vec3(0, 0, 1));
+				var nextNormal = grip.frame(part.sheet, step.setup.stroke()[0]).plane.normal;
+				timing.clampRegrip(held, next, entryJoints, cell.baseFromPress.rotation.rotate(normal),
+					clampEntry == null ? null : clampEntry.approach,
+					cell.baseFromPress.rotation.rotate(new Vec3(nextNormal.x, nextNormal.y, nextNormal.z)));
+			}
+			var applied = released.set(step.setup.bend, step.setup.process.targetAngle);
+			previous = grip;
+			var lastPose = step.setup.stroke()[step.setup.stroke().length - 1];
+			var last = PressBendFollowTarget.atPose(part.sheet, lastPose, grip, cell.baseFromPress, BendingVacuumTool.gripFromTcp());
+			var retract = new Transform3(last.translation.sub(gaugeAxis.scale(RETRACT_FORWARD_METRES))
+				.add(vertical.scale(RETRACT_LIFT_METRES)), last.rotation);
+			var after = part.sheet.evaluate(released);
+			var carried = transformLocation(after.wall(grip.wall).compose(grip.localFrame(part.sheet))).compose(BendingVacuumTool.gripFromTcp());
+			reference = BendingHandlingReach.solve(robot.arm, strokeSamples[strokeSamples.length - 1], retract,
+				cell.baseFromPress, fixtures, part.sheet, carried, after);
+			timing.bend(step, reference);
+		}
+		var grip = steps[steps.length - 1].grip, folded = part.sheet.evaluate(released);
+		var local = transformLocation(folded.wall(grip.wall).compose(grip.localFrame(part.sheet))).compose(BendingVacuumTool.gripFromTcp());
+		var landingTool:Transform3;
+		var outfeedSeat = cell.outfeedSeat;
+		var landingAxis = vertical;
+		if (steps.length == 1) {
+			var seat = state.worldConnector(outfeedSeat.occurrence, outfeedSeat.connector);
+			var landing = transform(seat).compose(new Transform3(Vec3.zero(), Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI)));
+			landingTool = cell.baseFromPress.compose(cell.cellFromPress.inverse()).compose(landing).compose(local);
+		} else {
+			var placement = supportPlacement.place(folded, grip, grip, cell.outfeedSupports(), "outfeed", robot.arm, reference, fixtures);
+			landingTool = placement.heldTool; outfeedSeat = placement.seat; landingAxis = placement.heldAxis;
+		}
+		var above = new Transform3(landingTool.translation.add(landingAxis.scale(APPROACH_METRES)), landingTool.rotation);
+		var outfeed = BendingHandlingReach.solve(robot.arm, reference, above, cell.baseFromPress, fixtures, part.sheet, local, folded);
+		timing.via([outfeed]);
+		timing.handling(landingTool, false, landingAxis);
+		mission.push({kind: "moveVia", at: endpoint, poses: [{joints: joints(outfeed)}], timeoutSeconds: DEADLINE_SECONDS});
+		mission.push({kind: "place", tool: channel, at: outfeedSeat, toolRotation: quaternion(landingTool.rotation),
+			approachAxis: [landingAxis.x, landingAxis.y, landingAxis.z], approachDistance: APPROACH_METRES, timeoutSeconds: DEADLINE_SECONDS});
+		return {controllerId: "robotController", steps: mission, expectedDurationSeconds: timing.seconds};
 	}
+
+	/** The predictor and execution use the same authored registration and following bounds. */
+	public static function controlSettings():materia.project.SceneArtifactBend.SceneArtifactBendControl return {
+		creepSpeedMetresPerSecond: CREEP_SPEED_METRES_PER_SECOND, maximumCreepMetres: MAXIMUM_CREEP_METRES,
+		phaseTimeoutSeconds: DEADLINE_SECONDS, gain: 20.0, maximumLinearSpeed: 0.1, maximumAngularSpeed: 0.5,
+		maximumFollowDeviationMetres: 0.001, registrationDistanceMetres: 0.00005, registrationAngleRadians: 0.0001};
+
 	static function joints(values:Array<Float>):Array<SceneArtifactJointTarget>
 		return [for (index in 0...values.length) {joint: 'arm/j${index + 1}', position: values[index]}];
 	static function quaternion(value:Quat):Array<Float> return [value.x, value.y, value.z, value.w];

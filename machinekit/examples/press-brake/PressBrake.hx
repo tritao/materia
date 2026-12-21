@@ -168,7 +168,7 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 		topSwitch: "ram-top", fingerSwitches: ["fingerLeft-contact", "fingerRight-contact"], tools: [for (tool in toolDatums) {station: tool.station, punch: tool.punch, die: tool.die, punches: tool.punches.copy(), dies: tool.dies.copy()}]
 	};
 
-	public function new(withR:Bool = true, ?layout:ToolLayout, ?phases:CylinderPhaseSpeeds, fingerHalfSpacing:Float = 300, installedTooling:Bool = true) {
+	public function new(withR:Bool = true, ?layout:ToolLayout, ?phases:CylinderPhaseSpeeds, fingerHalfSpacing:Float = 300, installedTooling:Bool = true, gaugeDownTravel:Float = 0) {
 		super();
 		this.withR = withR;
 		if (!Math.isFinite(fingerHalfSpacing) || fingerHalfSpacing <= GaugeFinger.WIDTH_MM / 2
@@ -186,6 +186,9 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 		if (toolLayout.bedLength != bedLength || toolLayout.stations().length == 0) throw "Reference press needs installed tooling on its 1600 mm bed";
 		var minimumDie = Math.POSITIVE_INFINITY;
 		for (station in toolLayout.stations()) minimumDie = Math.min(minimumDie, machinekit.pressbrake.ToolProfiles.height(station.dies.profile));
+		// Additional physical downward rail travel registers a formed lip below the die-top datum.
+		if (!Math.isFinite(gaugeDownTravel) || gaugeDownTravel < 0 || gaugeDownTravel > minimumDie)
+			throw "Downward gauge travel must keep the finger contact at or above the bed";
 		gaugeBaseHeight = bedHeight + minimumDie;
 		var frame = new PressFrame();
 		place("bed", frame, at(0, 0, 0));
@@ -275,11 +278,14 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 		servoScrew("depth", "depthStop", "depth", new BallScrew(300), at(730, 447, 940),
 			{x: 0, y: 0, z: -1}, {x: 0, y: 0, z: 1}, "GENERIC-LV-SERVO-50W", 1);
 		var carriage = new PressGaugeCarriage();
+		var gaugeRail = LinearRail.metric("MGN12C", 650);
 		for (side in [-1, 1]) {
 			var name = side < 0 ? "Left" : "Right";
-			mounted('gaugeRail$name', LinearRail.metric("MGN12C", 650), "base", "bed", 'gaugeRail$name');
+			mounted('gaugeRail$name', gaugeRail, "base", "bed", 'gaugeRail$name');
 		}
 		var block = LinearRailBlock.metric("MGN12C");
+		if (80 + gaugeTravel + block.spec.blockLength / 2 > gaugeRail.length)
+			throw "Backgauge block must stay on its physical rail through full X travel";
 		addMemberConnector("gaugeRailLeft", "block-start", Solids.axial(0, 0, 80));
 		place("gaugeBlockLeft", block, AssemblyFrames.compose(pose("gaugeRailLeft"), at(0, 0, 80)));
 		addMateOnAxis("X", "prismatic", "gaugeRailLeft", "block-start", "gaugeBlockLeft", "rail",
@@ -301,7 +307,7 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
 		if (withR) {
 			place("gaugeRBlockLeft", liftBlock, AssemblyFrames.compose(pose("gaugeRRailLeft"), at(0, 0, gaugeBaseHeight - 750)));
 			addMateOnAxis("R", "prismatic", "gaugeRRailLeft", "lift-start", "gaugeRBlockLeft", "rail",
-				{x: 0, y: 1, z: 0}, 0, {lower: 0, upper: gaugeRTravel, velocity: null, effort: null, overtravel: 1});
+				{x: 0, y: 1, z: 0}, 0, {lower: -gaugeDownTravel, upper: gaugeRTravel, velocity: null, effort: null, overtravel: 1});
 		} else {
 			place("gaugeRBlockLeft", liftBlock, AssemblyFrames.compose(pose("gaugeRRailLeft"), at(0, 0, gaugeBaseHeight - 750)));
 			addMate("manual-lift-height", "fixed", "gaugeRRailLeft", "lift-start", "gaugeRBlockLeft", "rail");

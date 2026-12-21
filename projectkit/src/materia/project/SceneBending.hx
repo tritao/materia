@@ -42,6 +42,7 @@ class SceneBending {
 		if (bend.orientation == null || !Math.isFinite(bend.orientation.bedCenterMm))
 			throw "Scene bending insertion needs a finite lateral centre";
 		validateGrip(bend.grip, stock);
+		if (bend.clampRegrip != null) validateGrip(bend.clampRegrip, stock);
 		validateControl(bend.control, bend.registrationAxis);
 		if (bend.registrationEntry == null || bend.registrationEntry.length != 3)
 			throw "Bend registration entry needs three press-frame coordinates";

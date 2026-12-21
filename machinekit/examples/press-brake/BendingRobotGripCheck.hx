@@ -15,7 +15,7 @@ import robotkit.spatial.Transform3;
 
 /** A supported grip is admitted only when one conditioned IK branch clears its whole sampled stroke. */
 class BendingRobotGripCheck implements GripCheck {
-	final tool:GripCheck;
+	final tool:BendingToolGripCheck;
 	final press:PressGeometry;
 	final arm:Manipulator;
 	final ready:Array<Float>;
@@ -23,142 +23,192 @@ class BendingRobotGripCheck implements GripCheck {
 	final gripFromTcp:Transform3;
 	final cellFixtures:Null<collisionkit.CollisionDescription>;
 	final options:IkOptions;
+	final lifts:motionkit.robot.JointLifts;
+	final inverse:motionkit.robot.AnalyticIk;
+	final initialFaceAUp:Null<Bool>;
 	final checked:Array<BendingReachStroke> = [];
+	final clamped:Array<{setup:machinekit.pressbrake.planning.BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke, q:Array<Float>}> = [];
 	final witnesses:Array<BendSequenceFailure> = [];
 	var failureDepth:Int = -1;
 
-	public function new(tool:GripCheck, press:PressGeometry, arm:Manipulator, ready:Array<Float>,
-			baseFromPress:Transform3, gripFromTcp:Transform3, ?cellFixtures:collisionkit.CollisionDescription) {
+	public function new(tool:BendingToolGripCheck, press:PressGeometry, arm:Manipulator, ready:Array<Float>,
+			baseFromPress:Transform3, gripFromTcp:Transform3, ?cellFixtures:collisionkit.CollisionDescription, ?initialFaceAUp:Bool) {
 		this.tool = tool; this.press = press; this.arm = arm; this.ready = ready.copy();
 		this.baseFromPress = baseFromPress; this.gripFromTcp = gripFromTcp;
-		this.cellFixtures = cellFixtures;
+		this.cellFixtures = cellFixtures; this.initialFaceAUp = initialFaceAUp;
 		options = new IkOptions(0.00001, 0.0001, 250, 0.001).reaching();
+		lifts = BendingRobotGeometry.lifts(arm);
+		inverse = motionkit.robot.BranchIk.of(arm, new motionkit.kinematics.IkTolerance(0.00001, 0.0001, 250, 0.001));
 	}
 
 
 
 	public function checkCandidates(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>,
 			gauge:BackgaugeStroke):Array<GripCandidateResult> {
-		var result = tool.checkCandidates(sheet, setup, grips, gauge), stroke = setup.stroke();
+		return checkSamples(sheet, setup, grips, gauge, false);
+	}
+	public function checkClampCandidates(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke):Array<GripCandidateResult>
+		return checkSamples(sheet, setup, grips, gauge, true);
+	function checkSamples(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke, clampOnly:Bool):Array<GripCandidateResult> {
+		var result = clampOnly ? tool.checkClampCandidates(sheet, setup, grips, gauge) : tool.checkCandidates(sheet, setup, grips, gauge);
+		var stroke = setup.stroke(), station = press.station(setup.station);
+		var count = clampOnly ? 1 : stroke.length;
 		if (stroke.length == 0) throw new SheetDiagnosis("press.robot-stroke", "Robot grip checking needs a sampled stroke");
-		// Collision worlds belong to the setup, not to individual grips or starting branches.
-		var clearances:Array<Null<BendingReachClearance>> = [for (_ in stroke) null];
-		var station = press.station(setup.station);
-		try {
-			for (i in 0...result.length) switch result[i] {
-				case GripRejected(_, _):
-				case GripAccepted(grip):
-					var starts = [ready.copy()];
-					for (pan in [-Math.PI, -Math.PI / 2, 0.0, Math.PI / 2])
-						for (elbow in [-Math.PI / 2, Math.PI / 2])
-							for (wrist in [-Math.PI / 2, Math.PI / 2])
-								starts.push([pan, -Math.PI / 2, elbow, -elbow, wrist, 0.0]);
-					var first = PressBendFollowTarget.atPose(sheet, stroke[0], grip, baseFromPress, gripFromTcp);
-					var branches:Array<Array<Float>> = [], failures:Array<String> = [];
-					for (seed in starts) {
-						var solution = arm.solve(first, seed, options);
-						if (!solution.converged) {
-							addFailure(failures, 'First-pose IK residual ${solution.positionError} m/${solution.orientationError} rad');
-							continue;
-						}
-						var limit = marginFailure(arm, solution.q);
-						if (limit != null) { addFailure(failures, limit); continue; }
+		var flatPickup = initialFaceAUp != null;
+		for (bend in sheet.bends()) if (Math.abs(stroke[0].evaluation.bend(bend.id).angle) > 1e-8) flatPickup = false;
+		var trials:Array<GripReachTrial> = [];
+		for (i in 0...result.length) switch result[i] {
+			case GripRejected(_, _):
+			case GripAccepted(grip):
+				if (flatPickup && grip.faceA != initialFaceAUp) {
+					result[i] = GripRejected(grip, new SheetDiagnosis("press.pickup-face", "The initial suction grip must face away from the source support", ["wall:" + grip.wall]));
+					continue;
+				}
+				var starts = [ready.copy()], failures:Array<String> = [], branches:Array<GripReachBranch> = [];
+				var first = PressBendFollowTarget.atPose(sheet, stroke[0], grip, baseFromPress, gripFromTcp);
+				for (seed in BendingRobotGeometry.inverseSeeds(arm, inverse, first, ready)) starts.push(seed);
+				for (seed in starts) {
+					var solution = arm.solve(first, seed, options);
+					if (!solution.converged) {
+						addFailure(failures, 'First-pose IK residual ${solution.positionError} m/${solution.orientationError} rad'); continue;
+					}
+					var limit = marginFailure(arm, solution.q), equivalent = BendingRobotGeometry.leastWound(arm, lifts, solution.q);
+					if (limit != null) addFailure(failures, limit);
+					var alternatives:Array<Array<Float>> = [];
+					if (limit == null) alternatives.push(solution.q);
+					if (equivalent != null) alternatives.push(equivalent);
+					for (candidate in alternatives) {
 						var duplicate = false;
-						for (branch in branches) if (sameBranch(branch, solution.q)) duplicate = true;
-						if (!duplicate) branches.push(solution.q.copy());
+						for (branch in branches) if (sameBranch(branch.q, candidate)) duplicate = true;
+						if (!duplicate) branches.push({q: candidate.copy(), opening: null, active: true, joints: [], margin: 1.0, wristSine: 1.0});
 					}
-					var accepted = false;
-					for (branch in branches) {
-						if (accepted) break;
-						var seed = branch.copy(), clear = true, margin = 1.0, wristSine = 1.0;
-						var joints:Array<Array<Float>> = [];
-						var opening:Null<Array<Float>> = null;
-						for (sample in 0...stroke.length) {
-							var pose = stroke[sample], travel = station.ramTravel(pose.depth);
-							if (sample > 0) {
-								var desired = PressBendFollowTarget.atPose(sheet, pose, grip, baseFromPress, gripFromTcp);
-								var solution = arm.solve(desired, seed, options);
-								if (!solution.converged) {
-									addFailure(failures, 'Sample $sample IK residual ${solution.positionError} m/${solution.orientationError} rad');
-									clear = false; break;
-								}
-								seed = solution.q.copy();
-							}
-							var limit = marginFailure(arm, seed);
-							if (limit != null) { addFailure(failures, 'Sample $sample: $limit'); clear = false; break; }
-							var clearance = clearances[sample];
-							if (clearance == null) {
-								var fixtures = PressCollisionGeometry.tools(press, travel);
-								for (x in sample == 0 ? gauge.withdrawal() : [gauge.strokeX])
-									for (body in PressCollisionGeometry.machineMembers(press, travel, x, gauge.r, station.ramTravel(stroke[stroke.length - 1].depth))) fixtures.push(body);
-								clearance = new BendingReachClearance(arm, ready, baseFromPress,
-									fixtures, PressCollisionGeometry.sheet(sheet, pose), cellFixtures);
-								clearances[sample] = clearance;
-							}
-							var hit = clearance.violation(seed);
-							if (hit != null) { addFailure(failures, 'Sample $sample, ram $travel mm: $hit'); clear = false; break; }
-							margin = Math.min(margin, jointMargin(arm, seed));
-							wristSine = Math.min(wristSine, Math.abs(Math.sin(seed[4])));
-							joints.push(seed.copy());
-						}
-
-						if (clear) {
-							var releasedState = new cadkit.sheetmetal.SheetState();
-							for (bend in sheet.bends()) {
-								var copied = releasedState.set(bend.id, bend.id == setup.bend
-									? setup.process.targetAngle : stroke[0].evaluation.bend(bend.id).angle);
-							}
-							var releasedPose = stroke[stroke.length - 1].withStateAtRoot(sheet, releasedState);
-							var target = PressBendFollowTarget.atPose(sheet, releasedPose, grip, baseFromPress, gripFromTcp);
-							var solution = arm.solve(target, seed, options);
-							if (!solution.converged) {
-								addFailure(failures, 'Opening IK residual ${solution.positionError} m/${solution.orientationError} rad'); clear = false;
-							} else {
-								opening = solution.q.copy();
-								var limit = marginFailure(arm, opening);
-								if (limit != null) { addFailure(failures, 'Opening: $limit'); clear = false; }
-								margin = Math.min(margin, jointMargin(arm, opening));
-								wristSine = Math.min(wristSine, Math.abs(Math.sin(opening[4])));
-							}
-							// Hold the released grip while the ram returns through its full travel.
-							var from = Math.max(press.ramTravel.lower, setup.ramTravel - PressBrakeControlSettings.RELEASE_TRAVEL_MM);
-							var intervals = Std.int(Math.max(1, stroke.length - 1));
-							for (sample in 0...(intervals + 1)) {
-								if (!clear) break;
-								var q = opening;
-								if (q == null) throw "Opening branch lost its released configuration";
-								var travel = from + (press.ramTravel.lower - from) * sample / intervals;
-								var fixtures = PressCollisionGeometry.tools(press, travel);
-								for (body in PressCollisionGeometry.machineMembers(press, travel, gauge.strokeX, gauge.r, setup.ramTravel)) fixtures.push(body);
-								var clearance = new BendingReachClearance(arm, ready, baseFromPress,
-									fixtures, PressCollisionGeometry.sheet(sheet, releasedPose), cellFixtures);
-								var hit:Null<String> = null;
-								try hit = clearance.violation(q) catch (error:Dynamic) { clearance.dispose(); throw error; }
-								clearance.dispose();
-								if (hit != null) { addFailure(failures, 'Opening sample $sample, ram $travel mm: $hit'); clear = false; }
-							}
-						}
-						if (clear) {
-							checked.push(new BendingReachStroke(setup, grip, gauge, joints, margin, wristSine, opening));
-							accepted = true;
-						}
-					}
-					if (!accepted) {
-						var diagnosis = new SheetDiagnosis("press.robot-grip-reach",
-							'No declared starting IK branch clears the sampled stroke: ' + failures.join("; "),
-							["wall:" + grip.wall, 'grip:${grip.center.x}/${grip.center.y}/faceA:${grip.faceA}/rotation:${grip.rotation}']);
-						result[i] = GripRejected(grip, diagnosis);
-						recordFailure(sheet, setup, grip, diagnosis);
-					}
-			}
-		} catch (error:Dynamic) {
-			for (clearance in clearances) if (clearance != null) clearance.dispose();
-			throw error;
+				}
+				trials.push({index: i, grip: grip, failures: failures, branches: branches});
 		}
-		for (clearance in clearances) if (clearance != null) clearance.dispose();
+		// All grips see the same press/stock pose. Keep one full collision world,
+		// advance every surviving IK branch, then release it before the next sample.
+		var clearance:Null<BendingReachClearance> = null;
+		try {
+			for (sample in 0...count) {
+				var pose = stroke[sample], travel = station.ramTravel(pose.depth), survivors = 0;
+				for (trial in trials) for (candidate in trial.branches) if (candidate.active) {
+					if (sample > 0) {
+						var desired = PressBendFollowTarget.atPose(sheet, pose, trial.grip, baseFromPress, gripFromTcp);
+						var solution = arm.solve(desired, candidate.q, options);
+						if (!solution.converged) {
+							addFailure(trial.failures, 'Sample $sample IK residual ${solution.positionError} m/${solution.orientationError} rad');
+							candidate.active = false; continue;
+						}
+						candidate.q = solution.q.copy();
+					}
+					var limit = marginFailure(arm, candidate.q);
+					if (limit != null) { addFailure(trial.failures, 'Sample $sample: $limit'); candidate.active = false; continue; }
+					if (clearance == null) {
+						var fixtures = PressCollisionGeometry.tools(press, travel);
+						for (x in clampOnly ? [gauge.registeredX] : sample == 0 ? gauge.withdrawal() : [gauge.strokeX])
+							for (body in PressCollisionGeometry.machineMembers(press, travel, x, gauge.r, station.ramTravel(stroke[stroke.length - 1].depth))) fixtures.push(body);
+						clearance = new BendingReachClearance(arm, ready, baseFromPress,
+							fixtures, PressCollisionGeometry.sheet(sheet, pose), cellFixtures);
+					}
+					var hit = clearance.violation(candidate.q);
+					if (hit != null) { addFailure(trial.failures, 'Sample $sample, ram $travel mm: $hit'); candidate.active = false; continue; }
+					candidate.margin = Math.min(candidate.margin, jointMargin(arm, candidate.q));
+					candidate.wristSine = Math.min(candidate.wristSine, Math.abs(Math.sin(candidate.q[4])));
+					candidate.joints.push(candidate.q.copy()); survivors++;
+				}
+				if (clearance != null) { clearance.dispose(); clearance = null; }
+				if (survivors == 0) break;
+			}
+			if (!clampOnly) {
+				var releasedState = new cadkit.sheetmetal.SheetState();
+				for (bend in sheet.bends()) {
+					var copied = releasedState.set(bend.id, bend.id == setup.bend
+						? setup.process.targetAngle : stroke[0].evaluation.bend(bend.id).angle);
+				}
+				var releasedPose = stroke[stroke.length - 1].withStateAtRoot(sheet, releasedState);
+				for (trial in trials) for (candidate in trial.branches) if (candidate.active) {
+					var target = PressBendFollowTarget.atPose(sheet, releasedPose, trial.grip, baseFromPress, gripFromTcp);
+					var solution = arm.solve(target, candidate.q, options);
+					if (!solution.converged) {
+						addFailure(trial.failures, 'Opening IK residual ${solution.positionError} m/${solution.orientationError} rad');
+						candidate.active = false; continue;
+					}
+					var limit = marginFailure(arm, solution.q);
+					if (limit != null) { addFailure(trial.failures, 'Opening: $limit'); candidate.active = false; continue; }
+					candidate.opening = solution.q.copy();
+					candidate.margin = Math.min(candidate.margin, jointMargin(arm, solution.q));
+					candidate.wristSine = Math.min(candidate.wristSine, Math.abs(Math.sin(solution.q[4])));
+				}
+				// The robot holds its released grip until measured top. Check the returning
+				// punch and every machine member, starting at the cell's unloading criterion.
+				var from = Math.max(press.ramTravel.lower, setup.ramTravel - PressBrakeControlSettings.RELEASE_TRAVEL_MM);
+				var intervals = Std.int(Math.max(1, stroke.length - 1));
+				for (sample in 0...(intervals + 1)) {
+					var travel = from + (press.ramTravel.lower - from) * sample / intervals, survivors = 0;
+					for (trial in trials) for (candidate in trial.branches) if (candidate.active) {
+						var q = candidate.opening;
+						if (q == null) throw "Opening branch lost its released configuration";
+						if (clearance == null) {
+							var fixtures = PressCollisionGeometry.tools(press, travel);
+							for (body in PressCollisionGeometry.machineMembers(press, travel, gauge.strokeX, gauge.r, setup.ramTravel))
+								fixtures.push(body);
+							clearance = new BendingReachClearance(arm, ready, baseFromPress,
+								fixtures, PressCollisionGeometry.sheet(sheet, releasedPose), cellFixtures);
+						}
+						var hit = clearance.violation(q);
+						if (hit != null) {
+							addFailure(trial.failures, 'Opening sample $sample, ram $travel mm: $hit'); candidate.active = false; continue;
+						}
+						survivors++;
+					}
+					if (clearance != null) { clearance.dispose(); clearance = null; }
+					if (survivors == 0) break;
+				}
+			}
+		} catch (error:Dynamic) { if (clearance != null) clearance.dispose(); throw error; }
+		for (trial in trials) {
+			var accepted = false, grip = trial.grip;
+			for (candidate in trial.branches) if (!accepted && candidate.active && candidate.joints.length == count) {
+				if (clampOnly) clamped.push({setup: setup, grip: grip, gauge: gauge, q: candidate.joints[0].copy()});
+				else checked.push(new BendingReachStroke(setup, grip, gauge, candidate.joints, candidate.margin, candidate.wristSine, candidate.opening));
+				accepted = true;
+			}
+			if (!accepted) {
+				var diagnosis = new SheetDiagnosis("press.robot-grip-reach",
+					'No declared starting IK branch clears the sampled stroke: ' + trial.failures.join("; "),
+					["wall:" + grip.wall, 'grip:${grip.center.x}/${grip.center.y}/faceA:${grip.faceA}/rotation:${grip.rotation}']);
+				result[trial.index] = GripRejected(grip, diagnosis); recordFailure(sheet, setup, grip, diagnosis);
+			}
+		}
 		return result;
 	}
 
+	/** Both retracted poses clear the stationary sheet and the actual clamped press. */
+	public function clampApproach(sheet:Sheet, step:machinekit.pressbrake.planning.BendProgramStep,
+			previous:SheetGrip, entry:Array<Float>):Array<Float> {
+		var witness = strokeFor(step.setup, step.grip, step.gauge);
+		if (witness == null) throw "Clamp pickup has no checked following branch";
+		var pose = step.setup.stroke()[0], station = press.station(step.setup.station), travel = station.ramTravel(pose.depth);
+		var fixtures = PressCollisionGeometry.tools(press, travel);
+		for (body in PressCollisionGeometry.machineMembers(press, travel, step.gauge.registeredX, step.gauge.r, step.setup.ramTravel)) fixtures.push(body);
+		var stock = PressCollisionGeometry.sheet(sheet, pose);
+		var distance = motionkit.robot.HandlingPlanRunner.DEFAULT_APPROACH_HEIGHT;
+		for (grip in [previous, step.grip]) {
+			var contact = PressBendFollowTarget.atPose(sheet, pose, grip, baseFromPress, gripFromTcp);
+			var normal = grip.frame(sheet, pose).plane.normal;
+			var direction = baseFromPress.rotation.rotate(new robotkit.spatial.Vec3(normal.x, normal.y, normal.z));
+			var above = new Transform3(contact.translation.add(direction.scale(distance)), contact.rotation);
+			var solved = BendingHandlingReach.solveFixed(arm, grip == previous ? entry : witness.samples()[0], above,
+				baseFromPress, fixtures, stock, cellFixtures);
+			if (grip == step.grip) return solved;
+		}
+		throw "Clamp pickup approach was not checked";
+	}
+	/** A first-contact witness never serves as a complete-stroke certificate. */
+	public function clampFor(setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Null<Array<Float>> {
+		for (sample in clamped) if (sample.setup == setup && sample.grip == grip && sample.gauge == gauge) return sample.q.copy();
+		return null;
+	}
 	/** Setup and grip identities belong to this rebuild, never to a saved cache. */
 	public function strokeFor(setup:BendSetupResult, grip:SheetGrip, gauge:BackgaugeStroke):Null<BendingReachStroke> {
 		for (stroke in checked) if (stroke.setup == setup && stroke.grip == grip && stroke.gauge == gauge) return stroke;
@@ -207,4 +257,19 @@ class BendingRobotGripCheck implements GripCheck {
 		}
 		return margin;
 	}
+}
+
+private typedef GripReachBranch = {
+	var q:Array<Float>;
+	var opening:Null<Array<Float>>;
+	var active:Bool;
+	var joints:Array<Array<Float>>;
+	var margin:Float;
+	var wristSine:Float;
+}
+private typedef GripReachTrial = {
+	var index:Int;
+	var grip:SheetGrip;
+	var failures:Array<String>;
+	var branches:Array<GripReachBranch>;
 }

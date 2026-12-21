@@ -77,11 +77,11 @@ class ArticulatedPartCarrier extends NativePartFixture implements SimulationPart
   public function new(simulation:Simulation, part:AssemblyPart, pieces:Array<Array<Float>>) {
     super(simulation, part); fixedPieces = [for (piece in pieces) piece.copy()];
   }
-  public function pose():{position:Array<Float>, rotation:Array<Float>} return AssemblyRobot.partPose(simulation, part);
+  public function pose():{position:Array<Float>, rotation:Array<Float>} { var member = part; if (member == null) throw "Articulated occurrence lost its link"; return AssemblyRobot.partPose(simulation, member); }
   public function pieces():Array<Array<Float>> return fixedPieces;
   public function overlapsVolume(pose:SimPose, halfExtents:Array<Float>):Bool return false;
   public function free():Bool return false;
-  public function setMass(mass:Float):Void throw 'Assembly occurrence "${part.id}" is carried by the robot and has no free mass';
+  public function setMass(mass:Float):Void throw "Articulated occurrence has no free mass";
   public function excludeContactWith(robotIndex:Int, linkIndex:Int):Void {}
 }
 
@@ -94,16 +94,16 @@ class RigidObjectCarrier extends NativePartFixture implements SimulationPartCarr
     fixedPieces = [for (piece in pieces) piece.copy()];
   }
   public function pose():{position:Array<Float>, rotation:Array<Float>} {
-    var live = simulation.objectPose(object);
+    var live = simulation.objectPose(freeBody());
     return AssemblyRobot.compose({position: [live.x, live.y, live.z], rotation: [live.qx, live.qy, live.qz, live.qw]},
       AssemblyFrames.translation(-center[0], -center[1], -center[2]));
   }
   public function pieces():Array<Array<Float>> return fixedPieces;
-  public function overlapsVolume(pose:SimPose, halfExtents:Array<Float>):Bool return object.overlapsVolume(pose, halfExtents);
+  public function overlapsVolume(pose:SimPose, halfExtents:Array<Float>):Bool return freeBody().overlapsVolume(pose, halfExtents);
   public function free():Bool return true;
   /** Machining changes its material volume. */
-  public function setMass(mass:Float):Void object.setMass(mass);
-  public function excludeContactWith(robotIndex:Int, linkIndex:Int):Void simulation.excludeContactPair(robotIndex, linkIndex, object);
+  public function setMass(mass:Float):Void freeBody().setMass(mass);
+  public function excludeContactWith(robotIndex:Int, linkIndex:Int):Void simulation.excludeContactPair(robotIndex, linkIndex, freeBody());
 }
 
 /** Physical sheet stock: its wall and bend bodies change on springback, so every query resolves them afresh. */
@@ -172,6 +172,17 @@ class SimulationAssemblyParts {
     var flat = AssemblyDefinitionFlattener.flatten(assembly);
     for (occurrence in flat.occurrences) definitions.set("project:" + occurrence.id, occurrence.definition);
     for (component in flat.definitions) components.set(component.id, component);
+  }
+
+  /** Resolve a named CAD connector in metres from the current rebuilt component definition. */
+  public function connectorFrame(id:String, name:String):materia.assembly.AssemblyRecord.AssemblyFrame {
+    var key = definitions.get(id), component = key == null ? null : components.get(key);
+    var physical = project.projectPhysical;
+    if (component == null || physical == null) throw 'No CAD connector definition for "$id/$name"';
+    var found = [for (connector in component.connectors) if (connector.name == name) connector.frame];
+    if (found.length != 1) throw 'No unique named CAD connector "$id/$name"';
+    var frame = found[0], scale = physical.metresPerUnit;
+    return {x:frame.x*scale,y:frame.y*scale,z:frame.z*scale,qx:frame.qx,qy:frame.qy,qz:frame.qz,qw:frame.qw};
   }
 
   public function get(id:String):SimulationAssemblyPart {

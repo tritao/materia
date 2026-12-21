@@ -72,6 +72,18 @@ class BendSequenceChecks {
 					checkPreparation(program.steps()[0],timing);
 					checkTooling(activePress,program,part);
 					if (part < 2) checkLimitsAndRepeat(sheet,planner,grips,program,part == 0);
+					if (part == 1) {
+						var admission = new CheckedTransition(grips, program.steps()[0].grip);
+						var transferPlanner = new BendSequencer(geometry,new AirBending(),timing,admission,prisms,admission);
+						switch transferPlanner.plan(sheet,grips.candidates(sheet),20,null,100000) {
+							case Planned(alternative):
+								checkProgram(sheet,alternative);
+								if (admission.rejected == 0 || machinekit.pressbrake.planning.BendTimeModel.sameGrip(
+									alternative.steps()[0].grip,program.steps()[0].grip))
+									throw "A refused cheap transfer must leave alternative preceding grips available";
+							case _: throw "Transition refusal pruned every alternative sequence";
+						}
+					}
 					if (part == 2) {
 						var flipped = false;
 						for (step in program.steps()) if (step.flip) flipped = true;
@@ -210,5 +222,32 @@ class BendSequenceChecks {
 	}
 	static function near(actual:Float,expected:Float,message:String):Void {
 		if (!Math.isFinite(actual) || Math.abs(actual-expected) > 1e-8) throw message + ": " + actual + " instead of " + expected;
+	}
+}
+
+/** A transfer requires the receiving grip's certificate and refuses one otherwise cheapest history. */
+private class CheckedTransition implements machinekit.pressbrake.planning.GripCheck implements machinekit.pressbrake.planning.BendTransitionCheck {
+	final delegate:GeometricGripCheck;
+	final forbidden:SheetGrip;
+	final checked:Array<{setup:machinekit.pressbrake.planning.BendSetupResult, grip:SheetGrip, gauge:machinekit.pressbrake.planning.BackgaugeStroke}> = [];
+	public var rejected(default, null):Int = 0;
+	public function new(delegate:GeometricGripCheck, forbidden:SheetGrip) { this.delegate = delegate; this.forbidden = forbidden; }
+	public function checkCandidates(sheet:Sheet, setup:machinekit.pressbrake.planning.BendSetupResult,
+		grips:Array<SheetGrip>, gauge:machinekit.pressbrake.planning.BackgaugeStroke):Array<machinekit.pressbrake.planning.GripCandidateResult> {
+		var results = delegate.checkCandidates(sheet,setup,grips,gauge);
+		for (result in results) switch result {
+			case GripAccepted(grip): checked.push({setup:setup,grip:grip,gauge:gauge});
+			case _: {}
+		}
+		return results;
+	}
+	public function rejection(sheet:Sheet, previous:Null<BendProgramStep>, next:BendProgramStep):Null<SheetDiagnosis> {
+		if ([for (sample in checked) if (sample.setup == next.setup && sample.grip == next.grip && sample.gauge == next.gauge) sample].length == 0)
+			throw "Transfer was checked before the receiving grip was admitted";
+		if (previous != null && machinekit.pressbrake.planning.BendTimeModel.sameGrip(previous.grip,forbidden)) {
+			rejected++;
+			return new SheetDiagnosis("test.transfer-refused","The preceding grip cannot make this transfer");
+		}
+		return null;
 	}
 }

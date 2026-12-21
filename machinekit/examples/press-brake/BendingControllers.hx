@@ -109,6 +109,7 @@ class BendingControllers extends MachineAssembly {
 					clampTravelMm: station.ramTravel(-part.sheet.thickness()),
 					depthTravelMm: step.setup.ramTravel, withdrawalMm: step.gauge.strokeX - step.gauge.registeredX};
 			}], PressBrakeControlSettings.reference(true));
+		SceneArtifact.assignToolControllers(scene);
 		return scene;
 	}
 }

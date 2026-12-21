@@ -12,6 +12,52 @@ import robotkit.manipulation.Manipulator;
 /** Robot geometry for the installed tool, shared by press reach and table handling. */
 class BendingRobotGeometry {
 	public final arm:Manipulator;
+	/** Enumerate equivalent rotary turns through the shared physical joint-limit implementation. */
+	public static function lifts(arm:Manipulator):motionkit.robot.JointLifts
+		return new motionkit.robot.JointLifts(arm, [for (index in arm.jointIndices())
+			arm.robot.joints[index].type == robotkit.model.JointType.Revolute || arm.robot.joints[index].type == robotkit.model.JointType.Continuous]);
+	public static function leastWound(arm:Manipulator, lifts:motionkit.robot.JointLifts, q:Array<Float>):Null<Array<Float>> {
+		var chosen:Null<Array<Float>> = null, winding = Math.POSITIVE_INFINITY;
+		for (lift in lifts.enumerate(q)) {
+			if (BendingRobotGripCheck.marginFailure(arm, lift.q) != null) continue;
+			var score = 0.0;
+			for (value in lift.q) score += value * value;
+			if (score < winding) { winding = score; chosen = lift.q; }
+		}
+		return chosen;
+	}
+	/** Keep the nearest legal winding of every distinct model-derived geometric inverse branch. */
+	public static function inverseSeeds(arm:Manipulator, inverse:motionkit.robot.AnalyticIk,
+			target:robotkit.spatial.Transform3, reference:Array<Float>):Array<Array<Float>> {
+		var position = target.translation, rotation = target.rotation;
+		var branches = inverse.branches(new motionkit.kinematics.Pose3(position.x, position.y, position.z,
+			rotation.x, rotation.y, rotation.z, rotation.w), reference, motionkit.path.OrientationPolicy.Fixed);
+		var indices = arm.jointIndices();
+		var periodic = [for (index in indices) arm.robot.joints[index].type == robotkit.model.JointType.Revolute
+			|| arm.robot.joints[index].type == robotkit.model.JointType.Continuous];
+		var groups:Array<{branch:Int, serial:Int, q:Array<Float>, distance:Float}> = [];
+		for (candidate in branches) {
+			if (BendingRobotGripCheck.marginFailure(arm, candidate.q) != null) continue;
+			var distance = 0.0;
+			for (i in 0...reference.length) distance += (candidate.q[i] - reference[i]) * (candidate.q[i] - reference[i]);
+			var found = false;
+			for (entry in groups) {
+				var same = true;
+				for (i in 0...reference.length) {
+					var delta = candidate.q[i] - entry.q[i];
+					if (periodic[i]) delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+					if (Math.abs(delta) > 1e-4) same = false;
+				}
+				if (!same) continue;
+				found = true;
+				if (distance < entry.distance) { entry.q = candidate.q.copy(); entry.distance = distance; }
+				break;
+			}
+			if (!found) groups.push({branch: candidate.branch, serial: groups.length, q: candidate.q.copy(), distance: distance});
+		}
+		groups.sort((a, b) -> a.branch == b.branch ? a.serial - b.serial : a.branch - b.branch);
+		return [for (entry in groups) entry.q];
+	}
 	public function new(source:CobotArm) {
 		if (source == null) throw "Bending robot geometry needs its installed cobot";
 		var assembly = new MachineAssembly();
@@ -20,6 +66,7 @@ class BendingRobotGeometry {
 		assembly.connectPorts("arm-air", "air", "air", "arm", "compressedAir");
 		assembly.exposePort("vacuumControl", "arm/tool/valve", "control");
 		var scene = SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(assembly, "bending-reach")));
+		BendingCellMotion.configure(scene.assemblyDefinition, "arm/");
 		var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
 			AssemblyPhysicalPartView.fromSceneArtifact(scene));
 		var tool = source.tool;

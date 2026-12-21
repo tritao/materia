@@ -40,7 +40,7 @@ typedef AssemblyPart = {id:String, robotIndex:Int, linkIndex:Int, offset:materia
  */
 class AssemblyRobot {
   /** The program of `control` (or of the one implicit controller), or null when it runs none. */
-  static function programOf(session:ProjectDocumentSession, control:Null<materia.project.SceneArtifact.SceneArtifactCellController>)
+  public static function programOf(session:ProjectDocumentSession, control:Null<materia.project.SceneArtifact.SceneArtifactCellController>)
       :Null<materia.project.SceneArtifact.SceneArtifactMission> {
     if (session.missions == null) return null;
     for (program in session.missions) if (control == null || program.controllerId == control.id) return program;
@@ -467,12 +467,22 @@ class AssemblyRobot {
       }
     var missionFrames = new Map<String, robotkit.model.Frame>();
     var program = programOf(session, control);
-    if (program != null)
-      for (step in program.steps) if (step.kind == "moveJoints" || step.kind == "moveVia" || step.kind == "bend") {
-      var at = step.at;
-      if (at == null) throw "Mission step has no mounted arm frame";
-      var name = missionFrameName(at);
-      if (!missionFrames.exists(name)) missionFrames.set(name, mountFrame(name, at));
+    if (program != null) {
+      function missionFrame(at:SceneArtifactPlace):Void {
+        var name = missionFrameName(at);
+        if (!missionFrames.exists(name)) missionFrames.set(name, mountFrame(name, at));
+      }
+      for (step in program.steps) {
+        if (step.kind == "moveJoints" || step.kind == "moveVia" || step.kind == "bend") {
+          var at = step.at;
+          if (at == null) throw 'Mission step "${step.kind}" has no mounted arm frame';
+          missionFrame(at);
+        }
+        // Regrip transfers use the selected tool's primary TCP even when no separate moveVia step names it.
+        if (step.regrip != null && step.regrip.approach != null || step.bend != null && step.bend.clampApproach != null)
+          for (tool in session.robotTools) if ((step.tool == null || tool.channel == step.tool)
+            && toolFrames.exists(tool.contact.occurrence)) missionFrame(tool.contact);
+      }
     }
     var machine = session.machineMotion;
     var device:Null<robotkit.runtime.VirtualDeviceOptions> = null;

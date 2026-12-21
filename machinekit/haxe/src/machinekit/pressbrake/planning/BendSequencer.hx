@@ -14,13 +14,15 @@ class BendSequencer {
 	final gripCheck:GripCheck;
 	final collision:PressStrokeCollision;
 	final setup:BendSetup;
+	final transition:Null<BendTransitionCheck>;
 	var failures:Array<BendSequenceFailure>;
 	var deepest:Int;
 	var attempts:Int;
 	var limited:Bool;
-	public function new(press:PressGeometry,process:BendProcess,timing:BendTimeModel,gripCheck:GripCheck,prisms:SheetCollisionQuery) {
+	public function new(press:PressGeometry,process:BendProcess,timing:BendTimeModel,gripCheck:GripCheck,prisms:SheetCollisionQuery,?transition:BendTransitionCheck) {
 		if (press == null || process == null || timing == null || gripCheck == null || prisms == null)
 			throw new SheetDiagnosis("press.sequence-input","Sequence search needs press, process, timing, grip and collision checks");
+		this.transition = transition;
 		this.press = press; this.process = process; this.timing = timing; this.gripCheck = gripCheck;
 		collision = new PressStrokeCollision(press,prisms); setup = new BendSetup(press);
 		failures = []; deepest = -1; attempts = 0; limited = false;
@@ -36,8 +38,17 @@ class BendSequencer {
 		var best:Map<String,Float> = new Map(), cache:Map<String,Array<BendSearchAction>> = new Map();
 		while (!queue.empty()) {
 			var node = queue.take(); if (node == null) throw new SheetDiagnosis("press.sequence-queue","Search queue lost its minimum state");
-			var known = best.get(node.key()); if (known != null && known < node.seconds) continue;
+			var known = best.get(node.key()); if (known != null && known <= node.seconds) continue;
 			if (node.pending != null && !gripAccepted(sheet,node.pending,node.gripIndex)) continue;
+			var selected = node.last();
+			if (transition != null && selected != null) {
+				var prior = node.steps.length < 2 ? null : node.steps[node.steps.length - 2];
+				var failure = transition.rejection(sheet, prior, selected);
+				if (failure != null) { record([for (id in node.completed) if (id != selected.setup.bend) id], selected.setup.bend, selected.setup.station, failure,
+					selected.setup.orientation, selected.setup.gaugeEdge, selected.grip); continue; }
+			}
+			// Only a physically admitted path may dominate later arrivals at this state.
+			best.set(node.key(), node.seconds);
 			if (node.completed.length == count) return Planned(new BendProgram(node.steps));
 			if (expanded >= maxNodes) return SearchLimit(failures.copy(),
 				new SheetDiagnosis("press.sequence-node-budget","Search reached " + expanded + " expanded states",["limit:"+maxNodes]));
@@ -62,7 +73,7 @@ class BendSequencer {
 						var step = new BendProgramStep(preparation,grip);
 						var steps = node.steps.copy(); steps.push(step);
 						var next = new BendSearchNode(steps,completed,seconds,seconds+remaining,serial,action.id,gripIndex,action);
-						best.set(key,seconds); queue.push(next);
+						queue.push(next);
 					}
 				}
 			}

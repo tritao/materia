@@ -12,17 +12,19 @@ class Regrip implements Skill {
 	final pick:Void->Skill;
 	final placed:Void->Void;
 	final picked:Void->Void;
+	final reposition:Null<Void->Skill>;
 	final lifecycle:SkillLifecycle = new SkillLifecycle();
 	var active:Null<Skill> = null;
 	var placing:Bool = true;
+	var transferring:Bool = false;
 
-	public function new(place:Void->Skill, pick:Void->Skill, placed:Void->Void, picked:Void->Void) {
+	public function new(place:Void->Skill, pick:Void->Skill, placed:Void->Void, picked:Void->Void, ?reposition:Void->Skill) {
 		if (place == null || pick == null || placed == null || picked == null)
 			throw "Regrip requires supported placement, observed pickup and confirmed-state callbacks";
-		this.place = place; this.pick = pick; this.placed = placed; this.picked = picked;
+		this.place = place; this.pick = pick; this.placed = placed; this.picked = picked; this.reposition = reposition;
 	}
 	public function start():Void {
-		lifecycle.begin(); placing = true; active = null;
+		lifecycle.begin(); placing = true; transferring = false; active = null;
 		try begin(place) catch (failure:Dynamic) fail(Std.string(failure));
 	}
 	function begin(factory:Void->Skill):Void {
@@ -38,9 +40,14 @@ class Regrip implements Skill {
 			switch child.update(snapshot, durationSeconds) {
 				case Succeeded:
 					active = null;
-					if (placing) { placed(); placing = false; begin(pick); }
+					if (placing) {
+						placed(); placing = false;
+						var move = reposition;
+						if (move == null) begin(pick);
+						else { transferring = true; begin(move); }
+					} else if (transferring) { transferring = false; begin(pick); }
 					else { picked(); lifecycle.succeed("stock regripped from its observed support pose"); }
-				case Failed(reason): fail((placing ? "regrip placement: " : "regrip pickup: ") + reason);
+				case Failed(reason): fail((placing ? "regrip placement: " : transferring ? "regrip transfer: " : "regrip pickup: ") + reason);
 				case Cancelled: cancel();
 				case _:
 			}

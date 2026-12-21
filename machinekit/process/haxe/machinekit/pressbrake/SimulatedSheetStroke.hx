@@ -42,8 +42,8 @@ class SimulatedSheetStroke implements BendFollowTarget {
 	final worldFromPress:Transform3;
 	final baseFromWorld:Transform3;
 	final carrier:PressCarrier;
-	final grip:SheetGrip;
-	final gripFromTcp:Transform3;
+	var grip:SheetGrip;
+	var gripFromTcp:Transform3;
 	final registrationDistance:Float;
 	final registrationAngle:Float;
 	var phase:SheetStrokePhase = WaitingForContact;
@@ -93,6 +93,16 @@ class SimulatedSheetStroke implements BendFollowTarget {
 			releasedAngle = stock.release(); phase = Released;
 		}
 	}
+
+	/** Change only the observed material grip while the press still owns the unchanged stock root. */
+	public function regrip(next:SheetGrip, measuredGripFromTcp:Transform3):Void {
+		if (!heldByPress() || next == null || measuredGripFromTcp == null)
+			throw new SheetDiagnosis("press.clamp-regrip", "A material grip change requires confirmed press ownership");
+		source.wall(next.wall); grip = next; gripFromTcp = measuredGripFromTcp;
+	}
+
+	/** Authored identity of the physical stroke, for progress and released-angle reporting. */
+	public function bendId():Int return motion.bend;
 
 	public function nominalContactRamPositionMm():Float
 		return station.ramTravel(motion.contactDepth);

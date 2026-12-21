@@ -50,6 +50,12 @@ class GeometricGripCheck implements GripCheck {
 
 	/** Share sampled press and stock geometry across all grips tested for the same setup. */
 	public function checkCandidates(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke):Array<GripCandidateResult> {
+		return checkSamples(sheet, setup, grips, gauge, false);
+	}
+	/** Check the real first-contact pose while the gauge retains registration for a clamp handoff. */
+	public function checkClampCandidates(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke):Array<GripCandidateResult>
+		return checkSamples(sheet, setup, grips, gauge, true);
+	function checkSamples(sheet:Sheet, setup:BendSetupResult, grips:Array<SheetGrip>, gauge:BackgaugeStroke, clampOnly:Bool):Array<GripCandidateResult> {
 		var result:Array<GripCandidateResult> = [], supported:Array<Bool> = [], hasSupported = false;
 		for (grip in grips) {
 			var fits = envelope.supported(sheet,grip);
@@ -62,14 +68,15 @@ class GeometricGripCheck implements GripCheck {
 		gauge.validate(setup.registration);
 		var station = press.station(setup.station), stroke = setup.stroke();
 		if (stroke.length < 2) throw new SheetDiagnosis("press.grip-check", "Grip checks need both stroke endpoints");
+		var count = clampOnly ? 1 : stroke.length;
 		var toolsBySample:Array<Array<PressToolContact>> = [], machineBySample:Array<Array<PressCollisionBody>> = [];
 		var materialBySample:Array<Array<Array<PressCollisionBody>>> = [];
 
-		for (sample in 0...stroke.length) {
+		for (sample in 0...count) {
 			var pose = stroke[sample], travel = station.ramTravel(pose.depth);
 			toolsBySample.push(PressCollisionGeometry.toolContacts(press,travel));
 			var machine:Array<PressCollisionBody> = [];
-			var positions = sample == 0 ? gauge.withdrawal() : [gauge.strokeX];
+			var positions = clampOnly ? [gauge.registeredX] : sample == 0 ? gauge.withdrawal() : [gauge.strokeX];
 			for (x in positions) for (body in PressCollisionGeometry.machineMembers(press,travel,x,gauge.r,station.ramTravel(stroke[stroke.length - 1].depth))) machine.push(body);
 			machineBySample.push(machine);
 			materialBySample.push([]);
@@ -79,7 +86,7 @@ class GeometricGripCheck implements GripCheck {
 			var grip = grips[gripIndex];
 			if (!supported[gripIndex]) continue;
 			var rejected:Null<SheetDiagnosis> = null;
-			for (sample in 0...stroke.length) {
+			for (sample in 0...count) {
 				var pose = stroke[sample], box = envelope.at(sheet,pose,grip);
 				var obstacle = new PressCollisionBody(MachineMember("gripper"),[box],0);
 				for (tool in toolsBySample[sample]) if (contact.exactPrisms([box],tool)) {

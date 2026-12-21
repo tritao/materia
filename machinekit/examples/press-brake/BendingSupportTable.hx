@@ -19,9 +19,8 @@ class BendingSupportTable extends MachineAssembly {
 			throw "Bending support needs positive dimensions and a stock seat on its top plate";
 		this.width = width; this.depth = depth; this.height = height;
 		var legHeight = height - TOP_THICKNESS;
-		addComponent("top", new MillPanel(width, depth, TOP_THICKNESS),
+		addComponent("top", new BendingTableTop(width, depth, TOP_THICKNESS, seatX, seatY),
 			AssemblyFrames.translation(0, 0, legHeight));
-		addMemberConnector("top", "seat", AssemblyFrames.translation(seatX, seatY, TOP_THICKNESS));
 		var legWidth = Math.min(LEG_SIZE, width), legDepth = Math.min(LEG_SIZE, depth);
 		var centres:Array<{x:Float, y:Float}> = [];
 		// A narrow outfeed supports the root wall while the bent flange overhangs it.
@@ -36,4 +35,19 @@ class BendingSupportTable extends MachineAssembly {
 			addMate('top-$id', "fixed", "top", seat, id, "top");
 		}
 	}
+}
+
+/** The stock-origin seat belongs to this top plate, including its location in the part identity. */
+private class BendingTableTop extends machinekit.component.MachineComponent {
+	final width:Float;
+	final depth:Float;
+	final thickness:Float;
+	public function new(width:Float, depth:Float, thickness:Float, seatX:Float, seatY:Float) {
+		super('BENDING-TOP-${width}x${depth}x${thickness}-SEAT-${seatX}-${seatY}', "Stock support top plate", "steel", true);
+		this.width=width; this.depth=depth; this.thickness=thickness;
+		addConnector("seat", Mount, AssemblyFrames.translation(seatX, seatY, thickness));
+	}
+	override public function hasGeometry():Bool return true;
+	override public function geometry(detail:machinekit.component.ComponentDetail = Preview):cadkit.modeling.Part
+		return Solids.named(cadkit.modeling.Part.box(width, depth, thickness), "top");
 }
