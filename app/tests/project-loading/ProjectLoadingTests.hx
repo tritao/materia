@@ -268,7 +268,8 @@ class ProjectLoadingTests {
         + 'var indices = Bytes.alloc(48); var triangles = [0,2,1,0,1,3,0,3,2,1,2,3];\n'
         + 'for (i in 0...12) indices.setInt32(i * 4, triangles[i]);\n'
         + 'var part:materia.project.SceneArtifact.SceneArtifactPart = {id: "tetra", name: "Tetra", red: 0.5, green: 0.5, blue: 0.5, vertexCount: 4, indexCount: 12, '
-        + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: []};\n'
+        + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: [], '
+        + 'physicalMassKg: 230.0, physicalMassDeclared: true, physicalInertiaKgM2: [3.0,0.1,0.2,0.1,4.0,0.3,0.2,0.3,5.0]};\n'
         + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part], recipeDocument: text}); }}\n').unwrap();
       var entry:Dynamic = {kind: "cad-preview", module: "ReadsPreview", cache: {}};
       Reflect.setField(entry, "function", "preview");
@@ -441,7 +442,8 @@ class ProjectLoadingTests {
         + 'var indices = Bytes.alloc(48); var triangles = [0,2,1,0,1,3,0,3,2,1,2,3];\n'
         + 'for (i in 0...12) indices.setInt32(i * 4, triangles[i]);\n'
         + 'var part:materia.project.SceneArtifact.SceneArtifactPart = {id: "tetra", name: "Tetra", red: 0.5, green: 0.5, blue: 0.5, vertexCount: 4, indexCount: 12, '
-        + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: []};\n'
+        + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: [], '
+        + 'physicalMassKg: 230.0, physicalMassDeclared: true, physicalInertiaKgM2: [3.0,0.1,0.2,0.1,4.0,0.3,0.2,0.3,5.0]};\n'
         + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part], recipeDocument: '
         + '(document == null ? Files.readText(' + Json.stringify(data) + ').unwrap() : document) + "-v1"}); }}\n';
       std.fs.Files.writeText(root + "/LoadingPreview.hx", source).unwrap();
@@ -466,6 +468,10 @@ class ProjectLoadingTests {
       var coldControl = new ProjectLoadControl();
       var coldScene = MateriaProjectRunner.loadProject(manifest, null, coldControl);
       check(coldScene.recipeDocument == "first-v1", "cold output");
+      var authored = coldScene.physical.parts[0];
+      check(authored.physicalMassKg == 230.0 && authored.physicalMassDeclared == true
+        && Json.stringify(authored.physicalInertiaKgM2) == "[3,0.1,0.2,0.1,4,0.3,0.2,0.3,5]",
+        "cold preparation retains authored mass and the complete inertia tensor");
       check(hasPhase(coldControl, "Preparing geometry and physics"), "cold load prepares data");
       var preparedDirectory = root + "/cache/materia/prepared-scenes";
       check(files(preparedDirectory, ".mtrp").length == 1, "cold load caches portable preparation");
@@ -568,6 +574,12 @@ class ProjectLoadingTests {
       check(hasNul, "the .mtrg fixture is binary");
       var session = new app.ProjectDocumentSession(null, false);
       session.open(exported);
+      var example = new app.ProjectDocumentSession(null, false);
+      example.openExample(exported);
+      check(example.path == null && example.projectReference == exported
+        && example.scene.records().length == coldScene.objects.length,
+        "a binary example retains its artifact source in an untitled document");
+      example.dispose();
       session.save(root + "/Saved.materia");
       var reopened = new app.ProjectDocumentSession(null, false);
       reopened.open(root + "/Saved.materia");

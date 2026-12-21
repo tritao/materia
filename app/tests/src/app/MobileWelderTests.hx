@@ -121,7 +121,10 @@ import robotkit.world.RobotWorld;
         wireObject: wire.object,
         clearance: planner.violation(q)
       };
-      std.fs.Files.writeText(root + "/app/build/p3-wire-posture.json", haxe.Json.stringify(diagnostic)).unwrap();
+      var diagnosticDirectory = root + "/app/build";
+      if (!std.fs.Files.metadata(diagnosticDirectory).isOk())
+        std.fs.Files.createDirectory(diagnosticDirectory).unwrap();
+      std.fs.Files.writeText(diagnosticDirectory + "/p3-wire-posture.json", haxe.Json.stringify(diagnostic)).unwrap();
       if (!welder.reading().touch || tip.sub(actual).norm() > 0.0001 || wireGap >= 0 || planner.violation(q)
         == null)
         throw "The CAD-derived physical wire-contact posture must be rejected by the matching CAD wire envelope";

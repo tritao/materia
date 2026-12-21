@@ -205,15 +205,7 @@ class ProjectDocumentSession implements Observable {
 
   public function open(file:String):Void {
     var absolute = checkedPath(file);
-    // A prebuilt artifact is binary, so it is read as bytes by the artifact loader, never as scene text.
-    if (ProjectSourceLoader.isPrebuilt(absolute)) {
-      var generated:GeneratedAssemblyScene;
-      try generated =
-        ProjectSourceLoader.load(absolute) catch (error:Dynamic)
-        throw 'Could not read scene artifact "$absolute": ${Std.string(error)}';
-      openGeneratedProject(generated, absolute);
-      return;
-    }
+    if (openArtifact(absolute)) return;
     var text:String;
     try text =
       std.fs.Files.readText(absolute).unwrap() catch (error:Dynamic)
@@ -224,11 +216,23 @@ class ProjectDocumentSession implements Observable {
   /** Open a bundled example as an untitled document so Save requests a new path. */
   public function openExample(file:String):Void {
     var absolute = checkedPath(file);
+    if (openArtifact(absolute)) return;
     var text:String;
     try text = std.fs.Files.readText(absolute).unwrap() catch (error:Dynamic)
       throw 'Could not read scene example "$absolute": ${Std.string(error)}';
     openContent(absolute, text);
     path = null;
+  }
+
+  function openArtifact(absolute:String):Bool {
+    // A prebuilt artifact is binary, so it is read as bytes by the artifact loader, never as scene text.
+    if (!ProjectSourceLoader.isPrebuilt(absolute)) return false;
+    var generated:GeneratedAssemblyScene;
+    try generated =
+      ProjectSourceLoader.load(absolute) catch (error:Dynamic)
+      throw 'Could not read scene artifact "$absolute": ${Std.string(error)}';
+    openGeneratedProject(generated, absolute);
+    return true;
   }
 
   /** Transfer an unsaved document across a development module reload. */

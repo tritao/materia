@@ -54,6 +54,7 @@ class PreparedSceneCodec {
         collisionHull: numbers(hullCount),
         collisionWarning: entry.collisionWarning
       };
+      ProjectScenePreparation.restoreAuthoredMass(source, physical);
       var positions = Bytes.view(bytes, offset, size), normals = Bytes.view(bytes, offset + size, size);
       offset += size * 2;
       if (physical.id != source.id || physical.materialId == null || !Math.isFinite(physical.volume) || physical.volume

@@ -7,6 +7,13 @@ import materia.project.SceneArtifact.SceneArtifactPart;
 
 /** Portable render and physics preparation; owns no files or native geometry handles. */
 class ProjectScenePreparation {
+  /** Authored mass is artifact data, independent of cached mesh and hull preparation. */
+  public static function restoreAuthoredMass(source:SceneArtifactPart, physical:AssemblyPhysicalPart):Void {
+    physical.physicalMassKg = source.physicalMassKg;
+    physical.physicalMassDeclared = source.physicalMassDeclared;
+    physical.physicalInertiaKgM2 = source.physicalInertiaKgM2 == null ? null : source.physicalInertiaKgM2.copy();
+  }
+
   /** Target meshes are comparison data, not physical bodies; used on host and browser worker. */
   public static function components(artifact:materia.project.SceneArtifact.SceneArtifactData):Array<SceneArtifactPart> {
     var targets = new Map<String, Bool>();
@@ -48,6 +55,7 @@ class ProjectScenePreparation {
         density: component.materialDensity
           == null ? MaterialLibrary.require(materialId).physical.density : component.materialDensity
       };
+      restoreAuthoredMass(component, physical);
       physicsSeconds += Sys.time() - physicsStarted;
       prepared.push({id: component.id, geometry: geometry, physical: physical});
     }
