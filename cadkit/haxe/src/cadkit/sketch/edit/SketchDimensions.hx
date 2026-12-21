@@ -1,0 +1,175 @@
+package cadkit.sketch.edit;
+
+import cadkit.parametric.ExpressionValue;
+import cadkit.parametric.ParameterKind;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchMeasure;
+import cadkit.sketch.SolvedSketch;
+
+/**
+	Dimensions on the selection, one command for every kind. What is selected
+	decides the kind: a line is its length; a circle its radius (or diameter); an arc also its length; two points their
+	distance (or horizontal or vertical distance); a point and a line the distance between them; two lines the angle.
+	The new dimension starts at what the sketch measures. If it would over-constrain the sketch, it is made a reference
+	(measured) dimension instead.
+*/
+class SketchDimensions {
+  /** How many ways the selection can be dimensioned; `mode` runs 0 up to one less. */
+  public static function modes(editor:SketchEditor):Int {
+    var shape = classify(editor);
+    return switch shape {
+      case "points": 3;
+      case "round": 2;
+      case "arc": 3;
+      default: 1;
+    };
+  }
+
+  /** Dimensions the selection in the given mode (0 is the usual one). */
+  public static function create(editor:SketchEditor, mode:Int = 0):SketchActionResult {
+    var sketch = editor.sketch();
+    var solved = editor.solution();
+    if (solved == null)
+      return SketchActionResult.failure("the sketch has no solution to measure");
+    var points = editor.selection.points();
+    var entities =
+      [for (id in editor.selection.entities()) for (entity in sketch.entities()) if (entity.id == id) entity];
+    var id = fresh(sketch, "dimension");
+    var draft:Null<SketchConstraint> = null;
+    var shape = classify(editor);
+    switch shape {
+      case "line":
+        draft = SketchConstraint.distance(id, entities[0].first, cast entities[0].second, 1);
+      case "round":
+        draft = mode == 1 ? SketchConstraint.diameter(id, entities[0].id, 1) : SketchConstraint.radius(id,
+          entities[0].id, 1);
+      case "arc":
+        draft = mode == 1 ? SketchConstraint.diameter(id, entities[0].id, 1) : mode == 2
+          ? SketchConstraint.arcLength(id, entities[0].id, 1)
+          : SketchConstraint.radius(id, entities[0].id, 1);
+      case "points":
+        draft = mode == 1 ? SketchConstraint.horizontalDistance(id, points[0], points[1], 1)
+          : mode == 2 ? SketchConstraint.verticalDistance(id, points[0], points[1], 1) : SketchConstraint.distance(id,
+          points[0], points[1], 1);
+      case "point-line":
+        draft = SketchConstraint.lineDistance(id, points[0], entities[0].id, 1);
+      case "lines":
+        draft = SketchConstraint.angle(id, entities[0].id, entities[1].id, 1);
+      default:
+        return SketchActionResult.failure("select a line, a circle or arc, two points, a point and a line, or two lines to dimension");
+    }
+    var measured = measure(sketch, solved, cast draft);
+    if (measured == null)
+      return SketchActionResult.failure("that cannot be measured here");
+    var constraint:SketchConstraint = cast draft;
+    constraint = constraint.withValue(measured);
+    if (SketchConstraint.mustBePositive(constraint.kind) && measured <= 0)
+      return SketchActionResult.failure("that has no size to dimension");
+    var add = (reference:Bool) -> function(sketchDraft:ConstrainedSketch):Void sketchDraft.addConstraint(reference
+      ? constraint.asReference() : constraint);
+    var result = editor.apply("Dimension", add(false));
+    var reference = false;
+    if (!result.ok || StringTools.startsWith(result.message, "redundant")) {
+      // It would repeat or fight what is held: keep it as a measurement instead.
+      if (result.ok)
+        editor.undo();
+      result = editor.apply("Reference dimension", add(true));
+      reference = true;
+    }
+    if (!result.ok)
+      return result;
+    var finished = SketchActionResult.success(reference
+      ? "added as a reference dimension: it is already determined" : "");
+    finished.created = id;
+    editor.selection.clear();
+    editor.selection.selectConstraint(id);
+    return finished;
+  }
+
+  /** Sets a dimension from what was typed: `42`, `1.5 in`, `width / 2`… (see `DimensionInput`). */
+  public static function setValue(editor:SketchEditor, id:String, text:String,
+      ?resolve:String->Null<ExpressionValue>):SketchActionResult {
+    var sketch = editor.sketch();
+    var found:Null<SketchConstraint> = null;
+    for (constraint in sketch.constraints())
+      if (constraint.id == id)
+        found = constraint;
+    if (found == null)
+      return SketchActionResult.failure("no such dimension: " + id);
+    var constraint:SketchConstraint = cast found;
+    if (!SketchConstraint.isDimension(constraint.kind))
+      return SketchActionResult.failure("that constraint has no value");
+    var kind = constraint.kind == "angle" ? ParameterKind.Angle : ParameterKind.Length;
+    var input = DimensionInput.parse(text, kind, sketch.units, resolve);
+    if (!input.ok)
+      return SketchActionResult.failure(cast input.error);
+    var value = kind == ParameterKind.Angle ? input.canonical : input.shown;
+    if (SketchConstraint.mustBePositive(constraint.kind) && value <= 0)
+      return SketchActionResult.failure("that must be larger than zero");
+    var next = constraint.withValue(value);
+    return editor.apply("Dimension value", function(draft:ConstrainedSketch):Void draft.replaceConstraint(next));
+  }
+
+  /** A driving dimension becomes a reference (it takes the measured value), or a reference becomes driving. */
+  public static function toggleReference(editor:SketchEditor, id:String):SketchActionResult {
+    var sketch = editor.sketch();
+    var solved = editor.solution();
+    for (constraint in sketch.constraints())
+      if (constraint.id == id && SketchConstraint.isDimension(constraint.kind)) {
+        var next = constraint.reference ? constraint.asReference(false) : constraint.asReference(true);
+        if (constraint.reference && solved != null) {
+          var measured = measure(sketch, solved, constraint);
+          if (measured != null)
+            next = next.withValue(measured);
+        }
+        return editor.apply("Toggle reference", function(draft:ConstrainedSketch):Void draft.replaceConstraint(next));
+      }
+    return SketchActionResult.failure("no such dimension: " + id);
+  }
+
+  private static function classify(editor:SketchEditor):String {
+    var sketch = editor.sketch();
+    var points = editor.selection.points();
+    var entities =
+      [for (id in editor.selection.entities()) for (entity in sketch.entities()) if (entity.id == id) entity];
+    if (points.length == 0 && entities.length == 1 && (entities[0].kind == "conic" || entities[0].kind == "spline"))
+      return "none";
+    if (points.length == 0 && entities.length == 1)
+      return entities[0].kind == "line" ? "line" : entities[0].kind == "arc" ? "arc" : "round";
+    if (points.length == 2 && entities.length == 0)
+      return "points";
+    if (points.length == 1 && entities.length == 1 && entities[0].kind == "line")
+      return "point-line";
+    if (points.length == 0 && entities.length == 2 && entities[0].kind == "line" && entities[1].kind == "line")
+      return "lines";
+    return "none";
+  }
+
+  private static function measure(sketch:ConstrainedSketch, solved:SolvedSketch,
+      constraint:SketchConstraint):Null<Float> {
+    var coordinates = new Map<String, Array<Float>>();
+    for (point in sketch.points())
+      coordinates.set(point.id, solved.point(point.id));
+    var radii = new Map<String, Float>();
+    var entities = new Map<String, SketchEntity>();
+    for (entity in sketch.entities()) {
+      entities.set(entity.id, entity);
+      if (entity.kind == "circle" || entity.kind == "arc")
+        radii.set(entity.id, solved.radius(entity.id));
+    }
+    return SketchMeasure.value(constraint, entities, coordinates, radii);
+  }
+
+  private static function fresh(sketch:ConstrainedSketch, prefix:String):String {
+    var taken = new Map<String, Bool>();
+    for (point in sketch.points()) taken.set(point.id, true);
+    for (entity in sketch.entities()) taken.set(entity.id, true);
+    for (constraint in sketch.constraints()) taken.set(constraint.id, true);
+    var number = 0;
+    while (taken.exists(prefix + number))
+      number++;
+    return prefix + number;
+  }
+}

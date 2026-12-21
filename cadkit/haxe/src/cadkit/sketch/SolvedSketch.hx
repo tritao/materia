@@ -14,15 +14,19 @@ class SolvedSketch {
   public final freeEntities:Array<String>;
   /** Each reference dimension's measured value (length unit, or radians for an angle). */
   final referenceValues:Map<String, Float>;
+  /**
+		Only in the partial solution of a failed solve: points and entities in a part whose constraints could not all
+		be met. Their positions are where the solve stopped; everything else is solved.
+	*/
+  public final failedPoints:Array<String>;
+  public final failedEntities:Array<String>;
 
-  public function new(coordinates:Map<String, Array<Float>>,
-      radii:Map<String, Float>,
-      diagnostic:SolveDiagnostic,
-      ?partCache:Map<String, CachedPart>,
-      ?structures:Map<String, PartStructure>,
-      ?freePoints:Array<String>,
-      ?freeEntities:Array<String>,
-      ?referenceValues:Map<String, Float>) {
+  public function new(coordinates:Map<String, Array<Float>>, radii:Map<String, Float>, diagnostic:SolveDiagnostic,
+      ?partCache:Map<String, CachedPart>, ?structures:Map<String, PartStructure>, ?freePoints:Array<String>,
+      ?freeEntities:Array<String>, ?referenceValues:Map<String, Float>, ?failedPoints:Array<String>,
+      ?failedEntities:Array<String>) {
+    this.failedPoints = failedPoints == null ? [] : failedPoints;
+    this.failedEntities = failedEntities == null ? [] : failedEntities;
     this.coordinates = coordinates;
     this.radii = radii;
     this.diagnostic = diagnostic;
@@ -40,8 +44,14 @@ class SolvedSketch {
     return value;
   }
 
-  public function x(id:String):Float return point(id)[0];
-  public function y(id:String):Float return point(id)[1];
+  public function x(id:String):Float return viewPoint(id)[0];
+  public function y(id:String):Float return viewPoint(id)[1];
+  /** A point's coordinates without copying them, for loops that run on every pointer move: read, do not change. */
+  public function viewPoint(id:String):Array<Float> {
+    var value = coordinates.get(id);
+    if (value == null) throw "unknown solved point: " + id;
+    return value;
+  }
   public function point(id:String):Array<Float> {
     var value = coordinates.get(id);
     if (value == null) throw "unknown solved point: " + id;

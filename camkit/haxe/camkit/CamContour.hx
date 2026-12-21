@@ -65,8 +65,13 @@ class CamContour {
           }
         case "arc", "circle":
           var center = solved.point(entity.first), radius = solved.radius(entity.id);
-          var start = entity.kind == "circle" ? 0.0 : entity.startAngle;
-          var sweep = entity.kind == "circle" ? 2.0 * Math.PI : entity.endAngle - entity.startAngle;
+          var start = 0.0, sweep = 2.0 * Math.PI;
+          if (entity.kind == "arc") {
+            // The arc runs from its start point to its end point about the centre.
+            var from = solved.point(cast entity.second), to = solved.point(cast entity.third);
+            start = Math.atan2(from[1] - center[1], from[0] - center[0]);
+            sweep = Math.atan2(to[1] - center[1], to[0] - center[0]) - start;
+          }
           if (entity.clockwise && sweep > 0.0) sweep -= 2.0 * Math.PI;
           if (!entity.clockwise && sweep < 0.0) sweep += 2.0 * Math.PI;
           var count = Std.int(Math.max(16, Math.ceil(Math.abs(sweep) * 32.0)));

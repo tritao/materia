@@ -1,0 +1,187 @@
+package cadkit.sketch.edit;
+
+import cadkit.parametric.ParameterKind;
+import cadkit.sketch.ConstrainedSketch;
+
+/**
+	Slots: click the two centres, then a point on the edge to give the width. It draws two lines and two semicircular
+	arcs that meet at shared points, the lines tangent to both arcs and the arcs equal, so the slot stays a slot whatever
+	is dimensioned. A centre that snaps to a point uses it.
+*/
+class SlotTool implements SketchHudTool {
+  private var clicks:Array<SketchSnap> = [];
+  private var current:Null<SketchSnap> = null;
+  /** Numbers the user typed and locked, in the sketch's unit: the distance between the centres, and the overall width. */
+  private var lockedLength:Null<Float> = null;
+  private var lockedWidth:Null<Float> = null;
+
+  public function new() {}
+
+  public function name():String return "slot";
+
+  /** The snap with the locked length (second centre) or width (the edge point) applied. */
+  private function locked(snap:SketchSnap):SketchSnap {
+    if (clicks.length == 1 && lockedLength != null) {
+      var dx = snap.x - clicks[0].x, dy = snap.y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
+      var along:Float = cast lockedLength;
+      return length < 1e-12 ? new SketchSnap("free", clicks[0].x + along, clicks[0].y)
+        : new SketchSnap("free", clicks[0].x + dx / length * along, clicks[0].y + dy / length * along);
+    }
+    if (clicks.length == 2 && lockedWidth != null) {
+      var ax = clicks[1].x - clicks[0].x, ay = clicks[1].y - clicks[0].y, length = Math.sqrt(ax * ax + ay * ay);
+      if (length < 1e-12)
+        return snap;
+      var side = ((snap.x - clicks[0].x) * ay - (snap.y - clicks[0].y) * ax) >= 0 ? 1.0 : -1.0;
+      var half:Float = cast lockedWidth;
+      half /= 2;
+      return new SketchSnap("free", clicks[0].x - ay / length * half * side, clicks[0].y + ax / length * half * side);
+    }
+    return snap;
+  }
+
+  public function hudFields(editor:SketchEditor):Array<HudField> {
+    if (current == null)
+      return [];
+    var now = locked(cast current);
+    if (clicks.length == 1)
+      return [new HudField("length", "Length", ParameterKind.Length, distance(clicks[0], now), lockedLength != null)];
+    if (clicks.length == 2)
+      return [new HudField("width", "Width", ParameterKind.Length, 2 * halfWidth(now), lockedWidth != null)];
+    return [];
+  }
+
+  public function lockField(editor:SketchEditor, index:Int, input:DimensionInput):Void {
+    if (input.shown <= 0)
+      return;
+    if (clicks.length == 1)
+      lockedLength = input.shown;
+    else if (clicks.length == 2)
+      lockedWidth = input.shown;
+  }
+
+  public function unlockField(editor:SketchEditor, index:Int):Void {
+    if (clicks.length == 1)
+      lockedLength = null;
+    else
+      lockedWidth = null;
+  }
+
+  /** Acts as the next click at the cursor: the second centre, then the width. */
+  public function commitFromHud(editor:SketchEditor):Bool {
+    if (current == null || clicks.length < 1)
+      return false;
+    var snap = locked(cast current);
+    if (clicks.length == 1 && distance(clicks[0], snap) < 1e-9)
+      return false;
+    push(editor, snap);
+    return true;
+  }
+
+  public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
+    var snap = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
+    current = snap;
+    if (clicks.length == 1 && distance(clicks[0], snap) < event.pixel)
+      return;
+    push(editor, snap);
+  }
+
+  private function push(editor:SketchEditor, snap:SketchSnap):Void {
+    current = snap;
+    clicks.push(snap);
+    if (clicks.length < 3)
+      return;
+    create(editor);
+    clicks = [];
+  }
+
+  public function pointerMove(editor:SketchEditor, event:SketchPointerEvent):Void
+    current = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
+
+  public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {}
+  public function key(editor:SketchEditor, key:String):Bool return false;
+
+  public function cancel(editor:SketchEditor):Bool {
+    if (clicks.length == 0)
+      return false;
+    lockedLength = null;
+    lockedWidth = null;
+    clicks = [];
+    return true;
+  }
+
+  private static function distance(a:SketchSnap, b:SketchSnap):Float
+    return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+
+  /** The half-width a third point gives: its distance from the line through the centres. */
+  private function halfWidth(point:SketchSnap):Float {
+    var dx = clicks[1].x - clicks[0].x, dy = clicks[1].y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
+    return length < 1e-12 ? 0 : Math.abs((point.x - clicks[0].x) * dy - (point.y - clicks[0].y) * dx) / length;
+  }
+
+  public function preview():SketchPreview {
+    var result = new SketchPreview();
+    result.snap = current;
+    if (current == null)
+      return result;
+    var now:SketchSnap = cast current;
+    result.hint = now.hint();
+    for (guide in now.guides)
+      result.guides.push(guide);
+    if (clicks.length == 1)
+      result.line(clicks[0].x, clicks[0].y, now.x, now.y);
+    if (clicks.length == 2) {
+      var half = halfWidth(now);
+      var dx = clicks[1].x - clicks[0].x, dy = clicks[1].y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
+      if (length > 1e-12 && half > 0) {
+        var nx = -dy / length * half, ny = dx / length * half;
+        result.line(clicks[0].x + nx, clicks[0].y + ny, clicks[1].x + nx, clicks[1].y + ny);
+        result.line(clicks[0].x - nx, clicks[0].y - ny, clicks[1].x - nx, clicks[1].y - ny);
+        var angle = Math.atan2(dy, dx);
+        result.arcs.push(clicks[1].x);
+        result.arcs.push(clicks[1].y);
+        result.arcs.push(half);
+        result.arcs.push(angle + Math.PI / 2);
+        result.arcs.push(-Math.PI);
+        result.arcs.push(clicks[0].x);
+        result.arcs.push(clicks[0].y);
+        result.arcs.push(half);
+        result.arcs.push(angle - Math.PI / 2);
+        result.arcs.push(-Math.PI);
+      }
+    }
+    return result;
+  }
+
+  private function create(editor:SketchEditor):Void {
+    var half = halfWidth(clicks[2]);
+    var dx = clicks[1].x - clicks[0].x, dy = clicks[1].y - clicks[0].y, length = Math.sqrt(dx * dx + dy * dy);
+    if (half < 1e-9 || length < 1e-9)
+      return;
+    var nx = -dy / length * half, ny = dx / length * half;
+    var c1 = clicks[0], c2 = clicks[1];
+    var lengthLock = lockedLength, widthLock = lockedWidth;
+    lockedLength = null;
+    lockedWidth = null;
+    editor.hud.reset();
+    editor.edit("Slot", function(draft:ConstrainedSketch):Void {
+      var w = new SketchDraftWriter(draft);
+      var centerA = w.snapped(c1), centerB = w.snapped(c2);
+      // Left of the axis, then right: the ends of the two straight sides.
+      var a1 = w.point(c1.x + nx, c1.y + ny), a2 = w.point(c2.x + nx, c2.y + ny);
+      var b1 = w.point(c1.x - nx, c1.y - ny), b2 = w.point(c2.x - nx, c2.y - ny);
+      var top = w.line(a1, a2), bottom = w.line(b2, b1);
+      // Round the far end from the left side to the right side, and the near end back, both clockwise about their centres.
+      var farArc = w.arc(centerB, a2, b2, true), nearArc = w.arc(centerA, b1, a1, true);
+      w.tangent(top, farArc);
+      w.tangent(bottom, farArc);
+      w.tangent(top, nearArc);
+      w.tangent(bottom, nearArc);
+      w.equal(farArc, nearArc);
+      if (lengthLock != null)
+        w.distance(centerA, centerB, cast lengthLock);
+      if (widthLock != null)
+        w.add(cadkit.sketch.SketchConstraint.diameter(w.fresh("diameter"), farArc, cast widthLock));
+    });
+    editor.selection.clear();
+  }
+}

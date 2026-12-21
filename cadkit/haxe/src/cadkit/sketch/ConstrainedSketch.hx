@@ -13,9 +13,12 @@ class ConstrainedSketch {
   private final entityValues:Array<SketchEntity>;
   private final constraintValues:Array<SketchConstraint>;
   private var committed:Null<SolvedSketch>;
+  /** Every point, entity and constraint id in use, so an id is checked and a sketch copied in time linear in its size. */
+  private final usedIds:Map<String, Bool>;
 
   public function new(?plane:Plane, units:String = "mm", ?settings:SolverSettings) {
-    if (LengthUnits.factorToMillimetres(units) == null) throw "unsupported sketch length unit: " + units;
+    if (LengthUnits.factorToMillimetres(units) == null)
+      throw "unsupported sketch length unit: " + units;
     this.plane = plane == null ? Plane.XY() : plane;
     this.units = units;
     this.settings = settings == null ? new SolverSettings() : settings;
@@ -23,32 +26,65 @@ class ConstrainedSketch {
     entityValues = [];
     constraintValues = [];
     committed = null;
+    usedIds = new Map();
   }
 
   public function addPoint(point:SketchPoint):ConstrainedSketch {
     requireUnique(point.id);
     pointValues.push(point);
+    usedIds.set(point.id, true);
     return this;
   }
   public function addEntity(entity:SketchEntity):ConstrainedSketch {
     requireUnique(entity.id);
     entityValues.push(entity);
+    usedIds.set(entity.id, true);
     return this;
   }
   public function addConstraint(constraint:SketchConstraint):ConstrainedSketch {
     requireUnique(constraint.id);
     constraintValues.push(constraint);
+    usedIds.set(constraint.id, true);
     return this;
   }
+  /**
+		The points without copying them, for loops that run on every pointer move: the array is the sketch's own, so
+		read it and do not change it. Everything else should use `points()`.
+	*/
+  public function viewPoints():Array<SketchPoint> return pointValues;
+  /** The entities without copying them (see `viewPoints`). */
+  public function viewEntities():Array<SketchEntity> return entityValues;
+  /** The constraints without copying them (see `viewPoints`). */
+  public function viewConstraints():Array<SketchConstraint> return constraintValues;
   public function points():Array<SketchPoint> return pointValues.copy();
   public function entities():Array<SketchEntity> return entityValues.copy();
   public function constraints():Array<SketchConstraint> return constraintValues.copy();
   public function lastSolution():Null<SolvedSketch> return committed;
+  /** An independent copy. The ids were checked when they were added, so copying them again needs no checks. */
   public function copy():ConstrainedSketch {
     var result = new ConstrainedSketch(plane, units, settings);
-    for (point in pointValues) result.addPoint(point);
-    for (entity in entityValues) result.addEntity(entity);
-    for (constraint in constraintValues) result.addConstraint(constraint);
+    for (point in pointValues)
+      result.pointValues.push(point);
+    for (entity in entityValues)
+      result.entityValues.push(entity);
+    for (constraint in constraintValues)
+      result.constraintValues.push(constraint);
+    for (id in usedIds.keys())
+      result.usedIds.set(id, true);
+    return result;
+  }
+
+  /** The same sketch on another plane (its coordinates are unchanged: they are measured in the plane). */
+  public function withPlane(next:Plane):ConstrainedSketch {
+    var result = new ConstrainedSketch(next, units, settings);
+    for (point in pointValues)
+      result.pointValues.push(point);
+    for (entity in entityValues)
+      result.entityValues.push(entity);
+    for (constraint in constraintValues)
+      result.constraintValues.push(constraint);
+    for (id in usedIds.keys())
+      result.usedIds.set(id, true);
     return result;
   }
 
@@ -57,16 +93,19 @@ class ConstrainedSketch {
   }
 
   public function removeEntity(id:String):Void {
-    for (constraint in constraintValues) if (constraint.first == id || constraint.second == id
-      || constraint.third == id) throw "entity is referenced by constraint: " + constraint.id;
+    for (constraint in constraintValues)
+      if (constraint.first == id || constraint.second == id || constraint.third == id)
+        throw "entity is referenced by constraint: " + constraint.id;
     removeById(entityValues, id, "entity");
   }
 
   public function removePoint(id:String):Void {
-    for (entity in entityValues) if (entity.first == id
-      || entity.second == id) throw "point is referenced by entity: " + entity.id;
-    for (constraint in constraintValues) if (constraint.first == id
-      || constraint.second == id || constraint.third == id) throw "point is referenced by constraint: " + constraint.id;
+    for (entity in entityValues)
+      if (entity.first == id || entity.second == id)
+        throw "point is referenced by entity: " + entity.id;
+    for (constraint in constraintValues)
+      if (constraint.first == id || constraint.second == id || constraint.third == id)
+        throw "point is referenced by constraint: " + constraint.id;
     removeById(pointValues, id, "point");
   }
 
@@ -86,6 +125,7 @@ class ConstrainedSketch {
     for (index in 0...values.length) {
       if (Reflect.field(values[index], "id") == id) {
         values.splice(index, 1);
+        usedIds.remove(id);
         return;
       }
     }
@@ -104,9 +144,7 @@ class ConstrainedSketch {
 
   private function requireUnique(id:String):Void {
     if (id == null || StringTools.trim(id) == "") throw "sketch IDs must be nonempty";
-    for (p in pointValues) if (p.id == id) throw "duplicate sketch ID: " + id;
-    for (e in entityValues) if (e.id == id) throw "duplicate sketch ID: " + id;
-    for (c in constraintValues) if (c.id == id) throw "duplicate sketch ID: " + id;
+    if (usedIds.exists(id)) throw "duplicate sketch ID: " + id;
   }
 
   /**
@@ -115,9 +153,46 @@ class ConstrainedSketch {
 		(`SolveDiagnostic.diagnosed` is then false); solve normally on release.
 	*/
   public function solve(?seed:SolvedSketch, ?cancellationCheck:Void->Bool, diagnose:Bool = true):SolvedSketch {
-    var candidate = SketchSolver.solve(this, seed == null ? committed : seed, cancellationCheck, diagnose);
+    var start = seed == null ? committed : seed;
+    var candidate:SolvedSketch;
+    try {
+      candidate = SketchSolver.solve(this, start, cancellationCheck, diagnose);
+    } catch (error:SketchSolveError) {
+      // A solve that stalls after dimensions moved a long way may reach the end by walking there.
+      var walked = start != null
+        && (error.diagnostic.status == "conflicting" || error.diagnostic.status == "nonconvergent")
+        ? SketchContinuation.solve(this, start, cancellationCheck, diagnose) : null;
+      if (walked == null)
+        throw error;
+      candidate = walked;
+    }
+    if (start != null && diagnose && SketchContinuation.moved(this, start) && flipped(start, candidate)) {
+      // It converged, but to the mirror image of the shape it started from: walk instead, and keep what the walk finds.
+      var walked = SketchContinuation.solve(this, start, cancellationCheck, diagnose);
+      if (walked != null)
+        candidate = walked;
+    }
     committed = candidate;
     return candidate;
+  }
+
+  /** Whether `after` faces the other way from `before` somewhere that mattered (see `SketchChirality`). */
+  private function flipped(before:SolvedSketch, after:SolvedSketch):Bool {
+    var beforeSignature = signatureOf(before), afterSignature = signatureOf(after);
+    return beforeSignature != null && afterSignature != null
+      && SketchChirality.flipped(beforeSignature, afterSignature);
+  }
+
+  private function signatureOf(solved:SolvedSketch):Null<Map<String, Float>> {
+    var coordinates = new Map<String, Array<Float>>();
+    for (point in pointValues) {
+      try coordinates.set(point.id, solved.point(point.id)) catch (_:Dynamic) {}
+    }
+    var radii = new Map<String, Float>();
+    for (entity in entityValues) {
+      try radii.set(entity.id, solved.radius(entity.id)) catch (_:Dynamic) {}
+    }
+    return SketchChirality.signature(this, coordinates, radii);
   }
 
   /**

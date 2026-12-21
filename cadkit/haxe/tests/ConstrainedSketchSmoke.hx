@@ -12,6 +12,7 @@ import cadkit.parametric.features.PlaceFeature;
 import cadkit.parametric.features.PocketFeature;
 import cadkit.parametric.features.SketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.sketch.ArcAngles;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.ProfileError;
 import cadkit.sketch.SketchConstraint;
@@ -213,13 +214,8 @@ class ConstrainedSketchSmoke {
       "mc2",
       1)).addEntity(SketchEntity.circle("mcircle3",
       "mc1",
-      1)).addEntity(SketchEntity.arc("marc",
-      "mc1",
-      1,
-      0,
-      Math.PI,
-      false,
-      true));
+      1));
+    ArcAngles.addWithJoins(mixed, "marc", "mc1", 1, 0, Math.PI, false, true);
     mixed.addConstraint(SketchConstraint.equal("equal.lines", "ml1",
       "ml2")).addConstraint(SketchConstraint.parallel("parallel",
       "ml1",
@@ -290,20 +286,14 @@ class ConstrainedSketchSmoke {
       new SketchPoint("cap.hole", 0, 0),
       new SketchPoint("cap.island", 0, 0)
     ]) capsule.addPoint(point);
-    capsule.addEntity(SketchEntity.line("cap.bottom", "cap.bl", "cap.br")).addEntity(SketchEntity.arc("cap.rightArc",
-      "cap.right",
-      2,
-      -Math.PI / 2,
-      Math.PI / 2)) // Authored left-to-right so loop assembly must reverse this edge.
-      .addEntity(SketchEntity.line("cap.top", "cap.tl", "cap.tr")).addEntity(SketchEntity.arc("cap.leftArc",
-      "cap.left",
-      2,
-      Math.PI / 2,
-      3 * Math.PI / 2)).addEntity(SketchEntity.circle("cap.holeCircle",
+    capsule.addEntity(SketchEntity.line("cap.bottom", "cap.bl", "cap.br")) // Authored left-to-right so loop assembly must reverse this edge.
+      .addEntity(SketchEntity.line("cap.top", "cap.tl", "cap.tr")).addEntity(SketchEntity.circle("cap.holeCircle",
       "cap.hole",
       1)).addEntity(SketchEntity.circle("cap.islandCircle",
       "cap.island",
       0.4));
+    ArcAngles.addWithJoins(capsule, "cap.rightArc", "cap.right", 2, -Math.PI / 2, Math.PI / 2);
+    ArcAngles.addWithJoins(capsule, "cap.leftArc", "cap.left", 2, Math.PI / 2, 3 * Math.PI / 2);
     var capsuleFace = SketchProfile.build(capsule, capsule.solve());
     near(capsuleFace.shape.area(), 24 + 4 * Math.PI - Math.PI + 0.16 * Math.PI);
     capsuleFace.close();

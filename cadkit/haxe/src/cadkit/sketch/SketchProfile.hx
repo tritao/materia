@@ -1,5 +1,7 @@
 package cadkit.sketch;
 
+import cadkit.modeling.Curve;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import cadkit.units.LengthUnits;
@@ -27,9 +29,7 @@ private class ProfileBoundary {
   public var parent:Int;
   public var depth:Int;
 
-  public function new(segments:Null<Array<ProfileSegment>>,
-      circle:Null<SketchEntity>,
-      polyline:Array<Array<Float>>,
+  public function new(segments:Null<Array<ProfileSegment>>, circle:Null<SketchEntity>, polyline:Array<Array<Float>>,
       area:Float,
       entityIds:Array<String>) {
     this.segments = segments;
@@ -42,51 +42,78 @@ private class ProfileBoundary {
   }
 }
 
+/** An ellipse of the solved sketch as the native curve wants it: the longer semi-axis `major` along `direction` and the eccentric angles measured from there. */
+private class EllipseFrame {
+  public final cx:Float;
+  public final cy:Float;
+  public final major:Float;
+  public final minor:Float;
+  public final direction:Float;
+
+  public function new(cx:Float, cy:Float, along:Float, across:Float, rotation:Float) {
+    this.cx = cx;
+    this.cy = cy;
+    var swapped = across > along;
+    major = swapped ? across : along;
+    minor = swapped ? along : across;
+    direction = swapped ? rotation + Math.PI / 2 : rotation;
+  }
+
+  public function angleOf(x:Float, y:Float):Float
+    return SketchGeometry.eccentricAngle([cx, cy], major, minor, direction, [x, y]);
+}
+
 /** Curve-aware validation and exact native construction of solved profile boundaries. */
 class SketchProfile {
   public static function build(authored:ConstrainedSketch, solved:SolvedSketch):Sketch {
+    // Ellipses and splines are found and joined by the native arrangement (the tolerance chaining below knows lines, arcs and circles): the regions an even-odd fill fills.
+    for (entity in authored.viewEntities())
+      if (!entity.construction && (entity.kind == "ellipse" || entity.kind == "ellipseArc" || entity.kind == "spline"
+        || entity.kind == "conic"))
+        return fromFilledRegions(authored, solved);
     return geometry(authored, solved).build();
   }
 
   /** Validate once and expose exact, canonical regions without recognising a native face. */
   public static function geometry(authored:ConstrainedSketch, solved:SolvedSketch):ProfileGeometry {
     var factor = LengthUnits.factorToMillimetres(authored.units);
-    if (factor == null) throw new ProfileError("invalid", [], "unsupported sketch length unit: " + authored.units);
+    if (factor == null)
+      throw new ProfileError("invalid", [], "unsupported sketch length unit: " + authored.units);
     var canonical = toMillimetres(authored, solved, factor);
     var scale = modelScale(authored, canonical);
-    var tolerance = Math.max(authored.settings.tolerance * factor * Math.max(1, scale) * 10, 1e-8 * Math.max(1, scale));
+    var tolerance = Math.max(authored.settings.tolerance * factor * Math.max(1, scale) * 10,
+      1e-8 * Math.max(1, scale));
     var segments:Array<ProfileSegment> = [];
     var circles:Array<SketchEntity> = [];
     for (entity in authored.entities()) {
-      if (entity.construction) continue;
+      if (entity.construction)
+        continue;
       if (entity.kind == "circle") {
         circles.push(entity);
       } else if (entity.kind == "line") {
         segments.push(new ProfileSegment(entity, canonical.point(entity.first), canonical.point(entity.second)));
       } else if (entity.kind == "arc") {
-        var center = canonical.point(entity.first);
-        var radius = canonical.radius(entity.id);
-        segments.push(new ProfileSegment(entity,
-          arcPoint(center, radius, entity.startAngle),
-          arcPoint(center, radius, entity.endAngle)));
+        segments.push(new ProfileSegment(entity, canonical.point(entity.second), canonical.point(entity.third)));
       }
     }
-    if (segments.length == 0 && circles.length == 0) throw new ProfileError("empty",
-      [],
-      "sketch has no profile geometry");
+    if (segments.length == 0 && circles.length == 0)
+      throw new ProfileError("empty", [], "sketch has no profile geometry");
 
     var boundaries:Array<ProfileBoundary> = [];
-    for (loop in connectedLoops(segments, tolerance)) boundaries.push(loopBoundary(loop, canonical, tolerance));
-    for (circle in circles) boundaries.push(circleBoundary(circle, canonical, tolerance));
+    for (loop in connectedLoops(segments, tolerance))
+      boundaries.push(loopBoundary(loop, canonical, tolerance));
+    for (circle in circles)
+      boundaries.push(circleBoundary(circle, canonical, tolerance));
     validateIntersections(boundaries, tolerance);
     classifyNesting(boundaries, tolerance);
     var regions:Array<ProfileRegion> = [];
     for (index in 0...boundaries.length) {
-      if (boundaries[index].depth % 2 != 0) continue;
+      if (boundaries[index].depth % 2 != 0)
+        continue;
       var holes:Array<Array<ProfileCurve>> = [];
-      for (candidate in 0...boundaries.length) if (boundaries[candidate].parent == index
-        && boundaries[candidate].depth % 2 == 1) holes.push(curveData(boundaries[candidate],
-        canonical));
+      for (candidate in 0...boundaries.length)
+        if (boundaries[candidate].parent == index && boundaries[candidate].depth % 2 == 1)
+          holes.push(curveData(boundaries[candidate], canonical));
       var ids = boundaries[index].entityIds.copy();
       ids.sort(Reflect.compare);
       regions.push(new ProfileRegion("r." + ids.join("+"), curveData(boundaries[index], canonical), holes));
@@ -107,19 +134,191 @@ class SketchProfile {
       var start = new Vector(segment.start[0], segment.start[1]);
       var end = new Vector(segment.end[0], segment.end[1]);
       var entity = segment.entity;
-      if (entity.kind == "line") result.push(new ProfileCurve(entity.id, start, end));
+      if (entity.kind == "line")
+        result.push(new ProfileCurve(entity.id, start, end));
       else {
         var center = solved.point(entity.first);
-        result.push(new ProfileCurve(entity.id,
-          start,
-          end,
-          new Vector(center[0], center[1]),
-          solved.radius(entity.id),
-          segment.reversed ? entity.endAngle : entity.startAngle,
-          segment.reversed ? -arcDelta(entity) : arcDelta(entity)));
+        var delta = arcDelta(entity, solved);
+        var startAngle = arcAngle(entity, solved, segment.reversed);
+        result.push(new ProfileCurve(entity.id, start, end, new Vector(center[0], center[1]),
+          solved.radius(entity.id), startAngle, segment.reversed ? -delta : delta));
       }
     }
     return result;
+  }
+
+  /**
+		The face (or faces, combined) of the given regions of a solved sketch (see `SketchGeometry.regions`), with holes
+		where a region has them. Unlike `build`, curves may cross and overlap: each region is a face of its own. Edges are
+		named `e.<entity>` (with `.k` where the entity is split) and each face by its region's name.
+	*/
+  public static function fromRegions(authored:ConstrainedSketch, solved:SolvedSketch,
+      regions:Array<SketchRegion>):Sketch {
+    var factor = LengthUnits.factorToMillimetres(authored.units);
+    if (factor == null)
+      throw new ProfileError("invalid", [], "unsupported sketch length unit: " + authored.units);
+    if (regions.length == 0)
+      throw new ProfileError("empty", [], "no regions to build a profile from");
+    var plane = authored.plane;
+    var frames = new Map<String, EllipseFrame>();
+    for (entity in authored.viewEntities())
+      if (entity.kind == "ellipse" || entity.kind == "ellipseArc") {
+        var c = solved.viewPoint(entity.first), m = solved.viewPoint(cast entity.second);
+        frames.set(entity.id, new EllipseFrame(c[0], c[1],
+          Math.sqrt((m[0] - c[0]) * (m[0] - c[0]) + (m[1] - c[1]) * (m[1] - c[1])), solved.radius(entity.id),
+          Math.atan2(m[1] - c[1], m[0] - c[0])));
+      }
+    var splines = new Map<String, SketchEntity>();
+    for (entity in authored.viewEntities())
+      if (entity.kind == "spline" || entity.kind == "conic")
+        splines.set(entity.id, entity);
+    var result:Null<Sketch> = null;
+    var curves:Array<Curve> = [];
+    try {
+      for (region in regions) {
+        var loops = region.loops();
+        var outer:Null<Curve> = null;
+        var holes:Array<Curve> = [];
+        for (index in 0...loops.length) {
+          var curve = loopCurve(loops[index], plane, factor, frames, splines, solved);
+          curves.push(curve);
+          if (index == 0)
+            outer = curve;
+          else
+            holes.push(curve);
+        }
+        if (outer == null)
+          throw new ProfileError("invalid", [], "region " + region.name + " has no outer boundary");
+        var face = Sketch.named(Sketch.face(outer, holes, plane), region.name);
+        if (result == null) {
+          result = face;
+        } else {
+          var combined = result.combine(face);
+          result.close();
+          face.close();
+          result = combined;
+        }
+      }
+      for (curve in curves)
+        curve.close();
+      if (result == null)
+        throw new ProfileError("empty", [], "no regions to build a profile from");
+      return result;
+    } catch (error:Dynamic) {
+      for (curve in curves)
+        curve.close();
+      if (result != null)
+        result.close();
+      if (Std.isOfType(error, ProfileError))
+        throw error;
+      throw new ProfileError("invalid", [for (region in regions) region.name],
+        "native region construction failed: " + Std.string(error));
+    }
+  }
+
+  /** The ellipse's own frame as a native curve: its plane (at the centre), the major direction in the world, and the radii in millimetres. */
+  private static function ellipseCurve(frame:EllipseFrame, plane:Plane, factor:Float, full:Bool, from:Float,
+      to:Float):Curve {
+    var at = (x:Float, y:Float) -> world(plane, [x * factor, y * factor]);
+    var centre = at(frame.cx, frame.cy);
+    var major = at(frame.cx + Math.cos(frame.direction),
+      frame.cy + Math.sin(frame.direction)).subtract(centre).normalized();
+    return Curve.ellipse(new Plane(centre, plane.xDirection, plane.normal), major, frame.major * factor,
+      frame.minor * factor, full, from, to);
+  }
+
+  private static function counterclockwise(from:Float, to:Float):Float {
+    var turn = (to - from) % (2 * Math.PI);
+    return turn < 0 ? turn + 2 * Math.PI : turn;
+  }
+
+  private static function fromFilledRegions(authored:ConstrainedSketch, solved:SolvedSketch):Sketch {
+    var geometry = SketchGeometry.build(authored, solved);
+    var chosen:Array<SketchRegion> = [];
+    try {
+      for (region in geometry.regions())
+        if (region.filled())
+          chosen.push(region);
+      geometry.close();
+    } catch (error:Dynamic) {
+      geometry.close();
+      throw error;
+    }
+    if (chosen.length == 0)
+      throw new ProfileError("empty", [], "the sketch encloses no region");
+    return fromRegions(authored, solved, chosen);
+  }
+
+  private static function loopCurve(loop:Array<SketchRegionPiece>, plane:Plane, factor:Float,
+      frames:Map<String, EllipseFrame>, splines:Map<String, SketchEntity>,
+      solved:SolvedSketch):Curve {
+    var at = (x:Float, y:Float) -> world(plane, [x * factor, y * factor]);
+    if (loop.length == 1 && loop[0].kind == SketchRegionPiece.ELLIPSE) {
+      var frame = frames.get(loop[0].entityId);
+      if (frame == null)
+        throw new ProfileError("invalid", [loop[0].entityId],
+          "a region's boundary names an ellipse that is not in the sketch");
+      return Curve.named(ellipseCurve(frame, plane, factor, true, 0, 0), "e." + loop[0].token);
+    }
+    if (loop.length == 1 && loop[0].kind == SketchRegionPiece.CIRCLE) {
+      var piece = loop[0];
+      var cx = (piece.startX + piece.midX) / 2, cy = (piece.startY + piece.midY) / 2;
+      var radius = Math.sqrt((piece.startX - piece.midX) * (piece.startX - piece.midX) + (piece.startY - piece.midY)
+        * (piece.startY - piece.midY)) / 2;
+      var localPlane = new Plane(at(cx, cy), plane.xDirection, plane.normal);
+      return Curve.named(Curve.circle(radius * factor, localPlane), "e." + piece.token);
+    }
+    var parts:Array<Curve> = [];
+    try {
+      for (piece in loop) {
+        var part:Curve;
+        if (piece.kind == SketchRegionPiece.LINE) {
+          part = Curve.line(at(piece.startX, piece.startY), at(piece.endX, piece.endY));
+        } else if (piece.kind == SketchRegionPiece.SPLINE) {
+          var spline = splines.get(piece.entityId);
+          if (spline == null)
+            throw new ProfileError("invalid", [piece.entityId],
+              "a region's boundary names a spline that is not in the sketch");
+          // The piece may run against the curve; the edge's own direction does not matter to the wire.
+          var low = Math.min(piece.startT, piece.endT), high = Math.max(piece.startT, piece.endT);
+          if (spline.kind == "conic") {
+            var s = solved.viewPoint(spline.first),
+              pp = solved.viewPoint(cast spline.second),
+              e = solved.viewPoint(cast spline.third);
+            part = Curve.conic(at(s[0], s[1]), at(pp[0], pp[1]), at(e[0], e[1]),
+              SketchConic.weight(solved.radius(spline.id)), low, high);
+          } else {
+            var poles = [for (id in spline.controls) at(solved.viewPoint(id)[0], solved.viewPoint(id)[1])];
+            part = Curve.bspline(poles, spline.degree, low, high);
+          }
+        } else if (piece.kind == SketchRegionPiece.ELLIPSE_ARC) {
+          var frame = frames.get(piece.entityId);
+          if (frame == null)
+            throw new ProfileError("invalid", [piece.entityId],
+              "a region's boundary names an ellipse that is not in the sketch");
+          // The arc runs counterclockwise from one end to the other: the way round that contains the piece's middle.
+          var from = frame.angleOf(piece.startX, piece.startY),
+            to = frame.angleOf(piece.endX, piece.endY),
+            middle = frame.angleOf(piece.midX, piece.midY);
+          var sweep = counterclockwise(from, to);
+          if (counterclockwise(from, middle) <= sweep)
+            part = ellipseCurve(frame, plane, factor, false, from, from + sweep);
+          else
+            part = ellipseCurve(frame, plane, factor, false, to, to + counterclockwise(to, from));
+        } else {
+          part = Curve.arc(at(piece.startX, piece.startY), at(piece.midX, piece.midY), at(piece.endX, piece.endY));
+        }
+        parts.push(Curve.named(part, "e." + piece.token));
+      }
+      var wire = Curve.wire(parts);
+      for (part in parts)
+        part.close();
+      return wire;
+    } catch (error:Dynamic) {
+      for (part in parts)
+        part.close();
+      throw error;
+    }
   }
 
   private static function toMillimetres(authored:ConstrainedSketch, solved:SolvedSketch, factor:Float):SolvedSketch {
@@ -129,13 +328,14 @@ class SketchProfile {
       coordinates.set(point.id, [value[0] * factor, value[1] * factor]);
     }
     var radii:Map<String, Float> = new Map();
-    for (entity in authored.entities()) if (entity.kind == "circle" || entity.kind == "arc") radii.set(entity.id,
-      solved.radius(entity.id) * factor);
+    for (entity in authored.entities())
+      if (entity.kind == "circle" || entity.kind == "arc")
+        radii.set(entity.id, solved.radius(entity.id) * factor);
     return new SolvedSketch(coordinates, radii, solved.diagnostic);
   }
 
-  private static function loopBoundary(loop:Array<ProfileSegment>,
-      solved:SolvedSketch, tolerance:Float):ProfileBoundary {
+  private static function loopBoundary(loop:Array<ProfileSegment>, solved:SolvedSketch,
+      tolerance:Float):ProfileBoundary {
     var polyline:Array<Array<Float>> = [];
     var signedArea = 0.0;
     for (segment in loop) {
@@ -147,18 +347,17 @@ class SketchProfile {
       var entity = segment.entity;
       var center = solved.point(entity.first);
       var radius = solved.radius(entity.id);
-      var delta = arcDelta(entity);
-      var startAngle = entity.startAngle;
+      var delta = arcDelta(entity, solved);
+      var startAngle = arcAngle(entity, solved, false);
       if (segment.reversed) {
-        startAngle = entity.endAngle;
+        startAngle = arcAngle(entity, solved, true);
         delta = -delta;
       }
       var steps = arcSteps(radius, Math.abs(delta), tolerance);
-      for (index in 0...steps) appendPoint(polyline,
-        arcPoint(center, radius, startAngle + delta * index / steps),
-        tolerance);
-      signedArea += (center[0] * (segment.end[1]
-        - segment.start[1]) - center[1] * (segment.end[0] - segment.start[0]) + radius * radius * delta) / 2;
+      for (index in 0...steps)
+        appendPoint(polyline, arcPoint(center, radius, startAngle + delta * index / steps), tolerance);
+      signedArea += (center[0] * (segment.end[1] - segment.start[1])
+        - center[1] * (segment.end[0] - segment.start[0]) + radius * radius * delta) / 2;
     }
     appendPoint(polyline, loop[loop.length - 1].end, tolerance);
     var entityIds = ids(loop);
@@ -171,7 +370,8 @@ class SketchProfile {
     var radius = solved.radius(entity.id);
     var count = arcSteps(radius, 2 * Math.PI, tolerance);
     var polyline:Array<Array<Float>> = [];
-    for (index in 0...count) polyline.push(arcPoint(center, radius, 2 * Math.PI * index / count));
+    for (index in 0...count)
+      polyline.push(arcPoint(center, radius, 2 * Math.PI * index / count));
     polyline.push(polyline[0]);
     return new ProfileBoundary(null, entity, polyline, Math.PI * radius * radius, [entity.id]);
   }
@@ -182,8 +382,8 @@ class SketchProfile {
       var best = -1;
       var bestArea = 1e300;
       for (candidate in 0...boundaries.length) {
-        if (candidate == index
-          || boundaries[candidate].area <= boundaries[index].area + tolerance * tolerance) continue;
+        if (candidate == index || boundaries[candidate].area <= boundaries[index].area + tolerance * tolerance)
+          continue;
         if (boundaries[candidate].area < bestArea && pointIn(boundaries[candidate].polyline, sample, tolerance)) {
           best = candidate;
           bestArea = boundaries[candidate].area;
@@ -199,9 +399,8 @@ class SketchProfile {
         depth++;
         parent = boundaries[parent].parent;
         guard++;
-        if (guard > boundaries.length) throw new ProfileError("ambiguous",
-          boundaries[index].entityIds,
-          "cyclic profile nesting");
+        if (guard > boundaries.length)
+          throw new ProfileError("ambiguous", boundaries[index].entityIds, "cyclic profile nesting");
       }
       boundaries[index].depth = depth;
     }
@@ -210,20 +409,102 @@ class SketchProfile {
   private static function validateIntersections(boundaries:Array<ProfileBoundary>, tolerance:Float):Void {
     for (first in 0...boundaries.length) {
       for (second in (first + 1)...boundaries.length) {
-        if (polylinesIntersect(boundaries[first].polyline,
-          boundaries[second].polyline, tolerance)) throw new ProfileError("overlapping",
-          boundaries[first].entityIds.concat(boundaries[second].entityIds),
-          "profile boundaries overlap or touch");
+        if (polylinesIntersect(boundaries[first].polyline, boundaries[second].polyline, tolerance))
+          throw new ProfileError("overlapping", boundaries[first].entityIds.concat(boundaries[second].entityIds),
+            "profile boundaries overlap or touch");
       }
+    }
+  }
+
+  private static function constructFaces(boundaries:Array<ProfileBoundary>, plane:Plane, solved:SolvedSketch):Sketch {
+    var curves:Array<Curve> = [];
+    var result:Null<Sketch> = null;
+    try {
+      for (boundary in boundaries)
+        curves.push(makeCurve(boundary, plane, solved));
+      for (index in 0...boundaries.length) {
+        if (boundaries[index].depth % 2 != 0)
+          continue;
+        var holes:Array<Curve> = [];
+        for (candidate in 0...boundaries.length)
+          if (boundaries[candidate].parent == index && boundaries[candidate].depth % 2 == 1)
+            holes.push(curves[candidate]);
+        // Edges are named by their entities (makeCurve); a region by the entities of its outer loop.
+        var regionIds = boundaries[index].entityIds.copy();
+        regionIds.sort(Reflect.compare);
+        var face = Sketch.named(Sketch.face(curves[index], holes, plane), "r." + regionIds.join("+"));
+        if (result == null) {
+          result = face;
+        } else {
+          var combined = result.combine(face);
+          result.close();
+          face.close();
+          result = combined;
+        }
+      }
+      if (result == null)
+        throw new ProfileError("ambiguous", allIds(boundaries), "profile has no outer boundary");
+      for (curve in curves)
+        curve.close();
+      return result;
+    } catch (error:Dynamic) {
+      for (curve in curves)
+        curve.close();
+      if (result != null)
+        result.close();
+      if (Std.isOfType(error, ProfileError))
+        throw error;
+      throw new ProfileError("invalid", allIds(boundaries), "native profile construction failed: " + Std.string(error));
+    }
+  }
+
+  private static function makeCurve(boundary:ProfileBoundary, plane:Plane, solved:SolvedSketch):Curve {
+    if (boundary.circle != null) {
+      var entity = boundary.circle;
+      var center = solved.point(entity.first);
+      var localPlane = new Plane(world(plane, center), plane.xDirection, plane.normal);
+      return Curve.named(Curve.circle(solved.radius(entity.id), localPlane), "e." + entity.id);
+    }
+    var parts:Array<Curve> = [];
+    try {
+      for (segment in boundary.segments) {
+        if (segment.entity.kind == "line") {
+          parts.push(Curve.named(Curve.line(world(plane, segment.start), world(plane, segment.end)),
+            "e." + segment.entity.id));
+          continue;
+        }
+        var entity = segment.entity;
+        var center = solved.point(entity.first);
+        var radius = solved.radius(entity.id);
+        var delta = arcDelta(entity, solved);
+        var startAngle = arcAngle(entity, solved, false);
+        if (segment.reversed) {
+          startAngle = arcAngle(entity, solved, true);
+          delta = -delta;
+        }
+        parts.push(Curve.named(Curve.arc(world(plane, segment.start),
+          world(plane, arcPoint(center, radius, startAngle + delta / 2)),
+          world(plane, segment.end)), "e." + entity.id));
+      }
+      var wire = Curve.wire(parts);
+      for (part in parts)
+        part.close();
+      return wire;
+    } catch (error:Dynamic) {
+      for (part in parts)
+        part.close();
+      throw error;
     }
   }
 
   private static function connectedLoops(segments:Array<ProfileSegment>, tolerance:Float):Array<Array<ProfileSegment>> {
     var loops:Array<Array<ProfileSegment>> = [];
     var used:Array<Bool> = [];
-    for (_ in segments) used.push(false);
+    for (_ in segments)
+      used.push(false);
     for (index in 0...segments.length) {
-      if (used[index]) continue;
+      if (used[index])
+        continue;
       var loop:Array<ProfileSegment> = [];
       var current = index;
       var start = segments[index].start;
@@ -231,12 +512,14 @@ class SketchProfile {
       while (true) {
         used[current] = true;
         loop.push(segments[current]);
-        if (near(end, start, tolerance)) break;
+        if (near(end, start, tolerance))
+          break;
         var found = -1;
         var reversed = false;
         var count = 0;
         for (candidate in 0...segments.length) {
-          if (used[candidate]) continue;
+          if (used[candidate])
+            continue;
           if (near(segments[candidate].start, end, tolerance)) {
             found = candidate;
             reversed = false;
@@ -247,12 +530,11 @@ class SketchProfile {
             count++;
           }
         }
-        if (count == 0) throw new ProfileError("open",
-          ids(loop),
-          "open boundary near entity " + segments[current].entity.id);
-        if (count > 1) throw new ProfileError("branching",
-          ids(loop),
-          "branching boundary near entity " + segments[current].entity.id);
+        if (count == 0)
+          throw new ProfileError("open", ids(loop), "open boundary near entity " + segments[current].entity.id);
+        if (count > 1)
+          throw new ProfileError("branching", ids(loop),
+            "branching boundary near entity " + segments[current].entity.id);
         current = found;
         if (reversed) {
           var old = segments[current];
@@ -265,35 +547,29 @@ class SketchProfile {
     return loops;
   }
 
-  private static function rejectSelfIntersection(polyline:Array<Array<Float>>,
-      entityIds:Array<String>, tolerance:Float):Void {
+  private static function rejectSelfIntersection(polyline:Array<Array<Float>>, entityIds:Array<String>,
+      tolerance:Float):Void {
     var count = polyline.length - 1;
     for (first in 0...count) {
       for (second in (first + 1)...count) {
-        if (second == first + 1 || (first == 0 && second == count - 1)) continue;
-        if (segmentsIntersect(polyline[first],
-          polyline[first + 1], polyline[second], polyline[second + 1], tolerance))
-          throw new ProfileError("self-intersecting",
-            entityIds,
-            "self-intersecting profile boundary");
+        if (second == first + 1 || (first == 0 && second == count - 1))
+          continue;
+        if (segmentsIntersect(polyline[first], polyline[first + 1], polyline[second], polyline[second + 1], tolerance))
+          throw new ProfileError("self-intersecting", entityIds, "self-intersecting profile boundary");
       }
     }
   }
 
-  private static function polylinesIntersect(first:Array<Array<Float>>,
-      second:Array<Array<Float>>, tolerance:Float):Bool {
-    for (a in 0...(first.length - 1)) for (b in 0...(second.length - 1)) if (segmentsIntersect(first[a],
-      first[a + 1],
-      second[b],
-      second[b + 1],
-      tolerance)) return true;
+  private static function polylinesIntersect(first:Array<Array<Float>>, second:Array<Array<Float>>,
+      tolerance:Float):Bool {
+    for (a in 0...(first.length - 1))
+      for (b in 0...(second.length - 1))
+        if (segmentsIntersect(first[a], first[a + 1], second[b], second[b + 1], tolerance))
+          return true;
     return false;
   }
 
-  private static function segmentsIntersect(a:Array<Float>,
-      b:Array<Float>,
-      c:Array<Float>,
-      d:Array<Float>,
+  private static function segmentsIntersect(a:Array<Float>, b:Array<Float>, c:Array<Float>, d:Array<Float>,
       tolerance:Float):Bool {
     // Most pairs in a discretized profile are spatially separate. Reject those
     // before building vectors or doing the more expensive intersection math.
@@ -304,25 +580,19 @@ class SketchProfile {
     var abY = b[1] - a[1];
     var cdX = d[0] - c[0];
     var cdY = d[1] - c[1];
-    var padding = Math.max(tolerance,
-      tolerance * Math.max(Math.max(Math.abs(abX), Math.abs(abY)), Math.max(Math.abs(cdX), Math.abs(cdY))));
+    var padding = Math.max(tolerance, tolerance * Math.max(Math.max(Math.abs(abX), Math.abs(abY)),
+      Math.max(Math.abs(cdX), Math.abs(cdY))));
     if (Math.max(a[0], b[0]) + padding < Math.min(c[0], d[0]) - padding
-      || Math.max(c[0], d[0]) + padding < Math.min(a[0],
-      b[0]) - padding || Math.max(a[1],
-      b[1]) + padding < Math.min(c[1],
-      d[1]) - padding || Math.max(c[1],
-      d[1]) + padding < Math.min(a[1],
-      b[1]) - padding) return false;
+      || Math.max(c[0], d[0]) + padding < Math.min(a[0], b[0]) - padding
+      || Math.max(a[1], b[1]) + padding < Math.min(c[1], d[1]) - padding
+      || Math.max(c[1], d[1]) + padding < Math.min(a[1], b[1]) - padding)
+      return false;
     var ab = [b[0] - a[0], b[1] - a[1]];
     var cd = [d[0] - c[0], d[1] - c[1]];
     var denominator = cross(ab, cd);
-    if (Math.abs(denominator) <= tolerance) return pointSegmentDistance(a, c, d) <= tolerance || pointSegmentDistance(b,
-      c,
-      d) <= tolerance || pointSegmentDistance(c,
-      a,
-      b) <= tolerance || pointSegmentDistance(d,
-      a,
-      b) <= tolerance;
+    if (Math.abs(denominator) <= tolerance)
+      return pointSegmentDistance(a, c, d) <= tolerance || pointSegmentDistance(b, c, d) <= tolerance
+        || pointSegmentDistance(c, a, b) <= tolerance || pointSegmentDistance(d, a, b) <= tolerance;
     var ac = [c[0] - a[0], c[1] - a[1]];
     var u = cross(ac, cd) / denominator;
     var v = cross(ac, ab) / denominator;
@@ -333,22 +603,25 @@ class SketchProfile {
     var dx = end[0] - start[0];
     var dy = end[1] - start[1];
     var lengthSquared = dx * dx + dy * dy;
-    if (lengthSquared == 0) return distance(point, start);
+    if (lengthSquared == 0)
+      return distance(point, start);
     var parameter = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / lengthSquared;
     parameter = Math.max(0, Math.min(1, parameter));
     return distance(point, [start[0] + parameter * dx, start[1] + parameter * dy]);
   }
 
   private static function pointIn(polyline:Array<Array<Float>>, point:Array<Float>, tolerance:Float):Bool {
-    for (index in 0...(polyline.length - 1)) if (pointSegmentDistance(point,
-      polyline[index], polyline[index + 1]) <= tolerance) return false;
+    for (index in 0...(polyline.length - 1))
+      if (pointSegmentDistance(point, polyline[index], polyline[index + 1]) <= tolerance)
+        return false;
     var inside = false;
     var previous = polyline.length - 2;
     for (index in 0...(polyline.length - 1)) {
       var current = polyline[index];
       var prior = polyline[previous];
-      if ((current[1] > point[1]) != (prior[1] > point[1]) && point[0]
-        < (prior[0] - current[0]) * (point[1] - current[1]) / (prior[1] - current[1]) + current[0]) inside = !inside;
+      if ((current[1] > point[1]) != (prior[1] > point[1])
+        && point[0] < (prior[0] - current[0]) * (point[1] - current[1]) / (prior[1] - current[1]) + current[0])
+        inside = !inside;
       previous = index;
     }
     return inside;
@@ -363,10 +636,12 @@ class SketchProfile {
       y += polyline[index][1];
     }
     var center = [x / count, y / count];
-    if (pointIn(polyline, center, 0)) return center;
+    if (pointIn(polyline, center, 0))
+      return center;
     for (index in 0...count) {
       var candidate = [(polyline[index][0] + center[0]) / 2, (polyline[index][1] + center[1]) / 2];
-      if (pointIn(polyline, candidate, 0)) return candidate;
+      if (pointIn(polyline, candidate, 0))
+        return candidate;
     }
     return polyline[0];
   }
@@ -377,17 +652,26 @@ class SketchProfile {
       var value = solved.point(point.id);
       scale = Math.max(scale, Math.max(Math.abs(value[0]), Math.abs(value[1])));
     }
-    for (entity in authored.entities()) if (entity.kind == "circle" || entity.kind == "arc") scale = Math.max(scale,
-      solved.radius(entity.id));
+    for (entity in authored.entities())
+      if (entity.kind == "circle" || entity.kind == "arc")
+        scale = Math.max(scale, solved.radius(entity.id));
     return scale;
   }
 
-  private static function arcDelta(entity:SketchEntity):Float {
-    var delta = entity.endAngle - entity.startAngle;
+  /** The angle about the arc's centre of its start point, or of its end point when `end`. */
+  private static function arcAngle(entity:SketchEntity, solved:SolvedSketch, end:Bool):Float {
+    var center = solved.point(entity.first), at = solved.point(end ? cast entity.third : cast entity.second);
+    return Math.atan2(at[1] - center[1], at[0] - center[0]);
+  }
+
+  private static function arcDelta(entity:SketchEntity, solved:SolvedSketch):Float {
+    var delta = arcAngle(entity, solved, true) - arcAngle(entity, solved, false);
     if (entity.clockwise) {
-      while (delta >= 0) delta -= 2 * Math.PI;
+      while (delta >= 0)
+        delta -= 2 * Math.PI;
     } else {
-      while (delta <= 0) delta += 2 * Math.PI;
+      while (delta <= 0)
+        delta += 2 * Math.PI;
     }
     return delta;
   }
@@ -403,10 +687,13 @@ class SketchProfile {
   }
 
   private static function appendPoint(values:Array<Array<Float>>, point:Array<Float>, tolerance:Float):Void {
-    if (values.length == 0 || !near(values[values.length - 1], point, tolerance)) values.push(point);
+    if (values.length == 0 || !near(values[values.length - 1], point, tolerance))
+      values.push(point);
   }
 
-
+  private static function world(plane:Plane, point:Array<Float>):Vector {
+    return plane.toWorld(new Vector(point[0], point[1]));
+  }
 
   private static function near(first:Array<Float>, second:Array<Float>, tolerance:Float):Bool {
     return distance(first, second) <= tolerance;
@@ -424,13 +711,16 @@ class SketchProfile {
 
   private static function ids(loop:Array<ProfileSegment>):Array<String> {
     var result:Array<String> = [];
-    for (segment in loop) result.push(segment.entity.id);
+    for (segment in loop)
+      result.push(segment.entity.id);
     return result;
   }
 
   private static function allIds(boundaries:Array<ProfileBoundary>):Array<String> {
     var result:Array<String> = [];
-    for (boundary in boundaries) for (id in boundary.entityIds) result.push(id);
+    for (boundary in boundaries)
+      for (id in boundary.entityIds)
+        result.push(id);
     return result;
   }
 }

@@ -119,7 +119,7 @@ class SheetBaseSmoke {
     var center = curved.addPoint(new SketchPoint("center", 0, 0));
     var left = curved.addPoint(new SketchPoint("left", -10, 0));
     var right = curved.addPoint(new SketchPoint("right", 10, 0));
-    var arc = curved.addEntity(SketchEntity.arc("arc", "center", 10, 0, Math.PI));
+    var arc = curved.addEntity(SketchEntity.arc("arc", "center", "right", "left"));
     var diameter = curved.addEntity(SketchEntity.line("diameter", "left", "right"));
     var curvedDocument = new Document();
     var curvedSource = curvedDocument.add(new ConstrainedSketchFeature(curved));

@@ -1,0 +1,189 @@
+package cadkit.sketch.edit;
+
+import cadkit.parametric.ParameterKind;
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SketchConstraint;
+
+/**
+	Regular polygons: click the centre, then a corner (mode "inscribed") or the middle of a side (mode "circumscribed";
+	M switches). The sides are held equal and the corners on a construction circle, so the polygon stays regular whatever is
+	dimensioned. `sides` is 6 until set.
+*/
+class PolygonTool implements SketchHudTool {
+  public var sides:Int;
+  public var mode:String = "inscribed";
+  private var center:Null<SketchSnap> = null;
+  private var current:Null<SketchSnap> = null;
+  /** Numbers the user typed and locked: the circumradius (or, circumscribed, the distance to a side) in the sketch's unit; and the side count. */
+  private var lockedRadius:Null<Float> = null;
+  private var lockedSides:Null<Int> = null;
+
+  public function new(sides:Int = 6, mode:String = "inscribed") {
+    this.sides = sides < 3 ? 3 : sides;
+    this.mode = mode;
+  }
+
+  public function name():String return "polygon";
+
+  /** The snap with the locked radius applied along the cursor's direction. */
+  private function locked(snap:SketchSnap):SketchSnap {
+    if (center == null || lockedRadius == null)
+      return snap;
+    var first:SketchSnap = cast center;
+    var dx = snap.x - first.x, dy = snap.y - first.y, length = Math.sqrt(dx * dx + dy * dy);
+    var radius:Float = cast lockedRadius;
+    return length < 1e-12 ? new SketchSnap("free", first.x + radius, first.y) : new SketchSnap("free",
+      first.x + dx / length * radius, first.y + dy / length * radius);
+  }
+
+  public function hudFields(editor:SketchEditor):Array<HudField> {
+    if (center == null || current == null)
+      return [];
+    var first:SketchSnap = cast center, now = locked(cast current);
+    var distance = Math.sqrt((now.x - first.x) * (now.x - first.x) + (now.y - first.y) * (now.y - first.y));
+    return [
+      new HudField("radius", mode == "inscribed" ? "Radius" : "Apothem", ParameterKind.Length, distance,
+        lockedRadius != null),
+      new HudField("sides", "Sides", ParameterKind.Count, sides, lockedSides != null),
+    ];
+  }
+
+  public function lockField(editor:SketchEditor, index:Int, input:DimensionInput):Void {
+    if (index == 0 && input.shown > 0)
+      lockedRadius = input.shown;
+    else if (index == 1 && input.canonical >= 3) {
+      lockedSides = Std.int(input.canonical);
+      sides = Std.int(input.canonical);
+    }
+  }
+
+  public function unlockField(editor:SketchEditor, index:Int):Void {
+    if (index == 0)
+      lockedRadius = null;
+    else
+      lockedSides = null;
+  }
+
+  public function commitFromHud(editor:SketchEditor):Bool {
+    if (center == null || current == null)
+      return false;
+    var first:SketchSnap = cast center, now = locked(cast current);
+    if (Math.abs(now.x - first.x) + Math.abs(now.y - first.y) < 1e-9)
+      return false;
+    create(editor, first, now);
+    center = null;
+    return true;
+  }
+
+  public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
+    var snap = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
+    current = snap;
+    if (center == null) {
+      center = snap;
+      return;
+    }
+    create(editor, cast center, snap);
+    center = null;
+  }
+
+  public function pointerMove(editor:SketchEditor, event:SketchPointerEvent):Void
+    current = locked(editor.snap(event.x, event.y, event.pixel, null, event.ctrl));
+
+  public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {}
+
+  public function key(editor:SketchEditor, key:String):Bool {
+    if (key == "m" || key == "M") {
+      mode = mode == "inscribed" ? "circumscribed" : "inscribed";
+      return true;
+    }
+    return false;
+  }
+
+  public function cancel(editor:SketchEditor):Bool {
+    if (center == null)
+      return false;
+    lockedRadius = null;
+    lockedSides = null;
+    center = null;
+    return true;
+  }
+
+  /** The corners for a centre and the point clicked, as x, y pairs; empty when they coincide. */
+  public function corners(cx:Float, cy:Float, x:Float, y:Float):Array<Float> {
+    var dx = x - cx, dy = y - cy, distance = Math.sqrt(dx * dx + dy * dy);
+    var result:Array<Float> = [];
+    if (distance < 1e-9)
+      return result;
+    var angle = Math.atan2(dy, dx);
+    var radius = distance;
+    if (mode == "circumscribed") {
+      // The click is the middle of a side: the corners are half a step round, and farther out.
+      radius = distance / Math.cos(Math.PI / sides);
+      angle -= Math.PI / sides;
+    }
+    for (index in 0...sides) {
+      var at = angle + 2 * Math.PI * index / sides;
+      result.push(cx + radius * Math.cos(at));
+      result.push(cy + radius * Math.sin(at));
+    }
+    return result;
+  }
+
+  public function preview():SketchPreview {
+    var result = new SketchPreview();
+    result.snap = current;
+    if (current == null)
+      return result;
+    var now:SketchSnap = cast current;
+    result.hint = center == null ? now.hint() : sides + " sides, " + mode;
+    for (guide in now.guides)
+      result.guides.push(guide);
+    if (center != null) {
+      var first:SketchSnap = cast center;
+      var points = corners(first.x, first.y, now.x, now.y);
+      for (index in 0...Std.int(points.length / 2)) {
+        var next = (index + 1) % sides;
+        result.line(points[2 * index], points[2 * index + 1], points[2 * next], points[2 * next + 1]);
+      }
+    }
+    return result;
+  }
+
+  private function create(editor:SketchEditor, middle:SketchSnap, at:SketchSnap):Void {
+    var points = corners(middle.x, middle.y, at.x, at.y);
+    if (points.length == 0)
+      return;
+    var count = sides;
+    var radius =
+      Math.sqrt((points[0] - middle.x) * (points[0] - middle.x) + (points[1] - middle.y) * (points[1] - middle.y));
+    var radiusLock = lockedRadius;
+    var apothem = mode == "circumscribed";
+    lockedRadius = null;
+    lockedSides = null;
+    editor.hud.reset();
+    editor.edit("Polygon", function(draft:ConstrainedSketch):Void {
+      var w = new SketchDraftWriter(draft);
+      var centerId = w.snapped(middle);
+      var ring = w.circle(centerId, radius, true);
+      var corner:Array<String> = [];
+      for (index in 0...count) {
+        var id = w.point(points[2 * index], points[2 * index + 1]);
+        corner.push(id);
+        w.pointOn(id, ring);
+      }
+      var edges:Array<String> = [];
+      for (index in 0...count)
+        edges.push(w.line(corner[index], corner[(index + 1) % count]));
+      for (index in 1...count)
+        w.equal(edges[0], edges[index]);
+      // The locked number is the circle's radius, or the distance from the centre to a side (the centre is left of each side, so negative).
+      if (radiusLock != null) {
+        if (apothem)
+          w.add(SketchConstraint.lineDistance(w.fresh("lineDistance"), centerId, edges[0], -cast(radiusLock, Float)));
+        else
+          w.radius(ring, cast radiusLock);
+      }
+    });
+    editor.selection.clear();
+  }
+}

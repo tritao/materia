@@ -19,7 +19,9 @@ class SketchPartition {
     var count = layout.variableCount;
     var parent = [for (i in 0...count) i];
     references = [for (c in layout.constraintList) referencedVariables(layout, c)];
-    for (list in references) for (k in 1...list.length) union(parent, list[0], list[k]);
+    for (list in references)
+      for (k in 1...list.length)
+        union(parent, list[0], list[k]);
     var slot = [for (_ in 0...count) -1];
     for (index in 0...layout.constraintList.length) {
       if (references[index].length == 0) continue;
@@ -63,7 +65,8 @@ class SketchPartition {
     var neighbours:Array<Array<Int>> = [for (_ in 0...k)[]];
     for (index in part.constraints) {
       var list = [for (v in references[index]) variableLocal[v]];
-      for (a in list) for (b in list) if (a != b && neighbours[a].indexOf(b) < 0) neighbours[a].push(b);
+      for (a in list) for (b in list)
+        if (a != b && neighbours[a].indexOf(b) < 0) neighbours[a].push(b);
     }
     var ordering = EnvelopeCholesky.order(neighbours);
     part.position = ordering.position;
@@ -98,6 +101,16 @@ class SketchPartition {
       }
       var e = layout.entities.get(id);
       if (e == null) continue;
+      if (e.kind == "spline") {
+        for (control in e.controls) {
+          var v = layout.pointIndex.get(control);
+          if (v != null) {
+            result.push(v);
+            result.push(v + 1);
+          }
+        }
+        continue;
+      }
       var first = layout.pointIndex.get(e.first);
       if (first != null) {
         result.push(first);
@@ -108,6 +121,20 @@ class SketchPartition {
         if (second != null) {
           result.push(second);
           result.push(second + 1);
+        }
+      }
+      if (e.third != null) {
+        var third = layout.pointIndex.get(e.third);
+        if (third != null) {
+          result.push(third);
+          result.push(third + 1);
+        }
+      }
+      if (e.fourth != null) {
+        var fourth = layout.pointIndex.get(e.fourth);
+        if (fourth != null) {
+          result.push(fourth);
+          result.push(fourth + 1);
         }
       }
       var r = layout.radiusIndex.get(id);

@@ -1,0 +1,247 @@
+package cadkit.sketch;
+
+import CadKit;
+
+/**
+	The solved curves of one sketch, held natively. Upload once after a
+	solve and ask many times: intersections, the nearest entity to a point, display polylines. The
+	geometry never changes; a changed sketch is uploaded again. Construction entities are included and
+	answer like any other.
+*/
+class SketchGeometry {
+  private static final CONSTRUCTION = 1;
+  private static final CLOCKWISE = 2;
+  private static final BYTES_PER_HIT = 48;
+  private static final BYTES_PER_CURVE = 64;
+  private static final BYTES_PER_RANGE = 8;
+  private static final BYTES_PER_POINT = 16;
+  private static final BYTES_PER_REGION = 40;
+  private static final BYTES_PER_PIECE = 88;
+
+  /** The entity of each curve, in sketch order. */
+  public final entityIds:Array<String>;
+  private var native:CadKit.OwnedSketchHandle;
+  private var hits:Null<Array<SketchIntersection>>;
+  private var regionList:Null<Array<SketchRegion>>;
+
+  private function new(native:CadKit.OwnedSketchHandle, entityIds:Array<String>) {
+    this.native = native;
+    this.entityIds = entityIds;
+    hits = null;
+    regionList = null;
+  }
+
+  /**
+		`tolerance` is the length below which points count as coincident; zero (the default) means 1e-9
+		times the sketch's extent.
+	*/
+  public static function build(sketch:ConstrainedSketch, solved:SolvedSketch, tolerance:Float = 0):SketchGeometry
+    return fromSpecs(specsOf(sketch, solved), tolerance);
+
+  /** The entities of a solved sketch as curves, in sketch order, for `fromSpecs` (a tool can change some first). */
+  public static function specsOf(sketch:ConstrainedSketch, solved:SolvedSketch):Array<SketchCurveSpec> {
+    var result:Array<SketchCurveSpec> = [];
+    for (entity in sketch.viewEntities()) {
+      if (entity.kind == "line") {
+        var a = solved.viewPoint(entity.first), b = solved.viewPoint(cast entity.second);
+        result.push(SketchCurveSpec.line(entity.id, a[0], a[1], b[0], b[1], entity.construction));
+      } else if (entity.kind == "circle") {
+        var c = solved.viewPoint(entity.first);
+        result.push(SketchCurveSpec.circle(entity.id, c[0], c[1], solved.radius(entity.id), entity.construction));
+      } else if (entity.kind == "conic") {
+        var s = solved.viewPoint(entity.first),
+          pp = solved.viewPoint(cast entity.second),
+          e = solved.viewPoint(cast entity.third);
+        result.push(SketchCurveSpec.conic(entity.id, s[0], s[1], pp[0], pp[1], e[0], e[1],
+          SketchConic.weight(solved.radius(entity.id)), entity.construction));
+      } else if (entity.kind == "spline") {
+        var poles:Array<Float> = [];
+        for (id in entity.controls) {
+          var at = solved.viewPoint(id);
+          poles.push(at[0]);
+          poles.push(at[1]);
+        }
+        result.push(SketchCurveSpec.spline(entity.id, poles, entity.degree, entity.construction));
+      } else if (entity.kind == "ellipse" || entity.kind == "ellipseArc") {
+        var c = solved.viewPoint(entity.first), m = solved.viewPoint(cast entity.second);
+        var along = Math.sqrt((m[0] - c[0]) * (m[0] - c[0]) + (m[1] - c[1]) * (m[1] - c[1])),
+          across = solved.radius(entity.id);
+        var rotation = Math.atan2(m[1] - c[1], m[0] - c[0]);
+        if (entity.kind == "ellipse") {
+          result.push(SketchCurveSpec.ellipse(entity.id, c[0], c[1], along, across, rotation, entity.construction));
+        } else {
+          var s = solved.viewPoint(cast entity.third), e = solved.viewPoint(cast entity.fourth);
+          result.push(SketchCurveSpec.ellipseArc(entity.id, c[0], c[1], along, across, rotation,
+            eccentricAngle(c, along, across, rotation, s),
+            eccentricAngle(c, along, across, rotation, e), entity.clockwise, entity.construction));
+        }
+      } else {
+        var center = solved.viewPoint(entity.first),
+          start = solved.viewPoint(cast entity.second),
+          end = solved.viewPoint(cast entity.third);
+        result.push(SketchCurveSpec.arc(entity.id, center[0], center[1], solved.radius(entity.id),
+          Math.atan2(start[1] - center[1], start[0] - center[0]),
+          Math.atan2(end[1] - center[1], end[0] - center[0]), entity.clockwise, entity.construction));
+      }
+    }
+    return result;
+  }
+
+  /** The eccentric angle of `p` on the ellipse about `c` with semi-axes `along` (direction `rotation`) and `across`. */
+  public static function eccentricAngle(c:Array<Float>, along:Float, across:Float, rotation:Float,
+      p:Array<Float>):Float {
+    var cs = Math.cos(rotation), sn = Math.sin(rotation), qx = p[0] - c[0], qy = p[1] - c[1];
+    return Math.atan2((-qx * sn + qy * cs) / across, (qx * cs + qy * sn) / along);
+  }
+
+  /** Native geometry for curves given by coordinates; answers name curves by their `id`s. */
+  public static function fromSpecs(specs:Array<SketchCurveSpec>, tolerance:Float = 0):SketchGeometry {
+    var curves:Array<CadKit.SketchCurve> = [];
+    var ids:Array<String> = [];
+    var poles:Array<CadKit.Vec2> = [];
+    for (spec in specs) {
+      var curve = new CadKit.SketchCurve();
+      curve.set_kind(spec.kind);
+      curve.set_flags((spec.construction ? CONSTRUCTION : 0) | (spec.clockwise ? CLOCKWISE : 0));
+      curve.set_a(spec.a);
+      curve.set_b(spec.b);
+      curve.set_c(spec.c);
+      curve.set_d(spec.d);
+      curve.set_e(spec.e);
+      curve.set_f(spec.f);
+      curve.set_g(spec.g);
+      if (spec.kind == 6) {
+        // A spline's control points go in the shared list; the curve says where its own start and how many there are.
+        curve.set_a(poles.length);
+        curve.set_b(Std.int(spec.poles.length / 2));
+        curve.set_c(spec.degree);
+        for (index in 0...Std.int(spec.poles.length / 2)) {
+          var pole = new CadKit.Vec2();
+          pole.set_x(spec.poles[2 * index]);
+          pole.set_y(spec.poles[2 * index + 1]);
+          poles.push(pole);
+        }
+      }
+      curves.push(curve);
+      ids.push(spec.id);
+    }
+    return new SketchGeometry(poles.length == 0 ? CadKit.sketchCreateChecked(curves,
+      tolerance) : CadKit.sketchCreateWithSplinesChecked(curves, poles, tolerance), ids);
+  }
+
+  /** Every meeting of two entities, ordered by the entities' positions in the sketch. */
+  public function intersections():Array<SketchIntersection> {
+    if (hits != null)
+      return hits.copy();
+    var bytes = CadKit.sketchCopyIntersectionsBytesChecked(native.borrow());
+    var result:Array<SketchIntersection> = [];
+    for (index in 0...Std.int(bytes.length / BYTES_PER_HIT)) {
+      var at = index * BYTES_PER_HIT;
+      result.push(new SketchIntersection(entityIds[bytes.getInt32(at)], entityIds[bytes.getInt32(at + 4)],
+        bytes.getDouble(at + 8),
+        bytes.getDouble(at + 16), bytes.getDouble(at + 24), bytes.getDouble(at + 32), bytes.getInt32(at + 40) != 0));
+    }
+    hits = result;
+    return result.copy();
+  }
+
+  /**
+		The bounded regions the non-construction entities enclose, each with its boundary in pieces and a name (see
+		`SketchRegionNames`). Found once and kept. Curves that cross or overlap split each other, so overlapping shapes give
+		several regions; curves that enclose nothing give none.
+	*/
+  public function regions():Array<SketchRegion> {
+    if (regionList != null)
+      return regionList.copy();
+    var regionBytes = CadKit.sketchCopyRegionsBytesChecked(native.borrow());
+    var pieceBytes = CadKit.sketchCopyRegionPiecesBytesChecked(native.borrow());
+    var result:Array<SketchRegion> = [];
+    for (index in 0...Std.int(regionBytes.length / BYTES_PER_REGION)) {
+      var at = index * BYTES_PER_REGION;
+      var first = regionBytes.getInt32(at), count = regionBytes.getInt32(at + 4);
+      var pieces:Array<SketchRegionPiece> = [];
+      for (k in first...first + count) {
+        var p = k * BYTES_PER_PIECE;
+        pieces.push(new SketchRegionPiece(entityIds[pieceBytes.getInt32(p)], pieceBytes.getInt32(p + 4),
+          pieceBytes.getInt32(p + 8),
+          pieceBytes.getDouble(p + 16), pieceBytes.getDouble(p + 24), pieceBytes.getDouble(p + 32),
+          pieceBytes.getDouble(p + 40),
+          pieceBytes.getDouble(p + 48), pieceBytes.getDouble(p + 56), pieceBytes.getDouble(p + 64),
+          pieceBytes.getDouble(p + 72), pieceBytes.getDouble(p + 80)));
+      }
+      result.push(new SketchRegion("", regionBytes.getDouble(at + 16), regionBytes.getDouble(at + 24),
+        regionBytes.getDouble(at + 32),
+        regionBytes.getInt32(at + 8), pieces));
+    }
+    SketchRegionNames.assign(result);
+    regionList = result;
+    return result.copy();
+  }
+
+  /**
+		The chain of entities `ids` offset by `distance` towards the side of (sideX, sideY): lines, circles and arcs (ids `offset0`, …) joined with
+		arcs at outer corners and trimmed where they cross, as the native wire offset makes them. Throws when the distance cannot be offset.
+	*/
+  public function offset(ids:Array<String>, distance:Float, sideX:Float, sideY:Float):Array<SketchCurveSpec> {
+    var indices:Array<Int> = [];
+    for (id in ids) {
+      var index = entityIds.indexOf(id);
+      if (index < 0)
+        throw "no such sketch entity: " + id;
+      indices.push(index);
+    }
+    var count = CadKit.sketchOffsetChecked(native.borrow(), indices, distance, sideX, sideY);
+    var bytes = CadKit.sketchCopyOffsetBytesChecked(native.borrow());
+    var result:Array<SketchCurveSpec> = [];
+    for (index in 0...count) {
+      var at = index * BYTES_PER_CURVE;
+      var kind = bytes.getInt32(at), flags = bytes.getInt32(at + 4);
+      var a = bytes.getDouble(at + 8),
+        b = bytes.getDouble(at + 16),
+        c = bytes.getDouble(at + 24),
+        d = bytes.getDouble(at + 32),
+        e = bytes.getDouble(at + 40);
+      var id = "offset" + index;
+      if (kind == 1)
+        result.push(SketchCurveSpec.line(id, a, b, c, d));
+      else if (kind == 2)
+        result.push(SketchCurveSpec.circle(id, a, b, c));
+      else if (kind == 3)
+        result.push(SketchCurveSpec.arc(id, a, b, c, d, e, (flags & CLOCKWISE) != 0));
+    }
+    return result;
+  }
+
+  /** The entity nearest (x, y) within `maxDistance`, or null when none is that close. */
+  public function nearest(x:Float, y:Float, maxDistance:Float):Null<NearestSketchEntity> {
+    var found = CadKit.sketchNearestCurveChecked(native.borrow(), x, y, maxDistance);
+    if (found.get_found() == 0)
+      return null;
+    return new NearestSketchEntity(entityIds[found.get_curve()], found.get_x(), found.get_y(), found.get_t(),
+      found.get_distance());
+  }
+
+  /**
+		Display polylines within `deflection` of the true curves, one per entity in sketch order, as flat
+		x, y, x, y… arrays. A circle's polyline is closed.
+	*/
+  public function polylines(deflection:Float):Array<Array<Float>> {
+    var ranges = CadKit.sketchCopyPolylineRangesBytesChecked(native.borrow(), deflection);
+    var points = CadKit.sketchCopyPolylinePointsBytesChecked(native.borrow(), deflection);
+    var result:Array<Array<Float>> = [];
+    for (index in 0...Std.int(ranges.length / BYTES_PER_RANGE)) {
+      var first = ranges.getInt32(index * BYTES_PER_RANGE), count = ranges.getInt32(index * BYTES_PER_RANGE + 4);
+      var line:Array<Float> = [];
+      for (point in first...first + count) {
+        line.push(points.getDouble(point * BYTES_PER_POINT));
+        line.push(points.getDouble(point * BYTES_PER_POINT + 8));
+      }
+      result.push(line);
+    }
+    return result;
+  }
+
+  public function close():Void {
+    native.close();
+  }
+}

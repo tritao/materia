@@ -3,7 +3,10 @@ package cadkit.parametric;
 import cadkit.parametric.ExpressionValue;
 import cadkit.parametric.ParameterKind;
 
-/** Small dimensional expression parser supporting identifiers, +, -, *, /, and parentheses. */
+/**
+ * Small dimensional expression parser supporting identifiers, +, -, *, /, and parentheses. A number may
+ * carry a unit (`10 mm`, `2.5in`, `45 deg`): it is then a length in canonical millimetres or an angle in radians.
+ */
 class ParameterExpression {
   public final source:String;
   public final dependencies:Array<String>;
@@ -106,7 +109,7 @@ class ParameterExpression {
       if (source.charCodeAt(index) == 46) throw new ParametricError("invalid expression number");
       var number = Std.parseFloat(source.substring(start, index));
       if (!Math.isFinite(number)) throw new ParametricError("invalid expression number");
-      return new ExpressionValue(number, ParameterKind.Scalar);
+      return withUnit(number);
     }
     var identifierStart = source.charCodeAt(index);
     if (!isLetter(identifierStart)
@@ -119,6 +122,38 @@ class ParameterExpression {
     }
     if (index == start) throw new ParametricError("expected expression value at " + index);
     return lookup(source.substring(start, index));
+  }
+
+  /** The number as written: scalar, or a length or angle when a unit follows it (after at most spaces). */
+  private function withUnit(number:Float):ExpressionValue {
+    var before = index;
+    skipSpace();
+    var wordStart = index;
+    while (isLetter(source.charCodeAt(index))) index++;
+    var word = source.substring(wordStart, index);
+    // A letter run that continues into digits or an underscore is an identifier, not a unit.
+    var next = source.charCodeAt(index);
+    var factor:Null<Float> = word == "" || isDigit(next) || next == 95 || next == 46 ? null : unitFactor(word);
+    if (factor == null) {
+      index = before;
+      return new ExpressionValue(number, ParameterKind.Scalar);
+    }
+    return new ExpressionValue(number * factor,
+      word == "deg" || word == "rad" ? ParameterKind.Angle : ParameterKind.Length);
+  }
+
+  /** Canonical (millimetres or radians) per unit, or null for a word that is not a unit. */
+  private static function unitFactor(word:String):Null<Float> {
+    return switch word {
+      case "mm": 1.0;
+      case "cm": 10.0;
+      case "m": 1000.0;
+      case "in": 25.4;
+      case "ft": 304.8;
+      case "deg": Math.PI / 180.0;
+      case "rad": 1.0;
+      default: null;
+    };
   }
 
   private static function isDigit(code:Null<Int>):Bool {

@@ -71,6 +71,40 @@ class Curve extends Model {
       vec(plane.origin) + "|" + vec(plane.normal) + "|" + ShapeKey.number(radius)));
   }
 
+  /**
+   * An ellipse about the plane's origin, with its major semi-axis `major` along `majorDirection` (in the plane) and the minor one `minor`; or, unless
+   * `full`, the part of it from eccentric angle `start` to `end` counterclockwise (seen against the plane's normal).
+   */
+  public static function ellipse(plane:Plane, majorDirection:Vector, major:Float, minor:Float, full:Bool = true,
+      start:Float = 0, end:Float = 0):Curve {
+    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.ellipseChecked(plane.origin.native(), plane.normal.native(),
+      majorDirection.native(), major, minor, start, end, full ? 1 : 0)),
+      "ellipse",
+      vec(plane.origin) + "|" + vec(plane.normal) + "|" + vec(majorDirection) + "|" + ShapeKey.number(major) + "|"
+      + ShapeKey.number(minor) + "|" + (full ? "full" : ShapeKey.number(start) + "|" + ShapeKey.number(end))));
+  }
+
+  /**
+   * A clamped uniform B-spline (unit weights, parameter 0 to 1, the curve of a sketch spline) through the world-space control points `poles`,
+   * or the part of it between parameters `start` and `end`.
+   */
+  public static function bspline(poles:Array<Vector>, degree:Int, start:Float = 0, end:Float = 1):Curve {
+    var values:Array<CadKit.Vec3> = [];
+    for (p in poles) values.push(p.native());
+    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.bsplineChecked(values, degree, start, end)),
+      "bspline",
+      degree + "|" + ShapeKey.number(start) + "|" + ShapeKey.number(end) + "|" + [for (p in poles) vec(p)].join(";")));
+  }
+
+  /** The conic arc from `start` to `end` with apex `apex` and weight `weight` (see `SketchConic`), or the part of it between parameters `t0` and `t1`. */
+  public static function conic(start:Vector, apex:Vector, end:Vector, weight:Float, t0:Float = 0, t1:Float = 1):Curve {
+    return new Curve(leaf(Shape.fromOwnedHandle(CadKit.conicChecked(start.native(), apex.native(), end.native(), weight,
+      t0, t1)),
+      "conic",
+      vec(start) + "|" + vec(apex) + "|" + vec(end) + "|" + ShapeKey.number(weight) + "|" + ShapeKey.number(t0) + "|"
+      + ShapeKey.number(t1)));
+  }
+
   public static function spline(points:Array<Vector>):Curve {
     var values:Array<CadKit.Vec3> = [];
     for (p in points) values.push(p.native());

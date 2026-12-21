@@ -1,0 +1,107 @@
+package cadkit.sketch.edit;
+
+import cadkit.sketch.ConstrainedSketch;
+import cadkit.sketch.SketchConic;
+
+/**
+	Conic arcs: click the start, the end, then the apex (where the tangents at the two ends meet); a fourth click, near the curve, sets rho (how far the
+	curve bulges towards the apex) by where it lies between the middle of the chord and the apex. Enter or a double click finishes with rho one half, a parabola.
+*/
+class ConicTool implements SketchTool {
+  private var clicks:Array<SketchSnap> = [];
+  private var current:Null<SketchSnap> = null;
+
+  public function new() {}
+
+  public function name():String return "conic";
+
+  public function pointerDown(editor:SketchEditor, event:SketchPointerEvent):Void {
+    var snap = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
+    current = snap;
+    if (event.clicks >= 2 && clicks.length == 3) {
+      create(editor, 0.5);
+      return;
+    }
+    if (clicks.length > 0 && distance(clicks[clicks.length - 1], snap) < 1e-9)
+      return;
+    clicks.push(snap);
+    if (clicks.length == 4) {
+      var held:SketchSnap = cast clicks.pop();
+      create(editor, rhoFor(held));
+    }
+  }
+
+  private static function distance(a:SketchSnap, b:SketchSnap):Float
+    return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+
+  /** Rho for a shoulder point: its place between the middle of the chord and the apex, as a fraction of that distance. */
+  private function rhoFor(shoulder:SketchSnap):Float {
+    var mx = (clicks[0].x + clicks[1].x) / 2, my = (clicks[0].y + clicks[1].y) / 2;
+    var dx = clicks[2].x - mx, dy = clicks[2].y - my, length2 = dx * dx + dy * dy;
+    if (length2 < 1e-24)
+      return 0.5;
+    var along = ((shoulder.x - mx) * dx + (shoulder.y - my) * dy) / length2;
+    return Math.min(0.99, Math.max(0.01, along));
+  }
+
+  public function pointerMove(editor:SketchEditor, event:SketchPointerEvent):Void
+    current = editor.snap(event.x, event.y, event.pixel, null, event.ctrl);
+
+  public function pointerUp(editor:SketchEditor, event:SketchPointerEvent):Void {}
+
+  public function key(editor:SketchEditor, key:String):Bool {
+    if (key == "Enter" && clicks.length == 3) {
+      create(editor, 0.5);
+      return true;
+    }
+    return false;
+  }
+
+  public function cancel(editor:SketchEditor):Bool {
+    if (clicks.length == 0)
+      return false;
+    clicks = [];
+    return true;
+  }
+
+  private function create(editor:SketchEditor, rho:Float):Void {
+    var held = clicks.copy();
+    clicks = [];
+    editor.hud.reset();
+    editor.edit("Conic", function(draft:ConstrainedSketch):Void {
+      var w = new SketchDraftWriter(draft);
+      var start = w.snapped(held[0]), end = w.snapped(held[1]), apex = w.snapped(held[2]);
+      var id = w.fresh("conic");
+      draft.addEntity(cadkit.sketch.SketchEntity.conic(id, start, apex, end, rho));
+    });
+  }
+
+  public function preview():SketchPreview {
+    var result = new SketchPreview();
+    result.snap = current;
+    var points = clicks.copy();
+    if (current != null) {
+      var now:SketchSnap = cast current;
+      result.hint = now.hint();
+      for (guide in now.guides)
+        result.guides.push(guide);
+      points.push(now);
+    }
+    if (points.length == 2) {
+      result.line(points[0].x, points[0].y, points[1].x, points[1].y);
+    } else if (points.length >= 3) {
+      var rho = points.length == 4 ? rhoFor(points[3]) : 0.5, w = SketchConic.weight(rho);
+      var previous = SketchConic.point(points[0].x, points[0].y, points[2].x, points[2].y, points[1].x, points[1].y, w,
+        0);
+      for (step in 1...49) {
+        var next = SketchConic.point(points[0].x, points[0].y, points[2].x, points[2].y, points[1].x, points[1].y, w,
+          step / 48);
+        result.line(previous[0], previous[1], next[0], next[1]);
+        previous = next;
+      }
+      result.line(points[0].x, points[0].y, points[2].x, points[2].y);
+      result.line(points[1].x, points[1].y, points[2].x, points[2].y);
+    }
+    return result;
+  }
+}

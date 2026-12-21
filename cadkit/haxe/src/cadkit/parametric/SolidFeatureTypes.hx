@@ -8,6 +8,7 @@ import cadkit.parametric.features.ChamferFeature;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.features.DatumSketchFeature;
 import cadkit.parametric.features.DefinitionOutputFeature;
+import cadkit.parametric.features.ExternalGeometry;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FaceFeature;
 import cadkit.parametric.features.FilletFeature;
@@ -466,8 +467,14 @@ private class ConstrainedSketchCodec extends SolidCodec {
   override public function type():String return "constrained-sketch";
 
   override public function ownedReferences(feature:Feature):Array<TopologyReference> {
-    var support = (cast feature:ConstrainedSketchFeature).supportFaceReference;
-    return support == null ? [] : [support];
+    var selectedSketch:ConstrainedSketchFeature = cast feature;
+    var references:Array<TopologyReference> = [];
+    if (selectedSketch.supportFaceReference != null) references.push(selectedSketch.supportFaceReference);
+    for (external in selectedSketch.externals()) {
+      var linked = external.reference;
+      if (linked != null) references.push(linked);
+    }
+    return references;
   }
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
@@ -489,9 +496,29 @@ private class ConstrainedSketchCodec extends SolidCodec {
         value: number
       };
       if (constraint.reference) Reflect.setField(record, "reference", true);
+      if (constraint.inactive) Reflect.setField(record, "inactive", true);
       constraints.push(record);
     }
-    return {
+    var entities:Array<Dynamic> = [];
+    for (entity in sketch.entities()) {
+      var entityRecord:Dynamic = {
+        id: entity.id,
+        kind: entity.kind,
+        first: entity.first,
+        second: entity.second,
+        third: entity.third,
+        radius: entity.radius,
+        clockwise: entity.clockwise,
+        construction: entity.construction
+      };
+      if (entity.fourth != null) Reflect.setField(entityRecord, "fourth", entity.fourth);
+      if (entity.kind == "spline") {
+        Reflect.setField(entityRecord, "controls", entity.controls.copy());
+        Reflect.setField(entityRecord, "degree", entity.degree);
+      }
+      entities.push(entityRecord);
+    }
+    var result:Dynamic = {
       units: sketch.units,
       plane: {
         origin: context.encodeVector(sketch.plane.origin),
@@ -505,17 +532,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
         initialDamping: sketch.settings.initialDamping
       },
       points: [for (point in sketch.points()) {id: point.id, x: point.x, y: point.y}],
-      entities: [for (entity in sketch.entities()) {
-        id: entity.id,
-        kind: entity.kind,
-        first: entity.first,
-        second: entity.second,
-        radius: entity.radius,
-        startAngle: entity.startAngle,
-        endAngle: entity.endAngle,
-        clockwise: entity.clockwise,
-        construction: entity.construction
-      }],
+      entities: entities,
       constraints: constraints,
       support: value.support == null ? null : context.featureId(value.support),
       supportSelection: context.encodeSelection(value.supportSelection),
@@ -525,6 +542,29 @@ private class ConstrainedSketchCodec extends SolidCodec {
       supportOffset: value.supportOffset,
       supportFlipped: value.supportFlipped
     };
+    var regions = value.selectedRegions();
+    if (regions != null) Reflect.setField(result, "regions", regions);
+    var externals = value.externals();
+    if (externals.length > 0) {
+      var records:Array<Dynamic> = [];
+      for (external in externals) {
+        var reference = external.reference;
+        var fingerprint = reference == null ? external.fingerprint : reference.fingerprintData();
+        var item:Dynamic = {
+          id: external.id,
+          kind: external.kind,
+          shape: external.shape,
+          source: external.source == null ? null : context.featureId(external.source),
+          mode: external.mode,
+          axis: external.axis,
+          fingerprint: fingerprint == null ? null : DocumentCodec.encodeFingerprint(fingerprint)
+        };
+        if (external.group != "") Reflect.setField(item, "group", external.group);
+        records.push(item);
+      }
+      Reflect.setField(result, "externals", records);
+    }
+    return result;
   }
 
   static function optionalString(record:Dynamic, name:String):Null<String> {
@@ -552,9 +592,20 @@ private class ConstrainedSketchCodec extends SolidCodec {
         context.number(value, "radius"),
         context.boolean(value, "construction"));
       case "arc": SketchEntity.arc(context.string(value, "id"), context.string(value, "first"),
-        context.number(value, "radius"),
-        context.number(value, "startAngle"), context.number(value, "endAngle"), context.boolean(value, "clockwise"),
+        context.string(value, "second"), context.string(value, "third"), context.boolean(value, "clockwise"),
         context.boolean(value, "construction"));
+      case "spline":
+        var controlRecords = context.array(value, "controls");
+        SketchEntity.spline(context.string(value, "id"), [for (control in controlRecords) Std.string(control)],
+          context.integer(value, "degree"), context.boolean(value, "construction"));
+      case "conic": SketchEntity.conic(context.string(value, "id"), context.string(value, "first"),
+        context.string(value, "second"), context.string(value, "third"), context.number(value, "radius"),
+        context.boolean(value, "construction"));
+      case "ellipse": SketchEntity.ellipse(context.string(value, "id"), context.string(value, "first"),
+        context.string(value, "second"), context.number(value, "radius"), context.boolean(value, "construction"));
+      case "ellipseArc": SketchEntity.ellipseArc(context.string(value, "id"), context.string(value, "first"),
+        context.string(value, "second"), context.number(value, "radius"), context.string(value, "third"),
+        context.string(value, "fourth"), context.boolean(value, "clockwise"), context.boolean(value, "construction"));
       case _: throw new ParametricError("unsupported constrained sketch entity");
     });
     for (value in context.array(data, "constraints")) {
@@ -562,16 +613,45 @@ private class ConstrainedSketchCodec extends SolidCodec {
         context.string(value, "first"),
         optionalString(value, "second"), optionalString(value, "third"), context.number(value, "value"));
       var reference:Null<Bool> = Reflect.field(value, "reference");
-      sketch.addConstraint(reference == true ? constraint.asReference() : constraint);
+      var inactive:Null<Bool> = Reflect.field(value, "inactive");
+      var restored = reference == true ? constraint.asReference() : constraint;
+      sketch.addConstraint(inactive == true ? restored.asInactive() : restored);
     }
     var support:Dynamic = Reflect.field(data, "support");
-    if (support == null) return new ConstrainedSketchFeature(sketch);
-    var selection:Dynamic = Reflect.field(data, "supportSelection");
-    var face:Dynamic = Reflect.field(data, "supportFaceFingerprint");
-    return new ConstrainedSketchFeature(sketch, context.feature(context.integer(data, "support")),
-      selection == null ? null : context.decodeSelection(selection),
-      context.decodeVector(context.field(data, "supportXDirection")),
-      context.number(data, "supportOffset"), context.boolean(data, "supportFlipped"), null,
-      face == null ? null : DocumentCodec.decodeFingerprint(face, CadKit.ShapeKind.Face));
+    var feature:ConstrainedSketchFeature;
+    if (support == null) {
+      feature = new ConstrainedSketchFeature(sketch);
+    } else {
+      var selection:Dynamic = Reflect.field(data, "supportSelection");
+      var face:Dynamic = Reflect.field(data, "supportFaceFingerprint");
+      feature = new ConstrainedSketchFeature(sketch, context.feature(context.integer(data, "support")),
+        selection == null ? null : context.decodeSelection(selection),
+        context.decodeVector(context.field(data, "supportXDirection")),
+        context.number(data, "supportOffset"), context.boolean(data, "supportFlipped"), null,
+        face == null ? null : DocumentCodec.decodeFingerprint(face, CadKit.ShapeKind.Face));
+    }
+    var regionRecords:Null<Array<Dynamic>> = Reflect.field(data, "regions");
+    if (regionRecords != null) {
+      var names:Array<String> = [];
+      for (name in regionRecords) names.push(Std.string(name));
+      feature.restoreRegionSelection(names);
+    }
+    var externalRecords:Null<Array<Dynamic>> = Reflect.field(data, "externals");
+    if (externalRecords != null) {
+      var externals:Array<ExternalGeometry> = [];
+      for (value in externalRecords) {
+        var sourceValue:Dynamic = Reflect.field(value, "source");
+        var fingerprintValue:Dynamic = Reflect.field(value, "fingerprint");
+        var kind = context.string(value, "kind");
+        externals.push(new ExternalGeometry(context.string(value, "id"), kind, context.string(value, "shape"),
+          sourceValue == null ? null : context.feature(context.integer(value, "source")), context.string(value, "mode"),
+          context.integer(value, "axis"),
+          fingerprintValue == null ? null : DocumentCodec.decodeFingerprint(fingerprintValue,
+          kind == "vertex" ? CadKit.ShapeKind.Vertex : CadKit.ShapeKind.Edge),
+          Reflect.hasField(value, "group") ? context.string(value, "group") : ""));
+      }
+      feature.restoreExternals(externals);
+    }
+    return feature;
   }
 }

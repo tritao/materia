@@ -19,20 +19,37 @@ class SketchLayout {
   public final referenceList:Array<SketchConstraint>;
   /** Every constraint index, ascending. */
   public final allConstraints:Array<Int>;
+  /** The constraints the layout adds itself (an arc's end points on its circle); diagnoses never report them. */
+  public final internalIds:Map<String, Bool> = new Map();
   /** Each variable's name (point id with #x/#y, entity id with #r), so a part's key pins its variable order. */
   public final variableNames:Array<String> = [];
   public var variableCount(default, null):Int = 0;
   /** Lengths are solved divided by this (see `characteristicScale`). */
   public var normalizationScale:Float = 1;
+  /** Variables that are ratios (a conic's rho), not lengths: they are solved unscaled. */
+  final ratioVariables:Map<Int, Bool> = new Map();
+
+  /** What variable `index` is divided by in a solve: the sketch's scale, or 1 for a ratio. */
+  public function variableScale(index:Int):Float
+    return ratioVariables.exists(index) ? 1.0 : normalizationScale;
+
+  public function isRatio(index:Int):Bool
+    return ratioVariables.exists(index);
   public final solveTolerance:Float;
   final cancellationCheck:Null<Void->Bool>;
 
   public function new(sketch:ConstrainedSketch, cancellationCheck:Null<Void->Bool>) {
     this.sketch = sketch;
     this.cancellationCheck = cancellationCheck;
-    constraintList = [for (constraint in sketch.constraints()) if (!constraint.reference) constraint];
-    referenceList = [for (constraint in sketch.constraints()) if (constraint.reference) constraint];
-    allConstraints = [for (index in 0...constraintList.length) index];
+    constraintList =
+      [for (constraint in sketch.constraints()) if (!constraint.reference && !constraint.inactive) constraint];
+    referenceList =
+      [for (constraint in sketch.constraints()) if (constraint.reference && !constraint.inactive) constraint];
+    // Constraints whose ids start with "ext." hold model geometry in place (see `ExternalGeometry`): they count in the solve and
+    // are never reported, like an arc's own rows.
+    for (constraint in constraintList)
+      if (StringTools.startsWith(constraint.id, "ext."))
+        internalIds.set(constraint.id, true);
     solveTolerance = sketch.settings.tolerance;
     for (point in sketch.points()) {
       points.set(point.id, point);
@@ -43,56 +60,107 @@ class SketchLayout {
     }
     for (entity in sketch.entities()) {
       entities.set(entity.id, entity);
-      if (entity.kind == "circle" || entity.kind == "arc") {
+      if (SketchEntity.hasRadius(entity.kind)) {
         radiusIndex.set(entity.id, variableCount);
-        variableCount++;
         variableNames.push(entity.id + "#r");
+        if (!SketchEntity.radiusIsLength(entity.kind)) ratioVariables.set(variableCount, true);
+        variableCount++;
+      }
+      if (entity.kind == "arc") {
+        // The start and end points both lie on the arc's circle: the radius is a variable too.
+        for (end in ["start", "end"]) {
+          var internal = SketchConstraint.raw(entity.id + "#" + end, end == "start" ? "arcStart" : "arcEnd", entity.id,
+            null, null, 0);
+          constraintList.push(internal);
+          internalIds.set(internal.id, true);
+        }
+      }
+      if (entity.kind == "ellipseArc") {
+        // The start and end points both lie on the arc's ellipse.
+        for (end in ["start", "end"]) {
+          var internal = SketchConstraint.raw(entity.id + "#" + end, end == "start" ? "ellipseStart" : "ellipseEnd",
+            entity.id, null, null, 0);
+          constraintList.push(internal);
+          internalIds.set(internal.id, true);
+        }
       }
     }
+    allConstraints = [for (index in 0...constraintList.length) index];
+  }
+
+  /** An arc's radius at the authored pose: its start point's distance from the centre. */
+  public function authoredRadius(entity:SketchEntity):Float {
+    if (entity.kind != "arc") return entity.radius;
+    var center = points.get(entity.first), start = points.get(entity.second);
+    if (center == null || start == null) return 0;
+    return Math.sqrt((start.x - center.x) * (start.x - center.x) + (start.y - center.y) * (start.y - center.y));
   }
 
   public function checkCancelled():Void {
-    if (cancellationCheck != null && cancellationCheck()) throw new EvaluationCancelled();
+    if (cancellationCheck != null && cancellationCheck())
+      throw new EvaluationCancelled();
   }
 
-  public function invalid(message:String,
-      ids:Array<String>):SketchSolveError return new SketchSolveError(new SolveDiagnostic("invalid",
-    false,
-    1e300,
-    variableCount,
-    0,
-    ids,
-    message));
+  public function invalid(message:String, ids:Array<String>):SketchSolveError
+    return new SketchSolveError(new SolveDiagnostic("invalid", false, 1e300, variableCount, 0, ids, message));
 
   /** Checks settings, points, entities and constraint values (references are checked by evaluating once). */
   public function validate():Void {
-    if (sketch.units == null || StringTools.trim(sketch.units) == "") throw invalid("sketch units must be nonempty",
-      []);
-    if (!Math.isFinite(sketch.settings.tolerance)
-      || sketch.settings.tolerance <= 0 || !Math.isFinite(sketch.settings.rankTolerance)
-      || sketch.settings.rankTolerance <= 0 || sketch.settings.maxIterations <= 0
+    if (sketch.units == null || StringTools.trim(sketch.units) == "")
+      throw invalid("sketch units must be nonempty", []);
+    if (!Math.isFinite(sketch.settings.tolerance) || sketch.settings.tolerance <= 0
+      || !Math.isFinite(sketch.settings.rankTolerance) || sketch.settings.rankTolerance <= 0
+      || sketch.settings.maxIterations <= 0
       || !Math.isFinite(sketch.settings.initialDamping) || sketch.settings.initialDamping <= 0)
-      throw invalid("solver tolerances, iteration limit, and damping must be finite and positive",
-        []);
-    for (point in sketch.points()) if (!Math.isFinite(point.x)
-      || !Math.isFinite(point.y)) throw invalid("point coordinates must be finite",
-      [point.id]);
+      throw invalid("solver tolerances, iteration limit, and damping must be finite and positive", []);
+    for (point in sketch.points())
+      if (!Math.isFinite(point.x) || !Math.isFinite(point.y))
+        throw invalid("point coordinates must be finite", [point.id]);
     for (entity in sketch.entities()) {
-      if (!points.exists(entity.first)
-        || (entity.kind == "line" && (entity.second == null || !points.exists(entity.second))))
-        throw invalid("entity references a missing point",
-          [entity.id]);
-      if (entity.kind != "line" && entity.kind != "circle"
-        && entity.kind != "arc") throw invalid("unsupported entity kind",
-        [entity.id]);
-      if ((entity.kind == "circle"
-        || entity.kind == "arc")
-        && (!Math.isFinite(entity.radius) || entity.radius <= 0)) throw invalid("circle and arc radii must be positive",
-        [entity.id]);
-      if (entity.kind == "arc" && (!Math.isFinite(entity.startAngle)
-        || !Math.isFinite(entity.endAngle) || Math.abs(entity.endAngle - entity.startAngle) < 1e-12))
-        throw invalid("arc angles must be finite and span a nonzero angle",
-          [entity.id]);
+      for (pointId in entity.pointIds())
+        if (!points.exists(pointId))
+          throw invalid("entity references a missing point", [entity.id]);
+      if (entity.kind != "circle" && entity.second == null)
+        throw invalid("entity references a missing point", [entity.id]);
+      if ((entity.kind == "arc" || entity.kind == "ellipseArc") && entity.third == null)
+        throw invalid("entity references a missing point", [entity.id]);
+      if (entity.kind == "ellipseArc" && entity.fourth == null)
+        throw invalid("entity references a missing point", [entity.id]);
+      if (entity.kind != "line" && entity.kind != "spline"
+        && !SketchEntity.hasRadius(entity.kind)) throw invalid("unsupported entity kind", [entity.id]);
+      if (entity.kind == "spline") {
+        if (entity.controls.length < entity.degree + 1 || entity.degree < 1)
+          throw invalid("a spline of degree " + entity.degree + " needs at least " + (entity.degree + 1)
+            + " control points", [entity.id]);
+        continue;
+      }
+      if (entity.kind == "conic") {
+        if (entity.third == null)
+          throw invalid("entity references a missing point", [entity.id]);
+        if (!(entity.radius > 0 && entity.radius < 1))
+          throw invalid("a conic's rho must be between 0 and 1", [entity.id]);
+      }
+      if (entity.kind == "ellipse" || entity.kind == "ellipseArc") {
+        var centre:SketchPoint = cast points.get(entity.first), major:SketchPoint = cast points.get(entity.second);
+        if (!Math.isFinite(entity.radius) || entity.radius <= 0)
+          throw invalid("ellipse radii must be positive", [entity.id]);
+        if (centre.x == major.x && centre.y == major.y)
+          throw invalid("an ellipse needs a major axis", [entity.id]);
+        if (entity.kind == "ellipseArc") {
+          var start:SketchPoint = cast points.get(entity.third), end:SketchPoint = cast points.get(entity.fourth);
+          if (start.x == end.x && start.y == end.y)
+            throw invalid("an arc needs different start and end points", [entity.id]);
+        }
+      }
+      if (entity.kind == "circle" && (!Math.isFinite(entity.radius) || entity.radius <= 0))
+        throw invalid("circle and arc radii must be positive", [entity.id]);
+      if (entity.kind == "arc") {
+        if (authoredRadius(entity) <= 0)
+          throw invalid("circle and arc radii must be positive", [entity.id]);
+        var start:SketchPoint = cast points.get(entity.second), end:SketchPoint = cast points.get(entity.third);
+        if (start.x == end.x && start.y == end.y)
+          throw invalid("an arc needs different start and end points", [entity.id]);
+      }
       if (entity.kind == "line") {
         var a:SketchPoint = cast points.get(entity.first);
         var b:SketchPoint = cast points.get(entity.second);
@@ -101,15 +169,16 @@ class SketchLayout {
     }
     var constraintIndex = 0;
     for (constraint in constraintList) {
-      if (constraintIndex++ % 16 == 0) checkCancelled();
+      if (constraintIndex++ % 16 == 0)
+        checkCancelled();
       if (!Math.isFinite(constraint.value)) throw invalid("constraint values must be finite", [constraint.id]);
-      if (SketchConstraint.mustBePositive(constraint.kind)
-        && constraint.value <= 0) throw invalid("distance and radius constraints must be positive",
-        [constraint.id]);
+      if (SketchConstraint.mustBePositive(constraint.kind) && constraint.value <= 0)
+        throw invalid("distance, radius, diameter and arc length constraints must be positive", [constraint.id]);
     }
-    for (constraint in referenceList) if (!SketchConstraint.isDimension(constraint.kind))
-      throw invalid("only distances, radii and angles can be reference dimensions",
-      [constraint.id]);
+    for (constraint in referenceList)
+      if (!SketchConstraint.isDimension(constraint.kind))
+        throw invalid("only dimensions (distances, radii, angles and the like) can be reference dimensions",
+          [constraint.id]);
   }
 
   /** The authored pose: point x/y pairs, then radii. */
@@ -119,7 +188,7 @@ class SketchLayout {
       x.push(point.x);
       x.push(point.y);
     }
-    for (entity in sketch.entities()) if (entity.kind == "circle" || entity.kind == "arc") x.push(entity.radius);
+    for (entity in sketch.entities()) if (SketchEntity.hasRadius(entity.kind)) x.push(authoredRadius(entity));
     return x;
   }
 
@@ -132,11 +201,12 @@ class SketchLayout {
       x.push(value[0]);
       x.push(value[1]);
     }
-    for (entity in sketch.entities()) if (entity.kind == "circle" || entity.kind == "arc") {
-      var radius = entity.radius;
-      if (seed != null) try radius = seed.radius(entity.id) catch (_:Dynamic) {}
-      x.push(radius);
-    }
+    for (entity in sketch.entities())
+      if (SketchEntity.hasRadius(entity.kind)) {
+        var radius = authoredRadius(entity);
+        if (seed != null) try radius = seed.radius(entity.id) catch (_:Dynamic) {}
+        x.push(radius);
+      }
     return x;
   }
 
@@ -151,19 +221,22 @@ class SketchLayout {
       maximumY = Math.max(maximumY, x[index + 1]);
     }
     var scale = sketch.points().length == 0 ? 1 : Math.max(maximumX - minimumX, maximumY - minimumY);
-    for (entity in sketch.entities()) if (entity.kind == "circle" || entity.kind == "arc") {
-      var index:Int = cast radiusIndex.get(entity.id);
-      scale = Math.max(scale, Math.abs(x[index]));
-    }
-    for (constraint in constraintList) if (SketchConstraint.isLengthDimension(constraint.kind)) scale = Math.max(scale,
-      Math.abs(constraint.value));
+    for (entity in sketch.entities())
+      if (SketchEntity.hasRadius(entity.kind)) {
+        var index:Int = cast radiusIndex.get(entity.id);
+        scale = Math.max(scale, Math.abs(x[index]));
+      }
+    for (constraint in constraintList)
+      if (SketchConstraint.isLengthDimension(constraint.kind))
+        scale = Math.max(scale, Math.abs(constraint.value));
     return scale > 0 ? scale : 1;
   }
 
   public function norm(values:Array<Float>):Float {
     var sum = 0.0;
     for (index in 0...values.length) {
-      if (index % 1024 == 0) checkCancelled();
+      if (index % 1024 == 0)
+        checkCancelled();
       sum += values[index] * values[index];
     }
     return Math.pow(sum, 0.5);

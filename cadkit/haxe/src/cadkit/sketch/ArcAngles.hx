@@ -1,0 +1,72 @@
+package cadkit.sketch;
+
+/**
+	Arcs described by centre, radius and angles, the way sketches stored them before every curve end became a
+	point. `add` turns one into an arc with end points, so older documents and drafts load, and examples and tests
+	can still draw an arc by angles.
+*/
+class ArcAngles {
+  /**
+		Adds the arc `id` about the existing point `center`: its start and end points (`<id>.start`, `<id>.end`,
+		renamed if taken), then the arc. Returns the constraints that join each end to a point already at that
+		spot (a line's end, say), which the caller adds after its own constraints; an old arc's end met its
+		neighbours without a constraint, and the join keeps it there.
+	*/
+  public static function add(sketch:ConstrainedSketch, id:String, center:String, radius:Float, startAngle:Float,
+      endAngle:Float,
+      clockwise:Bool = false, construction:Bool = false):Array<SketchConstraint> {
+    var centre:Null<SketchPoint> = null;
+    for (point in sketch.points())
+      if (point.id == center)
+        centre = point;
+    if (centre == null)
+      throw "unknown sketch point: " + center;
+    var existing = sketch.points();
+    var tolerance = 1e-6 * Math.max(1, radius);
+    var startId = unique(sketch, id + ".start");
+    sketch.addPoint(new SketchPoint(startId, centre.x + radius * Math.cos(startAngle),
+      centre.y + radius * Math.sin(startAngle)));
+    var endId = unique(sketch, id + ".end");
+    sketch.addPoint(new SketchPoint(endId, centre.x + radius * Math.cos(endAngle),
+      centre.y + radius * Math.sin(endAngle)));
+    sketch.addEntity(SketchEntity.arc(id, center, startId, endId, clockwise, construction));
+    var joins:Array<SketchConstraint> = [];
+    for (end in [startId, endId]) {
+      var at = pointNamed(sketch, end);
+      for (other in existing) {
+        if (other.id == center || Math.abs(other.x - at.x) > tolerance || Math.abs(other.y - at.y) > tolerance)
+          continue;
+        joins.push(SketchConstraint.coincident(unique(sketch, end + "-join"), end, other.id));
+        break;
+      }
+    }
+    return joins;
+  }
+
+  /** Adds the arc and its joins to the sketch now. */
+  public static function addWithJoins(sketch:ConstrainedSketch, id:String, center:String, radius:Float,
+      startAngle:Float, endAngle:Float,
+      clockwise:Bool = false, construction:Bool = false):Void {
+    for (join in add(sketch, id, center, radius, startAngle, endAngle, clockwise, construction))
+      sketch.addConstraint(join);
+  }
+
+  static function pointNamed(sketch:ConstrainedSketch, id:String):SketchPoint {
+    for (point in sketch.points())
+      if (point.id == id)
+        return point;
+    throw "unknown sketch point: " + id;
+  }
+
+  /** `id`, or `id` with primes added until nothing in the sketch (or the joins made so far) has it. */
+  static function unique(sketch:ConstrainedSketch, id:String):String {
+    var taken = new Map<String, Bool>();
+    for (point in sketch.points()) taken.set(point.id, true);
+    for (entity in sketch.entities()) taken.set(entity.id, true);
+    for (constraint in sketch.constraints()) taken.set(constraint.id, true);
+    var result = id;
+    while (taken.exists(result))
+      result += "'";
+    return result;
+  }
+}
