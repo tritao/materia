@@ -14,7 +14,21 @@ class ParametricFlange {
   public var finish(default, null):BooleanFeature;
 
   public function new() {
-    document = DocumentBuilder.build(builder -> {
+    var built = build();
+    document = built.document;
+    body = built.body;
+    holes = built.holes;
+    finish = built.finish;
+  }
+
+  private static function build():{
+    document:Document,
+    body:CylinderAlongFeature,
+    holes:PolarPatternFeature,
+    finish:BooleanFeature
+  } {
+    var builder = new DocumentBuilder();
+    try {
       var radius = builder.dimension("flange.radius", 30);
       var thickness = builder.dimension("flange.thickness", 6);
       var holeRadius = builder.dimension("bolts.hole-radius", 2);
@@ -22,12 +36,21 @@ class ParametricFlange {
       var circleRadius = builder.dimension("bolts.circle-radius", 20);
       var span = builder.dimension("bolts.angular-span", 2 * Math.PI);
 
-      body = builder.cylinder(radius, thickness);
+      var body = builder.cylinder(radius, thickness);
       var hole = builder.cylinder(holeRadius, thickness);
-      holes = builder.polarPattern(hole, count, circleRadius, span, new Vector(), Vector.Z(), Vector.X());
-      finish = builder.subtract(body, holes);
+      var holes = builder.polarPattern(hole, count, circleRadius, span, new Vector(), Vector.Z(), Vector.X());
+      var finish = builder.subtract(body, holes);
       builder.output(finish);
-    });
+      return {
+        document: builder.finish(),
+        body: body,
+        holes: holes,
+        finish: finish
+      };
+    } catch (error:Dynamic) {
+      builder.close();
+      throw error;
+    }
   }
 
   public function resize(flangeRadius:Float, boltCount:Int, boltCircleRadius:Float):Void {

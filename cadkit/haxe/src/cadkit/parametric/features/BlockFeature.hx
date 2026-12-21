@@ -21,21 +21,25 @@ class BlockFeature extends Feature {
   public static inline final CENTRE = "centre";
   public static inline final MAX = "max";
 
-  public final x:Parameter;
-  public final y:Parameter;
-  public final z:Parameter;
+  public var x(get, never):Parameter;
+  public var y(get, never):Parameter;
+  public var z(get, never):Parameter;
   public final align:Array<String>;
 
   public function new(x:Float, y:Float, z:Float, ?align:Array<String>) {
     super();
-    this.x = new Parameter(this, "block.x", x, 0.0, false, 1e300, ParameterKind.Length);
-    this.y = new Parameter(this, "block.y", y, 0.0, false, 1e300, ParameterKind.Length);
-    this.z = new Parameter(this, "block.z", z, 0.0, false, 1e300, ParameterKind.Length);
     this.align = align == null ? [CENTRE, CENTRE, MIN] : align.copy();
     if (this.align.length != 3) throw new ParametricError("a block needs one alignment per axis");
     for (a in this.align) if (a != MIN && a != CENTRE
       && a != MAX) throw new ParametricError("unknown block alignment: " + a);
+    new Parameter(this, "block.x", x, 0.0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "block.y", y, 0.0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "block.z", z, 0.0, false, 1e300, ParameterKind.Length);
   }
+
+  function get_x():Parameter return parameter("block.x");
+  function get_y():Parameter return parameter("block.y");
+  function get_z():Parameter return parameter("block.z");
 
   /** A block from the origin to (`x`, `y`, `z`): every axis starts at the origin. */
   public static function corner(x:Float, y:Float, z:Float):BlockFeature return new BlockFeature(x, y, z,

@@ -333,10 +333,12 @@ class SketchEditorSmoke {
   static function near(actual:Float, expected:Float, what:String, tolerance:Float = 1e-6):Void
     expect(Math.abs(actual - expected) <= tolerance, '$what: expected $expected, got $actual');
 
-  static function expectError(result:DimensionInput, contains:String):Void
-    expect(!result.ok && (contains == "" || result.error.indexOf(contains) >= 0),
+  static function expectError(result:DimensionInput, contains:String):Void {
+    var error = result.error;
+    expect(!result.ok && (contains == "" || (error != null && error.indexOf(contains) >= 0)),
       "expected an error containing \"" + contains + "\", got "
-      + (result.ok ? "a value " + result.canonical : result.error));
+      + (result.ok ? "a value " + result.canonical : error));
+  }
 
   static function expect(condition:Bool, message:String):Void {
     if (!condition)

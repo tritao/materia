@@ -1,7 +1,9 @@
 import CadKit;
+import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.Feature;
 import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.BooleanOperation;
@@ -21,6 +23,12 @@ class PatternSmoke {
 
   static function near(value:Float, expected:Float):Void {
     check(Math.abs(value - expected) < 1e-5, 'expected $expected, got $value');
+  }
+
+  static function shapeOf(feature:Feature):Shape {
+    var shape = feature.currentShape();
+    if (shape == null) throw "expected feature shape";
+    return shape;
   }
 
   public static function run():Void {
@@ -81,7 +89,7 @@ class PatternSmoke {
     twoAxisDocument.setOutput(array);
     twoAxisDocument.recompute();
     near(twoAxisDocument.result().volume(), 6);
-    check(array.currentShape().subshapeCount(CadKit.ShapeKind.Solid) == 6, "two-axis linear pattern instance count");
+    check(shapeOf(array).subshapeCount(CadKit.ShapeKind.Solid) == 6, "two-axis linear pattern instance count");
     twoAxisDocument.close();
 
     var polarDocument = new Document();
@@ -104,7 +112,7 @@ class PatternSmoke {
     polarDocument.setOutput(drilledFlange);
     polarDocument.recompute();
     near(polarDocument.result().volume(), Math.PI * 30 * 30 * 6 - 6 * Math.PI * 2 * 2 * 6);
-    check(boltHoles.currentShape().subshapeCount(CadKit.ShapeKind.Solid) == 6,
+    check(shapeOf(boltHoles).subshapeCount(CadKit.ShapeKind.Solid) == 6,
       "full polar pattern does not duplicate its endpoint");
     boltCount.set(8);
     polarDocument.recompute();
@@ -140,26 +148,26 @@ class PatternSmoke {
       true));
     orientationDocument.setOutput(rotatingOrientation);
     orientationDocument.recompute();
-    near(fixedOrientation.currentShape().bounds().get_max().get_y(), 11);
-    near(rotatingOrientation.currentShape().bounds().get_max().get_y(), 12);
+    near(shapeOf(fixedOrientation).bounds().get_max().get_y(), 11);
+    near(shapeOf(rotatingOrientation).bounds().get_max().get_y(), 12);
     orientationDocument.close();
 
     var flangeExample = new ParametricFlange();
-    near(flangeExample.finish.currentShape().volume(), Math.PI * 30 * 30 * 6 - 6 * Math.PI * 2 * 2 * 6);
+    near(shapeOf(flangeExample.finish).volume(), Math.PI * 30 * 30 * 6 - 6 * Math.PI * 2 * 2 * 6);
     flangeExample.resize(36, 8, 25);
-    near(flangeExample.finish.currentShape().volume(), Math.PI * 36 * 36 * 6 - 8 * Math.PI * 2 * 2 * 6);
+    near(shapeOf(flangeExample.finish).volume(), Math.PI * 36 * 36 * 6 - 8 * Math.PI * 2 * 2 * 6);
     var restoredFlange = DocumentCodec.decode(DocumentCodec.encode(flangeExample.document));
-    near(restoredFlange.result().volume(), flangeExample.finish.currentShape().volume());
+    near(restoredFlange.result().volume(), shapeOf(flangeExample.finish).volume());
     restoredFlange.close();
     flangeExample.close();
 
     var ventilationExample = new VentilatedEnclosure();
-    near(ventilationExample.finish.currentShape().volume(), 60 * 40 * 5 - 5 * 4 * 20 * 5);
+    near(shapeOf(ventilationExample.finish).volume(), 60 * 40 * 5 - 5 * 4 * 20 * 5);
     ventilationExample.resize(80, 7, 10);
-    near(ventilationExample.finish.currentShape().volume(), 80 * 40 * 5 - 7 * 4 * 20 * 5);
-    near(ventilationExample.slot.currentShape().center().get_x(), 40);
+    near(shapeOf(ventilationExample.finish).volume(), 80 * 40 * 5 - 7 * 4 * 20 * 5);
+    near(shapeOf(ventilationExample.slot).center().get_x(), 40);
     var restoredVentilation = DocumentCodec.decode(DocumentCodec.encode(ventilationExample.document));
-    near(restoredVentilation.result().volume(), ventilationExample.finish.currentShape().volume());
+    near(restoredVentilation.result().volume(), shapeOf(ventilationExample.finish).volume());
     restoredVentilation.close();
     var committedVentilation = ventilationExample.finish.currentShape();
     var failedResize = false;
@@ -203,19 +211,22 @@ class PatternSmoke {
     var downstreamFillet = mirrorDocument.add(new FilletFeature(fusedMirror, 0.4));
     mirrorDocument.setOutput(downstreamFillet);
     mirrorDocument.recompute();
-    near(reflected.currentShape().bounds().get_min().get_x(), -10);
-    near(reflected.currentShape().bounds().get_max().get_x(), 0);
-    near(reflected.currentShape().volume(), 150);
-    check(CadKit.shapeValidChecked(reflected.currentShape().borrowHandle()) != 0, "reflected solid is valid");
-    check(retained.currentShape().subshapeCount(CadKit.ShapeKind.Solid) == 2, "mirror both retains two solids");
-    near(retained.currentShape().volume(), 300);
-    near(fusedMirror.currentShape().volume(), 300);
-    check(CadKit.shapeValidChecked(fusedMirror.currentShape().borrowHandle()) != 0, "fused mirror is valid");
-    check(CadKit.shapeValidChecked(downstreamFillet.currentShape().borrowHandle()) != 0,
+    var reflectedShape = shapeOf(reflected);
+    near(reflectedShape.bounds().get_min().get_x(), -10);
+    near(reflectedShape.bounds().get_max().get_x(), 0);
+    near(reflectedShape.volume(), 150);
+    check(CadKit.shapeValidChecked(reflectedShape.borrowHandle()) != 0, "reflected solid is valid");
+    var retainedShape = shapeOf(retained);
+    check(retainedShape.subshapeCount(CadKit.ShapeKind.Solid) == 2, "mirror both retains two solids");
+    near(retainedShape.volume(), 300);
+    var fusedMirrorShape = shapeOf(fusedMirror);
+    near(fusedMirrorShape.volume(), 300);
+    check(CadKit.shapeValidChecked(fusedMirrorShape.borrowHandle()) != 0, "fused mirror is valid");
+    check(CadKit.shapeValidChecked(shapeOf(downstreamFillet).borrowHandle()) != 0,
       "mirrored solid supports downstream fillets");
     var minimumNormal = 0.0;
     var maximumNormal = 0.0;
-    var reflectedFaces = reflected.currentShape().faces();
+    var reflectedFaces = reflectedShape.faces();
     for (index in 0...reflectedFaces.count()) {
       var face = reflectedFaces.at(index);
       var center = face.center();
@@ -226,7 +237,7 @@ class PatternSmoke {
     near(minimumNormal, -1);
     near(maximumNormal, 1);
     var restoredMirror = DocumentCodec.decode(DocumentCodec.encode(mirrorDocument));
-    near(restoredMirror.result().volume(), downstreamFillet.currentShape().volume());
+    near(restoredMirror.result().volume(), shapeOf(downstreamFillet).volume());
     restoredMirror.close();
     var committedMirror = mirrorDocument.result();
     downstreamFillet.radius.set(100);
@@ -242,20 +253,22 @@ class PatternSmoke {
     var mirroredProfile = profileMirrorDocument.add(new MirrorFeature(movedProfile, new Vector(), Vector.X(), "copy"));
     profileMirrorDocument.setOutput(mirroredProfile);
     profileMirrorDocument.recompute();
-    near(mirroredProfile.currentShape().area(), 8);
-    near(Math.abs(mirroredProfile.currentShape().faceNormal().get_z()), 1);
-    check(CadKit.shapeValidChecked(mirroredProfile.currentShape().borrowHandle()) != 0, "reflected profile is valid");
+    var mirroredProfileShape = shapeOf(mirroredProfile);
+    near(mirroredProfileShape.area(), 8);
+    near(Math.abs(mirroredProfileShape.faceNormal().get_z()), 1);
+    check(CadKit.shapeValidChecked(mirroredProfileShape.borrowHandle()) != 0, "reflected profile is valid");
     profileMirrorDocument.close();
 
     var bracket = new MirroredMountingBracket();
-    var bracketVolume = bracket.finish.currentShape().volume();
+    var bracketVolume = shapeOf(bracket.finish).volume();
     check(bracketVolume > 0, "mirrored mounting bracket initial solid");
     bracket.resize(100, 70);
-    check(bracket.finish.currentShape().volume() > bracketVolume, "mirrored bracket resize");
-    near(bracket.finish.currentShape().bounds().get_min().get_x(), -50);
-    near(bracket.finish.currentShape().bounds().get_max().get_x(), 50);
+    var resizedBracketShape = shapeOf(bracket.finish);
+    check(resizedBracketShape.volume() > bracketVolume, "mirrored bracket resize");
+    near(resizedBracketShape.bounds().get_min().get_x(), -50);
+    near(resizedBracketShape.bounds().get_max().get_x(), 50);
     var restoredBracket = DocumentCodec.decode(DocumentCodec.encode(bracket.document));
-    near(restoredBracket.result().volume(), bracket.finish.currentShape().volume());
+    near(restoredBracket.result().volume(), resizedBracketShape.volume());
     restoredBracket.close();
     bracket.close();
   }

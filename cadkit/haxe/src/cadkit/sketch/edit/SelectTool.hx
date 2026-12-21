@@ -55,12 +55,13 @@ class SelectTool implements SketchTool {
       < DRAG_PIXELS * event.pixel)
       return;
     moved = true;
-    if (pressed == "point" && pressedId != null) {
+    var id = pressedId;
+    if (pressed == "point" && id != null) {
       // Dragging a point selects it, so it is clear what is moving.
-      if (!editor.selection.hasPoint(pressedId))
-        editor.selection.selectPoint(pressedId, event.shift);
+      if (!editor.selection.hasPoint(id))
+        editor.selection.selectPoint(id, event.shift);
       var targets = new Map<String, Array<Float>>();
-      targets.set(pressedId, [event.x, event.y]);
+      targets.set(id, [event.x, event.y]);
       editor.dragTo(targets);
     }
   }

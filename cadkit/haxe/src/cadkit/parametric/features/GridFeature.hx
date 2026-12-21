@@ -18,8 +18,8 @@ class GridFeature extends Feature {
   public final source:Feature;
   public final columns:Int;
   public final rows:Int;
-  public final spacingX:Parameter;
-  public final spacingY:Parameter;
+  public var spacingX(get, never):Parameter;
+  public var spacingY(get, never):Parameter;
 
   public function new(source:Feature, columns:Int, rows:Int, spacingX:Float, spacingY:Float) {
     super();
@@ -27,9 +27,12 @@ class GridFeature extends Feature {
     this.source = source;
     this.columns = columns;
     this.rows = rows;
-    this.spacingX = new Parameter(this, "grid.spacingX", spacingX, 0, false, 1e300, ParameterKind.Length);
-    this.spacingY = new Parameter(this, "grid.spacingY", spacingY, 0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "grid.spacingX", spacingX, 0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "grid.spacingY", spacingY, 0, false, 1e300, ParameterKind.Length);
   }
+
+  function get_spacingX():Parameter return parameter("grid.spacingX");
+  function get_spacingY():Parameter return parameter("grid.spacingY");
 
   override public function serializationType():String {
     return "grid";

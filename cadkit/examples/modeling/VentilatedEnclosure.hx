@@ -22,22 +22,48 @@ class VentilatedEnclosure {
   public var finish(default, null):PocketFeature;
 
   public function new() {
-    document = DocumentBuilder.build(builder -> {
+    var built = build();
+    document = built.document;
+    enclosure = built.enclosure;
+    slot = built.slot;
+    slots = built.slots;
+    finish = built.finish;
+  }
+
+  private static function build():{
+    document:Document,
+    enclosure:BlockFeature,
+    slot:ConstrainedSketchFeature,
+    slots:LinearPatternFeature,
+    finish:PocketFeature
+  } {
+    var builder = new DocumentBuilder();
+    try {
       var width = builder.dimension("enclosure.width", 60);
       var depth = builder.dimension("enclosure.depth", 40);
       var height = builder.dimension("enclosure.height", 5);
       var count = builder.dimension("vents.count", 5);
       var spacing = builder.dimension("vents.spacing", 8);
-      enclosure = builder.box(width, depth, height);
-      slot = builder.attachedConstrainedSketch(slotSketch(),
+      var enclosure = builder.box(width, depth, height);
+      var slot = builder.attachedConstrainedSketch(slotSketch(),
         enclosure,
         new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
         new Map<String, NamedParameter>());
-      slots = builder.linearPattern(slot, count, spacing, Vector.X());
-      finish = builder.pocketThroughAll(enclosure, slots);
+      var slots = builder.linearPattern(slot, count, spacing, Vector.X());
+      var finish = builder.pocketThroughAll(enclosure, slots);
       builder.output(finish);
-    });
+      return {
+        document: builder.finish(),
+        enclosure: enclosure,
+        slot: slot,
+        slots: slots,
+        finish: finish
+      };
+    } catch (error:Dynamic) {
+      builder.close();
+      throw error;
+    }
   }
 
   private static function slotSketch():ConstrainedSketch {

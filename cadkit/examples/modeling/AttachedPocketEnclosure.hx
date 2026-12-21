@@ -22,7 +22,25 @@ class AttachedPocketEnclosure {
   public var finish(default, null):PocketFeature;
 
   public function new() {
-    document = DocumentBuilder.build(builder -> {
+    var built = build();
+    document = built.document;
+    enclosure = built.enclosure;
+    topProfile = built.topProfile;
+    topPocket = built.topPocket;
+    sideProfile = built.sideProfile;
+    finish = built.finish;
+  }
+
+  private static function build():{
+    document:Document,
+    enclosure:BlockFeature,
+    topProfile:ConstrainedSketchFeature,
+    topPocket:PocketFeature,
+    sideProfile:ConstrainedSketchFeature,
+    finish:PocketFeature
+  } {
+    var builder = new DocumentBuilder();
+    try {
       var width = builder.dimension("enclosure.width", 60);
       var depth = builder.dimension("enclosure.depth", 40);
       var height = builder.dimension("enclosure.height", 30);
@@ -31,27 +49,38 @@ class AttachedPocketEnclosure {
       var recessHeight = builder.dimension("recess.height", 5);
       var holeRadius = builder.dimension("side-holes.radius", 3);
 
-      enclosure = builder.box(width, depth, height);
+      var enclosure = builder.box(width, depth, height);
       var topDimensions:Map<String, NamedParameter> = new Map();
       topDimensions.set("recess.width", recessWidth);
       topDimensions.set("recess.depth", recessDepth);
-      topProfile = builder.attachedConstrainedSketch(topSketch(),
+      var topProfile = builder.attachedConstrainedSketch(topSketch(),
         enclosure,
         new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
         topDimensions);
-      topPocket = builder.pocket(enclosure, topProfile, recessHeight);
+      var topPocket = builder.pocket(enclosure, topProfile, recessHeight);
 
       var sideDimensions:Map<String, NamedParameter> = new Map();
       sideDimensions.set("side-holes.radius", holeRadius);
-      sideProfile = builder.attachedConstrainedSketch(sideSketch(),
+      var sideProfile = builder.attachedConstrainedSketch(sideSketch(),
         topPocket,
         new SelectionRecipe("face", "plane", Vector.X(), "max", Vector.X(), 1),
         Vector.Y(),
         sideDimensions);
-      finish = builder.pocketThroughAll(topPocket, sideProfile);
+      var finish = builder.pocketThroughAll(topPocket, sideProfile);
       builder.output(finish);
-    });
+      return {
+        document: builder.finish(),
+        enclosure: enclosure,
+        topProfile: topProfile,
+        topPocket: topPocket,
+        sideProfile: sideProfile,
+        finish: finish
+      };
+    } catch (error:Dynamic) {
+      builder.close();
+      throw error;
+    }
   }
 
   private static function topSketch():ConstrainedSketch {

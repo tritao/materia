@@ -141,13 +141,15 @@ class RecordingBuilderSmoke {
     var document = DocumentBuilder.build(builder -> {
       var size = builder.length("block", 10);
       var body = builder.label(builder.box(size, size, size), "Block");
-      var cut:Feature = null;
+      var cut:Null<Feature> = null;
       builder.group("Holes", () -> {
         var tool = builder.label(builder.translate(builder.label(builder.cylinder(2.0, 12.0), "Drill"), 5, 5, -1),
           "Drill placed");
         cut = builder.label(builder.subtract(body, tool), "Drill the block");
       });
-      builder.output(cut);
+      var builtCut = cut;
+      if (builtCut == null) throw "RecordingBuilderSmoke: expected cut feature";
+      builder.output(builtCut);
     });
     check(document.namedParameters().length == 1, "plain numbers add no named parameters");
     var rows = TimelineModel.of(document);

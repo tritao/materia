@@ -298,18 +298,25 @@ class LineTool implements SketchHudTool {
     var existingStart = startId;
     editor.edit(asArc ? "Arc" : "Line", function(draft:ConstrainedSketch):Void {
       var w = new SketchDraftWriter(draft);
-      var a = existingStart != null ? existingStart : w.snapped(cast snap);
+      var startPointId = existingStart;
+      var a = if (startPointId != null) startPointId else {
+        var initialSnap = snap;
+        if (initialSnap == null) throw "line tool missing start snap";
+        w.snapped(initialSnap);
+      };
       var b = w.snapped(end);
       ends.push(b);
-      if (asArc && previousDirection != null && tangentTo != null) {
+      var prevDir = previousDirection;
+      var prevEntity = tangentTo;
+      if (asArc && prevDir != null && prevEntity != null) {
         // An arc from the last point, leaving along the last segment's direction, to the new point.
-        var nx = -previousDirection[1], ny = previousDirection[0];
+        var nx = -prevDir[1], ny = prevDir[0];
         var denominator = 2 * (dx * nx + dy * ny);
         if (Math.abs(denominator) > 1e-12) {
           var radius = (dx * dx + dy * dy) / denominator;
           var center = w.point(startX + nx * radius, startY + ny * radius);
           var arc = w.arc(center, a, b, radius < 0);
-          w.tangent(tangentTo, arc);
+          w.tangent(prevEntity, arc);
           made.push(arc);
           return;
         }

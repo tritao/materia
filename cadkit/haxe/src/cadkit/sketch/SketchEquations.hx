@@ -104,9 +104,9 @@ class SketchEquations {
             values.push(joined.rows[index].v * (index == 1 ? layout.normalizationScale : 1.0));
         case "ellipseStart", "ellipseEnd":
           var e = entity(c.first, c.id),
-            p = point(c.kind == "ellipseStart" ? cast e.third : cast e.fourth, x),
+            p = point(needEntityPoint(c.kind == "ellipseStart" ? e.third : e.fourth, c.id), x),
             o = point(e.first, x),
-            m = point(e.second, x);
+            m = point(needEntityPoint(e.second, c.id), x);
           values.push(SketchEllipse.onEllipse(p[0], p[1], o[0], o[1], m[0], m[1], radius(c.first, x, c.id)).v);
         case "translated":
           var a = point(c.first, x), b = point(needSecond(c), x), v = line(needThird(c), x, c.id);
@@ -119,7 +119,7 @@ class SketchEquations {
           values.push(a[1] - m[1] - (sn * dx + cs * dy));
         case "arcStart", "arcEnd":
           var arc = entity(c.first, c.id);
-          values.push(distance(point(c.kind == "arcStart" ? arc.second : arc.third, x),
+          values.push(distance(point(needEntityPoint(c.kind == "arcStart" ? arc.second : arc.third, c.id), x),
             point(arc.first, x)) - radius(c.first, x, c.id));
         default: throw layout.invalid("unsupported constraint kind: " + c.kind, [c.id]);
       }
@@ -150,6 +150,10 @@ class SketchEquations {
     if (c.third == null) throw layout.invalid("constraint requires a third reference", [c.id]);
     return c.third;
   }
+  function needEntityPoint(id:Null<String>, owner:String):String {
+    if (id == null) throw layout.invalid("entity references a missing point", [owner]);
+    return id;
+  }
   function entity(id:String, owner:String):SketchEntity {
     var e = layout.entities.get(id);
     if (e == null) throw layout.invalid("missing entity: " + id, [owner]);
@@ -158,7 +162,7 @@ class SketchEquations {
   function line(id:String, x:Array<Float>, owner:String):Array<Array<Float>> {
     var e = entity(id, owner);
     if (e.kind != "line") throw layout.invalid("constraint requires a line", [owner]);
-    return [point(e.first, x), point(e.second, x)];
+    return [point(e.first, x), point(needEntityPoint(e.second, owner), x)];
   }
   function center(id:String, x:Array<Float>, owner:String):Array<Float> {
     var e = entity(id, owner);
@@ -177,7 +181,8 @@ class SketchEquations {
   }
   function measure(id:String, x:Array<Float>, owner:String):Float {
     var e = entity(id, owner);
-    return e.kind == "line" ? distance(point(e.first, x), point(e.second, x)) : radius(id, x, owner);
+    return e.kind == "line" ? distance(point(e.first, x),
+      point(needEntityPoint(e.second, owner), x)) : radius(id, x, owner);
   }
   function lengths(a:Array<Float>, b:Array<Float>, owner:String):Float {
     var v = Math.pow(dot(a, a) * dot(b, b), 0.5);
@@ -222,7 +227,7 @@ class SketchEquations {
       else if (e.kind == "spline") out.push(splineFoot(p, e, x, owner).r);
     else if (e.kind == "conic") out.push(conicFoot(p, e, x, owner).r);
     else if (e.kind == "ellipse" || e.kind == "ellipseArc") {
-      var c = point(e.first, x), m = point(e.second, x);
+      var c = point(e.first, x), m = point(needEntityPoint(e.second, owner), x);
       out.push(SketchEllipse.onEllipse(p[0], p[1], c[0], c[1], m[0], m[1], radius(eid, x, owner)).v);
     }
       else out.push(distance(p, center(eid, x, owner)) - radius(eid, x, owner));
@@ -236,7 +241,10 @@ class SketchEquations {
       if (first.kind == "line" || second.kind == "line") {
         var lineId = first.kind == "line" ? aid : bid, conicId = first.kind == "line" ? bid : aid;
         var l = line(lineId, x, owner), o = entity(conicId, owner);
-        var s = point(o.first, x), pp = point(o.second, x), e = point(cast o.third, x), rho = radius(conicId, x, owner);
+        var s = point(o.first, x),
+          pp = point(needEntityPoint(o.second, owner), x),
+          e = point(needEntityPoint(o.third, owner), x),
+          rho = radius(conicId, x, owner);
         var found = SketchConic.contact(s[0], s[1], pp[0], pp[1], e[0], e[1], rho, l[0][0], l[0][1], l[1][0], l[1][1]);
         out.push(splineTouch(l, new SplineContact(found.u, 0, [], found.x, found.y)).v);
         return;
@@ -265,7 +273,7 @@ class SketchEquations {
       var side:Float = storedSide == null ? (signedDistance < 0 ? -1 : 1) : cast storedSide;
       var round = entity(circleId, owner);
       if (round.kind == "ellipse" || round.kind == "ellipseArc") {
-        var m = point(round.second, x);
+        var m = point(needEntityPoint(round.second, owner), x);
         out.push(SketchEllipse.tangentLine(ends[0][0], ends[0][1], ends[1][0], ends[1][1], circleCenter[0],
           circleCenter[1], m[0], m[1], radius(circleId, x, owner), side).v);
       } else
@@ -356,7 +364,7 @@ class SketchEquations {
           row += 2;
         case "horizontal", "vertical":
           var e = entity(c.first, c.id), offset = c.kind == "horizontal" ? 1 : 0;
-          w.entry(0, pointVar(e.second) + offset, 1);
+          w.entry(0, pointVar(needEntityPoint(e.second, c.id)) + offset, 1);
           w.entry(0, pointVar(e.first) + offset, -1);
           row += 1;
         case "distance":
@@ -418,7 +426,10 @@ class SketchEquations {
           arcLengthRow(w, x, c.first, c.id);
           row += 1;
         case "midpoint":
-          var e = entity(needSecond(c), c.id), p = pointVar(c.first), a = pointVar(e.first), b = pointVar(e.second);
+          var e = entity(needSecond(c), c.id),
+            p = pointVar(c.first),
+            a = pointVar(e.first),
+            b = pointVar(needEntityPoint(e.second, c.id));
           for (axis in 0...2) {
             w.entry(axis, p + axis, 1);
             w.entry(axis, a + axis, -0.5);
@@ -428,7 +439,7 @@ class SketchEquations {
         case "collinear":
           var other = entity(needSecond(c), c.id);
           pointLineRow(w, x, pointVar(other.first), 1, 1, c.first, 0, c.id);
-          pointLineRow(w, x, pointVar(other.second), 1, 1, c.first, 1, c.id);
+          pointLineRow(w, x, pointVar(needEntityPoint(other.second, c.id)), 1, 1, c.first, 1, c.id);
           row += 2;
         case "pointSymmetric":
           var a = pointVar(c.first), b = pointVar(needSecond(c)), m = pointVar(needThird(c));
@@ -443,7 +454,7 @@ class SketchEquations {
             b = pointVar(needSecond(c)),
             e = entity(needThird(c), c.id),
             s0 = pointVar(e.first),
-            s1 = pointVar(e.second);
+            s1 = pointVar(needEntityPoint(e.second, c.id));
           for (axis in 0...2) {
             w.entry(axis, a + axis, 1);
             w.entry(axis, b + axis, -1);
@@ -479,12 +490,14 @@ class SketchEquations {
           row += c.kind == "g2" ? 2 : 1;
         case "ellipseStart", "ellipseEnd":
           var e = entity(c.first, c.id);
-          ellipseOnRow(w, x, pointVar(c.kind == "ellipseStart" ? cast e.third : cast e.fourth), c.first, c.id);
+          ellipseOnRow(w, x, pointVar(needEntityPoint(c.kind == "ellipseStart" ? e.third : e.fourth, c.id)), c.first,
+            c.id);
           row += 1;
         case "arcStart", "arcEnd":
           // f = |end − centre| − r: the end point on the arc's circle.
           var arc = entity(c.first, c.id);
-          distanceRow(w, x, pointVar(c.kind == "arcStart" ? arc.second : arc.third), pointVar(arc.first), 1);
+          distanceRow(w, x, pointVar(needEntityPoint(c.kind == "arcStart" ? arc.second : arc.third, c.id)),
+            pointVar(arc.first), 1);
           w.entry(0, radiusVar(c.first), -1);
           row += 1;
         default:
@@ -527,7 +540,7 @@ class SketchEquations {
   /** A line's length or a circle's radius, times `sign`. */
   function measureRow(w:SketchRowWriter, x:Array<Float>, id:String, sign:Float, owner:String):Void {
     var e = entity(id, owner);
-    if (e.kind == "line") distanceRow(w, x, pointVar(e.second), pointVar(e.first), sign);
+    if (e.kind == "line") distanceRow(w, x, pointVar(needEntityPoint(e.second, owner)), pointVar(e.first), sign);
     else w.entry(0, radiusVar(id), sign);
   }
 
@@ -539,7 +552,10 @@ class SketchEquations {
   function angleRow(w:SketchRowWriter, x:Array<Float>, first:String, second:String, cross:Bool, r:Int,
       owner:String):Void {
     var e1 = entity(first, owner), e2 = entity(second, owner);
-    var a0 = pointVar(e1.first), a1 = pointVar(e1.second), b0 = pointVar(e2.first), b1 = pointVar(e2.second);
+    var a0 = pointVar(e1.first),
+      a1 = pointVar(needEntityPoint(e1.second, owner)),
+      b0 = pointVar(e2.first),
+      b1 = pointVar(needEntityPoint(e2.second, owner));
     var ax = x[a1] - x[a0], ay = x[a1 + 1] - x[a0 + 1], bx = x[b1] - x[b0], by = x[b1 + 1] - x[b0 + 1];
     var aa = ax * ax + ay * ay, bb = bx * bx + by * by, n = Math.sqrt(aa * bb);
     if (n < 1e-12) return;
@@ -565,7 +581,7 @@ class SketchEquations {
   function pointLineRow(w:SketchRowWriter, x:Array<Float>, p:Int, pointWeight:Float, axisWeight:Float, lineId:String,
       r:Int,
       owner:String):Void {
-    var e = entity(lineId, owner), e0 = pointVar(e.first), e1 = pointVar(e.second);
+    var e = entity(lineId, owner), e0 = pointVar(e.first), e1 = pointVar(needEntityPoint(e.second, owner));
     var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1], dd = dx * dx + dy * dy, length = Math.sqrt(dd);
     if (length < 1e-12) return;
     w.entry(r, p, pointWeight * dy / length);
@@ -577,7 +593,7 @@ class SketchEquations {
   /** The line's part of ∂f/∂(e0, e1) for f = (p − e0)×d/|d| at a fixed point p. */
   function pointLineAxisTerms(w:SketchRowWriter, x:Array<Float>, p:Array<Float>, lineId:String, r:Int,
       owner:String):Void {
-    var e = entity(lineId, owner), e0 = pointVar(e.first), e1 = pointVar(e.second);
+    var e = entity(lineId, owner), e0 = pointVar(e.first), e1 = pointVar(needEntityPoint(e.second, owner));
     var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1], dd = dx * dx + dy * dy, length = Math.sqrt(dd);
     if (length < 1e-12) return;
     var wx = p[0] - x[e0], wy = p[1] - x[e0 + 1];
@@ -592,7 +608,7 @@ class SketchEquations {
 
   /** f = (b − a)·d / |d| for the axis d = e1 − e0. */
   function alongRow(w:SketchRowWriter, x:Array<Float>, a:Int, b:Int, lineId:String, r:Int, owner:String):Void {
-    var e = entity(lineId, owner), e0 = pointVar(e.first), e1 = pointVar(e.second);
+    var e = entity(lineId, owner), e0 = pointVar(e.first), e1 = pointVar(needEntityPoint(e.second, owner));
     var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1], dd = dx * dx + dy * dy, length = Math.sqrt(dd);
     if (length < 1e-12) return;
     var vx = x[b] - x[a], vy = x[b + 1] - x[a + 1], f = (vx * dx + vy * dy) / length;
@@ -795,7 +811,10 @@ class SketchEquations {
       var storedSide = tangentSides.get(owner);
       var side:Float = storedSide == null ? 1 : storedSide;
       if (storedSide == null) {
-        var e = entity(lineId, owner), c = pointVar(circle.first), e0 = pointVar(e.first), e1 = pointVar(e.second);
+        var e = entity(lineId, owner),
+          c = pointVar(circle.first),
+          e0 = pointVar(e.first),
+          e1 = pointVar(needEntityPoint(e.second, owner));
         var signed = (x[c] - x[e0]) * (x[e1 + 1] - x[e0 + 1]) - (x[c + 1] - x[e0 + 1]) * (x[e1] - x[e0]);
         side = signed < 0 ? -1 : 1;
       }

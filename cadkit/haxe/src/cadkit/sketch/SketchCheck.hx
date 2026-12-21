@@ -29,13 +29,14 @@ class SketchCheck {
     var ends:Array<SketchEnd> = [];
     for (entity in entities)
       if (entity.kind == "line" || entity.kind == "arc" || entity.kind == "ellipseArc" || entity.kind == "spline") {
-        var first = entity.kind == "line"
+        var first:Null<String> = entity.kind == "line"
           || entity.kind == "spline" ? entity.first : entity.kind == "arc" ? entity.second : entity.third;
-        var last = entity.kind == "line"
+        var last:Null<String> = entity.kind == "line"
           || entity.kind == "spline" ? entity.second : entity.kind == "arc" ? entity.third : entity.fourth;
         for (id in [first, last]) {
-          var at = solved.point(cast id);
-          ends.push(new SketchEnd(entity.id, cast id, at[0], at[1]));
+          if (id == null) continue;
+          var at = solved.point(id);
+          ends.push(new SketchEnd(entity.id, id, at[0], at[1]));
         }
       }
     // Ends at one place (the same point, or points made equal, or merely on top of each other) belong together.
@@ -52,9 +53,11 @@ class SketchCheck {
         home.push(end);
     }
     // Joined by a coincident constraint also counts, wherever the solve left them.
-    for (constraint in sketch.constraints())
-      if (constraint.kind == "coincident" && !constraint.inactive && constraint.second != null)
-        merge(clusters, constraint.first, cast constraint.second);
+    for (constraint in sketch.constraints()) {
+      var second = constraint.second;
+      if (constraint.kind == "coincident" && !constraint.inactive && second != null)
+        merge(clusters, constraint.first, second);
+    }
     var open:Array<SketchEnd> = [for (cluster in clusters) if (cluster.length == 1) cluster[0]];
     var reported = new Map<String, Bool>();
     for (index in 0...open.length) {
@@ -116,7 +119,7 @@ class SketchCheck {
     if (fix == null)
       throw "that problem has no fix";
     var result = sketch.copy();
-    result.addConstraint(cast fix);
+    result.addConstraint(fix);
     return result;
   }
 
@@ -143,7 +146,9 @@ class SketchCheck {
 
   private static function entityLength(entity:SketchEntity, solved:SolvedSketch):Float {
     if (entity.kind == "line") {
-      var a = solved.point(entity.first), b = solved.point(cast entity.second);
+      var second = entity.second;
+      if (second == null) return 0;
+      var a = solved.point(entity.first), b = solved.point(second);
       return distance(a[0], a[1], b[0], b[1]);
     }
     if (entity.kind == "arc")

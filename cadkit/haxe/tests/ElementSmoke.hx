@@ -81,6 +81,12 @@ class ElementSmoke {
     if (!value) throw message;
   }
 
+  static function shapeOf(feature:Feature):Shape {
+    var shape = feature.currentShape();
+    if (shape == null) throw "expected feature shape";
+    return shape;
+  }
+
   static function near(value:Float,
       expected:Float):Void check(Math.abs(value - expected) < 1e-6 * Math.max(1, Math.abs(expected)),
     'expected $expected, got $value');
@@ -241,10 +247,10 @@ class ElementSmoke {
     var between = datumDocument.add(new LevelExtrudeFeature(profile, baseRef, topRef));
     datumDocument.setOutput(between);
     datumDocument.recompute();
-    near(between.currentShape().volume(), 600000);
+    near(shapeOf(between).volume(), 600000);
     topLevel.setElevation(4000);
     datumDocument.recompute();
-    near(between.currentShape().volume(), 800000);
+    near(shapeOf(between).volume(), 800000);
     var committed = between.currentShape();
     topLevel.setElevation(-10);
     failed = false;
@@ -275,13 +281,13 @@ class ElementSmoke {
     var unrelatedFeature = relativeDocument.add(new CountingBoxFeature());
     relativeDocument.setOutput(relativeExtrude);
     relativeDocument.recompute();
-    near(relativeExtrude.currentShape().bounds().get_min().get_z(), 1200);
+    near(shapeOf(relativeExtrude).bounds().get_min().get_z(), 1200);
     check(unrelatedFeature.evaluations == 1, "unrelated feature evaluates once initially");
     rootLevel.setElevation(1500);
     check(relativeSketch.dirty && relativeExtrude.dirty,
       "ancestor datum changes invalidate dependent features transitively");
     relativeDocument.recompute();
-    near(relativeExtrude.currentShape().bounds().get_min().get_z(), 1700);
+    near(shapeOf(relativeExtrude).bounds().get_min().get_z(), 1700);
     check(unrelatedFeature.evaluations == 1, "unrelated feature remains unevaluated after datum change");
     var externalDocument = new Document();
     var externalLevel = externalDocument.createLevel("External", 900);
@@ -563,7 +569,8 @@ class ElementSmoke {
     var origin = instance.connector("mount").location.plane.origin;
     check(origin.x == 22 && origin.z == 12, "connector follows edited defaults, placement, and reparenting");
     var saved = DocumentCodec.encode(doc);
-    check(Json.parse(saved).unwrap().asObject().int("version") == DocumentCodec.VERSION,
+    var savedObject = Json.parse(saved).unwrap().asObject();
+    check(savedObject != null && savedObject.int("version") == DocumentCodec.VERSION,
       "typed format version is current");
     var loaded = DocumentCodec.decode(saved);
     var loadedInstance:cadkit.parametric.InstanceElement = cast loaded.element(instance.id);

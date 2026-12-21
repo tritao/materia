@@ -41,7 +41,9 @@ class NamingGoldenSmoke {
       var document = new Document();
       var output = build(model, document);
       document.recompute();
-      var names = output.currentShape().elementNames(CadKit.ShapeKind.Face);
+      var shape = output.currentShape();
+      if (shape == null) throw 'NamingGoldenSmoke: $model produced no shape';
+      var names = shape.elementNames(CadKit.ShapeKind.Face);
       names.sort(Reflect.compare);
       var text = names.join(" ; ");
       if (printing) Sys.println('\t\t"$model" => "$text",');

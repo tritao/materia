@@ -83,6 +83,12 @@ class NamingRobustnessSmoke {
 
   static var outcomes:Array<NamingOutcome> = [];
 
+  static function shapeOf(feature:Feature):Shape {
+    var shape = feature.currentShape();
+    if (shape == null) throw "NamingRobustnessSmoke: expected feature shape";
+    return shape;
+  }
+
   public static function run():Void {
     outcomes = [];
     for (edit in ["control", "width", "depth", "height"]) {
@@ -103,7 +109,7 @@ class NamingRobustnessSmoke {
     var document = new Document();
     var box = document.add(BlockFeature.corner(10, 20, 30));
     document.recompute();
-    var shape = box.currentShape();
+    var shape = shapeOf(box);
     var edgeIndex = chamfer ? find(shape, CadKit.ShapeKind.Edge, s -> lineAt(s, 5, 20, 30, 1, 0, 0)) : find(shape,
       CadKit.ShapeKind.Edge,
       s -> lineAt(s, 10, 10, 30, 0, 1, 0));
@@ -143,8 +149,9 @@ class NamingRobustnessSmoke {
     var drilled = document.add(new BooleanFeature(plate, hole, BooleanOperation.Cut));
     var body = document.add(new BooleanFeature(drilled, slot, BooleanOperation.Cut));
     document.recompute();
-    var top = body.currentShape().subshape(CadKit.ShapeKind.Face,
-      find(body.currentShape(), CadKit.ShapeKind.Face, s -> planeAt(s, 10, 1)));
+    var bodyShape = shapeOf(body);
+    var top = bodyShape.subshape(CadKit.ShapeKind.Face,
+      find(bodyShape, CadKit.ShapeKind.Face, s -> planeAt(s, 10, 1)));
     var sketch = document.add(new ConstrainedSketchFeature(rectangle(8, 6), body, null, Vector.X(), 0, false, top));
     top.close();
     document.recompute();
@@ -163,7 +170,9 @@ class NamingRobustnessSmoke {
     }
     var height = plate.z.value;
     // A face split in two has no single answer: only a report is right.
-    judgeReference(row, document, sketch.supportFaceReference, s -> !splits && planeAt(s, height, 1));
+    var supportRef = sketch.supportFaceReference;
+    if (supportRef == null) throw "NamingRobustnessSmoke: expected supportFaceReference";
+    judgeReference(row, document, supportRef, s -> !splits && planeAt(s, height, 1));
     document.close();
   }
 
@@ -175,7 +184,7 @@ class NamingRobustnessSmoke {
     var profile = document.add(new SketchFeature("rectangle", 10, 20, plane));
     var ring = document.add(new RevolveFeature(profile, 0, 0, 0, 0, 0, 1, Math.PI * 2));
     document.recompute();
-    var shape = ring.currentShape();
+    var shape = shapeOf(ring);
     var edge = new Edge(shape.subshape(CadKit.ShapeKind.Edge,
       find(shape, CadKit.ShapeKind.Edge, s -> circleAt(s, 10, 20))));
     var fillet = document.add(new FilletFeature(ring, 1, [edge]));
@@ -202,7 +211,7 @@ class NamingRobustnessSmoke {
     var pattern = document.add(new LinearPatternFeature(boss, 3, 15, Vector.X()));
     var body = document.add(new BooleanFeature(plate, pattern, BooleanOperation.Fuse));
     document.recompute();
-    var shape = body.currentShape();
+    var shape = shapeOf(body);
     var edge = new Edge(shape.subshape(CadKit.ShapeKind.Edge,
       find(shape, CadKit.ShapeKind.Edge, s -> circleCenteredAt(s, 40, 15, 15, 3))));
     var fillet = document.add(new FilletFeature(body, 0.5, [edge]));
@@ -275,8 +284,9 @@ class NamingRobustnessSmoke {
     var profile = document.add(new ConstrainedSketchFeature(rectangle(20, 10)));
     var block = document.add(ExtrudeFeature.along(profile, 5, Vector.Z()));
     document.recompute();
-    var side = block.currentShape().subshape(CadKit.ShapeKind.Face,
-      find(block.currentShape(), CadKit.ShapeKind.Face, s -> planeNormalX(s, 10)));
+    var blockShape = shapeOf(block);
+    var side = blockShape.subshape(CadKit.ShapeKind.Face,
+      find(blockShape, CadKit.ShapeKind.Face, s -> planeNormalX(s, 10)));
     var sketch = document.add(new ConstrainedSketchFeature(rectangle(2, 2), block, null, Vector.Y(), 0, false, side));
     side.close();
     document.recompute();
@@ -300,7 +310,9 @@ class NamingRobustnessSmoke {
         splits = true;
       case _:
     }
-    judgeReference(row, document, sketch.supportFaceReference, s -> !splits && planeNormalX(s, x));
+    var supportRef = sketch.supportFaceReference;
+    if (supportRef == null) throw "NamingRobustnessSmoke: expected supportFaceReference";
+    judgeReference(row, document, supportRef, s -> !splits && planeNormalX(s, x));
     document.close();
   }
 
@@ -316,10 +328,10 @@ class NamingRobustnessSmoke {
     if (reference.isResolved()) {
       var current = reference.currentShape();
       if (failure != "") record(row, WRONG, "resolved but recompute failed: " + failure, seconds);
-      else if (!oracle(current)) record(row, WRONG, Std.string(reference.state), seconds);
+      else if (current == null || !oracle(current)) record(row, WRONG, Std.string(reference.state), seconds);
       else {
         // The oracle must single out one element, or "correct" would mean nothing.
-        var producer = reference.remapTargetFeature().currentShape();
+        var producer = shapeOf(reference.remapTargetFeature());
         var matches = 0;
         for (index in 0...producer.subshapeCount(reference.kind)) {
           var candidate = producer.subshape(reference.kind, index);

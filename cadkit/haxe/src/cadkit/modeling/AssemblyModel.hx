@@ -295,7 +295,12 @@ class AssemblyModel {
     if (assumptions != null && assumptions.length > 0) coupling.assumptions = [for (entry in assumptions) {
       quantity: entry.quantity, label: entry.label
     }];
-    data.couplings.push(coupling);
+    var couplings = data.couplings;
+    if (couplings == null) {
+      couplings = [];
+      data.couplings = couplings;
+    }
+    couplings.push(coupling);
     solved = null;
   }
 
@@ -406,7 +411,9 @@ class AssemblyModel {
   }
   function requireComponent(id:String):AssemblyComponentDefinition {
     require(id);
-    return components.get(id);
+    var component = components.get(id);
+    if (component == null) throw 'Missing assembly component "$id"';
+    return component;
   }
   function requireConnector(id:String, name:String):AssemblyFrame {
     for (connector in requireComponent(id).connectors) if (connector.name == name) return connector.frame;

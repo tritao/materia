@@ -13,9 +13,9 @@ import cadkit.parametric.ParameterKind;
 /** Sweeps a face or wire feature by a translation vector. */
 class ExtrudeFeature extends Feature {
   public final source:Feature;
-  public final x:Parameter;
-  public final y:Parameter;
-  public final z:Parameter;
+  public var x(get, never):Parameter;
+  public var y(get, never):Parameter;
+  public var z(get, never):Parameter;
   public final amount:Null<Parameter>;
   public final reversed:Bool;
   public final symmetric:Bool;
@@ -29,10 +29,12 @@ class ExtrudeFeature extends Feature {
       symmetric:Bool = false) {
     super();
     this.source = source;
+    this.reversed = reversed;
+    this.symmetric = symmetric;
     // Components may be zero; the native operation rejects only a zero vector.
-    x = new Parameter(this, "extrude.x", xValue, -1.0e300);
-    y = new Parameter(this, "extrude.y", yValue, -1.0e300);
-    z = new Parameter(this, "extrude.z", zValue, -1.0e300);
+    new Parameter(this, "extrude.x", xValue, -1.0e300);
+    new Parameter(this, "extrude.y", yValue, -1.0e300);
+    new Parameter(this, "extrude.z", zValue, -1.0e300);
     amount = amountValue == null ? null : new Parameter(this,
       "extrude.amount",
       amountValue,
@@ -40,9 +42,11 @@ class ExtrudeFeature extends Feature {
       false,
       1e300,
       ParameterKind.Length);
-    this.reversed = reversed;
-    this.symmetric = symmetric;
   }
+
+  function get_x():Parameter return parameter("extrude.x");
+  function get_y():Parameter return parameter("extrude.y");
+  function get_z():Parameter return parameter("extrude.z");
 
   public static function along(source:Feature,
       amount:Float,

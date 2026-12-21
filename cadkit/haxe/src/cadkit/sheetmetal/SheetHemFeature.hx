@@ -24,27 +24,30 @@ class SheetHemFeature extends SheetEdgeFeature {
       ?namedEdges:Array<SheetEdgeFeature.SheetSelectedEdge>) {
     super(source, selectedFaces, savedFingerprints, savedWallIds, savedBendIds, namedEdges);
     this.side = side;
+    type = switch (spec) {
+      case Closed: HemType.Closed;
+      case Open(_): HemType.Open;
+      case Teardrop(_, _): HemType.Teardrop;
+    };
     length = new Parameter(this, "sheet.hem.length", lengthValue, 0, false, 1e300, ParameterKind.Length);
-    switch (spec) {
+    gap = switch (spec) {
       case Closed:
-        type = HemType.Closed;
-        gap = null;
-        radius = null;
-      case Open(value):
-        type = HemType.Open;
-        radius = null;
-        gap = new Parameter(this, "sheet.hem.gap", value, -1e300, false, 1e300, ParameterKind.Length);
-      case Teardrop(value, bulb):
-        type = HemType.Teardrop;
-        gap = new Parameter(this, "sheet.hem.gap", value, -1e300, false, 1e300, ParameterKind.Length);
-        radius = bulb == null ? null : new Parameter(this,
+        null;
+      case Open(value) | Teardrop(value, _):
+        new Parameter(this, "sheet.hem.gap", value, -1e300, false, 1e300, ParameterKind.Length);
+    };
+    radius = switch (spec) {
+      case Closed | Open(_):
+        null;
+      case Teardrop(_, bulb):
+        bulb == null ? null : new Parameter(this,
           "sheet.hem.radius",
           bulb,
           -1e300,
           false,
           1e300,
           ParameterKind.Length);
-    }
+    };
   }
   public function gapValue():Float {
     var value = gap;

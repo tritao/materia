@@ -17,7 +17,23 @@ class CountersunkFlange {
   public var finish(default, null):BooleanFeature;
 
   public function new() {
-    document = DocumentBuilder.build(builder -> {
+    var built = build();
+    document = built.document;
+    flange = built.flange;
+    hole = built.hole;
+    holes = built.holes;
+    finish = built.finish;
+  }
+
+  private static function build():{
+    document:Document,
+    flange:CylinderAlongFeature,
+    hole:HoleFeature,
+    holes:PolarPatternFeature,
+    finish:BooleanFeature
+  } {
+    var builder = new DocumentBuilder();
+    try {
       var radius = builder.dimension("flange.radius", 30);
       var thickness = builder.dimension("flange.thickness", 8);
       var localX = builder.dimension("holes.local-x", 0);
@@ -29,8 +45,8 @@ class CountersunkFlange {
       var circleRadius = builder.dimension("holes.circle-radius", 20);
       var span = builder.dimension("holes.angular-span", 2 * Math.PI);
 
-      flange = builder.cylinder(radius, thickness);
-      hole = builder.throughCountersink(flange,
+      var flange = builder.cylinder(radius, thickness);
+      var hole = builder.throughCountersink(flange,
         new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
         localX,
@@ -38,10 +54,20 @@ class CountersunkFlange {
         boreDiameter,
         mouthDiameter,
         includedAngle);
-      holes = builder.polarPattern(hole, count, circleRadius, span, new Vector(), Vector.Z(), Vector.X(), false);
-      finish = builder.subtract(flange, holes);
+      var holes = builder.polarPattern(hole, count, circleRadius, span, new Vector(), Vector.Z(), Vector.X(), false);
+      var finish = builder.subtract(flange, holes);
       builder.output(finish);
-    });
+      return {
+        document: builder.finish(),
+        flange: flange,
+        hole: hole,
+        holes: holes,
+        finish: finish
+      };
+    } catch (error:Dynamic) {
+      builder.close();
+      throw error;
+    }
   }
 
   public function resize(flangeRadius:Float, thickness:Float, holeCount:Int, circleRadius:Float):Void {

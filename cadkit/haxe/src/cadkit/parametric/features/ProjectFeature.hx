@@ -13,18 +13,22 @@ import cadkit.parametric.Parameter;
 class ProjectFeature extends Feature {
   public final source:Feature;
   public final target:Feature;
-  public final x:Parameter;
-  public final y:Parameter;
-  public final z:Parameter;
+  public var x(get, never):Parameter;
+  public var y(get, never):Parameter;
+  public var z(get, never):Parameter;
 
   public function new(source:Feature, target:Feature, direction:Vector) {
     super();
     this.source = source;
     this.target = target;
-    x = new Parameter(this, "project.x", direction.x, -1e300);
-    y = new Parameter(this, "project.y", direction.y, -1e300);
-    z = new Parameter(this, "project.z", direction.z, -1e300);
+    new Parameter(this, "project.x", direction.x, -1e300);
+    new Parameter(this, "project.y", direction.y, -1e300);
+    new Parameter(this, "project.z", direction.z, -1e300);
   }
+
+  function get_x():Parameter return parameter("project.x");
+  function get_y():Parameter return parameter("project.y");
+  function get_z():Parameter return parameter("project.z");
 
   override public function serializationType():String {
     return "project";

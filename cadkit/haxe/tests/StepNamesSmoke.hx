@@ -18,11 +18,13 @@ class StepNamesSmoke {
     var document = DocumentBuilder.build(b -> {
       for (k in 0...extra) b.boxBetween(100, 101, 0, 1, 0, 1);
       var section = new Outline(0, 0).line(20, 0).to("top", 20, 5).line(0, 5).close();
-      var body:Feature = null;
+      var body:Null<Feature> = null;
       b.group("Frame", () -> body = b.label(section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()),
         10), "Side plate"));
-      top = DocumentBuilder.sweptFace(body, "top");
-      b.output(body);
+      var builtBody = body;
+      if (builtBody == null) throw "step names: expected body feature";
+      top = DocumentBuilder.sweptFace(builtBody, "top");
+      b.output(builtBody);
     });
     var result = {
       names: document.result().elementNames(CadKit.ShapeKind.Face),

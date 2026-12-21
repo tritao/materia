@@ -19,7 +19,23 @@ class CounterboredEnclosureLid {
   private static inline var EDGE_CLEARANCE:Float = 6;
 
   public function new() {
-    document = DocumentBuilder.build(builder -> {
+    var built = build();
+    document = built.document;
+    lid = built.lid;
+    hole = built.hole;
+    holes = built.holes;
+    finish = built.finish;
+  }
+
+  private static function build():{
+    document:Document,
+    lid:BlockFeature,
+    hole:HoleFeature,
+    holes:LinearPatternFeature,
+    finish:BooleanFeature
+  } {
+    var builder = new DocumentBuilder();
+    try {
       var width = builder.dimension("lid.width", 60);
       var depth = builder.dimension("lid.depth", 40);
       var thickness = builder.dimension("lid.thickness", 6);
@@ -33,8 +49,8 @@ class CounterboredEnclosureLid {
       var spacingX = builder.dimension("holes.spacing-x", width.value - 2 * EDGE_CLEARANCE);
       var spacingY = builder.dimension("holes.spacing-y", depth.value - 2 * EDGE_CLEARANCE);
 
-      lid = builder.box(width, depth, thickness);
-      hole = builder.throughCounterbore(lid,
+      var lid = builder.box(width, depth, thickness);
+      var hole = builder.throughCounterbore(lid,
         new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
         localX,
@@ -42,10 +58,20 @@ class CounterboredEnclosureLid {
         boreDiameter,
         recessDiameter,
         recessDepth);
-      holes = builder.linearPattern(hole, columns, spacingX, Vector.X(), rows, spacingY, Vector.Y());
-      finish = builder.subtract(lid, holes);
+      var holes = builder.linearPattern(hole, columns, spacingX, Vector.X(), rows, spacingY, Vector.Y());
+      var finish = builder.subtract(lid, holes);
       builder.output(finish);
-    });
+      return {
+        document: builder.finish(),
+        lid: lid,
+        hole: hole,
+        holes: holes,
+        finish: finish
+      };
+    } catch (error:Dynamic) {
+      builder.close();
+      throw error;
+    }
   }
 
   public function resize(width:Float, depth:Float, thickness:Float):Void {

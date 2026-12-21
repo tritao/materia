@@ -26,6 +26,7 @@ class NamingRepairSmoke {
     var body = document.add(new BooleanFeature(plate, slot, BooleanOperation.Cut));
     document.recompute();
     var shape = body.currentShape();
+    if (shape == null) throw "NamingRepairSmoke: expected body shape";
     var top = -1;
     for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) if (shape.elementName(CadKit.ShapeKind.Face,
       index) == "f1:box.+z") top = index;
@@ -33,7 +34,8 @@ class NamingRepairSmoke {
     var sketch = document.add(new ConstrainedSketchFeature(square(), body, null, Vector.X(), 0, false, face));
     face.close();
     document.recompute();
-    var reference:cadkit.parametric.TopologyReference = sketch.supportFaceReference;
+    var reference = sketch.supportFaceReference;
+    if (reference == null) throw "NamingRepairSmoke: expected supportFaceReference";
     check(reference.resolvedBy() == ResolutionMethod.Name && document.brokenReferences().length == 0,
       "the sketch sits on the top face");
 
@@ -53,8 +55,10 @@ class NamingRepairSmoke {
     // Choosing the right-hand piece is one change; the next recompute finds it by name.
     reference.retarget(right);
     document.recompute();
+    var repairedShape = reference.currentShape();
     check(reference.isResolved()
-      && reference.resolvedBy() == ResolutionMethod.Name && reference.currentShape().center().get_x() > 30,
+      && reference.resolvedBy() == ResolutionMethod.Name && repairedShape != null
+      && repairedShape.center().get_x() > 30,
       "the retargeted reference resolves to the chosen piece");
     check(document.brokenReferences().length == 0, "nothing is broken after the repair");
 
@@ -64,7 +68,8 @@ class NamingRepairSmoke {
       "undo restores the broken reference");
     check(document.redo(), "redo the repair");
     document.recompute();
-    check(reference.isResolved() && reference.currentShape().center().get_x() > 30,
+    var redoneShape = reference.currentShape();
+    check(reference.isResolved() && redoneShape != null && redoneShape.center().get_x() > 30,
       "redo resolves the chosen piece again");
     document.close();
   }

@@ -9,30 +9,39 @@ class SketchEntityCopy {
 		A new entity like `entity` on the copied points `names` (old point id to new), with `radius` for a circle's, an ellipse's (the minor) or an
 		arc's. `reflected` is a copy that turns the other way (a mirror image): arcs and elliptic arcs run the opposite sense. Returns the new id.
 	*/
+  private static function copiedPoint(names:Map<String, String>, id:Null<String>):String {
+    if (id == null)
+      throw "entity is missing a point reference";
+    var mapped = names.get(id);
+    if (mapped == null)
+      throw "point " + id + " was not copied";
+    return mapped;
+  }
+
   public static function make(w:SketchDraftWriter, entity:SketchEntity, names:Map<String, String>, radius:Float,
       reflected:Bool = false):String {
-    var first = names.get(entity.first);
+    var first = copiedPoint(names, entity.first);
     switch entity.kind {
-      case "line": return w.line(first, names.get(cast entity.second), entity.construction);
+      case "line": return w.line(first, copiedPoint(names, entity.second), entity.construction);
       case "circle": return w.circle(first, radius, entity.construction);
       case "spline":
         var id = w.fresh("spline");
-        w.draft.addEntity(SketchEntity.spline(id, [for (control in entity.controls) names.get(control)], entity.degree,
-          entity.construction));
+        w.draft.addEntity(SketchEntity.spline(id, [for (control in entity.controls) copiedPoint(names, control)],
+          entity.degree, entity.construction));
         return id;
       case "conic":
         var id = w.fresh("conic");
-        w.draft.addEntity(SketchEntity.conic(id, first, names.get(cast entity.second), names.get(cast entity.third),
-          radius, entity.construction));
+        w.draft.addEntity(SketchEntity.conic(id, first, copiedPoint(names, entity.second),
+          copiedPoint(names, entity.third), radius, entity.construction));
         return id;
-      case "ellipse": return w.ellipse(first, names.get(cast entity.second), radius, entity.construction);
+      case "ellipse": return w.ellipse(first, copiedPoint(names, entity.second), radius, entity.construction);
       case "ellipseArc":
         var id = w.fresh("ellipse");
-        w.draft.addEntity(SketchEntity.ellipseArc(id, first, names.get(cast entity.second), radius,
-          names.get(cast entity.third), names.get(cast entity.fourth),
+        w.draft.addEntity(SketchEntity.ellipseArc(id, first, copiedPoint(names, entity.second), radius,
+          copiedPoint(names, entity.third), copiedPoint(names, entity.fourth),
           reflected ? !entity.clockwise : entity.clockwise, entity.construction));
         return id;
-      default: return w.arc(first, names.get(cast entity.second), names.get(cast entity.third),
+      default: return w.arc(first, copiedPoint(names, entity.second), copiedPoint(names, entity.third),
         reflected ? !entity.clockwise : entity.clockwise, entity.construction);
     }
   }

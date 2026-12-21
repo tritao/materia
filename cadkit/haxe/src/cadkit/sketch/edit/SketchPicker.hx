@@ -115,10 +115,13 @@ class SketchPicker {
       found.push(id);
       var keys = endsOf.get(id);
       if (keys != null)
-        for (key in keys)
-          for (other in ends.get(key))
-            if (found.indexOf(other) < 0)
-              queue.push(other);
+        for (key in keys) {
+          var adjacent = ends.get(key);
+          if (adjacent != null)
+            for (other in adjacent)
+              if (found.indexOf(other) < 0)
+                queue.push(other);
+        }
     }
     return found;
   }

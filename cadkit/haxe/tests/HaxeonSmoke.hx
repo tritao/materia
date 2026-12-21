@@ -468,23 +468,31 @@ class HaxeonSmoke {
     var sweepFillet = sweepDocument.add(new FilletFeature(sweepBase, 1.0));
     var sweepChamfer = sweepDocument.add(new ChamferFeature(sweepBase, 1.0));
     sweepDocument.recompute();
-    if (sweepExtrude.currentShape() == null || sweepExtrude.currentShape().volume() <= 0.0
-      || sweepRevolve.currentShape() == null || sweepRevolve.currentShape().volume() <= 0.0
-      || sweepFillet.currentShape() == null || sweepFillet.currentShape().volume() <= 0.0 || sweepChamfer.currentShape()
-      == null || sweepChamfer.currentShape().volume() <= 0.0 || sweepProfile.fingerprintData() == null) return 76;
+    var sweepExtrudeShape = sweepExtrude.currentShape();
+    var sweepRevolveShape = sweepRevolve.currentShape();
+    var sweepFilletShape = sweepFillet.currentShape();
+    var sweepChamferShape = sweepChamfer.currentShape();
+    if (sweepExtrudeShape == null || sweepExtrudeShape.volume() <= 0.0
+      || sweepRevolveShape == null || sweepRevolveShape.volume() <= 0.0
+      || sweepFilletShape == null || sweepFilletShape.volume() <= 0.0 || sweepChamferShape
+      == null || sweepChamferShape.volume() <= 0.0 || sweepProfile.fingerprintData() == null) return 76;
     var sweepTransaction = sweepDocument.beginTransaction();
     sweepBase.x.set(12.0);
     sweepTransaction.commit();
     sweepDocument.recompute();
+    var updatedSweepExtrude = sweepExtrude.currentShape();
     if (sweepProfile.currentShape() == null
-      || sweepExtrude.currentShape() == null || sweepExtrude.currentShape().volume() <= 0.0) return 77;
+      || updatedSweepExtrude == null || updatedSweepExtrude.volume() <= 0.0) return 77;
     var sweepSerialized = DocumentCodec.encode(sweepDocument);
     var loadedSweep = DocumentCodec.decode(sweepSerialized);
-    if (loadedSweep.featureCount() != 6 || loadedSweep.featureAt(2).currentShape() == null
-      || loadedSweep.featureAt(3).currentShape() == null || loadedSweep.featureAt(4).currentShape() == null
-      || loadedSweep.featureAt(5).currentShape() == null || loadedSweep.featureAt(2).currentShape().volume() <= 0.0
-      || loadedSweep.featureAt(3).currentShape().volume() <= 0.0 || loadedSweep.featureAt(4).currentShape().volume()
-      <= 0.0 || loadedSweep.featureAt(5).currentShape().volume() <= 0.0) return 78;
+    if (loadedSweep.featureCount() != 6) return 78;
+    var loadedSweep2 = loadedSweep.featureAt(2).currentShape();
+    var loadedSweep3 = loadedSweep.featureAt(3).currentShape();
+    var loadedSweep4 = loadedSweep.featureAt(4).currentShape();
+    var loadedSweep5 = loadedSweep.featureAt(5).currentShape();
+    if (loadedSweep2 == null || loadedSweep3 == null || loadedSweep4 == null || loadedSweep5 == null
+      || loadedSweep2.volume() <= 0.0 || loadedSweep3.volume() <= 0.0
+      || loadedSweep4.volume() <= 0.0 || loadedSweep5.volume() <= 0.0) return 78;
     loadedSweep.close();
     sweepDocument.close();
 
@@ -498,11 +506,13 @@ class HaxeonSmoke {
     var selectedChamferFeature = selectedDocument.add(new ChamferFeature(selectedBase, 1.0, [selectedParametricEdge]));
     selectedParametricEdge.close();
     selectedDocument.recompute();
+    var selectedFilletShape = selectedFilletFeature.currentShape();
+    var selectedChamferShape = selectedChamferFeature.currentShape();
     if (selectedFilletFeature.edgeReferences.length != 1
       || selectedChamferFeature.edgeReferences.length != 1 || !selectedFilletFeature.edgeReferences[0].isResolved()
-      || !selectedChamferFeature.edgeReferences[0].isResolved() || selectedFilletFeature.currentShape() == null
-      || selectedFilletFeature.currentShape().volume() <= 0.0 || selectedChamferFeature.currentShape() == null
-      || selectedChamferFeature.currentShape().volume() <= 0.0) return 82;
+      || !selectedChamferFeature.edgeReferences[0].isResolved() || selectedFilletShape == null
+      || selectedFilletShape.volume() <= 0.0 || selectedChamferShape == null
+      || selectedChamferShape.volume() <= 0.0) return 82;
 
     var selectedTransaction = selectedDocument.beginTransaction();
     selectedBase.x.set(12.0);
@@ -517,11 +527,13 @@ class HaxeonSmoke {
     if (loadedSelected.featureCount() != 3) return 85;
     var loadedSelectedFillet:FilletFeature = cast loadedSelected.featureAt(1);
     var loadedSelectedChamfer:ChamferFeature = cast loadedSelected.featureAt(2);
+    var loadedSelectedFilletShape = loadedSelectedFillet.currentShape();
+    var loadedSelectedChamferShape = loadedSelectedChamfer.currentShape();
     if (loadedSelectedFillet.edgeReferences.length != 1
       || loadedSelectedChamfer.edgeReferences.length != 1 || !loadedSelectedFillet.edgeReferences[0].isResolved()
-      || !loadedSelectedChamfer.edgeReferences[0].isResolved() || loadedSelectedFillet.currentShape() == null
-      || loadedSelectedFillet.currentShape().volume() <= 0.0 || loadedSelectedChamfer.currentShape() == null
-      || loadedSelectedChamfer.currentShape().volume() <= 0.0) return 86;
+      || !loadedSelectedChamfer.edgeReferences[0].isResolved() || loadedSelectedFilletShape == null
+      || loadedSelectedFilletShape.volume() <= 0.0 || loadedSelectedChamferShape == null
+      || loadedSelectedChamferShape.volume() <= 0.0) return 86;
     loadedSelected.close();
     selectedDocument.close();
 

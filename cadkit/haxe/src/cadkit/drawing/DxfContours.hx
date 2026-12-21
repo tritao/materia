@@ -40,9 +40,11 @@ class DxfContours {
     for (layer in layers) {
       var unused = [for (c in curves) if (c.layer == layer) c.segment];
       while (unused.length > 0) {
-        var first = unused.shift(), loop:Array<Segment> = [first], failed = false;
+        var first = unused.shift();
+        if (first == null) break;
+        var loop:Array<Segment> = [first], failed = false;
         // Extend at both ends so input ordering and line direction do not determine whether a chain closes.
-        for (side in 0...2) {
+        for (_ in 0...2) {
           while (loop[loop.length - 1].end.distanceTo(loop[0].start) > gapTolerance) {
             var end = loop[loop.length - 1].end, candidates:Array<{index:Int, back:Bool}> = [];
             for (i in 0...unused.length) {

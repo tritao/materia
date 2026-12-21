@@ -53,24 +53,27 @@ class SheetSolid {
           }
         }
       }
-      result = pieces[0].cloneShape();
+      var current:Shape = pieces[0].cloneShape();
+      result = current;
       for (i in 1...pieces.length) {
-        var combined = result.fuse(pieces[i]);
-        result.close();
-        result = combined;
+        var combined = current.fuse(pieces[i]);
+        current.close();
+        current = combined;
+        result = current;
       }
       // Axis contact is interior only after the hem and walls are united. Cut sectors
       // derive from graph material; no feature edits or reuses a predecessor solid.
       for (cutter in radialCuts) {
-        var trimmed = result.cut(cutter);
-        result.close();
-        result = trimmed;
+        var trimmed = current.cut(cutter);
+        current.close();
+        current = trimmed;
+        result = current;
       }
-      if (CadKit.shapeValidChecked(result.borrowHandle()) == 0) throw new SheetDiagnosis("sheet.invalid-solid",
+      if (CadKit.shapeValidChecked(current.borrowHandle()) == 0) throw new SheetDiagnosis("sheet.invalid-solid",
         "Fusing the evaluated wall and bend solids produced an invalid shape");
       for (piece in pieces) piece.close();
       for (cutter in radialCuts) cutter.close();
-      return result;
+      return current;
     } catch (error:Dynamic) {
       if (result != null) result.close();
       for (piece in pieces) piece.close();
@@ -121,7 +124,7 @@ class SheetSolid {
     try {
       part = sketch.extrude(-thickness);
       var raw = part.shape;
-      var ids = [for (i in 0...raw.subshapeCount(CadKit.ShapeKind.Face)) ""];
+      var ids = [for (_ in 0...raw.subshapeCount(CadKit.ShapeKind.Face)) ""];
       for (i in 0...ids.length) {
         var face = raw.subshape(CadKit.ShapeKind.Face, i);
         try {
@@ -258,14 +261,16 @@ class SheetSolid {
     var result:Null<Shape> = null;
     try {
       for (region in regions) pieces.push(bendRegionSolid(bend, zone, region, regions.length > 1));
-      result = pieces[0].cloneShape();
+      var current:Shape = pieces[0].cloneShape();
+      result = current;
       for (i in 1...pieces.length) {
-        var combined = result.fuse(pieces[i]);
-        result.close();
-        result = combined;
+        var combined = current.fuse(pieces[i]);
+        current.close();
+        current = combined;
+        result = current;
       }
       for (piece in pieces) piece.close();
-      return result;
+      return current;
     } catch (error:Dynamic) {
       if (result != null) result.close();
       for (piece in pieces) piece.close();
@@ -293,7 +298,7 @@ class SheetSolid {
         }
       }
       raw = operation.resultShape();
-      var ids = [for (i in 0...raw.subshapeCount(CadKit.ShapeKind.Face)) ""];
+      var ids = [for (_ in 0...raw.subshapeCount(CadKit.ShapeKind.Face)) ""];
       var suffix = "";
       if (multiple) {
         var identities = region.identities()[0];

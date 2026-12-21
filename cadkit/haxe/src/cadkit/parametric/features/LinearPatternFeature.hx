@@ -16,10 +16,10 @@ class LinearPatternFeature extends Feature {
   public final source:Feature;
   public final direction:Vector;
   public final secondDirection:Null<Vector>;
-  public final count:Parameter;
-  public final spacing:Parameter;
-  public final secondCount:Parameter;
-  public final secondSpacing:Parameter;
+  public var count(get, never):Parameter;
+  public var spacing(get, never):Parameter;
+  public var secondCount(get, never):Parameter;
+  public var secondSpacing(get, never):Parameter;
 
   public function new(source:Feature,
       countValue:Float,
@@ -37,10 +37,10 @@ class LinearPatternFeature extends Feature {
       != 1) throw new ParametricError("linear pattern needs a second direction when its second count exceeds one");
     if (this.secondDirection != null && Math.abs(this.direction.dot(this.secondDirection))
       > 1 - 1e-10) throw new ParametricError("linear pattern directions must not be parallel");
-    count = new Parameter(this, "linear.count", countValue, 0, true, 10000, ParameterKind.Count);
-    spacing = new Parameter(this, "linear.spacing", spacingValue, 0, false, 1e300, ParameterKind.Length);
-    secondCount = new Parameter(this, "linear.secondCount", secondCountValue, 0, true, 10000, ParameterKind.Count);
-    secondSpacing = new Parameter(this,
+    new Parameter(this, "linear.count", countValue, 0, true, 10000, ParameterKind.Count);
+    new Parameter(this, "linear.spacing", spacingValue, 0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "linear.secondCount", secondCountValue, 0, true, 10000, ParameterKind.Count);
+    new Parameter(this,
       "linear.secondSpacing",
       secondSpacingValue,
       0,
@@ -48,6 +48,11 @@ class LinearPatternFeature extends Feature {
       1e300,
       ParameterKind.Length);
   }
+
+  function get_count():Parameter return parameter("linear.count");
+  function get_spacing():Parameter return parameter("linear.spacing");
+  function get_secondCount():Parameter return parameter("linear.secondCount");
+  function get_secondSpacing():Parameter return parameter("linear.secondSpacing");
 
   override public function serializationType():String {
     return "linear-pattern";

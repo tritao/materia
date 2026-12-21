@@ -163,6 +163,7 @@ class SketchDiagnosisSmoke {
     var before = original.solution();
     SketchFullyDefine.run(original);
     var after = original.solution();
+    if (before == null || after == null) throw "SketchDiagnosisSmoke: expected solutions before and after";
     for (id in ["a", "b", "c"])
       check(Math.abs(before.x(id) - after.x(id)) < 1e-6 && Math.abs(before.y(id) - after.y(id)) < 1e-6,
         "point " + id + " stayed put: " + before.x(id) + "," + before.y(id) + " -> " + after.x(id) + "," + after.y(id)

@@ -33,9 +33,9 @@ private class BendCurveBounds {
     this.segment = segment;
     this.depth = depth;
     this.axis = axis;
-    var x = Math.abs(component(zone.frame.plane.xDirection));
-    var y = Math.abs(component(zone.frame.plane.yDirection));
-    var z = Math.abs(component(zone.frame.plane.normal));
+    var x = Math.abs(axisComponent(axis, zone.frame.plane.xDirection));
+    var y = Math.abs(axisComponent(axis, zone.frame.plane.yDirection));
+    var z = Math.abs(axisComponent(axis, zone.frame.plane.normal));
     var dx = segment.isLine() ? Math.abs(segment.end.x - segment.start.x) : segment.radius * Math.abs(segment.sweep);
     var second = segment.isLine() ? 0.0 : segment.radius * segment.sweep * segment.sweep;
     if (zone.angle == 0) curvature = (x + y) * second;
@@ -44,14 +44,19 @@ private class BendCurveBounds {
       var frequency = Math.abs(zone.angle) / zone.allowance;
       curvature = radius * (x + z) * (frequency * frequency * dx * dx + frequency * second) + y * second;
     }
+    minimum = 0.0;
+    maximum = 0.0;
     var first = value(0);
     var last = value(1);
     minimum = Math.min(first, last);
     maximum = Math.max(first, last);
     visit(0, 1, first, last, 0);
   }
-  function component(vector:Vector):Float {
+  static function axisComponent(axis:Int, vector:Vector):Float {
     return axis == 0 ? vector.x : axis == 1 ? vector.y : vector.z;
+  }
+  function component(vector:Vector):Float {
+    return axisComponent(axis, vector);
   }
   function value(fraction:Float):Float {
     var point = segment.point(fraction);

@@ -16,6 +16,7 @@ import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.Feature;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.ImportedShapeFeature;
 import cadkit.parametric.features.SketchFeature;
@@ -27,6 +28,12 @@ class ModelingSmoke {
 
   static function near(a:Float, b:Float):Void {
     check(Math.abs(a - b) < 0.00001, "measurement mismatch: " + a + " / " + b);
+  }
+
+  static function shapeOf(feature:Feature):Shape {
+    var shape = feature.currentShape();
+    if (shape == null) throw "expected feature shape";
+    return shape;
   }
 
   public static function run():Void {
@@ -297,21 +304,21 @@ class ModelingSmoke {
     var feature = document.add(new SketchFeature("rectangle", 10, 20, Plane.XY().offset(3)));
     var extrusion = document.add(new ExtrudeFeature(feature, 0, 0, 4));
     document.recompute();
-    near(extrusion.currentShape().volume(), 800);
+    near(shapeOf(extrusion).volume(), 800);
     var transaction = document.beginTransaction();
     feature.width.set(15);
     transaction.commit();
     document.recompute();
-    near(extrusion.currentShape().volume(), 1200);
+    near(shapeOf(extrusion).volume(), 1200);
     check(document.undo(), "profile undo");
     document.recompute();
-    near(extrusion.currentShape().volume(), 800);
+    near(shapeOf(extrusion).volume(), 800);
     check(document.redo(), "profile redo");
     document.recompute();
-    near(extrusion.currentShape().volume(), 1200);
+    near(shapeOf(extrusion).volume(), 1200);
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    near(loaded.featureAt(1).currentShape().volume(), 1200);
-    near(loaded.featureAt(1).currentShape().bounds().get_min().get_z(), 3);
+    near(shapeOf(loaded.featureAt(1)).volume(), 1200);
+    near(shapeOf(loaded.featureAt(1)).bounds().get_min().get_z(), 3);
     loaded.close();
     document.close();
   }

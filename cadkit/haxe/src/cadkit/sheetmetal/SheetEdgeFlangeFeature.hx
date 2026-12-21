@@ -8,21 +8,32 @@ import cadkit.parametric.TopologyFingerprint;
 
 /** Edge flanges consume persistent wall-side faces and derive their walls and bends on every rebuild. */
 class SheetEdgeFlangeFeature extends SheetEdgeFeature {
-  public final angle:Parameter;
-  public final length:Parameter;
-  public final radius:Parameter;
-  public final offset:Parameter;
-  public final gap1:Parameter;
-  public final gap2:Parameter;
-  public final extend1:Parameter;
-  public final extend2:Parameter;
+  public var angle(get, never):Parameter;
+  public var length(get, never):Parameter;
+  public var radius(get, never):Parameter;
+  public var offset(get, never):Parameter;
+  public var gap1(get, never):Parameter;
+  public var gap2(get, never):Parameter;
+  public var extend1(get, never):Parameter;
+  public var extend2(get, never):Parameter;
   public final lengthSpec:LengthSpec;
   public final position:FlangePosition;
   public final useMaterialRadius:Bool;
   public final reliefType:ReliefType;
   public final reliefSizing:ReliefSizing;
-  public final reliefWidth:Parameter;
-  public final reliefDepth:Parameter;
+  public var reliefWidth(get, never):Parameter;
+  public var reliefDepth(get, never):Parameter;
+
+  private var _angle:Null<Parameter> = null;
+  private var _length:Null<Parameter> = null;
+  private var _radius:Null<Parameter> = null;
+  private var _offset:Null<Parameter> = null;
+  private var _gap1:Null<Parameter> = null;
+  private var _gap2:Null<Parameter> = null;
+  private var _extend1:Null<Parameter> = null;
+  private var _extend2:Null<Parameter> = null;
+  private var _reliefWidth:Null<Parameter> = null;
+  private var _reliefDepth:Null<Parameter> = null;
 
   public function new(source:SheetFeature,
       selectedFaces:Null<Array<Shape>>,
@@ -49,25 +60,41 @@ class SheetEdgeFlangeFeature extends SheetEdgeFeature {
     this.position = position;
     this.reliefType = reliefType;
     this.reliefSizing = reliefSizing;
-    var reliefKind = reliefSizing == Absolute ? ParameterKind.Length : ParameterKind.Scalar;
-    reliefWidth = new Parameter(this, "sheet.relief.width", reliefWidthValue, -1e300, false, 1e300, reliefKind);
-    reliefDepth = new Parameter(this, "sheet.relief.depth", reliefDepthValue, -1e300, false, 1e300, reliefKind);
     useMaterialRadius = radiusValue == null;
-    angle = new Parameter(this, "sheet.angle", angleValue, -1e300, false, 1e300, ParameterKind.Angle);
-    length = new Parameter(this, "sheet.length", lengthValue, 0, false, 1e300, ParameterKind.Length);
-    radius = new Parameter(this,
+    var reliefKind = reliefSizing == Absolute ? ParameterKind.Length : ParameterKind.Scalar;
+    _reliefWidth = new Parameter(this, "sheet.relief.width", reliefWidthValue, -1e300, false, 1e300, reliefKind);
+    _reliefDepth = new Parameter(this, "sheet.relief.depth", reliefDepthValue, -1e300, false, 1e300, reliefKind);
+    _angle = new Parameter(this, "sheet.angle", angleValue, -1e300, false, 1e300, ParameterKind.Angle);
+    _length = new Parameter(this, "sheet.length", lengthValue, 0, false, 1e300, ParameterKind.Length);
+    _radius = new Parameter(this,
       "sheet.radius",
       radiusValue == null ? 0 : radiusValue,
       -1e300,
       false,
       1e300,
       ParameterKind.Length);
-    offset = new Parameter(this, "sheet.offset", offsetValue, -1e300, false, 1e300, ParameterKind.Length);
-    gap1 = new Parameter(this, "sheet.gap1", gap1Value, -1e300, false, 1e300, ParameterKind.Length);
-    gap2 = new Parameter(this, "sheet.gap2", gap2Value, -1e300, false, 1e300, ParameterKind.Length);
-    extend1 = new Parameter(this, "sheet.extend1", extend1Value, -1e300, false, 1e300, ParameterKind.Length);
-    extend2 = new Parameter(this, "sheet.extend2", extend2Value, -1e300, false, 1e300, ParameterKind.Length);
+    _offset = new Parameter(this, "sheet.offset", offsetValue, -1e300, false, 1e300, ParameterKind.Length);
+    _gap1 = new Parameter(this, "sheet.gap1", gap1Value, -1e300, false, 1e300, ParameterKind.Length);
+    _gap2 = new Parameter(this, "sheet.gap2", gap2Value, -1e300, false, 1e300, ParameterKind.Length);
+    _extend1 = new Parameter(this, "sheet.extend1", extend1Value, -1e300, false, 1e300, ParameterKind.Length);
+    _extend2 = new Parameter(this, "sheet.extend2", extend2Value, -1e300, false, 1e300, ParameterKind.Length);
   }
+
+  static function requireParameter(value:Null<Parameter>, name:String):Parameter {
+    if (value == null) throw "uninitialized parameter: " + name;
+    return value;
+  }
+
+  function get_angle():Parameter return requireParameter(_angle, "sheet.angle");
+  function get_length():Parameter return requireParameter(_length, "sheet.length");
+  function get_radius():Parameter return requireParameter(_radius, "sheet.radius");
+  function get_offset():Parameter return requireParameter(_offset, "sheet.offset");
+  function get_gap1():Parameter return requireParameter(_gap1, "sheet.gap1");
+  function get_gap2():Parameter return requireParameter(_gap2, "sheet.gap2");
+  function get_extend1():Parameter return requireParameter(_extend1, "sheet.extend1");
+  function get_extend2():Parameter return requireParameter(_extend2, "sheet.extend2");
+  function get_reliefWidth():Parameter return requireParameter(_reliefWidth, "sheet.relief.width");
+  function get_reliefDepth():Parameter return requireParameter(_reliefDepth, "sheet.relief.depth");
 
   override public function serializationType():String {
     return "sheet-edge-flange";

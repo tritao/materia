@@ -19,7 +19,21 @@ class ConstrainedMountingPlate {
   public var finish(default, null):FilletFeature;
 
   public function new() {
-    document = DocumentBuilder.build(builder -> {
+    var built = build();
+    document = built.document;
+    profile = built.profile;
+    extrusion = built.extrusion;
+    finish = built.finish;
+  }
+
+  private static function build():{
+    document:Document,
+    profile:ConstrainedSketchFeature,
+    extrusion:ExtrudeFeature,
+    finish:FilletFeature
+  } {
+    var builder = new DocumentBuilder();
+    try {
       var width = builder.dimension("plate.width", 80), height = builder.dimension("plate.height", 50);
       var clearance = builder.dimension("holes.clearance", 10), radius = builder.dimension("holes.radius", 3);
       var thickness = builder.dimension("plate.thickness", 6), fillet = builder.dimension("fillet.radius", 2);
@@ -29,13 +43,22 @@ class ConstrainedMountingPlate {
       dimensions.set("clearance.x", clearance);
       dimensions.set("clearance.y", clearance);
       dimensions.set("hole.radius", radius);
-      profile = builder.constrainedSketch(makeSketch(width.value, height.value, clearance.value, radius.value),
+      var profile = builder.constrainedSketch(makeSketch(width.value, height.value, clearance.value, radius.value),
         dimensions);
-      extrusion = builder.extrude(profile, thickness);
-      finish = builder.fillet(extrusion,
+      var extrusion = builder.extrude(profile, thickness);
+      var finish = builder.fillet(extrusion,
         fillet, new SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4));
       builder.output(finish);
-    });
+      return {
+        document: builder.finish(),
+        profile: profile,
+        extrusion: extrusion,
+        finish: finish
+      };
+    } catch (error:Dynamic) {
+      builder.close();
+      throw error;
+    }
   }
 
   private static function makeSketch(width:Float, height:Float, clearance:Float, radius:Float):ConstrainedSketch {

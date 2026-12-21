@@ -40,9 +40,9 @@ class ChamferFeature extends Feature {
     if (savedFingerprints != null
       && savedFingerprints.length == 0) throw new ParametricError("chamfer selection must not be empty");
     this.source = source;
-    distance = new Parameter(this, "chamfer.distance", distanceValue, 0.0, false, 1e300, ParameterKind.Length);
     edgeReferences = [];
     pendingEdges = null;
+    distance = new Parameter(this, "chamfer.distance", distanceValue, 0.0, false, 1e300, ParameterKind.Length);
     if (selectedEdges != null) {
       var clonedEdges:Array<Shape> = [];
       try {

@@ -49,6 +49,7 @@ class SketchTransforms {
     var solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution");
+    var solution:SolvedSketch = solved;
     if (editor.selection.isEmpty())
       return SketchActionResult.failure("select something first");
     var draft = editor.peek();
@@ -56,7 +57,7 @@ class SketchTransforms {
     var expected = new Map<String, Array<Float>>();
     var result = editor.apply(label, function(d:ConstrainedSketch):Void {
       for (point in d.points()) {
-        var at = solved.viewPoint(point.id);
+        var at = solution.viewPoint(point.id);
         var moved = set.points.indexOf(point.id) >= 0 ? place(at[0], at[1]) : at;
         if (set.points.indexOf(point.id) >= 0)
           expected.set(point.id, moved);
@@ -65,7 +66,7 @@ class SketchTransforms {
       if (factor != 1)
         for (entity in set.entities)
           if (SketchEntity.radiusIsLength(entity.kind) && SketchEntityCopy.needsEqualRadius(entity))
-            d.replaceEntity(entity.withRadius(solved.radius(entity.id) * factor));
+            d.replaceEntity(entity.withRadius(solution.radius(entity.id) * factor));
       if (factor != 1)
         for (constraint in d.constraints())
           if (SketchConstraint.isLengthDimension(constraint.kind) && !constraint.reference && inside(set, constraint))
@@ -86,9 +87,16 @@ class SketchTransforms {
     if (!result.ok)
       return result;
     // Constraints may pull the set back (a line held horizontal does not rotate): then the transform did not happen.
-    var now = cast(editor.solution(), SolvedSketch);
+    var now = editor.solution();
+    if (now == null) {
+      editor.undo();
+      return SketchActionResult.failure("the sketch has no solution");
+    }
     for (id in expected.keys()) {
-      var want = expected.get(id), got = now.viewPoint(id);
+      var want = expected.get(id);
+      if (want == null)
+        continue;
+      var got = now.viewPoint(id);
       if (Math.abs(want[0] - got[0]) > 1e-6 * Math.max(1.0, Math.abs(want[0]))
         || Math.abs(want[1] - got[1]) > 1e-6 * Math.max(1.0, Math.abs(want[1]))) {
         editor.undo();
@@ -131,6 +139,7 @@ class SketchTransforms {
     var solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution");
+    var solution:SolvedSketch = solved;
     var draft = editor.peek();
     var axis:Null<SketchEntity> = null;
     for (entity in draft.viewEntities())
@@ -138,8 +147,11 @@ class SketchTransforms {
         axis = entity;
     if (axis == null || axis.kind != "line")
       return SketchActionResult.failure("mirror across a line");
-    var line:SketchEntity = cast axis;
-    var a = solved.viewPoint(line.first), b = solved.viewPoint(cast line.second);
+    var line:SketchEntity = axis;
+    var lineSecond = line.second;
+    if (lineSecond == null)
+      return SketchActionResult.failure("the mirror line has no end point");
+    var a = solution.viewPoint(line.first), b = solution.viewPoint(lineSecond);
     var ux = b[0] - a[0], uy = b[1] - a[1], length = Math.sqrt(ux * ux + uy * uy);
     if (length < 1e-12)
       return SketchActionResult.failure("the mirror line has no length");
@@ -160,7 +172,7 @@ class SketchTransforms {
       var w = new SketchDraftWriter(d);
       var points = new Map<String, String>();
       for (id in set.points) {
-        var at = solved.viewPoint(id);
+        var at = solution.viewPoint(id);
         if (Math.abs(side(at[0], at[1])) < tolerance) {
           points.set(id, id);
           continue;
@@ -172,7 +184,7 @@ class SketchTransforms {
       }
       for (entity in set.entities) {
         // Reflection reverses the sense of turning.
-        var copyId = SketchEntityCopy.make(w, entity, points, SketchEntityCopy.radiusIn(entity, solved), true);
+        var copyId = SketchEntityCopy.make(w, entity, points, SketchEntityCopy.radiusIn(entity, solution), true);
         if (entity.kind != "line")
           w.equal(entity.id, copyId);
         made.push(copyId);
@@ -221,6 +233,8 @@ class SketchTransforms {
       }
       for (constraint in clip.constraints) {
         var first = names.get(constraint.first);
+        if (first == null)
+          continue;
         var second = constraint.second == null ? null : names.get(constraint.second);
         var third = constraint.third == null ? null : names.get(constraint.third);
         w.add(SketchConstraint.raw(w.fresh("c"), constraint.kind, first, second, third,

@@ -81,7 +81,7 @@ class AssemblyState {
     qw: pose.qw
   };
 
-  var orderedTargets:Array<String>;
+  var orderedTargets:Null<Array<String>> = null;
 
   public function setJoint(id:String, value:Float):Void {
     var joint = joints.get(id);
@@ -115,13 +115,17 @@ class AssemblyState {
       updates.set(target, sum);
       changed.set(target, true);
     }
-    for (jointId in updates.keys()) coordinates.set(jointId, updates.get(jointId));
+    for (jointId in updates.keys()) {
+      var updated = updates.get(jointId);
+      if (updated != null) coordinates.set(jointId, updated);
+    }
     dirty = true;
   }
 
   /** Coupled joints with every source before the joints it feeds (the validated terms have no cycle). */
   function couplingOrder():Array<String> {
-    if (orderedTargets != null) return orderedTargets;
+    var cached = orderedTargets;
+    if (cached != null) return cached;
     var couplings = definition.couplings == null ? [] : definition.couplings;
     var order:Array<String> = [], placed = new Map<String, Bool>();
     var targets = [for (coupling in couplings) coupling.target];
@@ -133,7 +137,8 @@ class AssemblyState {
       order.push(target);
     }
     for (target in targets) place(target);
-    return orderedTargets = order;
+    orderedTargets = order;
+    return order;
   }
 
   public function joint(id:String):Float {
@@ -181,8 +186,10 @@ class AssemblyState {
       var value = coordinates.get(model.dofId(dof));
       kinematicState.q[dof] = value == null ? model.jointDefault[model.dofJoint[dof]] : value;
     }
-    for (id in rootPoses.keys()) kinematicState.setRootPose(kinematics.body(id),
-      AssemblyFrames.toTransform(rootPoses.get(id)));
+    for (id in rootPoses.keys()) {
+      var pose = rootPoses.get(id);
+      if (pose != null) kinematicState.setRootPose(kinematics.body(id), AssemblyFrames.toTransform(pose));
+    }
   }
 
   public function worldPose(id:String):AssemblyFrame {
@@ -315,10 +322,13 @@ class AssemblyState {
       values.push({joint: joint.id, value: value});
     }
     var roots:Array<AssemblyRootPose> = [];
-    for (occurrence in definition.occurrences) if (rootPoses.exists(occurrence.id)) roots.push({
-      occurrence: occurrence.id,
-      pose: copyFrame(rootPoses.get(occurrence.id))
-    });
+    for (occurrence in definition.occurrences) {
+      var pose = rootPoses.get(occurrence.id);
+      if (pose != null) roots.push({
+        occurrence: occurrence.id,
+        pose: copyFrame(pose)
+      });
+    }
     var result:AssemblyStateRecord = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       definition: definition.id,

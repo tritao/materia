@@ -89,7 +89,9 @@ class AssemblyNestingSmoke {
     var deeper = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
     deeper.occurrences[1].definition = "wrapper";
     deeper.occurrences[1].assembly = "wrapper";
-    deeper.assemblies.push({
+    var deeperAssemblies = deeper.assemblies;
+    if (deeperAssemblies == null) throw "Nested assembly lost its subassemblies";
+    deeperAssemblies.push({
       id: "wrapper",
       definitions: [],
       occurrences: [{
@@ -124,11 +126,16 @@ class AssemblyNestingSmoke {
     reject(() -> AssemblyDefinitionCodec.decodeState(restored,
       std.json.Json.print(DocumentCodec.toJsonValue(oldState))),
       "old JSON assembly state");
-    nested.assemblies[0].exposedConnectors[0].connector = "missing";
+    var nestedAssemblies = nested.assemblies;
+    if (nestedAssemblies == null) throw "Expected nested assemblies";
+    var moduleAssembly = nestedAssemblies[0];
+    var moduleExposed = moduleAssembly.exposedConnectors;
+    if (moduleExposed == null) throw "Expected exposed connectors";
+    moduleExposed[0].connector = "missing";
     reject(() -> AssemblyDefinitionCodec.validate(nested), "missing connector");
-    nested.assemblies[0].exposedConnectors[0].connector = "base";
-    nested.assemblies[0].occurrences[0].definition = "module-design";
-    nested.assemblies[0].occurrences[0].assembly = "module-design";
+    moduleExposed[0].connector = "base";
+    moduleAssembly.occurrences[0].definition = "module-design";
+    moduleAssembly.occurrences[0].assembly = "module-design";
     reject(() -> AssemblyDefinitionCodec.validate(nested), "cycle");
   }
 

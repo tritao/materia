@@ -123,13 +123,17 @@ class AssemblyDocuments {
         scopePaths.get(nested.id)));
     }
     writeJoints(document, root, "", definition.joints, definition.couplings, rootMembers, definition.mates);
-    if (definition.assemblies != null) for (nested in definition.assemblies) writeJoints(document,
-      root,
-      nested.id,
-      nested.joints,
-      nested.couplings,
-      scopes.get(nested.id),
-      nested.mates);
+    if (definition.assemblies != null) for (nested in definition.assemblies) {
+      var nestedMembers = scopes.get(nested.id);
+      if (nestedMembers == null) throw 'Unknown nested assembly "${nested.id}"';
+      writeJoints(document,
+        root,
+        nested.id,
+        nested.joints,
+        nested.couplings,
+        nestedMembers,
+        nested.mates);
+    }
     return root;
   }
 
@@ -388,8 +392,8 @@ class AssemblyDocuments {
       holder:Element,
       definitions:Array<AssemblyComponentDefinition>,
       occurrences:Array<AssemblyComponentOccurrence>,
-      couplings:Array<AssemblyJointCoupling>,
-      exposed:Array<AssemblyExposedConnector>,
+      couplings:Null<Array<AssemblyJointCoupling>>,
+      exposed:Null<Array<AssemblyExposedConnector>>,
       resolve:Null<AssemblyDefinitionResolver>,
       path:Null<String>):Map<String, Element> {
     holder.setProperty(TypedProperty.boolean(PREFIX + "hasCouplings", couplings != null));
@@ -446,7 +450,7 @@ class AssemblyDocuments {
       root:Element,
       scope:String,
       joints:Array<KinematicJoint>,
-      couplings:Array<AssemblyJointCoupling>,
+      couplings:Null<Array<AssemblyJointCoupling>>,
       members:Map<String, Element>,
       ?mates:Array<AssemblyMate>):Void {
     var children = new Map<String, Element>();
@@ -479,7 +483,9 @@ class AssemblyDocuments {
         joint.closureTolerance,
         "1"));
       if (joint.driven == true) relationship.setProperty(TypedProperty.boolean(PREFIX + "driven", true));
-      children.set(joint.id, members.get(joint.child));
+      var childElement = members.get(joint.child);
+      if (childElement == null) throw "Assembly relationship has a missing occurrence";
+      children.set(joint.id, childElement);
     }
     if (couplings != null) for (coupling in couplings) {
       var relationship = document.createRelationship(COUPLING,
@@ -508,7 +514,7 @@ class AssemblyDocuments {
     }
   }
 
-  static function reference(document:Document, element:Element):ElementReference {
+  static function reference(document:Document, element:Null<Element>):ElementReference {
     if (element == null) throw "Assembly relationship has a missing occurrence";
     return new ElementReference(document.id, element.id);
   }

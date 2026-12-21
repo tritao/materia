@@ -18,13 +18,14 @@ class BuildPart {
 
   public function add(part:Part, mode:Mode = Add):Void {
     check();
-    if (current == null) {
+    var prev = current;
+    if (prev == null) {
       if (mode != Add) throw "first part operation must add";
       current = new Part(part.shape.cloneShape());
       return;
     }
-    var next = current.combine(part, mode);
-    current.close();
+    var next = prev.combine(part, mode);
+    prev.close();
     current = next;
   }
 
@@ -77,17 +78,19 @@ class BuildPart {
 
   public function fillet(selection:Selection, radius:Float):Void {
     check();
-    if (current == null) throw "fillet requires a part";
-    var next = current.fillet(selection, radius);
-    current.close();
+    var prev = current;
+    if (prev == null) throw "fillet requires a part";
+    var next = prev.fillet(selection, radius);
+    prev.close();
     current = next;
   }
 
   public function chamfer(selection:Selection, distance:Float):Void {
     check();
-    if (current == null) throw "chamfer requires a part";
-    var next = current.chamfer(selection, distance);
-    current.close();
+    var prev = current;
+    if (prev == null) throw "chamfer requires a part";
+    var next = prev.chamfer(selection, distance);
+    prev.close();
     current = next;
   }
 

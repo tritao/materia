@@ -67,7 +67,7 @@ class AssemblyMateDrag {
     setup = AssemblyMateSolver.setup(definition, state);
     var kinematics = setup.kinematics, model = kinematics.model;
     var body = kinematics.body(occurrence);
-    if (!moves(body)) throw 'The mates do not move "$occurrence"';
+    if (!moves(setup, body)) throw 'The mates do not move "$occurrence"';
     preview = setup.seed.copy();
     snapshot = new KinematicSnapshot(model);
     snapshot.evaluate(preview);
@@ -144,7 +144,7 @@ class AssemblyMateDrag {
   }
 
   /** Whether a free root or a movable joint carries `body`. */
-  function moves(body:Int):Bool {
+  static function moves(setup:AssemblyMateSetup, body:Int):Bool {
     var kinematics = setup.kinematics, model = kinematics.model;
     for (id in setup.freeRoots) if (model.bodyRoot[body] == kinematics.body(id)) return true;
     for (joint in model.bodyChain[body]) for (term in model.jointTermStart[joint]...model.jointTermStart[joint

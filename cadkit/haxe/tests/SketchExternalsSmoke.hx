@@ -14,6 +14,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import cadkit.sketch.SolvedSketch;
 
 /**
 	model geometry linked into a sketch. A projected edge follows the model when it is
@@ -40,6 +41,13 @@ class SketchExternalsSmoke {
   static function heron(a:Float, b:Float, c:Float):Float {
     var s = (a + b + c) / 2;
     return Math.sqrt(s * (s - a) * (s - b) * (s - c));
+  }
+
+  static function solvedOf(feature:ConstrainedSketchFeature):SolvedSketch {
+    var result = feature.solvedSketch();
+    if (result == null)
+      throw "SketchExternalsSmoke: expected solved sketch";
+    return result;
   }
 
   /** The edge of `shape` between two points (either way round), or null. The caller closes it. */
@@ -149,7 +157,7 @@ class SketchExternalsSmoke {
     setup.width.set(8);
     document.recompute();
     near(document.result().area(), heron(8, 5, 6), "after the box is widened", 1e-6);
-    near(feature.solvedSketch().x("x0.b"), 8, "the projected end follows the model");
+    near(solvedOf(feature).x("x0.b"), 8, "the projected end follows the model");
     // The projected line is construction: only the user's line bounds the profile.
     var entities = feature.sketch().entities();
     expect([for (entity in entities) if (entity.id == "x0" && entity.construction) entity].length == 1,
@@ -188,13 +196,13 @@ class SketchExternalsSmoke {
     document.setOutput(feature);
     document.recompute();
     near(document.result().area(), Math.PI * 4, "the inner circle, about the projected centre");
-    var solved = feature.solvedSketch();
+    var solved = solvedOf(feature);
     near(solved.radius("x0"), 3, "the projected circle has the cylinder's radius");
     expect(feature.lastDiagnostic != null && feature.lastDiagnostic.status == "fully-constrained",
       "and holds still: " + (feature.lastDiagnostic == null ? "" : feature.lastDiagnostic.status));
     radius.set(4.5);
     document.recompute();
-    near(feature.solvedSketch().radius("x0"), 4.5, "it follows a change of radius");
+    near(solvedOf(feature).radius("x0"), 4.5, "it follows a change of radius");
     near(document.result().area(), Math.PI * 4, "the user's circle is unaffected");
     // A sketch seen edge-on cannot show the circle: it is an ellipse, and the error says so.
     var side = document.add(new ConstrainedSketchFeature(new ConstrainedSketch(Plane.XZ())));
@@ -362,7 +370,7 @@ class SketchExternalsSmoke {
     document.recompute();
     setup.width.set(9);
     document.recompute();
-    near(feature.solvedSketch().x("x0.b"), 6, "the broken-off geometry stays where it was");
+    near(solvedOf(feature).x("x0.b"), 6, "the broken-off geometry stays where it was");
     setup.width.set(6);
     expect(document.undo() || true, "(the parameter change is undoable)");
     document.undo();
@@ -413,18 +421,18 @@ class SketchExternalsSmoke {
     var lost = ext(feature, "x0");
     expect(lost.state == "dangling" && lost.message != "",
       "it is marked dangling, with a reason: " + lost.state + " " + lost.message);
-    near(feature.solvedSketch().x("x0.b"), 6, "and the geometry stays where it was");
+    near(solvedOf(feature).x("x0.b"), 6, "and the geometry stays where it was");
     near(document.result().area(), heron(6, 5, 6), "so the sketch built on it still builds");
     expect(document.brokenReferences().length == 1, "the repair list has it");
     // The model changes meanwhile: dangling geometry does not move.
     setup.width.set(8);
     document.recompute();
-    near(feature.solvedSketch().x("x0.b"), 6, "a dangling external does not follow the model");
+    near(solvedOf(feature).x("x0.b"), 6, "a dangling external does not follow the model");
     // Repaired by pointing it back at an element: linked again, and following.
     feature.retargetExternal("x0", good);
     document.recompute();
     expect(ext(feature, "x0").state == "linked" && ext(feature, "x0").message == "", "relinked");
-    near(feature.solvedSketch().x("x0.b"), 8, "and following the model again");
+    near(solvedOf(feature).x("x0.b"), 8, "and following the model again");
     expect(document.brokenReferences().length == 0, "nothing needs repair now");
     // Breaking the link instead settles a dangling external for good.
     feature.retargetExternal("x0", nowhere);
@@ -505,9 +513,10 @@ class SketchExternalsSmoke {
     // The outline follows the model.
     width.set(9);
     document.recompute();
+    var solvedOutline = solvedOf(feature);
     var farthest = 0.0;
     for (point in feature.sketch().points())
-      farthest = Math.max(farthest, feature.solvedSketch().x(point.id));
+      farthest = Math.max(farthest, solvedOutline.x(point.id));
     near(farthest, 9, "the outline follows the box");
 
     // It survives a save, and goes in one step.
@@ -558,7 +567,8 @@ class SketchExternalsSmoke {
     face.close();
     near(feature.workplane().origin.z, 4, "reoriented onto the top face");
     document.recompute();
-    near(feature.solvedSketch().x("c") - feature.solvedSketch().x("a"), 2, "the geometry is kept");
+    var solvedReoriented = solvedOf(feature);
+    near(solvedReoriented.x("c") - solvedReoriented.x("a"), 2, "the geometry is kept");
 
     // The sketch now follows the face.
     height.set(7);

@@ -31,18 +31,20 @@ class SketchOperations {
     var solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution to trim");
+    var solution:SolvedSketch = solved;
     var draft = editor.peek();
-    var found = curveAt(draft, solved, x, y, pixel);
+    var found = curveAt(draft, solution, x, y, pixel);
     if (found == null)
       return SketchActionResult.failure("click on a curve to trim");
-    var target:Found = cast found;
-    var entity = entityOf(draft, target.id);
-    if (entity == null)
+    var target:Found = found;
+    var maybeEntity = entityOf(draft, target.id);
+    if (maybeEntity == null)
       return SketchActionResult.failure("click on a curve to trim");
+    var entity:SketchEntity = maybeEntity;
     if (entity.kind == "spline")
       return SketchActionResult.failure("trimming a spline is not supported yet");
     var whole = entity.kind == "circle" || entity.kind == "ellipse";
-    var cuts = cutsOf(draft, solved, target.id, whole);
+    var cuts = cutsOf(draft, solution, target.id, whole);
     var lower:Null<Cut> = null, upper:Null<Cut> = null;
     for (cut in cuts) {
       if (cut.t < target.t && (lower == null || cut.t > lower.t))
@@ -58,9 +60,14 @@ class SketchOperations {
       return editor.apply("Trim", function(d:ConstrainedSketch):Void {
         var w = new SketchDraftWriter(d);
         var start = onCurve(w, after), end = onCurve(w, before);
-        d.replaceEntity(entity.kind == "ellipse" ? SketchEntity.ellipseArc(target.id, entity.first, cast entity.second,
-          solved.radius(entity.id), start, end, false, entity.construction)
-          : SketchEntity.arc(target.id, entity.first, start, end, false, entity.construction));
+        if (entity.kind == "ellipse") {
+          var major = entity.second;
+          if (major == null) throw "ellipse is missing major axis point";
+          d.replaceEntity(SketchEntity.ellipseArc(target.id, entity.first, major, solution.radius(entity.id), start,
+            end, false, entity.construction));
+        } else {
+          d.replaceEntity(SketchEntity.arc(target.id, entity.first, start, end, false, entity.construction));
+        }
       });
     }
     var ends = endsOf(entity);
@@ -108,11 +115,12 @@ class SketchOperations {
     if (found == null)
       return SketchActionResult.failure("click on a line or arc to split");
     var target:Found = cast found;
-    var entity = entityOf(draft, target.id);
-    if (entity == null || entity.kind == "circle" || entity.kind == "ellipse" || entity.kind == "ellipseArc"
-      || entity.kind == "spline")
-      return SketchActionResult.failure(entity == null
+    var maybeEntity = entityOf(draft, target.id);
+    if (maybeEntity == null || maybeEntity.kind == "circle" || maybeEntity.kind == "ellipse"
+      || maybeEntity.kind == "ellipseArc" || maybeEntity.kind == "spline")
+      return SketchActionResult.failure(maybeEntity == null
         ? "click on a line or arc to split" : "only a line or an arc can be split");
+    var entity:SketchEntity = maybeEntity;
     var first:String = entity.kind == "line" ? entity.first : cast entity.second;
     var last:String = entity.kind == "line" ? cast entity.second : cast entity.third;
     return editor.apply("Split", function(d:ConstrainedSketch):Void {
@@ -325,13 +333,14 @@ class SketchOperations {
     var solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution to offset");
+    var solution:SolvedSketch = solved;
     var draft = editor.peek();
-    var found = curveAt(draft, solved, x, y, pixel);
+    var found = curveAt(draft, solution, x, y, pixel);
     if (found == null)
       return SketchActionResult.failure("click on a curve to offset");
     var picker = editor.picker();
-    var chain:Array<String> = picker == null ? [(cast found:Found).id] : picker.chain((cast found:Found).id);
-    var geometry = SketchGeometry.build(draft, solved);
+    var chain:Array<String> = picker == null ? [found.id] : picker.chain(found.id);
+    var geometry = SketchGeometry.build(draft, solution);
     var specs:Array<SketchCurveSpec> = [];
     try {
       var amount = distance;
@@ -357,7 +366,7 @@ class SketchOperations {
     var result = editor.apply("Offset", function(d:ConstrainedSketch):Void {
       var w = new SketchDraftWriter(d);
       // Curves of the chain meet end to end: a point already made at the same place is shared.
-      var tolerance = 1e-7 * Math.max(1.0, extentOf(draft, solved));
+      var tolerance = 1e-7 * Math.max(1.0, extentOf(draft, solution));
       var points:Array<Array<Dynamic>> = [];
       var pointAt = function(px:Float, py:Float):String {
         for (known in points)
@@ -403,16 +412,17 @@ class SketchOperations {
     var solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution to blend");
+    var solution:SolvedSketch = solved;
     var draft = editor.peek();
-    var first = endNear(draft, solved, ax, ay, pixel, null),
-      second = endNear(draft, solved, bx, by, pixel, first == null ? null : first.point);
+    var first = endNear(draft, solution, ax, ay, pixel, null),
+      second = endNear(draft, solution, bx, by, pixel, first == null ? null : first.point);
     if (first == null || second == null)
       return SketchActionResult.failure("click near the end of a line, arc or spline, then near the end of another");
-    var a:BlendEnd = cast first, b:BlendEnd = cast second;
-    var coordinates = function(id:String):Array<Float> return solved.viewPoint(id);
+    var a:BlendEnd = first, b:BlendEnd = second;
+    var coordinates = function(id:String):Array<Float> return solution.viewPoint(id);
     var stateA = SketchJoin.endState(a.entity, a.point, coordinates),
       stateB = SketchJoin.endState(b.entity, b.point, coordinates);
-    var pa = solved.viewPoint(a.point), pb = solved.viewPoint(b.point);
+    var pa = solution.viewPoint(a.point), pb = solution.viewPoint(b.point);
     var gap = Math.sqrt((pb[0] - pa[0]) * (pb[0] - pa[0]) + (pb[1] - pa[1]) * (pb[1] - pa[1]));
     if (gap < 1e-9)
       return SketchActionResult.failure("the two ends are the same place");

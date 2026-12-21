@@ -124,13 +124,13 @@ class AssemblyDrag {
     var body = kinematics.body(occurrence);
 
     dofs = [];
-    for (joint in model.bodyChain[body]) addDof(model.jointDof[joint]);
+    for (joint in model.bodyChain[body]) addDof(dofs, model.jointDof[joint]);
     // Without an explicit list, the closures' derived dependents follow so every loop stays closed.
     if (dependent == null) dependent = state.dependentJoints();
     for (id in dependent) {
       var dof = model.dofIndex(id);
       if (dof < 0) throw 'Dependent assembly joint "$id" is not a driving tree joint';
-      addDof(dof);
+      addDof(dofs, dof);
     }
     if (dofs.length == 0) throw 'Nothing moves "$occurrence": no driving joint lies between it and its root';
     movableJoints = [for (dof in dofs) model.dofId(dof)];
@@ -244,7 +244,7 @@ class AssemblyDrag {
     return null;
   }
 
-  function addDof(dof:Int):Void {
+  static function addDof(dofs:Array<Int>, dof:Int):Void {
     if (dof >= 0 && dofs.indexOf(dof) < 0) dofs.push(dof);
   }
 

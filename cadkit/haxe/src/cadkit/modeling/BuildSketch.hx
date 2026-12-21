@@ -21,13 +21,14 @@ class BuildSketch {
     if (Math.abs(Math.abs(plane.normal.dot(sketch.plane.normal)) - 1) > 1e-10
       || Math.abs(sketch.plane.origin.subtract(plane.origin).dot(plane.normal))
       > 1e-7) throw "sketch must lie on builder plane";
-    if (current == null) {
+    var prev = current;
+    if (prev == null) {
       if (mode != Add) throw "first sketch operation must add";
       current = new Sketch(sketch.shape.cloneShape(), plane);
       return;
     }
-    var next = current.combine(sketch, mode);
-    current.close();
+    var next = prev.combine(sketch, mode);
+    prev.close();
     current = next;
   }
 

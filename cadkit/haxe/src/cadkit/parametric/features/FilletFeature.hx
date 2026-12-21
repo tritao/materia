@@ -40,9 +40,9 @@ class FilletFeature extends Feature {
     if (savedFingerprints != null
       && savedFingerprints.length == 0) throw new ParametricError("fillet selection must not be empty");
     this.source = source;
-    radius = new Parameter(this, "fillet.radius", radiusValue, 0.0, false, 1e300, ParameterKind.Length);
     edgeReferences = [];
     pendingEdges = null;
+    radius = new Parameter(this, "fillet.radius", radiusValue, 0.0, false, 1e300, ParameterKind.Length);
     if (selectedEdges != null) {
       var clonedEdges:Array<Shape> = [];
       try {

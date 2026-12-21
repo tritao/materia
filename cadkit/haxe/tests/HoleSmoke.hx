@@ -1,6 +1,8 @@
+import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.Feature;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
@@ -15,6 +17,12 @@ class HoleSmoke {
 
   static function near(value:Float, expected:Float):Void {
     check(Math.abs(value - expected) < 1e-3, 'expected $expected, got $value');
+  }
+
+  static function shapeOf(feature:Feature):Shape {
+    var shape = feature.currentShape();
+    if (shape == null) throw "expected feature shape";
+    return shape;
   }
 
   public static function run():Void {
@@ -49,7 +57,7 @@ class HoleSmoke {
     throughDocument.setOutput(throughCut);
     throughDocument.recompute();
     near(throughDocument.result().volume(), 20 * 20 * 10 - Math.PI * 2 * 2 * 10);
-    near(throughTool.currentShape().bounds().get_min().get_x(), 15 - 2);
+    near(shapeOf(throughTool).bounds().get_min().get_x(), 15 - 2);
     throughTarget.z.set(15);
     throughDocument.recompute();
     near(throughDocument.result().volume(), 20 * 20 * 15 - Math.PI * 2 * 2 * 15);
@@ -91,12 +99,12 @@ class HoleSmoke {
 
     var lid = new CounterboredEnclosureLid();
     var initialCounterbore = Math.PI * 2 * 2 * 6 + Math.PI * (4 * 4 - 2 * 2) * 2;
-    near(lid.finish.currentShape().volume(), 60 * 40 * 6 - 4 * initialCounterbore);
+    near(shapeOf(lid.finish).volume(), 60 * 40 * 6 - 4 * initialCounterbore);
     lid.resize(80, 50, 8);
     var resizedCounterbore = Math.PI * 2 * 2 * 8 + Math.PI * (4 * 4 - 2 * 2) * 2;
-    near(lid.finish.currentShape().volume(), 80 * 50 * 8 - 4 * resizedCounterbore);
+    near(shapeOf(lid.finish).volume(), 80 * 50 * 8 - 4 * resizedCounterbore);
     var restoredLid = DocumentCodec.decode(DocumentCodec.encode(lid.document));
-    near(restoredLid.result().volume(), lid.finish.currentShape().volume());
+    near(restoredLid.result().volume(), shapeOf(lid.finish).volume());
     restoredLid.close();
     lid.close();
 
@@ -132,11 +140,11 @@ class HoleSmoke {
     countersinkDocument.close();
 
     var countersunkFlange = new CountersunkFlange();
-    near(countersunkFlange.finish.currentShape().volume(), Math.PI * 30 * 30 * 8 - 6 * (4 * 8 + 27) * Math.PI);
+    near(shapeOf(countersunkFlange.finish).volume(), Math.PI * 30 * 30 * 8 - 6 * (4 * 8 + 27) * Math.PI);
     countersunkFlange.resize(36, 10, 8, 25);
-    near(countersunkFlange.finish.currentShape().volume(), Math.PI * 36 * 36 * 10 - 8 * (4 * 10 + 27) * Math.PI);
+    near(shapeOf(countersunkFlange.finish).volume(), Math.PI * 36 * 36 * 10 - 8 * (4 * 10 + 27) * Math.PI);
     var restoredCountersunkFlange = DocumentCodec.decode(DocumentCodec.encode(countersunkFlange.document));
-    near(restoredCountersunkFlange.result().volume(), countersunkFlange.finish.currentShape().volume());
+    near(restoredCountersunkFlange.result().volume(), shapeOf(countersunkFlange.finish).volume());
     restoredCountersunkFlange.close();
     countersunkFlange.close();
   }

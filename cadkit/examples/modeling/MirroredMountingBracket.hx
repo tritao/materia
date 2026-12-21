@@ -18,7 +18,25 @@ class MirroredMountingBracket {
   public var finish(default, null):BooleanFeature;
 
   public function new() {
-    document = DocumentBuilder.build(builder -> {
+    var built = build();
+    document = built.document;
+    half = built.half;
+    body = built.body;
+    counterbore = built.counterbore;
+    counterbores = built.counterbores;
+    finish = built.finish;
+  }
+
+  private static function build():{
+    document:Document,
+    half:BlockFeature,
+    body:MirrorFeature,
+    counterbore:HoleFeature,
+    counterbores:MirrorFeature,
+    finish:BooleanFeature
+  } {
+    var builder = new DocumentBuilder();
+    try {
       var halfWidth = builder.dimension("bracket.half-width", 40);
       var depth = builder.dimension("bracket.depth", 30);
       var height = builder.dimension("bracket.height", 8);
@@ -28,9 +46,9 @@ class MirroredMountingBracket {
       var recessDiameter = builder.dimension("holes.recess-diameter", 8);
       var recessDepth = builder.dimension("holes.recess-depth", 2);
 
-      half = builder.box(halfWidth, depth, height);
-      body = builder.mirror(half, new Vector(), Vector.X(), "fuse");
-      counterbore = builder.throughCounterbore(half,
+      var half = builder.box(halfWidth, depth, height);
+      var body = builder.mirror(half, new Vector(), Vector.X(), "fuse");
+      var counterbore = builder.throughCounterbore(half,
         new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1),
         Vector.X(),
         holeLocalX,
@@ -38,10 +56,21 @@ class MirroredMountingBracket {
         boreDiameter,
         recessDiameter,
         recessDepth);
-      counterbores = builder.mirror(counterbore, new Vector(), Vector.X(), "both");
-      finish = builder.subtract(body, counterbores);
+      var counterbores = builder.mirror(counterbore, new Vector(), Vector.X(), "both");
+      var finish = builder.subtract(body, counterbores);
       builder.output(finish);
-    });
+      return {
+        document: builder.finish(),
+        half: half,
+        body: body,
+        counterbore: counterbore,
+        counterbores: counterbores,
+        finish: finish
+      };
+    } catch (error:Dynamic) {
+      builder.close();
+      throw error;
+    }
   }
 
   public function resize(totalWidth:Float, holeSpacing:Float):Void {

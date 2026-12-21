@@ -41,6 +41,13 @@ class SketchEllipseSmoke {
   static function near(actual:Float, expected:Float, what:String, tolerance:Float = 1e-6):Void
     check(Math.abs(actual - expected) <= tolerance, what + ": expected " + expected + ", got " + actual);
 
+  static function solvedOf(editor:SketchEditor):SolvedSketch {
+    var result = editor.solution();
+    if (result == null)
+      throw "SketchEllipseSmoke: expected solution";
+    return result;
+  }
+
   static function solve(sketch:ConstrainedSketch):SolvedSketch {
     try {
       return sketch.solve();
@@ -209,7 +216,7 @@ class SketchEllipseSmoke {
       if (entity.kind == "ellipse")
         found = entity;
     check(found != null, "an ellipse was made");
-    var solved = editor.solution();
+    var solved = solvedOf(editor);
     var ellipse:SketchEntity = cast found;
     near(solved.x(ellipse.first), 2, "centre x");
     near(solved.x(cast ellipse.second), 7, "major end x");
@@ -234,7 +241,7 @@ class SketchEllipseSmoke {
     check(SketchTransforms.mirror(editor, "axis").ok, "mirror an ellipse");
     var copies = [for (entity in editor.sketch().entities()) if (entity.kind == "ellipse" && entity.id != "e") entity];
     check(copies.length == 1, "one mirrored ellipse");
-    var s = editor.solution();
+    var s = solvedOf(editor);
     near(s.x(copies[0].first), -6, "mirrored centre");
     near(s.x(cast copies[0].second), -10, "mirrored major end");
     near(s.radius(copies[0].id), 2, "same minor radius");
@@ -243,8 +250,9 @@ class SketchEllipseSmoke {
       0)).addPoint(new SketchPoint("m", 4, 0)).addEntity(SketchEntity.ellipse("e", "c", "m", 2)));
     scaled.selection.addEntity("e");
     check(SketchTransforms.scale(scaled, 0, 0, 2).ok, "scale an ellipse");
-    near(scaled.solution().radius("e"), 4, "scaled minor radius");
-    near(scaled.solution().x("m"), 8, "scaled major end");
+    var scaledSol = solvedOf(scaled);
+    near(scaledSol.radius("e"), 4, "scaled minor radius");
+    near(scaledSol.x("m"), 8, "scaled major end");
     // Copy and paste.
     var pasted = new SketchEditor(new ConstrainedSketch().addPoint(new SketchPoint("c", 0,
       0)).addPoint(new SketchPoint("m", 4, 0)).addEntity(SketchEntity.ellipse("e", "c", "m", 2)));
@@ -265,7 +273,7 @@ class SketchEllipseSmoke {
     check(SketchArrays.polar(arrayed, 0, 0, Math.PI, 2).ok, "a polar array of an elliptic arc");
     var quarters = [for (entity in arrayed.sketch().entities()) if (entity.kind == "ellipseArc") entity];
     check(quarters.length == 2, "two arcs");
-    var turned = arrayed.solution();
+    var turned = solvedOf(arrayed);
     near(turned.x(quarters[1].first), 0, "the copy is about the same centre");
     near(turned.x(cast quarters[1].second), -4, "its major end is turned half way round");
     // Trimming and splitting say no.
@@ -285,7 +293,7 @@ class SketchEllipseSmoke {
         left = entity;
     var kept:SketchEntity = cast left;
     check(kept.kind == "ellipseArc", "the ellipse became an arc of itself");
-    var after = trimmed.solution();
+    var after = solvedOf(trimmed);
     check(after.x(cast kept.third) <= 1e-6 && after.x(cast kept.fourth) <= 1e-6, "the arc is the left part");
     near(after.radius("e"), 2, "same minor radius");
     near(after.x(cast kept.third), 0, "an end on the cutter");

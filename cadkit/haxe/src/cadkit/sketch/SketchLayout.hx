@@ -51,20 +51,21 @@ class SketchLayout {
       if (StringTools.startsWith(constraint.id, "ext."))
         internalIds.set(constraint.id, true);
     solveTolerance = sketch.settings.tolerance;
+    var count = 0;
     for (point in sketch.points()) {
       points.set(point.id, point);
-      pointIndex.set(point.id, variableCount);
-      variableCount += 2;
+      pointIndex.set(point.id, count);
+      count += 2;
       variableNames.push(point.id + "#x");
       variableNames.push(point.id + "#y");
     }
     for (entity in sketch.entities()) {
       entities.set(entity.id, entity);
       if (SketchEntity.hasRadius(entity.kind)) {
-        radiusIndex.set(entity.id, variableCount);
+        radiusIndex.set(entity.id, count);
         variableNames.push(entity.id + "#r");
-        if (!SketchEntity.radiusIsLength(entity.kind)) ratioVariables.set(variableCount, true);
-        variableCount++;
+        if (!SketchEntity.radiusIsLength(entity.kind)) ratioVariables.set(count, true);
+        count++;
       }
       if (entity.kind == "arc") {
         // The start and end points both lie on the arc's circle: the radius is a variable too.
@@ -85,13 +86,16 @@ class SketchLayout {
         }
       }
     }
+    variableCount = count;
     allConstraints = [for (index in 0...constraintList.length) index];
   }
 
   /** An arc's radius at the authored pose: its start point's distance from the centre. */
   public function authoredRadius(entity:SketchEntity):Float {
     if (entity.kind != "arc") return entity.radius;
-    var center = points.get(entity.first), start = points.get(entity.second);
+    var second = entity.second;
+    if (second == null) return 0;
+    var center = points.get(entity.first), start = points.get(second);
     if (center == null || start == null) return 0;
     return Math.sqrt((start.x - center.x) * (start.x - center.x) + (start.y - center.y) * (start.y - center.y));
   }
@@ -103,6 +107,15 @@ class SketchLayout {
 
   public function invalid(message:String, ids:Array<String>):SketchSolveError
     return new SketchSolveError(new SolveDiagnostic("invalid", false, 1e300, variableCount, 0, ids, message));
+
+  function requirePoint(id:Null<String>, owner:String):SketchPoint {
+    if (id == null)
+      throw invalid("entity references a missing point", [owner]);
+    var point = points.get(id);
+    if (point == null)
+      throw invalid("entity references a missing point", [owner]);
+    return point;
+  }
 
   /** Checks settings, points, entities and constraint values (references are checked by evaluating once). */
   public function validate():Void {
@@ -141,13 +154,13 @@ class SketchLayout {
           throw invalid("a conic's rho must be between 0 and 1", [entity.id]);
       }
       if (entity.kind == "ellipse" || entity.kind == "ellipseArc") {
-        var centre:SketchPoint = cast points.get(entity.first), major:SketchPoint = cast points.get(entity.second);
+        var centre = requirePoint(entity.first, entity.id), major = requirePoint(entity.second, entity.id);
         if (!Math.isFinite(entity.radius) || entity.radius <= 0)
           throw invalid("ellipse radii must be positive", [entity.id]);
         if (centre.x == major.x && centre.y == major.y)
           throw invalid("an ellipse needs a major axis", [entity.id]);
         if (entity.kind == "ellipseArc") {
-          var start:SketchPoint = cast points.get(entity.third), end:SketchPoint = cast points.get(entity.fourth);
+          var start = requirePoint(entity.third, entity.id), end = requirePoint(entity.fourth, entity.id);
           if (start.x == end.x && start.y == end.y)
             throw invalid("an arc needs different start and end points", [entity.id]);
         }
@@ -157,13 +170,13 @@ class SketchLayout {
       if (entity.kind == "arc") {
         if (authoredRadius(entity) <= 0)
           throw invalid("circle and arc radii must be positive", [entity.id]);
-        var start:SketchPoint = cast points.get(entity.second), end:SketchPoint = cast points.get(entity.third);
+        var start = requirePoint(entity.second, entity.id), end = requirePoint(entity.third, entity.id);
         if (start.x == end.x && start.y == end.y)
           throw invalid("an arc needs different start and end points", [entity.id]);
       }
       if (entity.kind == "line") {
-        var a:SketchPoint = cast points.get(entity.first);
-        var b:SketchPoint = cast points.get(entity.second);
+        var a = requirePoint(entity.first, entity.id);
+        var b = requirePoint(entity.second, entity.id);
         if (a.x == b.x && a.y == b.y) throw invalid("collapsed authored line", [entity.id]);
       }
     }

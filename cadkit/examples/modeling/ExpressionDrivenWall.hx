@@ -10,7 +10,14 @@ class ExpressionDrivenWall {
   public var wall(default, null):BlockFeature;
 
   public function new() {
-    document = DocumentBuilder.build(builder -> {
+    var built = build();
+    document = built.document;
+    wall = built.wall;
+  }
+
+  private static function build():{document:Document, wall:BlockFeature} {
+    var builder = new DocumentBuilder();
+    try {
       builder.length("baseLevel.elevation", 0, "m");
       builder.length("upperLevel.elevation", 3, "m");
       var width = builder.length("wall.width", 4, "m");
@@ -19,9 +26,13 @@ class ExpressionDrivenWall {
         ParameterKind.Length,
         "m",
         "upperLevel.elevation - baseLevel.elevation");
-      wall = builder.box(width, depth, height);
+      var wall = builder.box(width, depth, height);
       builder.output(wall);
-    });
+      return {document: builder.finish(), wall: wall};
+    } catch (error:Dynamic) {
+      builder.close();
+      throw error;
+    }
   }
 
   public function setLevels(baseMetres:Float, upperMetres:Float):Void {

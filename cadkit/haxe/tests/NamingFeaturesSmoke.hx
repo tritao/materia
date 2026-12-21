@@ -40,7 +40,9 @@ class NamingFeaturesSmoke {
       var document = new Document();
       var output = build(model, document);
       document.recompute();
-      var names = output.currentShape().elementNames(CadKit.ShapeKind.Face);
+      var shape = output.currentShape();
+      if (shape == null) throw 'NamingFeaturesSmoke: $model produced no shape';
+      var names = shape.elementNames(CadKit.ShapeKind.Face);
       var seen:Map<String, Bool> = [];
       var bad:Array<String> = [];
       for (name in names) {

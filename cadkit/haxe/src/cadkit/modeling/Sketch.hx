@@ -118,11 +118,11 @@ class Sketch extends Model {
     Model.positive(height);
     Model.positive(radius);
     if (radius * 2 >= Math.min(width, height)) throw "rounded rectangle radius must be below half its smaller side";
-    if (plane == null) plane = Plane.XY();
+    var resolvedPlane = plane == null ? Plane.XY() : plane;
     var hx = width / 2;
     var hy = height / 2;
     var k = radius * (1 - Math.sqrt(0.5));
-    function at(x:Float, y:Float):Vector return plane.toWorld(new Vector(x, y));
+    function at(x:Float, y:Float):Vector return resolvedPlane.toWorld(new Vector(x, y));
     var edges:Array<Curve> = [];
     try {
       edges.push(Curve.named(Curve.line(at(-hx + radius, -hy), at(hx - radius, -hy)), "rounded.bottom"));
@@ -139,7 +139,7 @@ class Sketch extends Model {
         "rounded.corner-bl"));
       var wire = Curve.wire(edges);
       try {
-        var result = face(wire, [], plane);
+        var result = face(wire, [], resolvedPlane);
         wire.close();
         for (edge in edges) edge.close();
         return result;

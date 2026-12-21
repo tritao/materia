@@ -267,12 +267,14 @@ class SketchEditor {
     var solved = solution();
     if (solved == null)
       return null;
-    if (cachedFor != solved) {
+    var geometry = cachedGeometry;
+    if (cachedFor != solved || geometry == null) {
       dropGeometry();
-      cachedGeometry = SketchGeometry.build(current(), solved);
+      geometry = SketchGeometry.build(current(), solved);
+      cachedGeometry = geometry;
       cachedFor = solved;
     }
-    return new SketchPicker(current(), solved, cachedGeometry);
+    return new SketchPicker(current(), solved, geometry);
   }
 
   private function dropGeometry():Void {

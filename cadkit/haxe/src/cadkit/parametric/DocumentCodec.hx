@@ -497,11 +497,12 @@ class DocumentCodec {
         reference)) references.push(encodeReference(reference));
     }
 
-    if (feature.document == null) throw new ParametricError("registered feature is not attached: " + featureType);
+    var doc = feature.document;
+    if (doc == null) throw new ParametricError("registered feature is not attached: " + featureType);
     return {
       id: feature.id.toInt(),
       type: featureType,
-      data: registered.encode(feature, new FeatureCodecContext(feature.document)),
+      data: registered.encode(feature, new FeatureCodecContext(doc)),
       references: references
     };
   }

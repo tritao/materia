@@ -91,9 +91,16 @@ class SketchProfile {
       if (entity.kind == "circle") {
         circles.push(entity);
       } else if (entity.kind == "line") {
-        segments.push(new ProfileSegment(entity, canonical.point(entity.first), canonical.point(entity.second)));
+        var second = entity.second;
+        if (second == null)
+          throw new ProfileError("invalid", [entity.id], "line is missing its end point");
+        segments.push(new ProfileSegment(entity, canonical.point(entity.first), canonical.point(second)));
       } else if (entity.kind == "arc") {
-        segments.push(new ProfileSegment(entity, canonical.point(entity.second), canonical.point(entity.third)));
+        var second = entity.second;
+        var third = entity.third;
+        if (second == null || third == null)
+          throw new ProfileError("invalid", [entity.id], "arc is missing an end point");
+        segments.push(new ProfileSegment(entity, canonical.point(second), canonical.point(third)));
       }
     }
     if (segments.length == 0 && circles.length == 0)
@@ -129,8 +136,11 @@ class SketchProfile {
       var start = new Vector(center[0] + radius, center[1]);
       return [new ProfileCurve(entity.id, start, start, new Vector(center[0], center[1]), radius, 0, 2 * Math.PI)];
     }
+    var segments = boundary.segments;
+    if (segments == null)
+      return [];
     var result:Array<ProfileCurve> = [];
-    for (segment in boundary.segments) {
+    for (segment in segments) {
       var start = new Vector(segment.start[0], segment.start[1]);
       var end = new Vector(segment.end[0], segment.end[1]);
       var entity = segment.entity;
@@ -465,9 +475,12 @@ class SketchProfile {
       var localPlane = new Plane(world(plane, center), plane.xDirection, plane.normal);
       return Curve.named(Curve.circle(solved.radius(entity.id), localPlane), "e." + entity.id);
     }
+    var segments = boundary.segments;
+    if (segments == null)
+      throw new ProfileError("invalid", boundary.entityIds, "profile boundary has no segments");
     var parts:Array<Curve> = [];
     try {
-      for (segment in boundary.segments) {
+      for (segment in segments) {
         if (segment.entity.kind == "line") {
           parts.push(Curve.named(Curve.line(world(plane, segment.start), world(plane, segment.end)),
             "e." + segment.entity.id));

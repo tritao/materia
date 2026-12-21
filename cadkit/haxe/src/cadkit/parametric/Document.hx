@@ -928,8 +928,9 @@ class Document implements Observable {
   public function setElementOutput(target:Element, output:Feature):Void {
     validateOwnedElement(target);
     validateElementOutput(output);
-    if (target.output == output) return;
     var previous = target.output;
+    if (previous == null) throw new ParametricError("element has no feature output: " + target.id.value);
+    if (previous == output) return;
     target.restoreOutput(output);
     invalidateFrom(DependencyNode.ElementNode(target.id.value));
     recordDocumentChange(new ElementOutputChange(target, previous, output));
@@ -1471,18 +1472,17 @@ class Document implements Observable {
       var bindings = named.bindings();
       for (binding in bindings) binding.validateValue(next);
       if (named.value == next) return true;
-      var ownTransaction = activeTransaction == null;
-      var transaction = ownTransaction ? beginTransaction() : activeTransaction;
+      var ownTransaction = activeTransaction == null ? beginTransaction() : null;
       updatingNamedParameter = true;
       try {
         for (binding in bindings) binding.set(next);
         updatingNamedParameter = false;
       } catch (error:Dynamic) {
         updatingNamedParameter = false;
-        if (ownTransaction) transaction.cancel();
+        if (ownTransaction != null) ownTransaction.cancel();
         throw error;
       }
-      if (ownTransaction) transaction.commit();
+      if (ownTransaction != null) ownTransaction.commit();
       return true;
     }
     return false;

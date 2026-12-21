@@ -31,7 +31,7 @@ class Parameter implements Observable {
     this.maximum = maximum;
     this.kind = ParameterKind.validate(kind);
     registered = true;
-    validate(value);
+    validateBounds(this.name, value, this.minimum, this.maximum, this.integer);
     this.value = value;
     owner.registerParameter(this);
   }
@@ -72,11 +72,19 @@ class Parameter implements Observable {
     validate(value);
   }
 
-  private function validate(candidate:Float):Void {
+  private static function validateBounds(name:String,
+      candidate:Float,
+      minimum:Float,
+      maximum:Float,
+      integer:Bool):Void {
     if (!Math.isFinite(candidate) || candidate
       <= minimum) throw new ParametricError(name + " must be finite and greater than " + Std.string(minimum));
     if (candidate > maximum) throw new ParametricError(name + " must not exceed " + Std.string(maximum));
     if (integer && candidate != Std.int(candidate)) throw new ParametricError(name + " must be an integer");
+  }
+
+  private function validate(candidate:Float):Void {
+    validateBounds(name, candidate, minimum, maximum, integer);
   }
 
   private function ensureRegistered():Void {

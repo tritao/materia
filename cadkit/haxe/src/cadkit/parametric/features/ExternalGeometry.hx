@@ -58,10 +58,11 @@ class ExternalGeometry {
 
   /** Drops the link, remembering what it was. */
   public function detach():Void {
-    if (reference == null)
+    var ref = reference;
+    if (ref == null)
       return;
-    fingerprint = reference.fingerprintData();
-    reference.close();
+    fingerprint = ref.fingerprintData();
+    ref.close();
     reference = null;
   }
 

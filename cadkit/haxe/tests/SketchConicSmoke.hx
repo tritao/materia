@@ -169,8 +169,10 @@ class SketchConicSmoke {
     var editor = new SketchEditor(quarter());
     editor.selection.addEntity("arc");
     check(SketchTransforms.scale(editor, 0, 0, 2).ok, "scale a conic");
-    near(editor.solution().radius("arc"), Math.sqrt(0.5) / (1 + Math.sqrt(0.5)), "rho is a ratio and stays", 1e-9);
-    near(editor.solution().x("s"), 8, "its points scale", 1e-9);
+    var scaledSolution = editor.solution();
+    if (scaledSolution == null) throw "SketchConicSmoke: expected solution after scaling";
+    near(scaledSolution.radius("arc"), Math.sqrt(0.5) / (1 + Math.sqrt(0.5)), "rho is a ratio and stays", 1e-9);
+    near(scaledSolution.x("s"), 8, "its points scale", 1e-9);
     var copy = new SketchEditor(quarter());
     copy.selection.addEntity("arc");
     var clip = SketchTransforms.copy(copy);

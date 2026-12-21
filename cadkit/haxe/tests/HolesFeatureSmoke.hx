@@ -1,8 +1,10 @@
 import cadkit.parametric.HoleSpec.HoleKind;
 import materia.project.ThreadSpecData.ThreadHand;
 import CadKit;
+import cadkit.Shape;
 import cadkit.modeling.Part;
 import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.Feature;
 import cadkit.parametric.HoleSpec;
 import cadkit.parametric.features.HolesFeature;
 import cadkit.parametric.recording.DocumentBuilder;
@@ -16,6 +18,12 @@ class HolesFeatureSmoke {
 
   static function near(a:Float, b:Float, what:String):Void check(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)),
     '$what: $a vs $b');
+
+  static function shapeOf(feature:Feature):Shape {
+    var shape = feature.currentShape();
+    if (shape == null) throw "HolesFeatureSmoke: expected feature shape";
+    return shape;
+  }
 
   static function m8():cadkit.threads.ThreadSpec return new cadkit.threads.ThreadSpec("M8", 8, 1.25, 1, RightHand,
     true);
@@ -60,7 +68,7 @@ class HolesFeatureSmoke {
       var plate = b.boxBetween(0, 100, -60, 0, 0, 20);
       b.output(b.holes(plate, specs()));
     });
-    var shape = document.outputFeature().currentShape();
+    var shape = shapeOf(document.outputFeature());
     near(shape.volume(), expectedVolume(), "plate with holes");
     var names = shape.elementNames(CadKit.ShapeKind.Face).join(" ");
     for (name in ["J1.h1.tap", "J2.h1.clearance", "J2.h1.counterbore", "cut1"])
@@ -92,7 +100,7 @@ class HolesFeatureSmoke {
     document.close();
     var restored = DocumentCodec.decode(text);
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
-    near(restored.outputFeature().currentShape().volume(), expectedVolume(), "restored plate");
+    near(shapeOf(restored.outputFeature()).volume(), expectedVolume(), "restored plate");
     restored.close();
     brokenBore();
     Sys.println("HolesFeatureSmoke: hole specs cut in one step, named, threaded, saved and identical to the direct cut");
@@ -118,7 +126,7 @@ class HolesFeatureSmoke {
       }]);
     }
     var document = DocumentBuilder.build(b -> b.output(plate(b, 9)));
-    var threads = cadkit.threads.Threads.ofShape(document.outputFeature().currentShape());
+    var threads = cadkit.threads.Threads.ofShape(shapeOf(document.outputFeature()));
     var kept = 0.0;
     for (thread in threads) kept += thread.length;
     check(threads.length == 2, 'the broken bore carries the thread on both pieces: ${threads.length}');

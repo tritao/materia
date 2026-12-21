@@ -19,7 +19,25 @@ class EditableMountingPlate {
   public var finish(default, null):FilletFeature;
 
   public function new() {
-    document = DocumentBuilder.build(builder -> {
+    var built = build();
+    document = built.document;
+    outline = built.outline;
+    hole = built.hole;
+    holes = built.holes;
+    extrusion = built.extrusion;
+    finish = built.finish;
+  }
+
+  private static function build():{
+    document:Document,
+    outline:SketchFeature,
+    hole:SketchFeature,
+    holes:GridFeature,
+    extrusion:ExtrudeFeature,
+    finish:FilletFeature
+  } {
+    var builder = new DocumentBuilder();
+    try {
       var width = builder.dimension("plate.width", 80);
       var depth = builder.dimension("plate.depth", 50);
       var holeRadius = builder.dimension("holes.radius", 3);
@@ -28,16 +46,27 @@ class EditableMountingPlate {
       var thickness = builder.dimension("plate.thickness", 6);
       var filletRadius = builder.dimension("fillet.radius", 2);
 
-      outline = builder.rectangle(width, depth);
-      hole = builder.circle(holeRadius);
-      holes = builder.grid(hole, 2, 2, spacingX, spacingY);
+      var outline = builder.rectangle(width, depth);
+      var hole = builder.circle(holeRadius);
+      var holes = builder.grid(hole, 2, 2, spacingX, spacingY);
       var profile = builder.subtract(outline, holes);
-      extrusion = builder.extrude(profile, thickness);
-      finish = builder.fillet(extrusion,
+      var extrusion = builder.extrude(profile, thickness);
+      var finish = builder.fillet(extrusion,
         filletRadius,
         new SelectionRecipe("edge", "line", Vector.Z(), "ends", Vector.X(), 4));
       builder.output(finish);
-    });
+      return {
+        document: builder.finish(),
+        outline: outline,
+        hole: hole,
+        holes: holes,
+        extrusion: extrusion,
+        finish: finish
+      };
+    } catch (error:Dynamic) {
+      builder.close();
+      throw error;
+    }
   }
 
   /** Validate a grouped edit through staged recompute before committing undo history. */
@@ -70,14 +99,18 @@ class EditableMountingPlate {
     try {
       model.resize(100, 60, 70, 40);
       std.fs.Files.writeText("editable-mounting-plate.json", DocumentCodec.encode(model.document)).unwrap();
-      model.finish.currentShape().exportStep("editable-mounting-plate.step");
+      var finishShape = model.finish.currentShape();
+      if (finishShape == null) throw new ParametricError("mounting plate finish feature did not produce a shape");
+      finishShape.exportStep("editable-mounting-plate.step");
       model.document.undo();
       model.document.recompute();
       model.document.redo();
       model.document.recompute();
       var loaded = DocumentCodec.decode(std.fs.Files.readText("editable-mounting-plate.json").unwrap());
       try {
-        loaded.featureAt(loaded.featureCount() - 1).currentShape().exportStep("editable-mounting-plate-reloaded.step");
+        var loadedShape = loaded.featureAt(loaded.featureCount() - 1).currentShape();
+        if (loadedShape == null) throw new ParametricError("reloaded mounting plate did not produce a shape");
+        loadedShape.exportStep("editable-mounting-plate-reloaded.step");
         loaded.close();
       } catch (error:Dynamic) {
         loaded.close();

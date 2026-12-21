@@ -66,10 +66,12 @@ class SketchAxisDistanceSmoke {
     // As a document feature, the dimension is a parameter that drives the sketch and survives a save.
     var feature:Null<ConstrainedSketchFeature> = null;
     var document = DocumentBuilder.build(b -> {
-      feature = b.constrainedSketch(rectangle, new Map());
-      b.output(b.extrude(feature, 1));
+      var builtFeature = b.constrainedSketch(rectangle, new Map());
+      feature = builtFeature;
+      b.output(b.extrude(builtFeature, 1));
     });
-    var sketchFeature:ConstrainedSketchFeature = cast feature;
+    var sketchFeature = feature;
+    if (sketchFeature == null) throw "axis distances: expected sketch feature";
     sketchFeature.dimension("width").set(-12);
     document.recompute();
     near(Math.abs(document.result().volume()), 60, "a negative width draws the rectangle to the left");

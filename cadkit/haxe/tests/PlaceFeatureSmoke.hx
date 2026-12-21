@@ -34,7 +34,11 @@ class PlaceFeatureSmoke {
     for (i in 0...6) check(Math.abs(got[i] - want[i]) < 1e-6, '$what bound $i: ${got[i]} vs ${want[i]}');
   }
 
-  static function output(document:Document):Shape return document.outputFeature().currentShape();
+  static function output(document:Document):Shape {
+    var shape = document.outputFeature().currentShape();
+    if (shape == null) throw "PlaceFeatureSmoke: expected output shape";
+    return shape;
+  }
 
   public static function run():Void {
     // An axis permutation, as machine placements usually are: part x along world y, part z along world x.
@@ -43,17 +47,22 @@ class PlaceFeatureSmoke {
     var placed:Null<PlaceFeature> = null;
     var document = DocumentBuilder.build(builder -> {
       var mountX = builder.length("mount.x", 100);
-      box = builder.box(10, 20, 30);
-      placed = builder.place(box, mountX, -20.0, 50.0, turn.xDirection, turn.normal);
-      builder.output(placed);
+      var builtBox = builder.box(10, 20, 30);
+      var builtPlaced = builder.place(builtBox, mountX, -20.0, 50.0, turn.xDirection, turn.normal);
+      box = builtBox;
+      placed = builtPlaced;
+      builder.output(builtPlaced);
     });
-    if (box == null || placed == null) throw "PlaceFeatureSmoke: builder did not record";
+    var capturedBox = box;
+    if (capturedBox == null || placed == null) throw "PlaceFeatureSmoke: builder did not record";
     // BlockFeature's box spans [0, w] x [0, d] x [0, h] in its own frame.
     checkBounds(output(document), expectedBounds(10, 20, 30, [turn]), "placed box");
     check(Math.abs(output(document).volume() - 6000) < 1e-6, "volume kept");
 
     // Same result as placing the shape directly with Location, which PosedParts.moved uses today.
-    var direct = new Location(turn).applyOperation(box.currentShape());
+    var boxShape = capturedBox.currentShape();
+    if (boxShape == null) throw "PlaceFeatureSmoke: expected box shape";
+    var direct = new Location(turn).applyOperation(boxShape);
     var directShape = direct.resultShape();
     checkBounds(directShape, expectedBounds(10, 20, 30, [turn]), "direct placement");
     directShape.close();
@@ -83,14 +92,16 @@ class PlaceFeatureSmoke {
     var local = new Plane(new Vector(5, 0, 0), new Vector(1, 0, 0), new Vector(0, 0, 1));
     var datum:Null<ReferencePlaneElement> = null;
     var relative = DocumentBuilder.build(builder -> {
-      datum = builder.datum("x-carriage seat", seat);
+      var builtDatum = builder.datum("x-carriage seat", seat);
+      datum = builtDatum;
       var body = builder.box(10.0, 20.0, 30.0);
-      builder.output(builder.placeIn(body, local, datum));
+      builder.output(builder.placeIn(body, local, builtDatum));
     });
-    if (datum == null) throw "PlaceFeatureSmoke: no datum";
+    var capturedDatum = datum;
+    if (capturedDatum == null) throw "PlaceFeatureSmoke: no datum";
     checkBounds(output(relative), expectedBounds(10, 20, 30, [local, seat]), "relative to the datum");
     var raised = new Plane(new Vector(0, 0, 700), seat.xDirection, seat.normal);
-    relative.setReferencePlane(datum, raised);
+    relative.setReferencePlane(capturedDatum, raised);
     relative.recompute();
     checkBounds(output(relative), expectedBounds(10, 20, 30, [local, raised]), "follows the moved datum");
     var relativeText = DocumentCodec.encode(relative);

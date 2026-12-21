@@ -73,7 +73,8 @@ class DimensionInput {
         if (resolve == null || resolve(dependency) == null)
           return failure("unknown parameter " + dependency);
       var value = expression.evaluate(function(identifier:String):ExpressionValue {
-        var found = resolve == null ? null : resolve(identifier);
+        var resolver = resolve;
+        var found = resolver == null ? null : resolver(identifier);
         return found == null ? new ExpressionValue(1, ParameterKind.Scalar) : found;
       });
       var canonical:Float;
@@ -108,7 +109,8 @@ class DimensionInput {
         if (resolve == null || resolve(dependency) == null)
           return failure("unknown parameter " + dependency);
       var value = expression.evaluate(function(identifier:String):ExpressionValue {
-        var found = resolve == null ? null : resolve(identifier);
+        var resolver = resolve;
+        var found = resolver == null ? null : resolver(identifier);
         return found == null ? new ExpressionValue(1, ParameterKind.Scalar) : found;
       });
       if (value.kind != ParameterKind.Scalar && value.kind != ParameterKind.Count)

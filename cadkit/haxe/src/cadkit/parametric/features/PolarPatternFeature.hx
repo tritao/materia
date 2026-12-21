@@ -20,10 +20,10 @@ class PolarPatternFeature extends Feature {
   public final axisDirection:Vector;
   public final radialDirection:Vector;
   public final orientInstances:Bool;
-  public final count:Parameter;
-  public final radius:Parameter;
-  public final startAngle:Parameter;
-  public final angularSpan:Parameter;
+  public var count(get, never):Parameter;
+  public var radius(get, never):Parameter;
+  public var startAngle(get, never):Parameter;
+  public var angularSpan(get, never):Parameter;
 
   public function new(source:Feature,
       countValue:Float,
@@ -41,11 +41,16 @@ class PolarPatternFeature extends Feature {
     var projected = radialDirection.subtract(this.axisDirection.scale(radialDirection.dot(this.axisDirection)));
     this.radialDirection = normalized(projected, "polar pattern radial direction");
     this.orientInstances = orientInstances;
-    count = new Parameter(this, "polar.count", countValue, 0, true, 10000, ParameterKind.Count);
-    radius = new Parameter(this, "polar.radius", radiusValue, 0, false, 1e300, ParameterKind.Length);
-    startAngle = new Parameter(this, "polar.startAngle", startAngleValue, -1e300, false, 1e300, ParameterKind.Angle);
-    angularSpan = new Parameter(this, "polar.angularSpan", angularSpanValue, -1e300, false, 1e300, ParameterKind.Angle);
+    new Parameter(this, "polar.count", countValue, 0, true, 10000, ParameterKind.Count);
+    new Parameter(this, "polar.radius", radiusValue, 0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "polar.startAngle", startAngleValue, -1e300, false, 1e300, ParameterKind.Angle);
+    new Parameter(this, "polar.angularSpan", angularSpanValue, -1e300, false, 1e300, ParameterKind.Angle);
   }
+
+  function get_count():Parameter return parameter("polar.count");
+  function get_radius():Parameter return parameter("polar.radius");
+  function get_startAngle():Parameter return parameter("polar.startAngle");
+  function get_angularSpan():Parameter return parameter("polar.angularSpan");
 
   override public function serializationType():String {
     return "polar-pattern";

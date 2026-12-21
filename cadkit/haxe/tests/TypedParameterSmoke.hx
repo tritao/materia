@@ -1,3 +1,4 @@
+import cadkit.Shape;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
@@ -7,15 +8,36 @@ import cadkit.parametric.ParameterKind;
 import cadkit.parametric.features.BlockFeature;
 
 private class TypedParameterProbeFeature extends Feature {
-  public final permissive:Parameter;
-  public final restrictive:Parameter;
-  public final looseCount:Parameter;
+  public var permissive(get, never):Parameter;
+  public var restrictive(get, never):Parameter;
+  public var looseCount(get, never):Parameter;
+  var _permissive:Null<Parameter> = null;
+  var _restrictive:Null<Parameter> = null;
+  var _looseCount:Null<Parameter> = null;
 
   public function new() {
     super();
-    permissive = new Parameter(this, "probe.permissive", 10, 0, false, 1e300, ParameterKind.Length);
-    restrictive = new Parameter(this, "probe.restrictive", 10, 4, false, 1e300, ParameterKind.Length);
-    looseCount = new Parameter(this, "probe.count", 2, 0, false, 1e300, ParameterKind.Count);
+    _permissive = new Parameter(this, "probe.permissive", 10, 0, false, 1e300, ParameterKind.Length);
+    _restrictive = new Parameter(this, "probe.restrictive", 10, 4, false, 1e300, ParameterKind.Length);
+    _looseCount = new Parameter(this, "probe.count", 2, 0, false, 1e300, ParameterKind.Count);
+  }
+
+  function get_permissive():Parameter {
+    var value = _permissive;
+    if (value == null) throw "TypedParameterProbeFeature.permissive not initialized";
+    return value;
+  }
+
+  function get_restrictive():Parameter {
+    var value = _restrictive;
+    if (value == null) throw "TypedParameterProbeFeature.restrictive not initialized";
+    return value;
+  }
+
+  function get_looseCount():Parameter {
+    var value = _looseCount;
+    if (value == null) throw "TypedParameterProbeFeature.looseCount not initialized";
+    return value;
   }
 }
 
@@ -26,6 +48,12 @@ class TypedParameterSmoke {
 
   static function near(value:Float, expected:Float):Void {
     check(Math.abs(value - expected) < 1e-7 * Math.max(1, Math.abs(expected)), 'expected $expected, got $value');
+  }
+
+  static function shapeOf(feature:Feature):Shape {
+    var shape = feature.currentShape();
+    if (shape == null) throw "expected feature shape";
+    return shape;
   }
 
   public static function run():Void {
@@ -180,9 +208,9 @@ class TypedParameterSmoke {
     document.close();
 
     var example = new ExpressionDrivenWall();
-    near(example.wall.currentShape().bounds().get_max().get_z(), 3000);
+    near(shapeOf(example.wall).bounds().get_max().get_z(), 3000);
     example.setLevels(0.5, 4);
-    near(example.wall.currentShape().bounds().get_max().get_z(), 3500);
+    near(shapeOf(example.wall).bounds().get_max().get_z(), 3500);
     var restoredExample = DocumentCodec.decode(DocumentCodec.encode(example.document));
     near(restoredExample.parameter("wall.height").valueIn("m"), 3.5);
     restoredExample.close();

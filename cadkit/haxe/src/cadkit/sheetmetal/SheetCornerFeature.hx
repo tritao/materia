@@ -13,9 +13,12 @@ class SheetCornerFeature extends SheetFeature {
   public final second:SheetCornerEdge;
   public final join:CornerJoin;
   public final relief:CornerRelief;
-  public final gap:Parameter;
-  public final overlap:Parameter;
-  public final reliefSize:Parameter;
+  public var gap(get, never):Parameter;
+  public var overlap(get, never):Parameter;
+  public var reliefSize(get, never):Parameter;
+  private var _gap:Null<Parameter> = null;
+  private var _overlap:Null<Parameter> = null;
+  private var _reliefSize:Null<Parameter> = null;
   public function new(source:SheetFeature,
       first:SheetCornerEdge,
       second:SheetCornerEdge,
@@ -30,9 +33,9 @@ class SheetCornerFeature extends SheetFeature {
     this.second = second;
     this.join = join;
     this.relief = relief;
-    gap = new Parameter(this, "sheet.corner.gap", gapValue, -1e300, false, 1e300, ParameterKind.Length);
-    overlap = new Parameter(this, "sheet.corner.overlap", overlapValue, -1e300, false, 1e300, ParameterKind.Length);
-    reliefSize = new Parameter(this,
+    _gap = new Parameter(this, "sheet.corner.gap", gapValue, -1e300, false, 1e300, ParameterKind.Length);
+    _overlap = new Parameter(this, "sheet.corner.overlap", overlapValue, -1e300, false, 1e300, ParameterKind.Length);
+    _reliefSize = new Parameter(this,
       "sheet.corner.relief-size",
       reliefSizeValue,
       -1e300,
@@ -40,6 +43,13 @@ class SheetCornerFeature extends SheetFeature {
       1e300,
       ParameterKind.Length);
   }
+  static function requireParameter(value:Null<Parameter>, name:String):Parameter {
+    if (value == null) throw "uninitialized parameter: " + name;
+    return value;
+  }
+  function get_gap():Parameter return requireParameter(_gap, "sheet.corner.gap");
+  function get_overlap():Parameter return requireParameter(_overlap, "sheet.corner.overlap");
+  function get_reliefSize():Parameter return requireParameter(_reliefSize, "sheet.corner.relief-size");
   override public function identityLedger():SheetIdentityLedger {
     return source.identityLedger();
   }

@@ -93,6 +93,7 @@ class SketchArrays {
     var solved = editor.solution();
     if (solved == null)
       return SketchActionResult.failure("the sketch has no solution");
+    var solution = solved;
     if (editor.selection.isEmpty())
       return SketchActionResult.failure("select what to repeat first");
     var draft = editor.peek();
@@ -133,17 +134,22 @@ class SketchArrays {
       for (copy in 1...count) {
         var names = new Map<String, String>();
         for (id in pointIds) {
-          var at = solved.viewPoint(id);
+          var at = solution.viewPoint(id);
           // Each copy starts where its rule puts it, so the solve has nothing to do.
           var spot = rule.place(at, copy);
           var fresh = w.point(spot[0], spot[1]);
           names.set(id, fresh);
-          rule.tie(w, group + "." + serial++, previous.get(id), fresh);
+          var prevPoint = previous.get(id);
+          if (prevPoint == null) throw "missing previous point in array: " + id;
+          rule.tie(w, group + "." + serial++, prevPoint, fresh);
         }
         for (entity in entities) {
-          var id = SketchEntityCopy.make(w, entity, names, SketchEntityCopy.radiusIn(entity, solved));
-          if (SketchEntityCopy.needsEqualRadius(entity))
-            d.addConstraint(SketchConstraint.equal(group + "." + serial++, previousEntities.get(entity.id), id));
+          var id = SketchEntityCopy.make(w, entity, names, SketchEntityCopy.radiusIn(entity, solution));
+          if (SketchEntityCopy.needsEqualRadius(entity)) {
+            var prevEntity = previousEntities.get(entity.id);
+            if (prevEntity == null) throw "missing previous entity in array: " + entity.id;
+            d.addConstraint(SketchConstraint.equal(group + "." + serial++, prevEntity, id));
+          }
           previousEntities.set(entity.id, id);
           made.push(id);
         }

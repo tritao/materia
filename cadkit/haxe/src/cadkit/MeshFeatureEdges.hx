@@ -288,7 +288,7 @@ class MeshFeatureEdges {
         strokeFaces.push(beside.length > 1 ? beside[1] : -1);
       }
       var step = 0.0;
-      if (beside.length == 2) {
+      if (list != null && beside.length == 2) {
         var p0 = [strokes.getDouble(o), strokes.getDouble(o + 8), strokes.getDouble(o + 16)];
         var p1 = [strokes.getDouble(o + 24), strokes.getDouble(o + 32), strokes.getDouble(o + 40)];
         var first = across(beside[0], beside[1], p0, p1, list), second = across(beside[1], beside[0], p0, p1, list);
@@ -319,9 +319,11 @@ class MeshFeatureEdges {
         var low:Map<Int, Array<Float>> = [], high:Map<Int, Array<Float>> = [];
         for (i in 0...count) {
           var id = edgeIds.getInt32(i * 4), lo = low.get(id), hi = high.get(id);
-          if (lo == null) {
-            low.set(id, lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY]);
-            high.set(id, hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY]);
+          if (lo == null || hi == null) {
+            lo = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+            hi = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+            low.set(id, lo);
+            high.set(id, hi);
           }
           for (end in 0...2) for (axis in 0...3) {
             var v = strokes.getDouble(i * 48 + end * 24 + axis * 8);
@@ -412,7 +414,7 @@ class MeshFeatureEdges {
       }
     }
     var threshold = Math.cos(Math.PI / 180), result:Array<Bool> = [], features:Map<Int, Bool> = [];
-    var identified = edgeIds != null && edgeIds.length == count * 4;
+    var ids:Null<Bytes> = edgeIds != null && edgeIds.length == count * 4 ? edgeIds : null;
     for (i in 0...count) {
       var sides = requested.get(keys[i]), smooth = sides != null && sides.normals.length == 2;
       if (smooth && sides != null) for (endpoint in 0...2) {
@@ -424,10 +426,10 @@ class MeshFeatureEdges {
           || aa < 1e-20 || bb < 1e-20 || dot / Math.sqrt(aa * bb) < threshold) smooth = false;
       }
       result.push(!smooth);
-      if (!smooth && identified) features.set(edgeIds.getInt32(i * 4), true);
+      if (!smooth && ids != null) features.set(ids.getInt32(i * 4), true);
     }
     // Never draw only part of one BRep edge when an endpoint/triangulation is uncertain.
-    if (identified) for (i in 0...count) if (features.exists(edgeIds.getInt32(i * 4))) result[i] = true;
+    if (ids != null) for (i in 0...count) if (features.exists(ids.getInt32(i * 4))) result[i] = true;
     return result;
   }
 }

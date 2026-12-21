@@ -11,12 +11,12 @@ import cadkit.parametric.ParametricError;
 
 /** Wall-local box whose height is the span between two levels and offsets. */
 class LevelBoxFeature extends Feature {
-  public final width:Parameter;
-  public final depth:Parameter;
+  public var width(get, never):Parameter;
+  public var depth(get, never):Parameter;
   public final base:ElementReference;
   public final top:ElementReference;
-  public final baseOffset:Parameter;
-  public final topOffset:Parameter;
+  public var baseOffset(get, never):Parameter;
+  public var topOffset(get, never):Parameter;
 
   public function new(width:Float,
       depth:Float,
@@ -25,19 +25,24 @@ class LevelBoxFeature extends Feature {
       baseOffset:Float = 0,
       topOffset:Float = 0) {
     super();
-    this.width = new Parameter(this, "level-box.width", width, 0, false, 1e300, ParameterKind.Length);
-    this.depth = new Parameter(this, "level-box.depth", depth, 0, false, 1e300, ParameterKind.Length);
     this.base = base;
     this.top = top;
-    this.baseOffset = new Parameter(this,
+    new Parameter(this, "level-box.width", width, 0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "level-box.depth", depth, 0, false, 1e300, ParameterKind.Length);
+    new Parameter(this,
       "level-box.baseOffset",
       baseOffset,
       -1e300,
       false,
       1e300,
       ParameterKind.Length);
-    this.topOffset = new Parameter(this, "level-box.topOffset", topOffset, -1e300, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "level-box.topOffset", topOffset, -1e300, false, 1e300, ParameterKind.Length);
   }
+
+  function get_width():Parameter return parameter("level-box.width");
+  function get_depth():Parameter return parameter("level-box.depth");
+  function get_baseOffset():Parameter return parameter("level-box.baseOffset");
+  function get_topOffset():Parameter return parameter("level-box.topOffset");
 
   override public function serializationType():String return "level-box";
 

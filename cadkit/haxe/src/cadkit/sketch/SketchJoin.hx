@@ -74,20 +74,31 @@ class SketchJoin {
     return [found.t[0].v, found.t[1].v, found.k[0].v, found.k[1].v];
   }
 
+  private static function requirePointId(id:Null<String>, kind:String):String {
+    if (id == null) throw "missing point id on " + kind + " entity";
+    return id;
+  }
+
+  private static function requireVar(variables:Map<String, Array<SketchGrad>>, id:String):Array<SketchGrad> {
+    var value = variables.get(id);
+    if (value == null) throw "missing gradient variable for point " + id;
+    return value;
+  }
+
   private static function end(entity:SketchEntity, joint:String, variables:Map<String, Array<SketchGrad>>,
       n:Int):JoinEnd {
     var zero = SketchGrad.constant(0, n);
     switch entity.kind {
       case "line":
-        var other = entity.first == joint ? cast(entity.second, String) : entity.first;
-        var j = variables.get(joint), o = variables.get(other);
+        var other = entity.first == joint ? requirePointId(entity.second, entity.kind) : entity.first;
+        var j = requireVar(variables, joint), o = requireVar(variables, other);
         return new JoinEnd([o[0].sub(j[0]), o[1].sub(j[1])], [zero, zero]);
       case "conic":
         // Leaving either end it heads for the apex.
-        var apex = variables.get(cast entity.second), j = variables.get(joint);
+        var apex = requireVar(variables, requirePointId(entity.second, entity.kind)), j = requireVar(variables, joint);
         return new JoinEnd([apex[0].sub(j[0]), apex[1].sub(j[1])], [zero, zero]);
       case "arc":
-        var c = variables.get(entity.first), j = variables.get(joint);
+        var c = requireVar(variables, entity.first), j = requireVar(variables, joint);
         var rx = j[0].sub(c[0]), ry = j[1].sub(c[1]);
         // Leaving the start of a counterclockwise arc is turning counterclockwise about the centre: the radius vector turned a quarter. At its end, or on a clockwise arc, the other way.
         var forwards = (entity.second == joint) != entity.clockwise;
@@ -102,7 +113,7 @@ class SketchJoin {
         var coefficients = SketchSpline.endCoefficients(entity.controls.length, entity.degree, atEnd);
         var d = [zero, zero], dd = [zero, zero];
         for (index in 0...entity.degree + 1) {
-          var q = variables.get(entity.controls[coefficients.first + index]);
+          var q = requireVar(variables, entity.controls[coefficients.first + index]);
           d = [d[0].add(q[0].scale(coefficients.c1[index])), d[1].add(q[1].scale(coefficients.c1[index]))];
           dd = [dd[0].add(q[0].scale(coefficients.c2[index])), dd[1].add(q[1].scale(coefficients.c2[index]))];
         }

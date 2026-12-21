@@ -17,16 +17,30 @@ import cadkit.parametric.features.BlockFeature;
 /** A feature type defined outside CadKit: a vertical drill at the source's origin corner, `depth` deep. */
 class CornerDrillFeature extends Feature {
   public final source:Feature;
-  public final radius:Parameter;
-  public final depth:Parameter;
+  public var radius(get, never):Parameter;
+  public var depth(get, never):Parameter;
   public final note:String;
+  var _radius:Null<Parameter> = null;
+  var _depth:Null<Parameter> = null;
 
   public function new(source:Feature, radius:Float, depth:Float, note:String) {
     super();
     this.source = source;
     this.note = note;
-    this.radius = new Parameter(this, "drill.radius", radius, 0.0, false, 1e300, ParameterKind.Length);
-    this.depth = new Parameter(this, "drill.depth", depth, 0.0, false, 1e300, ParameterKind.Length);
+    this._radius = new Parameter(this, "drill.radius", radius, 0.0, false, 1e300, ParameterKind.Length);
+    this._depth = new Parameter(this, "drill.depth", depth, 0.0, false, 1e300, ParameterKind.Length);
+  }
+
+  function get_radius():Parameter {
+    var value = _radius;
+    if (value == null) throw "CornerDrillFeature.radius not initialized";
+    return value;
+  }
+
+  function get_depth():Parameter {
+    var value = _depth;
+    if (value == null) throw "CornerDrillFeature.depth not initialized";
+    return value;
   }
 
   override public function serializationType():String return "test-corner-drill";
@@ -96,8 +110,14 @@ class FeatureRegistrySmoke {
   static function throws(action:() -> Void, expected:String, what:String):Void {
     var message:Null<String> = null;
     try action() catch (error:Dynamic) message = Std.string(error);
-    check(message != null, what + " did not throw");
+    if (message == null) throw "FeatureRegistrySmoke: " + what + " did not throw";
     check(message.indexOf(expected) >= 0, what + ' threw "$message", expected "$expected"');
+  }
+
+  static function shapeOf(feature:Feature):Shape {
+    var shape = feature.currentShape();
+    if (shape == null) throw "FeatureRegistrySmoke: expected feature shape";
+    return shape;
   }
 
   static function expectedVolume(width:Float, depth:Float, height:Float, radius:Float):Float
@@ -145,7 +165,7 @@ class FeatureRegistrySmoke {
     radius.bind(drill.parameter("drill.radius"));
     document.setOutput(drill);
     document.recompute();
-    var volume = document.outputFeature().currentShape().volume();
+    var volume = shapeOf(document.outputFeature()).volume();
     check(Math.abs(volume - expectedVolume(20, 20, 10, 4)) < 1e-6, 'drilled volume $volume');
 
     var rows = TimelineModel.of(document);
@@ -161,14 +181,14 @@ class FeatureRegistrySmoke {
     if (restoredDrill == null) throw "FeatureRegistrySmoke: not restored as the registered class";
     check(restoredDrill.note == "keeps its own data", "payload restored");
     check(restoredDrill.source == restored.featureAt(0), "dependency restored by id");
-    var again = restored.outputFeature().currentShape().volume();
+    var again = shapeOf(restored.outputFeature()).volume();
     check(Math.abs(again - volume) < 1e-6, 'restored volume $again vs $volume');
     check(DocumentCodec.encode(restored) == text, "save after restore is identical");
 
     // The named parameter binding survives the round trip and drives the registered feature.
     restored.parameter("drill.r").set(6);
     restored.recompute();
-    var bigger = restored.outputFeature().currentShape().volume();
+    var bigger = shapeOf(restored.outputFeature()).volume();
     check(Math.abs(bigger - expectedVolume(20, 20, 10, 6)) < 1e-6, 'recomputed volume $bigger');
     restored.close();
 

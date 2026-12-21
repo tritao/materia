@@ -21,13 +21,16 @@ class OutlineSmoke {
     saved:String} {
     var swept:Null<Feature> = null;
     var document = DocumentBuilder.build(b -> {
-      swept = build(b);
-      b.output(swept);
+      var built = build(b);
+      swept = built;
+      b.output(built);
     });
+    var builtSwept = swept;
+    if (builtSwept == null) throw "outline: builder did not produce a feature";
     var shape = document.result();
     var result = {
       names: shape.elementNames(CadKit.ShapeKind.Face),
-      swept: (cast swept: Feature),
+      swept: builtSwept,
       volume: shape.volume(),
       saved: DocumentCodec.encode(document)
     };

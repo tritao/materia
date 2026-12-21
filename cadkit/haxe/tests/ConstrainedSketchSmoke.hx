@@ -1,7 +1,9 @@
+import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.Feature;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.BooleanFeature;
@@ -29,6 +31,11 @@ class ConstrainedSketchSmoke {
   }
   static function near(value:Float, expected:Float):Void {
     check(Math.abs(value - expected) < 1e-5, 'expected $expected, got $value');
+  }
+  static function shapeOf(feature:Feature):Shape {
+    var shape = feature.currentShape();
+    if (shape == null) throw "expected feature shape";
+    return shape;
   }
   static function failObserver():Void {
     throw "observer failure";
@@ -615,13 +622,13 @@ class ConstrainedSketchSmoke {
     attachedDocument.setOutput(attachedFeature);
     attachedDocument.recompute();
     near(attachedDocument.result().center().get_z(), 12);
-    near(flippedFeature.currentShape().center().get_z(), 8);
+    near(shapeOf(flippedFeature).center().get_z(), 8);
     attachedBox.z.set(15);
     attachedBox.x.set(24);
     attachedDocument.recompute();
     near(attachedDocument.result().center().get_x(), 12);
     near(attachedDocument.result().center().get_z(), 17);
-    near(flippedFeature.currentShape().center().get_z(), 13);
+    near(shapeOf(flippedFeature).center().get_z(), 13);
     var restoredAttached = DocumentCodec.decode(DocumentCodec.encode(attachedDocument));
     near(restoredAttached.result().center().get_z(), 17);
     restoredAttached.close();
@@ -664,7 +671,7 @@ class ConstrainedSketchSmoke {
     pocketBox.z.set(15);
     pocketDocument.recompute();
     near(pocketDocument.result().volume(), 20 * 30 * 15 - 8 * 6 * 4);
-    near(pocketProfile.currentShape().center().get_z(), 15);
+    near(shapeOf(pocketProfile).center().get_z(), 15);
     var restoredPocket = DocumentCodec.decode(DocumentCodec.encode(pocketDocument));
     near(restoredPocket.result().volume(), pocketDocument.result().volume());
     check(restoredPocket.parameter("pocket.depth").value == 4, "pocket named depth reload");
@@ -690,15 +697,15 @@ class ConstrainedSketchSmoke {
     throughDocument.close();
 
     var enclosure = new AttachedPocketEnclosure();
-    var enclosureVolume = enclosure.finish.currentShape().volume();
+    var enclosureVolume = shapeOf(enclosure.finish).volume();
     check(enclosureVolume > 0, "attached pocket enclosure initial solid");
     enclosure.resize(70, 50, 35);
-    check(enclosure.finish.currentShape().volume() > enclosureVolume, "attached pockets survive enclosure resize");
-    near(enclosure.topProfile.currentShape().center().get_z(), 35);
-    near(enclosure.sideProfile.currentShape().bounds().get_min().get_x(), 70);
-    near(enclosure.sideProfile.currentShape().bounds().get_max().get_x(), 70);
+    check(shapeOf(enclosure.finish).volume() > enclosureVolume, "attached pockets survive enclosure resize");
+    near(shapeOf(enclosure.topProfile).center().get_z(), 35);
+    near(shapeOf(enclosure.sideProfile).bounds().get_min().get_x(), 70);
+    near(shapeOf(enclosure.sideProfile).bounds().get_max().get_x(), 70);
     var restoredEnclosure = DocumentCodec.decode(DocumentCodec.encode(enclosure.document));
-    near(restoredEnclosure.result().volume(), enclosure.finish.currentShape().volume());
+    near(restoredEnclosure.result().volume(), shapeOf(enclosure.finish).volume());
     restoredEnclosure.close();
     enclosure.close();
 
@@ -725,16 +732,16 @@ class ConstrainedSketchSmoke {
     selectionFailureDocument.close();
 
     var plate = new ConstrainedMountingPlate();
-    var oldVolume = plate.finish.currentShape().volume();
+    var oldVolume = shapeOf(plate.finish).volume();
     plate.resize(100, 60, 12, 4);
-    check(plate.finish.currentShape().volume() > oldVolume, "mounting plate recompute");
+    check(shapeOf(plate.finish).volume() > oldVolume, "mounting plate recompute");
     check(plate.document.undo(), "mounting plate undo");
     plate.document.recompute();
-    near(plate.finish.currentShape().volume(), oldVolume);
+    near(shapeOf(plate.finish).volume(), oldVolume);
     check(plate.document.redo(), "mounting plate redo");
     plate.document.recompute();
     var saved = DocumentCodec.decode(DocumentCodec.encode(plate.document));
-    near(saved.result().volume(), plate.finish.currentShape().volume());
+    near(saved.result().volume(), shapeOf(plate.finish).volume());
     saved.close();
     var previous = plate.finish.currentShape();
     failed = false;
@@ -743,15 +750,15 @@ class ConstrainedSketchSmoke {
     plate.close();
 
     var bracket = new ConstrainedSlottedBracket();
-    var bracketVolume = bracket.finish.currentShape().volume();
+    var bracketVolume = shapeOf(bracket.finish).volume();
     check(bracketVolume > 0, "slotted bracket initial solid");
     for (dimensions in [[90.0, 55.0, 3.5, 7.0, 2.0], [100.0, 60.0, 4.0, 8.0, 2.5], [85.0, 48.0, 2.5, 5.0, 1.5]]) {
       bracket.resize(dimensions[0], dimensions[1], dimensions[2], dimensions[3], dimensions[4]);
-      check(bracket.finish.currentShape().volume() > 0, "slotted bracket dimension set");
+      check(shapeOf(bracket.finish).volume() > 0, "slotted bracket dimension set");
     }
     check(bracket.document.undo(), "slotted bracket undo");
     bracket.document.recompute();
-    check(bracket.finish.currentShape().volume() > 0, "slotted bracket undo recompute");
+    check(shapeOf(bracket.finish).volume() > 0, "slotted bracket undo recompute");
     bracket.close();
   }
 }

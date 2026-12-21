@@ -177,11 +177,12 @@ class PolygonTool implements SketchHudTool {
       for (index in 1...count)
         w.equal(edges[0], edges[index]);
       // The locked number is the circle's radius, or the distance from the centre to a side (the centre is left of each side, so negative).
-      if (radiusLock != null) {
+      var lockedValue = radiusLock;
+      if (lockedValue != null) {
         if (apothem)
-          w.add(SketchConstraint.lineDistance(w.fresh("lineDistance"), centerId, edges[0], -cast(radiusLock, Float)));
+          w.add(SketchConstraint.lineDistance(w.fresh("lineDistance"), centerId, edges[0], -lockedValue));
         else
-          w.radius(ring, cast radiusLock);
+          w.radius(ring, lockedValue);
       }
     });
     editor.selection.clear();

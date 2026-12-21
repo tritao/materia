@@ -47,17 +47,17 @@ class BimBuildingFixture {
       model.createSpace("Office", upperStorey.id)
     ];
     groundWalls = [
-      placedLevelWall("North Exterior Wall", 6000, 200, groundRef, upperRef, 0, 4800),
-      placedLevelWall("South Exterior Wall", 6000, 200, groundRef, upperRef, 0, 0),
-      placedLevelWall("Ground Interior Wall", 3000, 100, groundRef, upperRef, 1500, 2400)
+      placedLevelWall(model, groundStorey.id, "North Exterior Wall", 6000, 200, groundRef, upperRef, 0, 4800),
+      placedLevelWall(model, groundStorey.id, "South Exterior Wall", 6000, 200, groundRef, upperRef, 0, 0),
+      placedLevelWall(model, groundStorey.id, "Ground Interior Wall", 3000, 100, groundRef, upperRef, 1500, 2400)
     ];
     upperWalls = [
-      placedLevelWall("Upper North Wall", 6000, 200, upperRef, roofRef, 0, 4800),
-      placedLevelWall("Upper South Wall", 6000, 200, upperRef, roofRef, 0, 0)
+      placedLevelWall(model, upperStorey.id, "Upper North Wall", 6000, 200, upperRef, roofRef, 0, 4800),
+      placedLevelWall(model, upperStorey.id, "Upper South Wall", 6000, 200, upperRef, roofRef, 0, 0)
     ];
     slabs = [
-      placedSlab("Ground Slab", groundStorey.id, 6000, 5000, 200, -200),
-      placedSlab("Upper Slab", upperStorey.id, 6000, 5000, 200, 3000)
+      placedSlab(model, "Ground Slab", groundStorey.id, 6000, 5000, 200, -200),
+      placedSlab(model, "Upper Slab", upperStorey.id, 6000, 5000, 200, 3000)
     ];
 
     windowType = model.createWindowDefinition("Standard Window", 1200, 1400, 80, 200);
@@ -75,7 +75,9 @@ class BimBuildingFixture {
     model.hostOpening(doors[1], upperWalls[1].id, 3000, 0);
   }
 
-  private function placedLevelWall(name:String,
+  private static function placedLevelWall(model:BimDocument,
+      storeyId:cadkit.parametric.ElementId,
+      name:String,
       length:Float,
       thickness:Float,
       base:ElementReference,
@@ -84,12 +86,12 @@ class BimBuildingFixture {
       y:Float):Element {
     var result = model.createLevelWall(name, length, thickness, base, top);
     result.setPlacement(new Placement(new Plane(new Vector(x, y, 0), Vector.X(), Vector.Z())));
-    var storey = base.elementId.value == groundLevel.id.value ? groundStorey : upperStorey;
-    model.addToStorey(storey.id, result.id);
+    model.addToStorey(storeyId, result.id);
     return result;
   }
 
-  private function placedSlab(name:String,
+  private static function placedSlab(model:BimDocument,
+      name:String,
       storeyId:cadkit.parametric.ElementId,
       width:Float,
       depth:Float,

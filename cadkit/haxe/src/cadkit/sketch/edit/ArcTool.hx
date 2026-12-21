@@ -224,13 +224,15 @@ class ArcTool implements SketchHudTool {
       // The end is exactly on the circle in centre mode; in three-point mode it is where it was clicked.
       var end = asCenter ? w.point(arc[5], arc[6]) : w.snapped(held[1]);
       var made = w.arc(center, start, end, clockwise);
-      if (radiusLock != null)
-        w.radius(made, cast radiusLock);
-      if (sweepLock != null) {
+      var lockedRadiusValue = radiusLock;
+      if (lockedRadiusValue != null)
+        w.radius(made, lockedRadiusValue);
+      var lockedSweepValue = sweepLock;
+      if (lockedSweepValue != null) {
         // The sweep is measured between two construction radii.
         var first = w.line(center, start, true), second = w.line(center, end, true);
         w.add(SketchConstraint.angle(w.fresh("angle"), first, second,
-          clockwise ? -cast(sweepLock, Float) : cast(sweepLock, Float)));
+          clockwise ? -lockedSweepValue : lockedSweepValue));
       }
     });
   }

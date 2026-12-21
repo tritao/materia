@@ -35,8 +35,8 @@ class TopologyReferenceChange implements DocumentChange {
     if (state == ReferenceState.Resolved || state == ReferenceState.Remapped) {
       var shape = reference.remapTargetFeature().currentShape();
       var resolution = shape == null ? null : TopologyResolver.resolve(shape, fingerprint, reference.kind);
-      if (resolution != null && resolution.state == ReferenceState.Resolved) topology = shape.subshape(reference.kind,
-        resolution.index);
+      if (shape != null && resolution != null && resolution.state == ReferenceState.Resolved)
+        topology = shape.subshape(reference.kind, resolution.index);
       else target = ReferenceState.Unresolved;
     }
     try {

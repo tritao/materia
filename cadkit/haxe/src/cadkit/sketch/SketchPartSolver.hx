@@ -118,8 +118,9 @@ class SketchPartSolver {
       };
       var best:Null<{x:Array<Float>, set:SketchResidualSet, distance:Float}> = null;
       var consider = (candidate:Null<{x:Array<Float>, set:SketchResidualSet, distance:Float}>) -> {
+        var currentBest = best;
         if (candidate != null && candidate.distance < currentDistance
-          && (best == null || candidate.distance < best.distance))
+          && (currentBest == null || candidate.distance < currentBest.distance))
           best = candidate;
       };
       var whole = along(1), half = along(0.5);

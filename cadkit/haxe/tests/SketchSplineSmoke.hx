@@ -44,6 +44,13 @@ class SketchSplineSmoke {
   static function near(actual:Float, expected:Float, what:String, tolerance:Float = 1e-9):Void
     check(Math.abs(actual - expected) <= tolerance, what + ": expected " + expected + ", got " + actual);
 
+  static function solvedOf(editor:SketchEditor):SolvedSketch {
+    var result = editor.solution();
+    if (result == null)
+      throw "SketchSplineSmoke: expected solution";
+    return result;
+  }
+
   static var xs:Array<Float> = [0.0, 2.0, 5.0, 8.0, 10.0, 11.0];
   static var ys:Array<Float> = [0.0, 5.5, 6.0, 5.0, 0.2, -3.5];
 
@@ -346,7 +353,7 @@ class SketchSplineSmoke {
     var curve:SketchEntity = cast spline;
     check(curve.degree == 3 && curve.controls.length == 4 && curve.first == "a1" && curve.second == "b0",
       "a cubic between the two ends");
-    var s = editor.solution();
+    var s = solvedOf(editor);
     var xs = [for (id in curve.controls) s.x(id)], ys = [for (id in curve.controls) s.y(id)];
     near(ys[1], 0, "it leaves the first line along its direction", 1e-7);
     near(ys[2], 4, "and arrives along the second", 1e-7);
@@ -359,7 +366,7 @@ class SketchSplineSmoke {
     check(smooth.ok, "G2 blend: " + smooth.message);
     var quintic:SketchEntity = cast splineOf(editor);
     check(quintic.degree == 5 && quintic.controls.length == 6, "a quintic for G2");
-    var s2 = editor.solution();
+    var s2 = solvedOf(editor);
     var qx = [for (id in quintic.controls) s2.x(id)], qy = [for (id in quintic.controls) s2.y(id)];
     near(SketchSpline.curvature(qx, qy, 5, 0), 0, "no curvature leaving a straight line", 1e-6);
     near(SketchSpline.curvature(qx, qy, 5, 1), 0, "and none arriving at one", 1e-6);
@@ -381,7 +388,7 @@ class SketchSplineSmoke {
     var arcBlend = cadkit.sketch.edit.SketchOperations.blend(arcEditor, 0.1, 5.1, -12.1, 9.1, 0.05, "g2");
     check(arcBlend.ok, "blend from an arc: " + arcBlend.message);
     var joiner:SketchEntity = cast splineOf(arcEditor);
-    var s3 = arcEditor.solution();
+    var s3 = solvedOf(arcEditor);
     var jx = [for (id in joiner.controls) s3.x(id)], jy = [for (id in joiner.controls) s3.y(id)];
     near(SketchSpline.curvature(jx, jy, joiner.degree, 0), 0.2, "the blend leaves with the arc's curvature", 1e-6);
     near(SketchSpline.curvature(jx, jy, joiner.degree, 1), 0, "and arrives straight", 1e-6);
@@ -408,7 +415,7 @@ class SketchSplineSmoke {
     check(made != null, "a spline was made");
     var spline:SketchEntity = cast made;
     check(spline.controls.length == 4 && spline.degree == 3, "four control points, cubic");
-    var solved = editor.solution();
+    var solved = solvedOf(editor);
     near(solved.x(spline.controls[3]), 8, "the last control point is where it was clicked");
     check(editor.undo() && editor.sketch().entities().length == 0, "it undoes");
     // Two clicks are a line-like degree 1 spline; a double-click finishes.
@@ -427,7 +434,7 @@ class SketchSplineSmoke {
     var fitted = splineOf(fit);
     check(fitted != null, "a fit spline was made");
     var curve:SketchEntity = cast fitted;
-    var s2 = fit.solution();
+    var s2 = solvedOf(fit);
     var cx = [for (id in curve.controls) s2.x(id)], cy = [for (id in curve.controls) s2.y(id)];
     for (click in [[2.0, 3.0], [5.0, 4.0], [8.0, 1.0]]) {
       var found = SketchSpline.foot(cx, cy, curve.degree, click[0], click[1]);
@@ -447,7 +454,7 @@ class SketchSplineSmoke {
     var copies =
       [for (entity in editor.sketch().entities()) if (entity.kind == "spline" && entity.id != "curve") entity];
     check(copies.length == 1 && copies[0].controls.length == 6, "a copy with its own control points");
-    var s = editor.solution();
+    var s = solvedOf(editor);
     near(s.y(copies[0].controls[0]), 10, "moved 10 up");
     var cut = SketchOperations.split(editor, 5, 6, 0.05);
     check(!cut.ok, "a spline cannot be split");

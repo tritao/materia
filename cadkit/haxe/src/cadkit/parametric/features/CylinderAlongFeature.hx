@@ -18,19 +18,23 @@ import cadkit.parametric.ParametricError;
 class CylinderAlongFeature extends Feature {
   public final origin:Vector;
   public final axis:Vector;
-  public final radius:Parameter;
-  public final from:Parameter;
-  public final to:Parameter;
+  public var radius(get, never):Parameter;
+  public var from(get, never):Parameter;
+  public var to(get, never):Parameter;
 
   public function new(origin:Vector, axis:Vector, radius:Float, from:Float, to:Float) {
     super();
     if (axis.length() < 1e-12) throw new ParametricError("cylinder axis must not be zero");
     this.origin = origin;
     this.axis = axis.normalized();
-    this.radius = new Parameter(this, "cylinder.radius", radius, 0.0, false, 1e300, ParameterKind.Length);
-    this.from = new Parameter(this, "cylinder.from", from, -1e300, false, 1e300, ParameterKind.Length);
-    this.to = new Parameter(this, "cylinder.to", to, -1e300, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "cylinder.radius", radius, 0.0, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "cylinder.from", from, -1e300, false, 1e300, ParameterKind.Length);
+    new Parameter(this, "cylinder.to", to, -1e300, false, 1e300, ParameterKind.Length);
   }
+
+  function get_radius():Parameter return parameter("cylinder.radius");
+  function get_from():Parameter return parameter("cylinder.from");
+  function get_to():Parameter return parameter("cylinder.to");
 
   /** A cylinder up +Z from the origin to `height`. */
   public static function upZ(radius:Float,

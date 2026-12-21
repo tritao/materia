@@ -16,7 +16,11 @@ class PlacedPrimitivesSmoke {
   static function near(a:Float, b:Float, what:String):Void check(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)),
     '$what: $a vs $b');
 
-  static function output(document:Document):Shape return document.outputFeature().currentShape();
+  static function output(document:Document):Shape {
+    var shape = document.outputFeature().currentShape();
+    if (shape == null) throw "PlacedPrimitivesSmoke: expected output shape";
+    return shape;
+  }
 
   /** Plate 60..386 x -255..255 x 897..917 with a 55..140 x -150..150 window and four vertical Ø9 holes. */
   static function plateVolume(halfWidth:Float):Float {

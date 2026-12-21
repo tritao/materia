@@ -529,7 +529,7 @@ class DocumentBuilder {
       secondDirection));
     bind(count, feature, "linear.count");
     bind(spacing, feature, "linear.spacing");
-    if (secondCount != null) {
+    if (secondCount != null && secondSpacing != null) {
       bind(secondCount, feature, "linear.secondCount");
       bind(secondSpacing, feature, "linear.secondSpacing");
     }

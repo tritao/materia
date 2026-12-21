@@ -15,17 +15,25 @@ class PersistentBuildingModel {
     document = new Document();
     walls = [];
     wallBoxes = [];
-    addWall("North wall", 8000, 200, 3000, 0, 5800);
-    addWall("South wall", 8000, 200, 3000, 0, 0);
-    addWall("East wall", 200, 5600, 3000, 7800, 200);
-    addWall("West wall", 200, 5600, 3000, 0, 200);
+    addWall(document, walls, wallBoxes, "North wall", 8000, 200, 3000, 0, 5800);
+    addWall(document, walls, wallBoxes, "South wall", 8000, 200, 3000, 0, 0);
+    addWall(document, walls, wallBoxes, "East wall", 200, 5600, 3000, 7800, 200);
+    addWall(document, walls, wallBoxes, "West wall", 200, 5600, 3000, 0, 200);
     var slabBox = document.add(BlockFeature.corner(8000, 6000, 200));
     slab = document.createElement("Ground slab", slabBox);
     document.setOutput(slabBox);
     document.recompute();
   }
 
-  private function addWall(name:String, width:Float, depth:Float, height:Float, x:Float, y:Float):Void {
+  private static function addWall(document:Document,
+      walls:Array<Element>,
+      wallBoxes:Array<BlockFeature>,
+      name:String,
+      width:Float,
+      depth:Float,
+      height:Float,
+      x:Float,
+      y:Float):Void {
     var box = document.add(BlockFeature.corner(width, depth, height));
     var positioned:Feature = document.add(PlaceFeature.offset(box, x, y, 200));
     wallBoxes.push(box);

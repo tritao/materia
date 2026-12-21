@@ -27,7 +27,7 @@ class DefinitionInput implements Observable {
       default:
         ParameterKind.validate(kind);
     };
-    this.unit = isNumeric() ? UnitConversion.validateUnit(this.kind,
+    this.unit = isNumericKind(this.kind) ? UnitConversion.validateUnit(this.kind,
       unit) : (this.kind == TypedProperty.TypeInteger ? "count" : "1");
     if (this.kind == TypedProperty.TypeToken) {
       if (allowedValues == null
@@ -43,8 +43,8 @@ class DefinitionInput implements Observable {
       if (allowedValues != null) throw new ParametricError("allowed values require a token input: " + name);
       this.allowedValues = null;
     }
-    this.defaultValue = normalize(defaultValue, this.unit);
     this.editedByUser = editedByUser;
+    this.defaultValue = normalize(defaultValue, this.unit);
   }
 
   public static function boolean(name:String, value:Bool):DefinitionInput return new DefinitionInput(name,
@@ -64,8 +64,10 @@ class DefinitionInput implements Observable {
     value,
     allowedValues);
 
-  public function isNumeric():Bool return kind != TypedProperty.TypeBoolean
+  static function isNumericKind(kind:String):Bool return kind != TypedProperty.TypeBoolean
     && kind != TypedProperty.TypeInteger && kind != TypedProperty.TypeToken && kind != TypedProperty.TypeText;
+
+  public function isNumeric():Bool return isNumericKind(kind);
 
   public function normalize(value:Dynamic, ?sourceUnit:String):Dynamic {
     if (isNumeric()) {
@@ -82,7 +84,8 @@ class DefinitionInput implements Observable {
       case TypedProperty.TypeText:
         if (!Std.isOfType(value, String)) throw new ParametricError("text input requires a string: " + name);
       case TypedProperty.TypeToken:
-        if (!Std.isOfType(value, String) || allowedValues.indexOf(cast(value,
+        var allowed = allowedValues;
+        if (!Std.isOfType(value, String) || allowed == null || allowed.indexOf(cast(value,
           String)) < 0) throw new ParametricError("token is outside allowed values: " + name);
     }
     return value;

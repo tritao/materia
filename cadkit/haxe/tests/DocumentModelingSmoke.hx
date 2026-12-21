@@ -3,6 +3,7 @@ import cadkit.Shape;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.Feature;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.ReferenceState;
@@ -36,6 +37,12 @@ class DocumentModelingSmoke {
     check(CadKit.shapeValidChecked(shape.borrowHandle()) != 0, "invalid feature result");
   }
 
+  static function shapeOf(feature:Feature):Shape {
+    var shape = feature.currentShape();
+    if (shape == null) throw "expected feature shape";
+    return shape;
+  }
+
   static function plateVolume(width:Float, depth:Float):Float {
     return (width * depth - (4 - Math.PI) * 4 - 36 * Math.PI) * 6;
   }
@@ -61,17 +68,17 @@ class DocumentModelingSmoke {
       null,
       new SelectionRecipe("edge", "line", Vector.Z(), "all", Vector.Z(), 4)));
     document.recompute();
-    near(loft.currentShape().volume(), 20 * Math.PI);
-    near(sweep.currentShape().volume(), 20 * Math.PI);
-    near(shell.currentShape().volume(), 424);
+    near(shapeOf(loft).volume(), 20 * Math.PI);
+    near(shapeOf(sweep).volume(), 20 * Math.PI);
+    near(shapeOf(shell).volume(), 424);
     check(loft.provenance != null && sweep.provenance != null && offset.provenance != null && shell.provenance != null,
       "operation provenance");
     check(projected.provenance == null, "projection must not invent history");
-    for (i in 0...document.featureCount()) valid(document.featureAt(i).currentShape());
-    var offsetEdge = offset.currentShape().subshape(CadKit.ShapeKind.Edge, 0);
+    for (i in 0...document.featureCount()) valid(shapeOf(document.featureAt(i)));
+    var offsetEdge = shapeOf(offset).subshape(CadKit.ShapeKind.Edge, 0);
     near(offsetEdge.edgeLength(), 6 * Math.PI);
     offsetEdge.close();
-    var projectionEdge = projected.currentShape().subshape(CadKit.ShapeKind.Edge, 0);
+    var projectionEdge = shapeOf(projected).subshape(CadKit.ShapeKind.Edge, 0);
     near(projectionEdge.edgeLength(), 4 * Math.PI);
     projectionEdge.close();
     var transaction = document.beginTransaction();
@@ -81,28 +88,28 @@ class DocumentModelingSmoke {
     shell.thickness.set(-2);
     transaction.commit();
     document.recompute();
-    near(loft.currentShape().volume(), 54 * Math.PI);
-    near(sweep.currentShape().volume(), 63 * Math.PI);
-    near(shell.currentShape().volume(), 712);
+    near(shapeOf(loft).volume(), 54 * Math.PI);
+    near(shapeOf(sweep).volume(), 63 * Math.PI);
+    near(shapeOf(shell).volume(), 712);
     check(document.undo(), "advanced undo");
     document.recompute();
-    near(loft.currentShape().volume(), 20 * Math.PI);
+    near(shapeOf(loft).volume(), 20 * Math.PI);
     check(document.redo(), "advanced redo");
     document.recompute();
-    near(sweep.currentShape().volume(), 63 * Math.PI);
+    near(shapeOf(sweep).volume(), 63 * Math.PI);
     var serialized = DocumentCodec.encode(document);
     var loaded = DocumentCodec.decode(serialized);
     check(loaded.featureCount() == document.featureCount(), "feature graph roundtrip");
     for (i in 0...document.featureCount()) {
-      var original = document.featureAt(i).currentShape();
-      var restored = loaded.featureAt(i).currentShape();
+      var original = shapeOf(document.featureAt(i));
+      var restored = shapeOf(loaded.featureAt(i));
       valid(restored);
       near(restored.area(), original.area());
       near(restored.volume(), original.volume());
     }
     loaded.close();
-    var committed = loft.currentShape();
-    var committedDisc = disc.currentShape();
+    var committed = shapeOf(loft);
+    var committedDisc = shapeOf(disc);
     var failed = false;
     transaction = document.beginTransaction();
     disc.width.set(4);
@@ -120,11 +127,11 @@ class DocumentModelingSmoke {
     near(committedDisc.area(), 9 * Math.PI);
     check(document.undo(), "failed parameter undo");
     document.recompute();
-    valid(offset.currentShape());
+    valid(shapeOf(offset));
     var ambiguous = new SelectionRecipe("face", "plane", Vector.Z(), "all", Vector.Z(), 1);
     var reported = false;
     try {
-      var values = ambiguous.resolve(box.currentShape());
+      var values = ambiguous.resolve(shapeOf(box));
       for (value in values) value.close();
     } catch (error:Dynamic) {
       var failure:ParametricError = cast error;
@@ -134,7 +141,7 @@ class DocumentModelingSmoke {
     var missing = new SelectionRecipe("edge", "circle", null, "all", Vector.Z(), 1);
     reported = false;
     try {
-      var values = missing.resolve(box.currentShape());
+      var values = missing.resolve(shapeOf(box));
       for (value in values) value.close();
     } catch (error:Dynamic) {
       var failure:ParametricError = cast error;
@@ -161,7 +168,7 @@ class DocumentModelingSmoke {
       -1,
       new SelectionRecipe("face", "plane", Vector.Z(), "max", Vector.Z(), 1)));
     splitDocument.recompute();
-    near(booleanShell.currentShape().volume(), 424);
+    near(shapeOf(booleanShell).volume(), 424);
     var oldFinish = splitFinish.currentShape();
     splitPlacement.x.set(4);
     reported = false;
@@ -189,14 +196,14 @@ class DocumentModelingSmoke {
     check(reported, "removed geometry must reject missing selections");
     check(splitDocument.undo(), "removed geometry undo");
     splitDocument.recompute();
-    valid(splitFinish.currentShape());
+    valid(shapeOf(splitFinish));
     splitDocument.close();
 
     var plate = new EditableMountingPlate();
-    near(plate.finish.currentShape().volume(), plateVolume(80, 50));
+    near(shapeOf(plate.finish).volume(), plateVolume(80, 50));
     plate.resize(100, 60, 70, 40);
-    near(plate.finish.currentShape().volume(), plateVolume(100, 60));
-    var holeFaces = plate.holes.currentShape().faces();
+    near(shapeOf(plate.finish).volume(), plateVolume(100, 60));
+    var holeFaces = shapeOf(plate.holes).faces();
     check(holeFaces.count() == 4, "grid face count");
     for (i in 0...holeFaces.count()) {
       var face = holeFaces.at(i);
@@ -209,10 +216,10 @@ class DocumentModelingSmoke {
     plate.document.recompute();
     near(plate.outline.width.value, 80);
     near(plate.holes.spacingX.value, 60);
-    near(plate.finish.currentShape().volume(), plateVolume(80, 50));
+    near(shapeOf(plate.finish).volume(), plateVolume(80, 50));
     check(plate.document.redo(), "plate grouped redo");
     plate.document.recompute();
-    near(plate.finish.currentShape().volume(), plateVolume(100, 60));
+    near(shapeOf(plate.finish).volume(), plateVolume(100, 60));
     var oldShape = plate.finish.currentShape();
     failed = false;
     try {
@@ -233,13 +240,13 @@ class DocumentModelingSmoke {
     restoredGrid.spacingX.set(90);
     transaction.commit();
     restored.recompute();
-    near(restoredFinish.currentShape().volume(), plateVolume(120, 60));
+    near(shapeOf(restoredFinish).volume(), plateVolume(120, 60));
     check(restored.undo(), "loaded edit undo");
     restored.recompute();
-    near(restoredFinish.currentShape().volume(), plateVolume(100, 60));
+    near(shapeOf(restoredFinish).volume(), plateVolume(100, 60));
     check(restored.redo(), "loaded edit redo");
     restored.recompute();
-    near(restoredFinish.currentShape().volume(), plateVolume(120, 60));
+    near(shapeOf(restoredFinish).volume(), plateVolume(120, 60));
     restored.close();
     plate.close();
     // Serialized rules and dependencies must reject malformed input.
