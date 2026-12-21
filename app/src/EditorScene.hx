@@ -726,6 +726,78 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     return true;
   }
 
+  // ---- Sketch tools (the headless editor of cadkit.sketch.edit behind the viewport) ----
+
+  /** The editor of the active sketch draft: tools, selection and the draft's undo history; null outside sketch edit. */
+  public function sketchEditor():Null<cadkit.sketch.edit.SketchEditor> return sketchController.editor();
+
+  /** Where the active sketch is in the scene (see `SketchSpace`), or null outside sketch edit. */
+  public function sketchSpace():Null<cadkit.sketch.edit.SketchSpace> return sketchController.space(this);
+
+  /** The draft's curves as display polylines within `deflection` sketch units, with how each is drawn. */
+  public function sketchOverlay(deflection:Float):Array<app.editor.SketchOverlayCurve>
+    return sketchController.overlay(deflection);
+
+  /** Starts typing over a dimension's value on the canvas; keys then go to it (see `SketchEditor.beginDimensionEdit`). */
+  public function sketchBeginDimensionEdit(id:String):Bool return sketchController.beginDimensionEdit(this, id);
+
+  public function sketchEditingDimension():Null<String> return sketchController.editingDimension();
+
+  public function sketchDimensionText():String return sketchController.dimensionText();
+
+  public function sketchDimensionError():String return sketchController.dimensionError();
+
+  public function sketchHudFields():Array<cadkit.sketch.edit.HudField> return sketchController.hudFields();
+
+  public function sketchHudFocus():Int return sketchController.hudFocus();
+
+  public function sketchLabelOffset(id:String):Array<Float> return sketchController.labelOffset(id);
+
+  public function sketchSetLabelOffset(id:String, x:Float, y:Float):Void sketchController.setLabelOffset(this, id, x,
+    y);
+
+  public function sketchSelectConstraint(id:String, additive:Bool = false):Bool
+    return sketchController.selectConstraint(this, id, additive);
+
+  public function sketchSelectedConstraints():Array<String> return sketchController.selectedConstraints();
+
+  /** The draft's constraints laid out for display; `pixel` is sketch units per screen pixel. */
+  public function sketchAnnotations(pixel:Float):Array<cadkit.sketch.edit.SketchAnnotation>
+    return sketchController.annotations(pixel);
+
+  /** A sketch command by name (see `SketchEditController.command`); `sketchMessage` says what it said. */
+  public function sketchCommand(name:String, argument:String = ""):Bool
+    return sketchController.command(this, name, argument);
+
+  public function sketchMessage():String return sketchController.message;
+
+  /** Sets the snapping grid of the active sketch: `metres` is the viewport grid's spacing in the scene. */
+  public function sketchSetGrid(enabled:Bool, metres:Float):Void sketchController.setGrid(this, enabled, metres);
+
+  public function sketchToolName():Null<String> return sketchController.toolName();
+
+  /** The revision the viewport watches to repaint the sketch overlay. */
+  public function sketchRevision():Int return sketchDraftRevision;
+
+  /** Changes when the active tool's preview does (not the draft): the viewport repaints for it. */
+  public function sketchPreviewRevision():Int return sketchController.previewRevision;
+
+  /** Activates a sketch tool by keymap action, e.g. "tool:line". */
+  public function sketchSetTool(action:String):Bool return sketchController.setTool(this, action);
+
+  /** A pointer event in sketch coordinates: phase 0 down, 1 move, 2 up; `pixel` is sketch units per screen pixel. */
+  public function sketchPointer(phase:Int, x:Float, y:Float, pixel:Float, shift:Bool = false, ctrl:Bool = false,
+      clicks:Int = 1):Bool return sketchController.pointer(this, phase, x, y, pixel, shift, ctrl, clicks);
+
+  /** A key for the sketch scope (a tool letter, Escape, Enter, Delete, ctrl+z, ...); true when something used it. */
+  public function sketchKey(name:String):Bool return sketchController.key(this, name);
+
+  public function sketchPreview():Null<cadkit.sketch.edit.SketchPreview> return sketchController.preview();
+
+  public function sketchUndo():Bool return sketchController.undo(this);
+
+  public function sketchRedo():Bool return sketchController.redo(this);
+
   public function canAddSketchDraftRectangle():Bool return sketchController.canAddRectangle();
 
   public function addSketchDraftRectangle():Bool return sketchController.addRectangle(this);

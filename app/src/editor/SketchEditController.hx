@@ -4,20 +4,52 @@ import app.CadDocumentSession;
 import app.CadSketchEditSession;
 import app.EditorScene;
 import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchGeometry;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
+import cadkit.sketch.edit.HudField;
+import cadkit.sketch.edit.SketchActionResult;
+import cadkit.sketch.edit.SketchAnnotation;
+import cadkit.sketch.edit.SketchAnnotations;
+import cadkit.sketch.edit.SketchConstrainer;
+import cadkit.sketch.edit.SketchDiagnosisTools;
+import cadkit.sketch.edit.SketchDimensions;
+import cadkit.sketch.edit.SketchEditor;
+import cadkit.sketch.edit.SketchFullyDefine;
+import cadkit.sketch.edit.SketchKeymap;
+import cadkit.sketch.edit.SketchPointerEvent;
+import cadkit.sketch.edit.SketchPreview;
+import cadkit.sketch.edit.SketchSpace;
+import std.Observable;
 
 /** Active sketch draft state and CAD edit execution. */
-@:access(app.EditorScene) class SketchEditController {
+@:access(app.EditorScene) class SketchEditController implements Observable {
   public var activeSketchEdit:Null<CadSketchEditSession> = null;
   public var activeSketchObjectId:Null<String> = null;
   public var sketchEditPlaneValue:Null<Plane> = null;
   public var sketchDraftRevision:Int = 0;
   public var savedSketchDraftRevision:Int = 0;
   public var savedSketchDraftPresent:Bool = false;
+
+  /** What the last sketch command said (an error, or a warning on success); empty when it said nothing. */
+  public var message:String = "";
+
+  /** Bumped when the tool's preview (rubber band, snap marker) changes; the viewport repaints for it, nothing else rebuilds. */
+  public var previewRevision:Int = 0;
+  @:unobservable var lastPreview:String = "";
+
+  /** What the pointer is over (a point or an entity id), for the highlight; null when nothing. */
+  public var hoverId:Null<String> = null;
+  @:unobservable var overlayRevision:Int = -1;
+  @:unobservable var overlayDeflection:Float = -1;
+  @:unobservable var overlayCurves:Array<SketchOverlayCurve> = [];
+
+  /** How far the user has dragged each dimension's label from where it is laid out, in sketch units (a view setting: not part of the document). */
+  final labelOffsets:Map<String, Array<Float>> = new Map();
 
   public function new() {}
 
@@ -43,8 +75,8 @@ import cadkit.sketch.SolvedSketch;
   /** Add a fully constrained rectangle in the current sketch plane. */
   public function addRectangleBetween(owner:EditorScene, startX:Float, startY:Float, endX:Float, endY:Float):Bool {
     var draft = activeSketchEdit;
-    if (draft == null
-      || !Math.isFinite(startX) || !Math.isFinite(startY) || !Math.isFinite(endX) || !Math.isFinite(endY)) return false;
+    if (draft == null || !Math.isFinite(startX) || !Math.isFinite(startY) || !Math.isFinite(endX)
+      || !Math.isFinite(endY)) return false;
     var minX = Math.min(startX, endX), maxX = Math.max(startX, endX);
     var minY = Math.min(startY, endY), maxY = Math.max(startY, endY);
     if (maxX - minX < 0.000001 || maxY - minY < 0.000001 || Math.max(Math.max(Math.abs(minX), Math.abs(maxX)),
@@ -88,13 +120,12 @@ import cadkit.sketch.SolvedSketch;
   public function canClearDraft():Bool {
     var draft = activeSketchEdit;
     if (draft == null) return false;
-    var sketch = draft.sketch.snapshot();
-    return sketch.points().length > 0 || sketch.entities().length > 0 || sketch.constraints().length > 0;
+    var snapshot = draft.sketch.snapshot();
+    return snapshot.points().length > 0 || snapshot.entities().length > 0 || snapshot.constraints().length > 0;
   }
 
-  /** Return a draft to the valid empty state so geometry can be redrawn. */
+  /** Clear all points, entities, and constraints from the active draft without leaving sketch mode. */
   public function clearDraft(owner:EditorScene):Bool {
-    if (!canClearDraft()) return false;
     var draft = activeSketchEdit;
     if (draft == null) return false;
     var snapshot = draft.sketch.snapshot();
@@ -106,9 +137,7 @@ import cadkit.sketch.SolvedSketch;
     return true;
   }
 
-  public function runCadEdit(session:CadDocumentSession,
-      sync:Void->Void,
-      edit:CadDocumentSession->Void,
+  public function runCadEdit(session:CadDocumentSession, sync:Void->Void, edit:CadDocumentSession->Void,
       rollback:CadDocumentSession->Void):Void {
     session.perform(edit);
     try sync() catch (error:Dynamic) {
@@ -118,6 +147,259 @@ import cadkit.sketch.SolvedSketch;
       } catch (_:Dynamic) {}
       throw error;
     }
+  }
+
+  /** The headless editor over the active draft (tools, selection, undo), or null outside sketch edit. */
+  public function editor():Null<SketchEditor> {
+    var draft = activeSketchEdit;
+    return draft == null ? null : draft.editor;
+  }
+
+  /** The name of the active sketch tool ("select", "line", ...), or null outside sketch edit. */
+  public function toolName():Null<String> {
+    var current = editor();
+    return current == null ? null : current.tool().name();
+  }
+
+  /** Makes the tool of a keymap action ("tool:line") active; false for an action that is not a tool or outside sketch edit. */
+  public function setTool(owner:EditorScene, action:String):Bool {
+    var current = editor();
+    if (current == null) return false;
+    var tool = SketchKeymap.toolFor(action);
+    if (tool == null) return false;
+    current.setTool(tool);
+    changed(owner);
+    return true;
+  }
+
+  /** Feeds a pointer event in sketch coordinates to the active tool: phase 0 down, 1 move, 2 up. `pixel` is sketch units per screen pixel. */
+  public function pointer(owner:EditorScene, phase:Int, x:Float, y:Float, pixel:Float, shift:Bool = false,
+      ctrl:Bool = false, clicks:Int = 1):Bool {
+    var current = editor();
+    if (current == null || !Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(pixel) || !(pixel > 0))
+      return false;
+    var event = new SketchPointerEvent(x, y, pixel, shift, ctrl, clicks);
+    if (phase == 1) {
+      // A move changes what the viewport draws (the rubber band and the snap marker follow the cursor), not the draft: it must not
+      // rebuild the overlay's geometry or the inspector, which a drag of the camera over a sketch would otherwise do on every event.
+      var picker = current.picker();
+      var hit = picker == null ? null : picker.pick(x, y, pixel);
+      var next = hit == null ? null : hit.id;
+      var hoverChanged = next != hoverId;
+      if (hoverChanged) {
+        hoverId = next;
+        overlayRevision = -1;
+        sketchDraftRevision = sketchDraftRevision + 1;
+      }
+      current.pointerMove(event);
+      var signature = previewSignature(current.preview());
+      if (signature != lastPreview || hoverChanged) {
+        lastPreview = signature;
+        previewRevision = previewRevision + 1;
+      }
+      return true;
+    }
+    if (phase == 0) current.pointerDown(event);
+    else current.pointerUp(event);
+    changed(owner);
+    return true;
+  }
+
+  /** A key by name ("l", "Escape", "Enter", "ctrl+z", ...) for the sketch scope; true when it was used. */
+  public function key(owner:EditorScene, name:String):Bool {
+    var current = editor();
+    if (current == null) return false;
+    var used = current.keyDown(name);
+    if (used) changed(owner);
+    return used;
+  }
+
+  /** Starts typing over a dimension's value in place (a double click on its label); false when `id` is not a dimension. */
+  public function beginDimensionEdit(owner:EditorScene, id:String):Bool {
+    var current = editor();
+    if (current == null || !current.beginDimensionEdit(id)) return false;
+    changed(owner);
+    return true;
+  }
+
+  public function editingDimension():Null<String> {
+    var current = editor();
+    return current == null ? null : current.editingDimension;
+  }
+
+  public function dimensionText():String {
+    var current = editor();
+    return current == null ? "" : current.dimensionText;
+  }
+
+  public function dimensionError():String {
+    var current = editor();
+    return current == null ? "" : current.dimensionError;
+  }
+
+  /** The heads-up fields of the gesture in progress (what the tool is measuring), with typed text and focus; empty when none. */
+  public function hudFields():Array<HudField> {
+    var current = editor();
+    return current == null ? [] : current.hud.fields();
+  }
+
+  public function hudFocus():Int {
+    var current = editor();
+    return current == null ? 0 : current.hud.focus();
+  }
+
+  public function preview():Null<SketchPreview> {
+    var current = editor();
+    return current == null ? null : current.preview();
+  }
+
+  public function undo(owner:EditorScene):Bool {
+    var current = editor();
+    if (current == null || !current.undo()) return false;
+    changed(owner);
+    return true;
+  }
+
+  public function redo(owner:EditorScene):Bool {
+    var current = editor();
+    if (current == null || !current.redo()) return false;
+    changed(owner);
+    return true;
+  }
+
+  /**
+   * Runs a sketch command by name on the active draft and remembers what it said: "constrain" (argument: the kind), "fully-define",
+   * "select-culprits", "resolve" (the best resolution set), "remove-redundant", "delete", "construction", "dimension" (argument: id and
+   * text, as "id=text"). True when it did something.
+   */
+  public function command(owner:EditorScene, name:String, argument:String = ""):Bool {
+    var current = editor();
+    if (current == null) return false;
+    var result:SketchActionResult = switch name {
+      case "constrain": SketchConstrainer.apply(current, argument);
+      case "fully-define": SketchFullyDefine.run(current);
+      case "select-culprits":
+        SketchDiagnosisTools.selectCulprits(current) ? SketchActionResult.success()
+          : SketchActionResult.failure("nothing is in conflict");
+      case "resolve":
+        var sets = SketchDiagnosisTools.resolutionSets(current);
+        sets.length == 0 || !sets[0].restores
+          ? SketchActionResult.failure("no way to resolve it by deleting constraints")
+          : SketchDiagnosisTools.resolve(current, sets[0]);
+      case "remove-redundant": SketchDiagnosisTools.removeRedundant(current);
+      case "delete":
+        current.deleteSelected()
+          ? SketchActionResult.success() : SketchActionResult.failure("select something to delete");
+      case "construction":
+        current.toggleConstruction() ? SketchActionResult.success()
+          : SketchActionResult.failure("select curves to make construction");
+      case "dimension":
+        var split = argument.indexOf("=");
+        split < 0 ? SketchActionResult.failure("a dimension edit is id=value")
+          : SketchDimensions.setValue(current, argument.substr(0, split), argument.substr(split + 1));
+      default: SketchActionResult.failure("unknown sketch command: " + name);
+    };
+    message = result.message;
+    changed(owner);
+    return result.ok;
+  }
+
+  /** The draft changed: the viewport and the selection-dependent UI refresh. */
+  function changed(owner:EditorScene):Void {
+    sketchDraftRevision = sketchDraftRevision + 1;
+    owner.refreshSelectionRevision();
+  }
+
+  /**
+   * Where the sketch is in the scene: its plane in the part's millimetres, the part's placement in world metres. Drawing, picking and
+   * snapping all go through this, so the sketch's unit and the part's position cannot be forgotten.
+   */
+  public function space(owner:EditorScene):Null<SketchSpace> {
+    var draft = activeSketchEdit, id = activeSketchObjectId, plane = sketchEditPlaneValue;
+    if (draft == null || id == null || plane == null) return null;
+    var item = owner.object(id);
+    var rotation:Null<Array<Float>> = item == null ? null : item.rotation;
+    if (item != null && rotation != null && rotation.length != 4) rotation = null;
+    return new SketchSpace(plane, draft.sketch.snapshot().units,
+      item == null ? null : new Vector(item.x, item.y, item.z), rotation);
+  }
+
+  static function previewSignature(preview:SketchPreview):String {
+    var snap = preview.snap;
+    return preview.lines.join(",") + "|" + preview.circles.join(",") + "|" + preview.arcs.join(",") + "|"
+      + preview.ellipses.join(",") + "|" + preview.guides.join(",") + "|"
+      + (preview.box == null ? "" : preview.box.join(",")) + "|"
+      + (snap == null ? "" : snap.x + "," + snap.y + "," + snap.kind) + "|" + preview.hint;
+  }
+
+  /**
+   * The draft's curves as display polylines within `deflection` sketch units (the native tessellation), with the free/constrained
+   * and selected state each is drawn by. Cached until the draft changes.
+   */
+  public function overlay(deflection:Float):Array<SketchOverlayCurve> {
+    var current = editor(), solved = solution(), sketch = snapshot();
+    if (current == null || solved == null || sketch == null) return [];
+    if (overlayRevision == sketchDraftRevision
+      && Math.abs(overlayDeflection - deflection) <= 1e-12 * Math.max(1.0, deflection)) return overlayCurves;
+    var curves:Array<SketchOverlayCurve> = [];
+    var native = SketchGeometry.build(sketch, solved);
+    try {
+      var lines = native.polylines(deflection);
+      var index = 0;
+      for (entity in sketch.entities()) {
+        curves.push(new SketchOverlayCurve(entity.id, lines[index], entity.construction,
+          solved.freeEntities.indexOf(entity.id) >= 0, current.selection.hasEntity(entity.id), hoverId == entity.id));
+        index++;
+      }
+      native.close();
+    } catch (error:Dynamic) {
+      native.close();
+      throw error;
+    }
+    overlayRevision = sketchDraftRevision;
+    overlayDeflection = deflection;
+    overlayCurves = curves;
+    return curves;
+  }
+
+  /** The constraints of the draft laid out for display (glyphs and dimensions); `pixel` is sketch units per screen pixel. */
+  public function annotations(pixel:Float):Array<SketchAnnotation> {
+    var solved = solution(), sketch = snapshot();
+    if (solved == null || sketch == null) return [];
+    return SketchAnnotations.compute(sketch, solved, pixel, labelOffsets);
+  }
+
+  public function labelOffset(id:String):Array<Float> {
+    var found = labelOffsets.get(id);
+    return found == null ? [0.0, 0.0] : found.copy();
+  }
+
+  public function setLabelOffset(owner:EditorScene, id:String, x:Float, y:Float):Void {
+    if (!Math.isFinite(x) || !Math.isFinite(y)) return;
+    labelOffsets.set(id, [x, y]);
+    owner.refreshSelectionRevision();
+    sketchDraftRevision = sketchDraftRevision + 1;
+  }
+
+  /** Selects a constraint (from clicking its glyph or label); `additive` toggles it within the selection. */
+  public function selectConstraint(owner:EditorScene, id:String, additive:Bool):Bool {
+    var current = editor();
+    if (current == null) return false;
+    current.selection.selectConstraint(id, additive);
+    changed(owner);
+    return true;
+  }
+
+  public function selectedConstraints():Array<String> {
+    var current = editor();
+    return current == null ? [] : current.selection.constraints();
+  }
+
+  /** The grid spacing for snapping, in sketch units, from the viewport's grid (metres in the scene) and the sketch's own unit; 0 turns grid snapping off. */
+  public function setGrid(owner:EditorScene, enabled:Bool, metres:Float):Void {
+    var current = editor(), at = space(owner);
+    if (current == null || at == null) return;
+    current.gridStep = enabled && metres > 0 ? metres * at.unitsPerMetre() : 0;
   }
 
   public function plane():Null<Plane> return activeSketchEdit == null ? null : sketchEditPlaneValue;
@@ -146,16 +428,17 @@ import cadkit.sketch.SolvedSketch;
   public function summary():Null<String> {
     var draft = activeSketchEdit;
     if (draft == null) return null;
-    if (draft.sketch.snapshot().entities().length
-      == 0) return "Sketch is empty · drag on the workplane to draw a rectangle";
+    if (draft.sketch.snapshot().entities().length == 0)
+      return "Sketch is empty · drag on the workplane to draw a rectangle";
     var diagnostic = draft.sketch.diagnostic;
     if (diagnostic == null) return "Sketch draft has not been solved";
-    return diagnostic.message
-      + " · " + draft.sketch.degreesOfFreedom + " degrees of freedom" + (diagnostic.constraintIds.length
-      == 0 ? "" : " · constraints: " + diagnostic.constraintIds.join(", ")) + " · drag to add a rectangle";
+    return diagnostic.message + " · " + draft.sketch.degreesOfFreedom + " degrees of freedom"
+      + (diagnostic.constraintIds.length == 0 ? "" : " · constraints: " + diagnostic.constraintIds.join(", "))
+      + " · drag to add a rectangle";
   }
 
   public function cancel():Bool {
+    labelOffsets.clear();
     if (activeSketchEdit == null) return false;
     activeSketchEdit.cancel();
     activeSketchEdit = null;

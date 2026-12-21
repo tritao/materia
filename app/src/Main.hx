@@ -161,7 +161,8 @@ class Main {
     var args = Sys.args();
     for (arg in args) if (!Runtime.ownsArgument(arg) && arg != "--reset-workspace" && arg != "--snapshot"
       && arg != "--simulate"
-      && arg != "--orbit-benchmark" && arg != "--lab" && arg != "--dark" && arg != "--inspection-camera"
+      && arg != "--orbit-benchmark" && arg != "--lab" && arg != "--sketch-demo" && arg.indexOf("--sketch-demo=") != 0
+      && arg != "--dark" && arg != "--inspection-camera"
       && arg != "--perspective" && arg != "--demo"
       && arg.indexOf("--story=") != 0 && arg.indexOf("--width=") != 0 && arg.indexOf("--height=") != 0
       && arg.indexOf("--capture-dir=") != 0 && arg.indexOf("--frames=") != 0 && arg.indexOf("--capture-seconds=") != 0
@@ -176,7 +177,7 @@ class Main {
       && arg.indexOf("--character-reach-clip=") != 0 && arg != "--worker-demo=rack-to-table"
       && arg != "--worker-demo=gallery" && arg.indexOf("--worker-demo-step=") != 0 && arg != "--worker-demo-trace") {
       Sys.println("Usage: materia [--reset-workspace] [--snapshot [--simulate]] [--demo] "
-        + "[--lab] [--dark] [--perspective] [--story=ID] [--width=PX] [--height=PX] "
+        + "[--lab] [--sketch-demo] [--dark] [--perspective] [--story=ID] [--width=PX] [--height=PX] "
         + "[--capture-dir=PATH] [--frames=N|--capture-seconds=N] [--orbit-benchmark] [--msaa=SAMPLES] [--frame=OBJECT-ID] "
         + "[--robot=HOST:PORT] [--setup-script=REFERENCE] [--project=PATH] "
         + "[--project-action=ID] [--record[=PATH]] [--character=GLTF [--character-clip=NAME] "
@@ -378,8 +379,9 @@ class Main {
       return ready;
     };
     host.continuousFrames = () -> activeEditor != null
-      && (orbitBenchmark || activeEditor.simulation.isRunning() || diagnostics.robotHost != null
-      || activeEditor.hasCharacterPreview());
+      && (orbitBenchmark || activeEditor.simulation.isRunning()
+      || (activeEditor.perspectiveViewport != null && activeEditor.perspectiveViewport.cameraAnimating())
+      || diagnostics.robotHost != null || activeEditor.hasCharacterPreview());
     var hosted = UiHost.open(context -> {
       // --dark overrides the saved color scheme for this run only.
       var activeTheme:Null<Theme> = diagnostics.darkTheme ? Theme.dark() : null;
@@ -411,6 +413,11 @@ class Main {
         if (samples == null || samples < 1) throw "--msaa takes a sample count of 1 or more";
         editor.setAntialiasing(samples, false);
       }
+      for (arg in args) if (arg == "--sketch-demo" || arg.indexOf("--sketch-demo=") == 0)
+        if (!app.editor.SketchDemo.start(editor.scene, arg.length > 14 ? arg.substr(14) : ""))
+        throw "--sketch-demo could not start a sketch";
+      if (args.indexOf("--sketch-demo=slice") >= 0 && editor.perspectiveViewport != null)
+        editor.perspectiveViewport.toggleSlice();
       if (diagnostics.componentLab) editor.enableComponentLab(diagnostics.storyId);
       for (arg in args) if (arg.indexOf("--character=") == 0) {
         var clip:Null<String> = null;
@@ -698,6 +705,8 @@ private class ReferenceEditorLaunchOptions {
 @:allow(app.editor.SensorPanel)
 @:allow(app.editor.SheetWorkflowPanel)
 @:allow(app.editor.SimulationCommands)
+@:allow(app.editor.SketchCommands)
+@:allow(app.editor.SketchPanel)
 @:allow(app.editor.StartPanel)
 @:allow(tests.DepthCapture)
 @:allow(tests.DocumentPathTests)
@@ -712,6 +721,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.ProjectVariantsTests)
 @:allow(tests.SceneCollisionTests)
 @:allow(tests.SceneEditingTests)
+@:allow(tests.SketchPanelTests)
 @:allow(tests.StartPageTests)
 @:allow(SceneAddMenuDiagnostics)
 @:allow(InspectorResizeTests)
@@ -1400,8 +1410,35 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     return new Stack(windowLayers);
   }
 
+  /** The sketch command scope (its tool letters, Escape, undo) is active exactly while a sketch is being edited. */
+  var sketchScopeActive:Bool = false;
+  /** Which sections of the sketch panel are folded away (by name), and a revision for reactive rebuilds. */
+  var sketchFolded:Map<String, Bool> = new Map();
+  var sketchPanelRevision:Int = 0;
+
+  function syncSketchScope():Void {
+    var sketching = scene.hasActiveSketchEdit();
+    if (sketching == sketchScopeActive) return;
+    sketchScopeActive = sketching;
+    if (sketching) {
+      commands.pushScope(app.editor.SketchCommands.SCOPE);
+      // The sketch panel opens beside the inspector while sketching and goes away with it.
+      workspace.open("sketch", "inspector");
+      // The sketch is drawn in the 3D view, so bring it forward if another tab (the Start page) is showing.
+      if (workspace.isOpen("perspective")) workspace.activate("perspective");
+      workspace.activate("sketch");
+      // Starting a sketch turns the view to face its plane; the Look at button does it again after orbiting.
+      if (perspectiveViewport != null) perspectiveViewport.lookAtSketch(true);
+    } else {
+      commands.popScope(app.editor.SketchCommands.SCOPE);
+      if (workspace.isOpen("sketch")) workspace.close("sketch");
+    }
+  }
+
   /** Convenience entry point for a NativeKit host's layout phase. */
   public function submit(frame:LayoutFrame):RenderNode {
+    syncSketchScope();
+    if (perspectiveViewport != null) perspectiveViewport.advanceCamera();
     updatePresentation(frame.deltaSeconds);
     var selectionKey = scene.treeSelectionKey();
     if (selectionKey != lastRecordedSelection) {
@@ -2239,6 +2276,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     result.register(new DockPanelDescriptor("inspection-camera", "Inspection camera", true, true, IconName.Inspect));
     result.register(new DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Sliders));
     result.register(new DockPanelDescriptor("inspector", "Inspector", false, true, IconName.Sliders));
+    result.register(new DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid));
     result.register(new DockPanelDescriptor("sensors", "Sensors", false, true, IconName.Radar));
     result.register(new DockPanelDescriptor("console", "Console", true, true, IconName.Terminal));
     result.register(new DockPanelDescriptor("telemetry", "Telemetry", true, true, IconName.Activity));
@@ -2261,6 +2299,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }), DockPanelContent.observing("machine-control",
       context -> machineControlPanel.build(this, context)),
       DockPanelContent.observing("inspector", context -> InspectorPanel.build(this, context)),
+      DockPanelContent.observing("sketch", context -> app.editor.SketchPanel.build(this, context)),
       DockPanelContent.observing("sensors", context -> SensorPanel.build(this, context)),
       DockPanelContent.observing("console", context -> consolePanel(context)),
       DockPanelContent.observing("telemetry",
@@ -2451,6 +2490,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       {key: "reset", command: "scene.reset-perspective", label: "Reset", icon: IconName.Cube}
     ];
     var gridActions = [
+      {key: "ortho", command: "scene.toggle-orthographic", label: "Ortho", icon: IconName.Cube},
       {key: "grid", command: "scene.toggle-grid", label: "Grid", icon: IconName.Grid},
       {key: "snap", command: "scene.toggle-grid-snap", label: "Snap", icon: IconName.Magnet}
     ];
@@ -2597,6 +2637,12 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       new StackChild("scene", content, 0.0, 0.0, 0, LayoutAxis.grow(), LayoutAxis.grow()),
       new StackChild("view-angle", viewAngle, 10.0, 10.0, 1)
     ];
+    var sketchCorner = app.editor.SketchPanel.corner(this);
+    if (sketchCorner != null) layers.push(new StackChild("sketch-corner", sketchCorner, 10.0, 52.0, 2));
+    var sketchStrip = app.editor.SketchPanel.strip(this);
+    if (sketchStrip != null)
+      layers.push(new StackChild("sketch-strip", sketchStrip, 10.0, 96.0, 2,
+        LayoutAxis.fixed(Math.max(200.0, viewportWidth * 0.5))));
     var variantState = projectVariants.snapshot();
     var sceneControls:Array<Keyed> = [];
     if (perspectiveViewport != null
@@ -2938,6 +2984,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }));
     DockWorkspaceCommands.install(workspace, commands, "workspace");
     SceneObjectCommands.install(this);
+    app.editor.SketchCommands.install(this);
     EditorDocumentCommands.install(this);
     commands.register(new Command("workspace.save", "Save workspace", () -> {
       saveWorkspace();
@@ -3056,7 +3103,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   @:allow(app.editor.AssemblyCommands) @:allow(app.editor.SceneObjectCommands) @:allow(app.editor
-    .SceneViewCommands) function canEditObjects():Bool return session.scriptOwnership == null && !documents.blocked()
+    .SceneViewCommands) @:allow(app.editor.SketchCommands) function canEditObjects():Bool return session.scriptOwnership
+    == null && !documents.blocked()
     && !simulation.isActive() && (perspectiveViewport == null || !perspectiveViewport.dragging());
 
   function commitActiveDrag():Void {
@@ -3268,7 +3316,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * (launch, or the Show Start page command) and are left out of every saved layout, so switching modes
    * or restarting can never bring them back on their own.
    */
-  static final TRANSIENT_PANELS:Array<String> = ["start"];
+  static final TRANSIENT_PANELS:Array<String> = ["start", "sketch"];
 
   /** The current layout without the transient panels, for the per-mode memory and the workspace file. */
   function layoutSnapshot():DockWorkspaceSnapshot {

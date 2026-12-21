@@ -27,7 +27,6 @@ import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.Rect;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.ResolvedLayoutItem;
-import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import nativekit.scene.SceneRenderer;
 import nativekit.scene.SceneView;
@@ -82,6 +81,7 @@ class EditorPerspectiveViewport implements View implements Observable {
   @:unobservable var renderedHeight:Int = 0;
   @:unobservable var renderedCameraRevision:Int = -1;
   @:unobservable var renderedLightingRevision:Int = -1;
+  @:unobservable var renderedSliceRevision:Int = -1;
   @:unobservable var renderedHoverRevision:Int = -1;
   /** The scene's colliding and near pairs (COLLISION.md CL8b, CL8c), drawn while editing and simulating. */
   var collisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
@@ -649,9 +649,22 @@ class EditorPerspectiveViewport implements View implements Observable {
   var matePickRevision:Int = 0;
   var extrusionPick:Null<(String, Array<Float>) -> Bool> = null;
   var extrusionPickCancelled:Null<Void->Void> = null;
-  var sketchRectangleDrag:Null<PerspectiveSketchRectangleDrag> = null;
-  /** A sketch draft point is being dragged (navigation mode 6). */
-  var sketchPointDragging:Bool = false;
+  /** A sketch tool gesture is in progress (navigation mode 4): the press went to the active sketch tool, and its moves and release do. */
+  var sketchGesture:Bool = false;
+  /** The last press that went to a sketch tool (seconds, viewport pixels), to tell a double click. */
+  @:unobservable var sketchLastPressTime:Float = -1.0;
+  @:unobservable var sketchLastPressX:Float = 0.0;
+  @:unobservable var sketchLastPressY:Float = 0.0;
+  /** The last pointer position a sketch tool saw (viewport pixels), for a release that comes without one. */
+  @:unobservable var sketchPointerX:Float = 0.0;
+  @:unobservable var sketchPointerY:Float = 0.0;
+  @:unobservable var sketchPainter:Null<app.editor.SketchAnnotationPainter> = null;
+  /** A dimension label being dragged (navigation mode 6): which, where the drag began in sketch units, and the label's offset then. */
+  @:unobservable var labelDragId:Null<String> = null;
+  @:unobservable var labelDragStart:Null<app.editor.SketchViewportInput.SketchViewportPoint> = null;
+  @:unobservable var labelDragOrigin:Array<Float> = [0.0, 0.0];
+  var sliceEnabled:Bool = false;
+  var sliceRevision:Int = 0;
   var gridSnapEnabled:Bool = false;
   var gridStep:Float = app.editor.EditorGrid.STEP;
   var gridVisible:Bool = true;
@@ -721,8 +734,9 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   /** Revision key for state that changes the retained viewport presentation. */
   public function presentationKey():String {
-    return scene.visualRevision + ":" + camera.revision + ":" + lightingRevision
-      + ":" + sketchDragRevision + ":" + assemblyDragRevision + ":" + matePickRevision + ":"
+    return scene.visualRevision + ":" + camera.revision + ":" + lightingRevision + ":" + sliceRevision + ":"
+      + sketchDragRevision + ":" + scene.sketchRevision() + ":" + scene.sketchPreviewRevision() + ":"
+      + assemblyDragRevision + ":" + matePickRevision + ":"
       + presentationRevision + ":" + hoverRevision + ":orbit:" + orbiting() + ":" + gridVisible
       + ":" + gridStep + ":" + sampleCountRequested + ":" + collisionRevision;
   }
@@ -755,7 +769,9 @@ class EditorPerspectiveViewport implements View implements Observable {
     + presentationRevision
     + ":cosmetic:" + cosmeticThreadsVisible + ":overlays:" + overlaysVisible + ":annotations:" + annotations.key() + ":"
     + annotationSourceRevision
-    + ":" + sketchDragRevision + ":" + assemblyDragRevision + ":hover:" + hoverRevision + ":" + camera.revision
+    + ":" + sliceRevision + ":" + sketchDragRevision + ":" + scene.sketchRevision() + ":"
+    + scene.sketchPreviewRevision()
+    + ":" + assemblyDragRevision + ":hover:" + hoverRevision + ":" + camera.revision
     + ":orbit:" + orbiting() + ":light:" + lightingRevision + ":aa:" + sampleCountRequested + ":" + renderedWidth
     + "x" + renderedHeight + ":grid:" + gridVisible + ":" + gridStep + ":collisions:" + collisionRevision;
 
@@ -809,6 +825,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     var displayRevision = scene.visualRevision + ":" + runtimeRevision + ":" + presentationRevision;
     if (renderer != null && (surface == null || renderedRevision != displayRevision
       || renderedCameraRevision != camera.revision || renderedLightingRevision != lightingRevision
+      || renderedSliceRevision != sliceRevision
       || renderedSampleCount != sampleCountRequested || renderedHoverRevision != hoverRevision
       || renderedCollisionRevision != collisionRevision || width != renderedWidth || height != renderedHeight
       || viewportWidth != renderedViewportWidth || viewportHeight != renderedViewportHeight)) {
@@ -835,6 +852,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       renderedRevision = displayRevision;
       renderedCameraRevision = camera.revision;
       renderedLightingRevision = lightingRevision;
+      renderedSliceRevision = sliceRevision;
       renderedSampleCount = sampleCountRequested;
       renderedHoverRevision = hoverRevision;
       renderedCollisionRevision = collisionRevision;
@@ -1049,12 +1067,64 @@ class EditorPerspectiveViewport implements View implements Observable {
       var n = plane.normal, p = plane.point;
       view.addClipPlane(n.x, n.y, n.z, -presentationScale * (n.x * p.x + n.y * p.y + n.z * p.z));
     }
+    applySlice(view);
     return view;
+  }
+
+  static inline var CAMERA_TRANSITION_SECONDS = 0.35;
+
+  /** Steps a camera transition; call once per frame before the view is built. True while it is still moving. */
+  public function advanceCamera():Bool {
+    var moving = camera.advance(Sys.time());
+    if (moving) host.requestFrame();
+    return moving;
+  }
+
+  public function cameraAnimating():Bool return camera.animating();
+
+  /** Changes with every step of a camera transition, so a cached panel holding the viewport is rebuilt (and repainted) while it moves. */
+  public function animationRevision():Int return camera.animating() ? camera.revision : 0;
+
+  /**
+   * Slice: while sketching, the part of the model between the camera and the sketch plane is cut away, so the geometry behind the plane
+   * can be seen and snapped to. It is one clip plane in every render and pick view (the renderer clips per fragment).
+   */
+  public function isSliced():Bool return sliceEnabled && scene.hasActiveSketchEdit();
+
+  public function toggleSlice():Void {
+    sliceEnabled = !sliceEnabled;
+    sliceRevision++;
+    sketchDragRevision++;
+    host.requestFrame();
+  }
+
+  function applySlice(view:SceneView):Void {
+    if (!isSliced()) return;
+    var space = scene.sketchSpace();
+    if (space == null) return;
+    var normal = space.worldNormal(), origin = space.toWorld(0, 0);
+    // Kept side: normal . p + distance >= 0. Keep what lies behind the plane as seen from the camera, with a hair of room so the
+    // sketch's own plane (and a face it lies on) is not clipped away.
+    var eye = camera.eyePosition();
+    var facing = (eye[0] - origin.x) * normal.x + (eye[1] - origin.y) * normal.y + (eye[2] - origin.z) * normal.z >= 0
+      ? 1.0 : -1.0;
+    var distance = facing * (normal.x * origin.x + normal.y * origin.y + normal.z * origin.z);
+    view.addClipPlane(-facing * normal.x, -facing * normal.y, -facing * normal.z, distance + 1e-4);
+  }
+
+  public function isOrthographic():Bool return camera.orthographic;
+
+  /** Switches between perspective and parallel projection, keeping the framing. */
+  public function toggleOrthographic():Void {
+    camera.setOrthographic(!camera.orthographic);
+    sketchDragRevision++;
+    host.requestFrame();
   }
 
   function renderViewKey():String {
     return scene.visualRevision + ":" + scene.selectionRevision + ":" + runtimeRevision + ":" + simulationActive
-      + ":" + presentationRevision + ":" + lightingRevision + ":" + hoverRevision + ":" + collisionRevision
+      + ":" + presentationRevision + ":" + lightingRevision + ":" + sliceRevision + ":" + camera.orthographic + ":"
+      + scene.hasActiveSketchEdit() + ":" + hoverRevision + ":" + collisionRevision
       + ":" + cosmeticThreadsVisible + ":" + readOnly + ":" + gridVisible + ":" + gridStep;
   }
 
@@ -1080,7 +1150,8 @@ class EditorPerspectiveViewport implements View implements Observable {
    */
   function configureView(view:SceneView):Void {
     view.setCameraViewPose(camera.eyePosition(), camera.viewDirection());
-    if (gridVisible && gridStep > 0.0) {
+    // The GPU grid casts its rays from the eye, which a parallel projection does not have.
+    if (gridVisible && gridStep > 0.0 && !camera.orthographic) {
       var scale = Math.tan(nativekit.scene.PerspectiveCamera.FOV_Y * Math.PI / 360.0);
       view.setWorkplaneGrid(camera.eyePosition(),
         camera.studioDirection(0.0, 0.0, -1.0),
@@ -1283,8 +1354,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   public function setMissionOverlay(overlay:Null<MissionOverlay>):Void missionOverlay.set(overlay);
   public function editingEnabled():Bool return !readOnly && !simulationActive;
 
-  public function dragging():Bool return objectDrag != null || sketchRectangleDrag != null
-    || assemblyDrag != null || matePick != null || sketchPointDragging || offsetOriginal != null;
+  public function dragging():Bool return objectDrag != null || assemblyDrag != null || matePick != null
+    || sketchGesture || offsetOriginal != null;
 
   /** Starts picking two faces for a mate: the next clicks on faces go to `tool` until it finishes or is cancelled. */
   public function beginMatePick(tool:MatePickTool):Void {
@@ -1335,8 +1406,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   public function assemblyDragMessage():Null<String> return assemblyDrag == null ? null : assemblyDrag.message();
 
   public function commitDrag():Null<PerspectivePointer> {
-    if (sketchPointDragging) {
-      endSketchPointDrag(true);
+    if (sketchGesture) {
+      endSketchGesture(true);
       return releaseNavigation();
     }
     if (objectDrag != null) {
@@ -1346,11 +1417,6 @@ class EditorPerspectiveViewport implements View implements Observable {
       assemblyDrag.commit();
       assemblyDrag = null;
       assemblyDragRevision++;
-    } else if (sketchRectangleDrag != null) {
-      var active = sketchRectangleDrag;
-      scene.addSketchDraftRectangleBetween(active.startX, active.startY, active.currentX, active.currentY);
-      sketchRectangleDrag = null;
-      sketchDragRevision++;
     } else return null;
     return releaseNavigation();
   }
@@ -1364,8 +1430,8 @@ class EditorPerspectiveViewport implements View implements Observable {
       finishPresentationOffsetEdit(false);
       return navigationPointer == null ? null : releaseNavigation();
     }
-    if (sketchPointDragging) {
-      endSketchPointDrag(false);
+    if (sketchGesture) {
+      endSketchGesture(false);
       return releaseNavigation();
     }
     if (matePick != null && navigationPointer == null) {
@@ -1380,9 +1446,6 @@ class EditorPerspectiveViewport implements View implements Observable {
       assemblyDrag.cancel();
       assemblyDrag = null;
       assemblyDragRevision++;
-    } else if (sketchRectangleDrag != null) {
-      sketchRectangleDrag = null;
-      sketchDragRevision++;
     } else return null;
     return releaseNavigation();
   }
@@ -1865,6 +1928,8 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   public function dispose():Void {
     cancelExtrusionPick();
+    if (sketchPainter != null) sketchPainter.dispose();
+    sketchPainter = null;
     clipBounds.truncate(0);
     clipBoundsRevision = "";
     retainedRenderView = null;
@@ -1928,6 +1993,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (appendWorldSegment(yAxis, projection, 0.0, -extent, 0.0, 0.0, extent, 0.0, width, height)) {
       canvas.strokeTransient(yAxis.build(), Color.rgba(0.18, 0.52, 0.35, 0.72), 1.5);
     }
+    // Seen straight down, the Z axis is a point; a hair off it, perspective stretches it across the sketch.
+    if (scene.hasActiveSketchEdit()) return;
     var zAxis = new PathBuilder();
     if (appendWorldSegment(zAxis,
       projection,
@@ -2114,123 +2181,288 @@ class EditorPerspectiveViewport implements View implements Observable {
       y + halfSize).close();
   }
 
+  /**
+   * The sketch overlay: the draft's curves as the native tessellation draws them, points, the active tool's preview (its rubber band and snap
+   * marker), and what is selected. Everything goes through the sketch's own space, so units and the part's placement are right.
+   */
   function paintSketchDraft(canvas:Canvas, width:Float, height:Float):Void {
+    var space = scene.sketchSpace();
     var sketch = scene.sketchDraftSnapshot();
-    var plane = scene.sketchDraftPlane();
-    if (sketch == null || plane == null) return;
+    if (space == null || sketch == null) return;
     var solution = scene.sketchDraftSolution();
-    var pointValues:Map<String, Array<Float>> = new Map();
+    var project = (x:Float, y:Float) -> {
+      var world = space.toWorld(x, y);
+      return camera.project(world.x, world.y, world.z, width, height);
+    };
+    var pixel = pixelSize(space, width, height);
+    var constrained = new PathBuilder(), free = new PathBuilder(), construction = new PathBuilder();
+    var selected = new PathBuilder(), hovered = new PathBuilder();
+    var hasConstrained = false, hasFree = false, hasConstruction = false, hasSelected = false, hasHovered = false;
+    // The grid of the sketch plane under the geometry.
+    paintSketchGrid(canvas, space, project, width, height, pixel);
+    for (curve in scene.sketchOverlay(Math.max(pixel * 0.5, 1e-9))) {
+      var path = curve.selected ? selected : curve.hovered ? hovered : curve.construction ? construction
+        : curve.free ? free : constrained;
+      var drawn = curve.construction && !curve.selected && !curve.hovered
+        ? dashPolyline(path, curve.points, project) : strokePolyline(path, curve.points, project);
+      if (drawn) {
+        if (curve.selected) hasSelected = true;
+        else if (curve.hovered) hasHovered = true;
+        else if (curve.construction) hasConstruction = true;
+        else if (curve.free) hasFree = true;
+        else hasConstrained = true;
+      }
+    }
+    if (hasConstruction) canvas.strokeTransient(construction.build(), CONSTRUCTION_SKETCH_COLOR, 1.0);
+    if (hasConstrained) canvas.strokeTransient(constrained.build(), Color.rgba(1.0, 0.82, 0.22, 0.98), 2.0);
+    if (hasFree) canvas.strokeTransient(free.build(), FREE_SKETCH_COLOR, 2.0);
+    if (hasHovered) canvas.strokeTransient(hovered.build(), HOVER_SKETCH_COLOR, 3.0);
+    if (hasSelected) canvas.strokeTransient(selected.build(), SELECTED_SKETCH_COLOR, 3.0);
+    var editor = scene.sketchEditor();
     for (point in sketch.points()) {
-      var value = [point.x, point.y];
+      var at = [point.x, point.y];
       if (solution != null) {
-        try value = solution.point(point.id) catch (_:Dynamic) {}
+        try at = solution.point(point.id) catch (_:Dynamic) {}
       }
-      pointValues.set(point.id, value);
+      var projected = project(at[0], at[1]);
+      if (projected == null) continue;
+      var isFree = solution != null && solution.freePoints.indexOf(point.id) >= 0;
+      var isSelected = editor != null && editor.selection.hasPoint(point.id);
+      var size = isSelected ? 8.0 : 6.0;
+      canvas.fillRect(new Rect(projected.x - size / 2, projected.y - size / 2, size, size),
+        isSelected ? SELECTED_SKETCH_COLOR : isFree ? FREE_SKETCH_COLOR : Color.rgba(1.0, 0.88, 0.42, 1.0));
     }
-    // Geometry the constraints still leave free is drawn apart (blue) from constrained geometry (amber).
-    var fixedPath = new PathBuilder(), freePath = new PathBuilder();
-    var hasLine = false, hasFree = false;
-    for (entity in sketch.entities()) {
-      var free = solution != null && solution.freeEntities.indexOf(entity.id) >= 0;
-      var path = free ? freePath : fixedPath;
-      var center = pointValues.get(entity.first);
-      if (entity.kind == "line") {
-        if (entity.second == null || center == null) continue;
-        var end = pointValues.get(entity.second);
-        if (end == null) continue;
-        var a = projectSketchPoint(plane, center[0], center[1], width, height);
-        var b = projectSketchPoint(plane, end[0], end[1], width, height);
-        if (a == null || b == null) continue;
-        path.moveTo(a.x, a.y).lineTo(b.x, b.y);
-        if (free) hasFree = true;
-        else hasLine = true;
-      } else if ((entity.kind == "circle" || entity.kind == "arc") && center != null) {
-        var radius = entity.radius;
-        if (solution != null) {
-          try radius = solution.radius(entity.id) catch (_:Dynamic) {}
-        }
-        if (!Math.isFinite(radius) || radius <= 0) continue;
-        var startAngle = entity.kind == "circle" ? 0.0 : entity.startAngle;
-        var sweep = entity.kind == "circle" ? Math.PI * 2 : entity.endAngle - entity.startAngle;
-        if (entity.kind == "arc") {
-          sweep %= Math.PI * 2;
-          if (entity.clockwise) {
-            while (sweep >= 0) sweep -= Math.PI * 2;
-          } else {
-            while (sweep <= 0) sweep += Math.PI * 2;
-          }
-        }
-        var steps = 48;
-        var started = false;
-        var prior:Null<PerspectiveScreenPoint> = null;
-        for (index in 0...(steps + 1)) {
-          var angle = startAngle + sweep * index / steps;
-          var point = projectSketchPoint(plane,
-            center[0] + Math.cos(angle) * radius,
-            center[1] + Math.sin(angle) * radius,
-            width,
-            height);
-          if (point == null) continue;
-          if (!started) {
-            path.moveTo(point.x, point.y);
-            started = true;
-          } else if (prior != null) {
-            path.lineTo(point.x, point.y);
-          }
-          prior = point;
-        }
-        if (started) {
-          if (free) hasFree = true;
-          else hasLine = true;
-        }
-      }
+    if (sketchPainter == null) sketchPainter = new app.editor.SketchAnnotationPainter(host.fonts);
+    sketchPainter.paint(canvas, scene.sketchAnnotations(pixel), project, scene.sketchEditingDimension(),
+      scene.sketchDimensionText(), scene.sketchDimensionError(), scene.sketchSelectedConstraints());
+    var hudFields = scene.sketchHudFields();
+    if (hudFields.length > 0)
+      sketchPainter.paintHud(canvas, hudFields, scene.sketchHudFocus(), sketchPointerX, sketchPointerY);
+    var preview = scene.sketchPreview();
+    if (preview == null) return;
+    var rubber = new PathBuilder();
+    var hasRubber = false;
+    var lines = preview.lines;
+    for (index in 0...Std.int(lines.length / 4)) {
+      var a = project(lines[4 * index], lines[4 * index + 1]);
+      var b = project(lines[4 * index + 2], lines[4 * index + 3]);
+      if (a == null || b == null) continue;
+      rubber.moveTo(a.x, a.y).lineTo(b.x, b.y);
+      hasRubber = true;
     }
-    var path = fixedPath;
-    var active = sketchRectangleDrag;
-    if (active != null) {
-      var minX = Math.min(active.startX, active.currentX);
-      var maxX = Math.max(active.startX, active.currentX);
-      var minY = Math.min(active.startY, active.currentY);
-      var maxY = Math.max(active.startY, active.currentY);
-      var corners = [[minX, minY], [maxX, minY], [maxX, maxY], [minX, maxY]];
-      var first:Null<PerspectiveScreenPoint> = null;
-      var prior:Null<PerspectiveScreenPoint> = null;
+    for (index in 0...Std.int(preview.circles.length / 3))
+      if (strokePolyline(rubber,
+        circlePolyline(preview.circles[3 * index], preview.circles[3 * index + 1], preview.circles[3 * index + 2]),
+        project)) hasRubber = true;
+    for (index in 0...Std.int(preview.arcs.length / 5))
+      if (strokePolyline(rubber,
+        arcPolyline(preview.arcs[5 * index], preview.arcs[5 * index + 1], preview.arcs[5 * index + 2],
+        preview.arcs[5 * index + 3], preview.arcs[5 * index + 4]), project)) hasRubber = true;
+    for (index in 0...Std.int(preview.ellipses.length / 5))
+      if (strokePolyline(rubber,
+        ellipsePolyline(preview.ellipses[5 * index], preview.ellipses[5 * index + 1], preview.ellipses[5 * index + 2],
+        preview.ellipses[5 * index + 3], preview.ellipses[5 * index + 4]), project)) hasRubber = true;
+    if (hasRubber) canvas.strokeTransient(rubber.build(), PREVIEW_SKETCH_COLOR, 1.5);
+    var guides = new PathBuilder();
+    var hasGuides = false;
+    for (index in 0...Std.int(preview.guides.length / 4)) {
+      var a = project(preview.guides[4 * index], preview.guides[4 * index + 1]);
+      var b = project(preview.guides[4 * index + 2], preview.guides[4 * index + 3]);
+      if (a == null || b == null) continue;
+      guides.moveTo(a.x, a.y).lineTo(b.x, b.y);
+      hasGuides = true;
+    }
+    if (hasGuides) canvas.strokeTransient(guides.build(), GUIDE_SKETCH_COLOR, 1.0);
+    var box = preview.box;
+    if (box != null) {
+      var corners = [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]], [box[0], box[1]]];
+      var outline = new PathBuilder();
+      var first = true, any = false;
       for (corner in corners) {
-        var projected = projectSketchPoint(plane, corner[0], corner[1], width, height);
+        var projected = project(corner[0], corner[1]);
         if (projected == null) continue;
-        if (first == null) first = projected;
-        if (prior != null) path.moveTo(prior.x, prior.y).lineTo(projected.x, projected.y);
-        prior = projected;
+        if (first) outline.moveTo(projected.x, projected.y);
+        else outline.lineTo(projected.x, projected.y);
+        first = false;
+        any = true;
       }
-      if (first != null && prior != null) path.moveTo(prior.x, prior.y).lineTo(first.x, first.y);
-      hasLine = true;
+      if (any)
+        canvas.strokeTransient(outline.build(),
+          preview.crossing ? Color.rgba(0.5, 1.0, 0.5, 0.9) : Color.rgba(0.5, 0.7, 1.0, 0.9), 1.0);
     }
-    if (hasLine) canvas.strokeTransient(fixedPath.build(), Color.rgba(1.0, 0.82, 0.22, 0.98), 2.0);
-    if (hasFree) canvas.strokeTransient(freePath.build(), FREE_SKETCH_COLOR, 2.0);
-    for (id => point in pointValues) {
-      var projected = projectSketchPoint(plane, point[0], point[1], width, height);
-      var free = solution != null && solution.freePoints.indexOf(id) >= 0;
-      if (projected != null) canvas.fillRect(new Rect(projected.x - 3, projected.y - 3, 6, 6),
-        free ? FREE_SKETCH_COLOR : Color.rgba(1.0, 0.88, 0.42, 1.0));
+    var snap = preview.snap;
+    if (snap != null) {
+      var marker = project(snap.x, snap.y);
+      if (marker != null)
+        canvas.fillRect(new Rect(marker.x - 5, marker.y - 5, 10, 10), PREVIEW_SKETCH_COLOR);
     }
   }
 
-  /** How close (screen pixels) a press must land to a sketch point to drag it. */
-  static inline var SKETCH_GRAB_PIXELS:Float = 8.0;
+  /** The spacing of a sketch grid line for a pixel size: 1, 2 or 5 times a power of ten, about sixty pixels apart. */
+  public static function gridSpacing(pixel:Float):Float {
+    var target = Math.max(pixel * 60.0, 1e-12);
+    var power = Math.pow(10.0, Math.floor(Math.log(target) / Math.log(10.0)));
+    for (factor in [1.0, 2.0, 5.0, 10.0]) if (power * factor >= target) return power * factor;
+    return power * 10.0;
+  }
 
-  function endSketchPointDrag(keep:Bool):Void {
-    sketchPointDragging = false;
-    scene.endSketchDraftPointDrag(keep);
+  /** The lines of the sketch plane's grid across the view (sketch units), skipped when the plane is seen edge on. */
+  function paintSketchGrid(canvas:Canvas, space:cadkit.sketch.edit.SketchSpace,
+      project:(Float, Float) -> Null<PerspectiveScreenPoint>, width:Float, height:Float, pixel:Float):Void {
+    if (!gridVisible) return;
+    var low = [1e300, 1e300], high = [-1e300, -1e300];
+    for (corner in [[0.0, 0.0], [width, 0.0], [width, height], [0.0, height]]) {
+      var at = app.editor.SketchViewportInput.toSketch(space, camera, corner[0], corner[1], Math.max(1, width),
+        Math.max(1, height));
+      if (at == null) return;
+      low = [Math.min(low[0], at.x), Math.min(low[1], at.y)];
+      high = [Math.max(high[0], at.x), Math.max(high[1], at.y)];
+    }
+    var step = gridSpacing(pixel);
+    var columns = Math.ceil((high[0] - low[0]) / step), rows = Math.ceil((high[1] - low[1]) / step);
+    if (columns > 200 || rows > 200 || !Math.isFinite(columns) || !Math.isFinite(rows)) return;
+    var path = new PathBuilder();
+    var any = false;
+    var x = Math.floor(low[0] / step) * step;
+    while (x <= high[0]) {
+      var a = project(x, low[1]), b = project(x, high[1]);
+      if (a != null && b != null) {
+        path.moveTo(a.x, a.y).lineTo(b.x, b.y);
+        any = true;
+      }
+      x += step;
+    }
+    var y = Math.floor(low[1] / step) * step;
+    while (y <= high[1]) {
+      var a = project(low[0], y), b = project(high[0], y);
+      if (a != null && b != null) {
+        path.moveTo(a.x, a.y).lineTo(b.x, b.y);
+        any = true;
+      }
+      y += step;
+    }
+    if (any) canvas.strokeTransient(path.build(), GRID_SKETCH_COLOR, 1.0);
+  }
+
+  /** Strokes a polyline of sketch coordinates into `path`; false when none of it is visible. */
+  function strokePolyline(path:PathBuilder, points:Array<Float>,
+      project:(Float, Float) -> Null<PerspectiveScreenPoint>):Bool {
+    var started = false;
+    for (index in 0...Std.int(points.length / 2)) {
+      var projected = project(points[2 * index], points[2 * index + 1]);
+      if (projected == null) {
+        started = false;
+        continue;
+      }
+      if (!started) {
+        path.moveTo(projected.x, projected.y);
+        started = true;
+      } else path.lineTo(projected.x, projected.y);
+    }
+    return points.length >= 4;
+  }
+
+  /** As `strokePolyline`, but dashed (`dash` pixels on, `gap` off along the screen path): construction geometry. */
+  function dashPolyline(path:PathBuilder, points:Array<Float>, project:(Float, Float) -> Null<PerspectiveScreenPoint>,
+      dash:Float = 7.0, gap:Float = 4.0):Bool {
+    var previous:Null<PerspectiveScreenPoint> = null;
+    var into = 0.0, drawing = true;
+    for (index in 0...Std.int(points.length / 2)) {
+      var at = project(points[2 * index], points[2 * index + 1]);
+      if (at == null) {
+        previous = null;
+        continue;
+      }
+      if (previous == null) {
+        path.moveTo(at.x, at.y);
+        previous = at;
+        into = 0.0;
+        drawing = true;
+        continue;
+      }
+      var dx = at.x - previous.x, dy = at.y - previous.y;
+      var length = Math.sqrt(dx * dx + dy * dy);
+      var walked = 0.0;
+      while (walked < length) {
+        var limit = drawing ? dash : gap;
+        var step = Math.min(limit - into, length - walked);
+        walked += step;
+        into += step;
+        var x = previous.x + dx * walked / length, y = previous.y + dy * walked / length;
+        if (drawing) path.lineTo(x, y);
+        else path.moveTo(x, y);
+        if (into >= limit - 1e-9) {
+          drawing = !drawing;
+          into = 0.0;
+        }
+      }
+      previous = at;
+    }
+    return points.length >= 4;
+  }
+
+  static function circlePolyline(cx:Float, cy:Float, radius:Float):Array<Float> {
+    var result:Array<Float> = [];
+    for (step in 0...65) {
+      var angle = 2 * Math.PI * step / 64;
+      result.push(cx + radius * Math.cos(angle));
+      result.push(cy + radius * Math.sin(angle));
+    }
+    return result;
+  }
+
+  /** An arc as the preview describes it: centre, radius, start angle and a signed sweep. */
+  static function arcPolyline(cx:Float, cy:Float, radius:Float, start:Float, sweep:Float):Array<Float> {
+    var result:Array<Float> = [];
+    var steps = Std.int(Math.max(8, Math.min(128, Math.abs(sweep) * 24)));
+    for (step in 0...steps + 1) {
+      var angle = start + sweep * step / steps;
+      result.push(cx + radius * Math.cos(angle));
+      result.push(cy + radius * Math.sin(angle));
+    }
+    return result;
+  }
+
+  /** An ellipse as the preview describes it: centre, the semi-axis along the direction, the one across it, the direction. */
+  static function ellipsePolyline(cx:Float, cy:Float, along:Float, across:Float, rotation:Float):Array<Float> {
+    var result:Array<Float> = [];
+    var c = Math.cos(rotation), s = Math.sin(rotation);
+    for (step in 0...97) {
+      var t = 2 * Math.PI * step / 96;
+      var x = along * Math.cos(t), y = across * Math.sin(t);
+      result.push(cx + x * c - y * s);
+      result.push(cy + x * s + y * c);
+    }
+    return result;
+  }
+
+  /** How many sketch units one screen pixel covers at the middle of the view. */
+  function pixelSize(space:cadkit.sketch.edit.SketchSpace, width:Float, height:Float):Float {
+    var at = app.editor.SketchViewportInput.toSketch(space, camera, width / 2, height / 2, width, height);
+    return at == null ? 0.05 : at.pixel;
+  }
+
+  /** The press, moves and release of a sketch tool gesture come from navigation mode 4; this ends it (`keep`: with a release, otherwise by cancelling). */
+  function endSketchGesture(keep:Bool):Void {
+    sketchGesture = false;
+    var space = scene.sketchSpace();
+    var at = space == null ? null
+      : app.editor.SketchViewportInput.toSketch(space, camera, sketchPointerX, sketchPointerY, viewportWidth,
+      viewportHeight);
+    if (keep && at != null) scene.sketchPointer(2, at.x, at.y, at.pixel);
+    else scene.sketchKey("Escape");
     sketchDragRevision++;
   }
 
+  static final CONSTRUCTION_SKETCH_COLOR = Color.rgba(0.55, 0.62, 0.7, 0.9);
+  static final SELECTED_SKETCH_COLOR = Color.rgba(1.0, 0.45, 0.2, 1.0);
+  static final HOVER_SKETCH_COLOR = Color.rgba(1.0, 0.95, 0.6, 1.0);
+  static final GRID_SKETCH_COLOR = Color.rgba(0.5, 0.55, 0.62, 0.22);
+  static final PREVIEW_SKETCH_COLOR = Color.rgba(0.9, 0.95, 1.0, 0.95);
+  static final GUIDE_SKETCH_COLOR = Color.rgba(0.6, 0.9, 0.6, 0.7);
+
   /** Sketch geometry its constraints still leave free to move. */
   static final FREE_SKETCH_COLOR = Color.rgba(0.36, 0.72, 1.0, 0.98);
-
-  function projectSketchPoint(plane:Plane, x:Float, y:Float, width:Float, height:Float):Null<PerspectiveScreenPoint> {
-    var world = plane.toWorld(new Vector(x, y, 0));
-    return camera.project(world.x, world.y, world.z, width, height);
-  }
 
   function ensureRenderer():Void {
     if (renderer != null || host.gpuRendererId == 0) return;
@@ -2377,26 +2609,50 @@ class EditorPerspectiveViewport implements View implements Observable {
         return;
       }
       if (event.button == 0 && editingEnabled() && scene.hasActiveSketchEdit()) {
-        var point = sketchPlanePoint(event.localX, event.localY);
-        if (point == null) return;
-        // A press on a sketch point drags it (its constraints hold); elsewhere it draws a rectangle.
-        var aside = sketchPlanePoint(event.localX + SKETCH_GRAB_PIXELS, event.localY);
-        var radius = aside == null
-          ? 0.0 : Math.sqrt((aside.x - point.x) * (aside.x - point.x) + (aside.y - point.y) * (aside.y - point.y));
-        var grabbed = scene.sketchDraftPointNear(point.x, point.y, radius);
-        if (grabbed != null && scene.beginSketchDraftPointDrag(grabbed)) {
-          sketchPointDragging = true;
-          sketchDragRevision++;
-          navigationPointer = event.pointerId;
-          navigationMode = 6;
-          pointerX = event.x;
-          pointerY = event.y;
-          event.capturePointer();
+        // The press goes to the active sketch tool, in sketch coordinates.
+        var space = scene.sketchSpace();
+        var at = space == null ? null
+          : app.editor.SketchViewportInput.toSketch(space, camera, event.localX, event.localY, viewportWidth,
+          viewportHeight);
+        if (at == null) return;
+        var now = Sys.time();
+        var clicks = now - sketchLastPressTime <= app.editor.SketchViewportInput.DOUBLE_CLICK_SECONDS
+          && Math.abs(event.localX - sketchLastPressX) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS
+          && Math.abs(event.localY - sketchLastPressY) <= app.editor.SketchViewportInput.DOUBLE_CLICK_PIXELS ? 2 : 1;
+        sketchLastPressTime = clicks == 2 ? -1.0 : now;
+        sketchLastPressX = event.localX;
+        sketchLastPressY = event.localY;
+        sketchPointerX = event.localX;
+        sketchPointerY = event.localY;
+        // A glyph or a dimension's label is not geometry: a click selects its constraint, a double click on a dimension types over its
+        // value, and dragging a dimension's label moves it.
+        var label = sketchPainter == null ? null : sketchPainter.constraintAt(event.localX, event.localY);
+        if (label != null) {
+          var dimension = sketchPainter != null && sketchPainter.isDimensionAt(event.localX, event.localY);
+          if (clicks == 2 && dimension) scene.sketchBeginDimensionEdit(label);
+          else {
+            scene.sketchSelectConstraint(label, event.modifiers.contains(UiModifier.Shift));
+            if (dimension) {
+              labelDragId = label;
+              labelDragStart = at;
+              labelDragOrigin = scene.sketchLabelOffset(label);
+              navigationPointer = event.pointerId;
+              navigationMode = 6;
+              pointerX = event.x;
+              pointerY = event.y;
+              event.capturePointer();
+            }
+          }
           event.preventDefault();
           event.stopPropagation();
+          host.requestFrame();
           return;
         }
-        sketchRectangleDrag = new PerspectiveSketchRectangleDrag(point.x, point.y);
+        if (scene.sketchEditingDimension() != null) scene.sketchKey("Escape");
+        scene.sketchSetGrid(gridSnapEnabled, gridStep);
+        scene.sketchPointer(0, at.x, at.y, at.pixel, event.modifiers.contains(UiModifier.Shift),
+          event.modifiers.contains(UiModifier.Control), clicks);
+        sketchGesture = true;
         sketchDragRevision++;
         navigationPointer = event.pointerId;
         navigationMode = 4;
@@ -2405,6 +2661,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         event.capturePointer();
         event.preventDefault();
         event.stopPropagation();
+        host.requestFrame();
         return;
       }
       navigationPointer = event.pointerId;
@@ -2428,7 +2685,8 @@ class EditorPerspectiveViewport implements View implements Observable {
       cursorX = event.localX;
       cursorY = event.localY;
       if (navigationPointer == null) {
-        updateHover(event.localX, event.localY);
+        if (scene.hasActiveSketchEdit()) sketchMove(event);
+        else updateHover(event.localX, event.localY);
         return;
       }
       if (event.pointerId != navigationPointer) return;
@@ -2468,7 +2726,6 @@ class EditorPerspectiveViewport implements View implements Observable {
         if (objectDrag != null) navigationMode = 3;
         else if (beginAssemblyDrag(pressLocalX, pressLocalY)) navigationMode = 5;
       }
-      var sketchDrag = sketchRectangleDrag;
       if (navigationMode == 1) {
         var pivot = orbitPivot;
         if (pivot == null) camera.orbit(deltaX, deltaY);
@@ -2484,21 +2741,12 @@ class EditorPerspectiveViewport implements View implements Observable {
         // Joints with detents click to a position unless Alt is held.
         assemblyDrag.setFreeDetents(event.modifiers.contains(UiModifier.Alt));
         updateAssemblyDrag(event.localX, event.localY);
-      } else if (navigationMode == 6 && sketchPointDragging) {
-        var point = sketchPlanePoint(event.localX, event.localY);
-        if (point != null && scene.dragSketchDraftPoint(point.x, point.y)) {
-          sketchDragRevision++;
-          host.requestFrame();
-        }
-      } else if (navigationMode == 4 && sketchDrag != null) {
-        var point = sketchPlanePoint(event.localX, event.localY);
-        if (point != null) {
-          if (sketchDrag.currentX != point.x || sketchDrag.currentY != point.y) {
-            sketchDrag.currentX = point.x;
-            sketchDrag.currentY = point.y;
-            sketchDragRevision++;
-          }
-        }
+      } else if (navigationMode == 4 && sketchGesture) {
+        sketchPointerX = event.localX;
+        sketchPointerY = event.localY;
+        sketchMove(event);
+      } else if (navigationMode == 6 && labelDragId != null) {
+        dragLabel(event.localX, event.localY);
       }
       if (navigationMode == 1 || navigationMode == 2 || navigationMode == 8) host.requestFrame();
       // Hover follows the cursor only when nothing is being dragged: under a drag the part being moved is the subject, and
@@ -2522,14 +2770,20 @@ class EditorPerspectiveViewport implements View implements Observable {
     var finish = (event:UiEvent) -> {
       if (navigationPointer == null || event.pointerId != navigationPointer) return;
       var wasOrbiting = orbiting();
-      var sketchDrag = sketchRectangleDrag;
       if (navigationMode == 9) finishPresentationOffsetEdit(event.kind == UiEventKind.PointerUp);
       else if (navigationMode == 3 && objectDrag != null) {
         if (event.kind == UiEventKind.PointerUp) objectDrag.commit();
         else objectDrag.cancel();
         objectDrag = null;
-      } else if (navigationMode == 6 && sketchPointDragging) {
-        endSketchPointDrag(event.kind == UiEventKind.PointerUp);
+      } else if (navigationMode == 4 && sketchGesture) {
+        sketchPointerX = event.localX;
+        sketchPointerY = event.localY;
+        endSketchGesture(event.kind == UiEventKind.PointerUp);
+      } else if (navigationMode == 6) {
+        if (event.kind == UiEventKind.PointerUp && labelDragId != null) dragLabel(event.localX, event.localY);
+        else if (labelDragId != null) scene.sketchSetLabelOffset(labelDragId, labelDragOrigin[0], labelDragOrigin[1]);
+        labelDragId = null;
+        labelDragStart = null;
       } else if (navigationMode == 5 && assemblyDrag != null) {
         if (event.kind == UiEventKind.PointerUp) {
           assemblyDrag.setFreeDetents(event.modifiers.contains(UiModifier.Alt));
@@ -2538,20 +2792,6 @@ class EditorPerspectiveViewport implements View implements Observable {
         } else assemblyDrag.cancel();
         assemblyDrag = null;
         assemblyDragRevision++;
-      } else if (navigationMode == 4 && sketchDrag != null) {
-        if (event.kind == UiEventKind.PointerUp) {
-          var point = sketchPlanePoint(event.localX, event.localY);
-          if (point != null) {
-            sketchDrag.currentX = point.x;
-            sketchDrag.currentY = point.y;
-          }
-          scene.addSketchDraftRectangleBetween(sketchDrag.startX,
-            sketchDrag.startY,
-            sketchDrag.currentX,
-            sketchDrag.currentY);
-        }
-        sketchRectangleDrag = null;
-        sketchDragRevision++;
       } else if (event.kind == UiEventKind.PointerUp
         && navigationMode == 7 && !pointerMoved && pressButton == 0) selectAt(event.localX,
         event.localY);
@@ -2637,25 +2877,21 @@ class EditorPerspectiveViewport implements View implements Observable {
         return;
       }
       if (flyKey(event, true)) return;
-      if (event.key == UiKey.Escape && sketchRectangleDrag != null) {
-        sketchRectangleDrag = null;
-        sketchDragRevision++;
-        navigationPointer = null;
-        navigationMode = 0;
-        event.releasePointer();
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (event.key == UiKey.Escape && sketchPointDragging) {
-        endSketchPointDrag(false);
-        navigationPointer = null;
-        navigationMode = 0;
-        event.releasePointer();
-        event.preventDefault();
-        event.stopPropagation();
-        host.requestFrame();
-        return;
+      if (editingEnabled() && scene.hasActiveSketchEdit()) {
+        var name = app.editor.SketchViewportInput.keyName(event.key, event.modifiers);
+        if (name != null && scene.sketchKey(name)) {
+          if (name == "Escape" && sketchGesture) {
+            sketchGesture = false;
+            navigationPointer = null;
+            navigationMode = 0;
+            event.releasePointer();
+          }
+          sketchDragRevision++;
+          event.preventDefault();
+          event.stopPropagation();
+          host.requestFrame();
+          return;
+        }
       }
       if (event.key == UiKey.Escape && matePick != null && navigationPointer == null) {
         matePick = null;
@@ -2706,25 +2942,84 @@ class EditorPerspectiveViewport implements View implements Observable {
     return true;
   }
 
-  function sketchPlanePoint(localX:Float, localY:Float):Null<Vector> {
-    var plane = scene.sketchDraftPlane();
-    if (plane == null) return null;
-    var ray = camera.screenRay(localX, localY, viewportWidth, viewportHeight);
-    var denominator = plane.normal.x
-      * ray.directionX + plane.normal.y * ray.directionY + plane.normal.z * ray.directionZ;
-    if (Math.abs(denominator) < 0.000001) return null;
-    var distance = (plane.origin.x - ray.originX) * plane.normal.x
-      + (plane.origin.y - ray.originY) * plane.normal.y + (plane.origin.z - ray.originZ) * plane.normal.z;
-    distance /= denominator;
-    if (distance < 0) return null;
-    var world = new Vector(ray.originX + ray.directionX * distance,
-      ray.originY + ray.directionY * distance,
-      ray.originZ + ray.directionZ * distance);
-    var local = plane.toLocal(world);
-    if (gridSnapEnabled) local = new Vector(Math.round(local.x / gridStep) * gridStep,
-      Math.round(local.y / gridStep) * gridStep,
-      0);
-    return local;
+  /**
+   * Turns the view to face the sketch plane (looking along its negative normal), keeping what the view is centred on in the plane and the
+   * zoom. False outside sketch edit.
+   */
+  public function lookAtSketch(fit:Bool = false):Bool {
+    var space = scene.sketchSpace();
+    if (space == null) return false;
+    var normal = space.worldNormal(), origin = space.toWorld(0, 0);
+    // The focus is the point of the plane nearest the current focus, so the view stays where the work is.
+    var offset = (camera.targetX - origin.x) * normal.x + (camera.targetY - origin.y) * normal.y
+      + (camera.targetZ - origin.z) * normal.z;
+    camera.setTarget(camera.targetX - normal.x * offset, camera.targetY - normal.y * offset,
+      camera.targetZ - normal.z * offset, camera.distance);
+    var start = camera.state();
+    camera.lookAlong(-normal.x, -normal.y, -normal.z);
+    // Straight along Z has no yaw of its own: face it the way the Top preset does, so the sketch's x runs to the right and y up.
+    if (Math.abs(normal.x) + Math.abs(normal.y) < 1e-9) camera.setAngle(-Math.PI / 2, camera.pitch);
+    if (fit) fitSketch(space);
+    // The view glides there from where it was.
+    var goal = camera.state();
+    camera.restore(start);
+    camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, Sys.time());
+    sketchDragRevision++;
+    host.requestFrame();
+    return true;
+  }
+
+  /** Zooms to the sketch's geometry (or a default patch of the plane when it is empty), keeping the angle. */
+  function fitSketch(space:cadkit.sketch.edit.SketchSpace):Void {
+    var minX = 1e30, minY = 1e30, maxX = -1e30, maxY = -1e30;
+    for (curve in scene.sketchOverlay(0.5)) {
+      var index = 0;
+      while (index + 1 < curve.points.length) {
+        minX = Math.min(minX, curve.points[index]);
+        maxX = Math.max(maxX, curve.points[index]);
+        minY = Math.min(minY, curve.points[index + 1]);
+        maxY = Math.max(maxY, curve.points[index + 1]);
+        index += 2;
+      }
+    }
+    if (minX > maxX) {
+      minX = -50;
+      maxX = 50;
+      minY = -50;
+      maxY = 50;
+    }
+    var low = space.toWorld(minX, minY), high = space.toWorld(maxX, maxY);
+    var size = Math.max(Math.abs(high.x - low.x),
+      Math.max(Math.abs(high.y - low.y), Math.abs(high.z - low.z))) * 1.3;
+    var centre = space.toWorld((minX + maxX) / 2, (minY + maxY) / 2);
+    camera.frame(centre.x, centre.y, centre.z, size, size, 0.0, aspect());
+  }
+
+  /** Moves the dragged dimension label with the pointer: its offset is where it started plus how far the pointer has gone in the sketch. */
+  function dragLabel(localX:Float, localY:Float):Void {
+    var space = scene.sketchSpace();
+    var start = labelDragStart;
+    var id = labelDragId;
+    if (space == null || start == null || id == null) return;
+    var at = app.editor.SketchViewportInput.toSketch(space, camera, localX, localY, viewportWidth, viewportHeight);
+    if (at == null) return;
+    scene.sketchSetLabelOffset(id, labelDragOrigin[0] + at.x - start.x, labelDragOrigin[1] + at.y - start.y);
+    host.requestFrame();
+  }
+
+  /** A pointer move over the sketch (with or without a button): the active tool sees it, for its rubber band and snapping. */
+  function sketchMove(event:UiEvent):Void {
+    var space = scene.sketchSpace();
+    var at = space == null ? null
+      : app.editor.SketchViewportInput.toSketch(space, camera, event.localX, event.localY, viewportWidth,
+      viewportHeight);
+    if (at == null) return;
+    sketchPointerX = event.localX;
+    sketchPointerY = event.localY;
+    scene.sketchSetGrid(gridSnapEnabled, gridStep);
+    scene.sketchPointer(1, at.x, at.y, at.pixel, event.modifiers.contains(UiModifier.Shift),
+      event.modifiers.contains(UiModifier.Control));
+    host.requestFrame();
   }
 
   static function defaultStyle():LayoutStyle {
@@ -2733,17 +3028,6 @@ class EditorPerspectiveViewport implements View implements Observable {
     result.height = LayoutAxis.stretch();
     result.clipToParent = true;
     return result;
-  }
-}
-
-private class PerspectiveSketchRectangleDrag {
-  public final startX:Float;
-  public final startY:Float;
-  public var currentX:Float;
-  public var currentY:Float;
-  public function new(x:Float, y:Float) {
-    startX = currentX = x;
-    startY = currentY = y;
   }
 }
 

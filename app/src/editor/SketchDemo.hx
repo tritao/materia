@@ -1,0 +1,58 @@
+package app.editor;
+
+import app.EditorScene;
+import cadkit.sketch.SketchConstraint;
+import cadkit.sketch.SketchEntity;
+import cadkit.sketch.SketchPoint;
+
+/** A small constrained sketch for headless captures (`--sketch-demo`): a rectangle, a circle, an ellipse and a dimension. */
+class SketchDemo {
+  static function click(scene:EditorScene, x:Float, y:Float):Void {
+    scene.sketchPointer(0, x, y, 0.05);
+    scene.sketchPointer(2, x, y, 0.05);
+  }
+
+  /** Creates a CAD part, starts a sketch on it and draws the demo geometry. False if the part or sketch could not be made. */
+  public static function start(scene:EditorScene, mode:String = ""):Bool {
+    if (!scene.createCadPart() || !scene.createSketch()) return false;
+    scene.sketchSetTool("tool:rectangle");
+    click(scene, -40, -20);
+    click(scene, 40, 20);
+    scene.sketchSetTool("tool:circle");
+    click(scene, 0, 0);
+    click(scene, 10, 0);
+    scene.sketchSetTool("tool:ellipse");
+    click(scene, 70, 0);
+    click(scene, 85, 0);
+    click(scene, 77, 6);
+    scene.sketchKey("Escape");
+    var editor = scene.sketchEditor();
+    var snapshot = scene.sketchDraftSnapshot();
+    if (editor == null || snapshot == null) return true;
+    var circle:Null<String> = null, line:Null<SketchEntity> = null;
+    for (entity in snapshot.entities()) {
+      if (entity.kind == "circle") circle = entity.id;
+      if (entity.kind == "line" && line == null) line = entity;
+    }
+    editor.apply("demo dimensions", sketch -> {
+      sketch.addPoint(new SketchPoint("demo-a", -60, 35));
+      sketch.addPoint(new SketchPoint("demo-b", 60, 35));
+      sketch.addEntity(SketchEntity.line("demo-axis", "demo-a", "demo-b", true));
+      if (circle != null) sketch.addConstraint(SketchConstraint.radius("demo-radius", circle, 10.0));
+      if (line != null && line.second != null)
+        sketch.addConstraint(SketchConstraint.horizontalDistance("demo-width", line.first, line.second, 80.0));
+    });
+    // "edit": typing over the width dimension; "hud": a line in progress with its heads-up fields.
+    if (mode == "edit") {
+      scene.sketchBeginDimensionEdit("demo-width");
+      scene.sketchKey("9");
+      scene.sketchKey("2");
+    } else if (mode == "hud") {
+      scene.sketchSetTool("tool:line");
+      click(scene, 0, 40);
+      scene.sketchPointer(1, 30, 52, 0.05);
+      scene.sketchKey("4");
+    }
+    return true;
+  }
+}

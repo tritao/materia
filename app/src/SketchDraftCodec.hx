@@ -12,7 +12,7 @@ import haxe.Json;
 /** Versioned persistence for the editor's isolated, possibly unfinished sketch draft. */
 class SketchDraftCodec {
   public static inline var FORMAT:String = "cadkit.sketch-draft";
-  public static inline var VERSION:Int = 1;
+  public static inline var VERSION:Int = 2;
   static inline var MAX_ITEMS:Int = 10000;
 
   public static function encode(sketch:ConstrainedSketch, featureIndex:Int):String {
@@ -25,17 +25,24 @@ class SketchDraftCodec {
     var points:Array<Dynamic> = [];
     for (point in authoredPoints) points.push({id: point.id, x: point.x, y: point.y});
     var entities:Array<Dynamic> = [];
-    for (entity in authoredEntities) entities.push({
-      id: entity.id,
-      kind: entity.kind,
-      first: entity.first,
-      second: entity.second,
-      radius: entity.radius,
-      startAngle: entity.startAngle,
-      endAngle: entity.endAngle,
-      clockwise: entity.clockwise,
-      construction: entity.construction
-    });
+    for (entity in authoredEntities) {
+      var record:Dynamic = {
+        id: entity.id,
+        kind: entity.kind,
+        first: entity.first,
+        second: entity.second,
+        third: entity.third,
+        radius: entity.radius,
+        clockwise: entity.clockwise,
+        construction: entity.construction
+      };
+      if (entity.fourth != null) Reflect.setField(record, "fourth", entity.fourth);
+      if (entity.kind == "spline") {
+        Reflect.setField(record, "controls", entity.controls.copy());
+        Reflect.setField(record, "degree", entity.degree);
+      }
+      entities.push(record);
+    }
     var constraints:Array<Dynamic> = [];
     for (constraint in authoredConstraints) {
       var record:Dynamic = {
@@ -47,6 +54,7 @@ class SketchDraftCodec {
         value: constraint.value
       };
       if (constraint.reference) Reflect.setField(record, "reference", true);
+      if (constraint.inactive) Reflect.setField(record, "inactive", true);
       constraints.push(record);
     }
     var encoded = Json.stringify({
@@ -106,8 +114,7 @@ class SketchDraftCodec {
     for (record in arrayField(source, "entities")) {
       var id = stringField(record, "id"), kind = stringField(record, "kind");
       var first = stringField(record, "first"), second = optionalString(record, "second");
-      var radius = numberField(record, "radius"), startAngle = numberField(record, "startAngle");
-      var endAngle = numberField(record, "endAngle"), clockwise = boolField(record, "clockwise");
+      var radius = numberField(record, "radius"), clockwise = boolField(record, "clockwise");
       var construction = boolField(record, "construction");
       switch kind {
         case "line":
@@ -116,7 +123,24 @@ class SketchDraftCodec {
         case "circle":
           sketch.addEntity(SketchEntity.circle(id, first, radius, construction));
         case "arc":
-          sketch.addEntity(SketchEntity.arc(id, first, radius, startAngle, endAngle, clockwise, construction));
+          var third = optionalString(record, "third");
+          if (second == null || third == null) throw "arc sketch entity needs start and end points";
+          sketch.addEntity(SketchEntity.arc(id, first, second, third, clockwise, construction));
+        case "spline":
+          var controls:Array<String> = [for (control in arrayField(record, "controls")) Std.string(control)];
+          sketch.addEntity(SketchEntity.spline(id, controls, Std.int(numberField(record, "degree")), construction));
+        case "conic":
+          var conicEnd = optionalString(record, "third");
+          if (second == null || conicEnd == null) throw "conic sketch entity needs an apex and an end point";
+          sketch.addEntity(SketchEntity.conic(id, first, second, conicEnd, radius, construction));
+        case "ellipse":
+          if (second == null) throw "ellipse sketch entity needs a major-axis end point";
+          sketch.addEntity(SketchEntity.ellipse(id, first, second, radius, construction));
+        case "ellipseArc":
+          var start = optionalString(record, "third"), end = optionalString(record, "fourth");
+          if (second == null || start == null || end == null)
+            throw "elliptic arc sketch entity needs a major-axis end, a start and an end point";
+          sketch.addEntity(SketchEntity.ellipseArc(id, first, second, radius, start, end, clockwise, construction));
         default:
           throw "unsupported sketch entity kind: " + kind;
       }
@@ -129,7 +153,9 @@ class SketchDraftCodec {
         optionalString(record, "third"),
         numberField(record, "value"));
       var reference:Null<Bool> = Reflect.field(record, "reference");
-      sketch.addConstraint(reference == true ? constraint.asReference() : constraint);
+      var inactive:Null<Bool> = Reflect.field(record, "inactive");
+      var restored = reference == true ? constraint.asReference() : constraint;
+      sketch.addConstraint(inactive == true ? restored.asInactive() : restored);
     }
     return new SketchDraftRecord(featureIndex, sketch);
   }
