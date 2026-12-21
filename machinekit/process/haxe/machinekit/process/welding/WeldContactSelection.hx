@@ -171,15 +171,33 @@ class WeldContactSelection {
       for (candidate in geometric) {
         var stages:Array<WeldProbeStage> = [candidate];
         if (count == 3) {
+          // A geometrically broad triangle can include unreachable corners.
+          // Rank a reachable triangle on this face first; the complete motion
+          // proof still decides, and retains the geometric pattern as a fallback.
+          var screened = WeldProbePatterns.stages(geometry,
+            count,
+            previous,
+            provider,
+            PROBE_PATCH_CLEARANCE_MM,
+            divisions,
+            screen(estimate, start, discover, screenedLifts),
+            candidate.face,
+            toolRadiusMm);
+          var patterns = [for (pattern in screened) if (!samePattern(pattern, candidate)) pattern];
+          patterns.push(candidate);
+          stages = [];
           // The same observable triangle can leave the arm in very different
           // terminal postures depending on contact order. Try alternate orders
           // before moving on to another CAD face.
-          var points = candidate.points;
           var orders:Array<Array<Int>> = [[0, 2, 1], [1, 2, 0], [2, 1, 0]];
-          for (order in orders) stages.push(new WeldProbeStage(candidate.face,
-            [points[order[0]], points[order[1]], points[order[2]]],
-            candidate.approach,
-            candidate.score));
+          for (pattern in patterns) {
+            stages.push(pattern);
+            var points = pattern.points;
+            for (order in orders) stages.push(new WeldProbeStage(pattern.face,
+              [points[order[0]], points[order[1]], points[order[2]]],
+              pattern.approach,
+              pattern.score));
+          }
         }
         if (count == 1) {
           // Prove a bounded number of screen-positive points first. A failed screen is

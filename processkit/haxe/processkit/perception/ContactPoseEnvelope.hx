@@ -118,30 +118,84 @@ class ContactPoseEnvelope {
       rotationBound.y,
       rotationBound.z
     ];
-    for (index in 0...6) if (values[index] < -limits[index] - 1e-10
+    for (index in 0...6) if (!Math.isFinite(values[index]) || values[index] < -limits[index] - 1e-10
       || values[index] > limits[index] + 1e-10) return false;
     for (constraint in lastConstraints) {
       var mapped = error.rotation.rotate(constraint.point);
       if (constraint.translated) mapped = mapped.add(error.translation);
       var residual = constraint.normal.dot(mapped) - constraint.offset;
-      if (Math.abs(residual) > constraint.tolerance + 1e-10) return false;
+      if (!Math.isFinite(residual) || Math.abs(residual) > constraint.tolerance + 1e-10) return false;
     }
     return true;
   }
 
-  /** Clamp a noisy point-to-plane fit to authored root bounds, then prove it against every observation. */
+  /** Project a noisy fit into retained pose cells, accepting only frames proved against every observation. */
   public function constrainWorkFrame(work:Transform3):Null<Transform3> {
     if (work == null) return null;
     var error = nominalWork.compose(work.inverse()), angles = error.rotation.toRollPitchYaw();
-    function clamp(value:Float, bound:Float):Float return Math.max(-bound, Math.min(bound, value));
-    var boundedError = new Transform3(new Vec3(clamp(error.translation.x, translationBound.x),
-      clamp(error.translation.y, translationBound.y),
-      clamp(error.translation.z, translationBound.z)),
-      Quat.fromRollPitchYaw(clamp(angles.roll, rotationBound.x),
-      clamp(angles.pitch, rotationBound.y),
-      clamp(angles.yaw, rotationBound.z)));
-    var bounded = boundedError.inverse().compose(nominalWork);
-    return containsWorkFrame(bounded) ? bounded : null;
+    var values = [error.translation.x, error.translation.y, error.translation.z, angles.roll, angles.pitch, angles.yaw];
+    for (value in values) if (!Math.isFinite(value)) return null;
+    function frame(candidate:Array<Float>):Transform3 {
+      var boundedError = new Transform3(new Vec3(candidate[0], candidate[1], candidate[2]),
+        Quat.fromRollPitchYaw(candidate[3], candidate[4], candidate[5]));
+      return boundedError.inverse().compose(nominalWork);
+    }
+    var best:Null<Transform3> = null, bestCost = Math.POSITIVE_INFINITY;
+    // A free six-axis fit can trade a forbidden tilt for translation. Clamping
+    // only to the original root limits leaves that trade unresolved. The cells
+    // also retain the translation/rotation constraints learned from contacts.
+    for (box in boxes) {
+      var projected = [for (index in 0...6) Math.max(box.lo[index], Math.min(box.hi[index], values[index]))];
+      var centre = [for (index in 0...6)(box.lo[index] + box.hi[index]) / 2];
+      for (candidate in [projected, centre]) {
+        var bounded = frame(candidate);
+        // Project onto the measured-plane slabs inside this cell. Merely
+        // sampling cell centres misses feasible poses at uncertainty boundaries.
+        var widths = [for (index in 0...6) box.hi[index] - box.lo[index]];
+        for (_ in 0...256) {
+          if (containsWorkFrame(bounded)) break;
+          for (constraint in lastConstraints) if (constraint.translated) {
+            function residual(at:Array<Float>):Float {
+              var rotation = Quat.fromRollPitchYaw(at[3], at[4], at[5]);
+              return constraint.normal.dot(rotation.rotate(constraint.point).add(new Vec3(at[0], at[1], at[2])))
+                - constraint.offset;
+            }
+            var value = residual(candidate);
+            var excess = value - Math.max(-constraint.tolerance, Math.min(constraint.tolerance, value));
+            if (Math.abs(excess) <= 1e-12) continue;
+            var normal = constraint.normal.toArray();
+            var gradient = [for (_ in 0...6) 0.0], square = 0.0;
+            for (index in 0...6) if (widths[index] > 0) {
+              var derivative = index < 3 ? normal[index] : 0.0;
+              if (index >= 3) {
+                var plus = candidate.copy(), minus = candidate.copy();
+                plus[index] += 1e-6;
+                minus[index] -= 1e-6;
+                derivative = (residual(plus) - residual(minus)) / 2e-6;
+              }
+              gradient[index] = derivative * widths[index];
+              square += gradient[index] * gradient[index];
+            }
+            if (square <= 1e-30) continue;
+            for (index in 0...6) candidate[index] = Math.max(box.lo[index], Math.min(box.hi[index],
+              candidate[index] - excess * gradient[index] * widths[index] / square));
+          }
+          bounded = frame(candidate);
+        }
+        // Cells are conservative outer bounds, not permission to accept a fit.
+        if (!containsWorkFrame(bounded)) continue;
+        var candidateError = nominalWork.compose(bounded.inverse()), cost = 0.0;
+        for (constraint in lastConstraints) if (constraint.translated) {
+          var residual = constraint.normal.dot(candidateError.transformPoint(constraint.point)) - constraint.offset;
+          cost += residual * residual;
+        }
+        if (cost < bestCost) {
+          best = bounded;
+          bestCost = cost;
+        }
+      }
+    }
+    return best;
   }
 
   /** Largest direct residual against the retained source observations for a candidate work frame. */

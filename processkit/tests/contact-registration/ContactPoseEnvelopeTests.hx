@@ -64,6 +64,10 @@ class ContactPoseEnvelopeTests {
       check(remaining.normalTravel < 0.003,
         'Measured first-plane normal uncertainty is reduced (${remaining.normalTravel})');
       envelope.refine(contacts);
+      var noisyFit = processkit.perception.ContactRegistration.fit(contacts, nominal).require();
+      var boundedFit = envelope.constrainWorkFrame(noisyFit);
+      check(boundedFit != null && envelope.containsWorkFrame(boundedFit),
+        "Noisy contact registration respects every corner of the authored planar root bounds");
       estimate = envelope.estimate();
       encloses(envelope, actual, estimate);
       check(estimate.transformPoint(new Vec3(0.2,
@@ -119,6 +123,32 @@ class ContactPoseEnvelopeTests {
     var rejected = false;
     try bad.refine(samples(outside, 0)) catch (_:Dynamic) rejected = true;
     check(rejected, "Observations inconsistent with the declared chassis error are rejected");
+    // Six calibrated contacts can fit exactly by inventing forbidden root tilt.
+    // A planar frame still satisfies every observation within its calibrated error.
+    var planarNominal = new Transform3(new Vec3(1.546042238242901, -0.20447724545865004, 0.5780000042915344),
+      Quat.fromRollPitchYaw(0, 0, 1.5304526597576116));
+    var observations:Array<PlaneContact> = [
+      new PlaneContact(new Vec3(0, 1, 0), 0.03, new Vec3(1.5267074166384809, 0.060342180055366866, 0.6113416871420038)),
+      new PlaneContact(new Vec3(0, 1, 0), 0.03, new Vec3(1.5288355491047927, 0.11306072921008412, 0.5935848431822314)),
+      new PlaneContact(new Vec3(0, 1, 0), 0.03, new Vec3(1.5266915077365575, 0.05993830216882708, 0.5935376524321364)),
+      new PlaneContact(new Vec3(0, 0, 1), 0.09,
+        new Vec3(1.5436778763329626, -0.26436886344852306, 0.6679992944202088)),
+      new PlaneContact(new Vec3(0, 0, 1), 0.09,
+        new Vec3(1.5484770988464382, -0.14468770432858788, 0.6679991243649168)),
+      new PlaneContact(new Vec3(-1, 0, 0), -0.19,
+        new Vec3(1.5372763047336941, -0.01396467134201304, 0.6727633249220086))
+    ];
+    var planar = new ContactPoseEnvelope(planarNominal,
+      new Vec3(0.02, 0.02, 0),
+      new Vec3(0, 0, 2 * Math.PI / 180),
+      0.00001);
+    planar.refine(observations);
+    check(planar.containsWorkFrame(planarNominal), "Calibrated contact noise retains a feasible planar work frame");
+    var unconstrained = processkit.perception.ContactRegistration.fit(observations, planarNominal).require();
+    check(!planar.containsWorkFrame(unconstrained), "An exact free fit can violate the authored planar root bounds");
+    var constrained = planar.constrainWorkFrame(unconstrained);
+    check(constrained != null && planar.containsWorkFrame(constrained),
+      "Noisy registration finds a frame satisfying both root bounds and every measured plane");
     Sys.println('Contact pose envelope: $checks assertions passed');
   }
 }
