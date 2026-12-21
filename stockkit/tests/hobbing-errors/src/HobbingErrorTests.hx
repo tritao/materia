@@ -125,6 +125,7 @@ class HobbingErrorTests {
       cross = InspectionRingStock.create(blank.grid,
         cfg);
     check(cross != null, "exact inspection cross exists for physical source fixture");
+    if (cross == null) throw "Expected exact inspection cross";
     var rejected = false;
     try {
       cross.boundaries(0, 0);

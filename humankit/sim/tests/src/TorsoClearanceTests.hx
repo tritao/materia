@@ -31,6 +31,7 @@ class TorsoClearanceTests {
       if (body.reachWeight(humankit.HumanLimb.ArmR) <= 0.0
         || !(scenario.worker.currentStep() == 0 || body.grip)) continue;
       var belly = body.character.pose.bonePosition(HumanBone.Spine);
+      if (belly == null) throw "Missing Spine bone position";
       var front = body.toWorld([belly[0] + BELLY_FRONT, belly[1], belly[2]]);
       var now = Math.min(outside(front, scenario.rack), outside(front, scenario.table));
       if (false) Sys.println('TC tick=$ticks step='

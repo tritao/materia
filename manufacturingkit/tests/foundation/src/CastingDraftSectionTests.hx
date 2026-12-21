@@ -90,11 +90,12 @@ class CastingDraftSectionTests {
     rejects(() -> materia.casting.CastingDraftSections.derive(body, feature), "edge collapses");
     feature.draft.degrees = 2;
     feature.draft.axis = {x: 0.6, y: 0, z: 0.8};
-    check(materia.casting.CastingDraftSections.unsupportedReason(body, feature).indexOf("oblique") >= 0,
+    var obliqueReason = materia.casting.CastingDraftSections.unsupportedReason(body, feature);
+    check(obliqueReason != null && obliqueReason.indexOf("oblique") >= 0,
       "an unrealized oblique draft has an explicit capability reason");
     feature.draft.axis = {x: 0, y: 0, z: 1};
-    check(materia.casting.CastingDraftSections.unsupportedReason(body,
-      feature).indexOf("declared planar withdrawal opening") >= 0,
+    var unavailableReason = materia.casting.CastingDraftSections.unsupportedReason(body, feature);
+    check(unavailableReason != null && unavailableReason.indexOf("declared planar withdrawal opening") >= 0,
       "an unavailable withdrawal plane stays explicitly unsupported");
     rejects(() -> materia.casting.CastingDraftSections.derive(body, feature), "Casting feature side-former");
     Sys.println("CastingDraftSectionTests: " + assertions + " assertions passed");

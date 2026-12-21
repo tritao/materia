@@ -165,6 +165,7 @@ class NativeKinematicsTests {
       var result = qp.solve(system.jacobian, system.residual, [for (v in free) -v], free, 0.05).unwrap();
       check(result.solved(), "an unbounded QP step solves");
       var expected = LinearAlgebra.dampedStep(system.jacobian, 6, 7, [for (i in 0...7) i], system.residual, 0.05);
+      if (expected == null) throw "Expected dampedStep to produce a solution";
       for (i in 0...7) worst = Math.max(worst, Math.abs(result.step[i] - expected[i]));
     }
     qp.dispose();
@@ -504,6 +505,7 @@ class NativeKinematicsTests {
         gain,
         lambda).velocity;
       qp.dispose();
+      var velocityLimits = c.velocity;
       var request = std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("mjcf", std.json.JsonValue.Text(Mjcf.write(model))),
         new std.json.JsonField("q", std.json.JsonValue.List([for (v in q) std.json.JsonValue.Number(v)])),
@@ -530,7 +532,8 @@ class NativeKinematicsTests {
         new std.json.JsonField("posture_target",
           std.json.JsonValue.List([for (v in posture) std.json.JsonValue.Number(v)])),
         new std.json.JsonField("velocity_limits",
-          std.json.JsonValue.List([for (v in c.velocity) std.json.JsonValue.Number(v)])),
+          velocityLimits == null ? std.json.JsonValue.Null
+          : std.json.JsonValue.List([for (v in velocityLimits) std.json.JsonValue.Number(v)])),
         new std.json.JsonField("joint_names",
           std.json.JsonValue.List([for (i in 0...7) std.json.JsonValue.Text('a$i')]))
       ]));

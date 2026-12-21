@@ -21,6 +21,7 @@ class PlaceWithdrawTests {
       reached++;
       var chest = pose.bonePosition(HumanBone.Chest), hand = pose.bonePosition(HumanBone.HandR);
       var shoulder = pose.bonePosition(HumanBone.UpperArmR), elbow = pose.bonePosition(HumanBone.ForearmR);
+      if (chest == null || hand == null || shoulder == null || elbow == null) throw "Missing withdrawal bone position";
       closest = Math.min(closest, hand[0] - chest[0]);
       highest = Math.max(highest, elbow[2] - shoulder[2]);
     }

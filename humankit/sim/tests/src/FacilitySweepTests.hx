@@ -22,8 +22,8 @@ class FacilitySweepTests {
       scenario.tick();
       gate.sample();
     }
-    var rest:Array<Float> = null;
-    for (_ in 0...180) rest = scenario.tick();
+    var rest = scenario.tick();
+    for (_ in 1...180) rest = scenario.tick();
     var miss = Math.sqrt(Math.pow(rest[0] - scenario.placePoint[0], 2) + Math.pow(rest[1] - scenario.placePoint[1], 2));
     return {clearance: gate.clearance, lean: gate.lean, rest: miss};
   }
@@ -53,8 +53,8 @@ class FacilitySweepTests {
         failures.push('$label: the job failed: ${worker.currentJobFailure()}');
         continue;
       }
-      var rest:Array<Float> = null;
-      for (_ in 0...180) rest = scenario.tick();
+      var rest = scenario.tick();
+      for (_ in 1...180) rest = scenario.tick();
       var miss = Math.sqrt(Math.pow(rest[0] - scenario.placePoint[0],
         2) + Math.pow(rest[1] - scenario.placePoint[1], 2));
       if (miss

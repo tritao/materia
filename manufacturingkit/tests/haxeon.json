@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"nullSafety": "warn",
+	"nullSafety": "strict",
 	"package": { "name": "manufacturingkit-tests" },
 	"entry": "ManufacturingKitTests",
 	"sourceRoots": ["src", "foundation/src", "tooling/src"],

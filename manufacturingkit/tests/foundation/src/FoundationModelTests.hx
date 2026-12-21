@@ -258,18 +258,19 @@ class FoundationModelTests {
     hole.tapDrill = 5;
     hole.threadDepth = 6;
     hole.clearanceDiameter = 6.6;
-    hole.relief = {diameter: 6.2, start: 6};
+    var relief = {diameter: 6.2, start: 6.0};
+    hole.relief = relief;
     hole.limits.threaded = {minEngagement: 6, minTipGap: 1};
     var copy = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
     check(copy.threadDepth == 6
       && copy.depth == 25 && copy.relief != null && copy.relief.start == 6 && copy.relief.diameter == 6.2,
       "short thread and deeper clearance bore remain distinct");
-    hole.relief.start = 5;
+    relief.start = 5;
     rejects(() -> materia.casting.InsertHole.InsertHoleCodec.snapshot([hole]), "Invalid insert thread relief");
-    hole.relief.start = 6;
-    hole.relief.diameter = 6;
+    relief.start = 6;
+    relief.diameter = 6;
     rejects(() -> materia.casting.InsertHole.InsertHoleCodec.snapshot([hole]), "Invalid insert thread relief");
-    hole.relief.diameter = 6.2;
+    relief.diameter = 6.2;
     hole.extent = Through;
     rejects(() -> materia.casting.InsertHole.InsertHoleCodec.snapshot([hole]), "Invalid insert thread relief");
   }

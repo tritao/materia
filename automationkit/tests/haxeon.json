@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"nullSafety": "warn",
+	"nullSafety": "strict",
 	"package": { "name": "materia-automation-tests" },
 	"entry": "tests.AutomationTests",
 	"sourceRoots": ["src"],

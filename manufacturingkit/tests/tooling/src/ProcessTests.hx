@@ -357,10 +357,12 @@ class ProcessTests {
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "fail",
       "datasheet, weighed mix and fabrication identities agree");
     s.compound.reference = materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference);
-    s.mixComposition.compoundReference = "different weighed system";
+    var mixComposition = s.mixComposition;
+    if (mixComposition == null) throw "Expected process spec mixComposition";
+    mixComposition.compoundReference = "different weighed system";
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "fail",
       "weighed mix identity cannot differ from the declared compound");
-    s.mixComposition.compoundReference = fabrication.resinReference;
+    mixComposition.compoundReference = fabrication.resinReference;
     s.mixer = null;
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "pending",
       "missing mixer leaves lift checks pending");

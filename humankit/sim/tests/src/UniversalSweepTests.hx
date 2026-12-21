@@ -16,8 +16,8 @@ class UniversalSweepTests {
    * Another character with shorter arms may refuse a low shelf, saying the part is beyond its hold: that is listed, not failed.
    */
   public static function run(?named:String):Void {
-    var character = named != null ? named
-      : Sys.getEnv("HUMANKIT_CHARACTER") != null ? Sys.getEnv("HUMANKIT_CHARACTER") : library;
+    var envCharacter = Sys.getEnv("HUMANKIT_CHARACTER");
+    var character = named != null ? named : envCharacter != null ? envCharacter : library;
     var mayRefuse = character != library;
     var refused:Array<String> = [];
     var began = Sys.time();
@@ -75,8 +75,8 @@ class UniversalSweepTests {
         failures.push('$label: the job failed: $failure');
         continue;
       }
-      var rest:Array<Float> = null;
-      for (_ in 0...150) rest = scenario.tick();
+      var rest = scenario.tick();
+      for (_ in 1...150) rest = scenario.tick();
       var miss = Math.sqrt(Math.pow(rest[0] - scenario.placePoint[0],
         2) + Math.pow(rest[1] - scenario.placePoint[1], 2));
       if (miss > 0.05 || Math.abs(rest[2] - scenario.placePoint[2]) > 0.03)

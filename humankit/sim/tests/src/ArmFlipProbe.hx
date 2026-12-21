@@ -9,20 +9,21 @@ import humankit.Mat4;
 class ArmFlipProbe {
   public static function run(spec:String):Void {
     var parts = spec.split(",");
+    var envCharacter = Sys.getEnv("HUMANKIT_CHARACTER");
     var layout:RackLayout = {
       hand: parts[0],
       surface: Std.parseFloat(parts[1]),
       yaw: Std.parseFloat(parts[3]),
       surfaceHalf: Std.parseFloat(parts[2]),
-      character: Sys.getEnv("HUMANKIT_CHARACTER") != null
-        ? Sys.getEnv("HUMANKIT_CHARACTER") : "quaternius-ual/ual-work.glb"
+      character: envCharacter != null ? envCharacter : "quaternius-ual/ual-work.glb"
     };
     var scenario = RackScenario.build(true, layout);
     var worker = scenario.worker;
     worker.body.posture.hingeWithCrouch = true;
     var gate = new JobGate(worker, scenario.session, scenario.limbs(), [scenario.rack, scenario.table]);
     var rows:Array<String> = [], ticks = 0;
-    var tracked = Sys.getEnv("PROBE_SIDE") != null ? Sys.getEnv("PROBE_SIDE") : parts[0];
+    var envSide = Sys.getEnv("PROBE_SIDE");
+    var tracked = envSide != null ? envSide : parts[0];
     var side = tracked == "left" ? "L" : "R";
     var before:Null<Array<Float>> = null;
     var lastRoot:Null<Array<Float>> = null;
@@ -35,9 +36,9 @@ class ArmFlipProbe {
       scenario.tick();
       gate.sample();
       var pose = worker.body.character.pose;
-      var shoulder = pose.bonePosition(side == "L" ? HumanBone.UpperArmL : HumanBone.UpperArmR);
-      var elbow = pose.bonePosition(side == "L" ? HumanBone.ForearmL : HumanBone.ForearmR);
-      var hand = pose.bonePosition(side == "L" ? HumanBone.HandL : HumanBone.HandR);
+      var shoulder = bonePos(pose, side == "L" ? HumanBone.UpperArmL : HumanBone.UpperArmR);
+      var elbow = bonePos(pose, side == "L" ? HumanBone.ForearmL : HumanBone.ForearmR);
+      var hand = bonePos(pose, side == "L" ? HumanBone.HandL : HumanBone.HandR);
       var upper = Mat4.subtract(shoulder, elbow), lower = Mat4.subtract(hand, elbow);
       var angle = Math.acos(Math.max(
         -1.0,
@@ -54,7 +55,7 @@ class ArmFlipProbe {
         worstAt = rows.length;
       }
       var handSpeed = 0.0, shoulderSpeed = 0.0;
-      if (lastHand != null) {
+      if (lastHand != null && lastShoulder != null) {
         handSpeed = len(Mat4.subtract(hand, lastHand)) / 0.01;
         shoulderSpeed = len(Mat4.subtract(shoulder, lastShoulder)) / 0.01;
       }
@@ -70,22 +71,31 @@ class ArmFlipProbe {
       lastRoot = [travel[12], travel[13]];
       var feetInfo = "";
       if (Sys.getEnv("PROBE_FEET") != null) {
-        var footL = worker.body.toWorld(pose.bonePosition(HumanBone.FootL)),
-          footR = worker.body.toWorld(pose.bonePosition(HumanBone.FootR));
+        var footL = worker.body.toWorld(bonePos(pose, HumanBone.FootL)),
+          footR = worker.body.toWorld(bonePos(pose, HumanBone.FootR));
         feetInfo =
           ' footL=${footL.map(f).join(",")} footR=${footR.map(f).join(",")} lock=${f(worker.body.footHold())} crab=${f(crab)}deg walking=${worker.body.walker.isWalking()} turning=${worker.body.walker.isTurning()} share=${f(worker.body.walker.stanceShare())}';
       }
-      rows.push('$ticks ${worker.currentActionLabel()} crouch=${f(worker.body.crouchAmount())} kneel=${f(worker.body.kneelAmount())} hinge=${f(worker.body.character.spineHinge())} lean=${f(worker.body.character.spineLean())} elbow=${f(angle)}deg reach=${f(len(Mat4.subtract(hand, shoulder)))} handSpeed=${f(handSpeed)} shoulderSpeed=${f(shoulderSpeed)} clearance=${f(gate.clearance)} root=${f(worker.body.rootTransform()[12])},${f(worker.body.rootTransform()[13])} spineX=${f(pose.bonePosition(HumanBone.Spine)[0])} pelvisX=${f(pose.bonePosition(HumanBone.Pelvis)[0])} reachW=${f(worker.body.reachWeight(humankit.HumanLimb.ArmL))}$feetInfo rate=${f(rate)} normal=${normal == null ? "-" : normal.map(f).join(",")} shoulder=${shoulder.map(f).join(",")} elbowPos=${elbow.map(f).join(",")} hand=${hand.map(f).join(",")}');
+      var spinePos = bonePos(pose, HumanBone.Spine);
+      var pelvisPos = bonePos(pose, HumanBone.Pelvis);
+      rows.push('$ticks ${worker.currentActionLabel()} crouch=${f(worker.body.crouchAmount())} kneel=${f(worker.body.kneelAmount())} hinge=${f(worker.body.character.spineHinge())} lean=${f(worker.body.character.spineLean())} elbow=${f(angle)}deg reach=${f(len(Mat4.subtract(hand, shoulder)))} handSpeed=${f(handSpeed)} shoulderSpeed=${f(shoulderSpeed)} clearance=${f(gate.clearance)} root=${f(worker.body.rootTransform()[12])},${f(worker.body.rootTransform()[13])} spineX=${f(spinePos[0])} pelvisX=${f(pelvisPos[0])} reachW=${f(worker.body.reachWeight(humankit.HumanLimb.ArmL))}$feetInfo rate=${f(rate)} normal=${normal == null ? "-" : normal.map(f).join(",")} shoulder=${shoulder.map(f).join(",")} elbowPos=${elbow.map(f).join(",")} hand=${hand.map(f).join(",")}');
     }
     var failures:Array<String> = [];
     gate.check("probe", failures);
     Sys.println('GATE ${spec}: worst plane turn ${f(gate.worst().turn)} rad/s; ' + (failures.length
       == 0 ? "no failures" : failures.join(" | ")));
     Sys.println('PROBE ${spec}: job done=${worker.currentJobDone()} failure=${worker.currentJobFailure()} worst plane turn ${f(worstRate)} rad/s at row $worstAt of ${rows.length}');
-    var centre = parts.length > 4 ? Std.parseInt(parts[4]) - 1 : worstAt;
+    var parsedCentre = parts.length > 4 ? Std.parseInt(parts[4]) : null;
+    var centre = parsedCentre != null ? parsedCentre - 1 : worstAt;
     for (row in (Sys.getEnv("PROBE_ALL") != null ? 0 : Std.int(Math.max(0,
       centre - 60)))...(Sys.getEnv("PROBE_ALL") != null ? rows.length : Std.int(Math.min(rows.length,
       centre + 8)))) Sys.println(rows[row]);
+  }
+
+  static function bonePos(pose:haxeon.animation.rig.HumanPose, bone:HumanBone):Array<Float> {
+    var pos = pose.bonePosition(bone);
+    if (pos == null) throw 'Missing bone position for $bone';
+    return pos;
   }
 
   static function len(v:Array<Float>):Float return Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);

@@ -94,8 +94,9 @@ class ReplicationJigTests {
       suffix:String, value:ToolingCheckStatus):Bool return checks.filter(check -> StringTools.endsWith(check.rule,
     suffix) && check.status == value).length == 1;
   static function placement():Void {
-    var source = input(), j = jig(), context = source.interfaceContext;
-    if (context == null) throw "Expected source context";
+    var source = input(), j = jig(), rawContext = source.interfaceContext;
+    if (rawContext == null) throw "Expected source context";
+    final context = rawContext;
     var target = context.sources[0];
     function measure():materia.tooling.ToolingValidation return materia.tooling.casting.ReplicationPlacement.check(j,
       j.masters[0],

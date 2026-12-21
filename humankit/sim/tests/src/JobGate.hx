@@ -81,6 +81,7 @@ class JobGate {
     for (limb in limbs) if (body.reachWeight(limb) > 0.0) reaching = true;
     if (!reaching || !(!gripped || body.grip)) return;
     var belly = pose.bonePosition(HumanBone.Spine);
+    if (belly == null) throw "Missing Spine bone position";
     var front = body.toWorld([belly[0] + BELLY_FRONT, belly[1], belly[2]]);
     for (surface in surfaces) {
       // A belly held above the surface's top overhangs it; only one within the surface's height has to stay clear.

@@ -49,7 +49,8 @@ class ToolingTests {
     hole.tapDrill = 5;
     hole.threadDepth = 6;
     hole.clearanceDiameter = 6.6;
-    hole.limits.threaded = {minEngagement: 6, minTipGap: 1};
+    var threadedLimits = {minEngagement: 6.0, minTipGap: 1.0};
+    hole.limits.threaded = threadedLimits;
     var hardware = fixture().recipe.hardware;
     check(materia.tooling.casting.InsertFixturePlanner.select(hole,
       F.identity(),
@@ -63,7 +64,7 @@ class ToolingTests {
       hardware);
     check(fixing != null && fixing.engagement == 6 && fixing.clearanceDiameter == 6.6 && fixing.plug == null,
       "source relief permits short-thread fixing without a buried plug");
-    hole.limits.threaded.minEngagement = 7;
+    threadedLimits.minEngagement = 7;
     check(materia.tooling.casting.InsertFixturePlanner.select(hole,
       F.identity(),
       F.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
@@ -505,7 +506,7 @@ class ToolingTests {
     product.holePolicyId = "other-policy";
     rejects(() -> ToolingCodec.copy(document), "Catalogue insert hole policy differs from product declaration");
     product.holePolicyId = document.input.inserts[0].holes[0].limits.policyId;
-    document.input.inserts[0].origin = null;
+    Reflect.setField(document.input.inserts[0], "origin", null);
     rejects(() -> ToolingCodec.copy(document), "Missing insert origin");
   }
 

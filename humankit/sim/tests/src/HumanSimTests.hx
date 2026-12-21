@@ -32,8 +32,9 @@ import spatialkit.Transform3;
 
 class HumanSimTests {
   static function main():Void {
-    if (Sys.getEnv("HUMANKIT_PROBE") != null) {
-      ArmFlipProbe.run(Sys.getEnv("HUMANKIT_PROBE"));
+    var probe = Sys.getEnv("HUMANKIT_PROBE");
+    if (probe != null) {
+      ArmFlipProbe.run(probe);
       return;
     }
     if (Sys.getEnv("HUMANKIT_BODYCLEAR") != null) {
@@ -156,6 +157,7 @@ class HumanSimTests {
       || !sawRelease || samples == 0 || !seenStart || !leftStart || worker.currentJobFailure() != null
       || !worker.currentJobDone())
       throw 'Worker did not complete job or zone transitions: ${worker.currentJobFailure()} samples=$samples start=$seenStart left=$leftStart';
+    if (finalPose == null) throw "Placed part produced no final pose";
     var horizontal = Math.sqrt(Math.pow(finalPose.x - placePoint[0], 2) + Math.pow(finalPose.y - placePoint[1], 2));
     var vertical = Math.abs(finalPose.z - placePoint[2]);
     // Place levels the part in the hand: it rests flat, not tipped on an edge.
@@ -266,12 +268,14 @@ class HumanSimTests {
     if (tilt > 0.035 || restSpeed > 0.001) throw 'Both-hands part did not settle flat: tilt=$tilt speed=$restSpeed';
     objects.set("wide-part", table);
     worker.runSpec(spec, targets, objects);
-    if (worker.currentJobFailure() == null
-      || worker.currentJobFailure().indexOf("dynamic") < 0) throw "A non-dynamic job object did not fail";
+    var nonDynamicFailure = worker.currentJobFailure();
+    if (nonDynamicFailure == null
+      || nonDynamicFailure.indexOf("dynamic") < 0) throw "A non-dynamic job object did not fail";
     var missing = HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"pick","object":"gone"}]}');
     worker.runSpec(missing, targets, objects);
-    if (worker.currentJobFailure() == null
-      || worker.currentJobFailure().indexOf("gone") < 0) throw "An unresolved job object did not fail";
+    var missingFailure = worker.currentJobFailure();
+    if (missingFailure == null
+      || missingFailure.indexOf("gone") < 0) throw "An unresolved job object did not fail";
     var loop =
       HumanJobSpec.parse('{"version":1,"loop":true,"steps":[{"action":"walkTo","target":{"point":[0,0]}},{"action":"walkTo","target":{"point":[1,0]}}]}');
     worker.runSpec(loop, targets, objects);

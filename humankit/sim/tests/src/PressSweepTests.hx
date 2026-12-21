@@ -24,8 +24,10 @@ class PressSweepTests {
       while (!worker.currentJobDone() && ticks++ < 900) {
         scenario.tick();
         gate.sample();
-        var wrist = body.toWorld(body.character.pose.bonePosition(scenario.hand
-          == humankit.HumanLimb.ArmL ? HumanBone.HandL : HumanBone.HandR));
+        var handPos = body.character.pose.bonePosition(scenario.hand
+          == humankit.HumanLimb.ArmL ? HumanBone.HandL : HumanBone.HandR);
+        if (handPos == null) throw "Missing hand bone position";
+        var wrist = body.toWorld(handPos);
         closest = Math.min(closest,
           Math.sqrt(Math.pow(wrist[0] - scenario.pressPoint[0],
           2) + Math.pow(wrist[1] - scenario.pressPoint[1], 2) + Math.pow(wrist[2] - scenario.pressPoint[2],

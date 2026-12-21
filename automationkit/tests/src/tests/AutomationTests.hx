@@ -76,6 +76,7 @@ class AutomationTests {
   static function main():Void {
     var nativeRuntime = Runtime.start();
     var world = new RobotWorld();
+    var worldClosed = false;
     var robotDefinition = configuredMobileRobotModel();
     var robotModel = robotDefinition.model;
     var robot = new AutomationFakeRobot("forklift-1", robotModel);
@@ -381,7 +382,8 @@ class AutomationTests {
         case _:
           false;
       }, "executor cancellation propagates to mission status");
-      check(switch pendingSkillFactory.lastSkill.status() {
+      var lastSkill = pendingSkillFactory.lastSkill;
+      check(lastSkill != null && switch lastSkill.status() {
         case SkillStatus.Cancelled:
           true;
         case _:
@@ -414,11 +416,11 @@ class AutomationTests {
       testSimulatedMissionReplay(robotModel, robotDefinition.profile);
 
       world.close();
-      world = null;
+      worldClosed = true;
       nativeRuntime.dispose();
       Sys.println('Materia automation tests passed ($assertions assertions)');
     } catch (error:Dynamic) {
-      if (world != null) world.close();
+      if (!worldClosed) world.close();
       nativeRuntime.dispose();
       throw error;
     }

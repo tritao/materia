@@ -32,8 +32,8 @@ class ScenarioSweepTests {
         continue;
       }
       // Let the part settle, then it must rest where it was sent.
-      var rest:Array<Float> = null;
-      for (_ in 0...150) rest = scenario.tick();
+      var rest = scenario.tick();
+      for (_ in 1...150) rest = scenario.tick();
       var miss = Math.sqrt(Math.pow(rest[0] - scenario.placePoint[0],
         2) + Math.pow(rest[1] - scenario.placePoint[1], 2));
       if (miss > 0.05 || Math.abs(rest[2] - scenario.placePoint[2]) > 0.03)

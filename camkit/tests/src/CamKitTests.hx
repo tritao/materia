@@ -74,10 +74,12 @@ class CamKitTests {
     var parkTool = new Tool(3, 0.0, 0.002);
     var parked = new CamJob(0.005, 12000.0).drill([new Vec3(0.01, 0.02, 0.0)], parkTool, -0.003, 0.001, 0.002)
       .endAt(new Vec3(0.3, 0.1, 0.25)).finish(new Setup("1", new Vec3(0.1, 0.05, 0.02)));
-    var machineMoves = [for (op in parked.ops) switch op {
-      case ToolpathOp.MachineMove(_, Line(from, to), _, _, _): [from, to];
-      case _: null;
-    }].filter(move -> move != null);
+    var machineMoves:Array<Array<Vec3>> = [];
+    for (op in parked.ops) switch op {
+      case ToolpathOp.MachineMove(_, Line(from, to), _, _, _):
+        machineMoves.push([from, to]);
+      case _:
+    }
     check(machineMoves.length == 2, "an ended CAM job parks with two machine moves");
     near(machineMoves[0][0].x, 0.11, "the park starts above the last hole in machine X");
     near(machineMoves[0][0].z, 0.025, "the park starts at safe Z plus the work origin");

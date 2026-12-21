@@ -27,8 +27,8 @@ class TwoHandSweepTests {
         failures.push('$label: the job failed: ${worker.currentJobFailure()}');
         continue;
       }
-      var rest:Array<Float> = null;
-      for (_ in 0...200) rest = scenario.tick();
+      var rest = scenario.tick();
+      for (_ in 1...200) rest = scenario.tick();
       var miss = Math.sqrt(Math.pow(rest[0] - scenario.placePoint[0],
         2) + Math.pow(rest[1] - scenario.placePoint[1], 2));
       if (miss > 0.06 || Math.abs(rest[2] - scenario.placePoint[2]) > 0.03)

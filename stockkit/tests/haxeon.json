@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nullSafety": "warn",
+  "nullSafety": "strict",
   "package": { "name": "stockkit-tests" },
   "entry": "StockKitTests",
   "sourceRoots": ["src", "ring/src", "hobbing/src", "hobbing-forces/src", "metrology/src"],

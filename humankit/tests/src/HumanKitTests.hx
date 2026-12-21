@@ -71,14 +71,14 @@ class HumanKitTests {
     var human = new HumanCharacter(scene, worker, rig, null, "Worker");
     var height = human.height();
     if (height < 1.7 || height > 1.95) throw 'Unexpected worker height $height';
-    var head = human.pose.bonePosition(HumanBone.Head);
-    var left = human.pose.bonePosition(HumanBone.HandL);
-    var right = human.pose.bonePosition(HumanBone.HandR);
-    var foot = human.pose.bonePosition(HumanBone.FootL);
+    var head = bonePos(human.pose, HumanBone.Head);
+    var left = bonePos(human.pose, HumanBone.HandL);
+    var right = bonePos(human.pose, HumanBone.HandR);
+    var foot = bonePos(human.pose, HumanBone.FootL);
     // Characters face +X with +Z up, so their left side is +Y.
     if (head[2] < 1.3 || foot[2] > 0.3
       || left[1] <= right[1]) throw 'Landmarks are not anatomical: head $head left $left right $right foot $foot';
-    checkRigid(human.pose.boneFrame(HumanBone.HandR), "right hand frame");
+    checkRigid(boneFrame(human.pose, HumanBone.HandR), "right hand frame");
     bodyProxy(human.pose, height);
 
     var before = drawCalls(scene);
@@ -88,8 +88,10 @@ class HumanKitTests {
     for (step in 0...5) human.advance(0.1);
     human.publish();
     var snapshot = scene.snapshot();
-    var world = snapshot.findNode(held.node).worldTransform();
-    var palm = Mat4.position(human.pose.boneFrame(HumanBone.HandR));
+    var heldNode = snapshot.findNode(held.node);
+    if (heldNode == null) throw "Attachment node missing from snapshot";
+    var world = heldNode.worldTransform();
+    var palm = Mat4.position(boneFrame(human.pose, HumanBone.HandR));
     for (axis in 0...3) if (Math.abs(world.element(12 + axis) - palm[axis])
       > 1e-4) throw 'Attachment does not follow the hand: palm $palm';
     if (human.changedNodes().indexOf(held.node) < 0) throw "Attachment node is not reported as changed";
@@ -141,8 +143,9 @@ class HumanKitTests {
     // light curl brings the middle fingertip toward the palm's face. (Its relaxed idle hand already starts
     // partly curled, so a full curl overshoots there; only the rest pose is held to this.)
     var depth = function():Float {
-      var frame = human.pose.boneFrame(HumanBone.HandR), wrist = human.pose.bonePosition(HumanBone.HandR);
-      var knuckle = human.pose.bonePosition(HumanBone.MiddleR), tip = human.fingertip(ArmR, HumanHand.MIDDLE);
+      var frame = boneFrame(human.pose, HumanBone.HandR), wrist = bonePos(human.pose, HumanBone.HandR);
+      var knuckle = bonePos(human.pose, HumanBone.MiddleR), tip = human.fingertip(ArmR, HumanHand.MIDDLE);
+      if (tip == null) throw "Missing middle fingertip";
       var total = 0.0;
       for (axis in 0...3) total -= (tip[axis] - (wrist[axis] + knuckle[axis]) * 0.5) * frame[8 + axis];
       return total;
@@ -158,11 +161,11 @@ class HumanKitTests {
     human.player.play(asset.clipIndex("idle"), 0.0);
     human.advance(0.0);
     // Its legs are chains, so an ankle can be reached, which the bundled worker's cannot.
-    var foot = human.pose.bonePosition(HumanBone.FootL);
+    var foot = bonePos(human.pose, HumanBone.FootL);
     var ankle = [foot[0] + 0.15, foot[1], foot[2] + 0.15];
     human.reach(LegL, ankle, 1.0);
     human.advance(0.0);
-    if (distance(human.pose.bonePosition(HumanBone.FootL),
+    if (distance(bonePos(human.pose, HumanBone.FootL),
       ankle) > 0.03) throw "A library character's ankle did not reach its target";
     human.release(LegL);
     // It crouches: the pelvis comes down steadily and the feet stay on the floor.
@@ -171,20 +174,20 @@ class HumanKitTests {
     for (amount in [0.0, 0.25, 0.5, 0.75, 1.0]) {
       human.setCrouch(amount);
       human.advance(0.0);
-      var pelvis = human.pose.bonePosition(HumanBone.Pelvis)[2];
+      var pelvis = bonePos(human.pose, HumanBone.Pelvis)[2];
       if (!(pelvis < last)) throw 'The pelvis did not come down at crouch $amount: $pelvis after $last';
       last = pelvis;
-      for (bone in [HumanBone.FootL, HumanBone.FootR]) if (human.pose.bonePosition(bone)[2]
-        > 0.2) throw 'A foot left the floor at crouch $amount: ${human.pose.bonePosition(bone)[2]}';
+      for (bone in [HumanBone.FootL, HumanBone.FootR]) if (bonePos(human.pose, bone)[2]
+        > 0.2) throw 'A foot left the floor at crouch $amount: ${bonePos(human.pose, bone)[2]}';
     }
     human.setCrouch(0.0);
     human.advance(0.0);
-    var standing = human.pose.bonePosition(HumanBone.Pelvis)[2];
+    var standing = bonePos(human.pose, HumanBone.Pelvis)[2];
     if (standing - last < 0.3) throw 'A full crouch only lowered the pelvis ${standing - last} m';
     // Posed from the going-down clip, a depth is that fraction of the way down in the pelvis too.
     human.setCrouch(0.5);
     human.advance(0.0);
-    var halfway = (standing - human.pose.bonePosition(HumanBone.Pelvis)[2]) / (standing - last);
+    var halfway = (standing - bonePos(human.pose, HumanBone.Pelvis)[2]) / (standing - last);
     if (Math.abs(halfway - 0.5) > 0.1) throw 'Half a crouch put the pelvis $halfway of the way down';
     human.setCrouch(0.0);
     human.advance(0.0);
@@ -225,8 +228,9 @@ class HumanKitTests {
     if (plainBody.crouchAmount() != 0.0) throw "A body that cannot crouch crouched";
     var refused = new HumanJob(plainBody).add(new ApproachFor([0.6, 0.0, 0.62], ArmR, 1.0, false, null, bench));
     refused.advance(1.0 / 60.0);
-    if (refused.failure() == null || refused.failure().indexOf("crouching is unsupported")
-      < 0) throw 'A bench was not refused by the worker that cannot crouch: ${refused.failure()}';
+    var refusedFailure = refused.failure();
+    if (refusedFailure == null || refusedFailure.indexOf("crouching is unsupported")
+      < 0) throw 'A bench was not refused by the worker that cannot crouch: $refusedFailure';
     plain.dispose();
     // The checks that name no joints hold on the library character too.
     var again = AnimationAsset.load(assetDir() + "/quaternius-ual/ual-standard.glb");
@@ -262,8 +266,8 @@ class HumanKitTests {
       for (step in 0...10) {
         human.advance(step == 0 ? 0.0 : asset.clipDurations[asset.clipIndex(name)] / 10.0);
         low = Math.min(low,
-          Math.min(human.pose.bonePosition(HumanBone.FootL)[2], human.pose.bonePosition(HumanBone.FootR)[2]));
-        pelvis += human.pose.bonePosition(HumanBone.Pelvis)[2] / 10.0;
+          Math.min(bonePos(human.pose, HumanBone.FootL)[2], bonePos(human.pose, HumanBone.FootR)[2]));
+        pelvis += bonePos(human.pose, HumanBone.Pelvis)[2] / 10.0;
       }
       return {pelvis: pelvis, foot: low};
     };
@@ -441,22 +445,26 @@ class HumanKitTests {
       var body = new HumanBody(human);
       body.advance(0.0);
       // Without a held object Place puts the palm on target.
-      var hand = withObject ? body.toWorld(human.pose.bonePosition(HumanBone.HandR)) : body.gripPoint(ArmR);
+      var hand = withObject ? body.toWorld(bonePos(human.pose, HumanBone.HandR)) : body.gripPoint(ArmR);
       var target = [hand[0] + (withObject ? 0.08 : 0.02), hand[1], hand[2]];
       if (withObject) body.setHeldPoint(ArmR, () -> {
-        var current = body.toWorld(human.pose.bonePosition(HumanBone.HandR));
+        var current = body.toWorld(bonePos(human.pose, HumanBone.HandR));
         return [current[0] + 0.07, current[1], current[2]];
       });
       var place = new Place(target, [ArmR], withObject ? 0.0 : 0.1);
       var job = new HumanJob(body).add(place);
       job.advance(1.0 / 60.0);
-      if (withObject && distance(body.heldPoint(ArmR),
-        target) >= 0.005) throw 'Place did not solve the held-point offset in one advance: ${body.heldPoint(ArmR)}';
+      if (withObject) {
+        var held = body.heldPoint(ArmR);
+        if (held == null || distance(held,
+          target) >= 0.005) throw 'Place did not solve the held-point offset in one advance: $held';
+      }
       for (_ in 0...99) {
         job.advance(1.0 / 60.0);
         if (!place.grip) break;
       }
       var actual = withObject ? body.heldPoint(ArmR) : body.gripPoint(ArmR);
+      if (actual == null) throw 'Place reference point was null (held=$withObject)';
       var error = distance(actual, target);
       if (place.grip || error >= 0.005 || withObject && place.placementError
         >= 0.005)
@@ -466,17 +474,18 @@ class HumanKitTests {
     var human = new HumanCharacter(scene, asset, rig, null, "Unreachable place test");
     var body = new HumanBody(human);
     body.advance(0.0);
-    var hand = body.toWorld(human.pose.bonePosition(HumanBone.HandR));
+    var hand = body.toWorld(bonePos(human.pose, HumanBone.HandR));
     var unreachable = new Place([hand[0] + 2.0, hand[1], hand[2]], [ArmR], 0.1);
     var job = new HumanJob(body).add(unreachable);
     for (_ in 0...5) {
-      var before = body.toWorld(human.pose.bonePosition(HumanBone.HandR));
+      var before = body.toWorld(bonePos(human.pose, HumanBone.HandR));
       job.advance(1.0 / 60.0);
-      var after = body.toWorld(human.pose.bonePosition(HumanBone.HandR));
+      var after = body.toWorld(bonePos(human.pose, HumanBone.HandR));
       if (distance(before, after) > 0.05) throw 'Unreachable Place moved the hand: $before to $after';
     }
-    if (job.failure() == null || job.failure().indexOf("Place target out of reach")
-      < 0) throw 'Unreachable Place did not fail clearly: ${job.failure()}';
+    var failure = job.failure();
+    if (failure == null || failure.indexOf("Place target out of reach")
+      < 0) throw 'Unreachable Place did not fail clearly: $failure';
     human.dispose();
   }
 
@@ -495,7 +504,7 @@ class HumanKitTests {
     if (proxy.capsules.length != 15) throw 'Expected 15 capsules, got ${proxy.capsules.length}';
     var placements = proxy.place(rest);
     var arm = capsuleIndex(proxy, "upper_arm.L");
-    var shoulder = rest.bonePosition(HumanBone.UpperArmL), elbow = rest.bonePosition(HumanBone.ForearmL);
+    var shoulder = bonePos(rest, HumanBone.UpperArmL), elbow = bonePos(rest, HumanBone.ForearmL);
     for (axis in 0...3) if (Math.abs(placements[arm].center[axis] - (shoulder[axis] + elbow[axis]) * 0.5)
       > 1e-6) throw "The upper arm capsule is not centred between shoulder and elbow";
     var along = Mat4.normalize(Mat4.subtract(elbow, shoulder)), axisOfArm = capsuleAxis(placements[arm]);
@@ -554,7 +563,9 @@ class HumanKitTests {
     var placement = proxy.place(human.pose)[0];
     var snapshot = scene.snapshot();
     // The character root sits at the origin, so model space is world space.
-    var world = snapshot.findNode(view.nodes()[0]).worldTransform();
+    var firstNode = snapshot.findNode(view.nodes()[0]);
+    if (firstNode == null) throw "First capsule node missing from snapshot";
+    var world = firstNode.worldTransform();
     for (axis in 0...3) if (Math.abs(world.element(12 + axis) - placement.center[axis])
       > 1e-4) throw "The first capsule node is not where the proxy places it";
     snapshot.dispose();
@@ -576,7 +587,7 @@ class HumanKitTests {
     for (_ in 0...90) {
       walker.advance(step);
       var root = walker.rootTransform();
-      var foot = human.pose.bonePosition(HumanBone.FootL);
+      var foot = bonePos(human.pose, HumanBone.FootL);
       var world = [root[0] * foot[0] + root[4] * foot[1] + root[12], root[1] * foot[0] + root[5] * foot[1] + root[13]];
       heights.push(foot[2]);
       worldFeet.push(world);
@@ -611,8 +622,8 @@ class HumanKitTests {
   static function reaching(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
     var human = new HumanCharacter(scene, asset, rig, null, "Reacher");
     human.advance(0.0);
-    var shoulder = human.pose.bonePosition(HumanBone.UpperArmR);
-    var restHand = human.pose.bonePosition(HumanBone.HandR);
+    var shoulder = bonePos(human.pose, HumanBone.UpperArmR);
+    var restHand = bonePos(human.pose, HumanBone.HandR);
     var description = HumanDescription.measure(human.pose, human.height());
     var reachLength = description.upperArm + description.forearm;
     // Ahead of the right shoulder and a little down: well within reach.
@@ -620,16 +631,16 @@ class HumanKitTests {
     var target = [for (axis in 0...3) shoulder[axis] + direction[axis] * reachLength * 0.8];
     human.reach(ArmR, target);
     human.advance(0.0);
-    var hand = human.pose.bonePosition(HumanBone.HandR);
+    var hand = bonePos(human.pose, HumanBone.HandR);
     if (distance(hand, target) > 0.01) throw 'The wrist reached ${hand}, not ${target}';
-    var elbow = human.pose.bonePosition(HumanBone.ForearmR);
+    var elbow = bonePos(human.pose, HumanBone.ForearmR);
     if (elbow[2] >= (shoulder[2] + hand[2]) * 0.5) throw "The elbow does not bend downwards";
 
     // Out of reach: the arm straightens towards the target.
     var far = [for (axis in 0...3) shoulder[axis] + direction[axis] * reachLength * 3.0];
     human.reach(ArmR, far);
     human.advance(0.0);
-    hand = human.pose.bonePosition(HumanBone.HandR);
+    hand = bonePos(human.pose, HumanBone.HandR);
     var towards = Mat4.normalize(Mat4.subtract(hand, shoulder));
     if (Mat4.dot(towards, direction) < 0.99 || Math.abs(distance(hand,
       shoulder) - reachLength) > 0.02) throw "An unreachable target does not straighten the arm towards it";
@@ -637,12 +648,12 @@ class HumanKitTests {
     // Half weight lands between the animation and the full reach.
     human.reach(ArmR, target, 0.5);
     human.advance(0.0);
-    var half = human.pose.bonePosition(HumanBone.HandR);
+    var half = bonePos(human.pose, HumanBone.HandR);
     if (distance(half, target) < 0.01 || distance(half, restHand) < 0.01) throw "Half-weight IK does not blend";
 
     human.release(ArmR);
     human.advance(0.0);
-    if (distance(human.pose.bonePosition(HumanBone.HandR),
+    if (distance(bonePos(human.pose, HumanBone.HandR),
       restHand) > 1e-4) throw "Releasing the arm does not restore its animated pose";
     var rejected = false;
     try human.reach(LegL, [0.3, 0.1, 0.1]) catch (_:Dynamic) rejected = true;
@@ -701,7 +712,9 @@ class HumanKitTests {
         throw 'A thicker object did not close the $hand hand further: ${shallow[1]}, ${medium[1]}, ${deep[1]}';
       // Each finger's tip ends as deep as the object, to a few millimetres.
       body.setGrasp(hand, 0.05);
-      human.setHandCurls(hand, body.grasp(hand));
+      var graspCurls = body.grasp(hand);
+      if (graspCurls == null) throw 'Missing grasp for $hand';
+      human.setHandCurls(hand, graspCurls);
       human.advance(0.0);
       for (finger in [HumanHand.INDEX,
         HumanHand.MIDDLE, HumanHand.RING, HumanHand.PINKY]) if (Math.abs(body.fingerDepth(hand,
@@ -724,6 +737,7 @@ class HumanKitTests {
     // Holding, the fingers settle into the grasp; letting go, they relax and the grasp is forgotten.
     body.setGrasp(ArmR, 0.05);
     var wanted = body.grasp(ArmR);
+    if (wanted == null) throw "Missing right-hand grasp";
     body.setCarry([ArmR]);
     for (_ in 0...60) body.advance(step);
     var held = human.handCurls(ArmR);
@@ -740,7 +754,9 @@ class HumanKitTests {
 
   static function grasped(body:HumanBody, hand:HumanLimb, depth:Float):Array<Float> {
     body.setGrasp(hand, depth);
-    return body.grasp(hand);
+    var curls = body.grasp(hand);
+    if (curls == null) throw 'Missing grasp for $hand at depth $depth';
+    return curls;
   }
 
   /** Leaning carries the shoulders forward, an unused arm hangs instead of swinging back, and standing up undoes it. */
@@ -750,7 +766,7 @@ class HumanKitTests {
     human.advance(0.0);
     var body = new HumanBody(human);
     var step = 1.0 / 60.0;
-    var shoulderX = function(bone:HumanBone):Float return human.pose.bonePosition(bone)[0];
+    var shoulderX = function(bone:HumanBone):Float return bonePos(human.pose, bone)[0];
     var upright = shoulderX(HumanBone.UpperArmR);
     var wanted = 0.06;
     var made = body.leanFor(ArmR, wanted);
@@ -769,7 +785,7 @@ class HumanKitTests {
       > 0.01) throw 'Leaning moved the shoulder $leaned m, not the ${made.shift} m predicted';
     body.setLean(0.5);
     for (_ in 0...90) body.advance(step);
-    var far = human.pose.bonePosition(HumanBone.UpperArmL), hand = human.pose.bonePosition(HumanBone.HandL);
+    var far = bonePos(human.pose, HumanBone.UpperArmL), hand = bonePos(human.pose, HumanBone.HandL);
     var length = body.description.upperArm + body.description.forearm;
     if (far[2] - hand[2] < 0.6 * length || Math.abs(hand[0] - far[0])
       > 0.25 * length) throw 'The arm not reaching does not hang under its shoulder while leaning: $far to $hand';
@@ -788,7 +804,7 @@ class HumanKitTests {
   static function elbowStaysPut(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
     var human = new HumanCharacter(scene, asset, rig, null, "Sweeper");
     human.advance(0.0);
-    var shoulder = human.pose.bonePosition(HumanBone.UpperArmR);
+    var shoulder = bonePos(human.pose, HumanBone.UpperArmR);
     var description = HumanDescription.measure(human.pose, human.height());
     var radius = (description.upperArm + description.forearm) * 0.75;
     var previous:Null<Array<Float>> = null;
@@ -798,7 +814,7 @@ class HumanKitTests {
       var target = [shoulder[0] + radius * Math.sin(angle), shoulder[1], shoulder[2] - radius * Math.cos(angle)];
       human.reach(ArmR, target);
       human.advance(0.0);
-      var elbow = human.pose.bonePosition(HumanBone.ForearmR);
+      var elbow = bonePos(human.pose, HumanBone.ForearmR);
       if (previous != null) worst = Math.max(worst, distance(elbow, previous));
       previous = elbow;
     }
@@ -829,7 +845,7 @@ class HumanKitTests {
         return description.upperArm + description.forearm;
       })();
       for (limb in [ArmL, ArmR]) {
-        var shoulder = human.pose.bonePosition(limb == ArmL ? HumanBone.UpperArmL : HumanBone.UpperArmR);
+        var shoulder = bonePos(human.pose, limb == ArmL ? HumanBone.UpperArmL : HumanBone.UpperArmR);
         var elbowBone = limb == ArmL ? HumanBone.ForearmL : HumanBone.ForearmR;
         for (ring in 0...12) {
           // A great circle: the plane through the shoulder with normal (cos a cos b, sin a cos b, sin b).
@@ -848,7 +864,7 @@ class HumanKitTests {
             }
             human.reach(limb, [for (i in 0...3) shoulder[i] + radius * axis[i]]);
             human.advance(0.0);
-            var elbow = human.pose.bonePosition(elbowBone);
+            var elbow = bonePos(human.pose, elbowBone);
             if (previous != null) {
               var moved = distance(elbow, previous);
               if (moved > worst) {
@@ -1049,7 +1065,7 @@ class HumanKitTests {
       var human = new HumanCharacter(scene, asset, rig, null, "Arc");
       var body = new HumanBody(human);
       for (_ in 0...30) body.advance(1.0 / 60.0);
-      var stand = human.pose.bonePosition(HumanBone.FootL)[2];
+      var stand = bonePos(human.pose, HumanBone.FootL)[2];
       body.walker.setCarrying(carrying);
       body.walker.follow(corner ? [[0.0, 0.0], [3.0, 0.0], [3.0, 2.0], [6.0, 2.0]] : [[0.0, 0.0], [8.0, 0.0]], 1.4);
       var low = Math.POSITIVE_INFINITY,
@@ -1058,7 +1074,7 @@ class HumanKitTests {
       for (index in 0...(corner ? 700 : 360)) {
         body.advance(1.0 / 60.0);
         if (index < 90) continue;
-        var z = human.pose.bonePosition(HumanBone.FootL)[2], pelvis = human.pose.bonePosition(HumanBone.Pelvis)[2];
+        var z = bonePos(human.pose, HumanBone.FootL)[2], pelvis = bonePos(human.pose, HumanBone.Pelvis)[2];
         low = Math.min(low, z);
         high = Math.max(high, z);
         hips = [Math.min(hips[0], pelvis), Math.max(hips[1], pelvis)];
@@ -1134,10 +1150,10 @@ class HumanKitTests {
       var body = new HumanBody(human, null, posture);
       var step = 1.0 / 60.0;
       for (_ in 0...30) body.advance(step);
-      var before = body.toWorld(human.pose.bonePosition(HumanBone.FootL));
+      var before = body.toWorld(bonePos(human.pose, HumanBone.FootL));
       body.walker.follow([[0.0, 0.0], [30.0, 0.0]], 1.0);
       for (_ in 0...10) body.advance(step);
-      var after = body.toWorld(human.pose.bonePosition(HumanBone.FootL));
+      var after = body.toWorld(bonePos(human.pose, HumanBone.FootL));
       human.dispose();
       return Math.sqrt(Math.pow(after[0] - before[0], 2) + Math.pow(after[1] - before[1], 2));
     };
@@ -1157,11 +1173,11 @@ class HumanKitTests {
     human.player.play(asset.clipIndex("idle"), 0.0);
     human.advance(0.0);
     var pitch = function():Float {
-      var ankle = human.pose.bonePosition(HumanBone.FootL), toe = human.pose.bonePosition(HumanBone.ToeL);
+      var ankle = bonePos(human.pose, HumanBone.FootL), toe = bonePos(human.pose, HumanBone.ToeL);
       return Math.atan2(toe[2] - ankle[2],
         Math.sqrt(Math.pow(toe[0] - ankle[0], 2) + Math.pow(toe[1] - ankle[1], 2))) * 180 / Math.PI;
     };
-    var foot = human.pose.bonePosition(HumanBone.FootL);
+    var foot = bonePos(human.pose, HumanBone.FootL);
     var before = pitch();
     var target = [foot[0] - 0.12, foot[1], foot[2] + 0.12];
     var bones = [rig.joint(HumanBone.ThighL), rig.joint(HumanBone.ShinL), rig.joint(HumanBone.FootL)];
@@ -1170,7 +1186,7 @@ class HumanKitTests {
       human.instance.setIk(2, bones[0], bones[1], bones[2], target, [1.0, 0.0, 0.0], 1.0, 1.0, index);
       human.advance(0.0);
       swing[index] = Math.abs(pitch() - before);
-      if (distance(human.pose.bonePosition(HumanBone.FootL),
+      if (distance(bonePos(human.pose, HumanBone.FootL),
         target) > 0.01) throw "The ankle did not reach its target with the foot's pitch kept";
     }
     human.dispose();
@@ -1203,8 +1219,9 @@ class HumanKitTests {
       > 0.3)) throw 'The planner knelt for a bench a crouch reaches: kneel ${bench.kneel}, crouch ${bench.crouch}';
     var tooLow = new HumanJob(body).add(new ApproachFor([0.6, 0.0, 0.05], ArmR));
     tooLow.advance(1.0 / 60.0);
-    if (tooLow.failure() == null || tooLow.failure().indexOf("even kneeling")
-      < 0) throw 'A point on the floor did not say it is out of reach kneeling: ${tooLow.failure()}';
+    var tooLowFailure = tooLow.failure();
+    if (tooLowFailure == null || tooLowFailure.indexOf("even kneeling")
+      < 0) throw 'A point on the floor did not say it is out of reach kneeling: $tooLowFailure';
     // A kneel stands back up: the body is not left kneeling when it walks.
     body.setKneel(1.0);
     for (_ in 0...200) body.advance(1.0 / 60.0);
@@ -1329,13 +1346,13 @@ class HumanKitTests {
       job.advance(1.0 / 60.0);
       if (!checkedSlot && job.currentIndex() >= 1) {
         checkedSlot = true;
-        var shoulder = body.toWorld(human.pose.bonePosition(HumanBone.UpperArmR));
+        var shoulder = body.toWorld(bonePos(human.pose, HumanBone.UpperArmR));
         if (distance(shoulder, slot) > body.description.upperArm
           + body.description.forearm + 0.02) throw 'Fetch approach stopped outside slot reach: $shoulder to $slot';
       }
       if (!checkedPlace && job.currentIndex() >= 4) {
         checkedPlace = true;
-        var hand = body.toWorld(human.pose.bonePosition(HumanBone.HandR));
+        var hand = body.toWorld(bonePos(human.pose, HumanBone.HandR));
         var reach = body.description.upperArm + body.description.forearm;
         if (distance(hand,
           placePoint) >= 0.9 * reach) throw 'Delivery did not approach the place point: hand=$hand target=$placePoint';
@@ -1356,7 +1373,7 @@ class HumanKitTests {
     var human = new HumanCharacter(scene, asset, rig, null, "ReachTasker");
     var walker = new HumanWalker(human);
     human.advance(0.0);
-    var shoulder = human.pose.bonePosition(HumanBone.UpperArmR);
+    var shoulder = bonePos(human.pose, HumanBone.UpperArmR);
     var description = HumanDescription.measure(human.pose, human.height());
     var reachLength = description.upperArm + description.forearm;
     var direction = Mat4.normalize([1.0, -0.2, -0.3]);
@@ -1372,7 +1389,7 @@ class HumanKitTests {
         var root = walker.rootTransform();
         if (Math.abs(root[12] - 1.5) > 1e-3
           || Math.abs(root[13]) > 1e-3) throw 'The body did not stop at the spot: ${root[12]}, ${root[13]}';
-        var hand = human.pose.bonePosition(HumanBone.HandR);
+        var hand = bonePos(human.pose, HumanBone.HandR);
         if (distance(hand, target) > 0.01) throw 'The wrist did not reach the target: $hand vs $target';
         if (human.player.currentClip()
           != asset.clipIndex("interact")) throw "The interact clip is not playing while holding";
@@ -1383,7 +1400,7 @@ class HumanKitTests {
     if (!task.isDone()) throw "The reach task never finished";
     // A clean release: the IK no longer pins the wrist to the target.
     for (_ in 0...12) task.advance(step);
-    var released = human.pose.bonePosition(HumanBone.HandR);
+    var released = bonePos(human.pose, HumanBone.HandR);
     if (distance(released,
       target) < 0.02) throw "The reach did not release cleanly; the wrist is still pinned to the target";
     var resetRoute = new HumanReachTask(walker, [[2.0, 1.0], [2.5, 1.0]], 1.0, ArmR, target, 0.2, 0.1);
@@ -1399,7 +1416,7 @@ class HumanKitTests {
     var human = new HumanCharacter(scene, asset, rig, null, "JobWorker");
     var body = new HumanBody(human);
     body.advance(0.0);
-    var shoulder = human.pose.bonePosition(HumanBone.UpperArmR);
+    var shoulder = bonePos(human.pose, HumanBone.UpperArmR);
     var pickPoint = body.toWorld([shoulder[0] + 0.32, shoulder[1] - 0.03, shoulder[2] - 0.18]);
     var approach = new ApproachFor(pickPoint, ArmR);
     var pick = new Pick(pickPoint, [ArmR], 0.25);
@@ -1431,7 +1448,7 @@ class HumanKitTests {
         approached = true;
         // The target lies straight ahead of the reaching shoulder, within reach.
         var root = body.rootTransform();
-        var shoulderNow = body.toWorld(human.pose.bonePosition(HumanBone.UpperArmR));
+        var shoulderNow = body.toWorld(bonePos(human.pose, HumanBone.UpperArmR));
         var dx = pickPoint[0] - shoulderNow[0], dy = pickPoint[1] - shoulderNow[1];
         var range = Math.sqrt(dx * dx + dy * dy);
         var reachLength = body.description.upperArm + body.description.forearm;
@@ -1450,7 +1467,7 @@ class HumanKitTests {
         carried = true;
         // The fingers closed on what the hand carries.
         if (human.handCurl(ArmR) < 0.45) throw 'The carrying hand is only ${human.handCurl(ArmR)} curled';
-        var hand = human.pose.bonePosition(HumanBone.HandR);
+        var hand = bonePos(human.pose, HumanBone.HandR);
         if (distance(hand,
           body.carryTargetModel(ArmR)) > 0.03) throw 'The carrying hand left its chest-relative pose: $hand';
         var delta = body.rootTransform()[12] - before;
@@ -1471,23 +1488,24 @@ class HumanKitTests {
     for (_ in 0...30) body.advance(step);
     for (hand in [ArmL, ArmR]) {
       var bone = hand == ArmL ? HumanBone.HandL : HumanBone.HandR;
-      if (distance(human.pose.bonePosition(bone),
+      if (distance(bonePos(human.pose, bone),
         body.carryTargetModel(hand)) > 0.03) throw 'Two-hand carry missed the $hand hand target';
     }
     body.setCarry([ArmL]);
     body.advance(0.0);
     if (body.isCarrying(ArmR) || body.reachTargetWorld(ArmR) != null
-      || distance(human.pose.bonePosition(HumanBone.HandR),
+      || distance(bonePos(human.pose, HumanBone.HandR),
       body.carryTargetModel(ArmR)) < 0.04) throw "Dropped right hand remained locked in its carry pose";
     body.setCarry([]);
     body.advance(0.0);
     if (body.isCarrying(ArmL) || body.reachTargetWorld(ArmL) != null
-      || distance(human.pose.bonePosition(HumanBone.HandL),
+      || distance(bonePos(human.pose, HumanBone.HandL),
       body.carryTargetModel(ArmL)) < 0.04) throw "Dropped left hand remained locked in its carry pose";
     var malformed = new HumanJob(body).add(WalkTo.along([[0.0, 0.0], [1.0]], 1.0));
     malformed.advance(step);
-    if (malformed.failure() == null
-      || malformed.failure().indexOf("finite x and y") < 0) throw "Malformed route point was accepted";
+    var malformedFailure = malformed.failure();
+    if (malformedFailure == null
+      || malformedFailure.indexOf("finite x and y") < 0) throw "Malformed route point was accepted";
     human.dispose();
 
     var unreachableHuman = new HumanCharacter(scene, asset, rig, null, "UnreachableWorker");
@@ -1610,6 +1628,18 @@ class HumanKitTests {
         throw 'A route between two platforms entered one at ($x, $y)';
     }
     Sys.println('routing: a ${Math.round(length(through) * 100) / 100} m detour round one platform for a ${Math.round(length([[0.0, 0.0], [2.0, 0.0]]) * 100) / 100} m walk');
+  }
+
+  static function bonePos(pose:HumanPose, bone:HumanBone):Array<Float> {
+    var pos = pose.bonePosition(bone);
+    if (pos == null) throw 'Missing bone position for $bone';
+    return pos;
+  }
+
+  static function boneFrame(pose:HumanPose, bone:HumanBone):Array<Float> {
+    var frame = pose.boneFrame(bone);
+    if (frame == null) throw 'Missing bone frame for $bone';
+    return frame;
   }
 
   static function checkRigid(m:Array<Float>, label:String):Void {
