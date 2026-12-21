@@ -72,7 +72,7 @@ class ToolServiceModule extends MachineComponent {
     }
   }
   static function numberFor(spec:ToolServiceSpec, outlets:Int):String {
-    var key = haxe.Json.stringify([
+    var key = materia.project.CanonicalJson.write([
       spec.connectorKey,
       spec.protocol,
       machinekit.component.ComponentNumberKey.encode(spec.voltage),

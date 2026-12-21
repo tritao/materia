@@ -15,7 +15,8 @@ class RouterMountClearanceTests {
   public static function main():Void {
     var input = Sys.getEnv("ROUTER_MOUNT_SCREEN"), output = Sys.getEnv("ROUTER_MOUNT_NATIVE");
     if (input == null || output == null) throw "Set absolute ROUTER_MOUNT_SCREEN and ROUTER_MOUNT_NATIVE paths";
-    var plan:Dynamic = haxe.Json.parse(std.fs.Files.readText(input).unwrap()), rows:Array<Dynamic> = [];
+    var plan:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(input).unwrap()),
+      rows:Array<Dynamic> = [];
     var beds:Array<Dynamic> = plan.beds;
     for (bed in beds) {
       var router = new SheetRouter(new SheetRouterSpec(bed.bedMm));
@@ -67,7 +68,7 @@ class RouterMountClearanceTests {
               : "CLEAR: native solid separates from continuous profile")
           };
           rows.push(result);
-          Sys.println(haxe.Json.stringify(result));
+          Sys.println(materia.project.CanonicalJson.write(result));
           Sys.stdout().flush();
         }
       } catch (e:Dynamic) {
@@ -79,7 +80,7 @@ class RouterMountClearanceTests {
       for (p in members) p.close();
     }
     std.fs.Files.writeText(output,
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         status: "Native profile/member check; detailed mount release remains open",
         sourceScreenSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(input).unwrap()))
           .toHex(),
@@ -90,8 +91,7 @@ class RouterMountClearanceTests {
           "Service wrench and cassette withdrawal paths remain unqualified",
           "No structural solve or dynamic acceptance"
         ]
-      },
-      null,
+      }),
       "  ")).unwrap();
   }
 }

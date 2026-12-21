@@ -88,8 +88,9 @@ class FixingSockets {
     });
     return new CastInsert(new ComponentValues().setToken("body", InsertBodyCodec.encode(body)).setToken("holes",
       InsertHoles.fromNeutral([hole])).setToken("origin",
-      haxe.Json.stringify(InsertOrigin.InsertOriginCodec.record(origin))).setToken("anchorage",
-      haxe.Json.stringify(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(CatalogueRetention)))
+      materia.project.CanonicalJson.write(InsertOrigin.InsertOriginCodec.record(origin))).setToken("anchorage",
+      materia.project.CanonicalJson
+      .write(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(CatalogueRetention)))
       .setToken("stockMaterial",
       Stainless14571).setToken("role",
       ThreadedAnchor).setToken("finish",

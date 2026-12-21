@@ -438,7 +438,7 @@ class MillCasting extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   static function bossesOf(text:Null<String>):Array<ColumnBoss> {
     if (text == null) return [];
-    var raw:Array<Dynamic> = haxe.Json.parse(text);
+    var raw:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(text);
     return [for (b in raw) {
       y: (b.y: Float),
       z: (b.z: Float),
@@ -451,7 +451,7 @@ class MillCasting extends MachineComponent {
   override public function values():ComponentValues {
     var out = new ComponentValues().setToken("kind", Std.string(kind)).setToken("material", materialSpec());
     if (bosses.length == 0) out.setUnset("bosses");
-    else out.setToken("bosses", haxe.Json.stringify(bosses));
+    else out.setToken("bosses", materia.project.CanonicalJson.write(bosses));
     return out;
   }
 }

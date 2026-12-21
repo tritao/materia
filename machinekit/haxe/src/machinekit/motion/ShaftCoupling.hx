@@ -3,7 +3,6 @@ package machinekit.motion;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
-import haxe.Json;
 import machinekit.component.Bom;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
@@ -111,7 +110,7 @@ class ShaftCoupling extends MachineComponent {
     boreB).setNumber("outerDiameter",
     outerDiameter).setNumber("length",
     length).setToken("setScrews",
-    haxe.Json.stringify(setScrews)).setToken("material",
+    materia.project.CanonicalJson.write(setScrews)).setToken("material",
     materialSpec());
 
   override public function hasGeometry():Bool return true;
@@ -166,7 +165,7 @@ class ShaftCoupling extends MachineComponent {
   }
 
   public static function setScrewsFromText(text:String):Array<ShaftCouplingSetScrew> {
-    var rows:Array<Dynamic> = Json.parse(text);
+    var rows:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(text);
     return [for (row in rows) {
       z: cast Reflect.field(row, "z"), angle: cast Reflect.field(row, "angle")
     }];

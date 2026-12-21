@@ -30,7 +30,8 @@ class SheetRouterAxesTests {
     var index = 0;
     for (entry in machines) {
       var digest = materia.project.CanonicalJson.digest({
-        definition: haxe.Json.parse(materia.assembly.AssemblyDefinitionCodec.encode(entry.machine.definition())),
+        definition: cadkit.parametric.DocumentCodec
+          .parseJson(materia.assembly.AssemblyDefinitionCodec.encode(entry.machine.definition())),
         members: [for (member in entry.machine.components()) {
           id: member.id, designation: member.component.designation, key: member.component.geometryKey(Preview)
         }]

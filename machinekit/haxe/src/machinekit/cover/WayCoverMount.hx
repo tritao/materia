@@ -123,8 +123,9 @@ class WayCoverMount extends MachineComponent {
   override public function componentType():Null<machinekit.component.ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues()
     .setToken("drawing", drawingNumber).setNumber("halfWidth", halfWidth).setNumber("height", height)
-    .setNumber("thickness", thickness).setNumber("below", below).setToken("bores", haxe.Json.stringify(bores))
-    .setToken("cuts", haxe.Json.stringify(cuts)).setToken("attachment", writeAttachment(attachment))
+    .setNumber("thickness", thickness).setNumber("below", below).setToken("bores",
+    materia.project.CanonicalJson.write(bores))
+    .setToken("cuts", materia.project.CanonicalJson.write(cuts)).setToken("attachment", writeAttachment(attachment))
     .setToken("material", materialSpec());
 
   static function writeAttachment(a:Null<MountAttachment>):String {
@@ -145,14 +146,14 @@ class WayCoverMount extends MachineComponent {
       through: f.through, drawn: f.drawn, fit: f.fit
     }];
     var data:MountAttachmentRecipe = {version: 1, stock: a.stock, bolted: bolts, pinned: pins};
-    return haxe.Json.stringify(data);
+    return materia.project.CanonicalJson.write(data);
   }
   static function readBores(text:String):Array<MountBore> {
-    var rows:Array<Dynamic> = cast haxe.Json.parse(text);
+    var rows:Array<Dynamic> = cast cadkit.parametric.DocumentCodec.parseJson(text);
     return [for (r in rows) {x: r.x, y: r.y, d: r.d}];
   }
   static function readCuts(text:String):Array<MountCut> {
-    var rows:Array<Dynamic> = cast haxe.Json.parse(text);
+    var rows:Array<Dynamic> = cast cadkit.parametric.DocumentCodec.parseJson(text);
     return [for (r in rows) {x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1}];
   }
   static function readFrame(r:Dynamic):materia.assembly.AssemblyRecord.AssemblyFrame {
@@ -171,7 +172,7 @@ class WayCoverMount extends MachineComponent {
   static function readHoles(rows:Null<Array<Dynamic>>):Null<Array<machinekit.component.BoltedFace.BoltHole>>
     return rows == null ? null : [for (r in rows) {x: r.x, y: r.y}];
   static function readAttachment(text:String):Null<MountAttachment> {
-    var data:Dynamic = haxe.Json.parse(text);
+    var data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     if (data == null) return null;
     if (data.version != 1) throw "Unsupported cover mount attachment recipe";
     var stock:Array<MountStock> = [for (b in (cast data.stock:Array<Dynamic>))
@@ -200,7 +201,7 @@ class WayCoverMount extends MachineComponent {
     var stock = [for (b in attachment.stock) dimensionsKey([b.x0, b.x1, b.y0, b.y1, b.z0, b.z1])];
     var bolts = [for (face in attachment.bolted) {
       var role = switch face.role {
-        case Clamped(size, clearance, grip, recess): haxe.Json.stringify({
+        case Clamped(size, clearance, grip, recess): materia.project.CanonicalJson.write({
           size: size,
           dimensions: dimensionsKey([clearance, grip]),
           recess: recess == null ? null : dimensionsKey([recess.diameter, recess.depth])
@@ -222,7 +223,11 @@ class WayCoverMount extends MachineComponent {
       drawn: pin.drawn,
       fit: pin.fit
     }];
-    return machinekit.component.BomRevision.fingerprint(haxe.Json.stringify({stock: stock, bolts: bolts, pins: pins}),
+    return machinekit.component.BomRevision.fingerprint(materia.project.CanonicalJson.write({
+      stock: stock,
+      bolts: bolts,
+      pins: pins
+    }),
       1);
   }
 

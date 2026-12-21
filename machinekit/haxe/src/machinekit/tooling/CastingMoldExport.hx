@@ -9,7 +9,6 @@ import cadkit.drawing.DrawingEntity;
 import cadkit.drawing.Dxf;
 import cadkit.drawing.Svg;
 import cadkit.sheetmetal.Point2;
-import haxe.Json;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import materia.project.SceneArtifact;
@@ -28,7 +27,8 @@ class CastingMoldExport {
 
   static function text(path:String, value:String):Void std.fs.Files.writeText(path, value).unwrap();
 
-  static function data(path:String, value:Dynamic):Void text(path, Json.stringify(value, null, "\t") + "\n");
+  static function data(path:String, value:Dynamic):Void text(path,
+    std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(value), "\t") + "\n");
 
   public static function write(p:CastingMoldPlan,
       dir:String,

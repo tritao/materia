@@ -34,7 +34,7 @@ class ToolingVolume extends MachineComponent {
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.tooling.volume",
       parameters(), v -> new ToolingVolume(v)).numbered(v -> {
-        var volume = MoldVolumeRecords.snapshot(haxe.Json.parse(v.token("volume")));
+        var volume = MoldVolumeRecords.snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("volume")));
         return machinekit.component.PartNumbers.bounded('MOLD-${volume.id.toUpperCase()}');
       }));
   }
@@ -72,7 +72,8 @@ class ToolingVolume extends MachineComponent {
       });
 
   public function new(?input:ComponentValues) {
-    var v = P.resolve(parameters(), input), record = MoldVolumeRecords.snapshot(haxe.Json.parse(v.token("volume")));
+    var v = P.resolve(parameters(), input),
+      record = MoldVolumeRecords.snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("volume")));
     var material = v.token("stockMaterial");
     super(machinekit.component.PartNumbers.bounded("MOLD-" + record.id + "-"
       + ToolingCodec.digest({

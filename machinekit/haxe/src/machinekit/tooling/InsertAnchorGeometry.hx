@@ -439,8 +439,9 @@ class InsertAnchorGeometry {
     }
     var selected = choose(spec, rules, anchors), values = source.values().copy();
     values.setToken("holes", InsertHoles.fromNeutral(spec.holes)).setToken("origin",
-      haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))).setToken("anchorage",
-      haxe.Json.stringify(C.record(selected)));
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin)))
+      .setToken("anchorage",
+      materia.project.CanonicalJson.write(C.record(selected)));
     return new CastInsert(values);
   }
 
@@ -494,7 +495,7 @@ class InsertAnchorGeometry {
   public static function components(spec:InsertSpec):Array<InsertAnchorComponent> {
     var record = InsertSpecCodec.record(spec);
     var source = InsertSpecCodec.snapshot(record), result:Array<InsertAnchorComponent> = [];
-    checkedHoleClearance(haxe.Json.stringify(record), source);
+    checkedHoleClearance(materia.project.CanonicalJson.write(record), source);
     var holes = materia.casting.InsertStages.holes(source, materia.casting.InsertStages.InsertStage.BeforeCasting);
     switch source.anchorage {
       case Undeclared, CatalogueRetention:
@@ -772,9 +773,10 @@ class InsertAnchorGeometry {
       liftingShareN:Float):Null<String> {
     var where = switch context {
       case FootprintOnly: "footprint";
-      case Casting(_, pose, bodyKey): bodyKey == null ? null : bodyKey + "|" + haxe.Json.stringify(pose);
+      case Casting(_, pose, bodyKey): bodyKey == null
+        ? null : bodyKey + "|" + materia.project.CanonicalJson.write(pose);
     };
-    return where == null ? null : source.geometryKey() + "|" + haxe.Json.stringify(rule)
+    return where == null ? null : source.geometryKey() + "|" + materia.project.CanonicalJson.write(rule)
       + "|" + where + "|" + Std.string(liftingShareN);
   }
 
@@ -929,8 +931,9 @@ class InsertAnchorGeometry {
     var max = {x: stock.x + stock.width + margin, y: stock.y + stock.depth + margin, z: high};
     // The region depends on the keyed casting, the pose and the window alone: each lifting pass and each candidate
     // pattern of one insert crops the same one.
-    var key = bodyKey == null ? null : bodyKey + "|" + haxe.Json.stringify(pose) + "|" + haxe.Json.stringify(min) + "|"
-      + haxe.Json.stringify(max);
+    var key = bodyKey == null ? null : bodyKey + "|" + materia.project.CanonicalJson.write(pose) + "|"
+      + materia.project.CanonicalJson.write(min) + "|"
+      + materia.project.CanonicalJson.write(max);
     var region = windows.get(key, () -> {
       var scope = new cadkit.modeling.Scope();
       try {
@@ -1003,8 +1006,10 @@ class InsertAnchorGeometry {
     switch context {
       case FootprintOnly:
       case Casting(_, pose, bodyKey):
-        var region = window == null ? "body" : haxe.Json.stringify(window.min) + "|" + haxe.Json.stringify(window.max);
-        if (bodyKey != null) key = bodyKey + "|" + haxe.Json.stringify(pose) + "|" + source.geometryKey() + "|" + cover
+        var region = window == null ? "body" : materia.project.CanonicalJson.write(window.min) + "|"
+          + materia.project.CanonicalJson.write(window.max);
+        if (bodyKey != null) key = bodyKey + "|" + materia.project.CanonicalJson.write(pose) + "|"
+          + source.geometryKey() + "|" + cover
           + "|" + minimumEmbedment + "|" + region;
     }
     return confirmations.get(key, () -> contained(source, context, cover, minimumEmbedment, window));
@@ -1137,11 +1142,12 @@ class InsertAnchorGeometry {
         + row.owner + ": " + Std.string(error);
       for (hardware in components) {
         var pose = F.compose(row.pose, hardware.pose), screw = hardware.part;
-        result.push({key: "anchor|" + screw.geometryKey() + "|" + haxe.Json.stringify(pose), build: () -> {
-          var occupancy = screws.posed(screw, pose);
-          occupancy.shape.setThreadedFaces([]);
-          return occupancy;
-        }
+        result.push({key: "anchor|" + screw.geometryKey() + "|" + materia.project.CanonicalJson.write(pose),
+          build: () -> {
+            var occupancy = screws.posed(screw, pose);
+            occupancy.shape.setThreadedFaces([]);
+            return occupancy;
+          }
         });
       }
     }

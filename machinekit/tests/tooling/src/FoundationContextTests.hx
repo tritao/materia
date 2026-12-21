@@ -65,14 +65,16 @@ class FoundationContextTests {
     var values = CastInsert.boxValues(40,
       30, 20).setToken("role", materia.casting.InsertSpec.InsertRole.GuideSeat).setToken("finish",
       materia.casting.InsertSpec.InsertFinish.AsSupplied).setToken("interfaces",
-      haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records(requirements)));
+      materia.project.CanonicalJson
+      .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(requirements)));
     var placements:Array<CastInsertPlacement> = [for (side in [-1, 1]) {
       var declared = materia.casting.InterfaceRequirement.InterfaceRequirements.copy(requirements);
       declared[0].relationshipIds.push(side < 0 ? "seat-axis-left" : "seat-axis-right");
       {
         id:side < 0 ? "left" : "right", purpose:materia.casting.InsertSpec.InsertRole.GuideSeat,
           part:new CastInsert(values.copy().setToken("interfaces",
-          haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records(declared)))),
+          materia.project.CanonicalJson
+          .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(declared)))),
           pose:F.translation(side * 25,
           0,
           40), openings:[materia.casting.CastingPatterns.face("body.z-max")]
@@ -159,9 +161,10 @@ class FoundationContextTests {
       case Axis(_, _, _):
     }
     rejects(() -> ToolingCodec.copyInput(altered), "Interface context differs from source requirement or pose");
-    var missing:Dynamic = haxe.Json.parse(encoded);
+    var missing:Dynamic = cadkit.parametric.DocumentCodec.parseJson(encoded);
     Reflect.deleteField(missing.input, "datumScheme");
-    rejects(() -> ToolingCodec.decodeInput(haxe.Json.stringify(missing)), "Missing input field: datumScheme");
+    rejects(() -> ToolingCodec.decodeInput(materia.project.CanonicalJson.write(missing)),
+      "Missing input field: datumScheme");
     var budgeted = ToolingCodec.copyInput(input);
     budgeted.interfaceContext = null;
     var budgetFingerprint = ToolingCodec.inputFingerprint(budgeted);

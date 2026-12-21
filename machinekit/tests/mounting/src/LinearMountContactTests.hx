@@ -83,7 +83,7 @@ class LinearMountContactTests {
       check(fem.parts.length == 1 && Math.abs(fem.totalMassKg - member.massProperties().mass) < 1e-12,
         "shared receiver mass and inertia enter existing FEM export exactly once");
       if (output != null) std.fs.Files.writeText(output + '/fem-mass.json',
-        haxe.Json.stringify(fem, null, "  ")).unwrap();
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
       var model:machinekit.structural.LinearMountCompliance.MountComplianceRecord = {
         schema: 1,
         host: "pad",
@@ -101,7 +101,7 @@ class LinearMountContactTests {
       };
       var supported = new machinekit.assembly.MachineAssembly();
       var compliant = new machinekit.structural.LinearMountSteel(member.values().setToken("compliance",
-        haxe.Json.stringify(model)));
+        materia.project.CanonicalJson.write(model)));
       supported.addComponent("receiver", compliant, F.translation(10, 20, 30));
       supported.addComponent("pad",
         new machinekit.structural.LinearMountSteel(new ComponentValues().setNumber("width", width).setNumber("length",
@@ -128,7 +128,8 @@ class LinearMountContactTests {
       model.terms[0].members = ["missing"];
       var broken = new machinekit.assembly.MachineAssembly();
       broken.addComponent("receiver",
-        new machinekit.structural.LinearMountSteel(member.values().setToken("compliance", haxe.Json.stringify(model))));
+        new machinekit.structural.LinearMountSteel(member.values().setToken("compliance",
+        materia.project.CanonicalJson.write(model))));
       broken.addComponent("pad", member);
       broken.addComponent("rack", rack, pose);
       var refused = false;
@@ -138,7 +139,7 @@ class LinearMountContactTests {
         _ -> false) catch (_:Dynamic) refused = true;
       check(refused, "FEM rejects a missing load-path member instead of exporting a hidden rigid support");
       if (output != null) std.fs.Files.writeText(output + '/fem-compliance.json',
-        haxe.Json.stringify(supportedFem, null, "  ")).unwrap();
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(supportedFem), "  ")).unwrap();
 
       var raw = own(rack.geometry()), placed = own(PosedParts.moved(raw, pose));
       check(receiver.valid() && placed.valid(), "receiver and supplier rack are valid native solids");
@@ -228,7 +229,7 @@ class LinearMountContactTests {
         receiver.shape.exportStep(output + '/receiver.step');
         placed.shape.exportStep(output + '/rack.step');
         std.fs.Files.writeText(output + '/contact.json',
-          haxe.Json.stringify({
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
             reviewOnly: true,
             scope: "One sourced 500 mm section; no host brackets, adjustment bar, joints, replication, modes or fatigue qualified",
             rackDesignation: rack.spec.designation,
@@ -239,8 +240,7 @@ class LinearMountContactTests {
             minimumPinionClearanceMm: minimumClearance,
             bolts: bolts,
             contacts: contacts
-          },
-          null,
+          }),
           "  ")).unwrap();
       }
     } catch (error:Dynamic) {

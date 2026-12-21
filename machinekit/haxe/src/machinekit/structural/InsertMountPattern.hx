@@ -65,6 +65,6 @@ class InsertMountPattern {
     for (route in derived.routes) manufacturing.holeRoutes.push(route);
     return new CastInsert(source.values().copy().setToken("holes",
       InsertHoles.fromNeutral(spec.holes)).setToken("origin",
-      haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(spec.origin))));
   }
 }

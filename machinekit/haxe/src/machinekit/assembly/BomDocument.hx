@@ -225,10 +225,12 @@ class BomDocument {
           || old.manufacturingVariant != item.manufacturingVariant
           || old.manufacturingProcess != item.manufacturingProcess
           || old.quantity.unit != item.quantity.unit
-          || haxe.Json.stringify(old.properties) != haxe.Json.stringify(item.properties)
-          || haxe.Json.stringify(old.procurement) != haxe.Json.stringify(item.procurement)
+          || materia.project.CanonicalJson.write(old.properties) != materia.project.CanonicalJson.write(item.properties)
+          || materia.project.CanonicalJson.write(old.procurement)
+          != materia.project.CanonicalJson.write(item.procurement)
           || old.maturity != item.maturity
-          || haxe.Json.stringify(old.requirements) != haxe.Json.stringify(item.requirements)
+          || materia.project.CanonicalJson.write(old.requirements)
+          != materia.project.CanonicalJson.write(item.requirements)
           || old.fingerprint != item.fingerprint || old.releasedRevision != item.releasedRevision
           || old.releaseCurrent != item.releaseCurrent)
           throw 'BOM part number "${item.partNumber}" has conflicting metadata or values';

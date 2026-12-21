@@ -22,10 +22,11 @@ class CastInsert extends MachineComponent {
       materia.casting.InsertMaterial.C45Bright),
     P.text("holes", InsertHoles.fromNeutral([])),
     P.text("interfaces", "[]"),
-    P.text("anchorage", haxe.Json.stringify(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(Undeclared))),
+    P.text("anchorage",
+      materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(Undeclared))),
     P.text("body", InsertBodyCodec.encode(Primitive(Box(35, 400, 20)))),
     P.text("origin",
-      haxe.Json.stringify(materia.casting
+      materia.project.CanonicalJson.write(materia.casting
       .InsertOrigin.InsertOriginCodec.record(Fabricated(materia.casting.InsertManufacturing.InsertManufacturingCodec
       .draft(materia.casting.InsertMaterial.InsertMaterials
       .specification(materia.casting.InsertMaterial.C45Bright)))))),
@@ -52,7 +53,8 @@ class CastInsert extends MachineComponent {
       }).procured(v -> {
       var body = InsertBodyCodec.decode(v.token("body"));
       var holes = InsertHoles.records(v.token("holes"));
-      var origin = materia.casting.InsertOrigin.InsertOriginCodec.snapshot(haxe.Json.parse(v.token("origin")), body,
+      var origin = materia.casting.InsertOrigin.InsertOriginCodec
+        .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("origin")), body,
         holes);
       return switch origin {
         case Fabricated(_): Make("machined steel");
@@ -86,9 +88,12 @@ class CastInsert extends MachineComponent {
     v.setToken("body", InsertBodyCodec.encode(body));
     v.setToken("holes", InsertHoles.fromNeutral(holes));
     v.setToken("interfaces",
-      haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records(materia.casting
-      .InterfaceRequirement.InterfaceRequirements.snapshot(haxe.Json.parse(v.token("interfaces"))))));
-    var origin = materia.casting.InsertOrigin.InsertOriginCodec.snapshot(haxe.Json.parse(v.token("origin")),
+      materia.project.CanonicalJson
+      .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(materia.casting
+      .InterfaceRequirement.InterfaceRequirements
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("interfaces"))))));
+    var origin = materia.casting.InsertOrigin.InsertOriginCodec
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("origin")),
       body,
       holes);
     switch origin {
@@ -97,19 +102,23 @@ class CastInsert extends MachineComponent {
           != v.token("stockMaterial")) throw "Insert manufacturing grade differs from source stock";
         materia.casting.InsertManufacturing.InsertManufacturingCodec.references(manufacturing,
           holes,
-          materia.casting.InterfaceRequirement.InterfaceRequirements.snapshot(haxe.Json.parse(v.token("interfaces"))));
+          materia.casting.InterfaceRequirement.InterfaceRequirements
+          .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("interfaces"))));
       case Catalogue(_):
     }
-    v.setToken("origin", haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(origin)));
+    v.setToken("origin",
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(origin)));
     var anchorage =
-      materia.casting.InsertAnchorage.InsertAnchorageCodec.snapshot(haxe.Json.parse(v.token("anchorage")));
+      materia.casting.InsertAnchorage.InsertAnchorageCodec
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("anchorage")));
     materia.casting.InsertAnchorage.InsertAnchorageCodec.references(anchorage,
       body,
       holes,
       origin,
-      materia.casting.InterfaceRequirement.InterfaceRequirements.snapshot(haxe.Json.parse(v.token("interfaces"))));
+      materia.casting.InterfaceRequirement.InterfaceRequirements
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("interfaces"))));
     v.setToken("anchorage",
-      haxe.Json.stringify(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(anchorage)));
+      materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(anchorage)));
     if (v.number("positionTolerance") <= 0) throw "Insert tolerance must be positive";
     if (StringTools.trim(v.token("label")).length == 0) throw "Insert needs a label";
     var materialId = stockMaterialId(cast v.token("stockMaterial"));
@@ -137,7 +146,8 @@ class CastInsert extends MachineComponent {
         {width: diameter, depth: diameter, height: materia.casting.InsertSpec.InsertBodyCodec.height(body)};
     };
     var interfaces =
-      materia.casting.InterfaceRequirement.InterfaceRequirements.snapshot(haxe.Json.parse(v.token("interfaces")));
+      materia.casting.InterfaceRequirement.InterfaceRequirements
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("interfaces")));
     var finished = switch materia.casting.InsertFinishing.assess(body, interfaces) {
       case Resolved(steel):
         steel;
@@ -156,7 +166,8 @@ class CastInsert extends MachineComponent {
     sourceDesign = new machinekit.design.DesignInterfaces(holeInterfaces.holes,
       holeInterfaces.datums,
       holeInterfaces.material,
-      materia.casting.InterfaceRequirement.InterfaceRequirements.snapshot(haxe.Json.parse(v.token("interfaces"))));
+      materia.casting.InterfaceRequirement.InterfaceRequirements
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("interfaces"))));
     if (buildStage() == materia.casting.InsertStages.InsertStage.Service) addFacet(sourceDesign);
     else {
       sourceDesign.check(this);
@@ -190,8 +201,8 @@ class CastInsert extends MachineComponent {
   public static function manufacturedValues(material:materia.casting
     .InsertMaterial):ComponentValues return new ComponentValues().setToken("stockMaterial",
     material).setToken("origin",
-    haxe.Json
-    .stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(Fabricated(materia.casting.InsertManufacturing
+    materia.project.CanonicalJson
+    .write(materia.casting.InsertOrigin.InsertOriginCodec.record(Fabricated(materia.casting.InsertManufacturing
     .InsertManufacturingCodec.draft(materia.casting.InsertMaterial.InsertMaterials.specification(material))))));
 
   /** Explicit source authoring for holes which must exist during the pour.
@@ -199,7 +210,8 @@ class CastInsert extends MachineComponent {
 	 */
   public static function precastHoles(values:ComponentValues, encodedHoles:String):ComponentValues {
     var result = values.copy(), holes = InsertHoles.records(encodedHoles);
-    var origin = materia.casting.InsertOrigin.InsertOriginCodec.snapshot(haxe.Json.parse(result.token("origin")),
+    var origin = materia.casting.InsertOrigin.InsertOriginCodec
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(result.token("origin")),
       InsertBodyCodec.decode(result.token("body")),
       holes);
     switch origin {
@@ -211,7 +223,7 @@ class CastInsert extends MachineComponent {
         throw "Catalogue holes are supplied by the product, not a made-insert hole route";
     }
     return result.setToken("holes", InsertHoles.fromNeutral(holes)).setToken("origin",
-      haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(origin)));
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(origin)));
   }
 
   public function bodySpec():InsertBody return InsertBodyCodec.decode(parameterToken("body"));
@@ -233,9 +245,10 @@ class CastInsert extends MachineComponent {
     return {
       body: body,
       anchorage: materia.casting.InsertAnchorage.InsertAnchorageCodec
-        .snapshot(haxe.Json.parse(parameterToken("anchorage"))),
+        .snapshot(cadkit.parametric.DocumentCodec.parseJson(parameterToken("anchorage"))),
       holes: holes,
-      origin: materia.casting.InsertOrigin.InsertOriginCodec.snapshot(haxe.Json.parse(parameterToken("origin")),
+      origin: materia.casting.InsertOrigin.InsertOriginCodec
+        .snapshot(cadkit.parametric.DocumentCodec.parseJson(parameterToken("origin")),
         body,
         holes),
       interfaces: sourceDesign.precisionRequirements()

@@ -54,7 +54,8 @@ class FoundationJointDesignTests {
     return new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(width, 40, 20), holes).setToken("role",
       materia.casting.InsertSpec.InsertRole.ColumnMount).setToken("finish",
       materia.casting.InsertSpec.InsertFinish.AsSupplied).setToken("interfaces",
-      haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement]))));
+      materia.project.CanonicalJson
+      .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement]))));
   }
   static function fixture(definition:FoundationJoint, upperZ:Float = 42):MachineAssembly return model(definition,
     upperZ).assembly;
@@ -124,9 +125,11 @@ class FoundationJointDesignTests {
   }
   /** One hash-integrity regression covers every listed package artifact. */
   static function packageIntegrity(directory:String):Void {
-    var manifest:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/manifest.json").unwrap());
+    var manifest:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/manifest.json").unwrap());
     check(manifest.version == 16, "the package has one strict boundary format");
-    var report:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/tooling-section-drawings.json").unwrap());
+    var report:Dynamic = cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(directory + "/tooling-section-drawings.json").unwrap());
     var records:Array<Dynamic> = cast report.drawings;
     var rendered = records.filter(record -> record.validation.status == "pass");
     check(rendered.length > 0, "the package includes finished tooling sections");
@@ -168,9 +171,11 @@ class FoundationJointDesignTests {
     check(materia.tooling.ToolingCodec.canonical(checks.concat(fabrication.validation)) == validationBefore,
       "the input summary preserves every detailed validation record");
 
-    var manifest:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/manifest.json").unwrap());
+    var manifest:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/manifest.json").unwrap());
     var rows:Array<Dynamic> =
-      cast haxe.Json.parse(std.fs.Files.readText(directory + "/" + manifest.validation).unwrap());
+      cast cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(directory + "/" + manifest.validation).unwrap());
     check(rows.filter(row -> StringTools.startsWith(Std.string(row.rule), "tooling.foundation-joint.")).length == 18,
       "generation retains every source joint check in the detailed report");
     var synthetic = [
@@ -407,7 +412,7 @@ class FoundationJointDesignTests {
     check(plan.changeRequests.filter(c -> c.kind
       == materia.tooling.casting.CastingMoldPlan.DesignChangeKind.FoundationJointDefinition).length == 1,
       "removing the declaration restores the real source request in the mold planner");
-    var old:Dynamic = haxe.Json.parse(materia.tooling.ToolingCodec.canonical(options));
+    var old:Dynamic = cadkit.parametric.DocumentCodec.parseJson(materia.tooling.ToolingCodec.canonical(options));
     Reflect.setField(old, "groutedJoints", new Array<Dynamic>());
     rejects(() -> materia.tooling.casting.CastingMoldPlan.MoldOptions.read(old), "Invalid mold process record");
   }

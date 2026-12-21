@@ -448,7 +448,8 @@ class ToolingPackageManifest {
   }
 
   public static function verify(dir:String):Void {
-    var manifest:Dynamic = haxe.Json.parse(std.fs.Files.readText(dir + "/manifest.json").unwrap());
+    var manifest:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(dir + "/manifest.json").unwrap());
     var keys = [
       "format",
       "version",
@@ -485,7 +486,8 @@ class ToolingPackageManifest {
     }
     if (manifest.validation != "fabrication-validation.json" || files.filter(file -> file.path
       == manifest.validation).length != 1) throw "Missing hashed fabrication validation report";
-    readValidation(haxe.Json.parse(std.fs.Files.readText(dir + "/" + manifest.validation).unwrap()));
+    readValidation(cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(dir + "/" + manifest.validation).unwrap()));
     var expected = fingerprint(manifest);
     if (expected != manifest.packageFingerprint) throw "Tooling package fingerprint differs";
   }

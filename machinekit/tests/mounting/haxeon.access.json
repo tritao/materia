@@ -14,8 +14,5 @@
     }
   },
   "target": "host",
-  "outputDir": "../../../build/sheet-router-work/shared-mount-build",
-  "compat": [
-    "haxe"
-  ]
+  "outputDir": "../../../build/sheet-router-work/shared-mount-build"
 }

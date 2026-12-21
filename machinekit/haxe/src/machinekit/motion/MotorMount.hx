@@ -203,7 +203,7 @@ class MotorMount extends MachineComponent {
 
   static function rbkData(model:String, revision:String):Dynamic {
     var interfaces = rbkCache.get(() -> {
-      var data:Dynamic = haxe.Json.parse(RbkMountData.text());
+      var data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(RbkMountData.text());
       var rows:Array<Dynamic> = data.interfaces;
       return rows;
     });

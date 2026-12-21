@@ -77,7 +77,7 @@ class Carriage extends MachineComponent {
 
   static function numberFor(bore:Float, width:Float, length:Float, guideSpacing:Float,
       guideSeat:Float, nut:LeadScrewNut, fit:BearingHousingFit, railY:Null<Float>):String {
-    var key = haxe.Json.stringify([
+    var key = materia.project.CanonicalJson.write([
       [
         bore,
         width,

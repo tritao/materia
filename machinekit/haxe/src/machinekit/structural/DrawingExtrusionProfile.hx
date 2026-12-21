@@ -28,13 +28,13 @@ class DrawingExtrusionProfile implements StructuralProfile {
   }
   /** Declared identity and geometry for portable recipes; excludes supplier metadata. */
   public function sectionText():String {
-    var text = haxe.Json.stringify(section);
+    var text = materia.project.CanonicalJson.write(section);
     if (text.length > 4000000) throw "Drawing section payload exceeds portable recipe limit";
     return text;
   }
   public static function fromText(text:String):DrawingExtrusionProfile {
     if (text == null || text.length > 4000000) throw "Invalid drawing section payload size";
-    return new DrawingExtrusionProfile(haxe.Json.parse(text));
+    return new DrawingExtrusionProfile(cadkit.parametric.DocumentCodec.parseJson(text));
   }
   public static function defaultSectionText():String return '{"section_id":"REF-S20","dimensions_mm":[20,20],"loops":[[[-10,-10,0],[10,-10,0],[10,10,0],[-10,10,0]]],"circles":[],"area_mm2":400}';
 

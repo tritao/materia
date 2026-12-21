@@ -75,7 +75,7 @@ class BomExampleTests {
       .requireReadable([for (occurrence in machine.definition().occurrences) occurrence.id]);
     var document = machine.bomDocument(name, "test-commit", "2026-01-01T00:00:00Z");
     checkNumbers(name, document.assembly);
-    var json:Dynamic = haxe.Json.parse(haxe.Json.stringify(document));
+    var json:Dynamic = cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson.write(document));
     if (json.schema != "machinekit.bom" || json.version != 1 || json.machineId != name
       || json.sourceCommit != "test-commit" || json.assembly.path != "") throw 'Invalid $name BOM document';
     if (document.procurement.length == 0) throw 'Empty $name BOM';
@@ -111,7 +111,8 @@ class BomExampleTests {
         var plate:BenchMill.MillMotorPlate = cast matches[0];
         var motorFlange = drive.motor.mounting();
         if (plate.flange == null || motorFlange == null || plate.flange.holeDiameter != motorFlange.holeDiameter
-          || haxe.Json.stringify(plate.flange.holes) != haxe.Json.stringify(motorFlange.holes))
+          || materia.project.CanonicalJson.write(plate.flange.holes)
+          != materia.project.CanonicalJson.write(motorFlange.holes))
           throw 'Motor plate $id must use its motor flange pattern';
       }
       var power =

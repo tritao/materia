@@ -39,12 +39,16 @@ class Bom {
       if (existing.description != item.description
         || existing.material != item.material || existing.typeId != item.typeId || existing.valuesKey != item.valuesKey
         || existing.fingerprint != item.fingerprint || existing.maturity != item.maturity
-        || haxe.Json.stringify(existing.procurement) != haxe.Json.stringify(item.procurement)
-        || haxe.Json.stringify(existing.requirements)
-        != haxe.Json.stringify(machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements))
-        || haxe.Json.stringify(existing.properties) != haxe.Json.stringify(item.properties)
-        || haxe.Json.stringify(existing.measure) != haxe.Json.stringify(item.measure)
-        || haxe.Json.stringify(existing.cuts) != haxe.Json.stringify(item.cuts) || existing.familyId
+        || materia.project.CanonicalJson.write(existing.procurement)
+        != materia.project.CanonicalJson.write(item.procurement)
+        || materia.project.CanonicalJson.write(existing.requirements)
+        != materia.project.CanonicalJson
+        .write(machinekit.component.Procurement.ProcurementCodec.copyRequirements(item.requirements))
+        || materia.project.CanonicalJson.write(existing.properties)
+        != materia.project.CanonicalJson.write(item.properties)
+        || materia.project.CanonicalJson.write(existing.measure) != materia.project.CanonicalJson.write(item.measure)
+        || materia.project.CanonicalJson.write(existing.cuts) != materia.project.CanonicalJson.write(item.cuts)
+        || existing.familyId
         != item.familyId || existing.manufacturingVariant != item.manufacturingVariant || existing.manufacturingProcess
         != item.manufacturingProcess) throw 'BOM part number "${item.partNumber}" has conflicting metadata or values';
       existing.quantity += item.quantity * quantity;

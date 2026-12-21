@@ -14,7 +14,7 @@ class CableHarness {
   final plan:Dynamic;
 
   public function new(text:String) {
-    plan = haxe.Json.parse(text);
+    plan = cadkit.parametric.DocumentCodec.parseJson(text);
     if (plan.schema_version != 1 || plan.units != "mm"
       || plan.manufacturing_qualified != false) throw "Expected reference cable geometry plan v1 in mm";
     var wires:Array<Dynamic> = plan.wires, ends:Array<Dynamic> = plan.ends;

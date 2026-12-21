@@ -233,7 +233,8 @@ class MachineAssemblyDescriptionTests {
     var restored = MachineAssembly.decode(outer.encode());
     var flat = restored.definition();
     var sliderDefinition = [for (entry in flat.definitions) if (entry.collisionHulls != null) entry][0];
-    if (haxe.Json.stringify(sliderDefinition.collisionHulls) != haxe.Json.stringify(collision.hulls))
+    if (materia.project.CanonicalJson.write(sliderDefinition.collisionHulls)
+      != materia.project.CanonicalJson.write(collision.hulls))
       throw "Authored collision pieces must survive nested assembly round trip";
     var switches = flat.switches;
     if (switches == null || switches.length != 1

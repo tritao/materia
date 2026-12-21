@@ -159,12 +159,13 @@ class LinearMountAccessTests {
         new LinearMountNutCassette(cage.values().setNumber("length", 100));
       }, "changed length cannot strand source pockets outside stock");
       if (output != null) {
-        std.fs.Files.writeText(output + "/mass.json", haxe.Json.stringify(fem, null, "  ")).unwrap();
+        std.fs.Files.writeText(output + "/mass.json",
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
         host.shape.exportStep(output + "/host.step");
         cageBody.shape.exportStep(output + "/cassette.step");
         coverBody.shape.exportStep(output + "/cover.step");
         std.fs.Files.writeText(output + "/access.json",
-          haxe.Json.stringify({
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
             reviewOnly: true,
             railDatumMm: 12,
             tubeMm: {width: 100, height: 100, wall: 6, length: 540},
@@ -180,8 +181,7 @@ class LinearMountAccessTests {
               "Weld pad and drilled tube require structural/fatigue rerun",
               "Torque/bearing strength not released"
             ]
-          },
-          null,
+          }),
           "  ")).unwrap();
       }
     } catch (error:Dynamic) {

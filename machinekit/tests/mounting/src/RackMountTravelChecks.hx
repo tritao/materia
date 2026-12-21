@@ -365,7 +365,7 @@ class RackMountTravelChecks {
         == 0 ? "continuous sweep passes; declared fits and mesh have separate qualifications" : "FAIL"
     };
     std.fs.Files.writeText('build/router-mount-implementation/travel-' + Std.int(bed) + '.json',
-      haxe.Json.stringify(output, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ")).unwrap();
     Sys.println('Mount continuous sweep '
       + bed + ': ' + proofs + ' certified pairs, ' + nativeCalls + ' distances, ' + failures.length + ' failures');
     Sys.stdout().flush();

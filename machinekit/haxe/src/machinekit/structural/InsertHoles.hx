@@ -81,7 +81,7 @@ class InsertHoles {
   public static function through(diameter:Float, depth:Float, ?thread:cadkit.threads.ThreadSpec):String {
     if (!Math.isFinite(diameter + depth)
       || diameter <= 0 || depth <= 0) throw "Insert drilling dimensions must be finite and positive";
-    return haxe.Json.stringify({
+    return materia.project.CanonicalJson.write({
       version: 5,
       holes: [{
         id: "fixing",
@@ -103,13 +103,13 @@ class InsertHoles {
     });
   }
 
-  public static function fromNeutral(holes:Array<InsertHole>):String return haxe.Json.stringify({
+  public static function fromNeutral(holes:Array<InsertHole>):String return materia.project.CanonicalJson.write({
     version: 5,
     holes: InsertHoleCodec.snapshot(holes)
   });
 
   public static function records(text:String):Array<InsertHole> {
-    var raw:Dynamic = haxe.Json.parse(text);
+    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     materia.casting.CastingFeatureCodec.fields(raw, ["version", "holes"]);
     if (raw.version != 5 || !Std.isOfType(raw.holes, Array)) throw "Unsupported insert hole recipe";
     var holes:Array<Dynamic> = cast raw.holes;

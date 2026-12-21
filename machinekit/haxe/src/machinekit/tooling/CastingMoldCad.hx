@@ -521,7 +521,8 @@ class CastingMoldCad {
         var volume = uncovered.volume();
         if (volume > 1e-3) {
           throw "Uncovered mold boundary "
-            + index + ": " + volume + " mm3 at " + haxe.Json.stringify(machinekit.assembly.PosedParts.boxOf(uncovered));
+            + index + ": " + volume + " mm3 at "
+            + materia.project.CanonicalJson.write(machinekit.assembly.PosedParts.boxOf(uncovered));
         }
         for (part in owned) part.close();
       } catch (e:Dynamic) {
@@ -597,11 +598,11 @@ class CastingMoldCad {
       if (Math.abs(mass - p.handling.castingMassKg) > 1e-5
         || Math.abs(mx / mass - center.x) + Math.abs(my / mass - center.y) + Math.abs(mz / mass - center.z)
         > 1e-5) throw "Casting mass/CoM differs from exact CAD with steel bores: CAD "
-        + mass + " kg at " + haxe.Json.stringify({
+        + mass + " kg at " + materia.project.CanonicalJson.write({
           x: mx / mass,
           y: my / mass,
           z: mz / mass
-        }) + ", plan " + p.handling.castingMassKg + " kg at " + haxe.Json.stringify(center);
+        }) + ", plan " + p.handling.castingMassKg + " kg at " + materia.project.CanonicalJson.write(center);
       rv = rebuilt.volume();
       if (difference > 1e-3) throw "Casting reconstruction differs by " + difference + " mm3";
       for (part in references) part.close();

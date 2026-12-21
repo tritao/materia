@@ -56,7 +56,7 @@ class InsertStageTests {
     function values():ComponentValues return new ComponentValues().setNumber("width",
       40).setNumber("depth", 40).setNumber("height",
       50).setToken("postCureBonds",
-      haxe.Json.stringify(materia.casting.PostCureBond.PostCureBonds.records(bonds)));
+      materia.project.CanonicalJson.write(materia.casting.PostCureBond.PostCureBonds.records(bonds)));
     var foundation = new machinekit.structural.MineralFoundation(values(),
       [],
       null,
@@ -79,9 +79,9 @@ class InsertStageTests {
       decoded = materia.tooling.ToolingCodec.decodeInput(encoded);
     check(decoded.postCureInserts[0].bond.receiver.id == "hatch-receiver",
       "delivered source retains receiver provenance");
-    var oldFormat:Dynamic = haxe.Json.parse(encoded);
+    var oldFormat:Dynamic = cadkit.parametric.DocumentCodec.parseJson(encoded);
     oldFormat.version = 24;
-    rejects(() -> materia.tooling.ToolingCodec.decodeInput(haxe.Json.stringify(oldFormat)),
+    rejects(() -> materia.tooling.ToolingCodec.decodeInput(materia.project.CanonicalJson.write(oldFormat)),
       "Unsupported tooling source format or version");
     var fingerprint = materia.tooling.ToolingCodec.inputFingerprint(input);
     decoded.postCureInserts[0].bond.receiver.depth += 1;
@@ -143,7 +143,7 @@ class InsertStageTests {
     var values = CastInsert.boxValues(50,
       40, 20).setToken("role", materia.casting.InsertSpec.InsertRole.GenericMount).setToken("holes",
       InsertHoles.fromNeutral(holes)).setToken("origin",
-      haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec
       .record(materia.casting.InsertOrigin.Fabricated(manufacturing))));
     var source = new CastInsert(values), spec = source.insertSpec();
     var input:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
@@ -191,7 +191,7 @@ class InsertStageTests {
       "portable assembly reconstruction retains the physical manufacturing stage");
     var stockValues = values.copy().setToken("body",
       InsertBodyCodec.encode(Primitive(Box(50, 40, 21)))).setToken("interfaces",
-      haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records([{
+      materia.project.CanonicalJson.write(materia.casting.InterfaceRequirement.InterfaceRequirements.records([{
         id: "finished-top",
         geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(F.translation(0, 0, 20)),
         route: materia.casting.InterfaceRequirement.InterfaceRoute.Ground,

@@ -71,7 +71,7 @@ class RealRackMountTests {
     }
     var result = cleat.connection(1000, 400, 400);
     check(result.pass, "cleat connection envelope");
-    Sys.println(haxe.Json.stringify(result));
+    Sys.println(materia.project.CanonicalJson.write(result));
     var rack = run.section, mesh = RackGeometry.rack(run);
     check(mesh.length == 2000 && mesh.teeth == 400, "run mesh fields");
     var b = new machinekit.assembly.AxisBuilder();
@@ -190,7 +190,11 @@ class RealRackMountTests {
       if (!std.fs.Files.metadata(made).isOk()) std.fs.Files.createDirectory(made).unwrap();
     }
     std.fs.Files.writeText(output + "/local-mass.json",
-      haxe.Json.stringify({massKg: total, members: masses, connectionScreens: built.connectionScreens}, null,
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        massKg: total,
+        members: masses,
+        connectionScreens: built.connectionScreens
+      }),
       "  ")).unwrap();
 
     Sys.println("RealRackMountTests: " + assertions + " local source/contact assertions passed");

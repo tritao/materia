@@ -87,7 +87,8 @@ class RegionCorePlannerTests {
       FabricationTests.spec(),
       null,
       process));
-    var castability:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/castability-analysis.json").unwrap());
+    var castability:Dynamic = cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(directory + "/castability-analysis.json").unwrap());
     check(castability != null && (cast Reflect.field(castability, "proposals"):Array<Dynamic>).length > 0,
       "native process export retains the real castability report without orthogonal section support");
     check(Reflect.field(castability, "sourceFingerprint") == process.sourceFingerprint && Reflect.field(castability,

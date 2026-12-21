@@ -181,7 +181,7 @@ class PanelNativeTests {
         "physical pin pair exact blocking edges, including sliding contact");
       members.reverse();
       var permuted = SweptRemoval.analyze(members);
-      check(haxe.Json.stringify(report) == haxe.Json.stringify(permuted),
+      check(materia.project.CanonicalJson.write(report) == materia.project.CanonicalJson.write(permuted),
         "member permutation preserves complete removal report");
       localLower.close();
       upper.close();

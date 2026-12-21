@@ -23,7 +23,8 @@ class BomExport {
     var releases = std.fs.Files.metadata(releasePath).isOk()
       ? machinekit.component.BomReleases.parse(std.fs.Files.readText(releasePath).unwrap()) : null;
     std.fs.Files.writeText(args[3],
-      haxe.Json.stringify(machine.bomDocument(args[0], args[1], args[2], releases), null, "  ") + "\n").unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(machine.bomDocument(args[0], args[1], args[2],
+      releases)), "  ") + "\n").unwrap();
   }
 
   /** The names supported by the command and by example-BOM validation. */

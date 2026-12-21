@@ -136,8 +136,8 @@ class ScrewdriverProcessTests {
 
     var a = new TighteningModel(program(), joint()), b = new TighteningModel(program(), joint());
     var same = true;
-    for (i in 0...1500) if (haxe.Json.stringify(a.step(input(i * 0.01)))
-      != haxe.Json.stringify(b.step(input(i * 0.01)))) same = false;
+    for (i in 0...1500) if (materia.project.CanonicalJson.write(a.step(input(i * 0.01)))
+      != materia.project.CanonicalJson.write(b.step(input(i * 0.01)))) same = false;
     check(same, "Identical samples give identical traces");
     var boundary = new TighteningModel(program(), joint());
     var initial = boundary.step(input(0));

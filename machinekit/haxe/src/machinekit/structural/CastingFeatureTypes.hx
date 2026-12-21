@@ -203,12 +203,12 @@ private class AnchorsCodec extends CastingCodec {
   override public function type():String return "casting-anchors";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic
-    return {anchors: haxe.Json.stringify(materia.casting.InsertAnchorage.EmbeddedAnchors
+    return {anchors: materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.EmbeddedAnchors
       .records((cast feature: CastingAnchorsFeature).anchors))};
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
     return new CastingAnchorsFeature(materia.casting.InsertAnchorage.EmbeddedAnchors
-      .snapshot(haxe.Json.parse(context.string(data, "anchors"))));
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(context.string(data, "anchors"))));
 
   override public function defaultLabel(feature:Feature):String return "Embedded anchors";
 }
@@ -219,12 +219,12 @@ private class ReceiversCodec extends CastingCodec {
   override public function type():String return "casting-receivers";
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic
-    return {bonds: haxe.Json
-      .stringify(materia.casting.PostCureBond.PostCureBonds.records((cast feature: CastingReceiversFeature).bonds))};
+    return {bonds: materia.project.CanonicalJson
+      .write(materia.casting.PostCureBond.PostCureBonds.records((cast feature: CastingReceiversFeature).bonds))};
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
     return new CastingReceiversFeature(materia.casting.PostCureBond.PostCureBonds
-      .snapshot(haxe.Json.parse(context.string(data, "bonds"))));
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(context.string(data, "bonds"))));
 
   override public function defaultLabel(feature:Feature):String return "Post-cure receivers";
 }

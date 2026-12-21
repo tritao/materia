@@ -242,9 +242,10 @@ class LinearMountAssemblyTests {
         padBody.shape.exportStep(output + "/pad.step");
         layerBody.shape.exportStep(output + "/replication.step");
         std.fs.Files.writeText(output + "/assembly.json", assembly.encode()).unwrap();
-        std.fs.Files.writeText(output + "/mass.json", haxe.Json.stringify(fem, null, "  ")).unwrap();
+        std.fs.Files.writeText(output + "/mass.json",
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(fem), "  ")).unwrap();
         std.fs.Files.writeText(output + "/geometry.json",
-          haxe.Json.stringify({
+          std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
             reviewOnly: true,
             sourceRack: rack.spec.designation,
             lengthMm: length,
@@ -268,8 +269,7 @@ class LinearMountAssemblyTests {
               "Nominal guide block used; supplier sweep still required",
               "No new SR-D3 pass"
             ]
-          },
-          null,
+          }),
           "  ")).unwrap();
       }
     } catch (e:Dynamic) {

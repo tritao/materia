@@ -114,9 +114,9 @@ class MachineKitDocuments {
             case Unset:
               "null";
             case Number(number):
-              haxe.Json.stringify(number);
+              materia.project.CanonicalJson.write(number);
             case Token(text):
-              haxe.Json.stringify(text);
+              materia.project.CanonicalJson.write(text);
             case _:
               throw 'Unsupported optional input "$name"';
           });

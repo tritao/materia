@@ -39,7 +39,8 @@ class FoundationRelationshipTests {
     var values = CastInsert.boxValues(40,
       30, 20).setToken("role", materia.casting.InsertSpec.InsertRole.GuideSeat).setToken("finish",
       materia.casting.InsertSpec.InsertFinish.AsSupplied).setToken("interfaces",
-      haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records(requirements)));
+      materia.project.CanonicalJson
+      .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(requirements)));
     var result = new MachineAssembly();
     result.addComponent("left", new CastInsert(values));
     result.addComponent("right", new CastInsert(values), F.translation(60, 0, 0));

@@ -126,7 +126,8 @@ class WayCoverTests {
         "a mount retains its drawing identity and drilled revision");
       check(mount.values().token("attachment") == restored.values().token("attachment"),
         "saved feet retain stock, bolt faces and dowel patterns");
-      check(haxe.Json.stringify(mount.machinedCuts()) == haxe.Json.stringify(restored.machinedCuts()),
+      check(materia.project.CanonicalJson.write(mount.machinedCuts())
+        == materia.project.CanonicalJson.write(restored.machinedCuts()),
         "saved mounts retain derived drilling");
       var a = mount.geometry(), b = restored.geometry(), added = a.subtract(b), removed = b.subtract(a);
       var difference = added.volume() + removed.volume();

@@ -118,7 +118,7 @@ class RackMountInterfaces {
     if (matches.length != 1) throw "Thread identity lost";
     var h = matches[0], relative = F.compose(F.inverse(machine.zeroPose(fit.host)), machine.zeroPose(fit.screw));
     var key = host.geometryKey(Preview)
-      + "|" + screw.geometryKey(Preview) + "|" + haxe.Json.stringify(relative) + "|" + h.id;
+      + "|" + screw.geometryKey(Preview) + "|" + materia.project.CanonicalJson.write(relative) + "|" + h.id;
     if (checked.exists(key)) return;
     // Remove only the declared thread's major-diameter envelope. Any interference
     // left over is a head, plain-shank, blind-tip or unrelated-stock clash.

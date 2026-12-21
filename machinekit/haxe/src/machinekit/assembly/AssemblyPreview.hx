@@ -93,14 +93,14 @@ class AssemblyPreview {
         case Computed(_):
           false;
       };
-      var massKey = haxe.Json.stringify({
+      var massKey = materia.project.CanonicalJson.write({
         mass: mass.mass,
         centre: [mass.centreOfMass.x, mass.centreOfMass.y, mass.centreOfMass.z],
         inertia: inertiaKey,
         declared: declared
       });
       var designationKey = entry.component.designation + "|" + entry.component.materialId + "|" + massKey + (collision
-        == null ? "" : haxe.Json.stringify(collision.hulls));
+        == null ? "" : materia.project.CanonicalJson.write(collision.hulls));
       var candidates = definitionByDesignation.get(designationKey);
       var component = definitions.get(entry.id);
       if (component == null) throw 'Preview has no definition for "${entry.id}"';

@@ -55,7 +55,7 @@ class MoldSceneTests {
           "Every EPS source feature has forming tooling");
         var again = SceneArtifact.decode(SceneArtifact.encode(data));
         var againProject:materia.project.SceneArtifact.SceneArtifactProject = cast again.project;
-        check(haxe.Json.stringify(againProject.sources) == haxe.Json.stringify(map),
+        check(materia.project.CanonicalJson.write(againProject.sources) == materia.project.CanonicalJson.write(map),
           "Source map survives a second round trip");
       }
     }

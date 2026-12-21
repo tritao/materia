@@ -61,7 +61,7 @@ class CastingCavityCad {
   /** Names the solid `part(cavity)` builds: its prisms, or the body, feature and opening targets of its exact region. */
   public static function key(cavity:FinishedCastingCavity):Null<String> return switch cavity.geometry {
     case Prisms(pieces):
-      "prisms|" + haxe.Json.stringify(pieces);
+      "prisms|" + materia.project.CanonicalJson.write(pieces);
     case UnsupportedGeometry(_):
       null;
     case SolidIntersection(body, feature, features):
@@ -71,7 +71,8 @@ class CastingCavityCad {
   static function exactKey(body:Array<CastingPrism>, feature:CastingFeature, features:Array<CastingFeature>):String {
     var targets = [for (opening in feature.openings) if (opening.kind != BodyFace) for (other in features) if (other.id
       == opening.target) other];
-    return haxe.Json.stringify(body) + "|" + materia.casting.CastingFeatureCodec.encode([feature].concat(targets));
+    return materia.project.CanonicalJson.write(body) + "|"
+      + materia.casting.CastingFeatureCodec.encode([feature].concat(targets));
   }
 
   public static function part(cavity:FinishedCastingCavity):Part {

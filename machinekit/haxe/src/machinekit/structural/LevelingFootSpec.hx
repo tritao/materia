@@ -98,11 +98,11 @@ class LevelingFootCodec {
           kind:"nut", profile:p, height:height, thread:threadRecord(thread)
         };
     };
-    return haxe.Json.stringify({version: VERSION, part: record});
+    return materia.project.CanonicalJson.write({version: VERSION, part: record});
   }
 
   public static function decode(text:String):LevelingFootSpec {
-    var root:Dynamic = haxe.Json.parse(text);
+    var root:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     fields(root, ["version", "part"]);
     if (number(root, "version") != VERSION) throw "Unsupported leveling-foot schema version";
     var p:Dynamic = root.part;

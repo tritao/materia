@@ -20,10 +20,11 @@ class ToolingInsertCad {
     .setToken("buildStage",
     stage).setToken("body",
     InsertBodyCodec.encode(insert.body)).setToken("interfaces",
-    haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records(insert.interfaces)))
+    materia.project.CanonicalJson
+    .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(insert.interfaces)))
     .setToken("origin",
-    haxe.Json.stringify(InsertOriginCodec.record(insert.origin))).setToken("anchorage",
-    haxe.Json.stringify(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(insert.anchorage)))
+    materia.project.CanonicalJson.write(InsertOriginCodec.record(insert.origin))).setToken("anchorage",
+    materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.InsertAnchorageCodec.record(insert.anchorage)))
     .setToken("holes",
     InsertHoles.fromNeutral(insert.holes)).setToken("stockMaterial",
     insert.material.grade).setToken("role",

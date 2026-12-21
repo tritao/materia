@@ -399,10 +399,11 @@ class FoundationDesignTests {
     if (mold.coreUnits.length != 10 || mold.coreUnits.filter(unit -> unit.coreIds.length == 1).length
       != 10)
       throw "Six directly authored underside pockets and four foot-access pockets need ten individual core units";
-    var reference:Dynamic = haxe.Json.parse(std.fs.Files.readText(root + "/reference.json").unwrap());
+    var reference:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root + "/reference.json").unwrap());
     if (Sys.args().indexOf("--audit-openings") >= 0) for (source in [frame.base.body,
       frame.column.body]) for (feature in source.castingFeatures()) Sys.println(feature.id
-      + " " + haxe.Json.stringify(feature.openings));
+      + " " + materia.project.CanonicalJson.write(feature.openings));
     var millOnly = Sys.args().indexOf("--mill-only") >= 0;
     if (millOnly && Sys.args().indexOf("--write-baseline-current")
       >= 0) throw "A focused mill check cannot overwrite the four-foundation baseline";
@@ -414,7 +415,7 @@ class FoundationDesignTests {
       foundations.push({id: "hobber-bed", part: new hobber.MineralCastBed(hobber.HobberSkeleton.reference())});
       foundations.push({id: "hobber-column", part: new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())});
     }
-    var baseline:Dynamic = haxe.Json.parse(std.fs.Files.readText(root
+    var baseline:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root
       + "/../../../../../machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").unwrap());
     if (baseline.format != "machinekit.foundation-baseline"
       || baseline.version != 3) throw "Unsupported foundation migration baseline";
@@ -537,7 +538,7 @@ class FoundationDesignTests {
         "Exact native volumes; box-only sections are Unsupported for non-box socket recesses and embedded anchor hardware, never approximated.");
       std.fs.Files.writeText(root
         + "/../../../../../machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json",
-        haxe.Json.stringify(baseline, null, "  ") + "\n").unwrap();
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(baseline), "  ") + "\n").unwrap();
     }
     Sys.println("FoundationDesignTests: " + assertions + " assertions passed");
   }

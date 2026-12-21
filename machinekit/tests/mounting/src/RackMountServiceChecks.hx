@@ -236,7 +236,7 @@ class RackMountServiceChecks {
     }
     closeChains();
     std.fs.Files.writeText('build/router-mount-implementation/service-' + Std.int(bed) + '.json',
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         bedMm: bed,
         toolTrials: tools,
         nativePairs: tested,
@@ -258,8 +258,7 @@ class RackMountServiceChecks {
           "Cassette cover screws are serviced after removal; preload adjuster/locknut use the recorded thin spanner envelopes",
           "Cable chains use geometryAt at the actual parked joint coordinate plus binding offset, not the static zero-position display mesh"
         ]
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println('Rack mount service ' + bed + ': ' + tools + ' tool trials, ' + rows.length + ' clashes');
     Sys.stdout().flush();

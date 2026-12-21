@@ -53,7 +53,8 @@ class ReplicationContactTests {
     var values = machinekit.structural.CastInsert.boxValues(40, 30, 20).setToken("role",
       materia.casting.InsertSpec.InsertRole.GuideSeat).setToken("finish",
       materia.casting.InsertSpec.InsertFinish.ReplicatedAfterCasting).setToken("interfaces",
-      haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement])));
+      materia.project.CanonicalJson
+      .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records([requirement])));
     var insert = new machinekit.structural.CastInsert(values);
     var input = source(insert);
     var jigs:Array<materia.tooling.casting.ReplicationJig> = [{
@@ -130,7 +131,7 @@ class ReplicationContactTests {
       materia.casting.InsertSpec
       .InsertBodyCodec.encode(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(40,
       20)))).setToken("interfaces",
-      haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records([ground])))
+      materia.project.CanonicalJson.write(materia.casting.InterfaceRequirement.InterfaceRequirements.records([ground])))
       .setToken("finish",
       materia.casting.InsertSpec.InsertFinish.GroundAfterCasting);
     check(ReplicationContactCad.review(source(new machinekit.structural.CastInsert(roundValues)),

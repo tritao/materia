@@ -35,7 +35,7 @@ class LinearMountCompliance implements ComponentFacet {
     validate();
   }
   public static function decode(text:String):Null<LinearMountCompliance> {
-    var value:Dynamic = haxe.Json.parse(text);
+    var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     return value == null ? null : new LinearMountCompliance(copy(value));
   }
   static function numeric(value:Dynamic):Bool return Std.isOfType(value, Float) || Std.isOfType(value, Int);

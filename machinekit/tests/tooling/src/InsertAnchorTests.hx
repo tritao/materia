@@ -55,7 +55,7 @@ class InsertAnchorTests {
       locking: InsertAnchorLock.RetainingCompound(materia.casting.CastingInput.CastingTextInput
         .Unresolved("Anchor retaining compound and cure/torque evidence"))
     }]);
-    values.setToken("anchorage", haxe.Json.stringify(C.record(anchorage)));
+    values.setToken("anchorage", materia.project.CanonicalJson.write(C.record(anchorage)));
     return new CastInsert(values);
   }
   static function foundationGeometry(source:CastInsert):Void {
@@ -219,12 +219,15 @@ class InsertAnchorTests {
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
       "exact fill export checks the actual foundation CAD independently of a swept-graph review");
     var exportedFill:Dynamic =
-      haxe.Json.parse(std.fs.Files.readText(processDirectory + "/fill-analysis.json").unwrap());
+      cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(processDirectory + "/fill-analysis.json").unwrap());
     check(exportedFill != null && exportedFill.model == "exact-brep-flat-free-surface",
       "export retains the available native fill report when section geometry is unsupported");
-    check(haxe.Json.parse(std.fs.Files.readText(processDirectory + "/pour-plan.json").unwrap()) != null,
+    check(cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(processDirectory + "/pour-plan.json").unwrap()) != null,
       "export retains native fill quantities and pending mixer planning");
-    check(haxe.Json.parse(std.fs.Files.readText(processDirectory + "/section-geometry.json").unwrap()) == null,
+    check(cadkit.parametric.DocumentCodec
+      .parseJson(std.fs.Files.readText(processDirectory + "/section-geometry.json").unwrap()) == null,
       "unimplemented non-box orthogonal sections remain explicitly unavailable");
     var changedSpec = materia.tooling.process.CastingProcessSpec.ProcessSpecs.copy(processSpec);
     changedSpec.pourRateMm3PerSecond = 12345;
@@ -401,7 +404,8 @@ class InsertAnchorTests {
       default:
         throw "Expected fabricated source";
     }
-    values.setToken("origin", haxe.Json.stringify(materia.casting.InsertOrigin.InsertOriginCodec.record(origin)));
+    values.setToken("origin",
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(origin)));
     source = new CastInsert(values);
     var rules:materia.casting.InsertAnchorage.InsertAnchorRules = {
       demand: InsertAnchorGeometry.demand(source.insertSpec(), "source-pattern-demand-v1", 1.5, 0, []),
@@ -628,14 +632,17 @@ class InsertAnchorTests {
         openings: [materia.casting.CastingPatterns.face("body.z-max")]
       }]),
       "Insert seat: Anchor");
-    var encoded = haxe.Json.stringify(C.record(spec.anchorage));
-    check(haxe.Json.stringify(C.record(C.snapshot(haxe.Json.parse(encoded)))) == encoded,
+    var encoded = materia.project.CanonicalJson.write(C.record(spec.anchorage));
+    check(materia.project.CanonicalJson.write(C.record(C.snapshot(cadkit.parametric.DocumentCodec.parseJson(encoded))))
+      == encoded,
       "strict source anchor round trip");
     var copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
     bolts(copy).reverse();
-    check(haxe.Json.stringify(C.record(C.copy(copy.anchorage))) == encoded, "anchor source order is canonical");
+    check(materia.project.CanonicalJson.write(C.record(C.copy(copy.anchorage))) == encoded,
+      "anchor source order is canonical");
     bolts(copy)[0].screw.headHeightMm += 1;
-    check(haxe.Json.stringify(C.record(spec.anchorage)) == encoded, "source hardware facts are defensive copies");
+    check(materia.project.CanonicalJson.write(C.record(spec.anchorage)) == encoded,
+      "source hardware facts are defensive copies");
     rejects(() -> InsertAnchorGeometry.components(copy), "Anchor hardware differs from selected standard components");
     copy = InsertSpecCodec.snapshot(InsertSpecCodec.record(spec));
     bolts(copy)[0].screw.flangeThicknessMm += 0.1;

@@ -55,7 +55,7 @@ class BlockBracket extends MachineComponent {
   }
 
   static function readBlocks(text:String):Array<BracketBlock> {
-    var raw:Array<Dynamic> = haxe.Json.parse(text);
+    var raw:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(text);
     return [for (item in raw) {
       var low:Array<Dynamic> = item.min, high:Array<Dynamic> = item.max;
       {
@@ -78,7 +78,7 @@ class BlockBracket extends MachineComponent {
   override public function values():machinekit.component.ComponentValues return new machinekit.component
     .ComponentValues().setToken("label",
     label).setToken("blocks",
-    haxe.Json.stringify(blocks)).setToken("material",
+    materia.project.CanonicalJson.write(blocks)).setToken("material",
     materialSpec());
 
   override public function hasGeometry():Bool return true;

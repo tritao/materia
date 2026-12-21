@@ -402,7 +402,8 @@ class FoundationToolingTests {
     var cwd = Sys.getCwd();
     var folder = (std.fs.Files.metadata(cwd + "/machinekit").isOk()
       ? cwd + "/machinekit/tests/tooling" : cwd) + "/fixtures/socket";
-    var reference:Dynamic = haxe.Json.parse(std.fs.Files.readText(folder + "/reference.json").unwrap());
+    var reference:Dynamic =
+      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(folder + "/reference.json").unwrap());
     var result = new std.process.Command("gzip").args(["-dc", folder + "/nominal-crimped-exterior.step.gz"])
       .output().unwrap();
     var text = result.stdoutText();

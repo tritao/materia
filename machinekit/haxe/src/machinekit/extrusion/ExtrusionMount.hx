@@ -110,7 +110,7 @@ class ExtrusionMount {
 
   public static function encode(spec:ExtrusionSlotMate):String {
     validate(spec);
-    return haxe.Json.stringify({
+    return materia.project.CanonicalJson.write({
       version: 1,
       parent: spec.parent,
       face: spec.face,
@@ -121,7 +121,7 @@ class ExtrusionMount {
   }
 
   public static function decode(text:String):ExtrusionSlotMate {
-    var value:Dynamic = haxe.Json.parse(text);
+    var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     if (value == null || Reflect.field(value, "version") != 1 || !Std.isOfType(Reflect.field(value, "parent"), String)
       || !Std.isOfType(Reflect.field(value, "face"), Int) || !Std.isOfType(Reflect.field(value, "slot"), Int))
       throw "Invalid extrusion slot mate";

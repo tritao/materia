@@ -97,7 +97,7 @@ class GantryPlate extends MachineComponent {
       motorFace.qz,
       motorFace.qw
     ]) dimensions.push(value);
-    var key = haxe.Json.stringify([
+    var key = materia.project.CanonicalJson.write([
       dimensions.map(machinekit.component.ComponentNumberKey.encode).join(":"),
       motor == null ? "none" : motor.designation,
       motor == null ? "none" : motor.bom.fingerprint

@@ -201,7 +201,7 @@ class ToolingFabricationExport {
               operation.kind,
               operation.sourceIds.join(";"),
               inputText(job.specification.processReference),
-              haxe.Json.stringify(materia.casting.InsertHole.InsertHoleCodec.snapshot(machiningHoles)),
+              materia.project.CanonicalJson.write(materia.casting.InsertHole.InsertHoleCodec.snapshot(machiningHoles)),
               materia.tooling.casting.InsertManufacturingPlan.instructions(operation).join(" ")
             ]);
           }

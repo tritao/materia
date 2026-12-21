@@ -54,7 +54,7 @@ class SupplierCadVerification {
       generated.close();
     }
     Files.writeText("build/extrusion-supplier-research/verification.json",
-      haxe.Json.stringify(report, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     Sys.println("Supplier CAD: both reconstructed sections match pinned STEP solids within 1 ppm volume/symmetric difference");
   }
 }

@@ -47,7 +47,7 @@ class LinearMountNutCassette extends MachineComponent {
       .toHex()).setToken("stations",
       '[{"connector":"metadata-example","x":0,"y":0}]'))
       .numbered(v -> 'NUT-CASSETTE-${v.token("size")}-${v.token("layout").toUpperCase()}').purchaseKeyed(v -> {
-        var rows:Array<Dynamic> = haxe.Json.parse(v.token("stations"));
+        var rows:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(v.token("stations"));
         var coordinates = [for (row in rows) ComponentNumberKey.encode(row.x) + "," + ComponentNumberKey.encode(row.y)];
         return [
           ComponentNumberKey.encode(v.number("length")),
@@ -72,7 +72,8 @@ class LinearMountNutCassette extends MachineComponent {
     if (!Math.isFinite(length) || !Math.isFinite(width)
       || length <= 0 || width < washer.outerDiameter + 4) throw "Nut cassette stock does not enclose its hardware";
     stations = [];
-    var raw:Array<Dynamic> = haxe.Json.parse(v.token("stations")), seen:Map<String, Bool> = [];
+    var raw:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(v.token("stations")),
+      seen:Map<String, Bool> = [];
     if (raw == null || raw.length == 0) throw "Nut cassette needs actual element connectors";
     for (row in raw) {
       var id:String = row.connector;
@@ -89,7 +90,7 @@ class LinearMountNutCassette extends MachineComponent {
     if (compact && (stations.length != 2
       || Math.abs(stations[0].x) + Math.abs(stations[1].x) > 1e-9 || Math.abs(stations[0].y + stations[1].y) > 1e-9
       || Math.abs(stations[0].y) < 18)) throw "Compact cassette requires the opposed two-bolt cleat pattern";
-    v.setToken("stations", haxe.Json.stringify(stations));
+    v.setToken("stations", materia.project.CanonicalJson.write(stations));
     super("LINEAR-MOUNT-NUT-CASSETTE", "Removable M6 mount nut cassette", "steel C45", false, v);
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
@@ -116,7 +117,7 @@ class LinearMountNutCassette extends MachineComponent {
       length).setNumber("width", width).setToken("layout",
       compact ? "compact-centre-service" : "end-service").setToken("size",
       element.thread.designation).setToken("stations",
-      haxe.Json.stringify(rows)).setToken("sourceFingerprint",
+      materia.project.CanonicalJson.write(rows)).setToken("sourceFingerprint",
       element.fingerprint("nut-cassette")));
   }
   public function pocketStations():Array<MountNutStation> return stations.map(s -> ({

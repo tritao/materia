@@ -14,7 +14,7 @@ class RouterRackMountChecks {
         var machine = new SheetRouter(new SheetRouterSpec(3150));
         for (suffix in ["X", "YLeft", "YRight"]) {
           var a = "pinion" + suffix + "Reducer", b = "pinion" + suffix + "OutputShaft";
-          Sys.println(haxe.Json.stringify({
+          Sys.println(materia.project.CanonicalJson.write({
             a: a,
             b: b,
             designationA: machine.component(a).designation,

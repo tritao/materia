@@ -76,7 +76,8 @@ class ZeroErrReferenceArm extends MachineAssembly {
       if (!std.fs.Files.metadata(preparedPath)
         .isOk()) throw "Prepare native CAD first: run prepare-reference.py --repair after building";
       {
-        var records:Array<Dynamic> = haxe.Json.parse(std.fs.Files.readText(preparedPath).unwrap());
+        var records:Array<Dynamic> =
+          cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(preparedPath).unwrap());
         for (r in records) {
           var asset = Std.string(r.asset), index = Std.int(r.solid), key = asset + '-solid$index';
           var original = [for (a in layout.assets) if (a.id == asset) a];
@@ -102,7 +103,8 @@ class ZeroErrReferenceArm extends MachineAssembly {
       }
       var derivedPath = vendorDirectory + "/derived-links.json";
       if (std.fs.Files.metadata(derivedPath).isOk()) {
-        var records:Array<Dynamic> = haxe.Json.parse(std.fs.Files.readText(derivedPath).unwrap());
+        var records:Array<Dynamic> =
+          cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(derivedPath).unwrap());
         for (record in records) {
           var asset = Std.string(record.asset);
           var originals = [for (a in layout.assets) if (a.id == asset) a];
@@ -190,7 +192,7 @@ class ZeroErrReferenceArm extends MachineAssembly {
   }
 
   static function decode(text:String):ZeroErrLayout {
-    var value:Dynamic = haxe.Json.parse(text);
+    var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     var assets:Array<ZeroErrAsset> = [];
     var rawAssets:Array<Dynamic> = value.assets;
     for (a in rawAssets) assets.push({

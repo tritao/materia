@@ -1,6 +1,4 @@
 package machinekit.operator;
-
-import haxe.Json;
 import std.bytes.Bytes;
 /** The single saved operator profile format. Other schema versions are rejected. */
 class OperatorProfileCodec {
@@ -16,8 +14,10 @@ class OperatorProfileCodec {
     "jogRules"
   ];
 
-  public static function encode(profile:OperatorProfile):Bytes return Bytes.ofString(Json.stringify(toRecord(profile)));
-  public static function decode(bytes:Bytes):OperatorProfile return fromRecord(Json.parse(bytes.toString()));
+  public static function encode(profile:OperatorProfile):Bytes return Bytes.ofString(materia.project.CanonicalJson
+    .write(toRecord(profile)));
+  public static function decode(bytes:Bytes):OperatorProfile return fromRecord(cadkit.parametric.DocumentCodec
+    .parseJson(bytes.toString()));
 
   public static function toRecord(p:OperatorProfile):Dynamic {
     if (p == null) throw "Operator profile is required";

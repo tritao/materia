@@ -25,7 +25,8 @@ class OperatorProfileTests {
       var back = OperatorProfileCodec.decode(bytes);
       if (Std.string(OperatorProfileCodec.toRecord(back))
         != Std.string(OperatorProfileCodec.toRecord(p))) throw 'Round trip changed ${p.name}';
-      if (haxe.Json.stringify(OperatorProfileCodec.toRecord(back)) != bytes.toString()) throw "Encoding is not stable";
+      if (materia.project.CanonicalJson.write(OperatorProfileCodec.toRecord(back)) != bytes.toString())
+        throw "Encoding is not stable";
     }
     var hobber = ReferenceOperatorProfiles.hobber();
     if (hobber.pendantLabel(5) != "B hob" || hobber.pendantLabel(7) != "") throw "Pendant labels";

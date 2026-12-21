@@ -1,6 +1,4 @@
 package machinekit.component;
-
-import haxe.Json;
 import cadkit.modeling.Vector;
 import machinekit.catalog.CatalogIndex;
 import machinekit.component.ComponentParameterType.*;
@@ -45,7 +43,7 @@ class ComponentRecipeSupport {
   public static function designationFor(id:String, tag:String, values:ComponentValues):String {
     var names = values.names();
     names.sort(Reflect.compare);
-    var key = Json.stringify([for (name in names) {
+    var key = materia.project.CanonicalJson.write([for (name in names) {
       name: name, value: Std.string(values.get(name))
     }]);
     return id.toUpperCase() + "-" + tag.toUpperCase() + "-"
@@ -260,15 +258,16 @@ class ComponentRecipeSupport {
   }
 
   public static function route(text:String):Array<Vector> {
-    var points:Array<Dynamic> = Json.parse(text);
+    var points:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(text);
     return [for (p in points) new Vector(cast Reflect.field(p, "x"),
       cast Reflect.field(p, "y"),
       cast Reflect.field(p, "z"))];
   }
 
-  public static function routeText(points:Array<Vector>):String return Json.stringify([for (p in points) {
-    x: p.x, y: p.y, z: p.z
-  }]);
+  public static function routeText(points:Array<Vector>):String return materia.project.CanonicalJson
+    .write([for (p in points) {
+      x: p.x, y: p.y, z: p.z
+    }]);
 
   public static function defaultRoute():String return '[{"x":0,"y":0,"z":0},{"x":0,"y":0,"z":100}]';
 }

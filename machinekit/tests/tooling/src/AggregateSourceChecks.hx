@@ -20,7 +20,7 @@ class AggregateSourceChecks {
     near(actual.z, expected[2], message + " Z");
   }
   static function main():Void {
-    var reference:Dynamic = haxe.Json.parse(std.fs.Files
+    var reference:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
       .readText(RepositoryRoot.path("machinekit/tests/tooling/fixtures/foundation-design/aggregate-interface-reference.json"))
       .unwrap());
     check(reference.version == 1, "Functional reference version");

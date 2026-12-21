@@ -51,7 +51,7 @@ class BomDocumentTests {
     var source = new machinekit.standard.Bushing(8, 12, 10);
     var fingerprint = source.bom.fingerprint;
     if (fingerprint == null) throw "Recipe fingerprint is missing";
-    var releases = machinekit.component.BomReleases.parse(haxe.Json.stringify({
+    var releases = machinekit.component.BomReleases.parse(materia.project.CanonicalJson.write({
       version: 1,
       releases: [
         {partNumber: source.bom.partNumber, revision: "A", fingerprint: fingerprint, date: "2026-01-02"}
@@ -68,7 +68,7 @@ class BomDocumentTests {
       || released.procurement[0].item.quantity.value != 3
       || released.assembly.children[0].lines[0].item.fingerprint != fingerprint)
       throw "Current release must be visible in engineering and procurement";
-    var stale = machinekit.component.BomReleases.parse(haxe.Json.stringify({
+    var stale = machinekit.component.BomReleases.parse(materia.project.CanonicalJson.write({
       version: 1,
       releases: [
         {
@@ -82,7 +82,7 @@ class BomDocumentTests {
     if (releasedAssembly.bomDocument("released", "abc", "2026-01-03T00:00:00Z",
       stale).procurement[0].item.releaseCurrent != false)
       throw "A release pinned to another fingerprint must be stale";
-    var history = machinekit.component.BomReleases.parse(haxe.Json.stringify({
+    var history = machinekit.component.BomReleases.parse(materia.project.CanonicalJson.write({
       version: 1,
       releases: [
         {
@@ -153,13 +153,13 @@ class BomDocumentTests {
       throw "Exported panel metadata must not mutate the assembly";
     var newHeat = newPanel.construction.qualifications.heatLimitC;
     if (newHeat == null || newHeat.value != 80) throw "Exported qualification must not mutate the assembly";
-    var json = haxe.Json.stringify(doc);
+    var json = materia.project.CanonicalJson.write(doc);
     var parsed = machinekit.component.BomJson.parse(json);
     if (parsed.schema != "machinekit.bom" || parsed.version != 1
       || parsed.procurement[0].item.partNumber != doc.procurement[0].item.partNumber)
       throw "BOM JSON reader";
     // Inspect the raw export: the typed reader deliberately copies known fields.
-    var raw:Dynamic = haxe.Json.parse(json);
+    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
     expectFields(raw, ["schema", "version", "machineId", "sourceCommit", "generatedAt", "assembly", "procurement"],
       "document");
     expectFields(raw.assembly, ["path", "lines", "children"], "assembly");
@@ -190,8 +190,8 @@ class BomDocumentTests {
     expectFields(parsedLine.item.procurement, ["kind", "process", "manufacturer", "mpn", "standard"], "procurement");
     var parsedUses:Array<Dynamic> = parsedLine.uses;
     expectFields(parsedUses[0], ["kind", "path", "quantity"], "use");
-    var requirementJson:Dynamic = haxe.Json.parse(haxe.Json
-      .stringify(machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, 1)));
+    var requirementJson:Dynamic = cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson
+      .write(machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, 1)));
     expectFields(requirementJson, ["name", "min", "max", "nominal", "unit"], "requirement");
     for (invalid in [
       '{"schema":"machinekit.bom","version":0,"assembly":{},"procurement":[]}',

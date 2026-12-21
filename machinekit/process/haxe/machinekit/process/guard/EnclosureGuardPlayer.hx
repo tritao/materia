@@ -211,7 +211,7 @@ class EnclosureGuardPlayer implements SessionMember implements SessionRunState {
     if (feedbackSampled
       && input.axesStandstill && input.spindleStandstill && nextOutput.fault == None) initialized = true;
     if (nextOutput.fault != None && nextOutput.fault != previousFault && Sys.getEnv("ENCLOSURE_GUARD_TRACE")
-      == "1") Sys.println("ENCLOSURE_GUARD " + haxe.Json.stringify({
+      == "1") Sys.println("ENCLOSURE_GUARD " + materia.project.CanonicalJson.write({
         phase: Std.string(logic.phase),
         fault: Std.string(nextOutput.fault),
         time: session.simulationTime(),

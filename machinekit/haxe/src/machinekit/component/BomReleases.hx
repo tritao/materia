@@ -38,7 +38,7 @@ class BomReleases {
   }
 
   public static function parse(json:String):BomReleases {
-    var document:Dynamic = haxe.Json.parse(json);
+    var document:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
     if (document == null || document.version != 1 || document.releases == null)
       throw "Unsupported BOM release schema";
     var raw:Array<Dynamic> = document.releases;

@@ -1,7 +1,6 @@
 package machinekit.motion;
 
 import materia.assembly.AssemblyFrames;
-import haxe.Json;
 import machinekit.component.ComponentValues;
 import machinekit.standard.ParallelKeySpec;
 import cadkit.modeling.Axis;
@@ -109,9 +108,11 @@ class SteppedShaft extends MachineComponent {
     var resolvedKeyways = keyways == null ? [] : keyways.copy();
     var resolvedGrooves = grooves == null ? [] : grooves.copy();
     var resolvedFaces = namedFaces == null ? [] : namedFaces.copy();
-    resolvedFaces.sort((a, b) -> Reflect.compare(Json.stringify(a), Json.stringify(b)));
+    resolvedFaces.sort((a, b) -> Reflect.compare(materia.project.CanonicalJson.write(a),
+      materia.project.CanonicalJson.write(b)));
     resolvedKeyways.sort((a, b) -> Reflect.compare(a.name, b.name));
-    resolvedGrooves.sort((a, b) -> Reflect.compare(Json.stringify(a), Json.stringify(b)));
+    resolvedGrooves.sort((a, b) -> Reflect.compare(materia.project.CanonicalJson.write(a),
+      materia.project.CanonicalJson.write(b)));
     super(geometryNumber(sections, resolvedFaces, resolvedKeyways, resolvedGrooves, resolvedDetail),
       "Stepped shaft " + sizes.join(" / ") + detailDescription(resolvedDetail),
       "steel C45");
@@ -288,7 +289,7 @@ class SteppedShaft extends MachineComponent {
     if (!featured && readable.length <= machinekit.component.PartNumberLint.MAX_LENGTH) return readable;
     features.sort(Reflect.compare);
     var sectionKeys = [for (section in sections) number(section.diameter) + ":" + number(section.length)];
-    var key = haxe.Json.stringify({
+    var key = materia.project.CanonicalJson.write({
       sections: sectionKeys,
       features: features,
       inputChamfer: number(detail.inputChamfer),
@@ -341,15 +342,15 @@ class SteppedShaft extends MachineComponent {
         spec: entry.key.spec
       }
     }];
-    return new ComponentValues().setToken("sections", Json.stringify(sections)).setToken("faces",
-      Json.stringify(namedFaces)).setToken("keyways",
-      Json.stringify(keyData)).setToken("grooves",
-      Json.stringify(grooves)).setToken("shaftDetail",
-      Json.stringify(detail)).setToken("material",
+    return new ComponentValues().setToken("sections", materia.project.CanonicalJson.write(sections)).setToken("faces",
+      materia.project.CanonicalJson.write(namedFaces)).setToken("keyways",
+      materia.project.CanonicalJson.write(keyData)).setToken("grooves",
+      materia.project.CanonicalJson.write(grooves)).setToken("shaftDetail",
+      materia.project.CanonicalJson.write(detail)).setToken("material",
       materialSpec());
   }
 
-  static function rows(text:String):Array<Dynamic> return Json.parse(text);
+  static function rows(text:String):Array<Dynamic> return cadkit.parametric.DocumentCodec.parseJson(text);
   static function field(object:Dynamic, name:String):Dynamic return Reflect.field(object, name);
 
   public static function fromRecipe(values:ComponentValues):SteppedShaft {
@@ -382,7 +383,7 @@ class SteppedShaft extends MachineComponent {
       diameter: cast field(row,
         "diameter")
     }];
-    var raw = Json.parse(values.token("shaftDetail"));
+    var raw = cadkit.parametric.DocumentCodec.parseJson(values.token("shaftDetail"));
     var shouldersRaw:Array<Dynamic> = cast field(raw, "shoulders");
     var shoulders:Array<ShaftShoulderDetail> = shouldersRaw == null ? null : [for (row in shouldersRaw) {
       z: cast field(row,

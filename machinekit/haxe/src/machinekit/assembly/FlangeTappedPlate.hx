@@ -34,7 +34,7 @@ class FlangeTappedPlate extends MachineComponent {
       || tapDepth > thickness || edgeMargin < 10) throw "Fixture tap depth and edge margin must fit its plate";
     var nominal = thread == null ? screw.thread.mating() : cast thread;
     if (!nominal.internal) throw "Fixture plate requires an internal thread";
-    var key = haxe.Json.stringify([
+    var key = materia.project.CanonicalJson.write([
       housing.designation,
       screw.designation,
       nominal.designation,

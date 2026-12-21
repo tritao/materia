@@ -34,8 +34,9 @@ class DraftGeometryTests {
       var expression = materia.casting.CastingCavities.region(materia.casting.CastingCavities.derive(body,
         [feature])[0]);
       var restored = scope.own(machinekit.structural.CastingRegionCad
-        .part(materia.casting.CastingRegion.CastingRegionCodec.snapshot(haxe.Json
-        .parse(haxe.Json.stringify(materia.casting.CastingRegion.CastingRegionCodec.record(expression))))));
+        .part(materia.casting.CastingRegion.CastingRegionCodec
+        .snapshot(cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson
+        .write(materia.casting.CastingRegion.CastingRegionCodec.record(expression))))));
       var lost = scope.own(cavity.subtractAll([restored])), added = scope.own(restored.subtractAll([cavity]));
       check(lost.volume() + added.volume() < 1e-7,
         "serialized finished-region expression reconstructs the source cavity exactly");

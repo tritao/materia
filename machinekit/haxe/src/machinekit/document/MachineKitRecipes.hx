@@ -11,7 +11,6 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.Placement;
 import cadkit.parametric.UnitConversion;
-import haxe.Json;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentParameterType;
 import machinekit.component.ComponentType;
@@ -70,7 +69,7 @@ class MachineKitRecipes {
   }
 
   static function setOptional(values:ComponentValues, name:String, inner:ComponentParameterType, text:String):Void {
-    var decoded:Dynamic = Json.parse(text);
+    var decoded:Dynamic = DocumentCodec.parseJson(text);
     if (decoded == null) {
       values.setUnset(name);
       return;
@@ -335,7 +334,7 @@ class MachineKitRecipes {
     var definition = instance.document.definition(instance.definitionId);
     var values:Array<Dynamic> = [];
     for (input in definition.inputs()) values.push({name: input.name, value: instance.resolvedValue(input.name)});
-    return Json.stringify({recipe: definition.recipe, values: values});
+    return materia.project.CanonicalJson.write({recipe: definition.recipe, values: values});
   }
 
 

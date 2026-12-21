@@ -79,7 +79,8 @@ class LinearMountSteel extends MachineComponent {
     drilling = InsertHoles.records(v.token("holes"));
     if (v.token("stock") != "C45") for (hole in drilling) if (hole.thread
       != null) throw "Weldable mild-steel pads cannot acquire a C45 tapped-hole policy";
-    lineage = InsertMountHoleRequirements.snapshot(haxe.Json.parse(v.token("mountingRequirements")));
+    lineage =
+      InsertMountHoleRequirements.snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("mountingRequirements")));
     InsertMountHoleRequirements.references(lineage, drilling);
     var box = {x: -width / 2, y: -length / 2, z: 0.0, width: width, depth: length, height: thickness};
     for (hole in drilling) {
@@ -103,7 +104,8 @@ class LinearMountSteel extends MachineComponent {
       if (!valid) materia.casting.InsertStages.validateServiceHole(hole, box);
     }
     v.setToken("holes", InsertHoles.fromNeutral(drilling));
-    v.setToken("mountingRequirements", haxe.Json.stringify(InsertMountHoleRequirements.records(lineage)));
+    v.setToken("mountingRequirements",
+      materia.project.CanonicalJson.write(InsertMountHoleRequirements.records(lineage)));
     var material = v.token("stock") == "C45" ? "steel C45" : "mild steel sheet";
     super("LINEAR-MOUNT-STEEL", v.token("stock") + " linear-mount " + v.token("role"), material, false, v);
     addFacet(new EngineeringMetadata(new ComponentValues()
@@ -129,7 +131,7 @@ class LinearMountSteel extends MachineComponent {
     length).setNumber("thickness",
     thickness).setToken("holes",
     InsertHoles.fromNeutral(derived.holes)).setToken("mountingRequirements",
-    haxe.Json.stringify(InsertMountHoleRequirements.records(derived.requirements))));
+    materia.project.CanonicalJson.write(InsertMountHoleRequirements.records(derived.requirements))));
 
   public function mountingRequirements():Array<InsertMountHoleRequirement> return InsertMountHoleRequirements.copy(lineage);
 

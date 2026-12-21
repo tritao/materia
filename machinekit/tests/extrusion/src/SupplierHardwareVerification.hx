@@ -162,7 +162,7 @@ class SupplierHardwareVerification {
     inMount.close();
     raw.close();
     Files.writeText("build/extrusion-supplier-research/hardware-verification.json",
-      haxe.Json.stringify(report, null, "  ")).unwrap();
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     Sys.println("Supplier hardware: four pinned solids, screw references, slot stations, cap ends and nominal interference verified");
   }
 }

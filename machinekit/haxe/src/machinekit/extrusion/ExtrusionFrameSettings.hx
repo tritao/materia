@@ -8,7 +8,7 @@ import machinekit.document.MachineKitRecipes;
 class ExtrusionFrameSettings {
   public static inline var KEY = "machinekit.extrusion.frame-settings";
 
-  public static function encode(frame:ExtrusionFrameBuilder):String return haxe.Json.stringify({
+  public static function encode(frame:ExtrusionFrameBuilder):String return materia.project.CanonicalJson.write({
     version: 1,
     profile: frame.profile,
     width: frame.width,
@@ -17,7 +17,7 @@ class ExtrusionFrameSettings {
   });
 
   public static function decode(text:String):ExtrusionFrameBuilder {
-    var value:Dynamic = haxe.Json.parse(text);
+    var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     if (value == null || Reflect.field(value, "version") != 1 || !Std.isOfType(Reflect.field(value, "profile"), String))
       throw "Invalid frame settings";
     var numbers:Array<Float> = [];

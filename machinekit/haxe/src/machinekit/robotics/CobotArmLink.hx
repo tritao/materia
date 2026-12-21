@@ -111,7 +111,7 @@ class CobotArmLink extends MachineComponent {
       addConnector(i == 0 ? "cableIn" : "cableOut", Mount, AssemblyFrames.alongY(p.x, p.y, p.z, 0, -1, 0));
     }
     // Preserve the routed exterior rather than filling the bridge's empty elbow.
-    var key = haxe.Json.stringify([
+    var key = materia.project.CanonicalJson.write([
       a,
       d,
       previous.diameter,

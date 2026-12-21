@@ -111,7 +111,7 @@ class RackMountClearanceChecks {
       }
     });
     std.fs.Files.writeText('build/router-mount-implementation/clearance-zero-' + Std.int(bed) + '.json',
-      haxe.Json.stringify({
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         bedMm: bed,
         tested: tested,
         qualifiedThreads: threads,
@@ -119,8 +119,7 @@ class RackMountClearanceChecks {
         status: rows.length == 0
           && gaps.length == 0 ? "zero-pose solids and independent-part gaps pass; travel separate" : "FAIL",
         intersections: rows
-      },
-      null,
+      }),
       "  ")).unwrap();
     Sys.println('Rack mount zero-pose diagnostic '
       + bed + ': ' + tested + ' native pairs, ' + rows.length + ' intersections');

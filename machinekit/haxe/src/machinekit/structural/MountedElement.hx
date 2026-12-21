@@ -35,8 +35,8 @@ class MountedElement {
       seen.set(c.name, true);
       // Use the owning recipe's connector, not a caller's replacement frame.
       var actual = component.connector(c.name);
-      if (haxe.Json.stringify(actual.frame)
-        != haxe.Json.stringify(c.frame)) throw "Element connector differs from its recipe";
+      if (materia.project.CanonicalJson.write(actual.frame)
+        != materia.project.CanonicalJson.write(c.frame)) throw "Element connector differs from its recipe";
     }
     this.component = component;
     this.connectors = [for (c in connectors) component.connector(c.name)];

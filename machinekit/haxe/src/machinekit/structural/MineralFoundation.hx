@@ -89,10 +89,11 @@ class MineralFoundation extends MachineAssembly {
         default:
       }
     }
-    if (materia.casting.InsertAnchorage.EmbeddedAnchors.snapshot(haxe.Json.parse(v.token("embeddedAnchors"))).length
+    if (materia.casting.InsertAnchorage.EmbeddedAnchors
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("embeddedAnchors"))).length
       > 0) throw "Foundation anchor occupancy is derived from its source inserts, not authored twice";
     v.setToken("embeddedAnchors",
-      haxe.Json.stringify(materia.casting.InsertAnchorage.EmbeddedAnchors.records(embedded)));
+      materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.EmbeddedAnchors.records(embedded)));
     v.setToken("features", CastingPatterns.encode(features));
     body = new MineralCasting(v);
     validateDatums();

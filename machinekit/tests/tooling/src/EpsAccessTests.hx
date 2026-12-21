@@ -630,7 +630,7 @@ import materia.tooling.casting.MoldRegions;
       [
         {x: 0.0, y: 0.0, z: 0.0, width: 120.0, depth: 40.0, height: 1.0},
         {x: 0.0, y: 40.0, z: 0.0, width: 40.0, depth: 60.0, height: 1.0}
-      ])) > 1e-7) throw 'Certified EPS foot crosses a concave branch: ' + haxe.Json.stringify(patch);
+      ])) > 1e-7) throw 'Certified EPS foot crosses a concave branch: ' + materia.project.CanonicalJson.write(patch);
     var gapCore = materia.tooling.casting.MoldCoreLayers.box({x: 20, y: 20, z: 10, width: 100, depth: 100, height: 20},
       'bed-gap',
       recipe,

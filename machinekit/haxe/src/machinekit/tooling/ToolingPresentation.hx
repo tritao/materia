@@ -74,7 +74,7 @@ class ToolingPresentation {
               {x: 0, y: 0, z: 0},
               {x: offset.direction.x * travel, y: offset.direction.y * travel, z: offset.direction.z * travel}
             ],
-            evidence: Checked("swept-removal", Passed, fingerprint, haxe.Json.stringify(review.removal))
+            evidence: Checked("swept-removal", Passed, fingerprint, materia.project.CanonicalJson.write(review.removal))
           })
       });
     }
@@ -120,7 +120,7 @@ class ToolingPresentation {
             evidence: Checked("swept-removal",
               Failed,
               fingerprint,
-              haxe.Json.stringify({
+              materia.project.CanonicalJson.write({
                 retainedScrewIntersectionMm3: retainedScrewVolume,
                 retained: review.releaseBeforeTranslation
               }))
@@ -215,7 +215,7 @@ class ToolingPresentation {
             evidence: Checked("swept-removal",
               Passed,
               fingerprint,
-              haxe.Json.stringify({
+              materia.project.CanonicalJson.write({
                 member: member,
                 parts: parts,
                 travelMm: travel,
@@ -306,7 +306,7 @@ class ToolingPresentation {
           };
         var evidence:MotionEvidence = switch planned.evidence.kind {
           case CheckedSweep:
-            Checked("swept-removal", Passed, fingerprint, haxe.Json.stringify(planned.evidence));
+            Checked("swept-removal", Passed, fingerprint, materia.project.CanonicalJson.write(planned.evidence));
           case ManualOperation:
             Illustrative;
           default:

@@ -49,19 +49,23 @@ class MineralCasting extends MachineComponent {
     var v = P.resolve(parameters(), overrides), cuts = CastingPatterns.decode(v.token("features"));
     v.setToken("features", CastingPatterns.encode(cuts));
     v.setToken("postCureBonds",
-      haxe.Json.stringify(materia.casting.PostCureBond.PostCureBonds
-      .records(materia.casting.PostCureBond.PostCureBonds.snapshot(haxe.Json.parse(v.token("postCureBonds"))))));
+      materia.project.CanonicalJson.write(materia.casting.PostCureBond.PostCureBonds
+      .records(materia.casting.PostCureBond.PostCureBonds
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("postCureBonds"))))));
     v.setToken("embeddedAnchors",
-      haxe.Json.stringify(materia.casting.InsertAnchorage.EmbeddedAnchors
-      .records(materia.casting.InsertAnchorage.EmbeddedAnchors.snapshot(haxe.Json.parse(v.token("embeddedAnchors"))))));
-    var datumRaw:Dynamic = haxe.Json.parse(v.token("datumScheme"));
+      materia.project.CanonicalJson.write(materia.casting.InsertAnchorage.EmbeddedAnchors
+      .records(materia.casting.InsertAnchorage.EmbeddedAnchors
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("embeddedAnchors"))))));
+    var datumRaw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(v.token("datumScheme"));
     if (datumRaw != null) datumRaw = materia.casting.FoundationDatumScheme
       .FoundationDatums.record(materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(datumRaw));
-    v.setToken("datumScheme", haxe.Json.stringify(datumRaw));
+    v.setToken("datumScheme", materia.project.CanonicalJson.write(datumRaw));
     var interfaces =
-      materia.casting.InterfaceRequirement.InterfaceRequirements.snapshot(haxe.Json.parse(v.token("interfaces")));
+      materia.casting.InterfaceRequirement.InterfaceRequirements
+      .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("interfaces")));
     v.setToken("interfaces",
-      haxe.Json.stringify(materia.casting.InterfaceRequirement.InterfaceRequirements.records(interfaces)));
+      materia.project.CanonicalJson
+      .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(interfaces)));
     for (name in ["width", "depth", "height"]) if (v.number(name) <= 0) throw "Casting dimensions must be positive";
     if (v.get("material") != null && v.token("material") != "mineral cast") throw "Casting requires mineral cast";
     if (v.number("cornerChamfer") < 0 || 2 * v.number("cornerChamfer") >= Math.min(v.number("width"),
@@ -156,7 +160,7 @@ class MineralCasting extends MachineComponent {
       for (solid in InsertAnchorGeometry.embeddedSolids(embeddedAnchors(), screws)) tools.push(solid);
       if (parameterToken("buildStage") == materia.casting.InsertStages
         .InsertStage.Service) for (bond in postCureBonds()) tools.push({
-          key: "receiver|" + haxe.Json.stringify(bond.receiver),
+          key: "receiver|" + materia.project.CanonicalJson.write(bond.receiver),
           build: () -> CastingCavityCad.receiver(bond.receiver)
         });
       var result = BoxMaterialVolume.ofKeyed(boxes, tools);
@@ -172,13 +176,14 @@ class MineralCasting extends MachineComponent {
     materia.casting.InsertStages.InsertStage.BeforeCasting)).geometry();
 
   public function postCureBonds():Array<materia.casting.PostCureBond> return materia.casting.PostCureBond.PostCureBonds
-    .snapshot(haxe.Json.parse(parameterToken("postCureBonds")));
+    .snapshot(cadkit.parametric.DocumentCodec.parseJson(parameterToken("postCureBonds")));
 
   public function embeddedAnchors():Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> return materia.casting
-    .InsertAnchorage.EmbeddedAnchors.snapshot(haxe.Json.parse(parameterToken("embeddedAnchors")));
+    .InsertAnchorage.EmbeddedAnchors
+    .snapshot(cadkit.parametric.DocumentCodec.parseJson(parameterToken("embeddedAnchors")));
 
   public function foundationDatumScheme():Null<materia.casting.FoundationDatumScheme> {
-    var raw:Dynamic = haxe.Json.parse(parameterToken("datumScheme"));
+    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(parameterToken("datumScheme"));
     return raw == null ? null : materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(raw);
   }
 
@@ -215,7 +220,8 @@ class MineralCasting extends MachineComponent {
   static function materialLess(envelope:Array<CastingPrism>,
       cavities:Array<CastingCavities.FinishedCastingCavity>):Array<materia.casting.Box3> {
     var cuts = [for (c in cavities) for (b in CastingCavities.boxes(c)) b];
-    return materials.get(haxe.Json.stringify(envelope) + "|" + haxe.Json.stringify(cuts),
+    return materials.get(materia.project.CanonicalJson.write(envelope) + "|"
+      + materia.project.CanonicalJson.write(cuts),
       () -> BoxAlgebra.materialLess(envelope,
       cavities));
   }

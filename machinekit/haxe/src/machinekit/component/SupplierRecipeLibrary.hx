@@ -9,7 +9,7 @@ class SupplierRecipeLibrary {
 
   public function new(text:String, registry:ComponentRegistry) {
     this.registry = registry;
-    var data:Dynamic = haxe.Json.parse(text);
+    var data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     if (data.schema_version != 1) throw "Unsupported supplier recipe library";
     var recipes:Array<Dynamic> = data.recipes;
     for (entry in recipes) {

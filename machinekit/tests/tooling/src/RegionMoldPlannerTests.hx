@@ -224,7 +224,8 @@ class RegionMoldPlannerTests {
         0,
         -1));
       mixed.recipe.featureRules = materia.tooling
-        .casting.CastingStrategies.snapshotRules(haxe.Json.parse(ToolingCodec.canonical(d.recipe.featureRules)));
+        .casting.CastingStrategies
+        .snapshotRules(cadkit.parametric.DocumentCodec.parseJson(ToolingCodec.canonical(d.recipe.featureRules)));
       mixed.setup.sourceFingerprint = ToolingCodec.inputFingerprint(mixed.input);
       var mixedOptions = materia.tooling.casting.CastingMoldPlan.MoldOptions.copy(options);
       mixedOptions.precision = [for (insert in mixed.input.inserts) {
