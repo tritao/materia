@@ -64,8 +64,10 @@ import materia.project.SceneArtifact;
     var mill:Dynamic =
       DocumentCodec.parseJson(std.fs.Files
       .readText(app.RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.json")).unwrap());
-    check(ProjectVariants.decode(mill).filter(v -> v.kind == "configuration").length == 2,
-      "mill exposes only Small and Compact VMC configurations");
+    var millConfigs = ProjectVariants.decode(mill).filter(v -> v.kind == "configuration");
+    check(millConfigs.length == 3 && millConfigs[0].id == "small" && millConfigs[1].id == "compact-vmc"
+      && millConfigs[2].id == "drill-tap",
+      "mill exposes Small, Compact VMC, and Drill-tap VMC configurations");
     check(ProjectVariants.decode(mill).filter(v -> v.kind == "demo").length == 0, "mill has no demo scene category");
     check(ProjectVariants.decode(mill).filter(v -> v.id == "enclosed").length == 0,
       "enclosed bench mill is outside the Small/VMC chooser");
