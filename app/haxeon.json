@@ -111,6 +111,7 @@
         "../robotkit/runtime/CMakeLists.txt",
         "../robotkit/runtime/src/runtime.cpp",
         "../robotkit/runtime/include/robotkit_runtime.hpp",
+        "../robotkit/device_protocol/src/scheduled_core.rs",
         "../robotkit/runtime/include/electronic_gear.hpp",
         "../haxeon/packages/animation/native/CMakeLists.txt",
         "../haxeon/packages/animation/native/include/animkit.h",

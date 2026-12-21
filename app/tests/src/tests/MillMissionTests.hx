@@ -49,7 +49,7 @@ class MillMissionTests {
       if (resolved == null) throw "Speed slider has no layout";
       var bounds = resolved.clippedViewportBounds();
       check(bounds.width > 20 && bounds.height > 0, "speed slider is visible");
-      var x = bounds.x + 10 + (scale - 0.05) / 1.95 * (bounds.width - 20), y = bounds.y + bounds.height / 2;
+      var x = bounds.x + 10 + (scale - 0.05) / 0.95 * (bounds.width - 20), y = bounds.y + bounds.height / 2;
       editor.ui.pointerDown(x, y, 0);
       editor.ui.pointerUp(x, y, 0);
       var refreshed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
@@ -80,13 +80,17 @@ class MillMissionTests {
         frame);
       check(!find(recovered, diagnostic) && !find(recovered, "Could not plan the next move"),
         "reset clears the error presentation");
-      for (scale in [0.05, 0.5, 1.0, 2.0]) select(scale);
+      for (scale in [0.05, 0.5, 1.0]) select(scale);
       var timings:Array<Int> = [];
       for (scale in [0.5, 1.0, 2.0]) {
         check(simulation.reset(), "speed benchmark resets the real machine");
         select(1.0);
         for (i in 0...600) simulation.step();
-        select(scale);
+        if (scale <= 1) select(scale);
+        else {
+          player.setSpeedOverride(scale);
+          check(player.speedOverride == 1, id + " caps API requests above 100 percent");
+        }
         var steps = 600, deadline = Sys.time() + 180;
         while (player.passes == 0 && player.failure == null && steps < 100000 && Sys.time() < deadline) {
           simulation.step();
@@ -99,8 +103,9 @@ class MillMissionTests {
         Sys.stdout().flush();
       }
       check(timings[0] > timings[1] * 1.2, id + " 50% slider slows actual execution: " + timings);
-      check(timings[2] <= timings[1] * 1.05, id + " 200% slider does not slow execution: " + timings);
-      Sys.println(id + " speed slider 50/100/200%: " + timings + " simulation steps");
+      check(Math.abs(timings[2] - timings[1]) <= timings[1] * 0.05,
+        id + " capped 200% request matches 100% execution: " + timings);
+      Sys.println(id + " requested feed 50/100/200% (200% capped at 100%): " + timings + " simulation steps");
       Sys.stdout().flush();
     } catch (error:Dynamic) {
       editor.dispose();

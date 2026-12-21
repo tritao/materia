@@ -184,13 +184,15 @@ class CncPanel implements Observable {
         buttonsStyle);
     }, wide()));
     var state = new Keyed("status", new LiveText("status", () -> statusText(statusState)));
-    var speedRow = new Keyed("speed", new TrackedScope("speed", () -> new Slider("Speed override",
-      liveSpeed, 0.05, 2.0, 0.05, value -> simulation.control(() -> player.setSpeedOverride(value))), wide()));
+    var speedReason = player.speedOverrideUnavailableReason();
+    var speedRow = new Keyed("speed", new TrackedScope("speed", () -> new Slider("Speed override", liveSpeed, 0.05, 1.0,
+      0.05, value -> simulation.control(() -> player.setSpeedOverride(value)), null, speedReason == null), wide()));
     var gcode = new Keyed("gcode", new TrackedScope("live-list", () -> {
       model.show(text ?? "", liveLine, tokens.surfaceSunken);
       return programList();
     }, fill()));
     var items:Array<Keyed> = [heading, state];
+    if (speedReason != null) items.push(new Keyed("cnc-speed-reason", new Text(speedReason)));
     if (problem != null) {
       items.push(new Keyed("recovery", new Text(problem.recovery)));
       var reset = new Button("Reset program", null, () -> {

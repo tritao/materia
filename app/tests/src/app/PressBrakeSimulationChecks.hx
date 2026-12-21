@@ -80,6 +80,29 @@ class PressBrakeSimulationChecks {
       var player = machinekit.process.pressbrake.PressBrakeSessionProvider.player(simulation);
       if (player == null) throw "Controlled press lost its controller";
       var robot:AssemblyRobot = @:privateAccess player.robot;
+      var jerkReport:Array<Dynamic> = [];
+      for (load in robotkit.model.DriveLoads.of(robot.model, null, ["depth", "X", "R"])) {
+        check(load.motors.length == 1, "Each press positioning axis retains its own physical drive");
+        var motor = load.motors[0], servo = motor.actuator.drive.servo();
+        if (servo == null) throw "Press positioning axis lost its servo";
+        var ratio = Math.abs(motor.ratio);
+        var coefficient = motor.rotorInertia * ratio + motor.share * load.mass / (ratio * motor.efficiency);
+        var expected = 2 * Math.PI * 1000 * 0.1 * servo.ratedTorque / coefficient;
+        var joint = [for (entry in robot.model.joints) if (entry.id == load.axis) entry][0];
+        check(Math.abs(joint.limits.requireJerk() - expected) <= expected * 1e-10,
+          "Press jerk follows drive bandwidth, rated torque and the actual screw/load path");
+        check(joint.limits.jerkSource.indexOf("engineering assumption, generic drive") >= 0,
+          "Press jerk keeps the generic-drive provenance");
+        jerkReport.push({
+          axis: load.axis,
+          jerk: joint.limits.requireJerk(),
+          mass: load.mass,
+          ratio: ratio,
+          torqueSlewCoefficient: coefficient
+        });
+      }
+      check(jerkReport.length == 3, "Depth, X and R all carry a sourced jerk ceiling");
+      Sys.println("PRESS_DRIVE_JERK_ASSUMPTIONS " + haxe.Json.stringify(jerkReport));
       var gaugeX = -1, gaugeR = -1;
       for (i in 0...robot.model.joints.length) {
         if (robot.model.joints[i].id == "X") gaugeX = i;

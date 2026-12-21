@@ -80,6 +80,7 @@ import robotkit.world.RobotWorld;
 import std.Int64;
 import std.bytes.Bytes;
 import toolpathkit.motion.MachiningStock;
+import toolpathkit.motion.PrintProgramPlayer;
 
 /** One printed part, measured: its material, how far the nozzle was from where it was commanded, and what the run cost. */
 typedef PartRun = {
@@ -889,6 +890,7 @@ class ProjectSourceTests {
     check(simulation.rebuild(session.sensors, session.scene, session), "the printer builds: " + simulation.error);
     var player = PrintSessionProvider.player(simulation), job = session.printJob;
     if (player == null || job == null) throw "the printer has no print player";
+    checkPrinterFeedOverride(player);
     player.showPrint = false;
     player.stockSpacing = 0.00005;
     var dt = simulation.timestep, ticks = 0, limit = Math.round(1500.0 / dt), wall = Sys.time();
@@ -1458,11 +1460,24 @@ class ProjectSourceTests {
     return sorted.length == 0 ? Math.NaN : sorted[sorted.length >> 1];
   }
 
+  static function checkPrinterFeedOverride(player:PrintProgramPlayer):Void {
+    for (scale in [0.5, 2.0]) {
+      var refusal = "";
+      try player.setSpeedOverride(scale) catch (error:Dynamic) refusal = Std.string(error);
+      check(refusal.indexOf("needs J7 timing") >= 0, "TOPP-RA printer explains unavailable feed override");
+      check(player.speedOverride == 1.0, "refused printer override preserves programmed feed");
+    }
+    player.setSpeedOverride(1.0);
+    check(player.speedOverride == 1.0, "TOPP-RA printer accepts programmed feed");
+    var reason = player.speedOverrideUnavailableReason();
+    check(reason != null && reason.indexOf("needs J7 timing") >= 0,
+      "printer exposes the unavailable override reason to its panel");
+  }
+
   /**
    * The printer prints the small tab the project ships, on the shared MuJoCo simulation through the virtual device that
    * runs its heaters: the hotend and bed heat up and the program waits for them, the print finishes with no stall, fault
-   * or failure, the extruder feeds the filament the program asks for, and slowing the print down keeps the filament
-   * per millimetre of path.
+   * or failure, the extruder feeds the filament the program asks for, and unavailable feed changes are explicitly refused.
    */
   static function printSmallTab(session:ProjectDocumentSession,
       simulation:ApplicationSimulation,
@@ -1470,6 +1485,7 @@ class ProjectSourceTests {
       model:RobotModel):Void {
     var player = PrintSessionProvider.player(simulation), job = session.printJob;
     if (player == null || job == null) throw "the printer has no print player";
+    checkPrinterFeedOverride(player);
     function joint(id:String):Int {
       for (index in 0...model.joints.length) if (model.joints[index].id == id) return index;
       throw 'the printer has no joint $id';
@@ -1484,10 +1500,11 @@ class ProjectSourceTests {
     var hotendAt = -1.0, bedAt = -1.0, ticks = 0, limit = Math.round(1500.0 / dt);
     // The filament each whole layer takes: pressure advance runs the extruder ahead of the path while it speeds up and
     // behind while it slows down, so filament per path holds over a layer, not sample by sample (and a path measured
-    // from samples cuts more of each corner the faster it is run). Layer 2 prints at full speed and layer 4 at half; both
-    // are solid with the same infill angle: the same path, so the same filament.
+    // from samples cuts more of each corner the faster it is run). Layers 2 and 4 are solid with the same infill
+    // angle and programmed feed: the same path, so the same filament.
     var fedByLayer:Array<Float> = [for (_ in 0...8) 0.0];
-    var lastE = e0, slowed = false, restored = false, detail = "";
+    var lastE = e0, overrideRejected = false, detail = "";
+    var holdRequested = false, resumed = false, holdRequestedAt = -1;
     var wall = Sys.time();
     var slowestStep = 0.0, slowestAt = 0.0;
     while (player.passes == 0 && player.failure == null && ticks++ < limit) {
@@ -1504,15 +1521,20 @@ class ProjectSourceTests {
       var hotend = player.heaterReading("hotend"), bed = player.heaterReading("bed");
       if (hotendAt < 0 && hotend != null && hotend.atTarget) hotendAt = now;
       if (bedAt < 0 && bed != null && bed.atTarget) bedAt = now;
-      // From the third layer to the fifth the print runs at half speed: the filament per millimetre of path must not change.
+      // An unavailable override during printing must leave the programmed feed and filament intact.
       if (detail == "" && player.layer == 2) detail = player.statusDetail();
-      if (!slowed && player.layer >= 3) {
-        player.setSpeedOverride(0.5);
-        slowed = true;
+      if (!overrideRejected && player.layer >= 3) {
+        checkPrinterFeedOverride(player);
+        overrideRejected = true;
       }
-      if (slowed && !restored && player.layer >= 5) {
-        player.setSpeedOverride(1.0);
-        restored = true;
+      if (!holdRequested && player.layer == 1) {
+        player.hold();
+        holdRequested = true;
+        holdRequestedAt = ticks;
+      }
+      if (holdRequested && !resumed && ticks > holdRequestedAt + 25 && player.held()) {
+        player.resume();
+        resumed = true;
       }
       var fed = (seen.positions.get(e) - lastE) * job.gearRadius;
       if (player.layer >= 0 && player.layer < 8) fedByLayer[player.layer] += fed;
@@ -1527,10 +1549,12 @@ class ProjectSourceTests {
     var asked = programFilament(job.source);
     check(Math.abs(fedMillimetres - asked) <= 0.01 * asked,
       'the extruder feeds ${fedMillimetres} mm of filament, the program asks for ${asked} mm');
+    check(overrideRejected, "printer refused feed override during an actual print");
+    check(holdRequested && resumed, "TOPP-RA printer completes ordinary executor hold/resume during printing");
     var slow = fedByLayer[4], fast = fedByLayer[2];
     check(fast > 0.001, 'layer 2 takes filament: ${fast * 1000.0} mm');
     check(Math.abs(slow - fast) <= 0.02 * fast,
-      'the layer printed at half speed takes ${slow * 1000.0} mm of filament, the same layer at full speed ${fast * 1000.0} mm');
+      'layer 4 takes ${slow * 1000.0} mm of filament, matching layer 2 at programmed feed ${fast * 1000.0} mm');
     // The panel shows the print: its layer and temperatures in the status, and the controls a CNC program has.
     check(detail.indexOf('layer 2/${player.layerCount}') >= 0
       && detail.indexOf("hotend 2") >= 0 && detail.indexOf("bed 6") >= 0,
@@ -1542,9 +1566,16 @@ class ProjectSourceTests {
     var printPanel = new app.editor.CncPanel();
     printPanel.update(simulation);
     var shown = ui.submit(printPanel.build(simulation, theme.tokens), new LayoutFrame(480.0, 720.0));
-    check(tests.UiQuery.find(shown, "Hold", AccessibilityRole.Button) != null
-      && tests.UiQuery.find(shown, "Speed override", AccessibilityRole.Slider) != null,
-      "the panel offers hold and a speed override for a print");
+    var speedControl = tests.UiQuery.find(shown, "Speed override", AccessibilityRole.Slider);
+    check(tests.UiQuery.find(shown, "Hold", AccessibilityRole.Button) != null && speedControl != null
+      && speedControl.semantics != null
+      && speedControl.semantics.states.contains(haxeon.ui.semantics.Semantics.AccessibilityState.Disabled),
+      "printer panel retains hold and disables the unavailable feed slider");
+    var speedReason = tests.UiQuery.first(shown,
+      node -> node.semantics != null && node.semantics.label != null
+      && node.semantics.label.indexOf("needs J7 timing") >= 0);
+    check(speedReason != null,
+      "printer panel explains why feed override is unavailable");
     // What the nozzle laid, measured on the printed material: the tab's volume, its box, and nothing beyond its footprint
     // and a bead (the skirt and the purge line are away from it).
     var laid = player.stock;
@@ -1568,7 +1599,7 @@ class ProjectSourceTests {
     check(end.safety == 0 && end.faultCode == 0, "the print ends with the runtime ready and no fault");
     Sys.println('printer: SmallTab printed in ${Math.round(ticks * dt * 10) / 10} s (heat-up: hotend ${Math.round(hotendAt * 10) / 10} s, bed ${Math.round(bedAt * 10) / 10} s), '
       + '${player.layerCount} layers, filament ${Math.round(fedMillimetres * 100) / 100} of ${Math.round(asked * 100) / 100} mm, '
-      + 'a layer takes ${Math.round(fast * 1e5) / 100} mm of filament at full speed and ${Math.round(slow * 1e5) / 100} mm at half; '
+      + 'a layer takes ${Math.round(fast * 1e5) / 100} mm of filament at programmed feed and ${Math.round(slow * 1e5) / 100} mm after ordinary hold/resume; '
       + 'plan checks: ${checks.plans} plans, ${checks.flagged} flagged, worst torque ${Math.round(checks.worstTorqueRatio * 100)} % (${checks.worstMotor}), '
       + 'worst deviation ${Math.round(checks.worstDeviation * 1e6)} um (${checks.worstAxis}); '
       + 'motion cost ${Math.round(player.motionSeconds * 10) / 10} s of ${Math.round(wallSeconds * 10) / 10} s wall, slowest tick ${Math.round(player.slowestUpdate * 1000)} ms, '

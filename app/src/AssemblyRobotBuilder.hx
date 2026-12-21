@@ -434,6 +434,11 @@ class AssemblyRobotBuilder {
       case _:
     }
     var blueprint = RobotRuntimeCompiler.compile(converted.model, converted.profile, revision);
+    // Published CNC clocks use the 1 ms owner cadence. The ordinary TOPP-RA
+    // printer uses the simulation owner cadence (10 ms), including serial prefill.
+    // Hobbing retains its explicitly configured table controller cadence below.
+    if (hobbing == null && printJob == null
+      && machine != null && machine.program != null) blueprint.ownerPeriodNs = std.Int64.ofInt(1000000);
     blueprint.linkCollisionShapes.truncate(0);
     for (source in simulationShapes) blueprint.linkCollisionShapes.push(source);
     if (control != null) for (name in control.channels) {
