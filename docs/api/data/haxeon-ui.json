@@ -7,7 +7,7 @@
     {
      "name": "AnchorBounds",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutAnchor.hx",
+     "file": "haxeon/packages/ui/src/LayoutAnchor.hx",
      "implements": [
       "Equatable"
      ],
@@ -36,7 +36,7 @@
     {
      "name": "AnchorSide",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutAnchor.hx",
+     "file": "haxeon/packages/ui/src/LayoutAnchor.hx",
      "implements": [
       "Hashable"
      ],
@@ -77,7 +77,7 @@
     {
      "name": "AnchorTarget",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutAnchor.hx",
+     "file": "haxeon/packages/ui/src/LayoutAnchor.hx",
      "implements": [
       "Equatable"
      ],
@@ -100,105 +100,119 @@
     {
      "name": "Canvas",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Canvas.hx",
+     "file": "haxeon/packages/ui/src/Canvas.hx",
      "alias": "Canvas",
      "doc": "Re-exported from `haxeon.canvas.Canvas`."
     },
     {
      "name": "Color",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Color.hx",
+     "file": "haxeon/packages/ui/src/Color.hx",
      "alias": "Color",
      "doc": "Re-exported from `haxeon.canvas.Color`."
     },
     {
      "name": "CompositeMode",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Canvas.hx",
+     "file": "haxeon/packages/ui/src/Canvas.hx",
      "alias": "CanvasCompositeMode",
      "doc": "Re-exported from `haxeon.canvas.Canvas.CompositeMode`."
     },
     {
      "name": "CustomEffectRegistration",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/CustomEffectRegistration.hx",
+     "file": "haxeon/packages/ui/src/CustomEffectRegistration.hx",
      "alias": "CustomEffectRegistration",
      "doc": "Re-exported from `haxeon.canvas.CustomEffectRegistration`."
     },
     {
      "name": "DisplayList",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/DisplayList.hx",
+     "file": "haxeon/packages/ui/src/DisplayList.hx",
      "alias": "DisplayList",
      "doc": "Re-exported from `haxeon.canvas.DisplayList`."
     },
     {
      "name": "DisplayListInfo",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/DisplayList.hx",
+     "file": "haxeon/packages/ui/src/DisplayList.hx",
      "alias": "DisplayListInfo",
      "doc": "Re-exported from `haxeon.canvas.DisplayList.DisplayListInfo`."
     },
     {
      "name": "FontCollection",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/FontCollection.hx",
+     "file": "haxeon/packages/ui/src/FontCollection.hx",
      "alias": "FontCollection",
      "doc": "Re-exported from `haxeon.canvas.FontCollection`."
     },
     {
      "name": "FontFamily",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/FontCollection.hx",
+     "file": "haxeon/packages/ui/src/FontCollection.hx",
      "alias": "CanvasFontFamily",
      "doc": "Re-exported from `haxeon.canvas.FontCollection.FontFamily`."
     },
     {
+     "name": "FontStyle",
+     "kind": "typedef",
+     "file": "haxeon/packages/ui/src/TextStyle.hx",
+     "alias": "CanvasFontStyle",
+     "doc": "Re-exported from `haxeon.canvas.TextStyle.FontStyle`."
+    },
+    {
+     "name": "FontWeight",
+     "kind": "typedef",
+     "file": "haxeon/packages/ui/src/TextStyle.hx",
+     "alias": "FontWeight",
+     "doc": "Re-exported from `haxeon.canvas.TextStyle.FontWeight`."
+    },
+    {
      "name": "FrameInfo",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/FrameInfo.hx",
+     "file": "haxeon/packages/ui/src/FrameInfo.hx",
      "alias": "FrameInfo",
      "doc": "Re-exported from `haxeon.canvas.FrameInfo`."
     },
     {
      "name": "GradientStop",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Paint.hx",
+     "file": "haxeon/packages/ui/src/Paint.hx",
      "alias": "GradientStop",
      "doc": "Re-exported from `haxeon.canvas.Paint.GradientStop`."
     },
     {
      "name": "GraphicsSurface",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/GraphicsSurface.hx",
+     "file": "haxeon/packages/ui/src/GraphicsSurface.hx",
      "alias": "GraphicsSurface",
      "doc": "Re-exported from `haxeon.canvas.GraphicsSurface`."
     },
     {
      "name": "Image",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Image.hx",
+     "file": "haxeon/packages/ui/src/Image.hx",
      "alias": "Image",
      "doc": "Re-exported from `haxeon.canvas.Image`."
     },
     {
      "name": "ImageFilter",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Image.hx",
+     "file": "haxeon/packages/ui/src/Image.hx",
      "alias": "CanvasImageFilter",
      "doc": "Re-exported from `haxeon.canvas.Image.ImageFilter`."
     },
     {
      "name": "ImageFormat",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Image.hx",
+     "file": "haxeon/packages/ui/src/Image.hx",
      "alias": "CanvasImageFormat",
      "doc": "Re-exported from `haxeon.canvas.Image.ImageFormat`."
     },
     {
      "name": "Insets",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Insets.hx",
+     "file": "haxeon/packages/ui/src/Insets.hx",
      "implements": [
       "Hashable",
       "Diffable"
@@ -247,14 +261,14 @@
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/ui/src/haxeon/ui/IntNodeMap.hx",
+     "file": "haxeon/packages/ui/src/IntNodeMap.hx",
      "alias": "IntNodeMap<T>",
      "doc": "Re-exported from `haxeon.canvas.IntNodeMap`."
     },
     {
      "name": "LayoutAlignmentX",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutStyle.hx",
+     "file": "haxeon/packages/ui/src/LayoutStyle.hx",
      "implements": [
       "Hashable"
      ],
@@ -283,7 +297,7 @@
     {
      "name": "LayoutAlignmentY",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutStyle.hx",
+     "file": "haxeon/packages/ui/src/LayoutStyle.hx",
      "implements": [
       "Hashable"
      ],
@@ -318,7 +332,7 @@
     {
      "name": "LayoutAnchor",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutAnchor.hx",
+     "file": "haxeon/packages/ui/src/LayoutAnchor.hx",
      "implements": [
       "Equatable"
      ],
@@ -412,7 +426,7 @@
     {
      "name": "LayoutAxis",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutAxis.hx",
+     "file": "haxeon/packages/ui/src/LayoutAxis.hx",
      "implements": [
       "Hashable",
       "Diffable"
@@ -494,7 +508,7 @@
     {
      "name": "LayoutContent",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutContent.hx",
+     "file": "haxeon/packages/ui/src/LayoutContent.hx",
      "doc": "Host-owned intrinsic content that can participate in Custom-node layout.",
      "fields": [
       {
@@ -520,21 +534,21 @@
     {
      "name": "LayoutContentMeasure",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutContent.hx",
+     "file": "haxeon/packages/ui/src/LayoutContent.hx",
      "alias": "(LayoutMeasureConstraints) -> LayoutMeasureResult",
      "doc": "Measures content within the constraints it is given."
     },
     {
      "name": "LayoutContentPaint",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutContent.hx",
+     "file": "haxeon/packages/ui/src/LayoutContent.hx",
      "alias": "(Canvas, ResolvedLayoutItem) -> Void",
      "doc": "Paint callback for a retained custom layout content provider."
     },
     {
      "name": "LayoutDirection",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutStyle.hx",
+     "file": "haxeon/packages/ui/src/LayoutStyle.hx",
      "implements": [
       "Hashable"
      ],
@@ -557,7 +571,7 @@
     {
      "name": "LayoutDistribution",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutStyle.hx",
+     "file": "haxeon/packages/ui/src/LayoutStyle.hx",
      "implements": [
       "Hashable"
      ],
@@ -604,7 +618,7 @@
     {
      "name": "LayoutFrame",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutFrame.hx",
+     "file": "haxeon/packages/ui/src/LayoutFrame.hx",
      "doc": "Per-submission viewport and timing for a LayoutSession.",
      "fields": [
       {
@@ -626,6 +640,12 @@
        "doc": "The time since the previous frame, for animations."
       },
       {
+       "name": "pixelScale",
+       "kind": "var",
+       "signature": "(default, set):Float",
+       "doc": "Device pixels per layout unit: the window's content scale times the application's zoom. Layout puts every box's\nedges on this grid, so borders, rows and dividers render crisp; the build reads it as `pixelDensity`."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(width:Float, height:Float)",
@@ -642,7 +662,7 @@
     {
      "name": "LayoutImageContent",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutContent.hx",
+     "file": "haxeon/packages/ui/src/LayoutContent.hx",
      "implements": [
       "LayoutContent"
      ],
@@ -684,7 +704,7 @@
     {
      "name": "LayoutLocator",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutScroll.hx",
+     "file": "haxeon/packages/ui/src/LayoutScroll.hx",
      "doc": "Finds where a node of a scroll container's content is, relative to the content, while layout settles its scroll.",
      "fields": [
       {
@@ -722,14 +742,14 @@
     {
      "name": "LayoutMeasureCallback",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutContent.hx",
+     "file": "haxeon/packages/ui/src/LayoutContent.hx",
      "alias": "(Int, LayoutMeasureConstraints) -> LayoutMeasureResult",
      "doc": "High-level synchronous intrinsic measurement callback for custom nodes."
     },
     {
      "name": "LayoutMeasureConstraints",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutContent.hx",
+     "file": "haxeon/packages/ui/src/LayoutContent.hx",
      "doc": "Constraint range supplied while NativeKit measures a custom layout node.",
      "fields": [
       {
@@ -765,7 +785,7 @@
     {
      "name": "LayoutMeasureResult",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutContent.hx",
+     "file": "haxeon/packages/ui/src/LayoutContent.hx",
      "doc": "Intrinsic size and optional baseline returned for a custom layout node.",
      "fields": [
       {
@@ -807,7 +827,7 @@
     {
      "name": "LayoutMeasureStats",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutContent.hx",
+     "file": "haxeon/packages/ui/src/LayoutContent.hx",
      "doc": "How content measurement went: what layout asked for, what earlier measurements answered, and what it measured.",
      "fields": [
       {
@@ -836,7 +856,7 @@
     {
      "name": "LayoutMeasuredContent",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutContent.hx",
+     "file": "haxeon/packages/ui/src/LayoutContent.hx",
      "implements": [
       "LayoutContent"
      ],
@@ -883,7 +903,7 @@
     {
      "name": "LayoutPlacement",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutPlacer.hx",
+     "file": "haxeon/packages/ui/src/LayoutPlacer.hx",
      "doc": "Where a `LayoutPlacer` puts its node: its box relative to its parent's, and whether it shows.",
      "fields": [
       {
@@ -921,7 +941,7 @@
     {
      "name": "LayoutPlacer",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutPlacer.hx",
+     "file": "haxeon/packages/ui/src/LayoutPlacer.hx",
      "doc": "Places an absolutely positioned node during layout (ADR 0009), after its parent is placed and the scroll offsets of\nthe nodes before it have settled, from state outside the tree: a scrollbar from its scroll controller. Its subtree is\nthen laid out at the size it gives.",
      "fields": [
       {
@@ -935,7 +955,7 @@
     {
      "name": "LayoutPositioning",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutStyle.hx",
+     "file": "haxeon/packages/ui/src/LayoutStyle.hx",
      "implements": [
       "Hashable"
      ],
@@ -958,7 +978,7 @@
     {
      "name": "LayoutRenderableContent",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutContent.hx",
+     "file": "haxeon/packages/ui/src/LayoutContent.hx",
      "implements": [
       "LayoutContent",
       "Disposable"
@@ -1018,7 +1038,7 @@
     {
      "name": "LayoutScroll",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutScroll.hx",
+     "file": "haxeon/packages/ui/src/LayoutScroll.hx",
      "doc": "The offset a scroll container's content moves by, settled while it is laid out (ADR 0009): once the viewport's size and\nthe content's are known, so clamping the offset to them, or scrolling a node of the content into view, takes no second\nlayout. A `RenderNode` with one is the content, and its parent the viewport.",
      "fields": [
       {
@@ -1044,7 +1064,7 @@
     {
      "name": "LayoutSelfAlignment",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutStyle.hx",
+     "file": "haxeon/packages/ui/src/LayoutStyle.hx",
      "implements": [
       "Hashable"
      ],
@@ -1085,7 +1105,7 @@
     {
      "name": "LayoutSession",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutSession.hx",
+     "file": "haxeon/packages/ui/src/LayoutSession.hx",
      "implements": [
       "Disposable"
      ],
@@ -1259,7 +1279,7 @@
     {
      "name": "LayoutSizing",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutAxis.hx",
+     "file": "haxeon/packages/ui/src/LayoutAxis.hx",
      "implements": [
       "Hashable"
      ],
@@ -1294,7 +1314,7 @@
     {
      "name": "LayoutStyle",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutStyle.hx",
+     "file": "haxeon/packages/ui/src/LayoutStyle.hx",
      "implements": [
       "Diffable",
       "Equatable"
@@ -1512,7 +1532,7 @@
     {
      "name": "LayoutWrapMode",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/LayoutStyle.hx",
+     "file": "haxeon/packages/ui/src/LayoutStyle.hx",
      "implements": [
       "Hashable"
      ],
@@ -1535,42 +1555,42 @@
     {
      "name": "LineCap",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Canvas.hx",
+     "file": "haxeon/packages/ui/src/Canvas.hx",
      "alias": "CanvasLineCap",
      "doc": "Re-exported from `haxeon.canvas.Canvas.LineCap`."
     },
     {
      "name": "LineJoin",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Canvas.hx",
+     "file": "haxeon/packages/ui/src/Canvas.hx",
      "alias": "CanvasLineJoin",
      "doc": "Re-exported from `haxeon.canvas.Canvas.LineJoin`."
     },
     {
      "name": "LinearGradientPaint",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Paint.hx",
+     "file": "haxeon/packages/ui/src/Paint.hx",
      "alias": "LinearGradientPaint",
      "doc": "Re-exported from `haxeon.canvas.Paint.LinearGradientPaint`."
     },
     {
      "name": "MeshSurface",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/MeshSurface.hx",
+     "file": "haxeon/packages/ui/src/MeshSurface.hx",
      "alias": "MeshSurface",
      "doc": "Re-exported from `haxeon.canvas.MeshSurface`."
     },
     {
      "name": "NativeKitUIResource",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/NativeKitUIResource.hx",
+     "file": "haxeon/packages/ui/src/NativeKitUIResource.hx",
      "alias": "CanvasResource",
      "doc": "Re-exported from `haxeon.canvas.CanvasResource`."
     },
     {
      "name": "NodeStyle",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/NodeStyle.hx",
+     "file": "haxeon/packages/ui/src/NodeStyle.hx",
      "implements": [
       "Diffable",
       "Equatable"
@@ -1781,63 +1801,63 @@
     {
      "name": "Paint",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Paint.hx",
+     "file": "haxeon/packages/ui/src/Paint.hx",
      "alias": "Paint",
      "doc": "Re-exported from `haxeon.canvas.Paint`."
     },
     {
      "name": "ParagraphStyle",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextStyle.hx",
+     "file": "haxeon/packages/ui/src/TextStyle.hx",
      "alias": "ParagraphStyle",
      "doc": "Re-exported from `haxeon.canvas.TextStyle.ParagraphStyle`."
     },
     {
      "name": "Path",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Path.hx",
+     "file": "haxeon/packages/ui/src/Path.hx",
      "alias": "Path",
      "doc": "Re-exported from `haxeon.canvas.Path`."
     },
     {
      "name": "PathBuilder",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Path.hx",
+     "file": "haxeon/packages/ui/src/Path.hx",
      "alias": "PathBuilder",
      "doc": "Re-exported from `haxeon.canvas.Path.PathBuilder`."
     },
     {
      "name": "Point",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Point.hx",
+     "file": "haxeon/packages/ui/src/Point.hx",
      "alias": "Point",
      "doc": "Re-exported from `haxeon.canvas.Point`."
     },
     {
      "name": "Rect",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Rect.hx",
+     "file": "haxeon/packages/ui/src/Rect.hx",
      "alias": "Rect",
      "doc": "Re-exported from `haxeon.canvas.Rect`."
     },
     {
      "name": "Renderer",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Renderer.hx",
+     "file": "haxeon/packages/ui/src/Renderer.hx",
      "alias": "Renderer",
      "doc": "Re-exported from `haxeon.canvas.Renderer`."
     },
     {
      "name": "RendererStats",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Renderer.hx",
+     "file": "haxeon/packages/ui/src/Renderer.hx",
      "alias": "RendererStats",
      "doc": "Re-exported from `haxeon.canvas.Renderer.RendererStats`."
     },
     {
      "name": "ResolvedLayoutItem",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/ResolvedLayoutItem.hx",
+     "file": "haxeon/packages/ui/src/ResolvedLayoutItem.hx",
      "doc": "Frame-scoped layout, clipping, content, visibility, and transform geometry. A custom painter reads where its node is\nthrough the viewport mappings here (`localToViewport`, `viewportToLocal`, `viewportBounds`, `clippedViewportBounds`),\nits own or another node's, and what of it is visible through `visibleLocalBounds`: its list is then kept only while\nwhat it read is the same.",
      "fields": [
       {
@@ -1999,119 +2019,119 @@
     {
      "name": "Size",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Size.hx",
+     "file": "haxeon/packages/ui/src/Size.hx",
      "alias": "Size",
      "doc": "Re-exported from `haxeon.canvas.Size`."
     },
     {
      "name": "SolidPaint",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Paint.hx",
+     "file": "haxeon/packages/ui/src/Paint.hx",
      "alias": "SolidPaint",
      "doc": "Re-exported from `haxeon.canvas.Paint.SolidPaint`."
     },
     {
      "name": "TextAlignment",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextStyle.hx",
+     "file": "haxeon/packages/ui/src/TextStyle.hx",
      "alias": "CanvasTextAlignment",
      "doc": "Re-exported from `haxeon.canvas.TextStyle.TextAlignment`."
     },
     {
      "name": "TextCaret",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextLayout.hx",
+     "file": "haxeon/packages/ui/src/TextLayout.hx",
      "alias": "TextCaret",
      "doc": "Re-exported from `haxeon.canvas.TextLayout.TextCaret`."
     },
     {
      "name": "TextColorRange",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextStyle.hx",
+     "file": "haxeon/packages/ui/src/TextStyle.hx",
      "alias": "TextColorRange",
      "doc": "Re-exported from `haxeon.canvas.TextStyle.TextColorRange`."
     },
     {
      "name": "TextDirection",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextStyle.hx",
+     "file": "haxeon/packages/ui/src/TextStyle.hx",
      "alias": "CanvasTextDirection",
      "doc": "Re-exported from `haxeon.canvas.TextStyle.TextDirection`."
     },
     {
      "name": "TextLayout",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextLayout.hx",
+     "file": "haxeon/packages/ui/src/TextLayout.hx",
      "alias": "TextLayout",
      "doc": "Re-exported from `haxeon.canvas.TextLayout`."
     },
     {
      "name": "TextMetrics",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextLayout.hx",
+     "file": "haxeon/packages/ui/src/TextLayout.hx",
      "alias": "TextMetrics",
      "doc": "Re-exported from `haxeon.canvas.TextLayout.TextMetrics`."
     },
     {
      "name": "TextPosition",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextLayout.hx",
+     "file": "haxeon/packages/ui/src/TextLayout.hx",
      "alias": "TextPosition",
      "doc": "Re-exported from `haxeon.canvas.TextLayout.TextPosition`."
     },
     {
      "name": "TextRange",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextLayout.hx",
+     "file": "haxeon/packages/ui/src/TextLayout.hx",
      "alias": "TextRange",
      "doc": "Re-exported from `haxeon.canvas.TextLayout.TextRange`."
     },
     {
      "name": "TextRangeRect",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextLayout.hx",
+     "file": "haxeon/packages/ui/src/TextLayout.hx",
      "alias": "TextRangeRect",
      "doc": "Re-exported from `haxeon.canvas.TextLayout.TextRangeRect`."
     },
     {
      "name": "TextStyle",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextStyle.hx",
+     "file": "haxeon/packages/ui/src/TextStyle.hx",
      "alias": "TextStyle",
      "doc": "Re-exported from `haxeon.canvas.TextStyle`."
     },
     {
      "name": "TextWrap",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/TextStyle.hx",
+     "file": "haxeon/packages/ui/src/TextStyle.hx",
      "alias": "CanvasTextWrap",
      "doc": "Re-exported from `haxeon.canvas.TextStyle.TextWrap`."
     },
     {
      "name": "Transform2D",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/Transform2D.hx",
+     "file": "haxeon/packages/ui/src/Transform2D.hx",
      "alias": "Transform2D",
      "doc": "Re-exported from `haxeon.canvas.Transform2D`."
     },
     {
      "name": "UiException",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/UiResult.hx",
+     "file": "haxeon/packages/ui/src/UiResult.hx",
      "alias": "CanvasException",
      "doc": "Re-exported from `haxeon.canvas.CanvasResult.CanvasException`."
     },
     {
      "name": "UiFailure",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/UiResult.hx",
+     "file": "haxeon/packages/ui/src/UiResult.hx",
      "alias": "CanvasFailure",
      "doc": "Re-exported from `haxeon.canvas.CanvasResult.CanvasFailure`."
     },
     {
      "name": "UiResult",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/UiResult.hx",
+     "file": "haxeon/packages/ui/src/UiResult.hx",
      "alias": "CanvasResult",
      "doc": "Re-exported from `haxeon.canvas.CanvasResult`."
     }
@@ -2123,7 +2143,7 @@
     {
      "name": "Animation",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/animation/Animation.hx",
+     "file": "haxeon/packages/ui/src/animation/Animation.hx",
      "doc": "One Haxe-side animation advanced by the UiContext frame clock.",
      "fields": [
       {
@@ -2137,7 +2157,7 @@
     {
      "name": "AnimationController",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/animation/AnimationController.hx",
+     "file": "haxeon/packages/ui/src/animation/AnimationController.hx",
      "implements": [
       "Animation",
       "Observable"
@@ -2209,7 +2229,7 @@
     {
      "name": "AnimationHandle",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/animation/AnimationScheduler.hx",
+     "file": "haxeon/packages/ui/src/animation/AnimationScheduler.hx",
      "doc": "Stable registration returned by AnimationScheduler.track.",
      "fields": [
       {
@@ -2229,7 +2249,7 @@
     {
      "name": "AnimationScheduler",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/animation/AnimationScheduler.hx",
+     "file": "haxeon/packages/ui/src/animation/AnimationScheduler.hx",
      "doc": "Advances active Haxe animations whenever the host drives a UI frame, and asks for frames while one changes. An\nanimation changes the view only through what it writes: a signal or state that views read rebuilds them, a scroll\noffset settles in layout, and custom paint that reads it paints again; the scheduler itself rebuilds nothing.",
      "fields": [
       {
@@ -2267,7 +2287,7 @@
     {
      "name": "DelayedAnimation",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/animation/Animation.hx",
+     "file": "haxeon/packages/ui/src/animation/Animation.hx",
      "extends": [
       "Animation"
      ],
@@ -2284,7 +2304,7 @@
     {
      "name": "Easing",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/animation/AnimationController.hx",
+     "file": "haxeon/packages/ui/src/animation/AnimationController.hx",
      "doc": "An easing curve, evaluated by Haxe before each render transaction.",
      "fields": [
       {
@@ -2322,7 +2342,7 @@
     {
      "name": "LoopAnimation",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/animation/Animation.hx",
+     "file": "haxeon/packages/ui/src/animation/Animation.hx",
      "implements": [
       "Animation",
       "Observable"
@@ -2358,7 +2378,7 @@
     {
      "name": "SpringController",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/animation/AnimationController.hx",
+     "file": "haxeon/packages/ui/src/animation/AnimationController.hx",
      "implements": [
       "Animation",
       "Observable"
@@ -2464,7 +2484,7 @@
     {
      "name": "Tween",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/animation/AnimationController.hx",
+     "file": "haxeon/packages/ui/src/animation/AnimationController.hx",
      "doc": "Immutable scalar tween sampled by an AnimationController.",
      "fields": [
       {
@@ -2517,7 +2537,7 @@
     {
      "name": "LiveText",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/component/LiveText.hx",
+     "file": "haxeon/packages/ui/src/component/LiveText.hx",
      "implements": [
       "View"
      ],
@@ -2540,7 +2560,7 @@
     {
      "name": "TrackedScope",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/component/TrackedScope.hx",
+     "file": "haxeon/packages/ui/src/component/TrackedScope.hx",
      "implements": [
       "View"
      ],
@@ -2576,13 +2596,278 @@
     {
      "name": "AppliedModifier",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/RootModifier.hx",
+     "file": "haxeon/packages/ui/src/core/RootModifier.hx",
      "doc": "What one application of a modifier changed on a root, and the values it replaced."
+    },
+    {
+     "name": "AsyncOwner",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/core/AsyncOwner.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Lifecycle owner bridging UI disposal (`Stateful` mount teardown or controller cleanup) with `std.async.AsyncScope`\nand reactive `Effect`-scoped async workflows.\n\nDisposing an `AsyncOwner` disposes every owned `Disposable` in reverse order and cancels every tracked in-flight\n`Future` via its underlying `AsyncScope`.",
+     "fields": [
+      {
+       "name": "disposed",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether `dispose` has been called on this owner."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?parent:CancellationToken)",
+       "doc": "Creates a new async lifecycle owner, optionally linked to a `parent` cancellation token."
+      },
+      {
+       "name": "token",
+       "kind": "method",
+       "signature": "():CancellationToken",
+       "doc": "Returns the read-only `CancellationToken` cancelled when this owner disposes."
+      },
+      {
+       "name": "activeCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Returns the number of tracked in-flight futures still pending directly on this owner."
+      },
+      {
+       "name": "own",
+       "kind": "method",
+       "signature": "<D>(resource:D):D",
+       "doc": "Registers `resource` to be disposed when this owner disposes, and returns it.\nIf this owner is already disposed, disposes `resource` immediately."
+      },
+      {
+       "name": "spawn",
+       "kind": "method",
+       "signature": "<T>(work:(CancellationToken) -> Future<T>, ?onComplete:(Outcome<T>) -> Void):Future<T>",
+       "doc": "Launches an asynchronous workflow tied to this owner's `AsyncScope`.\n\nIf the owner is already disposed, returns `Future.cancelled()` without invoking `work`.\nWhen `onComplete` is supplied, it runs outside reactive tracking only if this owner is still live when the\nfuture settles (including inline on the synchronous fast path for already-resolved futures)."
+      },
+      {
+       "name": "task",
+       "kind": "method",
+       "signature": "<T>():AsyncTask<T>",
+       "doc": "Creates an imperative `AsyncTask<T>` owned by this owner and linked to its cancellation token."
+      },
+      {
+       "name": "resource",
+       "kind": "method",
+       "signature": "<T>(work:(CancellationToken) -> Future<T>):AsyncResource<T>",
+       "doc": "Creates a reactive `AsyncResource<T>` owned by this owner. Whenever tracked `Signal` or `Observable` reads\ninside `work` change, the previous in-flight future is cancelled before the next run starts."
+      },
+      {
+       "name": "watch",
+       "kind": "method",
+       "signature": "<I, T>(read:() -> I, work:(I, CancellationToken) -> Future<T>):AsyncResource<T>",
+       "doc": "Creates a reactive `AsyncResource<T>` owned by this owner that tracks dependencies in `read` and runs `work`\noutside reactive tracking."
+      },
+      {
+       "name": "effect",
+       "kind": "method",
+       "signature": "<I>(read:() -> I, work:(I, CancellationToken) -> Future<Void>):AsyncResource<Void>",
+       "doc": "Runs an `Effect`-scoped `Future<Void>` workflow owned by this owner, tracking dependencies in `read` and running\n`work` outside reactive tracking so it may freely update `Signal` or `Observable` state."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Disposes all owned resources in reverse order and cancels every in-flight future on this owner."
+      }
+     ]
+    },
+    {
+     "name": "AsyncResource",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "haxeon/packages/ui/src/core/AsyncResource.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Reactive `Effect`-driven asynchronous resource.\n\nWhenever a `Signal` or `Observable` read while starting the resource changes and effects flush, the previous\nin-flight `AsyncScope` is cancelled before the next run starts, and stale results are never applied.",
+     "fields": [
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": "(get, never):Signal<AsyncState<T>>",
+       "doc": "Reactive lifecycle state of the latest run."
+      },
+      {
+       "name": "loading",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether a run is currently in flight. Reading tracks `state`."
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": "(get, never):Null<T>",
+       "doc": "The latest `Ready` value, or `null` when idle, loading, cancelled, or stopped. Reading tracks `state`."
+      },
+      {
+       "name": "disposed",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether `dispose` has been called on this resource."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(work:(CancellationToken) -> Future<T>, ?parent:CancellationToken)",
+       "doc": "Creates a reactive async resource that runs `work` immediately and again whenever any `Signal` or `Observable`\nfield read synchronously by `work` changes."
+      },
+      {
+       "name": "watch",
+       "kind": "method",
+       "signature": "<I, T>(read:() -> I, work:(I, CancellationToken) -> Future<T>, ?parent:CancellationToken):AsyncResource<T>",
+       "static": true,
+       "doc": "Creates a reactive async resource that tracks dependencies in `read` and runs `work` outside reactive tracking.\n\nSeparating `read` and `work` lets `work` freely mutate `Signal` or `Observable` state even when its `await`s\ncomplete on the synchronous fast path."
+      },
+      {
+       "name": "reload",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Re-runs the resource immediately, cancelling any in-flight run and refreshing tracked dependencies."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cancels the currently in-flight run without disposing the reactive effect."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Disposes the reactive effect and cancels any in-flight run."
+      }
+     ]
+    },
+    {
+     "name": "AsyncState",
+     "kind": "enum",
+     "params": [
+      "T"
+     ],
+     "file": "haxeon/packages/ui/src/core/AsyncState.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Lifecycle state of a UI-managed asynchronous operation (`AsyncTask` or `AsyncResource`).\n\nExpected failures belong in `T` (for example `AsyncState<Result<V, E>>`), matching `std.async.Outcome`.",
+     "fields": [
+      {
+       "name": "Idle",
+       "kind": "case",
+       "signature": "",
+       "doc": "No operation has been started yet, or the task was reset."
+      },
+      {
+       "name": "Loading",
+       "kind": "case",
+       "signature": "",
+       "doc": "An operation is currently in flight."
+      },
+      {
+       "name": "Ready",
+       "kind": "case",
+       "signature": "(value:T)",
+       "doc": "The latest operation completed with `value`."
+      },
+      {
+       "name": "Cancelled",
+       "kind": "case",
+       "signature": "",
+       "doc": "The latest operation was cancelled before producing a value."
+      },
+      {
+       "name": "Stopped",
+       "kind": "case",
+       "signature": "",
+       "doc": "Observation of the latest operation stopped."
+      },
+      {
+       "name": "equals",
+       "kind": "method",
+       "signature": "(other:AsyncState<T>):Bool",
+       "doc": "Compares two states for reactive change detection."
+      }
+     ]
+    },
+    {
+     "name": "AsyncTask",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "haxeon/packages/ui/src/core/AsyncTask.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Imperative, latest-wins asynchronous task slot backed by `std.async.AsyncScope` and reactive `Signal` state.\n\nStarting a new run cancels the previous in-flight `AsyncScope` and ignores any stale completion from earlier runs.\nAlready-settled futures complete inline on the synchronous fast path without pulsing `Loading` or allocating a\ncompletion callback.",
+     "fields": [
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":Signal<AsyncState<T>>",
+       "final": true,
+       "doc": "Reactive lifecycle state of the latest run."
+      },
+      {
+       "name": "disposed",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether `dispose` has been called on this task."
+      },
+      {
+       "name": "loading",
+       "kind": "var",
+       "signature": "(get, never):Bool",
+       "doc": "Whether a run is currently in flight. Reading tracks `state`."
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": "(get, never):Null<T>",
+       "doc": "The latest `Ready` value, or `null` when idle, loading, cancelled, or stopped. Reading tracks `state`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?parent:CancellationToken)",
+       "doc": "Creates a new idle async task, optionally linked to a `parent` cancellation token."
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "(work:(CancellationToken) -> Future<T>):Future<T>",
+       "doc": "Cancels any previous in-flight run and starts `work` under a fresh `AsyncScope`.\n\nIf this task is disposed or its `parent` token is already cancelled, returns `Future.cancelled()` without\ninvoking `work`."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cancels the currently in-flight run, if any, and marks `state` as `Cancelled`."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cancels any in-flight run and resets `state` back to `Idle`."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Permanently stops this task, cancels any in-flight run, and ignores late settlements."
+      }
+     ]
     },
     {
      "name": "BoundStyle",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/NodeBinding.hx",
+     "file": "haxeon/packages/ui/src/core/NodeBinding.hx",
      "doc": "Where a style binding writes: the node's style as its body made it, at the start of each run (ADR 0027). A holder, so\nthe style is written in place and not copied for the call.",
      "fields": [
       {
@@ -2596,7 +2881,7 @@
     {
      "name": "BuildCallbacks",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/BuildCallbacks.hx",
+     "file": "haxeon/packages/ui/src/core/BuildCallbacks.hx",
      "doc": "Widget state that keeps callbacks a build gave it, which reach that build's nodes, views and handlers. Widget state\noutlives a release (`UiContext.releaseRetained`), so the release calls `releaseBuild` on each such value: it lets go\nof those callbacks, and the next build gives them again. A live patch that removes code is refused while a callback\nfrom the old tree is still reachable.",
      "fields": [
       {
@@ -2610,7 +2895,7 @@
     {
      "name": "BuildContext",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/BuildContext.hx",
+     "file": "haxeon/packages/ui/src/core/BuildContext.hx",
      "doc": "Frame-local identity scopes backed by a persistent UiContext state store.",
      "fields": [
       {
@@ -3011,14 +3296,14 @@
     {
      "name": "CachePolicy",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/RenderNode.hx",
+     "file": "haxeon/packages/ui/src/core/RenderNode.hx",
      "alias": "UiLayoutCachePolicy",
      "doc": "Rendering cache policy for a retained custom-paint plane."
     },
     {
      "name": "Child",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Child.hx",
+     "file": "haxeon/packages/ui/src/core/Child.hx",
      "implements": [
       "Equatable"
      ],
@@ -3058,7 +3343,7 @@
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/ChosenValue.hx",
+     "file": "haxeon/packages/ui/src/core/ChosenValue.hx",
      "implements": [
       "Observable"
      ],
@@ -3067,7 +3352,7 @@
     {
      "name": "ClipboardService",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/ClipboardService.hx",
+     "file": "haxeon/packages/ui/src/core/ClipboardService.hx",
      "implements": [
       "Disposable"
      ],
@@ -3114,7 +3399,7 @@
     {
      "name": "Command",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Command.hx",
+     "file": "haxeon/packages/ui/src/core/Command.hx",
      "doc": "An application action exposed to menus, toolbars, palettes, and shortcuts.",
      "fields": [
       {
@@ -3204,7 +3489,7 @@
     {
      "name": "CommandContext",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Command.hx",
+     "file": "haxeon/packages/ui/src/core/Command.hx",
      "doc": "Stable invocation data shared by menus, shortcuts, palettes, and scripts.",
      "fields": [
       {
@@ -3271,7 +3556,7 @@
     {
      "name": "CommandParameters",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Command.hx",
+     "file": "haxeon/packages/ui/src/core/Command.hx",
      "doc": "Typed accessors for arguments supplied by palettes, menus, or scripts.",
      "fields": [
       {
@@ -3357,7 +3642,7 @@
     {
      "name": "CommandRegistry",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/CommandRegistry.hx",
+     "file": "haxeon/packages/ui/src/core/CommandRegistry.hx",
      "implements": [
       "Observable"
      ],
@@ -3537,7 +3822,7 @@
     {
      "name": "CommandResult",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Command.hx",
+     "file": "haxeon/packages/ui/src/core/Command.hx",
      "doc": "Structured command outcome suitable for menus, palettes, and automation.",
      "fields": [
       {
@@ -3619,7 +3904,7 @@
     {
      "name": "CommandStatus",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Command.hx",
+     "file": "haxeon/packages/ui/src/core/Command.hx",
      "doc": "Outcome returned by a contextual command invocation.",
      "fields": [
       {
@@ -3663,7 +3948,7 @@
     {
      "name": "Component",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Component.hx",
+     "file": "haxeon/packages/ui/src/core/Component.hx",
      "extends": [
       "ScopedView"
      ],
@@ -3680,14 +3965,14 @@
     {
      "name": "CursorShape",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/RenderNode.hx",
+     "file": "haxeon/packages/ui/src/core/RenderNode.hx",
      "alias": "NativeCursorShape",
      "doc": "Platform-independent cursor intent for a render node."
     },
     {
      "name": "Dependencies",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Dependencies.hx",
+     "file": "haxeon/packages/ui/src/core/Dependencies.hx",
      "extends": [
       "ReactiveDependencySet"
      ],
@@ -3737,7 +4022,7 @@
     {
      "name": "EventDispatcher",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/EventDispatcher.hx",
+     "file": "haxeon/packages/ui/src/core/EventDispatcher.hx",
      "doc": "Capture/target/bubble dispatch with per-pointer hover and pointer capture.\nFocus, blur and focus-lost capture root to target, then dispatch once at the target without bubbling.",
      "fields": [
       {
@@ -3847,7 +4132,7 @@
     {
      "name": "FocusManager",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/FocusManager.hx",
+     "file": "haxeon/packages/ui/src/core/FocusManager.hx",
      "doc": "Haxe-owned focus and keyboard tab traversal policy.",
      "fields": [
       {
@@ -3894,7 +4179,7 @@
      "params": [
       "F"
      ],
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Handler.hx",
+     "file": "haxeon/packages/ui/src/core/Handler.hx",
      "implements": [
       "Equatable"
      ],
@@ -3924,7 +4209,7 @@
     {
      "name": "HitTest",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/HitTest.hx",
+     "file": "haxeon/packages/ui/src/core/HitTest.hx",
      "doc": "The path an event aimed at a node travels; layout picks the node under a point (`LayoutSession.hitTest`).",
      "fields": [
       {
@@ -3939,7 +4224,7 @@
     {
      "name": "HitTestBehavior",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/RenderNode.hx",
+     "file": "haxeon/packages/ui/src/core/RenderNode.hx",
      "doc": "Controls whether a render node contributes itself, its descendants, or neither to hit testing.",
      "fields": [
       {
@@ -3971,7 +4256,7 @@
     {
      "name": "InteractionStateStore",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/InteractionStateStore.hx",
+     "file": "haxeon/packages/ui/src/core/InteractionStateStore.hx",
      "implements": [
       "Disposable"
      ],
@@ -4040,7 +4325,7 @@
     {
      "name": "Key",
      "kind": "abstract",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Key.hx",
+     "file": "haxeon/packages/ui/src/core/Key.hx",
      "underlying": "String",
      "doc": "Caller-chosen stable key; the validated string is the complete identity value.",
      "fields": [
@@ -4061,14 +4346,14 @@
     {
      "name": "LayoutVisualKind",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/RenderNode.hx",
+     "file": "haxeon/packages/ui/src/core/RenderNode.hx",
      "alias": "UiLayoutVisualKind",
      "doc": "Rendering/layout representation, independent from semantic role."
     },
     {
      "name": "NodeId",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/NodeId.hx",
+     "file": "haxeon/packages/ui/src/core/NodeId.hx",
      "doc": "Stable 31-bit identity used to reconnect ephemeral widgets across frames.",
      "fields": [
       {
@@ -4101,7 +4386,7 @@
     {
      "name": "NodeInfo",
      "kind": "abstract",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/NodeInfo.hx",
+     "file": "haxeon/packages/ui/src/core/NodeInfo.hx",
      "underlying": "RenderNode",
      "doc": "A read-only look at one node of a built subtree (`ViewRoot.walk`): what it is, never a way to change it.",
      "fields": [
@@ -4146,7 +4431,7 @@
     {
      "name": "NodePath",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Key.hx",
+     "file": "haxeon/packages/ui/src/core/Key.hx",
      "doc": "The key path of one widget: its slot and its local key. A build caches the ID it resolved with it; the state store\nkeeps it as that ID's owner, comparing paths when two hash alike.",
      "fields": [
       {
@@ -4186,7 +4471,7 @@
     {
      "name": "RenderNode",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/RenderNode.hx",
+     "file": "haxeon/packages/ui/src/core/RenderNode.hx",
      "doc": "One Haxe-owned node joins visual layout, interaction, focus, and state identity.",
      "fields": [
       {
@@ -4468,6 +4753,12 @@
        "doc": "What assistive technology is told about the node; null for a node with nothing to say."
       },
       {
+       "name": "liveSemantics",
+       "kind": "var",
+       "signature": ":Null<LiveSemantics>",
+       "doc": "What its semantics read while it is shown, a value or a range that follows state; null when they read nothing."
+      },
+      {
        "name": "contentRevision",
        "kind": "var",
        "signature": "(default, set):Int",
@@ -4550,6 +4841,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Invalidate a retained custom display list without changing geometry or text."
+      },
+      {
+       "name": "accessibleValue",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "The value assistive technology reads for it: from its live source, if it has one, else what its semantics declare."
       },
       {
        "name": "new",
@@ -4765,7 +5062,7 @@
     {
      "name": "RootModifier",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/RootModifier.hx",
+     "file": "haxeon/packages/ui/src/core/RootModifier.hx",
      "doc": "What a caller adds to the root a view builds: layout placement, node flags, semantics, listeners and overlay children.\nA caller never edits a component's root itself; it passes a modifier to `BuildContext.build`, and the framework applies\nit after every run of the component's body, and takes it off again before the next one or when an equal description\nkeeps the body.",
      "fields": [
       {
@@ -4917,7 +5214,7 @@
     {
      "name": "ScopedView",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/ScopedView.hx",
+     "file": "haxeon/packages/ui/src/core/ScopedView.hx",
      "extends": [
       "View"
      ],
@@ -4943,7 +5240,7 @@
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Shared.hx",
+     "file": "haxeon/packages/ui/src/core/Shared.hx",
      "implements": [
       "Equatable"
      ],
@@ -4973,7 +5270,7 @@
     {
      "name": "Shortcut",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Shortcut.hx",
+     "file": "haxeon/packages/ui/src/core/Shortcut.hx",
      "implements": [
       "Hashable"
      ],
@@ -5068,7 +5365,7 @@
     {
      "name": "Slot",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Key.hx",
+     "file": "haxeon/packages/ui/src/core/Key.hx",
      "doc": "A slot of keys: a node of the tree of key paths a build walks, holding its parent, its key and the FNV-1a\nstate of its path, never the path itself. The ID of a widget in it is that state carried over the widget's local key:\nthe hash of the whole path, made without the path. The root owns the tables every slot of its tree is found in, its\nchild slots and the node paths a build resolved IDs for (ADR 0011), so a slot is one object and a cached ID one\n`NodePath`; slots the tables drop and a later build makes again are the same path, compared key by key.",
      "fields": [
       {
@@ -5140,7 +5437,7 @@
     {
      "name": "StateStore",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/StateStore.hx",
+     "file": "haxeon/packages/ui/src/core/StateStore.hx",
      "implements": [
       "Disposable"
      ],
@@ -5256,7 +5553,7 @@
      "params": [
       "S"
      ],
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/Stateful.hx",
+     "file": "haxeon/packages/ui/src/core/Stateful.hx",
      "extends": [
       "ScopedView"
      ],
@@ -5285,7 +5582,7 @@
     {
      "name": "TextInputBridge",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/TextInputBridge.hx",
+     "file": "haxeon/packages/ui/src/core/TextInputBridge.hx",
      "implements": [
       "Disposable"
      ],
@@ -5405,7 +5702,7 @@
     {
      "name": "TextStyleOverride",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/TextStyleOverride.hx",
+     "file": "haxeon/packages/ui/src/core/TextStyleOverride.hx",
      "implements": [
       "Equatable"
      ],
@@ -5431,6 +5728,20 @@
        "signature": ":Null<Float>",
        "final": true,
        "doc": "Extra space between letters, in logical pixels; null inherits it."
+      },
+      {
+       "name": "fontWeight",
+       "kind": "var",
+       "signature": ":Null<FontWeight>",
+       "final": true,
+       "doc": "The weight; null inherits it."
+      },
+      {
+       "name": "fontStyle",
+       "kind": "var",
+       "signature": ":Null<CanvasFontStyle>",
+       "final": true,
+       "doc": "The slant; null inherits it."
       },
       {
        "name": "wrap",
@@ -5477,13 +5788,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?font:CanvasFontFamily, ?fontSize:Float, ?letterSpacing:Float, ?wrap:CanvasTextWrap, ?alignment:CanvasTextAlignment, ?lineHeight:Float, ?direction:CanvasTextDirection, ?color:Color, ?tabWidth:Int)",
+       "signature": "(?font:CanvasFontFamily, ?fontSize:Float, ?letterSpacing:Float, ?fontWeight:FontWeight, ?fontStyle:CanvasFontStyle, ?wrap:CanvasTextWrap, ?alignment:CanvasTextAlignment, ?lineHeight:Float, ?direction:CanvasTextDirection, ?color:Color, ?tabWidth:Int)",
        "doc": "Changes to the inherited text style; each argument left out is inherited. `text`, `paragraph` and `foreground`\nmake the common ones."
       },
       {
        "name": "text",
        "kind": "method",
-       "signature": "(?fontSize:Float, ?letterSpacing:Float, ?color:Color, ?font:CanvasFontFamily):TextStyleOverride",
+       "signature": "(?fontSize:Float, ?letterSpacing:Float, ?color:Color, ?font:CanvasFontFamily, ?fontWeight:FontWeight, ?fontStyle:CanvasFontStyle):TextStyleOverride",
        "static": true,
        "doc": "Creates a text-only override without positional null placeholders."
       },
@@ -5526,7 +5837,7 @@
        "name": "applyText",
        "kind": "method",
        "signature": "(base:TextStyle):TextStyle",
-       "doc": "`base` with the font, size and letter spacing this sets."
+       "doc": "`base` with the font, size, letter spacing, weight and slant this sets."
       },
       {
        "name": "applyParagraph",
@@ -5545,7 +5856,7 @@
     {
      "name": "TextTruncation",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/RenderNode.hx",
+     "file": "haxeon/packages/ui/src/core/RenderNode.hx",
      "doc": "How layout cuts text wider than its width, with an ellipsis standing for what it leaves out.",
      "fields": [
       {
@@ -5571,7 +5882,7 @@
     {
      "name": "TreeDiff",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/TreeDiff.hx",
+     "file": "haxeon/packages/ui/src/core/TreeDiff.hx",
      "doc": "Per-submit style invalidation counts, compared by stable render-node ID.",
      "fields": [
       {
@@ -5645,7 +5956,7 @@
     {
      "name": "UiContext",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiContext.hx",
+     "file": "haxeon/packages/ui/src/core/UiContext.hx",
      "implements": [
       "Disposable"
      ],
@@ -6123,7 +6434,7 @@
     {
      "name": "UiDiagnostics",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiDiagnostics.hx",
+     "file": "haxeon/packages/ui/src/core/UiDiagnostics.hx",
      "doc": "The UI's own checks and cost reports, all off unless a host or a test turns them on with\n`context.diagnose(diagnostics)`. The UI reads no environment of its own: the desktop host parses the process's\n(`UiDiagnostics.parse(Environment.variable)`), and a Wasm module, which has none, runs without them.",
      "fields": [
       {
@@ -6174,7 +6485,7 @@
     {
      "name": "UiDirtyFlag",
      "kind": "abstract",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/RenderNode.hx",
+     "file": "haxeon/packages/ui/src/core/RenderNode.hx",
      "implements": [
       "Flags"
      ],
@@ -6258,7 +6569,7 @@
     {
      "name": "UiEvent",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiEvent.hx",
+     "file": "haxeon/packages/ui/src/core/UiEvent.hx",
      "doc": "Routed event shared by capture, target, and bubble handlers.",
      "fields": [
       {
@@ -6484,7 +6795,7 @@
     {
      "name": "UiEventData",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiEvent.hx",
+     "file": "haxeon/packages/ui/src/core/UiEvent.hx",
      "doc": "What an event carries particular to its kind.",
      "fields": [
       {
@@ -6510,7 +6821,7 @@
     {
      "name": "UiEventKind",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiEvent.hx",
+     "file": "haxeon/packages/ui/src/core/UiEvent.hx",
      "doc": "What a routed event reports.",
      "fields": [
       {
@@ -6656,7 +6967,7 @@
     {
      "name": "UiEventPhase",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiEvent.hx",
+     "file": "haxeon/packages/ui/src/core/UiEvent.hx",
      "doc": "Position of the current delivery in a routed event. Direct notifications use Target.",
      "fields": [
       {
@@ -6682,7 +6993,7 @@
     {
      "name": "UiFrameMetrics",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiFrameMetrics.hx",
+     "file": "haxeon/packages/ui/src/core/UiFrameMetrics.hx",
      "doc": "Timing, style-cache, and style-invalidation counters for the most recent UI frame.",
      "fields": [
       {
@@ -6946,7 +7257,7 @@
     {
      "name": "UiInspector",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiInspector.hx",
+     "file": "haxeon/packages/ui/src/core/UiInspector.hx",
      "doc": "Produces deterministic, headless snapshots and readable render-tree dumps.",
      "fields": [
       {
@@ -6975,14 +7286,14 @@
     {
      "name": "UiKey",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiKey.hx",
+     "file": "haxeon/packages/ui/src/core/UiKey.hx",
      "alias": "Key",
      "doc": "A key on the keyboard, as NativeKit names it: `UiKey.Enter`, `UiKey.A`. Its code is NativeKit's."
     },
     {
      "name": "UiModifier",
      "kind": "abstract",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiEvent.hx",
+     "file": "haxeon/packages/ui/src/core/UiEvent.hx",
      "implements": [
       "Flags"
      ],
@@ -7042,7 +7353,7 @@
     {
      "name": "UiNodeSnapshot",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiInspector.hx",
+     "file": "haxeon/packages/ui/src/core/UiInspector.hx",
      "doc": "Stable headless inspection record for one resolved Haxe render node.",
      "fields": [
       {
@@ -7295,7 +7606,7 @@
     {
      "name": "UiTouchData",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/UiEvent.hx",
+     "file": "haxeon/packages/ui/src/core/UiEvent.hx",
      "doc": "Platform touch details preserved on normalized pointer events.",
      "fields": [
       {
@@ -7337,7 +7648,7 @@
     {
      "name": "View",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/View.hx",
+     "file": "haxeon/packages/ui/src/core/View.hx",
      "doc": "A description of part of the UI, built from its inputs each time its parent describes it. A plain view writes `build`\nitself: it builds in its parent's scope, as part of the parent's build, and state it keeps and values it reads belong to\nthe enclosing component. A `Component` is a view with a scope of its own (ADR 0044).\n\nCallers build a view with `build`, or with `BuildContext.build` to modify its root.",
      "fields": [
       {
@@ -7351,7 +7662,7 @@
     {
      "name": "ViewRoot",
      "kind": "abstract",
-     "file": "haxeon/packages/ui/src/haxeon/ui/core/ViewRoot.hx",
+     "file": "haxeon/packages/ui/src/core/ViewRoot.hx",
      "underlying": "RenderNode",
      "doc": "What a view's build returns: the root of what it built, which only its own build changes. A parent places it in its\ntree with `RenderNode.add` and can read it; to add listeners, flags, semantics or children to it, the caller passes a\n`RootModifier` to `BuildContext.build` instead, which the framework applies after every build of that view.\n(`RootModifier.onRoot` hands it the root each time.)",
      "fields": [
@@ -7408,7 +7719,7 @@
     {
      "name": "DockDropZone",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockNode.hx",
+     "file": "haxeon/packages/ui/src/docking/DockNode.hx",
      "doc": "Target region used when docking one panel relative to another.",
      "fields": [
       {
@@ -7458,7 +7769,7 @@
     {
      "name": "DockNode",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockNode.hx",
+     "file": "haxeon/packages/ui/src/docking/DockNode.hx",
      "doc": "Persistent, view-independent description of one editor workspace region.",
      "fields": [
       {
@@ -7592,14 +7903,14 @@
     {
      "name": "DockPanelBuilder",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockWorkspace.hx",
+     "file": "haxeon/packages/ui/src/docking/DockWorkspace.hx",
      "alias": "(BuildContext) -> View",
      "doc": "Builds a panel's view."
     },
     {
      "name": "DockPanelContent",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockWorkspace.hx",
+     "file": "haxeon/packages/ui/src/docking/DockWorkspace.hx",
      "doc": "Lazy view factory kept separate from the view-independent dock model.",
      "fields": [
       {
@@ -7654,7 +7965,7 @@
     {
      "name": "DockPanelDescriptor",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockNode.hx",
+     "file": "haxeon/packages/ui/src/docking/DockNode.hx",
      "implements": [
       "Observable"
      ],
@@ -7726,7 +8037,7 @@
     {
      "name": "DockPanelGrouping",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockNode.hx",
+     "file": "haxeon/packages/ui/src/docking/DockNode.hx",
      "doc": "Panels share dock tabs only within the same group; standalone panels split.",
      "fields": [
       {
@@ -7754,7 +8065,7 @@
     {
      "name": "DockPanelHeaderMode",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockNode.hx",
+     "file": "haxeon/packages/ui/src/docking/DockNode.hx",
      "implements": [
       "Hashable"
      ],
@@ -7777,7 +8088,7 @@
     {
      "name": "DockSplitAxis",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockNode.hx",
+     "file": "haxeon/packages/ui/src/docking/DockNode.hx",
      "doc": "Axis used by a dock split.",
      "fields": [
       {
@@ -7797,7 +8108,7 @@
     {
      "name": "DockWorkspace",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockWorkspace.hx",
+     "file": "haxeon/packages/ui/src/docking/DockWorkspace.hx",
      "implements": [
       "Stateful<DockWorkspaceState>",
       "Equatable"
@@ -7942,7 +8253,7 @@
     {
      "name": "DockWorkspaceCommands",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockWorkspaceModel.hx",
+     "file": "haxeon/packages/ui/src/docking/DockWorkspaceModel.hx",
      "doc": "Registers command adapters for a workspace model.",
      "fields": [
       {
@@ -7957,7 +8268,7 @@
     {
      "name": "DockWorkspaceModel",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockWorkspaceModel.hx",
+     "file": "haxeon/packages/ui/src/docking/DockWorkspaceModel.hx",
      "implements": [
       "Observable"
      ],
@@ -8166,7 +8477,7 @@
     {
      "name": "DockWorkspacePersistence",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockWorkspaceSnapshot.hx",
+     "file": "haxeon/packages/ui/src/docking/DockWorkspaceSnapshot.hx",
      "doc": "Application-owned storage boundary for persisted workspace snapshots.",
      "fields": [
       {
@@ -8186,7 +8497,7 @@
     {
      "name": "DockWorkspaceSnapshot",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockWorkspaceSnapshot.hx",
+     "file": "haxeon/packages/ui/src/docking/DockWorkspaceSnapshot.hx",
      "doc": "Versioned value snapshot suitable for project or user layout persistence.",
      "fields": [
       {
@@ -8228,7 +8539,7 @@
     {
      "name": "DockWorkspaceSnapshotCodec",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockWorkspaceSnapshot.hx",
+     "file": "haxeon/packages/ui/src/docking/DockWorkspaceSnapshot.hx",
      "doc": "Stable JSON representation for versioned dock workspace snapshots.",
      "fields": [
       {
@@ -8250,13 +8561,13 @@
     {
      "name": "DockWorkspaceState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockWorkspace.hx",
+     "file": "haxeon/packages/ui/src/docking/DockWorkspace.hx",
      "doc": "A dock workspace's state while it is mounted: the drag in progress over its model, and its tab labels' widths."
     },
     {
      "name": "DockWorkspaceStorage",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockWorkspaceSnapshot.hx",
+     "file": "haxeon/packages/ui/src/docking/DockWorkspaceSnapshot.hx",
      "doc": "Adapts a workspace model to an application-owned persistence service.",
      "fields": [
       {
@@ -8285,7 +8596,7 @@
     {
      "name": "WidthAwareDockPanelBuilder",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/docking/DockWorkspace.hx",
+     "file": "haxeon/packages/ui/src/docking/DockWorkspace.hx",
      "alias": "(BuildContext, Float) -> View",
      "doc": "Builds a panel's view for the width of its pane."
     }
@@ -8297,7 +8608,7 @@
     {
      "name": "EditHistory",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/editing/EditHistory.hx",
+     "file": "haxeon/packages/ui/src/editing/EditHistory.hx",
      "implements": [
       "Observable"
      ],
@@ -8430,7 +8741,7 @@
     {
      "name": "EditOperation",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/editing/EditHistory.hx",
+     "file": "haxeon/packages/ui/src/editing/EditHistory.hx",
      "doc": "One reversible application mutation owned by EditHistory.",
      "fields": [
       {
@@ -8496,7 +8807,7 @@
     {
      "name": "EditTransaction",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/editing/EditHistory.hx",
+     "file": "haxeon/packages/ui/src/editing/EditHistory.hx",
      "doc": "Collects several already-applied edits into one undoable history entry.",
      "fields": [
       {
@@ -8542,7 +8853,7 @@
     {
      "name": "EditorDocument",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/editing/EditorDocument.hx",
+     "file": "haxeon/packages/ui/src/editing/EditorDocument.hx",
      "implements": [
       "Observable"
      ],
@@ -8650,7 +8961,7 @@
     {
      "name": "DoubleTapRecognizer",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/gestures/GestureRecognizer.hx",
+     "file": "haxeon/packages/ui/src/gestures/GestureRecognizer.hx",
      "extends": [
       "GestureRecognizer"
      ],
@@ -8667,7 +8978,7 @@
     {
      "name": "DragRecognizer",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/gestures/GestureRecognizer.hx",
+     "file": "haxeon/packages/ui/src/gestures/GestureRecognizer.hx",
      "extends": [
       "GestureRecognizer"
      ],
@@ -8717,7 +9028,7 @@
     {
      "name": "GestureArena",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/gestures/GestureArena.hx",
+     "file": "haxeon/packages/ui/src/gestures/GestureArena.hx",
      "doc": "Frame-ticked Haxe gesture arena shared by rebuilt GestureDetector views.",
      "fields": [
       {
@@ -8743,7 +9054,7 @@
     {
      "name": "GestureEvent",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/gestures/GestureRecognizer.hx",
+     "file": "haxeon/packages/ui/src/gestures/GestureRecognizer.hx",
      "doc": "Position and pointer data emitted by a Haxe gesture recognizer.",
      "fields": [
       {
@@ -8869,7 +9180,7 @@
     {
      "name": "GestureKind",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/gestures/GestureRecognizer.hx",
+     "file": "haxeon/packages/ui/src/gestures/GestureRecognizer.hx",
      "doc": "What a gesture recognizer recognized, or which recognizer it is.",
      "fields": [
       {
@@ -8943,7 +9254,7 @@
     {
      "name": "GestureRecognizer",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/gestures/GestureRecognizer.hx",
+     "file": "haxeon/packages/ui/src/gestures/GestureRecognizer.hx",
      "doc": "Configurable callback and threshold shared by concrete gesture recognizers.",
      "fields": [
       {
@@ -8985,7 +9296,7 @@
     {
      "name": "LongPressRecognizer",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/gestures/GestureRecognizer.hx",
+     "file": "haxeon/packages/ui/src/gestures/GestureRecognizer.hx",
      "extends": [
       "GestureRecognizer"
      ],
@@ -9002,7 +9313,7 @@
     {
      "name": "PinchRecognizer",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/gestures/GestureRecognizer.hx",
+     "file": "haxeon/packages/ui/src/gestures/GestureRecognizer.hx",
      "extends": [
       "GestureRecognizer"
      ],
@@ -9040,7 +9351,7 @@
     {
      "name": "SwipeRecognizer",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/gestures/GestureRecognizer.hx",
+     "file": "haxeon/packages/ui/src/gestures/GestureRecognizer.hx",
      "extends": [
       "GestureRecognizer"
      ],
@@ -9078,7 +9389,7 @@
     {
      "name": "TapRecognizer",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/gestures/GestureRecognizer.hx",
+     "file": "haxeon/packages/ui/src/gestures/GestureRecognizer.hx",
      "extends": [
       "GestureRecognizer"
      ],
@@ -9095,7 +9406,7 @@
     {
      "name": "VelocityTracker",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/gestures/GestureRecognizer.hx",
+     "file": "haxeon/packages/ui/src/gestures/GestureRecognizer.hx",
      "doc": "Pointer velocity in px/s from the samples of the last 100 ms.",
      "fields": [
       {
@@ -9151,7 +9462,7 @@
     {
      "name": "ApplicationIconSet",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostOptions.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostOptions.hx",
      "doc": "RGBA8 images at the sizes supplied by an application.",
      "fields": [
       {
@@ -9178,7 +9489,7 @@
     {
      "name": "Capture",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostOptions.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostOptions.hx",
      "doc": "A capture of a desktop window once the content is ready (`UiHostOptions.contentReady`): diagnostics written to\n`directory` (the UI tree, the app's state, frame metrics, the latest events and, on X11, a window image), after which\nthe host stops.",
      "fields": [
       {
@@ -9221,7 +9532,7 @@
     {
      "name": "CaptureTrigger",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostOptions.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostOptions.hx",
      "doc": "When a capture is taken, counted from the first frame the content is ready.",
      "fields": [
       {
@@ -9241,7 +9552,7 @@
     {
      "name": "DesktopUiHostContext",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostContext.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostContext.hx",
      "extends": [
       "UiHostContext"
      ],
@@ -9280,7 +9591,7 @@
     {
      "name": "DesktopWindowOptions",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostOptions.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostOptions.hx",
      "doc": "What a desktop window can have beyond its title and size.",
      "fields": [
       {
@@ -9336,7 +9647,7 @@
     {
      "name": "EmbeddedUiHost",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/EmbeddedUiHost.hx",
+     "file": "haxeon/packages/ui/src/host/EmbeddedUiHost.hx",
      "implements": [
       "Disposable"
      ],
@@ -9440,7 +9751,7 @@
     {
      "name": "FrameGcScheduler",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/FrameGcScheduler.hx",
+     "file": "haxeon/packages/ui/src/host/FrameGcScheduler.hx",
      "doc": "Keeps garbage collections out of frames. HashLink collects stop-the-world whenever allocation since\nthe last collection passes a fraction of the heap, which lands the pause inside whichever frame\nhappened to allocate. While a frame renders, automatic collection is off; the collection runs\nafterwards, immediately when allocation pressure has passed `forceAtPressure` times the normal\ntrigger (so continuous animation cannot grow the heap without bound), or when the host goes idle.",
      "fields": [
       {
@@ -9522,7 +9833,7 @@
     {
      "name": "HostDiagnostics",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostOptions.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostOptions.hx",
      "doc": "What a desktop host records and plays for development and tests: a capture of the window, a trace of its events, timed\ninput, and how it collects. An application may set them, as from its own flags; `withArguments` adds the host's.",
      "fields": [
       {
@@ -9591,7 +9902,7 @@
     {
      "name": "UiApplication",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiApplication.hx",
+     "file": "haxeon/packages/ui/src/host/UiApplication.hx",
      "extends": [
       "Disposable"
      ],
@@ -9614,7 +9925,7 @@
     {
      "name": "UiDiagnosticsProvider",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiApplication.hx",
+     "file": "haxeon/packages/ui/src/host/UiApplication.hx",
      "doc": "Optional diagnostic state exposed by applications that support capture runs.",
      "fields": [
       {
@@ -9628,7 +9939,7 @@
     {
      "name": "UiFontAsset",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostOptions.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostOptions.hx",
      "doc": "An additional browser font fetched by URL.",
      "fields": [
       {
@@ -9663,7 +9974,7 @@
     {
      "name": "UiFrameApplication",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiApplication.hx",
+     "file": "haxeon/packages/ui/src/host/UiApplication.hx",
      "extends": [
       "UiApplication"
      ],
@@ -9680,7 +9991,7 @@
     {
      "name": "UiHost",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHost.hx",
+     "file": "haxeon/packages/ui/src/host/UiHost.hx",
      "doc": "Runs a UI application on the current platform: in a desktop window, or in the browser page on Wasm.",
      "fields": [
       {
@@ -9702,7 +10013,7 @@
     {
      "name": "UiHostContext",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostContext.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostContext.hx",
      "doc": "Live, platform-neutral services available to a hosted application.",
      "fields": [
       {
@@ -9875,7 +10186,7 @@
     {
      "name": "UiHostError",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostError.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostError.hx",
      "extends": [
       "Exception"
      ],
@@ -9905,7 +10216,7 @@
     {
      "name": "UiHostOptions",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostOptions.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostOptions.hx",
      "doc": "What `UiHost.run` opens an application with: the window's title and size, the application's identity, and hooks for\nits frames, its content and its failures. `window` holds what only a desktop window has, and `diagnostics` what a\ndeveloper or a test turns on, which the host's command-line flags add to.",
      "fields": [
       {
@@ -10009,7 +10320,7 @@
     {
      "name": "UiHostStage",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostError.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostError.hx",
      "doc": "What the host was doing when an application failed.",
      "fields": [
       {
@@ -10059,7 +10370,7 @@
     {
      "name": "UiOverlay",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiOverlay.hx",
+     "file": "haxeon/packages/ui/src/host/UiOverlay.hx",
      "implements": [
       "Disposable"
      ],
@@ -10095,7 +10406,7 @@
     {
      "name": "UiSurfaceBinding",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiSurfaceBinding.hx",
+     "file": "haxeon/packages/ui/src/host/UiSurfaceBinding.hx",
      "implements": [
       "Disposable"
      ],
@@ -10132,7 +10443,7 @@
     {
      "name": "WindowControls",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostContext.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostContext.hx",
      "doc": "Borrowed desktop window operations; close always uses the host's confirmation flow.",
      "fields": [
       {
@@ -10176,7 +10487,7 @@
     {
      "name": "WindowIcon",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostOptions.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostOptions.hx",
      "doc": "RGBA8 rows for a desktop window icon. Stride is measured in bytes.",
      "fields": [
       {
@@ -10218,7 +10529,7 @@
     {
      "name": "WindowPlacement",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/host/UiHostOptions.hx",
+     "file": "haxeon/packages/ui/src/host/UiHostOptions.hx",
      "doc": "Where a desktop window sits, so an application can put it back there on its next run: the outer bounds in logical\nscreen pixels, and whether it is maximized. For a maximized window the bounds are the ones it restores to.",
      "fields": [
       {
@@ -10272,7 +10583,7 @@
     {
      "name": "IconData",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/icons/IconData.hx",
+     "file": "haxeon/packages/ui/src/icons/IconData.hx",
      "doc": "Generated 24×24 vector paths derived from the vendored Lucide SVG assets.",
      "fields": [
       {
@@ -10287,7 +10598,7 @@
     {
      "name": "IconName",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/icons/IconName.hx",
+     "file": "haxeon/packages/ui/src/icons/IconName.hx",
      "implements": [
       "Hashable"
      ],
@@ -10591,7 +10902,7 @@
     {
      "name": "ComponentLab",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/lab/ComponentLab.hx",
+     "file": "haxeon/packages/ui/src/lab/ComponentLab.hx",
      "implements": [
       "Observable"
      ],
@@ -10627,7 +10938,7 @@
     {
      "name": "ComponentStory",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/lab/ComponentStory.hx",
+     "file": "haxeon/packages/ui/src/lab/ComponentStory.hx",
      "doc": "One stable, independently renderable component development case.",
      "fields": [
       {
@@ -10675,7 +10986,7 @@
     {
      "name": "ComponentStoryRegistry",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/lab/ComponentStoryRegistry.hx",
+     "file": "haxeon/packages/ui/src/lab/ComponentStoryRegistry.hx",
      "doc": "Ordered story collection shared by interactive and deterministic hosts.",
      "fields": [
       {
@@ -10712,7 +11023,7 @@
     {
      "name": "TextMeasure",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/layout/TextMeasure.hx",
+     "file": "haxeon/packages/ui/src/layout/TextMeasure.hx",
      "doc": "The size text takes, as `LayoutSession.measureText` measures it; reused between calls.",
      "fields": [
       {
@@ -10749,7 +11060,7 @@
     {
      "name": "PlotModel",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/plotting/PlotModel.hx",
+     "file": "haxeon/packages/ui/src/plotting/PlotModel.hx",
      "implements": [
       "Observable"
      ],
@@ -10838,7 +11149,7 @@
     {
      "name": "PlotPaintWatch",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/plotting/PlotView.hx",
+     "file": "haxeon/packages/ui/src/plotting/PlotView.hx",
      "implements": [
       "Disposable"
      ],
@@ -10855,7 +11166,7 @@
     {
      "name": "PlotPoint",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/plotting/PlotModel.hx",
+     "file": "haxeon/packages/ui/src/plotting/PlotModel.hx",
      "doc": "One immutable sample in a telemetry/debug plot series.",
      "fields": [
       {
@@ -10883,7 +11194,7 @@
     {
      "name": "PlotRange",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/plotting/PlotModel.hx",
+     "file": "haxeon/packages/ui/src/plotting/PlotModel.hx",
      "doc": "Finite data range used to map plot samples into a viewport.",
      "fields": [
       {
@@ -10925,7 +11236,7 @@
     {
      "name": "PlotSeries",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/plotting/PlotModel.hx",
+     "file": "haxeon/packages/ui/src/plotting/PlotModel.hx",
      "implements": [
       "Observable"
      ],
@@ -11018,7 +11329,7 @@
     {
      "name": "PlotView",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/plotting/PlotView.hx",
+     "file": "haxeon/packages/ui/src/plotting/PlotView.hx",
      "implements": [
       "Stateful<PlotPaintWatch>"
      ],
@@ -11137,7 +11448,7 @@
     {
      "name": "ListPropertyEditor",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/StructuredPropertyEditor.hx",
+     "file": "haxeon/packages/ui/src/properties/StructuredPropertyEditor.hx",
      "extends": [
       "StructuredPropertyEditor"
      ],
@@ -11161,7 +11472,7 @@
     {
      "name": "NumericVectorPropertyEditor",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/StructuredPropertyEditor.hx",
+     "file": "haxeon/packages/ui/src/properties/StructuredPropertyEditor.hx",
      "extends": [
       "StructuredPropertyEditor"
      ],
@@ -11185,7 +11496,7 @@
     {
      "name": "PropertyBinding",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyBinding.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyBinding.hx",
      "doc": "Framework-owned bridge between a descriptor and an editor document.\n\nBindings keep validation, extension dispatch, and reversible mutation in one\nplace. Application code owns the descriptor callbacks and command context;\nwidgets only decide when to call apply().",
      "fields": [
       {
@@ -11238,14 +11549,14 @@
     {
      "name": "PropertyCommitter",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyDescriptor.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyDescriptor.hx",
      "alias": "(CommandContext, PropertyValue, Null<String>) -> PropertyEditResult",
      "doc": "Hands an edit to an external transaction owner; the third argument is the coalescing key."
     },
     {
      "name": "PropertyDescriptor",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyDescriptor.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyDescriptor.hx",
      "doc": "Stable property schema plus model read/write/validation hooks.",
      "fields": [
       {
@@ -11403,7 +11714,7 @@
     {
      "name": "PropertyDescriptorOptions",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyDescriptor.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyDescriptor.hx",
      "doc": "Optional presentation and validation policy for one editable property.",
      "fields": [
       {
@@ -11513,7 +11824,7 @@
     {
      "name": "PropertyEditResult",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyDescriptor.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyDescriptor.hx",
      "doc": "Result of validating and applying one property binding edit.",
      "fields": [
       {
@@ -11551,7 +11862,7 @@
     {
      "name": "PropertyEditor",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyEditor.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyEditor.hx",
      "implements": [
       "Stateful<PropertyEditorState>",
       "Equatable"
@@ -11693,7 +12004,7 @@
     {
      "name": "PropertyEditorExtension",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyEditorRegistry.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyEditorRegistry.hx",
      "doc": "Application-owned property type integration.\n\nExtensions keep app model types out of the core property enum while still\ngiving the inspector one consistent read/validate/write path. The editor\ncallback must be used for mutations so the owning PropertyEditor can route\nthem through document history or an external transaction owner.",
      "fields": [
       {
@@ -11743,7 +12054,7 @@
     {
      "name": "PropertyEditorRegistry",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyEditorRegistry.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyEditorRegistry.hx",
      "doc": "Registry for application-defined property values and inspector controls.",
      "fields": [
       {
@@ -11805,7 +12116,7 @@
     {
      "name": "PropertyEditorState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyEditor.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyEditor.hx",
      "doc": "A property editor's state while it is mounted: each row's draft, error and edit in flight, by descriptor id, kept while\nthe editor describes that property.",
      "fields": [
       {
@@ -11825,7 +12136,7 @@
     {
      "name": "PropertyInspector",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyInspector.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyInspector.hx",
      "implements": [
       "Stateful<PropertyInspectorMount>",
       "Equatable"
@@ -11988,7 +12299,7 @@
     {
      "name": "PropertyInspectorController",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyInspector.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyInspector.hx",
      "implements": [
       "Observable"
      ],
@@ -12030,7 +12341,7 @@
     {
      "name": "PropertyInspectorSection",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyDescriptor.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyDescriptor.hx",
      "doc": "Stable grouping of descriptors rendered by a shared property inspector.",
      "fields": [
       {
@@ -12078,7 +12389,7 @@
     {
      "name": "PropertyOption",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyValue.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyValue.hx",
      "doc": "Stable option metadata used by enum property editors.",
      "fields": [
       {
@@ -12112,7 +12423,7 @@
     {
      "name": "PropertyPendingEdit",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyDescriptor.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyDescriptor.hx",
      "doc": "One-shot completion delivered by the application on its UI thread.\nA queued operation is not an applied edit. The owner resolves this after\nits transaction commits or fails, including cancellation on disposal.",
      "fields": [
       {
@@ -12144,14 +12455,14 @@
     {
      "name": "PropertyReader",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyDescriptor.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyDescriptor.hx",
      "alias": "() -> PropertyValue",
      "doc": "Model reads track their own Observable sources; invocation context belongs to edits."
     },
     {
      "name": "PropertyRecordField",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyValue.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyValue.hx",
      "doc": "Presentation metadata for a named field. Absent fields are added explicitly;\ndefaults and placeholder values are copied before staging.",
      "fields": [
       {
@@ -12192,7 +12503,7 @@
     {
      "name": "PropertyStructure",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyValue.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyValue.hx",
      "doc": "Optional recursive structure for custom list controls. Domain validation stays\napplication-owned. Vectors have fixed components; lists own item actions.",
      "fields": [
       {
@@ -12224,7 +12535,7 @@
     {
      "name": "PropertyType",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyValue.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyValue.hx",
      "implements": [
       "Equatable"
      ],
@@ -12271,14 +12582,14 @@
     {
      "name": "PropertyValidator",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyDescriptor.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyDescriptor.hx",
      "alias": "(CommandContext, PropertyValue) -> Null<String>",
      "doc": "Says why a value is invalid, or returns null."
     },
     {
      "name": "PropertyValue",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyValue.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyValue.hx",
      "doc": "Value snapshot exchanged between property descriptors and editors.",
      "fields": [
       {
@@ -12362,14 +12673,14 @@
     {
      "name": "PropertyWriter",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/PropertyDescriptor.hx",
+     "file": "haxeon/packages/ui/src/properties/PropertyDescriptor.hx",
      "alias": "(CommandContext, PropertyValue) -> Void",
      "doc": "Writes a value to the model."
     },
     {
      "name": "RecordPropertyEditor",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/StructuredPropertyEditor.hx",
+     "file": "haxeon/packages/ui/src/properties/StructuredPropertyEditor.hx",
      "extends": [
       "StructuredPropertyEditor"
      ],
@@ -12393,7 +12704,7 @@
     {
      "name": "StructuredPropertyEditor",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/properties/StructuredPropertyEditor.hx",
+     "file": "haxeon/packages/ui/src/properties/StructuredPropertyEditor.hx",
      "implements": [
       "PropertyEditorExtension"
      ],
@@ -12489,14 +12800,14 @@
     {
      "name": "AccessibilityAction",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/Semantics.hx",
+     "file": "haxeon/packages/ui/src/semantics/Semantics.hx",
      "alias": "AccessibilityActions",
      "doc": "Action capability bits shared with NativeKit's accessibility backend."
     },
     {
      "name": "AccessibilityActionData",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/AccessibilityRequest.hx",
+     "file": "haxeon/packages/ui/src/semantics/AccessibilityRequest.hx",
      "doc": "Selection/value details attached to a routed accessibility event.",
      "fields": [
       {
@@ -12538,7 +12849,7 @@
     {
      "name": "AccessibilityAudit",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/AccessibilityAudit.hx",
+     "file": "haxeon/packages/ui/src/semantics/AccessibilityAudit.hx",
      "doc": "Small deterministic audit for common accessibility mistakes in resolved trees.",
      "fields": [
       {
@@ -12560,7 +12871,7 @@
     {
      "name": "AccessibilityIssue",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/AccessibilityAudit.hx",
+     "file": "haxeon/packages/ui/src/semantics/AccessibilityAudit.hx",
      "implements": [
       "Equatable"
      ],
@@ -12598,14 +12909,14 @@
     {
      "name": "AccessibilityOrientation",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/Semantics.hx",
+     "file": "haxeon/packages/ui/src/semantics/Semantics.hx",
      "alias": "NativeAccessibilityOrientation",
      "doc": "Generic orientation values shared with NativeKit's accessibility ABI."
     },
     {
      "name": "AccessibilityRequest",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/AccessibilityRequest.hx",
+     "file": "haxeon/packages/ui/src/semantics/AccessibilityRequest.hx",
      "doc": "Decoded platform accessibility request routed to a Haxe semantic target.",
      "fields": [
       {
@@ -12669,29 +12980,119 @@
     {
      "name": "AccessibilityRequestAction",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/AccessibilityRequest.hx",
+     "file": "haxeon/packages/ui/src/semantics/AccessibilityRequest.hx",
      "alias": "AccessibilityAction",
      "doc": "What assistive technology asks a node to do; its code is NativeKit's (`nk_accessibility_action`)."
     },
     {
      "name": "AccessibilityRole",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/Semantics.hx",
+     "file": "haxeon/packages/ui/src/semantics/Semantics.hx",
      "alias": "NativeAccessibilityRole",
      "doc": "Roles already understood by NativeKit's virtual accessibility tree."
     },
     {
      "name": "AccessibilityState",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/Semantics.hx",
+     "file": "haxeon/packages/ui/src/semantics/Semantics.hx",
      "alias": "AccessibilityStates",
      "doc": "State bits shared with NativeKit's accessibility backend."
     },
     {
+     "name": "LiveSemantics",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/semantics/Semantics.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "What a node's semantics read while it is shown instead of declaring: a value or a range that follows state, such as an\neditor's document or a scrollbar's offset, which layout settles after the node is built. The node holds it beside its\n`Semantics` (`RenderNode.liveSemantics`), and the projection reads the sources each time it makes the node's record.\n\nTwo are the same when they read the same sources, the value's at the same revision, so an editor whose document did not\nchange compares equal without its text being assembled.",
+     "fields": [
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Null<Shared<SemanticsValueSource>>",
+       "final": true,
+       "doc": "Where the value is read from, in place of `Semantics.value`."
+      },
+      {
+       "name": "valueRevision",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The value source's revision when the node was built."
+      },
+      {
+       "name": "documentLength",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The length of the document the value is part of, in code points."
+      },
+      {
+       "name": "range",
+       "kind": "var",
+       "signature": ":Null<Shared<SemanticsRangeSource>>",
+       "final": true,
+       "doc": "Where the range's value and maximum are read from, in place of `Semantics.numericValue` and `numericMaximum`."
+      },
+      {
+       "name": "ofValue",
+       "kind": "method",
+       "signature": "(source:SemanticsValueSource, documentLength:Int):LiveSemantics",
+       "static": true,
+       "doc": "A value read from `source`, part of a document `documentLength` code points long."
+      },
+      {
+       "name": "ofRange",
+       "kind": "method",
+       "signature": "(source:SemanticsRangeSource):LiveSemantics",
+       "static": true,
+       "doc": "A range read from `source`."
+      },
+      {
+       "name": "readValue",
+       "kind": "method",
+       "signature": "(live:Null<LiveSemantics>, declared:Null<String>):Null<String>",
+       "static": true,
+       "doc": "The value: read from `live`'s source, or `declared` when it reads none."
+      },
+      {
+       "name": "readDocumentLength",
+       "kind": "method",
+       "signature": "(live:Null<LiveSemantics>, value:Null<String>):Int",
+       "static": true,
+       "doc": "The length of the document `value`, as `readValue` gave it, is part of: the live document's, or `value`'s own."
+      },
+      {
+       "name": "readRangeValue",
+       "kind": "method",
+       "signature": "(live:Null<LiveSemantics>, declared:Float):Float",
+       "static": true,
+       "doc": "The range's value: read from `live`'s source, or `declared` when it reads none."
+      },
+      {
+       "name": "readRangeMaximum",
+       "kind": "method",
+       "signature": "(live:Null<LiveSemantics>, declared:Float):Float",
+       "static": true,
+       "doc": "The range's maximum: read from `live`'s source, or `declared` when it reads none."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(value:Null<Shared<SemanticsValueSource>> = null, valueRevision:Int = 0, documentLength:Int = 0, range:Null<Shared<SemanticsRangeSource>> = null)",
+       "doc": "What a node's semantics read while it is shown instead of declaring: a value or a range that follows state, such as an\neditor's document or a scrollbar's offset, which layout settles after the node is built. The node holds it beside its\n`Semantics` (`RenderNode.liveSemantics`), and the projection reads the sources each time it makes the node's record.\n\nTwo are the same when they read the same sources, the value's at the same revision, so an editor whose document did not\nchange compares equal without its text being assembled."
+      }
+     ]
+    },
+    {
      "name": "Semantics",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/Semantics.hx",
-     "doc": "Haxe-owned accessible name, value, role, state, and supported actions.",
+     "file": "haxeon/packages/ui/src/semantics/Semantics.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "What a node declares to assistive technology: its role, name, value, states and the actions it supports, with a range,\na text position and the positions in a set, table or tree where they apply. A value: two are the same when their fields\nare, and a variant (another label, a selected state) is a new one made with `with`, so a description never changes the\nsemantics its caller passed in (ADR 0046).\n\nWhat is read while the node is shown rather than declared, an editor's document or a scrollbar's offset, is the node's\n`LiveSemantics`, beside these.",
      "fields": [
       {
        "name": "role",
@@ -12704,184 +13105,158 @@
        "name": "label",
        "kind": "var",
        "signature": ":Null<String>",
+       "final": true,
        "doc": "Its accessible name."
       },
       {
        "name": "value",
        "kind": "var",
-       "signature": "(get, set):Null<String>",
-       "doc": "Its value as text, such as a field's contents; setting it updates `documentLength`."
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Its value as text, such as a field's contents."
       },
       {
        "name": "states",
        "kind": "var",
        "signature": ":AccessibilityState",
+       "final": true,
        "doc": "Its states, such as checked, selected or disabled."
       },
       {
        "name": "actions",
        "kind": "var",
        "signature": ":AccessibilityAction",
+       "final": true,
        "doc": "The actions assistive technology may request of it."
       },
       {
        "name": "numericValue",
        "kind": "var",
-       "signature": "(get, set):Float",
+       "signature": ":Float",
+       "final": true,
        "doc": "Its value, for a slider, progress bar or other range."
       },
       {
        "name": "numericMinimum",
        "kind": "var",
        "signature": ":Float",
+       "final": true,
        "doc": "The range's minimum."
       },
       {
        "name": "numericMaximum",
        "kind": "var",
-       "signature": "(get, set):Float",
+       "signature": ":Float",
+       "final": true,
        "doc": "The range's maximum."
       },
       {
        "name": "textStart",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "Where `value` starts within the whole document, in code points, when it holds only part of it."
-      },
-      {
-       "name": "documentLength",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "The whole document's length, in code points."
       },
       {
        "name": "selectionStart",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "Where the text selection starts, in document code points, or -1 for none."
       },
       {
        "name": "selectionEnd",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "Where it ends, or -1 for none."
       },
       {
        "name": "setSize",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "How many items its group has, or zero when unspecified."
       },
       {
        "name": "positionInSet",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "Its one-based position in that group, or zero when unspecified."
       },
       {
        "name": "rowCount",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "How many rows a table or grid has, or zero when unspecified."
       },
       {
        "name": "columnCount",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "How many columns, or zero when unspecified."
       },
       {
        "name": "rowIndex",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "Zero-based row index; -1 means unspecified."
       },
       {
        "name": "columnIndex",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "Zero-based column index; -1 means unspecified."
       },
       {
        "name": "rowSpan",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "How many rows a cell spans, or zero when unspecified."
       },
       {
        "name": "columnSpan",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "How many columns a cell spans, or zero when unspecified."
       },
       {
        "name": "hierarchyLevel",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
        "doc": "One-based hierarchy depth; zero means unspecified."
       },
       {
        "name": "orientation",
        "kind": "var",
        "signature": ":AccessibilityOrientation",
+       "final": true,
        "doc": "Which way it is laid out, for lists, sliders and scroll bars."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(role:AccessibilityRole, ?label:String, ?value:String, ?knownDocumentLength:Int)",
-       "doc": "Semantics with `role`, `label` and `value`; `knownDocumentLength` saves measuring `value`."
-      },
-      {
-       "name": "copyWithLabel",
-       "kind": "method",
-       "signature": "(nextLabel:Null<String>):Semantics",
-       "doc": "Returns a shallow copy of this semantics record with `label` replaced by `nextLabel`."
-      },
-      {
-       "name": "setValueWithLength",
-       "kind": "method",
-       "signature": "(next:Null<String>, length:Int):Void",
-       "doc": "Sets an editor value when its code-point length is already cached."
-      },
-      {
-       "name": "setRangeSource",
-       "kind": "method",
-       "signature": "(source:SemanticsRangeSource):Void",
-       "doc": "Reads the range's value and maximum from `source` whenever a consumer asks, as a scrollbar's follow its scroll\noffset, which layout settles after the node is built. Setting either one drops the source."
-      },
-      {
-       "name": "readsSources",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether its value or range is read from a source as it is now, so it can change while the node does not."
-      },
-      {
-       "name": "setValueSource",
-       "kind": "method",
-       "signature": "(source:SemanticsValueSource, length:Int):Void",
-       "doc": "Defers assembling an editable document until a consumer reads its value."
-      },
-      {
-       "name": "sameValue",
-       "kind": "method",
-       "signature": "(other:Semantics):Bool",
-       "doc": "Whether this value equals `other`'s. Two values from the same source are compared by revision without reading\neither: a deferred value reads its source as it is now, so reading one set at an older revision would compare the\ncurrent value with itself."
-      },
-      {
-       "name": "same",
-       "kind": "method",
-       "signature": "(left:Null<Semantics>, right:Null<Semantics>):Bool",
-       "static": true,
-       "doc": "Whether two accessible descriptions are the same to a consumer. Written out by hand rather than generated (haxeon.Equality)\nbecause the value is compared through `sameValue`, which does not read a deferred source, and the source and its revision\nare not fields to compare. Every other field must be listed here: the structural test in RestyleInPlaceTests changes each\nfield in turn and requires the difference to be seen."
+       "signature": "(role:AccessibilityRole, label:Null<String> = null, value:Null<String> = null, states:AccessibilityState = AccessibilityState.empty(), actions:AccessibilityAction = AccessibilityAction.empty(), numericValue:Float = 0.0, numericMinimum:Float = 0.0, numericMaximum:Float = 0.0, textStart:Int = 0, selectionStart:Int = -1, selectionEnd:Int = -1, setSize:Int = 0, positionInSet:Int = 0, rowCount:Int = 0, columnCount:Int = 0, rowIndex:Int = -1, columnIndex:Int = -1, rowSpan:Int = 0, columnSpan:Int = 0, hierarchyLevel:Int = 0, orientation:AccessibilityOrientation = AccessibilityOrientation.Unspecified)",
+       "doc": "What a node declares to assistive technology: its role, name, value, states and the actions it supports, with a range,\na text position and the positions in a set, table or tree where they apply. A value: two are the same when their fields\nare, and a variant (another label, a selected state) is a new one made with `with`, so a description never changes the\nsemantics its caller passed in (ADR 0046).\n\nWhat is read while the node is shown rather than declared, an editor's document or a scrollbar's offset, is the node's\n`LiveSemantics`, beside these."
       }
      ]
     },
     {
      "name": "SemanticsRangeSource",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/Semantics.hx",
-     "doc": "A range `Semantics` reads when asked, for a range that follows state, such as a scroll offset.",
+     "file": "haxeon/packages/ui/src/semantics/Semantics.hx",
+     "extends": [
+      "Reference"
+     ],
+     "doc": "A range read when asked, for a range that follows state, such as a scroll offset.",
      "fields": [
       {
        "name": "semanticsRangeValue",
@@ -12900,8 +13275,11 @@
     {
      "name": "SemanticsValueSource",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/semantics/Semantics.hx",
-     "doc": "A value `Semantics` defers: read only when a consumer asks for it, and compared by revision instead of by content, so\nan editor's whole document is neither assembled nor compared on frames where it did not change.",
+     "file": "haxeon/packages/ui/src/semantics/Semantics.hx",
+     "extends": [
+      "Reference"
+     ],
+     "doc": "A value read only when a consumer asks for it, and compared by revision instead of by content, so an editor's whole\ndocument is neither assembled nor compared on frames where it did not change.",
      "fields": [
       {
        "name": "semanticsValue",
@@ -12925,7 +13303,7 @@
     {
      "name": "SettingDefinition",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/settings/SettingDefinition.hx",
+     "file": "haxeon/packages/ui/src/settings/SettingDefinition.hx",
      "doc": "Schema for one setting: where it lives, what it holds and its default.\n\nPaths are slash-separated lowercase segments such as\n\"interface/editor/fonts/main_font_size\". The settings dialog files a setting\nunder its first two segments and groups rows by the segments in between.",
      "fields": [
       {
@@ -13069,7 +13447,7 @@
     {
      "name": "SettingOptions",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/settings/SettingDefinition.hx",
+     "file": "haxeon/packages/ui/src/settings/SettingDefinition.hx",
      "doc": "Optional presentation and validation policy for one setting.",
      "fields": [
       {
@@ -13149,7 +13527,7 @@
     {
      "name": "SettingsCatalog",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/settings/SettingsCatalog.hx",
+     "file": "haxeon/packages/ui/src/settings/SettingsCatalog.hx",
      "doc": "How the settings dialog organizes a registry.\n\nA setting's first two path segments name its category in the tree\n(\"interface/editor\"); a two-segment path files under its first segment.\nSegments between the category and the name group rows into sections\n(\"fonts\" in \"interface/editor/fonts/main_font_size\"). Settings without a\nsection come first, under the category's own label.",
      "fields": [
       {
@@ -13234,7 +13612,7 @@
     {
      "name": "SettingsPanel",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/settings/SettingsPanel.hx",
+     "file": "haxeon/packages/ui/src/settings/SettingsPanel.hx",
      "implements": [
       "View",
       "Observable",
@@ -13396,7 +13774,7 @@
     {
      "name": "SettingsRegistry",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/settings/SettingsRegistry.hx",
+     "file": "haxeon/packages/ui/src/settings/SettingsRegistry.hx",
      "doc": "Every setting the application knows about, in definition order.\n\nEach module defines the settings it reads, next to the code that reads them.\nDefining the same path again with the same type and default returns the\nfirst definition, so modules can share a setting; any other redefinition is\na programming error.",
      "fields": [
       {
@@ -13447,7 +13825,7 @@
     {
      "name": "SettingsStore",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/settings/SettingsStore.hx",
+     "file": "haxeon/packages/ui/src/settings/SettingsStore.hx",
      "implements": [
       "Observable"
      ],
@@ -13599,7 +13977,7 @@
     {
      "name": "ShortcutBindings",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/settings/ShortcutBindings.hx",
+     "file": "haxeon/packages/ui/src/settings/ShortcutBindings.hx",
      "doc": "The user's shortcut choices, kept in a command registry and saved in a\nsettings store's \"shortcuts\" state as {\"command.id\": [\"ctrl+s\", ...]}.\n\nOnly commands whose bindings differ from their registered shortcuts are\nsaved. Bindings for commands this build does not register are kept.",
      "fields": [
       {
@@ -13658,7 +14036,7 @@
     {
      "name": "ShortcutGroup",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/settings/ShortcutsPanel.hx",
+     "file": "haxeon/packages/ui/src/settings/ShortcutsPanel.hx",
      "doc": "Command IDs listed under one heading.",
      "fields": [
       {
@@ -13686,7 +14064,7 @@
     {
      "name": "ShortcutsPanel",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/settings/ShortcutsPanel.hx",
+     "file": "haxeon/packages/ui/src/settings/ShortcutsPanel.hx",
      "implements": [
       "View",
       "Observable"
@@ -13796,7 +14174,7 @@
     {
      "name": "SidebarHost",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/sidebar/SidebarHost.hx",
+     "file": "haxeon/packages/ui/src/sidebar/SidebarHost.hx",
      "implements": [
       "View"
      ],
@@ -13826,7 +14204,7 @@
     {
      "name": "SidebarMode",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/sidebar/SidebarModel.hx",
+     "file": "haxeon/packages/ui/src/sidebar/SidebarModel.hx",
      "doc": "A stable mode with a provider evaluated only while its page is mounted.",
      "fields": [
       {
@@ -13868,7 +14246,7 @@
     {
      "name": "SidebarModeOptions",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/sidebar/SidebarModel.hx",
+     "file": "haxeon/packages/ui/src/sidebar/SidebarModel.hx",
      "doc": "Registration metadata; sizing belongs to the sidebar container.",
      "fields": [
       {
@@ -13903,7 +14281,7 @@
     {
      "name": "SidebarModel",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/sidebar/SidebarModel.hx",
+     "file": "haxeon/packages/ui/src/sidebar/SidebarModel.hx",
      "doc": "View-independent sidebar registration and validated persistent presentation.",
      "fields": [
       {
@@ -14055,7 +14433,7 @@
     {
      "name": "BackgroundDecoration",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Decoration.hx",
+     "file": "haxeon/packages/ui/src/style/Decoration.hx",
      "extends": [
       "Decoration"
      ],
@@ -14109,14 +14487,14 @@
     {
      "name": "BlurEffect",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/VisualEffect.hx",
+     "file": "haxeon/packages/ui/src/style/VisualEffect.hx",
      "alias": "BlurEffect",
      "doc": "Re-exported from `haxeon.canvas.VisualEffect.BlurEffect`."
     },
     {
      "name": "BorderDecoration",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Decoration.hx",
+     "file": "haxeon/packages/ui/src/style/Decoration.hx",
      "extends": [
       "Decoration"
      ],
@@ -14198,21 +14576,21 @@
     {
      "name": "ColorFactorEffect",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/VisualEffect.hx",
+     "file": "haxeon/packages/ui/src/style/VisualEffect.hx",
      "alias": "ColorFactorEffect",
      "doc": "Re-exported from `haxeon.canvas.VisualEffect.ColorFactorEffect`."
     },
     {
      "name": "ColorMatrixEffect",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/VisualEffect.hx",
+     "file": "haxeon/packages/ui/src/style/VisualEffect.hx",
      "alias": "ColorMatrixEffect",
      "doc": "Re-exported from `haxeon.canvas.VisualEffect.ColorMatrixEffect`."
     },
     {
      "name": "ComputedStyle",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/ComputedStyle.hx",
+     "file": "haxeon/packages/ui/src/style/ComputedStyle.hx",
      "doc": "The resolved style of a node: every property's value and where it came from. It never changes once made, so a resolver\nhands the same style to every node that resolves alike; a widget that needs other values makes them with `edit`.\n\nThe values are typed fields stored in the style itself (`StyleValues`); where each came from is one 16-bit code per\nproperty in `codes`: 0 when it is unset, 1 when it has no source, and otherwise 2 + the source's global id.",
      "fields": [
       {
@@ -14340,7 +14718,7 @@
        "name": "textStyle",
        "kind": "method",
        "signature": "():TextStyle",
-       "doc": "The font, size and letter spacing it gives text."
+       "doc": "The font, size, letter spacing, weight and slant it gives text."
       },
       {
        "name": "paragraphStyle",
@@ -14353,21 +14731,21 @@
     {
      "name": "CustomEffect",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/CustomEffect.hx",
+     "file": "haxeon/packages/ui/src/style/CustomEffect.hx",
      "alias": "CustomEffect",
      "doc": "Re-exported from `haxeon.canvas.CustomEffect`."
     },
     {
      "name": "CustomEffectDefinition",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/CustomEffect.hx",
+     "file": "haxeon/packages/ui/src/style/CustomEffect.hx",
      "alias": "CustomEffectDefinition",
      "doc": "Re-exported from `haxeon.canvas.CustomEffect.CustomEffectDefinition`."
     },
     {
      "name": "Decoration",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Decoration.hx",
+     "file": "haxeon/packages/ui/src/style/Decoration.hx",
      "doc": "Rendering-independent decoration value painted after layout resolves geometry.\n\nDecorations deliberately follow the same value-object contract as VisualEffect:\nbuilt-ins override copy/equality/interpolation, while custom decorations can\ninherit the identity/discrete defaults without any runtime type inspection.",
      "fields": [
       {
@@ -14431,7 +14809,7 @@
     {
      "name": "DecorationChain",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Decoration.hx",
+     "file": "haxeon/packages/ui/src/style/Decoration.hx",
      "doc": "Ordered, value-aware collection of post-layout style decorations.",
      "fields": [
       {
@@ -14491,7 +14869,7 @@
     {
      "name": "DecorationKind",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Decoration.hx",
+     "file": "haxeon/packages/ui/src/style/Decoration.hx",
      "implements": [
       "Equatable"
      ],
@@ -14544,7 +14922,7 @@
     {
      "name": "Density",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Density.hx",
+     "file": "haxeon/packages/ui/src/style/Density.hx",
      "doc": "How much room controls take: Pointer suits a mouse, Touch suits fingers.",
      "fields": [
       {
@@ -14564,42 +14942,42 @@
     {
      "name": "DropShadowEffect",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/VisualEffect.hx",
+     "file": "haxeon/packages/ui/src/style/VisualEffect.hx",
      "alias": "DropShadowEffect",
      "doc": "Re-exported from `haxeon.canvas.VisualEffect.DropShadowEffect`."
     },
     {
      "name": "EffectChain",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/EffectChain.hx",
+     "file": "haxeon/packages/ui/src/style/EffectChain.hx",
      "alias": "EffectChain",
      "doc": "Re-exported from `haxeon.canvas.EffectChain`."
     },
     {
      "name": "EffectKind",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/VisualEffect.hx",
+     "file": "haxeon/packages/ui/src/style/VisualEffect.hx",
      "alias": "EffectKind",
      "doc": "Re-exported from `haxeon.canvas.VisualEffect.EffectKind`."
     },
     {
      "name": "EffectParameter",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/CustomEffect.hx",
+     "file": "haxeon/packages/ui/src/style/CustomEffect.hx",
      "alias": "EffectParameter",
      "doc": "Re-exported from `haxeon.canvas.CustomEffect.EffectParameter`."
     },
     {
      "name": "EffectParameterType",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/CustomEffect.hx",
+     "file": "haxeon/packages/ui/src/style/CustomEffect.hx",
      "alias": "EffectParameterType",
      "doc": "Re-exported from `haxeon.canvas.CustomEffect.EffectParameterType`."
     },
     {
      "name": "Environment",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleEnvironment.hx",
+     "file": "haxeon/packages/ui/src/style/StyleEnvironment.hx",
      "doc": "Typed environment query factories; no selector syntax or parser is involved.",
      "fields": [
       {
@@ -14688,7 +15066,7 @@
     {
      "name": "EnvironmentColorScheme",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleEnvironment.hx",
+     "file": "haxeon/packages/ui/src/style/StyleEnvironment.hx",
      "doc": "The appearance the user asked the system for.",
      "fields": [
       {
@@ -14708,13 +15086,13 @@
     {
      "name": "EnvironmentCondition",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleEnvironment.hx",
+     "file": "haxeon/packages/ui/src/style/StyleEnvironment.hx",
      "doc": "Typed environment predicate used by conditional style rules; made by `Environment`."
     },
     {
      "name": "EnvironmentDimension",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleEnvironment.hx",
+     "file": "haxeon/packages/ui/src/style/StyleEnvironment.hx",
      "doc": "Fluent numeric environment query entry point.",
      "fields": [
       {
@@ -14746,7 +15124,7 @@
     {
      "name": "EnvironmentOrientation",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleEnvironment.hx",
+     "file": "haxeon/packages/ui/src/style/StyleEnvironment.hx",
      "doc": "Whether the viewport is taller or wider.",
      "fields": [
       {
@@ -14772,7 +15150,7 @@
     {
      "name": "EnvironmentPointer",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleEnvironment.hx",
+     "file": "haxeon/packages/ui/src/style/StyleEnvironment.hx",
      "doc": "How precise the main pointer is.",
      "fields": [
       {
@@ -14792,7 +15170,7 @@
     {
      "name": "GradientDecoration",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Decoration.hx",
+     "file": "haxeon/packages/ui/src/style/Decoration.hx",
      "extends": [
       "Decoration"
      ],
@@ -14853,14 +15231,14 @@
     {
      "name": "HueRotateEffect",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/VisualEffect.hx",
+     "file": "haxeon/packages/ui/src/style/VisualEffect.hx",
      "alias": "HueRotateEffect",
      "doc": "Re-exported from `haxeon.canvas.VisualEffect.HueRotateEffect`."
     },
     {
      "name": "ImageDecoration",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Decoration.hx",
+     "file": "haxeon/packages/ui/src/style/Decoration.hx",
      "extends": [
       "Decoration"
      ],
@@ -14914,28 +15292,28 @@
     {
      "name": "InkOverflow",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/InkOverflow.hx",
+     "file": "haxeon/packages/ui/src/style/InkOverflow.hx",
      "alias": "InkOverflow",
      "doc": "Re-exported from `haxeon.canvas.InkOverflow`."
     },
     {
      "name": "Mask",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Mask.hx",
+     "file": "haxeon/packages/ui/src/style/Mask.hx",
      "alias": "Mask",
      "doc": "Re-exported from `haxeon.canvas.Mask`."
     },
     {
      "name": "MaskKind",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Mask.hx",
+     "file": "haxeon/packages/ui/src/style/Mask.hx",
      "alias": "CanvasMaskKind",
      "doc": "Re-exported from `haxeon.canvas.Mask.MaskKind`."
     },
     {
      "name": "NineSliceDecoration",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Decoration.hx",
+     "file": "haxeon/packages/ui/src/style/Decoration.hx",
      "extends": [
       "Decoration"
      ],
@@ -15017,7 +15395,7 @@
     {
      "name": "ScrollbarVisibility",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleEnvironment.hx",
+     "file": "haxeon/packages/ui/src/style/StyleEnvironment.hx",
      "doc": "When scrollbars show; `Auto` reveals them on pane hover or scroll activity.",
      "fields": [
       {
@@ -15043,7 +15421,7 @@
     {
      "name": "ShadowDecoration",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/Decoration.hx",
+     "file": "haxeon/packages/ui/src/style/Decoration.hx",
      "extends": [
       "Decoration"
      ],
@@ -15125,7 +15503,7 @@
     {
      "name": "StyleAxisProperty",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleProperty.hx",
+     "file": "haxeon/packages/ui/src/style/StyleProperty.hx",
      "extends": [
       "StylePropertyBase"
      ],
@@ -15143,7 +15521,7 @@
     {
      "name": "StyleBooleanProperty",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleProperty.hx",
+     "file": "haxeon/packages/ui/src/style/StyleProperty.hx",
      "extends": [
       "StyleTypedProperty<Bool>"
      ],
@@ -15152,7 +15530,7 @@
     {
      "name": "StyleBuilder",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleBuilder.hx",
+     "file": "haxeon/packages/ui/src/style/StyleBuilder.hx",
      "doc": "A style being made: the resolver's cascade, or other values for a resolved style (`ComputedStyle.edit`). `build`\nmakes the style, which never changes; the builder may go on, and copies its sources before their next change.",
      "fields": [
       {
@@ -15184,7 +15562,7 @@
     {
      "name": "StyleClass",
      "kind": "abstract",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleClass.hx",
+     "file": "haxeon/packages/ui/src/style/StyleClass.hx",
      "underlying": "String",
      "doc": "A class or tag style rules select on, such as `Button.Secondary`. The widget or component that gives a node the class\ndeclares it once, as a static of its own, and rules name that static: a misspelt class is a compile error, not a rule that\nmatches nothing. There is no conversion from `String`.",
      "fields": [
@@ -15205,7 +15583,7 @@
     {
      "name": "StyleColorProperty",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleProperty.hx",
+     "file": "haxeon/packages/ui/src/style/StyleProperty.hx",
      "extends": [
       "StylePropertyBase"
      ],
@@ -15229,7 +15607,7 @@
     {
      "name": "StyleDiff",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/ComputedStyle.hx",
+     "file": "haxeon/packages/ui/src/style/ComputedStyle.hx",
      "doc": "Value-level difference between two computed styles, classified by impact.",
      "fields": [
       {
@@ -15264,7 +15642,7 @@
     {
      "name": "StyleEnvironment",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleEnvironment.hx",
+     "file": "haxeon/packages/ui/src/style/StyleEnvironment.hx",
      "doc": "Runtime capabilities/preferences available to conditional style rules.",
      "fields": [
       {
@@ -15369,7 +15747,7 @@
     {
      "name": "StyleIdentity",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleIdentity.hx",
+     "file": "haxeon/packages/ui/src/style/StyleIdentity.hx",
      "implements": [
       "Equatable"
      ],
@@ -15407,7 +15785,7 @@
     {
      "name": "StyleImpact",
      "kind": "abstract",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/ComputedStyle.hx",
+     "file": "haxeon/packages/ui/src/style/ComputedStyle.hx",
      "implements": [
       "Flags"
      ],
@@ -15475,7 +15853,7 @@
     {
      "name": "StyleInsetsProperty",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleProperty.hx",
+     "file": "haxeon/packages/ui/src/style/StyleProperty.hx",
      "extends": [
       "StylePropertyBase"
      ],
@@ -15493,7 +15871,7 @@
     {
      "name": "StyleInspectionEntry",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/ComputedStyle.hx",
+     "file": "haxeon/packages/ui/src/style/ComputedStyle.hx",
      "doc": "Inspectable computed property entry kept as a standalone Haxe module.",
      "fields": [
       {
@@ -15534,7 +15912,7 @@
     {
      "name": "StyleIntegerProperty",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleProperty.hx",
+     "file": "haxeon/packages/ui/src/style/StyleProperty.hx",
      "extends": [
       "StyleTypedProperty<Int>"
      ],
@@ -15543,7 +15921,7 @@
     {
      "name": "StyleNumberProperty",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleProperty.hx",
+     "file": "haxeon/packages/ui/src/style/StyleProperty.hx",
      "extends": [
       "StyleTypedProperty<Float>"
      ],
@@ -15552,7 +15930,7 @@
     {
      "name": "StyleProperty",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleProperty.hx",
+     "file": "haxeon/packages/ui/src/style/StyleProperty.hx",
      "doc": "The style properties, such as `StyleProperty.Width`, and the list of all of them. No property class extends this one:\nits statics construct properties, which would otherwise wait for their own superclass's statics.",
      "fields": [
       {
@@ -15828,6 +16206,22 @@
        "doc": "The font family, as `TextCodes.font` numbers it; inherited. `FontFamily.Default` by default."
       },
       {
+       "name": "FontWeight",
+       "kind": "var",
+       "signature": ":StyleIntegerProperty",
+       "static": true,
+       "final": true,
+       "doc": "The weight, from 100 to 900, matched to the family's faces; inherited. 400 (regular) by default."
+      },
+      {
+       "name": "FontStyle",
+       "kind": "var",
+       "signature": ":StyleIntegerProperty",
+       "static": true,
+       "final": true,
+       "doc": "The slant, as `TextCodes.fontStyle` numbers it; inherited. Upright by default."
+      },
+      {
        "name": "TextWrap",
        "kind": "var",
        "signature": ":StyleIntegerProperty",
@@ -16015,7 +16409,7 @@
     {
      "name": "StylePropertyBase",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleProperty.hx",
+     "file": "haxeon/packages/ui/src/style/StyleProperty.hx",
      "doc": "Metadata shared by typed style properties. The set of properties is closed: `StyleProperty` makes every one, and a\ncomputed style holds each in a typed field.",
      "fields": [
       {
@@ -16071,7 +16465,7 @@
     {
      "name": "StyleRule",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleSheet.hx",
+     "file": "haxeon/packages/ui/src/style/StyleSheet.hx",
      "doc": "One ordered typed selector/declaration rule.",
      "fields": [
       {
@@ -16126,7 +16520,7 @@
     {
      "name": "StyleScope",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleScope.hx",
+     "file": "haxeon/packages/ui/src/style/StyleScope.hx",
      "doc": "The sheets scoped to the subtree being built: a container's sheet, over those of the containers around it. A chain is\nmade when its container builds, reading the sheet then; two chains are the same when they hold the same sheets at the\nsame revisions, taking the same token values, so a style resolved under one holds under the other.",
      "fields": [
       {
@@ -16194,7 +16588,7 @@
     {
      "name": "StyleSelector",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleSheet.hx",
+     "file": "haxeon/packages/ui/src/style/StyleSheet.hx",
      "doc": "Typed selector; deliberately does not parse or emit CSS syntax.",
      "fields": [
       {
@@ -16298,7 +16692,7 @@
     {
      "name": "StyleSheet",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleSheet.hx",
+     "file": "haxeon/packages/ui/src/style/StyleSheet.hx",
      "doc": "Ordered collection of typed style rules.",
      "fields": [
       {
@@ -16386,7 +16780,7 @@
     {
      "name": "StyleSource",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/ComputedStyle.hx",
+     "file": "haxeon/packages/ui/src/style/ComputedStyle.hx",
      "doc": "Optional provenance attached to one computed property.",
      "fields": [
       {
@@ -16434,7 +16828,7 @@
     {
      "name": "StyleState",
      "kind": "abstract",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleState.hx",
+     "file": "haxeon/packages/ui/src/style/StyleState.hx",
      "implements": [
       "Flags"
      ],
@@ -16494,7 +16888,7 @@
     {
      "name": "StyleTarget",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleTarget.hx",
+     "file": "haxeon/packages/ui/src/style/StyleTarget.hx",
      "doc": "Style-facing identity and interaction data for one render node.",
      "fields": [
       {
@@ -16581,7 +16975,7 @@
     {
      "name": "StyleTransformProperty",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleProperty.hx",
+     "file": "haxeon/packages/ui/src/style/StyleProperty.hx",
      "extends": [
       "StylePropertyBase"
      ],
@@ -16599,7 +16993,7 @@
     {
      "name": "StyleTransition",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleResolver.hx",
+     "file": "haxeon/packages/ui/src/style/StyleResolver.hx",
      "doc": "One property transition requested by a stylesheet.",
      "fields": [
       {
@@ -16634,7 +17028,7 @@
     {
      "name": "StyleType",
      "kind": "abstract",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleType.hx",
+     "file": "haxeon/packages/ui/src/style/StyleType.hx",
      "underlying": "String",
      "doc": "The type of widget style rules select on, such as `Button.Kind`. A widget declares its type once, as a static of its own,\nand its rules and its nodes name that static: a misspelt type is a compile error, not a rule that matches nothing. There\nis no conversion from `String`.",
      "fields": [
@@ -16658,7 +17052,7 @@
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleProperty.hx",
+     "file": "haxeon/packages/ui/src/style/StyleProperty.hx",
      "extends": [
       "StylePropertyBase"
      ],
@@ -16676,7 +17070,7 @@
     {
      "name": "StyleValue",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/StyleValue.hx",
+     "file": "haxeon/packages/ui/src/style/StyleValue.hx",
      "doc": "One typed declaration passed to a StyleRule.",
      "fields": [
       {
@@ -16778,6 +17172,13 @@
        "signature": "(property:StyleNumberProperty, token:KeyPath<ThemeTokens, Float>):StyleValue",
        "static": true,
        "doc": "Sets the number property `property` to the theme token `token`, as `colorToken` does."
+      },
+      {
+       "name": "fontWeightToken",
+       "kind": "method",
+       "signature": "(token:KeyPath<ThemeTokens, FontWeight>):StyleValue",
+       "static": true,
+       "doc": "Sets `StyleProperty.FontWeight` to the theme token `token`, as `colorToken` does."
       },
       {
        "name": "insetsToken",
@@ -16955,6 +17356,20 @@
        "doc": "Sets `StyleProperty.Font`."
       },
       {
+       "name": "fontWeight",
+       "kind": "method",
+       "signature": "(value:FontWeight):StyleValue",
+       "static": true,
+       "doc": "Sets `StyleProperty.FontWeight`."
+      },
+      {
+       "name": "fontStyle",
+       "kind": "method",
+       "signature": "(value:CanvasFontStyle):StyleValue",
+       "static": true,
+       "doc": "Sets `StyleProperty.FontStyle`."
+      },
+      {
        "name": "textWrap",
        "kind": "method",
        "signature": "(value:CanvasTextWrap):StyleValue",
@@ -17113,8 +17528,8 @@
     {
      "name": "TextCodes",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/TextCodes.hx",
-     "doc": "The numbers the text properties of a computed style store their enums as (`StyleProperty.Font`, `TextWrap`,\n`TextAlignment`, `TextDirection`), so they take the integer path of the cascade. Each is the enum's position.",
+     "file": "haxeon/packages/ui/src/style/TextCodes.hx",
+     "doc": "The numbers the text properties of a computed style store their enums as (`StyleProperty.Font`, `FontStyle`,\n`TextWrap`, `TextAlignment`, `TextDirection`), so they take the integer path of the cascade. Each is the enum's position.",
      "fields": [
       {
        "name": "font",
@@ -17129,6 +17544,20 @@
        "signature": "(code:Int):CanvasFontFamily",
        "static": true,
        "doc": "The font family numbered `code`."
+      },
+      {
+       "name": "fontStyle",
+       "kind": "method",
+       "signature": "(value:CanvasFontStyle):Int",
+       "static": true,
+       "doc": "The number of `value`."
+      },
+      {
+       "name": "fontStyleOf",
+       "kind": "method",
+       "signature": "(code:Int):CanvasFontStyle",
+       "static": true,
+       "doc": "The slant numbered `code`."
       },
       {
        "name": "wrap",
@@ -17177,7 +17606,7 @@
     {
      "name": "VisualEffect",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/style/VisualEffect.hx",
+     "file": "haxeon/packages/ui/src/style/VisualEffect.hx",
      "alias": "VisualEffect",
      "doc": "Re-exported from `haxeon.canvas.VisualEffect`."
     }
@@ -17189,7 +17618,7 @@
     {
      "name": "TextRole",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/theme/TextRole.hx",
+     "file": "haxeon/packages/ui/src/theme/TextRole.hx",
      "implements": [
       "Hashable"
      ],
@@ -17230,7 +17659,7 @@
     {
      "name": "Theme",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/theme/Theme.hx",
+     "file": "haxeon/packages/ui/src/theme/Theme.hx",
      "doc": "The look of a UI: its tokens and the standard widgets' rules over them.",
      "fields": [
       {
@@ -17322,7 +17751,7 @@
     {
      "name": "ThemeRules",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/theme/ThemeRules.hx",
+     "file": "haxeon/packages/ui/src/theme/ThemeRules.hx",
      "doc": "The rules widgets declare over the theme's tokens. Each widget adds its own beside its code, in a static the program\ninitialises when it uses the widget, so a program holds the rules of the widgets it has. The rules refer to tokens\n(`\\ThemeTokens.accent`) rather than copy their values, so one sheet serves every theme: the active theme's tokens\ngive the values when a style is resolved.",
      "fields": [
       {
@@ -17411,7 +17840,7 @@
     {
      "name": "ThemeTokens",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/theme/ThemeTokens.hx",
+     "file": "haxeon/packages/ui/src/theme/ThemeTokens.hx",
      "implements": [
       "Observable"
      ],
@@ -17568,6 +17997,12 @@
        "doc": "The size of headings (`TextRole.Heading`)."
       },
       {
+       "name": "headingFontWeight",
+       "kind": "var",
+       "signature": ":FontWeight",
+       "doc": "The weight of headings (`TextRole.Heading`)."
+      },
+      {
        "name": "labelFontSize",
        "kind": "var",
        "signature": ":Float",
@@ -17721,7 +18156,7 @@
     {
      "name": "CanvasView",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/CanvasView.hx",
+     "file": "haxeon/packages/ui/src/widgets/CanvasView.hx",
      "implements": [
       "View"
      ],
@@ -17800,7 +18235,7 @@
     {
      "name": "FrameworkErrorView",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/FrameworkErrorView.hx",
+     "file": "haxeon/packages/ui/src/widgets/FrameworkErrorView.hx",
      "implements": [
       "View"
      ],
@@ -17823,7 +18258,7 @@
     {
      "name": "GestureDetector",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/GestureDetector.hx",
+     "file": "haxeon/packages/ui/src/widgets/GestureDetector.hx",
      "implements": [
       "View"
      ],
@@ -17853,7 +18288,7 @@
     {
      "name": "GpuViewport",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/GpuViewport.hx",
+     "file": "haxeon/packages/ui/src/widgets/GpuViewport.hx",
      "implements": [
       "View"
      ],
@@ -18018,7 +18453,7 @@
     {
      "name": "GraphicsSurfaceViewportContent",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/GpuViewport.hx",
+     "file": "haxeon/packages/ui/src/widgets/GpuViewport.hx",
      "implements": [
       "ViewportContent",
       "Observable"
@@ -18093,7 +18528,7 @@
     {
      "name": "Icon",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/Icon.hx",
+     "file": "haxeon/packages/ui/src/widgets/Icon.hx",
      "implements": [
       "View",
       "Equatable"
@@ -18145,7 +18580,7 @@
     {
      "name": "ImageFit",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/ImageView.hx",
+     "file": "haxeon/packages/ui/src/widgets/ImageView.hx",
      "implements": [
       "Hashable"
      ],
@@ -18180,7 +18615,7 @@
     {
      "name": "ImageLayer",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/LayeredImageView.hx",
+     "file": "haxeon/packages/ui/src/widgets/LayeredImageView.hx",
      "doc": "One image layer positioned by normalized view coordinates.",
      "fields": [
       {
@@ -18236,7 +18671,7 @@
     {
      "name": "ImageView",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/ImageView.hx",
+     "file": "haxeon/packages/ui/src/widgets/ImageView.hx",
      "implements": [
       "View"
      ],
@@ -18302,7 +18737,7 @@
     {
      "name": "Keyed",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/Keyed.hx",
+     "file": "haxeon/packages/ui/src/widgets/Keyed.hx",
      "implements": [
       "View",
       "Equatable"
@@ -18346,7 +18781,7 @@
     {
      "name": "LayeredImageView",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/LayeredImageView.hx",
+     "file": "haxeon/packages/ui/src/widgets/LayeredImageView.hx",
      "implements": [
       "View"
      ],
@@ -18390,7 +18825,7 @@
     {
      "name": "NineSliceView",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/NineSliceView.hx",
+     "file": "haxeon/packages/ui/src/widgets/NineSliceView.hx",
      "implements": [
       "View"
      ],
@@ -18477,7 +18912,7 @@
     {
      "name": "Shape",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/Shape.hx",
+     "file": "haxeon/packages/ui/src/widgets/Shape.hx",
      "implements": [
       "View"
      ],
@@ -18606,7 +19041,7 @@
     {
      "name": "ViewportCamera",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/GpuViewport.hx",
+     "file": "haxeon/packages/ui/src/widgets/GpuViewport.hx",
      "implements": [
       "Observable"
      ],
@@ -18703,7 +19138,7 @@
     {
      "name": "ViewportContent",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/GpuViewport.hx",
+     "file": "haxeon/packages/ui/src/widgets/GpuViewport.hx",
      "doc": "Renderable content contract consumed by the shared GPU viewport node. The viewport keeps what it painted until a reactive\nvalue its painting read changes, `revision` among them: content that changes is `Observable`.",
      "fields": [
       {
@@ -18735,7 +19170,7 @@
     {
      "name": "WindowChrome",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/WindowChrome.hx",
+     "file": "haxeon/packages/ui/src/widgets/WindowChrome.hx",
      "implements": [
       "View"
      ],
@@ -18758,7 +19193,7 @@
     {
      "name": "WindowFrame",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/WindowFrame.hx",
+     "file": "haxeon/packages/ui/src/widgets/WindowFrame.hx",
      "implements": [
       "View"
      ],
@@ -18781,7 +19216,7 @@
     {
      "name": "WindowTitleBar",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/WindowTitleBar.hx",
+     "file": "haxeon/packages/ui/src/widgets/WindowTitleBar.hx",
      "implements": [
       "View"
      ],
@@ -18825,7 +19260,7 @@
     {
      "name": "ListController",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/ListView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/ListView.hx",
      "doc": "The selection of a `ListView`, and the way to select or scroll to one of its items. A caller that gives one keeps\nit: the selection outlives the list's mount, and a list mounted again with it shows it. It serves one mounted list\nat a time, and `select` and `scrollTo` need that list mounted.",
      "fields": [
       {
@@ -18869,7 +19304,7 @@
     {
      "name": "ListView",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/ListView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/ListView.hx",
      "implements": [
       "Stateful<ListViewState>",
       "Equatable"
@@ -18989,7 +19424,7 @@
     {
      "name": "ListViewItemMetadata",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/ListView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/ListView.hx",
      "doc": "Optional row metadata for lists whose items need names or disabled states.",
      "fields": [
       {
@@ -19009,7 +19444,7 @@
     {
      "name": "ListViewModel",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/ListView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/ListView.hx",
      "doc": "Application-owned data source for ListView.\n\nKeys must remain stable for an item while it is present in the model. The list\nis a render scope of its own and runs again only when something it read\nchanged, so a model whose data changes keeps it in tracked state (implement\nObservable, or hold signals): the count, keys, extents and item content are\nthen read again when they change, and an item's extent is measured again only\nwhen what `extentAt` read for it changed. `estimatedExtent` is used for\nunmeasured items; declare `extentIsUniform` when it is exact for every item\nso the list can skip all extent callbacks. `totalExtent` may return an\nexact content height when the model can provide one cheaply; return null\nwhen only the sparse estimate is available. Variable-height models should\nexpect anchor corrections as rows are seen.",
      "fields": [
       {
@@ -19059,7 +19494,7 @@
     {
      "name": "ListViewState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/ListView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/ListView.hx",
      "implements": [
       "Disposable"
      ],
@@ -19076,7 +19511,7 @@
     {
      "name": "TableColumn",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/TableView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/TableView.hx",
      "doc": "Stable metadata describing one resizable table column.",
      "fields": [
       {
@@ -19116,7 +19551,7 @@
     {
      "name": "TableState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/TableView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/TableView.hx",
      "implements": [
       "Observable"
      ],
@@ -19125,7 +19560,7 @@
     {
      "name": "TableView",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/TableView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/TableView.hx",
      "implements": [
       "Stateful<TableState>",
       "Equatable"
@@ -19286,7 +19721,7 @@
     {
      "name": "TreeController",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/TreeView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/TreeView.hx",
      "doc": "The selection and expansion of a `TreeView`, and the way to change them or scroll to an item. A caller that gives\none keeps it: the selection and expansion outlive the tree's mount, and a tree mounted again with it shows them. It\nserves one mounted tree at a time; what reads the tree's items (`select`, `setExpanded`, `scrollTo` and the rest)\nneeds that tree mounted.",
      "fields": [
       {
@@ -19384,7 +19819,7 @@
     {
      "name": "TreeRootMetadata",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/TreeView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/TreeView.hx",
      "doc": "Bulk metadata for one TreeView root.",
      "fields": [
       {
@@ -19412,7 +19847,7 @@
     {
      "name": "TreeView",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/TreeView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/TreeView.hx",
      "implements": [
       "Stateful<TreeViewState>",
       "Equatable"
@@ -19665,7 +20100,7 @@
     {
      "name": "TreeViewModel",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/TreeView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/TreeView.hx",
      "doc": "Application-owned hierarchy data source for TreeView.\n\nCollapsed branches are not traversed during index construction. Root keys\nand their default expansion state are supplied in one bulk range call so a\nlarge root set does not cross the model boundary once per root.",
      "fields": [
       {
@@ -19727,7 +20162,7 @@
     {
      "name": "TreeViewState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/TreeView.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/TreeView.hx",
      "implements": [
       "Disposable"
      ],
@@ -19744,7 +20179,7 @@
     {
      "name": "VirtualGrid",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/VirtualGrid.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/VirtualGrid.hx",
      "implements": [
       "Stateful<VirtualGridState>",
       "Equatable"
@@ -19843,13 +20278,13 @@
     {
      "name": "VirtualGridState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/VirtualGrid.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/VirtualGrid.hx",
      "doc": "The state of one mounted `VirtualGrid` (ADR 0044): its own scroll position, used when the caller gives none, and the\ncolumns its rows show, as its window last measured them."
     },
     {
      "name": "VirtualList",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/VirtualList.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/VirtualList.hx",
      "implements": [
       "Stateful<VirtualListState>",
       "Equatable"
@@ -19941,13 +20376,13 @@
     {
      "name": "VirtualListState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/VirtualList.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/VirtualList.hx",
      "doc": "The state of one mounted `VirtualList` (ADR 0044): its own scroll position, used when the caller gives none, and its\nwindow: the rows it built last, and the pooled slots of a list made with `fromSlots`."
     },
     {
      "name": "VirtualizationPolicy",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/collections/VirtualViewport.hx",
+     "file": "haxeon/packages/ui/src/widgets/collections/VirtualViewport.hx",
      "doc": "Shared materialization policy for virtual collection controls.",
      "fields": [
       {
@@ -19980,7 +20415,7 @@
     {
      "name": "CommandButton",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/commands/CommandButton.hx",
+     "file": "haxeon/packages/ui/src/widgets/commands/CommandButton.hx",
      "implements": [
       "View"
      ],
@@ -20074,7 +20509,7 @@
     {
      "name": "CommandMenu",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/commands/CommandMenu.hx",
+     "file": "haxeon/packages/ui/src/widgets/commands/CommandMenu.hx",
      "implements": [
       "View"
      ],
@@ -20153,7 +20588,7 @@
     {
      "name": "CommandPalette",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/commands/CommandPalette.hx",
+     "file": "haxeon/packages/ui/src/widgets/commands/CommandPalette.hx",
      "implements": [
       "Stateful<CommandPaletteState>",
       "Equatable"
@@ -20265,7 +20700,7 @@
     {
      "name": "CommandPaletteState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/commands/CommandPalette.hx",
+     "file": "haxeon/packages/ui/src/widgets/commands/CommandPalette.hx",
      "implements": [
       "Observable"
      ],
@@ -20274,7 +20709,7 @@
     {
      "name": "CommandScope",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/commands/CommandScope.hx",
+     "file": "haxeon/packages/ui/src/widgets/commands/CommandScope.hx",
      "implements": [
       "View"
      ],
@@ -20304,7 +20739,7 @@
     {
      "name": "SearchPicker",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/commands/SearchPicker.hx",
+     "file": "haxeon/packages/ui/src/widgets/commands/SearchPicker.hx",
      "implements": [
       "Stateful<SearchPickerState>",
       "Equatable"
@@ -20487,7 +20922,7 @@
     {
      "name": "SearchPickerModel",
      "kind": "interface",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/commands/SearchPicker.hx",
+     "file": "haxeon/packages/ui/src/widgets/commands/SearchPicker.hx",
      "extends": [
       "ListViewItemMetadata"
      ],
@@ -20546,13 +20981,13 @@
     {
      "name": "SearchPickerState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/commands/SearchPicker.hx",
+     "file": "haxeon/packages/ui/src/widgets/commands/SearchPicker.hx",
      "doc": "A picker's state while it is mounted: its list's scroll and hovered row, whether its field still has to take focus,\nand what it last showed."
     },
     {
      "name": "ShortcutKeycaps",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/commands/ShortcutKeycaps.hx",
+     "file": "haxeon/packages/ui/src/widgets/commands/ShortcutKeycaps.hx",
      "implements": [
       "View"
      ],
@@ -20580,7 +21015,7 @@
     {
      "name": "BinaryControl",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/BinaryControl.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/BinaryControl.hx",
      "implements": [
       "Component",
       "Equatable"
@@ -20721,7 +21156,7 @@
     {
      "name": "Button",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Button.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Button.hx",
      "implements": [
       "Component",
       "Equatable"
@@ -20895,7 +21330,7 @@
        "name": "equals",
        "kind": "method",
        "signature": "(other:Button):Bool",
-       "doc": "Whether `other` describes the same button: its views alike (`Child.same`), its semantics alike (`Semantics.same`) and\nevery other input equal. Callbacks always compare equal (`Handler`)."
+       "doc": "Whether `other` describes the same button: its views alike (`Child.same`), and its semantics and every other input\nequal. Callbacks always compare equal (`Handler`)."
       },
       {
        "name": "body",
@@ -20908,7 +21343,7 @@
     {
      "name": "ButtonVariant",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Button.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Button.hx",
      "implements": [
       "Hashable"
      ],
@@ -20937,7 +21372,7 @@
     {
      "name": "Checkbox",
      "kind": "abstract",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Checkbox.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Checkbox.hx",
      "underlying": "BinaryControl",
      "doc": "Accessible boolean checkbox composed from Haxe layout and paint nodes: a `BinaryControl` with `toggle` false.",
      "fields": [
@@ -20961,7 +21396,7 @@
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/ComboBox.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/ComboBox.hx",
      "implements": [
       "Stateful<ComboBoxState<T>>",
       "Equatable"
@@ -21093,7 +21528,7 @@
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/ComboBox.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/ComboBox.hx",
      "implements": [
       "Observable"
      ],
@@ -21102,7 +21537,7 @@
     {
      "name": "CountBadge",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/CountBadge.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/CountBadge.hx",
      "implements": [
       "View"
      ],
@@ -21133,7 +21568,7 @@
     {
      "name": "IconButton",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/IconButton.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/IconButton.hx",
      "implements": [
       "Component",
       "Equatable"
@@ -21227,7 +21662,7 @@
     {
      "name": "ProgressBar",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/ProgressBar.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/ProgressBar.hx",
      "implements": [
       "Stateful<ProgressPainter>",
       "Equatable"
@@ -21341,7 +21776,7 @@
     {
      "name": "ProgressMode",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/ProgressBar.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/ProgressBar.hx",
      "implements": [
       "Hashable"
      ],
@@ -21364,7 +21799,7 @@
     {
      "name": "ProgressPainter",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/ProgressBar.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/ProgressBar.hx",
      "implements": [
       "Disposable"
      ],
@@ -21381,7 +21816,7 @@
     {
      "name": "Radio",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Radio.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Radio.hx",
      "implements": [
       "Component",
       "Equatable"
@@ -21506,7 +21941,7 @@
     {
      "name": "RadioGroup",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/RadioGroup.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/RadioGroup.hx",
      "implements": [
       "Stateful<ChosenValue<String>>",
       "Equatable"
@@ -21590,7 +22025,7 @@
     {
      "name": "RadioOption",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/RadioGroup.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/RadioGroup.hx",
      "doc": "One keyed option in a RadioGroup.",
      "fields": [
       {
@@ -21632,7 +22067,7 @@
     {
      "name": "SearchField",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/SearchField.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/SearchField.hx",
      "implements": [
       "Stateful<ChosenValue<String>>",
       "Equatable"
@@ -21756,7 +22191,7 @@
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Select.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Select.hx",
      "implements": [
       "Stateful<SelectState<T>>",
       "Equatable"
@@ -21873,7 +22308,7 @@
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Select.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Select.hx",
      "doc": "Immutable typed option used by Select.",
      "fields": [
       {
@@ -21918,7 +22353,7 @@
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Select.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Select.hx",
      "implements": [
       "Observable"
      ],
@@ -21927,7 +22362,7 @@
     {
      "name": "Slider",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Slider.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Slider.hx",
      "implements": [
       "Stateful<SliderState>",
       "Equatable"
@@ -22054,7 +22489,7 @@
     {
      "name": "SliderState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Slider.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Slider.hx",
      "implements": [
       "Observable"
      ],
@@ -22063,7 +22498,7 @@
     {
      "name": "Spinner",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Spinner.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Spinner.hx",
      "implements": [
       "Stateful<SpinnerPainter>",
       "Equatable"
@@ -22155,7 +22590,7 @@
     {
      "name": "SpinnerKind",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Spinner.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Spinner.hx",
      "implements": [
       "Hashable"
      ],
@@ -22190,7 +22625,7 @@
     {
      "name": "SpinnerPainter",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Spinner.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Spinner.hx",
      "implements": [
       "Disposable"
      ],
@@ -22207,7 +22642,7 @@
     {
      "name": "TabItem",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Tabs.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Tabs.hx",
      "doc": "One stable tab key, accessible label, and lazily built page.",
      "fields": [
       {
@@ -22290,7 +22725,7 @@
     {
      "name": "Tabs",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Tabs.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Tabs.hx",
      "implements": [
       "Stateful<TabsState>",
       "Equatable"
@@ -22462,7 +22897,7 @@
     {
      "name": "TabsSelectionMode",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Tabs.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Tabs.hx",
      "doc": "Ownership of the active tab selection.",
      "fields": [
       {
@@ -22482,7 +22917,7 @@
     {
      "name": "TabsState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Tabs.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Tabs.hx",
      "implements": [
       "Observable"
      ],
@@ -22491,7 +22926,7 @@
     {
      "name": "Toggle",
      "kind": "abstract",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Toggle.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Toggle.hx",
      "underlying": "BinaryControl",
      "doc": "Accessible switch-style boolean control composed on the Haxe side: a `BinaryControl` with `toggle` true.",
      "fields": [
@@ -22512,7 +22947,7 @@
     {
      "name": "Toolbar",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/controls/Toolbar.hx",
+     "file": "haxeon/packages/ui/src/widgets/controls/Toolbar.hx",
      "implements": [
       "View"
      ],
@@ -22568,7 +23003,7 @@
     {
      "name": "Align",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/Align.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/Align.hx",
      "implements": [
       "View"
      ],
@@ -22606,7 +23041,7 @@
     {
      "name": "AppShell",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/AppShell.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/AppShell.hx",
      "implements": [
       "View"
      ],
@@ -22643,9 +23078,10 @@
     {
      "name": "Column",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/Column.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/Column.hx",
      "implements": [
-      "View"
+      "View",
+      "Equatable"
      ],
      "doc": "Vertical composition over a generic box render node.",
      "fields": [
@@ -22668,7 +23104,13 @@
        "name": "new",
        "kind": "method",
        "signature": "(children:Array<Keyed>, ?style:LayoutStyle, ?styleId:String)",
-       "doc": "A column of `children`, each keyed so its state survives reordering; `styleId` is the ID style rules select it by."
+       "doc": "A column of `children`, each keyed so its state survives reordering; `styleId` is the ID style rules select it by.\nThe column keeps `children` as its own: change the array after and a body holding an earlier column would compare equal\nto it, keeping what it built. Pass a new array for new children."
+      },
+      {
+       "name": "equals",
+       "kind": "method",
+       "signature": "(other:Column):Bool",
+       "doc": "Whether `other` describes the same column: its children alike, in order (`Keyed`), and its box and style ID equal."
       },
       {
        "name": "build",
@@ -22687,7 +23129,7 @@
     {
      "name": "Divider",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/Divider.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/Divider.hx",
      "implements": [
       "View",
       "Equatable"
@@ -22711,7 +23153,7 @@
     {
      "name": "Padding",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/Padding.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/Padding.hx",
      "implements": [
       "View"
      ],
@@ -22749,9 +23191,10 @@
     {
      "name": "Row",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/Row.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/Row.hx",
      "implements": [
-      "View"
+      "View",
+      "Equatable"
      ],
      "doc": "Horizontal composition over a generic box render node.",
      "fields": [
@@ -22774,7 +23217,13 @@
        "name": "new",
        "kind": "method",
        "signature": "(children:Array<Keyed>, ?style:LayoutStyle, ?styleId:String)",
-       "doc": "A row of `children`, each keyed so its state survives reordering; `styleId` is the ID style rules select it by."
+       "doc": "A row of `children`, each keyed so its state survives reordering; `styleId` is the ID style rules select it by.\nThe row keeps `children` as its own: change the array after and a body holding an earlier row would compare equal\nto it, keeping what it built. Pass a new array for new children."
+      },
+      {
+       "name": "equals",
+       "kind": "method",
+       "signature": "(other:Row):Bool",
+       "doc": "Whether `other` describes the same row: its children alike, in order (`Keyed`), and its box and style ID equal."
       },
       {
        "name": "build",
@@ -22787,7 +23236,7 @@
     {
      "name": "ScopedStyleSheet",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/ScopedStyleSheet.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/ScopedStyleSheet.hx",
      "implements": [
       "View"
      ],
@@ -22824,7 +23273,7 @@
     {
      "name": "SizedBox",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/SizedBox.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/SizedBox.hx",
      "implements": [
       "View"
      ],
@@ -22862,7 +23311,7 @@
     {
      "name": "Spacer",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/Spacer.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/Spacer.hx",
      "implements": [
       "View",
       "Equatable"
@@ -22893,7 +23342,7 @@
     {
      "name": "SplitOrientation",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/SplitView.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/SplitView.hx",
      "implements": [
       "Hashable"
      ],
@@ -22916,7 +23365,7 @@
     {
      "name": "SplitSide",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/SplitView.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/SplitView.hx",
      "implements": [
       "Hashable"
      ],
@@ -22939,7 +23388,7 @@
     {
      "name": "SplitState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/SplitView.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/SplitView.hx",
      "implements": [
       "Observable"
      ],
@@ -22948,7 +23397,7 @@
     {
      "name": "SplitView",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/SplitView.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/SplitView.hx",
      "implements": [
       "Stateful<SplitState>",
       "Equatable"
@@ -23104,7 +23553,7 @@
     {
      "name": "Stack",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/Stack.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/Stack.hx",
      "implements": [
       "View"
      ],
@@ -23142,7 +23591,7 @@
     {
      "name": "StackChild",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/layout/Stack.hx",
+     "file": "haxeon/packages/ui/src/widgets/layout/Stack.hx",
      "doc": "A positioned child layer submitted to a Stack.",
      "fields": [
       {
@@ -23217,7 +23666,7 @@
     {
      "name": "BottomBar",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/BottomBar.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/BottomBar.hx",
      "implements": [
       "Component",
       "Equatable"
@@ -23350,7 +23799,7 @@
     {
      "name": "BottomBarItem",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/BottomBar.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/BottomBar.hx",
      "fields": [
       {
        "name": "badge",
@@ -23379,7 +23828,7 @@
     {
      "name": "BottomSheet",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/BottomSheet.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/BottomSheet.hx",
      "implements": [
       "Stateful<SheetMotion>",
       "Equatable"
@@ -23518,7 +23967,7 @@
     {
      "name": "Chip",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/Chip.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/Chip.hx",
      "implements": [
       "Component",
       "Equatable"
@@ -23612,7 +24061,7 @@
     {
      "name": "ChipTrailing",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/Chip.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/Chip.hx",
      "doc": "What a Chip shows after its label.",
      "fields": [
       {
@@ -23638,7 +24087,7 @@
     {
      "name": "ChoiceItem",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/ChoiceList.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/ChoiceList.hx",
      "fields": [
       {
        "name": "depth",
@@ -23668,7 +24117,7 @@
     {
      "name": "ChoiceList",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/ChoiceList.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/ChoiceList.hx",
      "implements": [
       "Stateful<ChoiceListState>",
       "Equatable"
@@ -23816,7 +24265,7 @@
     {
      "name": "ChoiceListState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/ChoiceList.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/ChoiceList.hx",
      "implements": [
       "Observable"
      ],
@@ -23825,7 +24274,7 @@
     {
      "name": "NavigationController",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/NavigationController.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/NavigationController.hx",
      "implements": [
       "Observable"
      ],
@@ -23914,7 +24363,7 @@
     {
      "name": "NavigationEntry",
      "kind": "typedef",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/NavigationController.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/NavigationController.hx",
      "fields": [
       {
        "name": "build",
@@ -23932,7 +24381,7 @@
     {
      "name": "NavigationStack",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/NavigationStack.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/NavigationStack.hx",
      "implements": [
       "Stateful<NavigationStackState>",
       "Equatable"
@@ -24025,7 +24474,7 @@
     {
      "name": "NavigationStackState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/NavigationStack.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/NavigationStack.hx",
      "implements": [
       "Disposable",
       "BuildCallbacks"
@@ -24049,7 +24498,7 @@
     {
      "name": "SheetMotion",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/BottomSheet.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/BottomSheet.hx",
      "implements": [
       "Observable",
       "Disposable"
@@ -24073,7 +24522,7 @@
     {
      "name": "Snackbar",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/navigation/Snackbar.hx",
+     "file": "haxeon/packages/ui/src/widgets/navigation/Snackbar.hx",
      "implements": [
       "Component",
       "Equatable"
@@ -24165,7 +24614,7 @@
     {
      "name": "Dialog",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Dialog.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Dialog.hx",
      "implements": [
       "View"
      ],
@@ -24278,13 +24727,13 @@
     {
      "name": "LiftedTooltips",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Tooltip.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Tooltip.hx",
      "doc": "The tooltips an overlay host lifted out of their anchors, by the tooltip's id, so a build can put them back first."
     },
     {
      "name": "Menu",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Menu.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Menu.hx",
      "implements": [
       "Stateful<MenuState>",
       "Equatable"
@@ -24385,7 +24834,7 @@
     {
      "name": "MenuItem",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Menu.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Menu.hx",
      "doc": "Immutable menu command description.",
      "fields": [
       {
@@ -24455,13 +24904,13 @@
     {
      "name": "MenuState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Menu.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Menu.hx",
      "doc": "A menu's state while it is mounted: its scroll position, whether it still has to focus its first item, whether the\npointer selects, and the widest item it measured."
     },
     {
      "name": "Popup",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Popup.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Popup.hx",
      "implements": [
       "View"
      ],
@@ -24635,7 +25084,7 @@
     {
      "name": "Tooltip",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Tooltip.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Tooltip.hx",
      "implements": [
       "Stateful<TooltipState>",
       "Equatable"
@@ -24806,7 +25255,7 @@
     {
      "name": "TooltipHoverDelay",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Tooltip.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Tooltip.hx",
      "implements": [
       "DelayedAnimation",
       "Disposable"
@@ -24860,7 +25309,7 @@
     {
      "name": "TooltipHoverGroup",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Tooltip.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Tooltip.hx",
      "implements": [
       "Animation",
       "Disposable"
@@ -24920,7 +25369,7 @@
     {
      "name": "TooltipOverlayHost",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Tooltip.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Tooltip.hx",
      "implements": [
       "Stateful<LiftedTooltips>",
       "Equatable"
@@ -24970,7 +25419,7 @@
     {
      "name": "TooltipPlacement",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Tooltip.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Tooltip.hx",
      "doc": "Preferred side of a tooltip, independent of hover timing.",
      "fields": [
       {
@@ -24996,7 +25445,7 @@
     {
      "name": "TooltipState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/overlays/Tooltip.hx",
+     "file": "haxeon/packages/ui/src/widgets/overlays/Tooltip.hx",
      "implements": [
       "Observable",
       "Disposable"
@@ -25019,7 +25468,7 @@
     {
      "name": "ScrollAxis",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/scroll/ScrollView.hx",
+     "file": "haxeon/packages/ui/src/widgets/scroll/ScrollView.hx",
      "doc": "Axes whose content may move inside a ScrollView viewport.",
      "fields": [
       {
@@ -25045,7 +25494,7 @@
     {
      "name": "ScrollController",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/scroll/ScrollController.hx",
+     "file": "haxeon/packages/ui/src/widgets/scroll/ScrollController.hx",
      "implements": [
       "Animation"
      ],
@@ -25224,9 +25673,10 @@
     {
      "name": "ScrollView",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/scroll/ScrollView.hx",
+     "file": "haxeon/packages/ui/src/widgets/scroll/ScrollView.hx",
      "implements": [
-      "Stateful<ScrollViewState>"
+      "Stateful<ScrollViewState>",
+      "Equatable"
      ],
      "doc": "Clipped Haxe scroll container translated from its persistent controller offset.",
      "fields": [
@@ -25278,7 +25728,7 @@
       {
        "name": "onScroll",
        "kind": "var",
-       "signature": ":Null<(UiEvent) -> Void>",
+       "signature": ":Null<Handler<(UiEvent) -> Void>>",
        "final": true,
        "doc": "Called with each scroll event the view handles."
       },
@@ -25327,14 +25777,14 @@
       {
        "name": "onPullRefresh",
        "kind": "var",
-       "signature": ":Null<() -> Void>",
+       "signature": ":Null<Handler<() -> Void>>",
        "final": true,
        "doc": "Optional callback invoked when the user pulls down past the top edge (>= 64 dp) and releases."
       },
       {
        "name": "onTouchScrollStart",
        "kind": "var",
-       "signature": ":Null<() -> Void>",
+       "signature": ":Null<Handler<() -> Void>>",
        "final": true,
        "doc": "Optional callback invoked once when a vertical touch drag passes scroll slop."
       },
@@ -25349,6 +25799,12 @@
        "kind": "method",
        "signature": "():StyleType",
        "doc": "The component's kind, its static `Kind`: the component is placed at its parent's slot plus the kind's name, and its\nstate lives as long as each build places it there. Two components of one kind side by side need slots of their own\n(`Keyed`, `BuildContext.buildKeyed`)."
+      },
+      {
+       "name": "equals",
+       "kind": "method",
+       "signature": "(other:ScrollView):Bool",
+       "doc": "Whether `other` describes the same scroll view: its child alike (`Child.same`), the same controller, extent provider\nand scrollbar host, and every other input equal. Callbacks always compare equal (`Handler`)."
       },
       {
        "name": "createState",
@@ -25367,7 +25823,7 @@
     {
      "name": "ScrollViewState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/scroll/ScrollView.hx",
+     "file": "haxeon/packages/ui/src/widgets/scroll/ScrollView.hx",
      "implements": [
       "Disposable",
       "BuildCallbacks"
@@ -25396,7 +25852,7 @@
     {
      "name": "DefaultTextStyle",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/DefaultTextStyle.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/DefaultTextStyle.hx",
      "implements": [
       "View"
      ],
@@ -25433,7 +25889,7 @@
     {
      "name": "FieldControl",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextField.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextField.hx",
      "implements": [
       "View"
      ],
@@ -25463,7 +25919,7 @@
     {
      "name": "HighlightedText",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/HighlightedText.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/HighlightedText.hx",
      "implements": [
       "Stateful<HighlightedTextState>",
       "Equatable"
@@ -25520,7 +25976,7 @@
     {
      "name": "HighlightedTextState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/HighlightedText.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/HighlightedText.hx",
      "implements": [
       "Disposable"
      ],
@@ -25537,7 +25993,7 @@
     {
      "name": "MiddleEllipsisText",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/MiddleEllipsisText.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/MiddleEllipsisText.hx",
      "implements": [
       "View"
      ],
@@ -25593,7 +26049,7 @@
     {
      "name": "Text",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/Text.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/Text.hx",
      "implements": [
       "View",
       "Equatable"
@@ -25727,7 +26183,7 @@
     {
      "name": "TextDecoration",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextDecoration.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextDecoration.hx",
      "doc": "Immutable decoration in absolute document codepoint coordinates.",
      "fields": [
       {
@@ -25781,7 +26237,7 @@
     {
      "name": "TextDecorationKind",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextDecoration.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextDecoration.hx",
      "doc": "Geometry decorations applied behind or above retained text.",
      "fields": [
       {
@@ -25813,7 +26269,7 @@
     {
      "name": "TextEditIntent",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextEditorState.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextEditorState.hx",
      "doc": "An editing operation that a controlled document owner may consume before widget mutation.",
      "fields": [
       {
@@ -25857,7 +26313,7 @@
     {
      "name": "TextEditTransaction",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextEditorState.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextEditorState.hx",
      "doc": "One atomic editor mutation.\n\nAll positions are absolute Unicode code-point offsets in the document. A\nplatform adapter must convert its native offset representation before\ncreating this value. A null replacement text is treated as an empty string.",
      "fields": [
       {
@@ -25942,7 +26398,7 @@
     {
      "name": "TextEditorDiagnostics",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextEditorState.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextEditorState.hx",
      "doc": "Frame-local text and IME state exposed by an active TextField.",
      "fields": [
       {
@@ -26040,7 +26496,7 @@
     {
      "name": "TextEditorHistoryKind",
      "kind": "enum",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextEditorState.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextEditorState.hx",
      "doc": "Source/coalescing policy attached to one edit transaction.",
      "fields": [
       {
@@ -26090,7 +26546,7 @@
     {
      "name": "TextEditorLayout",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextEditorLayout.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextEditorLayout.hx",
      "implements": [
       "Disposable"
      ],
@@ -26359,7 +26815,7 @@
     {
      "name": "TextEditorState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextEditorState.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextEditorState.hx",
      "implements": [
       "SemanticsValueSource",
       "Disposable"
@@ -26764,7 +27220,7 @@
     {
      "name": "TextField",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextField.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextField.hx",
      "implements": [
       "Stateful<TextFieldState>",
       "Equatable"
@@ -27151,7 +27607,7 @@
     {
      "name": "TextFieldState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextField.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextField.hx",
      "implements": [
       "Disposable",
       "BuildCallbacks"
@@ -27181,7 +27637,7 @@
     {
      "name": "TextInput",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextInput.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextInput.hx",
      "implements": [
       "Stateful<TextInputState>"
      ],
@@ -27314,7 +27770,7 @@
     {
      "name": "TextInputState",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextInput.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextInput.hx",
      "implements": [
       "Disposable"
      ],
@@ -27331,7 +27787,7 @@
     {
      "name": "TextSelection",
      "kind": "class",
-     "file": "haxeon/packages/ui/src/haxeon/ui/widgets/text/TextEditorState.hx",
+     "file": "haxeon/packages/ui/src/widgets/text/TextEditorState.hx",
      "doc": "Anchored selection in absolute document codepoints, retaining direction and caret affinity.",
      "fields": [
       {

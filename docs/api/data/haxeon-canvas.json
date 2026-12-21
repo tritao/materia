@@ -7,7 +7,7 @@
     {
      "name": "BlurEffect",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "file": "haxeon/packages/canvas/src/VisualEffect.hx",
      "extends": [
       "VisualEffect"
      ],
@@ -61,34 +61,34 @@
     {
      "name": "CacheStats",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "file": "haxeon/packages/canvas/src/Renderer.hx",
      "doc": "Hit, miss, entry count, and retained byte counters for a bounded renderer cache or pool.",
      "fields": [
       {
        "name": "hits",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Lookups served from retained entries."
       },
       {
        "name": "misses",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Lookups that required preparation or allocation."
       },
       {
        "name": "entries",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Entries currently retained in the cache or pool."
       },
       {
        "name": "bytes",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Estimated bytes currently retained by cached or pooled entries."
       }
@@ -97,7 +97,7 @@
     {
      "name": "Canvas",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Canvas.hx",
+     "file": "haxeon/packages/canvas/src/Canvas.hx",
      "doc": "Stateful, typed immediate-mode graphics encoder.",
      "fields": [
       {
@@ -309,7 +309,7 @@
     {
      "name": "CanvasException",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/CanvasResult.hx",
+     "file": "haxeon/packages/canvas/src/CanvasResult.hx",
      "extends": [
       "PlatformError"
      ],
@@ -333,7 +333,7 @@
     {
      "name": "CanvasFailure",
      "kind": "enum",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/CanvasResult.hx",
+     "file": "haxeon/packages/canvas/src/CanvasResult.hx",
      "doc": "Why the UI library could not do what was asked, when that is not the program's mistake.",
      "fields": [
       {
@@ -365,7 +365,7 @@
     {
      "name": "CanvasResource",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/CanvasResource.hx",
+     "file": "haxeon/packages/canvas/src/CanvasResource.hx",
      "implements": [
       "Disposable"
      ],
@@ -388,7 +388,7 @@
     {
      "name": "CanvasResult",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/CanvasResult.hx",
+     "file": "haxeon/packages/canvas/src/CanvasResult.hx",
      "doc": "The UI library's status codes, told apart: a code that is the program's mistake throws a `BindingError` (a bad\nargument, a display list that fails validation, a stale handle, a buffer too small), and any other is a `CanvasFailure`,\nthrown as a `CanvasException`. The switch names every code, so a new one fails to build until it is classified.",
      "fields": [
       {
@@ -410,7 +410,7 @@
     {
      "name": "Color",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Color.hx",
+     "file": "haxeon/packages/canvas/src/Color.hx",
      "implements": [
       "Hashable",
       "Diffable"
@@ -476,7 +476,7 @@
     {
      "name": "ColorFactorEffect",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "file": "haxeon/packages/canvas/src/VisualEffect.hx",
      "extends": [
       "VisualEffect"
      ],
@@ -539,7 +539,7 @@
     {
      "name": "ColorMatrixEffect",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "file": "haxeon/packages/canvas/src/VisualEffect.hx",
      "extends": [
       "VisualEffect"
      ],
@@ -601,69 +601,69 @@
     {
      "name": "CompositeMode",
      "kind": "typedef",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Canvas.hx",
+     "file": "haxeon/packages/canvas/src/Canvas.hx",
      "alias": "CanvasCompositeMode",
      "doc": "Alpha compositing modes supported by the UI renderer."
     },
     {
      "name": "CompositorStats",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "file": "haxeon/packages/canvas/src/Renderer.hx",
      "doc": "Display-list, compositor pass, and target/effect cache counters.",
      "fields": [
       {
        "name": "renderPlanCommands",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Render-plan commands submitted through this renderer."
       },
       {
        "name": "displayListCount",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Display-list render calls submitted through this renderer."
       },
       {
        "name": "displayListBytes",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Cumulative display-list bytes processed by this renderer."
       },
       {
        "name": "effectPasses",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Effect passes compiled by the compositor."
       },
       {
        "name": "maskPasses",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Mask passes compiled by the compositor."
       },
       {
        "name": "backdropPasses",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Backdrop effect passes compiled by the compositor."
       },
       {
        "name": "isolatedLayers",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Isolated layers compiled by the compositor."
       },
       {
        "name": "boundedLayers",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Bounded layers compiled by the compositor."
       },
@@ -693,7 +693,7 @@
     {
      "name": "CustomEffect",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/CustomEffect.hx",
+     "file": "haxeon/packages/canvas/src/CustomEffect.hx",
      "extends": [
       "VisualEffect"
      ],
@@ -761,7 +761,7 @@
     {
      "name": "CustomEffectDefinition",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/CustomEffect.hx",
+     "file": "haxeon/packages/canvas/src/CustomEffect.hx",
      "implements": [
       "Equatable"
      ],
@@ -830,7 +830,7 @@
     {
      "name": "CustomEffectRegistration",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/CustomEffectRegistration.hx",
+     "file": "haxeon/packages/canvas/src/CustomEffectRegistration.hx",
      "doc": "Native shader implementation for a typed custom effect definition.\n\nThe sources are final backend shader fragments supplied by the application;\nthe Haxe style object only carries the definition and values.",
      "fields": [
       {
@@ -879,7 +879,7 @@
     {
      "name": "DisplayList",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/DisplayList.hx",
+     "file": "haxeon/packages/canvas/src/DisplayList.hx",
      "implements": [
       "Disposable"
      ],
@@ -927,7 +927,7 @@
     {
      "name": "DisplayListInfo",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/DisplayList.hx",
+     "file": "haxeon/packages/canvas/src/DisplayList.hx",
      "doc": "Stable summary of a retained display list.",
      "fields": [
       {
@@ -962,7 +962,7 @@
     {
      "name": "DropShadowEffect",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "file": "haxeon/packages/canvas/src/VisualEffect.hx",
      "extends": [
       "VisualEffect"
      ],
@@ -1037,7 +1037,7 @@
     {
      "name": "EffectChain",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/EffectChain.hx",
+     "file": "haxeon/packages/canvas/src/EffectChain.hx",
      "doc": "Ordered, value-semantic collection of post-layout visual effects.",
      "fields": [
       {
@@ -1115,7 +1115,7 @@
     {
      "name": "EffectKind",
      "kind": "enum",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "file": "haxeon/packages/canvas/src/VisualEffect.hx",
      "implements": [
       "Equatable"
      ],
@@ -1174,7 +1174,7 @@
     {
      "name": "EffectParameter",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/CustomEffect.hx",
+     "file": "haxeon/packages/canvas/src/CustomEffect.hx",
      "implements": [
       "Equatable"
      ],
@@ -1279,7 +1279,7 @@
     {
      "name": "EffectParameterType",
      "kind": "enum",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/CustomEffect.hx",
+     "file": "haxeon/packages/canvas/src/CustomEffect.hx",
      "implements": [
       "Equatable"
      ],
@@ -1328,7 +1328,7 @@
     {
      "name": "FontCollection",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/FontCollection.hx",
+     "file": "haxeon/packages/canvas/src/FontCollection.hx",
      "extends": [
       "CanvasResource"
      ],
@@ -1364,14 +1364,114 @@
     {
      "name": "FontFamily",
      "kind": "typedef",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/FontCollection.hx",
+     "file": "haxeon/packages/canvas/src/FontCollection.hx",
      "alias": "CanvasFontFamily",
      "doc": "Font roles used by a FontCollection."
     },
     {
+     "name": "FontStyle",
+     "kind": "typedef",
+     "file": "haxeon/packages/canvas/src/TextStyle.hx",
+     "alias": "CanvasFontStyle",
+     "doc": "The slant of a text style's face."
+    },
+    {
+     "name": "FontWeight",
+     "kind": "abstract",
+     "file": "haxeon/packages/canvas/src/TextStyle.hx",
+     "underlying": "Int",
+     "doc": "A font weight, from 100 to 900 as CSS numbers them. The named weights cover the usual faces; `new FontWeight(550)`\ngives any other, which the engines match to the nearest face in steps of 100 until variable fonts.",
+     "fields": [
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": "(get, never):Int",
+       "doc": "Its number."
+      },
+      {
+       "name": "Thin",
+       "kind": "var",
+       "signature": ":FontWeight",
+       "static": true,
+       "final": true,
+       "doc": "100."
+      },
+      {
+       "name": "ExtraLight",
+       "kind": "var",
+       "signature": ":FontWeight",
+       "static": true,
+       "final": true,
+       "doc": "200."
+      },
+      {
+       "name": "Light",
+       "kind": "var",
+       "signature": ":FontWeight",
+       "static": true,
+       "final": true,
+       "doc": "300."
+      },
+      {
+       "name": "Regular",
+       "kind": "var",
+       "signature": ":FontWeight",
+       "static": true,
+       "final": true,
+       "doc": "400, the default."
+      },
+      {
+       "name": "Medium",
+       "kind": "var",
+       "signature": ":FontWeight",
+       "static": true,
+       "final": true,
+       "doc": "500."
+      },
+      {
+       "name": "SemiBold",
+       "kind": "var",
+       "signature": ":FontWeight",
+       "static": true,
+       "final": true,
+       "doc": "600."
+      },
+      {
+       "name": "Bold",
+       "kind": "var",
+       "signature": ":FontWeight",
+       "static": true,
+       "final": true,
+       "doc": "700."
+      },
+      {
+       "name": "ExtraBold",
+       "kind": "var",
+       "signature": ":FontWeight",
+       "static": true,
+       "final": true,
+       "doc": "800."
+      },
+      {
+       "name": "Black",
+       "kind": "var",
+       "signature": ":FontWeight",
+       "static": true,
+       "final": true,
+       "doc": "900."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(value:Int)",
+       "doc": "The weight `value`, from 100 to 900."
+      }
+     ]
+    },
+    {
      "name": "FrameInfo",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/FrameInfo.hx",
+     "file": "haxeon/packages/canvas/src/FrameInfo.hx",
      "doc": "Per-frame logical and physical surface dimensions.",
      "fields": [
       {
@@ -1421,146 +1521,146 @@
     {
      "name": "GpuStats",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "file": "haxeon/packages/canvas/src/Renderer.hx",
      "doc": "GPU frame, draw-call, live resource, and memory counters.",
      "fields": [
       {
        "name": "frames",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Completed GPU window and offscreen frames."
       },
       {
        "name": "passes",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "GPU passes submitted by this renderer."
       },
       {
        "name": "drawCalls",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "GPU draw calls submitted by this renderer."
       },
       {
        "name": "buffersLive",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Live GPU buffer count."
       },
       {
        "name": "imagesLive",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Live GPU image count, excluding render-target images."
       },
       {
        "name": "samplersLive",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Live GPU sampler count."
       },
       {
        "name": "shadersLive",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Live GPU shader count."
       },
       {
        "name": "pipelinesLive",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Live GPU pipeline count."
       },
       {
        "name": "renderTargetsLive",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Live offscreen render-target count."
       },
       {
        "name": "bufferBytes",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Estimated live GPU buffer bytes."
       },
       {
        "name": "imageBytes",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Estimated live GPU image bytes, excluding render targets."
       },
       {
        "name": "renderTargetBytes",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Estimated render-target color and depth storage bytes."
       },
       {
        "name": "uploadBytes",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Bytes uploaded into GPU resources."
       },
       {
        "name": "resourceCreations",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Successfully created GPU resources."
       },
       {
        "name": "resourceDestructions",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "GPU resource destruction requests completed."
       },
       {
        "name": "surfaceRecreations",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Surface/device identity changes observed by the GPU adapter."
       },
       {
        "name": "deviceLosses",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Fatal device-loss transitions."
       },
       {
        "name": "failedAllocations",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Failed GPU resource allocations."
       },
       {
        "name": "surfaceTargetsLive",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Targets kept for surface producers, each released with its surface resource."
       },
       {
        "name": "cacheResources",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Live GPU resources held by the renderer's bounded caches."
       }
@@ -1569,7 +1669,7 @@
     {
      "name": "GradientStop",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Paint.hx",
+     "file": "haxeon/packages/canvas/src/Paint.hx",
      "doc": "Immutable position and color pair used by a gradient paint.",
      "fields": [
       {
@@ -1597,7 +1697,7 @@
     {
      "name": "GraphicsSurface",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/GraphicsSurface.hx",
+     "file": "haxeon/packages/canvas/src/GraphicsSurface.hx",
      "extends": [
       "CanvasResource"
      ],
@@ -1622,7 +1722,7 @@
     {
      "name": "HueRotateEffect",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "file": "haxeon/packages/canvas/src/VisualEffect.hx",
      "extends": [
       "VisualEffect"
      ],
@@ -1670,7 +1770,7 @@
     {
      "name": "Image",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Image.hx",
+     "file": "haxeon/packages/canvas/src/Image.hx",
      "extends": [
       "CanvasResource"
      ],
@@ -1730,21 +1830,21 @@
     {
      "name": "ImageFilter",
      "kind": "typedef",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Image.hx",
+     "file": "haxeon/packages/canvas/src/Image.hx",
      "alias": "CanvasImageFilter",
      "doc": "Texture sampling used when an image is drawn larger or smaller than its source."
     },
     {
      "name": "ImageFormat",
      "kind": "typedef",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Image.hx",
+     "file": "haxeon/packages/canvas/src/Image.hx",
      "alias": "CanvasImageFormat",
      "doc": "Pixel formats accepted by Image.create."
     },
     {
      "name": "InkOverflow",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/InkOverflow.hx",
+     "file": "haxeon/packages/canvas/src/InkOverflow.hx",
      "implements": [
       "Hashable"
      ],
@@ -1811,7 +1911,7 @@
      "params": [
       "T"
      ],
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/IntNodeMap.hx",
+     "file": "haxeon/packages/canvas/src/IntNodeMap.hx",
      "doc": "Open-addressed map from `Int` keys to non-null reference values without per-entry bucket allocations.\nUses linear probing with backward-shift deletion so long-lived tables never accumulate tombstones.",
      "fields": [
       {
@@ -1879,21 +1979,21 @@
     {
      "name": "LineCap",
      "kind": "typedef",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Canvas.hx",
+     "file": "haxeon/packages/canvas/src/Canvas.hx",
      "alias": "CanvasLineCap",
      "doc": "End-cap styles used by Canvas.stroke."
     },
     {
      "name": "LineJoin",
      "kind": "typedef",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Canvas.hx",
+     "file": "haxeon/packages/canvas/src/Canvas.hx",
      "alias": "CanvasLineJoin",
      "doc": "Join styles used by Canvas.stroke."
     },
     {
      "name": "LinearGradientPaint",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Paint.hx",
+     "file": "haxeon/packages/canvas/src/Paint.hx",
      "extends": [
       "Paint"
      ],
@@ -1911,7 +2011,7 @@
     {
      "name": "Mask",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Mask.hx",
+     "file": "haxeon/packages/canvas/src/Mask.hx",
      "doc": "Rendering-independent source-alpha mask description. Masks are discrete\ncomposition inputs; their shape and resource identity do not interpolate.",
      "fields": [
       {
@@ -2041,14 +2141,14 @@
     {
      "name": "MaskKind",
      "kind": "typedef",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Mask.hx",
+     "file": "haxeon/packages/canvas/src/Mask.hx",
      "alias": "CanvasMaskKind",
      "doc": "Typed source-alpha mask families understood by the native compositor."
     },
     {
      "name": "MeshSurface",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/MeshSurface.hx",
+     "file": "haxeon/packages/canvas/src/MeshSurface.hx",
      "extends": [
       "GraphicsSurface"
      ],
@@ -2078,7 +2178,7 @@
     {
      "name": "Paint",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Paint.hx",
+     "file": "haxeon/packages/canvas/src/Paint.hx",
      "extends": [
       "CanvasResource"
      ],
@@ -2087,7 +2187,7 @@
     {
      "name": "ParagraphStyle",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "file": "haxeon/packages/canvas/src/TextStyle.hx",
      "implements": [
       "Hashable"
      ],
@@ -2169,7 +2269,7 @@
     {
      "name": "Path",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Path.hx",
+     "file": "haxeon/packages/canvas/src/Path.hx",
      "extends": [
       "CanvasResource"
      ],
@@ -2178,7 +2278,7 @@
     {
      "name": "PathBuilder",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Path.hx",
+     "file": "haxeon/packages/canvas/src/Path.hx",
      "doc": "Mutable encoder for immutable Path geometry.",
      "fields": [
       {
@@ -2246,7 +2346,7 @@
     {
      "name": "PathStats",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "file": "haxeon/packages/canvas/src/Renderer.hx",
      "doc": "Vector path tessellation and geometry-cache counters.",
      "fields": [
       {
@@ -2259,28 +2359,28 @@
       {
        "name": "preparations",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Fill/stroke tessellations performed after cache misses."
       },
       {
        "name": "verticesGenerated",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Vertices produced by path tessellation."
       },
       {
        "name": "geometryBytesAllocated",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Vector capacity bytes allocated for newly prepared path geometry."
       },
       {
        "name": "tessellationNanoseconds",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Cumulative nanoseconds spent tessellating paths."
       }
@@ -2289,7 +2389,7 @@
     {
      "name": "Point",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Point.hx",
+     "file": "haxeon/packages/canvas/src/Point.hx",
      "doc": "Immutable two-dimensional point.",
      "fields": [
       {
@@ -2317,7 +2417,7 @@
     {
      "name": "Rect",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Rect.hx",
+     "file": "haxeon/packages/canvas/src/Rect.hx",
      "implements": [
       "Hashable"
      ],
@@ -2362,7 +2462,7 @@
     {
      "name": "Renderer",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "file": "haxeon/packages/canvas/src/Renderer.hx",
      "implements": [
       "Disposable"
      ],
@@ -2446,7 +2546,7 @@
     {
      "name": "RendererStats",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "file": "haxeon/packages/canvas/src/Renderer.hx",
      "doc": "Immutable grouped renderer counters and live gauges (deltas between two reads give per-frame costs).",
      "fields": [
       {
@@ -2487,151 +2587,151 @@
       {
        "name": "pathPreparations",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `paths.preparations`."
       },
       {
        "name": "pathCacheHits",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `paths.cache.hits`."
       },
       {
        "name": "pathCacheMisses",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `paths.cache.misses`."
       },
       {
        "name": "pathVerticesGenerated",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `paths.verticesGenerated`."
       },
       {
        "name": "pathGeometryBytesAllocated",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `paths.geometryBytesAllocated`."
       },
       {
        "name": "pathTessellationNanoseconds",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `paths.tessellationNanoseconds`."
       },
       {
        "name": "pathGeometryBytesRetained",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `paths.cache.bytes`."
       },
       {
        "name": "rasterCacheHits",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `compositor.rasterCache.hits`."
       },
       {
        "name": "rasterCacheMisses",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `compositor.rasterCache.misses`."
       },
       {
        "name": "rasterCacheEntries",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `compositor.rasterCache.entries`."
       },
       {
        "name": "rasterCacheBytes",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `compositor.rasterCache.bytes`."
       },
       {
        "name": "resourceCreations",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `gpu.resourceCreations`."
       },
       {
        "name": "resourceDestructions",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `gpu.resourceDestructions`."
       },
       {
        "name": "cacheResources",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `gpu.cacheResources`."
       },
       {
        "name": "surfaceTargetsLive",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `gpu.surfaceTargetsLive`."
       },
       {
        "name": "imageBytes",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `gpu.imageBytes`."
       },
       {
        "name": "renderTargetBytes",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `gpu.renderTargetBytes`."
       },
       {
        "name": "gpuFrames",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `gpu.frames`."
       },
       {
        "name": "drawCalls",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `gpu.drawCalls`."
       },
       {
        "name": "uploadBytes",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `gpu.uploadBytes`."
       },
       {
        "name": "glyphsRasterized",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `text.glyphsRasterized`."
       },
       {
        "name": "glyphUploads",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `text.glyphUploads`."
       },
       {
        "name": "atlasRebuilds",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `text.atlasRebuilds`."
       },
       {
        "name": "displayListBytes",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `compositor.displayListBytes`."
       },
       {
        "name": "textLayoutMisses",
        "kind": "var",
-       "signature": "(get, never):haxe.Int64",
+       "signature": "(get, never):std.Int64",
        "doc": "Shorthand for `text.layoutCacheMisses`."
       }
      ]
@@ -2639,62 +2739,62 @@
     {
      "name": "SchedulerStats",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "file": "haxeon/packages/canvas/src/Renderer.hx",
      "doc": "Serialized render-thread submission and latency counters.",
      "fields": [
       {
        "name": "submissions",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Sealed render plans accepted by the render scheduler."
       },
       {
        "name": "executions",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Sealed render plans executed on the render thread."
       },
       {
        "name": "cancellations",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Render plans whose frame tickets were cancelled before presentation."
       },
       {
        "name": "failures",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Render plans that failed execution or could not be dispatched."
       },
       {
        "name": "buildNanoseconds",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Cumulative nanoseconds spent preparing sealed render plans."
       },
       {
        "name": "queueLatencyNanoseconds",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Cumulative nanoseconds sealed plans waited in the scheduler queue."
       },
       {
        "name": "executionNanoseconds",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Cumulative nanoseconds spent executing sealed plans on the render thread."
       },
       {
        "name": "acquireToPresentNanoseconds",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Cumulative nanoseconds from frame acquisition until platform frame close."
       }
@@ -2703,7 +2803,7 @@
     {
      "name": "Size",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Size.hx",
+     "file": "haxeon/packages/canvas/src/Size.hx",
      "doc": "Immutable two-dimensional size.",
      "fields": [
       {
@@ -2731,7 +2831,7 @@
     {
      "name": "SolidPaint",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Paint.hx",
+     "file": "haxeon/packages/canvas/src/Paint.hx",
      "extends": [
       "Paint"
      ],
@@ -2749,14 +2849,14 @@
     {
      "name": "TextAlignment",
      "kind": "typedef",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "file": "haxeon/packages/canvas/src/TextStyle.hx",
      "alias": "CanvasTextAlignment",
      "doc": "Horizontal alignment of paragraph lines."
     },
     {
      "name": "TextCaret",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "file": "haxeon/packages/canvas/src/TextLayout.hx",
      "implements": [
       "Equatable"
      ],
@@ -2815,7 +2915,7 @@
     {
      "name": "TextColorRange",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "file": "haxeon/packages/canvas/src/TextStyle.hx",
      "doc": "Immutable half-open codepoint range overriding a retained layout's foreground.",
      "fields": [
       {
@@ -2850,14 +2950,14 @@
     {
      "name": "TextDirection",
      "kind": "typedef",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "file": "haxeon/packages/canvas/src/TextStyle.hx",
      "alias": "CanvasTextDirection",
      "doc": "Base direction requested for a paragraph."
     },
     {
      "name": "TextLayout",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "file": "haxeon/packages/canvas/src/TextLayout.hx",
      "extends": [
       "CanvasResource"
      ],
@@ -3043,7 +3143,7 @@
     {
      "name": "TextMetrics",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "file": "haxeon/packages/canvas/src/TextLayout.hx",
      "implements": [
       "Equatable"
      ],
@@ -3088,7 +3188,7 @@
     {
      "name": "TextPosition",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "file": "haxeon/packages/canvas/src/TextLayout.hx",
      "doc": "A Unicode code-point caret position.",
      "fields": [
       {
@@ -3116,7 +3216,7 @@
     {
      "name": "TextRange",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "file": "haxeon/packages/canvas/src/TextLayout.hx",
      "doc": "An ordered code-point range returned by a text layout query.",
      "fields": [
       {
@@ -3144,7 +3244,7 @@
     {
      "name": "TextRangeRect",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextLayout.hx",
+     "file": "haxeon/packages/canvas/src/TextLayout.hx",
      "doc": "Visual rectangle associated with an absolute code-point range.",
      "fields": [
       {
@@ -3207,76 +3307,76 @@
     {
      "name": "TextStats",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Renderer.hx",
+     "file": "haxeon/packages/canvas/src/Renderer.hx",
      "doc": "Text layout and glyph-atlas counters.",
      "fields": [
       {
        "name": "atlasPages",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Live glyph atlas pages."
       },
       {
        "name": "atlasBytes",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Live glyph atlas bytes mirrored by the renderer."
       },
       {
        "name": "glyphUploads",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Atlas page uploads issued by the renderer."
       },
       {
        "name": "atlasScaleGeneration",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Monotonic text raster-scale generation observed by the renderer."
       },
       {
        "name": "layoutCacheHits",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Retained text-layout cache hits."
       },
       {
        "name": "layoutCacheMisses",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Retained text-layout cache misses."
       },
       {
        "name": "glyphsRasterized",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Glyphs rasterized into the retained text atlas."
       },
       {
        "name": "atlasRebuilds",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Atlas page generations created or rebuilt on the GPU."
       },
       {
        "name": "atlasPartialUpdates",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Atlas dirty-subregion uploads issued instead of full page uploads."
       },
       {
        "name": "atlasDirtyUploadBytes",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Bytes dirtied by glyph rasterization and submitted for atlas upload."
       }
@@ -3285,7 +3385,7 @@
     {
      "name": "TextStyle",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "file": "haxeon/packages/canvas/src/TextStyle.hx",
      "implements": [
       "Hashable"
      ],
@@ -3313,9 +3413,23 @@
        "doc": "Extra space between letters, in logical pixels."
       },
       {
+       "name": "fontWeight",
+       "kind": "var",
+       "signature": ":FontWeight",
+       "final": true,
+       "doc": "The weight; the family's nearest face is used."
+      },
+      {
+       "name": "fontStyle",
+       "kind": "var",
+       "signature": ":FontStyle",
+       "final": true,
+       "doc": "The slant; the family's nearest face is used."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(fontSize:Float = 16.0, font:CanvasFontFamily = FontFamily.Default, letterSpacing:Float = 0.0)",
+       "signature": "(fontSize:Float = 16.0, font:CanvasFontFamily = FontFamily.Default, letterSpacing:Float = 0.0, ?fontWeight:FontWeight, fontStyle:FontStyle = FontStyle.Normal)",
        "doc": "A text style."
       },
       {
@@ -3329,20 +3443,32 @@
        "kind": "method",
        "signature": "(value:Float):TextStyle",
        "doc": "A copy with `letterSpacing` set to `value`."
+      },
+      {
+       "name": "withFontWeight",
+       "kind": "method",
+       "signature": "(value:FontWeight):TextStyle",
+       "doc": "A copy with `fontWeight` set to `value`."
+      },
+      {
+       "name": "withFontStyle",
+       "kind": "method",
+       "signature": "(value:FontStyle):TextStyle",
+       "doc": "A copy with `fontStyle` set to `value`."
       }
      ]
     },
     {
      "name": "TextWrap",
      "kind": "typedef",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/TextStyle.hx",
+     "file": "haxeon/packages/canvas/src/TextStyle.hx",
      "alias": "CanvasTextWrap",
      "doc": "Paragraph line-breaking policy."
     },
     {
      "name": "Transform2D",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/Transform2D.hx",
+     "file": "haxeon/packages/canvas/src/Transform2D.hx",
      "implements": [
       "Hashable",
       "Diffable"
@@ -3526,7 +3652,7 @@
     {
      "name": "VisualEffect",
      "kind": "class",
-     "file": "haxeon/packages/canvas/src/haxeon/canvas/VisualEffect.hx",
+     "file": "haxeon/packages/canvas/src/VisualEffect.hx",
      "doc": "Rendering-independent description of one post-layout visual effect.\n\nConcrete effects own typed parameters and value behavior. They do not know\nhow those parameters become render passes, shaders, or intermediate targets.",
      "fields": [
       {

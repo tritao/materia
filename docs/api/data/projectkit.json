@@ -12,13 +12,13 @@
       {
        "name": "assumed",
        "kind": "var",
-       "signature": ":Null<ReadOnlyArray<String>>",
+       "signature": ":Null<Array<String>>",
        "optional": true
       },
       {
        "name": "assumptions",
        "kind": "var",
-       "signature": ":Null<ReadOnlyArray<QuantityAssumption>>",
+       "signature": ":Null<Array<QuantityAssumption>>",
        "optional": true
       },
       {
@@ -1094,13 +1094,13 @@
       {
        "name": "assumed",
        "kind": "var",
-       "signature": ":Null<ReadOnlyArray<String>>",
+       "signature": ":Null<Array<String>>",
        "optional": true
       },
       {
        "name": "assumptions",
        "kind": "var",
-       "signature": ":Null<ReadOnlyArray<QuantityAssumption>>",
+       "signature": ":Null<Array<QuantityAssumption>>",
        "optional": true
       },
       {
@@ -1174,6 +1174,24 @@
      "doc": "Target coordinate = source coordinate × ratio + offset. A target with several couplings is the sum of\ntheir terms: target = Σ (ratioᵢ × sourceᵢ + offsetᵢ), as a CoreXY motor follows both axes. Each coupling\nis one term, with its own efficiency, stiffness, backlash and drag. Every (source, target) pair is\nunique and the terms never form a cycle."
     },
     {
+     "name": "AssemblyJointJerkLimit",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
+     "fields": [
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Stated jerk ceiling in the authored joint coordinate per second cubed."
+    },
+    {
      "name": "AssemblyJointLimits",
      "kind": "typedef",
      "file": "projectkit/src/materia/assembly/AssemblyDefinition.hx",
@@ -1187,19 +1205,25 @@
       {
        "name": "assumptions",
        "kind": "var",
-       "signature": ":Null<ReadOnlyArray<QuantityAssumption>>",
+       "signature": ":Null<Array<QuantityAssumption>>",
        "optional": true
       },
       {
        "name": "detents",
        "kind": "var",
-       "signature": ":Null<ReadOnlyArray<Float>>",
+       "signature": ":Null<Array<Float>>",
        "optional": true
       },
       {
        "name": "effort",
        "kind": "var",
        "signature": ":Null<Float>"
+      },
+      {
+       "name": "jerk",
+       "kind": "var",
+       "signature": ":Null<AssemblyJointJerkLimit>",
+       "optional": true
       },
       {
        "name": "lower",
@@ -1234,8 +1258,7 @@
        "kind": "var",
        "signature": ":Null<Float>"
       }
-     ],
-     "doc": "Missing limits are unbounded. Velocity and effort are optional metadata."
+     ]
     },
     {
      "name": "AssemblyJointRole",
@@ -1506,6 +1529,111 @@
       }
      ],
      "doc": "A motor driving a joint directly: its usable torque (N m) or force (N), its usable speed in the\njoint's units per second, and the inertia of its rotor (kg m²), which turns with the joint."
+    },
+    {
+     "name": "AssemblyPhysical",
+     "kind": "class",
+     "file": "projectkit/src/materia/assembly/AssemblyPhysical.hx",
+     "fields": [
+      {
+       "name": "collisionPieces",
+       "kind": "method",
+       "signature": "(occurrence:String, component:AssemblyComponentDefinition, part:Null<AssemblyPhysicalPart>):Array<Array<Float>>",
+       "static": true,
+       "doc": "An occurrence's convex collision pieces, in CAD units in its component's frame: the component's\nauthored pieces when it has them, else the part's measured hull, else none. Everything that\ncollides an assembly's parts (simulation, clearance, the editor) takes them from here."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPhysicalData",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/assembly/AssemblyPhysical.hx",
+     "fields": [
+      {
+       "name": "metresPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<AssemblyPhysicalPart>"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPhysicalPart",
+     "kind": "typedef",
+     "file": "projectkit/src/materia/assembly/AssemblyPhysical.hx",
+     "fields": [
+      {
+       "name": "centerOfMass",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "collisionErrorRatio",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "collisionHull",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "collisionWarning",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "density",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "inertia",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "physicalInertiaKgM2",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "optional": true
+      },
+      {
+       "name": "physicalMassDeclared",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "physicalMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A part's physical properties as the CAD producer resolved them: mass, inertia and its convex collision hull."
     },
     {
      "name": "AssemblyPneumaticDrive",
@@ -2061,7 +2189,7 @@
       {
        "name": "valid",
        "kind": "method",
-       "signature": "(detents:Null<ReadOnlyArray<Float>>, lower:Null<Float>, upper:Null<Float>):Bool",
+       "signature": "(detents:Null<Array<Float>>, lower:Null<Float>, upper:Null<Float>):Bool",
        "static": true,
        "doc": "Detents are finite, strictly ascending and within the travel limits that are set; at least one."
       },
@@ -2075,7 +2203,7 @@
       {
        "name": "nearest",
        "kind": "method",
-       "signature": "(detents:ReadOnlyArray<Float>, value:Float):Float",
+       "signature": "(detents:Array<Float>, value:Float):Float",
        "static": true,
        "doc": "The detent closest to `value`."
       },
@@ -2089,7 +2217,7 @@
       {
        "name": "indexAt",
        "kind": "method",
-       "signature": "(detents:ReadOnlyArray<Float>, value:Float, tolerance:Float = 1e-6):Int",
+       "signature": "(detents:Array<Float>, value:Float, tolerance:Float = 1e-6):Int",
        "static": true,
        "doc": "The index of the detent at `value`, or -1 when it is between two."
       }
@@ -2104,6 +2232,12 @@
        "name": "axis",
        "kind": "var",
        "signature": ":AssemblyVector"
+      },
+      {
+       "name": "biasForce",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
       },
       {
        "name": "child",
@@ -3531,6 +3665,13 @@
        "signature": "():String",
        "static": true,
        "doc": "The directory the user started the program from."
+      },
+      {
+       "name": "normalize",
+       "kind": "method",
+       "signature": "(path:String):String",
+       "static": true,
+       "doc": "Lexically normalizes `path`, collapsing `.` and `..` segments without touching the filesystem."
       },
       {
        "name": "resolve",
@@ -5238,6 +5379,12 @@
        "optional": true
       },
       {
+       "name": "rotaryAxis",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
        "name": "sacrificial",
        "kind": "var",
        "signature": ":Array<String>",
@@ -6242,12 +6389,6 @@
        "name": "histories",
        "kind": "var",
        "signature": ":Array<SceneArtifactHistory>",
-       "optional": true
-      },
-      {
-       "name": "job",
-       "kind": "var",
-       "signature": ":String",
        "optional": true
       },
       {

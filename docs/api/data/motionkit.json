@@ -459,7 +459,7 @@
       {
        "name": "timeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -483,7 +483,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(timeNs:haxe.Int64, channel:String, value:EventValue, ?holdPolicy:HoldPolicy)"
+       "signature": "(timeNs:std.Int64, channel:String, value:EventValue, ?holdPolicy:HoldPolicy)"
       }
      ]
     }
@@ -496,7 +496,7 @@
      "name": "AffineJointMap",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/kinematics/AffineJointMap.hx",
-     "doc": "What a solver declares when its joint positions are an exact affine function of the tool position (a Cartesian,\nCoreXY or gantry machine): `joint[j] = offsets[j] + columns[0][j] * x + columns[1][j] * y + columns[2][j] * z`, with\nno tolerance of its own. The executed position then differs from the path's only by the lowering tolerance, so a\nplanner may check the path where it is sampled and may bound a piece of it in closed form from its direction.\nJoints the position does not move (an extruder driven by path distance, the motor behind it) have zero columns.",
+     "doc": "What a solver declares when its joint positions are an exact affine function of the tool position (a Cartesian,\nCoreXY or gantry machine): `joint[j] = offsets[j] + columns[0][j] * x + columns[1][j] * y + columns[2][j] * z`, with\nno tolerance of its own. The forward witness states tool position as an affine function of every joint vector,\nincluding independently rounded follower rows. It supplies the units and conditioning of a Cartesian lowering budget.\nJoints the position does not move (an extruder driven by path distance, the motor behind it) have zero columns.",
      "fields": [
       {
        "name": "offsets",
@@ -513,9 +513,23 @@
        "doc": "Per tool coordinate (x, y, z), each joint's position per metre."
       },
       {
+       "name": "forwardOrigin",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Tool position at the joint-space reference `offsets`; evaluation stays centered there."
+      },
+      {
+       "name": "forwardRows",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>",
+       "final": true,
+       "doc": "Per tool coordinate, metres per joint unit, matching the solver's forward equations."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(offsets:Array<Float>, columns:Array<Array<Float>>)"
+       "signature": "(offsets:Array<Float>, columns:Array<Array<Float>>, forwardOrigin:Array<Float>, forwardRows:Array<Array<Float>>)"
       },
       {
        "name": "jointCount",
@@ -527,6 +541,11 @@
        "kind": "method",
        "signature": "(joint:Int, vx:Float, vy:Float, vz:Float):Float",
        "doc": "The rate of joint `joint` for a tool velocity."
+      },
+      {
+       "name": "forwardPosition",
+       "kind": "method",
+       "signature": "(q:Array<Float>):Array<Float>"
       }
      ]
     },
@@ -974,6 +993,12 @@
        "static": true
       },
       {
+       "name": "hermiteRow",
+       "kind": "method",
+       "signature": "(start:Float, end:Float, first:Float, last:Float, second:Float, before:Float, h:Float):Array<Float>",
+       "static": true
+      },
+      {
        "name": "at",
        "kind": "method",
        "signature": "(power:Array<Array<Float>>, u:Float):Array<Float>",
@@ -983,6 +1008,12 @@
        "name": "bernstein",
        "kind": "method",
        "signature": "(power:Array<Array<Float>>):Array<Array<Float>>",
+       "static": true
+      },
+      {
+       "name": "bernsteinRow",
+       "kind": "method",
+       "signature": "(row:Array<Float>):Array<Float>",
        "static": true
       },
       {
@@ -997,6 +1028,13 @@
        "signature": "(control:Array<Array<Float>>, from:Float, to:Float):Array<Array<Float>>",
        "static": true,
        "doc": "Restrict Bernstein controls to an exact subinterval, still parameterized on [0,1]."
+      },
+      {
+       "name": "sliceRowInto",
+       "kind": "method",
+       "signature": "(row:Array<Float>, from:Float, to:Float, result:Array<Float>, work:Array<Float>):Void",
+       "static": true,
+       "doc": "Restrict one row with caller-owned six-element storage; work must not alias input or output."
       },
       {
        "name": "differenceBound",
@@ -1092,6 +1130,26 @@
      ]
     },
     {
+     "name": "BlendContinuity",
+     "kind": "enum",
+     "file": "motionkit/haxe/motionkit/path/BlendContinuity.hx",
+     "doc": "Geometric continuity required at a moving process-path junction.",
+     "fields": [
+      {
+       "name": "Tangent",
+       "kind": "case",
+       "signature": "",
+       "doc": "Continuous velocity direction; acceleration may step, as in TOPP-RA."
+      },
+      {
+       "name": "Curvature",
+       "kind": "case",
+       "signature": "",
+       "doc": "Continuous curvature, required by finite axis jerk at nonzero speed."
+      }
+     ]
+    },
+    {
      "name": "BlendedGeometry",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/path/CornerBlender.hx",
@@ -1123,9 +1181,22 @@
        "doc": "Index of the authored primitive owning each output primitive."
       },
       {
+       "name": "startTrims",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Authored path distance removed at each source primitive's two ends."
+      },
+      {
+       "name": "endTrims",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(path:GeometricPath, diagnostics:Array<String>, sourcePrimitiveIndices:Array<Int>, diagnosticCorners:Array<Int>)"
+       "signature": "(path:GeometricPath, diagnostics:Array<String>, sourcePrimitiveIndices:Array<Int>, diagnosticCorners:Array<Int>, startTrims:Array<Float>, endTrims:Array<Float>)"
       }
      ]
     },
@@ -1259,7 +1330,7 @@
      "name": "CornerBlender",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/path/CornerBlender.hx",
-     "doc": "Planar circular fillets bounded by distance to the authored polyline.",
+     "doc": "Planar blends with the continuity required by the timing law, bounded by authored deviation.",
      "fields": [
       {
        "name": "GEOMETRY_SHARE",
@@ -1287,13 +1358,13 @@
       {
        "name": "blend",
        "kind": "method",
-       "signature": "(path:GeometricPath, tolerance:Float, maxTurnAngleRadians:Float, minRadius:Float = 0.0):BlendedGeometry",
+       "signature": "(path:GeometricPath, tolerance:Float, maxTurnAngleRadians:Float, minRadius:Float = 0.0, continuity:BlendContinuity = Curvature):BlendedGeometry",
        "static": true
       },
       {
        "name": "blendPerCorner",
        "kind": "method",
-       "signature": "(path:GeometricPath, cornerTolerances:Array<Float>, maxTurnAngleRadians:Float, ?minRadii:Array<Float>):BlendedGeometry",
+       "signature": "(path:GeometricPath, cornerTolerances:Array<Float>, maxTurnAngleRadians:Float, ?minRadii:Array<Float>, continuity:BlendContinuity = Curvature):BlendedGeometry",
        "static": true,
        "doc": "Each entry bounds deviation at the join after its authored primitive. `minRadii`, when given, is each corner's\ntightest worthwhile arc (`minimumRadius`); a corner whose arc would come out tighter, and under half of what its\ntolerance wanted, is stopped at."
       }
@@ -1490,6 +1561,13 @@
        "final": true
       },
       {
+       "name": "joinsC2",
+       "kind": "method",
+       "signature": "(before:PathPrimitive, after:PathPrimitive):Bool",
+       "static": true,
+       "doc": "A moving junction needs continuous tangent and curvature vector."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(primitives:Array<PathPrimitive>)"
@@ -1581,6 +1659,12 @@
        "signature": "(distance:Float):PathPoint"
       },
       {
+       "name": "positionErrorBound",
+       "kind": "method",
+       "signature": "(control:Array<Array<Float>>, from:Float, to:Float):Float",
+       "doc": "A line is degree one: its degree-five Bernstein ordinates are exact\naffine samples. Bound the same-distance error directly, without fitting a\nredundant Hermite polynomial or constructing pose/derivative objects."
+      },
+      {
        "name": "tangentAt",
        "kind": "method",
        "signature": "(distance:Float):Array<Float>",
@@ -1603,7 +1687,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(samples:JointPathSamples)"
+       "signature": "(samples:JointPathSamples, ?nativeOwner:Ownedmk_path_handle)"
+      },
+      {
+       "name": "retain",
+       "kind": "method",
+       "signature": "():NativeJointPath",
+       "doc": "Independent ownership of the immutable geometry, including across workers."
       },
       {
        "name": "lower",
@@ -1611,9 +1701,27 @@
        "signature": "(law:PathTimeLaw, tolerance:Float):Trajectory"
       },
       {
+       "name": "stop",
+       "kind": "method",
+       "signature": "(law:PathTimeLaw, anchorNs:std.Int64, maxPathSpans:Int, maxStages:Int):TimedPath",
+       "doc": "Stop a retained affine publication using its generating controls and\ndelayed raw source. Native admission includes the original feed/physical\nrows and interpolation budgets; normal compiler/task/device checks remain."
+      },
+      {
+       "name": "prepareResumeStream",
+       "kind": "method",
+       "signature": "(stoppedLaw:PathTimeLaw, feedRatio:Float, maxPathSpans:Int, maxPendingWindows:Int, maxStages:Int, maxRefinementPasses:Int):PathTimingStream",
+       "doc": "Prepare an unpublished rest-to-rest suffix on the original geometry.\nPhysical rest and completed filter tails must be observed before execution;\nthe normal compiler, revision admission and device path still apply."
+      },
+      {
+       "name": "prepareRetimeStream",
+       "kind": "method",
+       "signature": "(law:PathTimeLaw, anchorNs:std.Int64, feedRatio:Float, maxPathSpans:Int, maxPendingWindows:Int, maxStages:Int):PathTimingStream",
+       "doc": "Replan the remaining affine timing from a retained moving raw state.\nThe first bounded publication must still pass ordinary compiler checks and\nfuture-anchor/revision admission; preparing this stream changes no device.\nNative preparation currently refuses nonlinear scalar-shaped geometry."
+      },
+      {
        "name": "prepareTimingStream",
        "kind": "method",
-       "signature": "(limits:PathTimingLimits, loweringTolerance:Float, maxPendingWindows:Int):PathTimingStream",
+       "signature": "(limits:PathTimingLimits, loweringTolerances:Array<Float>, maxPendingWindows:Int, method:Int = 0):PathTimingStream",
        "doc": "Snapshot into a bounded queue. The caller owns certification/publication."
       },
       {
@@ -1768,8 +1876,27 @@
      "name": "PathTimeLaw",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/path/PathTimeLaw.hx",
-     "doc": "Native piecewise-quadratic distance law.",
+     "doc": "Native piecewise-polynomial distance law.",
      "fields": [
+      {
+       "name": "copyTrajectory",
+       "kind": "method",
+       "signature": "():Trajectory",
+       "doc": "Independent scalar coefficients for progress/event remapping after a\nHeld restart. Geometry and certificate ownership stay with the plan."
+      },
+      {
+       "name": "shaped",
+       "kind": "method",
+       "signature": "(impulses:ShaperImpulses, maxStages:Int):PathTimeLaw",
+       "doc": "A separate owned, rest-to-rest distance law, including the shaping tail.\nThe caller lowers it on the same path and certifies position-dependent\nfeed and drive limits. A stream must carry delayed source context rather\nthan applying this whole-domain operation independently per window."
+      },
+      {
+       "name": "fromTrajectory",
+       "kind": "method",
+       "signature": "(clock:Trajectory):PathTimeLaw",
+       "static": true,
+       "doc": "A normal 1-DOF Ruckig result expressed as the scalar source clock.\nReject higher-order clocks rather than expanding degree-25 compositions."
+      },
       {
        "name": "new",
        "kind": "method",
@@ -1792,6 +1919,23 @@
        "doc": "Path distance reached at each time (seconds from the law's epoch): the inverse of `distanceToTime`,\nevaluated in closed form. Times outside the law clamp to its first and last distance."
       },
       {
+       "name": "retainGeometry",
+       "kind": "method",
+       "signature": "():Null<NativeJointPath>"
+      },
+      {
+       "name": "retainSource",
+       "kind": "method",
+       "signature": "():Null<PathTimingSource>",
+       "doc": "Capture immutable affine controls and raw shaping history, if this law\nwas published by affine jerk timing. Manually constructed/TOPP-RA laws\nhave no affine preparation and return null."
+      },
+      {
+       "name": "retain",
+       "kind": "method",
+       "signature": "():PathTimeLaw",
+       "doc": "Independent ownership of immutable clock values; lazy diagnostics remain shared."
+      },
+      {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void"
@@ -1807,18 +1951,18 @@
      "name": "PathTimeStage",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/path/PathTimeLaw.hx",
-     "doc": "One constant-acceleration span of a path-distance time law.",
+     "doc": "One distance Taylor polynomial, with derivatives at its start in seconds.",
      "fields": [
       {
        "name": "startNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "durationNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -1840,9 +1984,27 @@
        "final": true
       },
       {
+       "name": "jerk",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "snap",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "crackle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(startNs:haxe.Int64, durationNs:haxe.Int64, startDistance:Float, speed:Float, acceleration:Float)"
+       "signature": "(startNs:std.Int64, durationNs:std.Int64, startDistance:Float, speed:Float, acceleration:Float, jerk:Float, snap:Float, crackle:Float)"
       }
      ]
     },
@@ -1882,6 +2044,12 @@
       },
       {
        "name": "feed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "radius",
        "kind": "var",
        "signature": ":Float",
        "final": true
@@ -1938,7 +2106,7 @@
      "name": "PoseDerivatives",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/path/PoseDerivatives.hx",
-     "doc": "First and second derivatives of a pose with respect to path distance, in the\nbase frame: linear in m/m and 1/m, angular in rad/m and rad/m\u00b2.",
+     "doc": "First and second derivatives of a pose with respect to path distance, in the\nbase frame: linear in m/m and 1/m, angular in rad/m and rad/m².",
      "fields": [
       {
        "name": "linear",
@@ -1982,6 +2150,94 @@
        "signature": "(primitive:PosePrimitive, distance:Float):PoseDerivatives",
        "static": true,
        "doc": "Derivatives of `primitive` by differences of its own geometry: central\ninside it and one-sided at its ends, so they never mix two primitives.\nFor primitives with no closed form, such as interpolated orientations."
+      }
+     ]
+    },
+    {
+     "name": "PoseGeometry",
+     "kind": "class",
+     "file": "motionkit/haxe/motionkit/path/PoseGeometry.hx",
+     "implements": [
+      "PosePrimitive",
+      "PosePositionBound"
+     ],
+     "doc": "Fixed-orientation pose path retaining its exact typed geometry.",
+     "fields": [
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":PathPrimitive",
+       "final": true
+      },
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "positionTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "orientationTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "orientation",
+       "kind": "var",
+       "signature": ":Pose3",
+       "final": true
+      },
+      {
+       "name": "positionErrorBound",
+       "kind": "method",
+       "signature": "(control:Array<Array<Float>>, from:Float, to:Float):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(geometry:PathPrimitive, feed:Float, positionTolerance:Float, orientationTolerance:Float, ?orientation:Pose3)"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "startWaypoint",
+       "kind": "method",
+       "signature": "():PoseWaypoint"
+      },
+      {
+       "name": "endWaypoint",
+       "kind": "method",
+       "signature": "():PoseWaypoint"
+      },
+      {
+       "name": "speedLimit",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "orientationPolicy",
+       "kind": "method",
+       "signature": "():OrientationPolicy"
+      },
+      {
+       "name": "derivativesAt",
+       "kind": "method",
+       "signature": "(distance:Float):PoseDerivatives",
+       "doc": "Derivatives of the pose with respect to distance along this primitive."
+      },
+      {
+       "name": "waypointAt",
+       "kind": "method",
+       "signature": "(distance:Float):PoseWaypoint"
       }
      ]
     },
@@ -2164,6 +2420,16 @@
        "name": "length",
        "kind": "method",
        "signature": "():Float"
+      },
+      {
+       "name": "withRestBoundaries",
+       "kind": "method",
+       "signature": "(indices:Array<Int>):PosePath"
+      },
+      {
+       "name": "requiresRestBefore",
+       "kind": "method",
+       "signature": "(index:Int):Bool"
       },
       {
        "name": "withAuthoredGeometry",
@@ -2477,6 +2743,30 @@
        "signature": "():Float"
       },
       {
+       "name": "pointAtParameter",
+       "kind": "method",
+       "signature": "(parameter:Float):PathPoint",
+       "doc": "Exact Bezier parameter, used for continuous geometric bounds."
+      },
+      {
+       "name": "controlHull",
+       "kind": "method",
+       "signature": "(from:Float, to:Float):Array<PathPoint>",
+       "doc": "Control hull of a restricted parameter interval, enclosing the whole curve."
+      },
+      {
+       "name": "parameterSpeedBound",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The derivative is in the convex hull of these derivative controls."
+      },
+      {
+       "name": "isRegular",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Positive chord projection of every derivative control proves no cusp."
+      },
+      {
        "name": "pointAt",
        "kind": "method",
        "signature": "(distance:Float):PathPoint"
@@ -2675,6 +2965,52 @@
    "name": "motionkit.planner",
    "types": [
     {
+     "name": "AffinePathTiming",
+     "kind": "class",
+     "file": "motionkit/haxe/motionkit/planner/AffinePathTiming.hx",
+     "implements": [
+      "StreamingPathTimingBackend"
+     ],
+     "doc": "Jerk-limited affine timing through the shared native preview and lowering owner.",
+     "fields": [
+      {
+       "name": "loweringTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "boundsJerk",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "The final execution certificate must retain the caller's jerk claims."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(loweringTolerance:Float = 1e-6, ?map:AffineJointMap, ?distanceShaper:ShaperImpulses, shapingStageBudget:Int = 8192, shapingRefinementPasses:Int = 8)",
+       "doc": "Without a solver map, the tolerance is independently in each joint's units.\nWith a map it bounds Euclidean TCP interpolation error in metres."
+      },
+      {
+       "name": "loweringJointTolerances",
+       "kind": "method",
+       "signature": "(jointCount:Int):Array<Float>",
+       "doc": "Positive interpolation error in each joint's own units, matching native lowering."
+      },
+      {
+       "name": "prepareStream",
+       "kind": "method",
+       "signature": "(path:JointPathSamples, limits:PathTimingLimits, maxPendingWindows:Int, ?loweringTolerances:Array<Float>):PathTimingStream"
+      },
+      {
+       "name": "time",
+       "kind": "method",
+       "signature": "(path:JointPathSamples, limits:PathTimingLimits):TimedPath",
+       "doc": "Times q(s), lowers it, and retains the same distance-to-time law."
+      }
+     ]
+    },
+    {
      "name": "BindingConstraint",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/planner/BindingConstraint.hx",
@@ -2728,6 +3064,11 @@
        "signature": ""
       },
       {
+       "name": "JointJerk",
+       "kind": "case",
+       "signature": ""
+      },
+      {
        "name": "SpeedCap",
        "kind": "case",
        "signature": ""
@@ -2747,7 +3088,7 @@
        "name": "boxesClear",
        "kind": "method",
        "signature": "(centres:Array<Float>, halfWidths:Array<Float>, count:Int):Array<Bool>",
-       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre \u00b1 half width in every coordinate."
+       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre ± half width in every coordinate."
       }
      ]
     },
@@ -2818,7 +3159,7 @@
       {
        "name": "covers",
        "kind": "method",
-       "signature": "(path:JointPathSamples, tolerance:Float):Bool"
+       "signature": "(path:JointPathSamples, tolerance:Array<Float>):Bool"
       }
      ]
     },
@@ -2845,6 +3186,13 @@
        "kind": "method",
        "signature": "(power:Array<Array<Float>>):Array<Array<Float>>",
        "static": true
+      },
+      {
+       "name": "bernsteinJoint",
+       "kind": "method",
+       "signature": "(path:JointPathSamples, span:Int, joint:Int):Array<Float>",
+       "static": true,
+       "doc": "Compute one geometric row without allocating polynomials for unrelated drives."
       },
       {
        "name": "split",
@@ -2883,14 +3231,21 @@
        "kind": "var",
        "signature": ":Array<Array<Float>>",
        "final": true,
-       "doc": "d\u00b2q/ds\u00b2 leaving each sample."
+       "doc": "d²q/ds² leaving each sample."
       },
       {
        "name": "qDoublePrimeBefore",
        "kind": "var",
        "signature": ":Array<Array<Float>>",
        "final": true,
-       "doc": "d\u00b2q/ds\u00b2 arriving at each sample: the same as `qDoublePrime` unless the\npath's curvature jumps there, as where a line meets an arc."
+       "doc": "d²q/ds² arriving at each sample: the same as `qDoublePrime` unless the\npath's curvature jumps there, as where a line meets an arc."
+      },
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Array<Null<PathPieceMetadata>>",
+       "final": true,
+       "doc": "Authored decomposition; null means only numeric path samples are known."
       },
       {
        "name": "jointCount",
@@ -2906,7 +3261,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(s:Array<Float>, q:Array<Array<Float>>, qPrime:Array<Array<Float>>, qDoublePrime:Array<Array<Float>>, ?qDoublePrimeBefore:Array<Array<Float>>)"
+       "signature": "(s:Array<Float>, q:Array<Array<Float>>, qPrime:Array<Array<Float>>, qDoublePrime:Array<Array<Float>>, ?qDoublePrimeBefore:Array<Array<Float>>, ?pieces:Array<Null<PathPieceMetadata>>)"
       },
       {
        "name": "start",
@@ -2917,6 +3272,12 @@
        "name": "end",
        "kind": "method",
        "signature": "():Float"
+      },
+      {
+       "name": "constantJoints",
+       "kind": "method",
+       "signature": "():Array<Bool>",
+       "doc": "Exact constant rows of the admitted Hermite path, including its jets.\nEndpoint positions alone cannot exclude a loop between samples."
       },
       {
        "name": "positionAt",
@@ -3009,6 +3370,52 @@
      ]
     },
     {
+     "name": "PathLoweringBudget",
+     "kind": "class",
+     "file": "motionkit/haxe/motionkit/planner/PathLoweringBudget.hx",
+     "doc": "A caller may tighten a backend's interpolation allowance, never enlarge it.",
+     "fields": [
+      {
+       "name": "select",
+       "kind": "method",
+       "signature": "(claimed:Array<Float>, requested:Null<Array<Float>>):Array<Float>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PathPieceMetadata",
+     "kind": "class",
+     "file": "motionkit/haxe/motionkit/planner/PathPieceMetadata.hx",
+     "doc": "Immutable authored piece identity and its circular angular rate per metre.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "angularRate",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Zero for non-circular pieces; the native closure residual still bounds every path term."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Int, angularRate:Float = 0.0)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(path:PosePath, distances:Array<Float>):Array<Null<PathPieceMetadata>>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "PathPlanningOptions",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/planner/PathPlanningOptions.hx",
@@ -3052,15 +3459,110 @@
      ]
     },
     {
+     "name": "PathSourceBlock",
+     "kind": "typedef",
+     "file": "motionkit/haxe/motionkit/planner/PathTimingSource.hx",
+     "fields": [
+      {
+       "name": "beginDistance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "endDistance",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "generatingAcceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "generatingJerk",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "generatingVelocity",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxAcceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxJerk",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxVelocity",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
      "name": "PathTimingBackend",
      "kind": "interface",
      "file": "motionkit/haxe/motionkit/planner/PathTimingBackend.hx",
      "fields": [
       {
+       "name": "boundsJerk",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "The final execution certificate must retain the caller's jerk claims."
+      },
+      {
        "name": "time",
        "kind": "method",
        "signature": "(path:JointPathSamples, limits:PathTimingLimits):TimedPath",
        "doc": "Times q(s), lowers it, and retains the same distance-to-time law."
+      }
+     ]
+    },
+    {
+     "name": "PathTimingClockReserve",
+     "kind": "class",
+     "file": "motionkit/haxe/motionkit/planner/PathTimingClockReserve.hx",
+     "doc": "A snapshot of physical row claims and the complete controlled-clock\nderivative envelope. Operating source limits remain independent. Motor\naugmentation precedes this snapshot; it never retains predecessor plans.",
+     "fields": [
+      {
+       "name": "jointCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "first",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "second",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "margin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(claims:ValidationLimits, operating:PathTimingLimits, first:Float, second:Float, margin:Float)"
+      },
+      {
+       "name": "nativeValue",
+       "kind": "method",
+       "signature": "():mk_path_clock_reserve"
       }
      ]
     },
@@ -3077,9 +3579,34 @@
        "final": true
       },
       {
+       "name": "clockAdmission",
+       "kind": "var",
+       "signature": ":Null<ClockStepAdmission>",
+       "final": true
+      },
+      {
+       "name": "clockReserve",
+       "kind": "var",
+       "signature": ":Null<PathTimingClockReserve>",
+       "final": true
+      },
+      {
        "name": "maxAcceleration",
        "kind": "var",
        "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "maxJerk",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Empty means timing does not claim jerk; affine timing requires every joint."
+      },
+      {
+       "name": "jerkProvenance",
+       "kind": "var",
+       "signature": ":Array<String>",
        "final": true
       },
       {
@@ -3108,9 +3635,16 @@
        "final": true
       },
       {
+       "name": "positionBounds",
+       "kind": "var",
+       "signature": ":Array<{lower:Float, upper:Float}>",
+       "final": true,
+       "doc": "Hard position bounds used during representation refinement; infinite pair is unclaimed."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(maxVelocity:Array<Float>, maxAcceleration:Array<Float>, ?speedCaps:Array<Float>, startPathSpeed:Float = 0.0, endPathSpeed:Float = 0.0, requireFeasiblePath:Bool = false)"
+       "signature": "(maxVelocity:Array<Float>, maxAcceleration:Array<Float>, ?speedCaps:Array<Float>, startPathSpeed:Float = 0.0, endPathSpeed:Float = 0.0, requireFeasiblePath:Bool = false, ?maxJerk:Array<Float>, ?jerkProvenance:Array<String>, ?positionBounds:Array<{lower:Float, upper:Float}>, ?clockAdmission:ClockStepAdmission, ?clockReserve:PathTimingClockReserve)"
       }
      ]
     },
@@ -3130,6 +3664,13 @@
        "name": "totalWindows",
        "kind": "var",
        "signature": ":Int",
+       "final": true,
+       "doc": "Zero while a lazy producer has not reached its final window."
+      },
+      {
+       "name": "isFinalWindow",
+       "kind": "var",
+       "signature": ":Bool",
        "final": true
       },
       {
@@ -3194,6 +3735,160 @@
      ]
     },
     {
+     "name": "PathTimingSnapshot",
+     "kind": "class",
+     "file": "motionkit/haxe/motionkit/planner/PathTimingSnapshot.hx",
+     "doc": "Bounded, independently disposable source timing captured before publication\nretires it. This owns clock laws, not a certificate or runtime revision.\nA replacement must additionally bind to its certified executing plan and\nretain its scalar envelopes and delayed shaping/filter source context.",
+     "fields": [
+      {
+       "name": "beginNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "endNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "single",
+       "kind": "method",
+       "signature": "(law:PathTimeLaw, durationNs:std.Int64):PathTimingSnapshot",
+       "static": true,
+       "doc": "Takes ownership of one normalized clock law."
+      },
+      {
+       "name": "retainGeometry",
+       "kind": "method",
+       "signature": "():Null<NativeJointPath>"
+      },
+      {
+       "name": "copyTrajectory",
+       "kind": "method",
+       "signature": "(fromNs:std.Int64, toNs:std.Int64):Trajectory",
+       "doc": "Independent distance coefficients on a covered interval, rebased to zero\ntime. Flatten publication epochs before retiming progress/event metadata;\nthis does not own previous plans or preserve their execution claims."
+      },
+      {
+       "name": "retain",
+       "kind": "method",
+       "signature": "():PathTimingSnapshot"
+      },
+      {
+       "name": "replaceTail",
+       "kind": "method",
+       "signature": "(anchorNs:std.Int64, replacement:PathTimeLaw, durationNs:std.Int64, maxWindows:Int):PathTimingSnapshot",
+       "doc": "Borrow a normalized replacement law and retain the original clock prefix.\nThe splice is right-continuous, including inside an existing window. This\nowns timing only: continuity, physical limits and runtime revision admission\nremain the caller's certification responsibilities."
+      },
+      {
+       "name": "withEpochOffset",
+       "kind": "method",
+       "signature": "(offsetNs:std.Int64):PathTimingSnapshot",
+       "doc": "Translate normalized suffix windows into the retained input clock.\nLaw-local time stays unchanged; this returns independent law ownership."
+      },
+      {
+       "name": "replaceTailWith",
+       "kind": "method",
+       "signature": "(anchorNs:std.Int64, suffix:PathTimingSnapshot, maxWindows:Int):PathTimingSnapshot",
+       "doc": "Keep the old prefix and a bounded multi-window suffix, right-continuous\nat the admission clock. Borrows both snapshots and owns all returned laws."
+      },
+      {
+       "name": "retainAt",
+       "kind": "method",
+       "signature": "(clockNs:std.Int64):{law:PathTimeLaw, localNs:std.Int64}",
+       "doc": "Right-continuous at window boundaries, matching polynomial execution.\nThe returned law is independently owned by the caller."
+      },
+      {
+       "name": "distancesAt",
+       "kind": "method",
+       "signature": "(clocks:Array<std.Int64>):Array<Float>",
+       "doc": "One inverse call per window, preserving caller order and exact epochs."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "PathTimingSource",
+     "kind": "class",
+     "file": "motionkit/haxe/motionkit/planner/PathTimingSource.hx",
+     "doc": "Independently owned affine preparation and delayed raw distance history.\nSafe rectangular bounds and finite-profile generating controls are distinct:\na previously certified finite profile may use controls outside those boxes.\nThese values supply provenance for replanning, not an execution certificate.",
+     "fields": [
+      {
+       "name": "outputEpochNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "rawBeginNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "rawEndNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "rawStageCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "blockCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "impulseCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "retain",
+       "kind": "method",
+       "signature": "():PathTimingSource"
+      },
+      {
+       "name": "rawStages",
+       "kind": "method",
+       "signature": "(maxStages:Int):Array<PathTimeStage>",
+       "doc": "Stages retain the true global source clock, including the delayed halo."
+      },
+      {
+       "name": "block",
+       "kind": "method",
+       "signature": "(index:Int):PathSourceBlock"
+      },
+      {
+       "name": "blockAt",
+       "kind": "method",
+       "signature": "(distance:Float):PathSourceBlock",
+       "doc": "Right-hand block owns a shared distance boundary; final endpoint is closed."
+      },
+      {
+       "name": "impulses",
+       "kind": "method",
+       "signature": "():Null<ShaperImpulses>"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
      "name": "PathTimingStream",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/planner/PathTimingStream.hx",
@@ -3206,9 +3901,33 @@
        "doc": "Select physical output joints while retaining all timing constraints, before the first step."
       },
       {
+       "name": "shapeDistance",
+       "kind": "method",
+       "signature": "(impulses:ShaperImpulses, maxStages:Int, maxRefinementPasses:Int = 8):PathTimingStream",
+       "doc": "Shape one affine rest-to-rest distance domain before stepping. Source\nhistory crosses artificial windows and retires with their revision tokens.\nInternal authored stops need separate domains. Unsafe transformed caps or\nexhausted context budgets refuse the candidate before retirement."
+      },
+      {
+       "name": "retainGeometry",
+       "kind": "method",
+       "signature": "():NativeJointPath",
+       "doc": "Capture the original geometry before this planning stream retires it.\nThis retains all timing rows, including virtual motor-space rows."
+      },
+      {
+       "name": "outputJoints",
+       "kind": "method",
+       "signature": "():Null<Array<Int>>",
+       "doc": "The physical output selection, distinct from retained virtual timing rows."
+      },
+      {
        "name": "step",
        "kind": "method",
        "signature": "():TimingStreamStep"
+      },
+      {
+       "name": "drain",
+       "kind": "method",
+       "signature": "():TimedPath",
+       "doc": "Whole-path timing drains the same guarded stream and keeps every distance law."
       },
       {
        "name": "dispose",
@@ -3349,6 +4068,37 @@
      ]
     },
     {
+     "name": "RetainedPathLaw",
+     "kind": "class",
+     "file": "motionkit/haxe/motionkit/planner/PathTimingSnapshot.hx",
+     "doc": "One independently owned law and its epoch in the streamed source clock.",
+     "fields": [
+      {
+       "name": "law",
+       "kind": "var",
+       "signature": ":PathTimeLaw",
+       "final": true
+      },
+      {
+       "name": "beginNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "endNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(law:PathTimeLaw, beginNs:std.Int64, endNs:std.Int64)"
+      }
+     ]
+    },
+    {
      "name": "RrtConnect",
      "kind": "class",
      "file": "motionkit/haxe/motionkit/planner/RrtConnect.hx",
@@ -3436,6 +4186,12 @@
        "final": true
       },
       {
+       "name": "boundsJerk",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "The final execution certificate must retain the caller's jerk claims."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(samplePeriodSeconds:Float = 0.01)"
@@ -3445,6 +4201,28 @@
        "kind": "method",
        "signature": "(path:JointPathSamples, limits:PathTimingLimits):TimedPath",
        "doc": "Times q(s), lowers it, and retains the same distance-to-time law."
+      }
+     ]
+    },
+    {
+     "name": "StreamingPathTimingBackend",
+     "kind": "interface",
+     "file": "motionkit/haxe/motionkit/planner/StreamingPathTimingBackend.hx",
+     "extends": [
+      "PathTimingBackend"
+     ],
+     "doc": "Timing candidates enter the same guarded preview/certification/publication owner.",
+     "fields": [
+      {
+       "name": "prepareStream",
+       "kind": "method",
+       "signature": "(path:JointPathSamples, limits:PathTimingLimits, maxPendingWindows:Int, ?loweringTolerances:Array<Float>):PathTimingStream"
+      },
+      {
+       "name": "loweringJointTolerances",
+       "kind": "method",
+       "signature": "(jointCount:Int):Array<Float>",
+       "doc": "Positive interpolation error in each joint's own units, matching native lowering."
       }
      ]
     },
@@ -3469,8 +4247,32 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(trajectory:Trajectory, distanceToTimeMap:(Float) -> Float, bindingConstraints:Array<BindingConstraint>, ?releaseMap:() -> Void, ?timesToDistancesMap:(Array<Float>) -> Array<Float>, ?lazyBindings:() -> Array<BindingConstraint>)",
+       "signature": "(trajectory:Trajectory, distanceToTimeMap:(Float) -> Float, bindingConstraints:Array<BindingConstraint>, ?releaseMap:() -> Void, ?timesToDistancesMap:(Array<Float>) -> Array<Float>, ?lazyBindings:() -> Array<BindingConstraint>, ?timingSupplier:() -> PathTimingSnapshot)",
        "doc": "`timesToDistancesMap`, when the timing backend can invert its time law directly, maps many times to\npath distances in one step; callers otherwise search with `distanceToTime`."
+      },
+      {
+       "name": "ownLaw",
+       "kind": "method",
+       "signature": "(law:PathTimeLaw, trajectory:Trajectory):TimedPath",
+       "static": true,
+       "doc": "Transfer a law and its lowered candidate into one shared lifetime."
+      },
+      {
+       "name": "retainLaw",
+       "kind": "method",
+       "signature": "():PathTimeLaw",
+       "doc": "Independent native-law ownership for execution timing context."
+      },
+      {
+       "name": "retainTimingSnapshot",
+       "kind": "method",
+       "signature": "():Null<PathTimingSnapshot>",
+       "doc": "Independent window-law ownership for both whole and streaming consumers."
+      },
+      {
+       "name": "outputJoints",
+       "kind": "method",
+       "signature": "():Null<Array<Int>>"
       },
       {
        "name": "takeSelectedJoints",
@@ -3516,7 +4318,12 @@
       {
        "name": "durationTicks",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
+      },
+      {
+       "name": "retainedWindows",
+       "kind": "method",
+       "signature": "():Int"
       },
       {
        "name": "firstDistance",
@@ -3548,7 +4355,13 @@
       {
        "name": "releaseBefore",
        "kind": "method",
-       "signature": "(tick:haxe.Int64):Void"
+       "signature": "(tick:std.Int64):Void"
+      },
+      {
+       "name": "snapshot",
+       "kind": "method",
+       "signature": "(beginNs:std.Int64, endNs:std.Int64, maxRanges:Int):PathTimingSnapshot",
+       "doc": "Capture only windows touching the requested closed clock interval. The\ncaller supplies the range budget; exhaustion refuses before allocating\nany retained law. Retirement of this series cannot invalidate the result."
       },
       {
        "name": "finish",
@@ -3590,7 +4403,7 @@
      "kind": "class",
      "file": "motionkit/haxe/motionkit/planner/ToppraPathTiming.hx",
      "implements": [
-      "PathTimingBackend"
+      "StreamingPathTimingBackend"
      ],
      "doc": "Reachability timing using the native TOPP-RA Seidel LP backend.",
      "fields": [
@@ -3612,6 +4425,12 @@
        "signature": "(default, null):Int"
       },
       {
+       "name": "boundsJerk",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "The final execution certificate must retain the caller's jerk claims."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(loweringTolerance:Float = 1e-6)"
@@ -3619,7 +4438,13 @@
       {
        "name": "prepareStream",
        "kind": "method",
-       "signature": "(path:JointPathSamples, limits:PathTimingLimits, maxPendingWindows:Int):PathTimingStream"
+       "signature": "(path:JointPathSamples, limits:PathTimingLimits, maxPendingWindows:Int, ?loweringTolerances:Array<Float>):PathTimingStream"
+      },
+      {
+       "name": "loweringJointTolerances",
+       "kind": "method",
+       "signature": "(jointCount:Int):Array<Float>",
+       "doc": "Positive interpolation error in each joint's own units, matching native lowering."
       },
       {
        "name": "time",
@@ -3959,12 +4784,12 @@
       {
        "name": "startNs",
        "kind": "method",
-       "signature": "(index:Int):haxe.Int64"
+       "signature": "(index:Int):std.Int64"
       },
       {
        "name": "durationNs",
        "kind": "method",
-       "signature": "(index:Int):haxe.Int64"
+       "signature": "(index:Int):std.Int64"
       },
       {
        "name": "degree",
@@ -4021,7 +4846,7 @@
       {
        "name": "checkPathClearance",
        "kind": "method",
-       "signature": "(path:JointPathSamples, tolerance:Float):Bool"
+       "signature": "(path:JointPathSamples, tolerance:Array<Float>):Bool"
       },
       {
        "name": "checkMotion",
@@ -4094,7 +4919,7 @@
        "name": "affineMap",
        "kind": "method",
        "signature": "():Null<AffineJointMap>",
-       "doc": "The joints are exactly affine in the logical axes: each axis scales and offsets its joints and the followers sum\ntheir terms. Read off by placing the tool at the origin and a metre along each axis, limits aside (a joint no axis\nowns and nothing drives, an extruder, stays zero)."
+       "doc": "The joints are exactly affine in the logical axes: each axis scales and offsets its joints and the followers sum\ntheir terms. Read the declared scales directly, without subtracting translated\npositions. A joint no axis owns and nothing drives (an extruder) stays zero."
       },
       {
        "name": "forward",
@@ -4708,7 +5533,7 @@
        "name": "boxesClear",
        "kind": "method",
        "signature": "(centres:Array<Float>, halfWidths:Array<Float>, count:Int):Array<Bool>",
-       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre \u00b1 half width in every coordinate."
+       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre ± half width in every coordinate."
       }
      ]
     },
@@ -4866,7 +5691,7 @@
        "name": "trajectory",
        "kind": "method",
        "signature": "(source:Trajectory):Trajectory",
-       "doc": "A copy of `source` in which every follower is again exactly the sum of its terms (after a lowering that treated joints independently)."
+       "doc": "A copy satisfying each follower's linear identity to arithmetic roundoff.\nAlready satisfied polynomial rows are retained to keep projection numerically idempotent."
       }
      ]
     },
@@ -5238,7 +6063,7 @@
        "name": "valuesJacobian",
        "kind": "method",
        "signature": "(q:Array<Float>):Null<Array<Float>>",
-       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G \u00b7 dq), or null where the values are undefined."
+       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G · dq), or null where the values are undefined."
       },
       {
        "name": "solveAt",
@@ -5262,7 +6087,7 @@
        "name": "periodic",
        "kind": "method",
        "signature": "(index:Int):Bool",
-       "doc": "True for a value that wraps (an angle), so smoothing never averages across the \u00b1\u03c0 seam."
+       "doc": "True for a value that wraps (an angle), so smoothing never averages across the ±π seam."
       },
       {
        "name": "costFactors",
@@ -5374,6 +6199,12 @@
        "name": "new",
        "kind": "method",
        "signature": "(model:RobotModel)"
+      },
+      {
+       "name": "copy",
+       "kind": "method",
+       "signature": "():GearCheckState",
+       "doc": "Independent planning checkpoint, including an unfinished atomic gear group.\nGearTerm is immutable; maps and their arrays must never be shared."
       },
       {
        "name": "observe",
@@ -5860,7 +6691,7 @@
       {
        "name": "timestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -5872,7 +6703,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(position:Float, velocity:Float, switches:Array<HomingSwitchObservation>, timestampNs:haxe.Int64, clockId:String, calibrationReady:Bool = true)"
+       "signature": "(position:Float, velocity:Float, switches:Array<HomingSwitchObservation>, timestampNs:std.Int64, clockId:String, calibrationReady:Bool = true)"
       }
      ]
     },
@@ -5917,13 +6748,13 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "timestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -5948,7 +6779,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, active:Bool, sequence:haxe.Int64, timestampNs:haxe.Int64, clockId:String, edgePosition:Null<Float> = null, closingEdges:Null<Int> = null, capturesEdges:Bool = false)"
+       "signature": "(id:String, active:Bool, sequence:std.Int64, timestampNs:std.Int64, clockId:String, edgePosition:Null<Float> = null, closingEdges:Null<Int> = null, capturesEdges:Bool = false)"
       }
      ]
     },
@@ -6002,7 +6833,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(world:ClearanceWorld, path:JointPathSamples, tolerance:Float, contact:Bool, ?policy:(Pose3) -> Bool, ?guard:(Pose3, Float) -> Bool)"
+       "signature": "(world:ClearanceWorld, path:JointPathSamples, tolerance:Array<Float>, contact:Bool, ?policy:(Pose3) -> Bool, ?guard:(Pose3, Float) -> Bool)"
       },
       {
        "name": "samePolicy",
@@ -6012,7 +6843,7 @@
       {
        "name": "covers",
        "kind": "method",
-       "signature": "(path:JointPathSamples, tolerance:Float):Bool"
+       "signature": "(path:JointPathSamples, tolerance:Array<Float>):Bool"
       },
       {
        "name": "check",
@@ -6056,7 +6887,7 @@
       {
        "name": "prove",
        "kind": "method",
-       "signature": "(arm:KinematicGroup, path:PosePath, curve:JointPathSamples, tolerance:Float):Null<JointCurveTask>",
+       "signature": "(arm:KinematicGroup, path:PosePath, curve:JointPathSamples, tolerance:Array<Float>):Null<JointCurveTask>",
        "static": true
       }
      ]
@@ -6287,7 +7118,7 @@
       {
        "name": "checkPathClearance",
        "kind": "method",
-       "signature": "(path:JointPathSamples, tolerance:Float):Bool"
+       "signature": "(path:JointPathSamples, tolerance:Array<Float>):Bool"
       },
       {
        "name": "checkMotion",
@@ -6699,6 +7530,12 @@
        "signature": "(default, null):Null<String>"
       },
       {
+       "name": "planningStarved",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "A missing continuous successor requested a certified on-path hold.\nResume explicitly after planning resources are available again."
+      },
+      {
        "name": "running",
        "kind": "var",
        "signature": "(get, never):Bool"
@@ -6751,7 +7588,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:Robot, compiler:ProgramCompiler, input:(String) -> Null<EventValue>, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, ?jointIndices:Array<Int>, ?completionPositionTolerance:Array<Float>, ?springFrequencies:Array<Float>)"
+       "signature": "(robot:Robot, compiler:ProgramCompiler, input:(String) -> Null<EventValue>, eventSource:() -> {events:Array<FiredProcessEvent>, overflow:Bool}, ?jointIndices:Array<Int>, ?completionPositionTolerance:Array<Float>, ?springFrequencies:Array<Float>, ?pathClock:PublishedPathClockSettings)"
       },
       {
        "name": "sessionState",
@@ -6767,7 +7604,7 @@
       {
        "name": "compilationPlanId",
        "kind": "method",
-       "signature": "():haxe.Int64",
+       "signature": "():std.Int64",
        "doc": "First unused ID for a compilation prepared while this motion is idle."
       },
       {
@@ -6791,7 +7628,7 @@
        "name": "setSpeedOverride",
        "kind": "method",
        "signature": "(scale:Float):Void",
-       "doc": "Sets the speed override, between 5% and 200% of the programmed speed. A\nrunning program takes it from the motion it has not planned yet, about\n`LOOKAHEAD_SECONDS` ahead, within the joint limits and without stopping."
+       "doc": "Executor feed override, capped at programmed feed. The published clock\nfilters the requested rate and certifies all chain-rule derivative terms."
       },
       {
        "name": "hold",
@@ -6888,7 +7725,7 @@
        "name": "boxesClear",
        "kind": "method",
        "signature": "(centres:Array<Float>, halfWidths:Array<Float>, count:Int):Array<Bool>",
-       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre \u00b1 half width in every coordinate."
+       "doc": "Whether every configuration within each box is clear, conservatively (a box it cannot\nprove clear counts as blocked). `centres` and `halfWidths` hold `count` boxes of\n`dimension()` values each; a box spans centre ± half width in every coordinate."
       },
       {
        "name": "dispose",
@@ -6944,7 +7781,7 @@
      "name": "ManipulatorServo",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ManipulatorServo.hx",
-     "doc": "Bounded differential IK for live servoing (jogging, teleoperation): each\ntick turns a requested tool twist (at the TCP, in the group's reference\nframe) into joint velocities for the next period `dt`. It is\nkinematicskit's `DifferentialIk` on the group's tool `FrameVelocityTask`,\nnatively on ProxQP:\n\nminimize \u00bd\u2016J\u00b7\u0394 \u2212 twist\u00b7dt\u2016\u00b2 + \u00bd\u03bb\u00b2\u2016\u0394\u2016\u00b2   subject to `StepLimits`\n\nwith the group's position limits, its velocity limits (`velocityLimits`\noverrides them) and, given `previousVelocity`, its acceleration limits\n(`accelerationLimits` overrides them), so the step also never approaches a\nstop faster than it can brake. `limitGain` and `ramped` are StepLimits'\n(a ramped step is a streamed plan chunk). If the QP does not solve, the\ndamped step clamped into the same bounds is used, and the answer says so.\n\nWith `avoidance` set, each tick asks it for the pairs near the arm at `q`\n(bodies of the group's model; another robot or the environment is -1) and\nadds their velocity-damper rows (`kinematicskit.AvoidanceRows`, closing at\nmost `avoidanceSpeed`): the servo stops short of obstacles and slides\nalong them instead of finding out afterwards (COLLISION.md CL5).\n\nKeep one per arm and reuse it: the QP warm-starts from the previous tick.",
+     "doc": "Bounded differential IK for live servoing (jogging, teleoperation): each\ntick turns a requested tool twist (at the TCP, in the group's reference\nframe) into joint velocities for the next period `dt`. It is\nkinematicskit's `DifferentialIk` on the group's tool `FrameVelocityTask`,\nnatively on ProxQP:\n\nminimize ½‖J·Δ − twist·dt‖² + ½λ²‖Δ‖²   subject to `StepLimits`\n\nwith the group's position limits, its velocity limits (`velocityLimits`\noverrides them) and, given `previousVelocity`, its acceleration limits\n(`accelerationLimits` overrides them), so the step also never approaches a\nstop faster than it can brake. `limitGain` and `ramped` are StepLimits'\n(a ramped step is a streamed plan chunk). If the QP does not solve, the\ndamped step clamped into the same bounds is used, and the answer says so.\n\nWith `avoidance` set, each tick asks it for the pairs near the arm at `q`\n(bodies of the group's model; another robot or the environment is -1) and\nadds their velocity-damper rows (`kinematicskit.AvoidanceRows`, closing at\nmost `avoidanceSpeed`): the servo stops short of obstacles and slides\nalong them instead of finding out afterwards (COLLISION.md CL5).\n\nKeep one per arm and reuse it: the QP warm-starts from the previous tick.",
      "fields": [
       {
        "name": "manipulator",
@@ -7618,7 +8455,7 @@
      "name": "MotorSpaceConstraints",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/MotorSpaceConstraints.hx",
-     "doc": "Linear velocity limits in motor coordinates, including shared CoreXY drives.",
+     "doc": "Physical derivative limits in motor coordinates, including shared CoreXY drives.",
      "fields": [
       {
        "name": "rows",
@@ -7633,6 +8470,24 @@
        "final": true
       },
       {
+       "name": "accelerations",
+       "kind": "var",
+       "signature": ":Array<Null<Float>>",
+       "final": true
+      },
+      {
+       "name": "jerks",
+       "kind": "var",
+       "signature": ":Array<Null<Float>>",
+       "final": true
+      },
+      {
+       "name": "jerkProvenance",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
        "name": "efforts",
        "kind": "var",
        "signature": ":Array<Null<Float>>",
@@ -7642,7 +8497,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(rows:Array<Array<Float>>, rates:Array<Float>, ?efforts:Array<Null<Float>>)"
+       "signature": "(rows:Array<Array<Float>>, rates:Array<Float>, ?efforts:Array<Null<Float>>, ?accelerations:Array<Null<Float>>, ?jerks:Array<Null<Float>>, ?jerkProvenance:Array<String>)"
       },
       {
        "name": "of",
@@ -7664,9 +8519,15 @@
        "doc": "The acceleration the planned axes (`masses`, kg each) can have in every direction at once, the worst direction: a\nfirmware with one acceleration for all directions (Klipper's `max_accel`) can promise no more. An axis force F\nreaches the motors as the torques that do the same work, `tau = (R R^T)^-1 R F` for the rows `R` that have an effort\nlimit (the least-torque solution; the motors' own `tau = R^-T F` on a CoreXY), so along the unit direction `d` motor\n`m` carries `a * |sum_a W[m][a] mass[a] d[a]|` and the direction that loads it most is along `W[m] * mass`:\n`min over motors of effort / |W[m] * mass|`. Drag and steady loads are not counted (the axes' own limits are the ones\nthat carry them). `infinity` when no row has an effort limit."
       },
       {
+       "name": "publicationScale",
+       "kind": "method",
+       "signature": "(start:Array<Float>, goal:Array<Float>, velocity:Array<Float>, acceleration:Array<Float>, jerk:Array<Float>, physical:ValidationLimits, settings:PublishedPathClockSettings):Float",
+       "doc": "Include every real motor row in the same publication/rest-start envelope."
+      },
+      {
        "name": "move",
        "kind": "method",
-       "signature": "(start:Array<Float>, goal:Array<Float>, velocity:Array<Float>, acceleration:Array<Float>, jerk:Array<Float>):Trajectory",
+       "signature": "(start:Array<Float>, goal:Array<Float>, velocity:Array<Float>, acceleration:Array<Float>, jerk:Array<Float>, sourceScale:Float = 1.0):Trajectory",
        "doc": "A straight joint move with one jerk-limited progress profile, so all motor sums remain bounded."
       },
       {
@@ -7678,7 +8539,7 @@
       {
        "name": "prepareStream",
        "kind": "method",
-       "signature": "(backend:ToppraPathTiming, path:JointPathSamples, limits:PathTimingLimits, maximumPendingWindows:Int):PathTimingStream",
+       "signature": "(backend:StreamingPathTimingBackend, path:JointPathSamples, limits:PathTimingLimits, maximumPendingWindows:Int):PathTimingStream",
        "doc": "Keep shared-drive rows in every streaming solve, selecting physical joints only after timing."
       },
       {
@@ -7736,12 +8597,12 @@
       {
        "name": "startNs",
        "kind": "method",
-       "signature": "(index:Int):haxe.Int64"
+       "signature": "(index:Int):std.Int64"
       },
       {
        "name": "durationNs",
        "kind": "method",
-       "signature": "(index:Int):haxe.Int64"
+       "signature": "(index:Int):std.Int64"
       },
       {
        "name": "degree",
@@ -7938,6 +8799,116 @@
      ]
     },
     {
+     "name": "PathExecutionContext",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/PathExecutionContext.hx",
+     "implements": [
+      "ExecutionPlanContext"
+     ],
+     "doc": "Flat progress metadata for one materialized publication. Geometry is owned\nby ExecutionPlan, not reconstructed from the generating path on restart.\nNo previous plan, planner, generating limits or filter history is retained.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<PosePath>",
+       "final": true
+      },
+      {
+       "name": "curve",
+       "kind": "var",
+       "signature": ":Null<JointPathSamples>",
+       "final": true
+      },
+      {
+       "name": "distanceOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "feed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "opIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "blendTolerance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shaped",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "retimingBudget",
+       "kind": "var",
+       "signature": ":Null<RetimingErrorBudget>",
+       "final": true,
+       "doc": "Immutable reserved/consumed geometry allowance in each joint's own units."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(distance:Trajectory, path:Null<PosePath>, curve:Null<JointPathSamples>, distanceOffset:Float, feed:Float, opIndex:Int, shaped:Bool, ?authoredPolyline:Array<Pose3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget)",
+       "doc": "Owns normalized distance coefficients on success only."
+      },
+      {
+       "name": "joint",
+       "kind": "method",
+       "signature": "(durationNs:std.Int64, opIndex:Int, shaped:Bool, ?retimingBudget:RetimingErrorBudget):PathExecutionContext",
+       "static": true,
+       "doc": "A free joint move has exact materialized geometry but no Cartesian\nprocess-distance coordinate. Keep its operation/check ownership on restart."
+      },
+      {
+       "name": "capture",
+       "kind": "method",
+       "signature": "(timing:PathTimingSnapshot, beginNs:std.Int64, endNs:std.Int64, lagNs:std.Int64, path:PosePath, curve:JointPathSamples, distanceOffset:Float, feed:Float, opIndex:Int, shaped:Bool, ?authoredPolyline:Array<Pose3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget):PathExecutionContext",
+       "static": true,
+       "doc": "Flatten the existing lag/clamp progress convention while its timing\nproducer is alive. Constant leading/final tails preserve the output clock."
+      },
+      {
+       "name": "checkerAt",
+       "kind": "method",
+       "signature": "(plan:ExecutionPlan, clock:std.Int64):Null<PlanCheck>"
+      },
+      {
+       "name": "copyDistance",
+       "kind": "method",
+       "signature": "():Trajectory"
+      },
+      {
+       "name": "distanceAt",
+       "kind": "method",
+       "signature": "(clockNs:std.Int64):Float"
+      },
+      {
+       "name": "retain",
+       "kind": "method",
+       "signature": "():ExecutionPlanContext"
+      },
+      {
+       "name": "referencePolyline",
+       "kind": "method",
+       "signature": "():Null<Array<Pose3>>"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
      "name": "PathMergeBudget",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/PathMergeBudget.hx",
@@ -7994,7 +8965,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(axes:Array<MotionAxis>, fixedTimestepSeconds:Float, modelRevision:haxe.Int64, calibrationRevision:haxe.Int64, ?startPositionTolerances:Map<String, Float>)"
+       "signature": "(axes:Array<MotionAxis>, fixedTimestepSeconds:Float, modelRevision:std.Int64, calibrationRevision:std.Int64, ?startPositionTolerances:Map<String, Float>)"
       },
       {
        "name": "planLinear",
@@ -8207,6 +9178,11 @@
        "signature": ":Null<Float>"
       },
       {
+       "name": "retainContext",
+       "kind": "var",
+       "signature": ":Null<(Trajectory) -> ExecutionPlanContext>"
+      },
+      {
        "name": "accept",
        "kind": "var",
        "signature": ":Null<(ExecutionPlan) -> Void>"
@@ -8263,7 +9239,7 @@
       {
        "name": "certify",
        "kind": "method",
-       "signature": "(pending:PendingMotion, transforms:TimedMotion, id:haxe.Int64, mark:(String) -> Void, profiling:Bool):ExecutionPlan",
+       "signature": "(pending:PendingMotion, transforms:TimedMotion, id:std.Int64, mark:(String) -> Void, profiling:Bool):ExecutionPlan",
        "doc": "Borrows pending/transformed trajectories; returns the caller-owned certified plan."
       }
      ]
@@ -8329,6 +9305,11 @@
        "signature": ":Null<CouplingProjection>"
       },
       {
+       "name": "retimingBudget",
+       "kind": "var",
+       "signature": ":Null<RetimingErrorBudget>"
+      },
+      {
        "name": "shapingDelay",
        "kind": "var",
        "signature": ":Float"
@@ -8392,6 +9373,17 @@
        "doc": "A check for another planning thread: the same machine, with no memory of earlier plans."
       },
       {
+       "name": "checkpoint",
+       "kind": "method",
+       "signature": "():PlanCheck",
+       "doc": "A private candidate may change this copy without advancing its source checker."
+      },
+      {
+       "name": "checkCaptured",
+       "kind": "method",
+       "signature": "(plan:ExecutionPlan, opIndex:Int, feed:Float):{history:PlanCheckHistory, result:PlanCheckResult}"
+      },
+      {
        "name": "checks",
        "kind": "method",
        "signature": "():Bool",
@@ -8418,7 +9410,21 @@
       {
        "name": "checkSegments",
        "kind": "method",
-       "signature": "(segments:StreamSegments, opIndex:Int = -1, feed:Float = 0.0, ?events:Array<TimedEvent>):PlanCheckResult"
+       "signature": "(segments:StreamSegments, opIndex:Int = -1, feed:Float = 0.0, ?events:Array<TimedEvent>, ?recordDirection:(Float, Int, Float) -> Void):PlanCheckResult"
+      }
+     ]
+    },
+    {
+     "name": "PlanCheckHistory",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/PlanCheckHistory.hx",
+     "doc": "Immutable after certification. Stores direction changes, rather than one\nchecker per sampling point, and no native plan/trajectory ownership.",
+     "fields": [
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(plan:ExecutionPlan, clock:std.Int64):PlanCheck",
+       "doc": "Caller owns a fresh mutable candidate; source history remains unchanged."
       }
      ]
     },
@@ -8432,7 +9438,7 @@
        "name": "processAccelerations",
        "kind": "var",
        "signature": ":Map<String, Float>",
-       "doc": "Declared signed acceleration (rad/s\u00b2) of a geared process spindle during this plan.\nPrograms must ramp to steady speed before engaging, or supply the actual envelope."
+       "doc": "Declared signed acceleration (rad/s²) of a geared process spindle during this plan.\nPrograms must ramp to steady speed before engaging, or supply the actual envelope."
       },
       {
        "name": "margin",
@@ -8614,14 +9620,28 @@
        "final": true
       },
       {
+       "name": "SETTLE_TIMEOUT_SECONDS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "How long a plan that ends at rest may wait for its joints to come inside their completion bands after its\ntrajectory has run out, s: a controller's in-position check timeout. A joint that cannot reach its end (a drive\ntoo soft for its load, an unmodelled force, a band finer than the drive holds) faults instead of waiting forever."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:Robot, ?jointIndices:Array<Int>, ?session:MotionSession, ?completionPositionTolerance:Array<Float>, ?springFrequencies:Array<Float>)"
+       "signature": "(robot:Robot, ?jointIndices:Array<Int>, ?session:MotionSession, ?completionPositionTolerance:Array<Float>, ?springFrequencies:Array<Float>, ?pathClock:PublishedPathClockSettings)"
       },
       {
        "name": "start",
        "kind": "method",
        "signature": "(plan:ExecutionPlan, endsAtRest:Bool = true):Void"
+      },
+      {
+       "name": "restartHeld",
+       "kind": "method",
+       "signature": "(candidate:ExecutionPlan, endsAtRest:Bool = true):Bool",
+       "doc": "Publish a separately certified normal-planner rest start against the\nobserved Held token. False means the device ACK is pending: retain the\nsame candidate and poll again. A later HOLD cancels this publication.\nNo old moving source is resumed or differentiated."
       },
       {
        "name": "update",
@@ -8635,9 +9655,21 @@
        "signature": "():Void"
       },
       {
+       "name": "ownerFinishedAtRest",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "The owner finished this rest-ended plan, but feedback may still be settling.\nA local hold then has no native held-source token to restart."
+      },
+      {
        "name": "resume",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "setFeedOverride",
+       "kind": "method",
+       "signature": "(scale:Float):Void",
+       "doc": "Feed changes go directly to the published executor clock. The native\nowner caps above 100%, filters the rate and keeps HOLD latched."
       },
       {
        "name": "abort",
@@ -8653,6 +9685,12 @@
        "name": "clear",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "heldSource",
+       "kind": "method",
+       "signature": "():Null<{plan:ExecutionPlan, timeNs:std.Int64}>",
+       "doc": "Borrow the materialized source actually observed at physical Held.\nRetain the plan before handing it to a planner worker. Ownership of a\nqueued successor is proved by its tag, never inferred from queue order."
       },
       {
        "name": "allSubmitted",
@@ -8723,6 +9761,12 @@
        "final": true
       },
       {
+       "name": "jerkProvenance",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
        "name": "assumptions",
        "kind": "var",
        "signature": ":Array<String>",
@@ -8732,25 +9776,25 @@
       {
        "name": "modelRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "calibrationRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "of",
        "kind": "method",
-       "signature": "(model:RobotModel, jointIds:Array<String>, ?steady:SteadyLoads, defaultAcceleration:Float = 2.0, ?jointJerk:Array<Float>, ?modelRevision:haxe.Int64, ?calibrationRevision:haxe.Int64):PlanningLimits",
+       "signature": "(model:RobotModel, jointIds:Array<String>, ?steady:SteadyLoads, defaultAcceleration:Float = 2.0, ?jointJerk:Array<Float>, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64):PlanningLimits",
        "static": true
       },
       {
        "name": "ofGroup",
        "kind": "method",
-       "signature": "(group:KinematicGroup, ?steady:SteadyLoads, defaultAcceleration:Float = 2.0, ?jointJerk:Array<Float>, ?modelRevision:haxe.Int64, ?calibrationRevision:haxe.Int64):PlanningLimits",
+       "signature": "(group:KinematicGroup, ?steady:SteadyLoads, defaultAcceleration:Float = 2.0, ?jointJerk:Array<Float>, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64):PlanningLimits",
        "static": true,
        "doc": "The same helper over a group's driving joints, preserving its solver order."
       },
@@ -8762,7 +9806,7 @@
       {
        "name": "validation",
        "kind": "method",
-       "signature": "(?modelRevision:haxe.Int64, ?calibrationRevision:haxe.Int64):ValidationLimits"
+       "signature": "(?modelRevision:std.Int64, ?calibrationRevision:std.Int64):ValidationLimits"
       },
       {
        "name": "startTolerances",
@@ -8871,7 +9915,7 @@
       {
        "name": "planning",
        "kind": "method",
-       "signature": "(velocity:Float, acceleration:Float, lead:Float, window:Float):{acceleration:Float, jerk:Float, velocity:Float}",
+       "signature": "(velocity:Float, acceleration:Float, jerk:Float, lead:Float, window:Float):{acceleration:Float, jerk:Float, velocity:Float}",
        "static": true
       }
      ]
@@ -8964,6 +10008,12 @@
        "doc": "Retire consumed native coefficients and their aligned path/event metadata."
       },
       {
+       "name": "replacePrefix",
+       "kind": "method",
+       "signature": "(count:Int, plan:ExecutionPlan, op:Int, length:Float, distances:Array<Float>, times:Array<Float>):Void",
+       "doc": "Transfer a separately admitted Held revision into the same program\nowner, preserving the unconsumed future and aligned progress metadata.\nExecutor arrays must already have detached the retired publications."
+      },
+      {
        "name": "close",
        "kind": "method",
        "signature": "(barrier:Null<ProgramBarrier>):Void"
@@ -9000,7 +10050,7 @@
       {
        "name": "nextPlanId",
        "kind": "var",
-       "signature": "(default, null):Null<haxe.Int64>",
+       "signature": "(default, null):Null<std.Int64>",
        "doc": "The next unused plan id, once `done`."
       },
       {
@@ -9029,7 +10079,7 @@
       {
        "name": "finish",
        "kind": "method",
-       "signature": "(nextPlanId:haxe.Int64):Void",
+       "signature": "(nextPlanId:std.Int64):Void",
        "doc": "The whole program is planned, its last block ends, and `nextPlanId` is the next unused plan id."
       },
       {
@@ -9060,6 +10110,9 @@
      "name": "ProgramCompilation",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ProgramCompilation.hx",
+     "implements": [
+      "ProgramPlanningWork"
+     ],
      "doc": "A program being planned one op at a time, so execution can start on the\nfirst plans while later ones are still to be made. Each step delivers what\nit plans to `sink`, which owns the plans from then on; a compilation owns\nonly the motion it has not finished planning.",
      "fields": [
       {
@@ -9087,15 +10140,14 @@
        "doc": "Whether every op is planned."
       },
       {
-       "name": "speedScale",
-       "kind": "var",
-       "signature": ":Float",
-       "doc": "The speed of paths planned from now on, as a fraction of their programmed speed."
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, program:MotionProgram, initialQ:Array<Float>, firstPlanId:haxe.Int64, firstOp:Int, speedScale:Float, sink:ProgramSink)"
+       "signature": "(compiler:ProgramCompiler, program:MotionProgram, initialQ:Array<Float>, firstPlanId:std.Int64, firstOp:Int, sink:ProgramSink)"
+      },
+      {
+       "name": "workerCompiler",
+       "kind": "method",
+       "signature": "():ProgramCompiler"
       },
       {
        "name": "step",
@@ -9106,7 +10158,7 @@
       {
        "name": "nextPlanId",
        "kind": "method",
-       "signature": "():haxe.Int64",
+       "signature": "():std.Int64",
        "doc": "The id the next plan will take."
       },
       {
@@ -9164,6 +10216,13 @@
        "kind": "var",
        "signature": ":Array<Float>",
        "final": true
+      },
+      {
+       "name": "jerkProvenance",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "One stated source per planning jerk ceiling; required by jerk-bounded path timing."
       },
       {
        "name": "planningAssumptions",
@@ -9243,6 +10302,12 @@
        "kind": "var",
        "signature": ":Null<Float>",
        "doc": "Maximum continuous path publication duration, supplied by the owning planner. Null leaves it unbounded."
+      },
+      {
+       "name": "publicationClock",
+       "kind": "var",
+       "signature": ":Null<PublishedPathClockSettings>",
+       "doc": "Transient control reserve; never retained as generating-limit provenance."
       },
       {
        "name": "mergeBudgetForMotion",
@@ -9357,18 +10422,18 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(solver:KinematicsSolver, limits:ValidationLimits, frameId:String, maxVelocity:Array<Float>, maxAcceleration:Array<Float>, maxJerk:Array<Float>, startTolerances:StartTolerances, ?timing:PathTimingBackend, cartesianResolution:Float = 0.01, maxJointJump:Float = 0.5, positionTolerance:Float = 0.005, orientationTolerance:Float = 0.02, ?ikTolerance:IkTolerance, ?jointPathPlanner:JointPathPlanner, ?perJointMaxJump:Array<Float>, ?jointIds:Array<String>, ?couplings:Array<JointCoupling>, controllerPeriodSeconds:Float = 0.01)"
+       "signature": "(solver:KinematicsSolver, limits:ValidationLimits, frameId:String, maxVelocity:Array<Float>, maxAcceleration:Array<Float>, maxJerk:Array<Float>, jerkProvenance:Array<String>, startTolerances:StartTolerances, ?timing:PathTimingBackend, cartesianResolution:Float = 0.01, maxJointJump:Float = 0.5, positionTolerance:Float = 0.005, orientationTolerance:Float = 0.02, ?ikTolerance:IkTolerance, ?jointPathPlanner:JointPathPlanner, ?perJointMaxJump:Array<Float>, ?jointIds:Array<String>, ?couplings:Array<JointCoupling>, controllerPeriodSeconds:Float = 0.01)"
       },
       {
        "name": "compile",
        "kind": "method",
-       "signature": "(program:MotionProgram, initialQ:Array<Float>, firstPlanId:haxe.Int64, firstOp:Int = 0, speedScale:Float = 1.0):CompiledProgram",
-       "doc": "Plans `program` from `initialQ`. With `firstOp`, ops before it are taken\nas done and the rest is planned, keeping their op indices; `speedScale`\nscales every path's speed, within the joint limits as always."
+       "signature": "(program:MotionProgram, initialQ:Array<Float>, firstPlanId:std.Int64, firstOp:Int = 0):CompiledProgram",
+       "doc": "Plans `program` from `initialQ`. With `firstOp`, ops before it are taken\nas done and the rest is planned, keeping their op indices."
       },
       {
        "name": "begin",
        "kind": "method",
-       "signature": "(program:MotionProgram, initialQ:Array<Float>, firstPlanId:haxe.Int64, firstOp:Int, speedScale:Float, sink:ProgramSink):ProgramCompilation",
+       "signature": "(program:MotionProgram, initialQ:Array<Float>, firstPlanId:std.Int64, firstOp:Int, sink:ProgramSink):ProgramCompilation",
        "doc": "Starts planning `program` one op at a time into `sink`; see `ProgramCompilation`."
       },
       {
@@ -9376,6 +10441,12 @@
        "kind": "method",
        "signature": "(from:Array<Float>, to:Array<Float>):Trajectory",
        "doc": "The stopped joint transition used for free path entry/exit checks.\nCaller owns and must dispose the returned trajectory."
+      },
+      {
+       "name": "restartPublished",
+       "kind": "method",
+       "signature": "(sources:Array<ExecutionPlan>, sourceNs:std.Int64, settings:PublishedPathClockSettings, id:std.Int64):Null<ExecutionPlan>",
+       "doc": "Normal-planner rest start of retained materialized publications. A null\nresult asks the runner to retain another continuous source window; it does\nnot alter the currently Held revision or its original program owner."
       },
       {
        "name": "timingSections",
@@ -9390,7 +10461,7 @@
      "name": "ProgramPlanner",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/ProgramPlanner.hx",
-     "doc": "Plans a program on a worker thread, `lookaheadSeconds` of motion ahead of the\nplans that have started executing, and hands each step to the frame thread,\nwhich `poll`s them into `blocks`. A single-threaded Wasm host advances the same\ncompilation cooperatively on demand, retaining bounded lookahead. The worker owns the compilation; the frame\nthread owns `blocks` and every plan in it, so neither touches the other's\nobjects. A speed scale set while planning applies to motion not yet planned.\n\nA worker is inside MotionKit's native library while it plans, and `dispose` returns at once without waiting for it:\nthe worker finishes the plan it is on and stops. A process that exits while workers are still planning runs the\nnative library's static destructors under them, which crashes the worker (a use after destruction of the\nlibrary's handle tables, seen as a segmentation fault or double free when a program exited just after a weld\nthat gave up mid-plan). Whoever ends the process, or tears a world down, calls `shutdown` first.",
+     "doc": "Plans a program on a worker thread, `lookaheadSeconds` of motion ahead of the\nplans that have started executing, and hands each step to the frame thread,\nwhich `poll`s them into `blocks`. A single-threaded Wasm host advances the same\ncompilation cooperatively on demand, retaining bounded lookahead. The worker owns the compilation; the frame\nthread owns `blocks` and every plan in it, so neither touches the other's\nobjects.\n\nA worker is inside MotionKit's native library while it plans, and `dispose` returns at once without waiting for it:\nthe worker finishes the plan it is on and stops. A process that exits while workers are still planning runs the\nnative library's static destructors under them, which crashes the worker (a use after destruction of the\nlibrary's handle tables, seen as a segmentation fault or double free when a program exited just after a weld\nthat gave up mid-plan). Whoever ends the process, or tears a world down, calls `shutdown` first.",
      "fields": [
       {
        "name": "blocks",
@@ -9408,7 +10479,7 @@
       {
        "name": "nextPlanId",
        "kind": "var",
-       "signature": "(default, null):haxe.Int64",
+       "signature": "(default, null):std.Int64",
        "doc": "The next unused plan id: one past the last plan delivered."
       },
       {
@@ -9420,13 +10491,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(compiler:ProgramCompiler, program:MotionProgram, initialQ:Array<Float>, firstPlanId:haxe.Int64, firstOp:Int, speedScale:Float, lookaheadSeconds:Float, ?compiled:CompiledProgram)",
+       "signature": "(compiler:ProgramCompiler, program:MotionProgram, initialQ:Array<Float>, firstPlanId:std.Int64, firstOp:Int, lookaheadSeconds:Float, ?compiled:CompiledProgram)",
        "doc": "Starts planning; an invalid program or start position throws here, on the caller's thread."
       },
       {
        "name": "fromCompiled",
        "kind": "method",
-       "signature": "(compiled:CompiledProgram, firstPlanId:haxe.Int64):ProgramPlanner",
+       "signature": "(compiled:CompiledProgram, firstPlanId:std.Int64):ProgramPlanner",
        "static": true,
        "doc": "Adopt checked plans without another compilation or a worker thread."
       },
@@ -9469,15 +10540,33 @@
        "doc": "Execution has started `count` plans in all; the worker stays `lookaheadSeconds` past them."
       },
       {
-       "name": "setSpeedScale",
-       "kind": "method",
-       "signature": "(scale:Float):Void"
-      },
-      {
        "name": "dispose",
        "kind": "method",
        "signature": "():Void",
        "doc": "Stops the worker and disposes every plan, delivered or not. Returns at once."
+      }
+     ]
+    },
+    {
+     "name": "ProgramPlanningWork",
+     "kind": "interface",
+     "file": "motionkit/robot/haxe/motionkit/robot/ProgramPlanningWork.hx",
+     "doc": "Worker-owned compilation advanced by the threaded and cooperative planners.",
+     "fields": [
+      {
+       "name": "workerCompiler",
+       "kind": "method",
+       "signature": "():ProgramCompiler"
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
       }
      ]
     },
@@ -9508,8 +10597,139 @@
       {
        "name": "finish",
        "kind": "method",
-       "signature": "(nextPlanId:haxe.Int64):Void",
+       "signature": "(nextPlanId:std.Int64):Void",
        "doc": "The whole program is planned, its last block ends, and `nextPlanId` is the next unused plan id."
+      }
+     ]
+    },
+    {
+     "name": "PublishedPathClockSettings",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/PublishedPathClockSettings.hx",
+     "doc": "Deployment clock and publication reserve. Certification uses the actual\nsubmitted coefficients and physical drive bounds in the native owner.",
+     "fields": [
+      {
+       "name": "ownerPeriodNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "widthPeriods",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "derivativeMargin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "guardNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "restartHorizonSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Source-time lookahead reserved for a normal-planner rest start."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ownerPeriodSeconds:Float, widthPeriods:Int, derivativeMargin:Float, restartHorizonSeconds:Float = 1.0)"
+      },
+      {
+       "name": "minimumWindowSeconds",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "derivativeBounds",
+       "kind": "method",
+       "signature": "():{first:Float, second:Float}",
+       "doc": "Mirror the native FIR's binary64 derivative envelope, with an additional\narithmetic allowance for computing it here. Final publication admission\nuses the native certificate against the actual executed coefficients."
+      },
+      {
+       "name": "restartBounds",
+       "kind": "method",
+       "signature": "():{acceleration:Float, jerk:Float}",
+       "doc": "A triangular scalar acceleration ramp changes rate 0->1 in one\nlookahead horizon and consumes half that horizon in source distance.\nThese are clock derivatives (1/s, 1/s²), not invented drive ratings."
+      },
+      {
+       "name": "planningDerivativeBounds",
+       "kind": "method",
+       "signature": "():{first:Float, second:Float}",
+       "doc": "Chain rule for the rest-start clock followed by the executor filter."
+      },
+      {
+       "name": "sourceDerivativeScale",
+       "kind": "method",
+       "signature": "(v:Float, a:Float, j:Float, physicalV:Float, physicalA:Float, physicalJ:Float):Float",
+       "doc": "Largest common time scale for a rest-to-rest source generated with V/A/J.\nRegenerate with V*r, A*r², J*r³. The three nonnegative chain-rule envelopes\nare monotone in r; this is a bounded scalar root solve before publication,\nnever a request-time trajectory retry or a change to physical drive claims."
+      },
+      {
+       "name": "policy",
+       "kind": "method",
+       "signature": "(durationNs:std.Int64, endsAtRest:Bool, restartFromHeld:Bool = false):PathClockPolicy"
+      }
+     ]
+    },
+    {
+     "name": "PublishedPathRestart",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/PublishedPathRestart.hx",
+     "doc": "Normal-planner rest start of already materialized geometry. The source is\ncopied, never regenerated or shaped again. The caller retains the original\nprogram windows until restartHeld admits this separately certified revision.",
+     "fields": [
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(sources:Array<ExecutionPlan>, sourceNs:std.Int64, settings:PublishedPathClockSettings, tolerance:Float, maxSamples:Int = 8192):Null<PendingMotion>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PublishedPathTiming",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/PublishedPathTiming.hx",
+     "implements": [
+      "StreamingPathTimingBackend"
+     ],
+     "doc": "Transient planning reserve for the published executor clock. Motor-space\naugmentation happens before this adapter, so every physical row participates.\nSource geometry and the normal backend/certification/lowering stay unchanged.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(backend:StreamingPathTimingBackend, physical:ValidationLimits, settings:PublishedPathClockSettings)"
+      },
+      {
+       "name": "boundsJerk",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "The final execution certificate must retain the caller's jerk claims."
+      },
+      {
+       "name": "loweringJointTolerances",
+       "kind": "method",
+       "signature": "(count:Int):Array<Float>",
+       "doc": "Positive interpolation error in each joint's own units, matching native lowering."
+      },
+      {
+       "name": "time",
+       "kind": "method",
+       "signature": "(path:JointPathSamples, limits:PathTimingLimits):TimedPath",
+       "doc": "Times q(s), lowers it, and retains the same distance-to-time law."
+      },
+      {
+       "name": "prepareStream",
+       "kind": "method",
+       "signature": "(path:JointPathSamples, limits:PathTimingLimits, maxPendingWindows:Int, ?loweringTolerances:Array<Float>):PathTimingStream"
       }
      ]
     },
@@ -9537,7 +10757,7 @@
       {
        "name": "Trajectory",
        "kind": "case",
-       "signature": "(segments:Array<{coefficients:Array<Array<Float>>, durationNs:haxe.Int64, timeFromStartNs:haxe.Int64}>)"
+       "signature": "(segments:Array<{coefficients:Array<Array<Float>>, durationNs:std.Int64, timeFromStartNs:std.Int64}>)"
       }
      ]
     },
@@ -9600,7 +10820,7 @@
        "name": "valuesJacobian",
        "kind": "method",
        "signature": "(q:Array<Float>):Null<Array<Float>>",
-       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G \u00b7 dq), or null where the values are undefined."
+       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G · dq), or null where the values are undefined."
       },
       {
        "name": "ratesPerMetre",
@@ -9612,7 +10832,7 @@
        "name": "periodic",
        "kind": "method",
        "signature": "(index:Int):Bool",
-       "doc": "True for a value that wraps (an angle), so smoothing never averages across the \u00b1\u03c0 seam."
+       "doc": "True for a value that wraps (an angle), so smoothing never averages across the ±π seam."
       },
       {
        "name": "costFactors",
@@ -9769,6 +10989,71 @@
      ]
     },
     {
+     "name": "RetimingErrorBudget",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/RetimingErrorBudget.hx",
+     "doc": "Flat geometry proof: per-joint reserved allowance and the accumulated\nuniform error of materialized restarts. No preceding trajectory is retained.",
+     "fields": [
+      {
+       "name": "NATIVE_SHARE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "spent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(limits:Array<Float>, spent:Float = 0.0)"
+      },
+      {
+       "name": "nativeAllowance",
+       "kind": "method",
+       "signature": "(original:Float):Float",
+       "static": true
+      },
+      {
+       "name": "reserve",
+       "kind": "method",
+       "signature": "(original:Array<Float>):RetimingErrorBudget",
+       "static": true,
+       "doc": "The other half is passed to native lowering before source publication."
+      },
+      {
+       "name": "jointCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "allowances",
+       "kind": "method",
+       "signature": "():Array<Float>"
+      },
+      {
+       "name": "combine",
+       "kind": "method",
+       "signature": "(values:Array<RetimingErrorBudget>):RetimingErrorBudget",
+       "static": true
+      },
+      {
+       "name": "nextTolerance",
+       "kind": "method",
+       "signature": "(preferred:Float):Float"
+      },
+      {
+       "name": "spend",
+       "kind": "method",
+       "signature": "(tolerance:Float):RetimingErrorBudget"
+      }
+     ]
+    },
+    {
      "name": "RevoluteReachBound",
      "kind": "class",
      "file": "motionkit/robot/haxe/motionkit/robot/RevoluteReachBound.hx",
@@ -9892,7 +11177,7 @@
       {
        "name": "checkPathClearance",
        "kind": "method",
-       "signature": "(path:JointPathSamples, tolerance:Float):Bool"
+       "signature": "(path:JointPathSamples, tolerance:Array<Float>):Bool"
       },
       {
        "name": "checkMotion",
@@ -10007,7 +11292,7 @@
       {
        "name": "endNs",
        "kind": "var",
-       "signature": "(default, null):haxe.Int64",
+       "signature": "(default, null):std.Int64",
        "doc": "End of the queue on the plan clock, and every joint's state there."
       },
       {
@@ -10053,7 +11338,7 @@
       {
        "name": "chunk",
        "kind": "method",
-       "signature": "(velocity:Array<Float>, durationNs:haxe.Int64, endsAtRest:Bool):ExecutionPlanSubmission",
+       "signature": "(velocity:Array<Float>, durationNs:std.Int64, endsAtRest:Bool):ExecutionPlanSubmission",
        "doc": "The next chunk: `durationNs` from the end of the queue, ramping the arm\njoints to `velocity` (arm order). The first chunk of a stream starts a\nnew plan; later ones append to it."
       },
       {
@@ -10079,13 +11364,13 @@
       {
        "name": "modelRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "calibrationRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -10105,7 +11390,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(modelRevision:haxe.Int64, calibrationRevision:haxe.Int64, leadSeconds:Float = 0.04, ?accelerationLimits:Array<Float>)"
+       "signature": "(modelRevision:std.Int64, calibrationRevision:std.Int64, leadSeconds:Float = 0.04, ?accelerationLimits:Array<Float>)"
       }
      ]
     },
@@ -10142,18 +11427,18 @@
        "name": "new",
        "kind": "method",
        "signature": "(robot:Robot, manipulator:Manipulator, controlPeriod:Float = 0.01, damping:Float = 1e-3, restVelocity:Float = 1e-4, ?plans:ServoPlanOptions)",
-       "doc": "`controlPeriod` is the interval `update` is meant to run at (the robot's\ncontrol period). The runtime applies a velocity target at once, so each\nupdate may change a joint's velocity by at most a\u00b7controlPeriod even if\nupdates were missed: a stalled host ramps back up instead of jumping.\n`restVelocity`: below this joint speed (rad/s or m/s) a braking arm counts\nas at rest."
+       "doc": "`controlPeriod` is the interval `update` is meant to run at (the robot's\ncontrol period). The runtime applies a velocity target at once, so each\nupdate may change a joint's velocity by at most a·controlPeriod even if\nupdates were missed: a stalled host ramps back up instead of jumping.\n`restVelocity`: below this joint speed (rad/s or m/s) a braking arm counts\nas at rest."
       },
       {
        "name": "nowNs",
        "kind": "method",
-       "signature": "():haxe.Int64",
+       "signature": "():std.Int64",
        "doc": "The robot's clock now: the latest snapshot's source timestamp."
       },
       {
        "name": "command",
        "kind": "method",
-       "signature": "(value:Twist6, sequence:Int, deadlineNs:haxe.Int64):Null<CommandRejection>",
+       "signature": "(value:Twist6, sequence:Int, deadlineNs:std.Int64):Null<CommandRejection>",
        "doc": "Accepts a tool twist to follow until `deadlineNs` (robot clock), or names\nwhy not. A newer command replaces the current one at once."
       },
       {
@@ -10485,12 +11770,12 @@
       {
        "name": "startNs",
        "kind": "method",
-       "signature": "(index:Int):haxe.Int64"
+       "signature": "(index:Int):std.Int64"
       },
       {
        "name": "durationNs",
        "kind": "method",
-       "signature": "(index:Int):haxe.Int64"
+       "signature": "(index:Int):std.Int64"
       },
       {
        "name": "degree",
@@ -10501,6 +11786,37 @@
        "name": "coefficient",
        "kind": "method",
        "signature": "(index:Int, joint:Int, power:Int):Float"
+      }
+     ]
+    },
+    {
+     "name": "StreamingPathGeometry",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/StreamingPathMotion.hx",
+     "doc": "Immutable geometry metadata needed by both initial and resumed publications.",
+     "fields": [
+      {
+       "name": "jointPath",
+       "kind": "var",
+       "signature": ":JointPathSamples",
+       "final": true
+      },
+      {
+       "name": "distances",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "refined",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(jointPath:JointPathSamples, distances:Array<Float>, refined:Bool)"
       }
      ]
     },
@@ -10518,7 +11834,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(timing:PathTimingStream, buffer:TimedMotionBuffer, path:PosePath, prepared:PreparedProgramPath, startQ:Array<Float>, index:Int, feed:Float, offset:Float, authored:Array<PathEvent>, affine:Bool, ?mergeBudget:PathMergeBudget)"
+       "signature": "(timing:PathTimingStream, buffer:TimedMotionBuffer, path:PosePath, prepared:StreamingPathGeometry, startQ:Array<Float>, index:Int, feed:Float, offset:Float, authored:Array<PathEvent>, affine:Bool, ?mergeBudget:PathMergeBudget, ?referencePolyline:Array<Pose3>, blendTolerance:Float = 0.0, ?retimingBudget:RetimingErrorBudget)"
       },
       {
        "name": "step",
@@ -10593,7 +11909,7 @@
       {
        "name": "checkPathClearance",
        "kind": "method",
-       "signature": "(path:JointPathSamples, tolerance:Float):Bool"
+       "signature": "(path:JointPathSamples, tolerance:Array<Float>):Bool"
       },
       {
        "name": "proveMotion",
@@ -10707,7 +12023,7 @@
        "name": "valuesJacobian",
        "kind": "method",
        "signature": "(q:Array<Float>):Null<Array<Float>>",
-       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G \u00b7 dq), or null where the values are undefined."
+       "doc": "The values' Jacobian at `q`: `dimension()` rows of one entry per group DOF, row-major\n(d values = G · dq), or null where the values are undefined."
       },
       {
        "name": "solveAt",
@@ -10731,7 +12047,7 @@
        "name": "periodic",
        "kind": "method",
        "signature": "(index:Int):Bool",
-       "doc": "True for a value that wraps (an angle), so smoothing never averages across the \u00b1\u03c0 seam."
+       "doc": "True for a value that wraps (an angle), so smoothing never averages across the ±π seam."
       },
       {
        "name": "costFactors",
@@ -10805,17 +12121,44 @@
       {
        "name": "publishedThrough",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "retainedFrom",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "finished",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "forReplacement",
+       "kind": "method",
+       "signature": "(history:TimedMotionHistory, inputAnchorNs:std.Int64, replacement:Trajectory, outputAnchorNs:std.Int64):TimedMotionBuffer",
+       "static": true,
+       "doc": "Restore a retained raw prefix and append a rest-ending replacement.\nBorrows both inputs; the returned buffer owns copies. The input splice and\noutput admission clocks are separate because pressure advance sees future\ninput. This does not certify the handover or publish any motion: the caller\nstill checks the resulting output against the executing certified state."
+      },
+      {
+       "name": "forContinuation",
+       "kind": "method",
+       "signature": "(history:TimedMotionHistory, inputAnchorNs:std.Int64, outputAnchorNs:std.Int64, maximumChunkSeconds:Float, eventLeadSeconds:Float = 0.0):TimedMotionBuffer",
+       "static": true,
+       "doc": "Continue a moving source from its retained filter halo. New raw windows\nappend at inputAnchorNs; the buffer publishes at outputAnchorNs through\nthe ordinary filters and waits for a real final-input witness to flush."
+      },
+      {
+       "name": "forFinalTail",
+       "kind": "method",
+       "signature": "(history:TimedMotionHistory, outputAnchorNs:std.Int64):TimedMotionBuffer",
+       "static": true,
+       "doc": "Preserve a true final filter tail after its raw source has ended.\nThere is no new raw motion to splice: the retained final-input witness and\ncomplete past halo determine the remaining output through exact rest."
+      },
+      {
+       "name": "retainHistory",
+       "kind": "method",
+       "signature": "(beginNs:std.Int64, endNs:std.Int64):TimedMotionHistory",
+       "doc": "Independent source/filter ownership, captured only while certifying a\npublication. Bounded producer windows bound this retained raw context."
       },
       {
        "name": "append",
@@ -10856,13 +12199,13 @@
       {
        "name": "startNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "endNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -10876,6 +12219,75 @@
        "kind": "var",
        "signature": ":Bool",
        "final": true
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "TimedMotionHistory",
+     "kind": "class",
+     "file": "motionkit/robot/haxe/motionkit/robot/TimedMotionHistory.hx",
+     "doc": "Owned raw joint/filter history captured before publication retires it.\nArtificial context boundaries preserve their original global clock.",
+     "fields": [
+      {
+       "name": "originNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "endNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "finalInput",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "drivenJoint",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(raw:Trajectory, originNs:std.Int64, endNs:std.Int64, finalInput:Bool, settings:MotionFilterSettings, projection:Null<CouplingProjection>, drivenJoint:Null<Int>)",
+       "doc": "Takes ownership of raw on successful construction only."
+      },
+      {
+       "name": "retain",
+       "kind": "method",
+       "signature": "():TimedMotionHistory"
+      },
+      {
+       "name": "copyRaw",
+       "kind": "method",
+       "signature": "():Trajectory"
+      },
+      {
+       "name": "copyRange",
+       "kind": "method",
+       "signature": "(beginNs:std.Int64, finishNs:std.Int64):Trajectory",
+       "doc": "Copy only the bounded raw halo needed by a new publication."
+      },
+      {
+       "name": "filters",
+       "kind": "method",
+       "signature": "():MotionFilterSettings"
+      },
+      {
+       "name": "projection",
+       "kind": "method",
+       "signature": "():Null<CouplingProjection>"
       },
       {
        "name": "dispose",
@@ -11099,6 +12511,12 @@
        "final": true
       },
       {
+       "name": "pathClock",
+       "kind": "var",
+       "signature": ":Null<PublishedPathClockSettings>",
+       "final": true
+      },
+      {
        "name": "planCheck",
        "kind": "var",
        "signature": ":Null<PlanCheck>"
@@ -11137,7 +12555,7 @@
       {
        "name": "finalTag",
        "kind": "var",
-       "signature": "(default, null):haxe.Int64"
+       "signature": "(default, null):std.Int64"
       },
       {
        "name": "finalEndSeconds",
@@ -11147,7 +12565,7 @@
       {
        "name": "finalDurationNs",
        "kind": "var",
-       "signature": "(default, null):haxe.Int64"
+       "signature": "(default, null):std.Int64"
       },
       {
        "name": "BUFFER_SECONDS",
@@ -11182,7 +12600,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robot:Robot, programTags:Bool = false)"
+       "signature": "(robot:Robot, programTags:Bool = false, ?pathClock:PublishedPathClockSettings)"
       },
       {
        "name": "begin",
@@ -11192,7 +12610,7 @@
       {
        "name": "beginSegments",
        "kind": "method",
-       "signature": "(segments:StreamSegments, durationSeconds:Float):Void"
+       "signature": "(segments:StreamSegments, durationSeconds:Float, ?previousTag:std.Int64):Void"
       },
       {
        "name": "clear",
@@ -11208,6 +12626,18 @@
        "name": "allSubmitted",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "observedOrigin",
+       "kind": "method",
+       "signature": "(observation:RobotSnapshot):Null<std.Int64>",
+       "doc": "Owner-clock origin proved by an observed tag or an accepted initial /\nreplacement submission. Native source-token admission stays authoritative."
+      },
+      {
+       "name": "observedSourceTimeNs",
+       "kind": "method",
+       "signature": "(observation:RobotSnapshot):Null<std.Int64>",
+       "doc": "Source coordinate only when this publication owns the observed tag.\nFuture queued sources and a previous owner's retained tag are not evidence."
       },
       {
        "name": "sync",
@@ -11245,18 +12675,18 @@
       {
        "name": "fill",
        "kind": "method",
-       "signature": "(session:MotionSession, build:(Int, Int, haxe.Int64, haxe.Int64, haxe.Int64) -> ExecutionPlanSubmission, describeFailure:(Int, Int, Dynamic) -> String):Void",
+       "signature": "(session:MotionSession, build:(Int, Int, std.Int64, std.Int64, std.Int64) -> ExecutionPlanSubmission, describeFailure:(Int, Int, Dynamic) -> String, replacingHeldQueue:Bool = false):Void",
        "doc": "Keeps a bounded window of motion submitted ahead of the robot, whatever\nthe transport and within the room left in its queue: one submission a\ncall, of `CHUNK_SECONDS` or as much as brings the robot's lead to\n`MIN_LEAD_SECONDS`, until `BUFFER_SECONDS` is ahead."
       },
       {
        "name": "motionSubmission",
        "kind": "method",
-       "signature": "(trajectory:Trajectory, first:Int, last:Int, tag:haxe.Int64, startNs:haxe.Int64, modelRevision:haxe.Int64, calibrationRevision:haxe.Int64, jerkUnchecked:Bool, jointTolerances:Array<Float>, purpose:ExecutionPlanPurpose = Program, ?positionTolerances:Array<Float>):ExecutionPlanSubmission"
+       "signature": "(trajectory:Trajectory, first:Int, last:Int, tag:std.Int64, startNs:std.Int64, modelRevision:std.Int64, calibrationRevision:std.Int64, jerkUnchecked:Bool, jointTolerances:Array<Float>, purpose:ExecutionPlanPurpose = Program, ?positionTolerances:Array<Float>):ExecutionPlanSubmission"
       },
       {
        "name": "programSubmission",
        "kind": "method",
-       "signature": "(plan:ExecutionPlan, arrays:SegmentArrays, first:Int, last:Int, tag:haxe.Int64, startNs:haxe.Int64, endNs:haxe.Int64, selectEvents:(haxe.Int64, haxe.Int64, Bool) -> Array<ProcessTimedEvent>, endsAtRest:Bool, jerkUnchecked:Bool):ExecutionPlanSubmission",
+       "signature": "(plan:ExecutionPlan, arrays:SegmentArrays, first:Int, last:Int, tag:std.Int64, startNs:std.Int64, endNs:std.Int64, selectEvents:(std.Int64, std.Int64, Bool) -> Array<ProcessTimedEvent>, endsAtRest:Bool, jerkUnchecked:Bool, ?replaceAfterPlanId:std.Int64, ?replaceAfterTimeNs:std.Int64, restartFromHeld:Bool = false):ExecutionPlanSubmission",
        "doc": "Build a program chunk over the robot's joints from the plan's segment\narrays, which go to the robot in place, after the caller selects events."
       },
       {
@@ -11275,21 +12705,33 @@
        "signature": "(dt:Float, fixedTimestepSeconds:Float):Bool"
       },
       {
+       "name": "replaceCertified",
+       "kind": "method",
+       "signature": "(plan:ExecutionPlan, arrays:SegmentArrays, observation:RobotSnapshot, anchorNs:std.Int64, sourceNs:std.Int64, selectEvents:(std.Int64, std.Int64, Bool) -> Array<ProcessTimedEvent>):Void",
+       "doc": "Replace a queued program transactionally, then refill the successor with\nthe ordinary bounded stream. All local ownership changes follow admission.\nThe caller keeps the certified plan and its arrays alive while executing."
+      },
+      {
        "name": "recordReplacement",
        "kind": "method",
-       "signature": "(tag:haxe.Int64):Void",
+       "signature": "(tag:std.Int64):Void",
        "doc": "Record a smooth replacement already accepted by the runtime."
       },
       {
        "name": "submitSmoothReplacement",
        "kind": "method",
-       "signature": "(planned:Trajectory, state:TrajectoryState, observation:RobotSnapshot, anchorNs:haxe.Int64, modelRevision:haxe.Int64, calibrationRevision:haxe.Int64, jointTolerances:Array<Float>, purpose:ExecutionPlanPurpose = Program):haxe.Int64"
+       "signature": "(planned:Trajectory, state:TrajectoryState, observation:RobotSnapshot, anchorNs:std.Int64, modelRevision:std.Int64, calibrationRevision:std.Int64, jointTolerances:Array<Float>, purpose:ExecutionPlanPurpose = Program):std.Int64"
       },
       {
        "name": "replaceWithRetry",
        "kind": "method",
-       "signature": "(executing:Trajectory, observe:() -> RobotSnapshot, ownerPeriodSeconds:Float, marginPeriods:Int, planFromState:(TrajectoryState) -> Trajectory, submit:(Trajectory, TrajectoryState, RobotSnapshot, haxe.Int64) -> Trajectory):Null<Trajectory>",
-       "doc": "Reobserve the committed horizon after a rejected replacement."
+       "signature": "(executing:Trajectory, observe:() -> RobotSnapshot, ownerPeriodSeconds:Float, marginPeriods:Int, planFromState:(TrajectoryState) -> Trajectory, submit:(Trajectory, TrajectoryState, RobotSnapshot, std.Int64) -> Trajectory):Null<Trajectory>",
+       "doc": "Free-motion replacement through the same owner-clock transaction as certified paths."
+      },
+      {
+       "name": "replaceTimedWithRetry",
+       "kind": "method",
+       "signature": "<T>(executing:TimedJointTrajectory, observe:() -> RobotSnapshot, ownerPeriodSeconds:Float, marginPeriods:Int, planFromState:(TrajectoryState, std.Int64) -> T, submit:(T, TrajectoryState, RobotSnapshot, std.Int64) -> T, discard:(T) -> Void, requireOwnedPublication:Bool = false, ?queuedOrigin:(RobotSnapshot) -> Null<std.Int64>, ?sourceUntilNs:std.Int64):Null<T>",
+       "doc": "Reobserve the committed horizon after a rejected replacement. The source\nclock is exact integer time in the executing motion, including streamed tag\noffsets. A path caller must generate from its retained law at that clock and\ncertify the candidate before submitting it. This helper owns only rejected\ncandidates; a successful submit transfers ownership to the caller."
       }
      ]
     }
@@ -11384,33 +12826,39 @@
        "doc": "False only for a certified publication cut inside continuous motion."
       },
       {
+       "name": "publicationIdentity",
+       "kind": "var",
+       "signature": "(default, null):{}",
+       "doc": "Host identity is shared only by retained owners, independent of caller plan IDs."
+      },
+      {
        "name": "planId",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "modelRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "calibrationRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "trajectoryRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "requiredCapabilities",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -11445,6 +12893,12 @@
        "doc": "Coefficients stored per joint and segment in `segmentCoefficients`: degree zero through five."
       },
       {
+       "name": "markContinuing",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Marks this plan as a publication cut inside continuous motion: a successor must follow it, so it does not end\nat rest. Certification calls it once, on the plan it has just created; there is no way back."
+      },
+      {
        "name": "guarantees",
        "kind": "method",
        "signature": "():ValidationGuarantees",
@@ -11456,15 +12910,21 @@
        "signature": "():Float"
       },
       {
+       "name": "copyTrajectory",
+       "kind": "method",
+       "signature": "():Trajectory",
+       "doc": "Native polynomial snapshot for normal-planner retiming. Plan claims,\nevents and context remain with this immutable source owner."
+      },
+      {
        "name": "segmentStarts",
        "kind": "method",
-       "signature": "():NativeSpan<haxe.Int64>",
+       "signature": "():NativeSpan<std.Int64>",
        "doc": "Each segment's start, in nanoseconds from the plan's start."
       },
       {
        "name": "segmentDurations",
        "kind": "method",
-       "signature": "():NativeSpan<haxe.Int64>"
+       "signature": "():NativeSpan<std.Int64>"
       },
       {
        "name": "segmentDegrees",
@@ -11480,8 +12940,25 @@
       {
        "name": "segments",
        "kind": "method",
-       "signature": "():Array<{coefficients:Array<Array<Float>>, durationNs:haxe.Int64, timeFromStartNs:haxe.Int64}>",
+       "signature": "():Array<{coefficients:Array<Array<Float>>, durationNs:std.Int64, timeFromStartNs:std.Int64}>",
        "doc": "Copies the segments out of native memory."
+      },
+      {
+       "name": "attachContext",
+       "kind": "method",
+       "signature": "(value:ExecutionPlanContext):Void",
+       "doc": "Takes independently owned provenance only after all compiler checks pass."
+      },
+      {
+       "name": "retainContext",
+       "kind": "method",
+       "signature": "():Null<ExecutionPlanContext>"
+      },
+      {
+       "name": "retain",
+       "kind": "method",
+       "signature": "():ExecutionPlan",
+       "doc": "A separately disposable owner of this same immutable certified plan."
       },
       {
        "name": "copyStartPositions",
@@ -11516,14 +12993,44 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(trajectory:Trajectory, limits:ValidationLimits, planId:haxe.Int64, positions:Array<Float>, velocities:Array<Float>, accelerations:Array<Float>, positionTolerances:Array<Float>, velocityTolerances:Array<Float>, accelerationTolerances:Array<Float>, ?events:Array<TimedEvent>):ExecutionPlan",
+       "signature": "(trajectory:Trajectory, limits:ValidationLimits, planId:std.Int64, positions:Array<Float>, velocities:Array<Float>, accelerations:Array<Float>, positionTolerances:Array<Float>, velocityTolerances:Array<Float>, accelerationTolerances:Array<Float>, ?events:Array<TimedEvent>):ExecutionPlan",
        "static": true,
        "doc": "Does not infer derivatives from degree-1 chords; callers supply the authored state."
+      },
+      {
+       "name": "evaluatePositions",
+       "kind": "method",
+       "signature": "(timeSeconds:Float):Array<Float>",
+       "doc": "Evaluates the same native state while copying only joint positions."
+      },
+      {
+       "name": "evaluatePositionsInto",
+       "kind": "method",
+       "signature": "(timeSeconds:Float, positions:Array<Float>):Void",
+       "doc": "Evaluates into caller-owned storage, resized to exactly this plan's joints."
       },
       {
        "name": "evaluate",
        "kind": "method",
        "signature": "(timeSeconds:Float):TrajectoryState"
+      }
+     ]
+    },
+    {
+     "name": "ExecutionPlanContext",
+     "kind": "interface",
+     "file": "motionkit/haxe/motionkit/trajectory/ExecutionPlanContext.hx",
+     "doc": "Independently owned provenance captured by certification. The pure plan\nowns its context without depending on RobotKit or worker-layer classes.",
+     "fields": [
+      {
+       "name": "retain",
+       "kind": "method",
+       "signature": "():ExecutionPlanContext"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
       }
      ]
     },
@@ -11564,7 +13071,7 @@
        "kind": "method",
        "signature": "(kind:String, frequency:Float, damping:Float):InputShaper",
        "static": true,
-       "doc": "A shaper by the name its kind goes by in a project (`zv`, `mzv`, `ei`)."
+       "doc": "A shaper by the name its kind goes by in a project (`zv`, `zvd`, `mzv`, `ei`)."
       },
       {
        "name": "forFrequencyBand",
@@ -11591,6 +13098,12 @@
        "kind": "case",
        "signature": "",
        "doc": "Zero vibration: two impulses, half a damped period apart. The shortest, the least robust to a wrong frequency."
+      },
+      {
+       "name": "ZVD",
+       "kind": "case",
+       "signature": "",
+       "doc": "Zero vibration and derivative: ZV convolved with itself, robust to first-order frequency error."
       },
       {
        "name": "MZV",
@@ -12016,6 +13529,13 @@
        "doc": "Delay of the last impulse: the shaped motion ends this long after the original."
       },
       {
+       "name": "coordinated",
+       "kind": "method",
+       "signature": "(sources:Array<Null<ShaperImpulses>>, ?constantJoints:Array<Bool>):{impulses:Array<ShaperImpulses>, meanDelay:Float, tail:Float}",
+       "static": true,
+       "doc": "Align moving joints to their common mean. A proven constant row needs\nneither a shaper nor delay: filtering a constant leaves it unchanged."
+      },
+      {
        "name": "meanDelay",
        "kind": "method",
        "signature": "():Float",
@@ -12084,9 +13604,15 @@
       {
        "name": "fromSegments",
        "kind": "method",
-       "signature": "(segments:Array<{coefficients:Array<Array<Float>>, durationNs:haxe.Int64, timeFromStartNs:haxe.Int64}>):Trajectory",
+       "signature": "(segments:Array<{coefficients:Array<Array<Float>>, durationNs:std.Int64, timeFromStartNs:std.Int64}>):Trajectory",
        "static": true,
        "doc": "Builds a native trajectory from already-timed polynomial segments."
+      },
+      {
+       "name": "retimed",
+       "kind": "method",
+       "signature": "(clock:PathTimeLaw, tolerance:Float):Trajectory",
+       "doc": "Lower these already materialized coefficients under a cubic source clock.\nNo shaping is reapplied; normal plan certification remains required."
       },
       {
        "name": "selectJoints",
@@ -12097,13 +13623,13 @@
       {
        "name": "sliceTicks",
        "kind": "method",
-       "signature": "(begin:haxe.Int64, end:haxe.Int64):Trajectory",
+       "signature": "(begin:std.Int64, end:std.Int64):Trajectory",
        "doc": "Copy an integer-clock range and rebase its first instant to zero."
       },
       {
        "name": "interiorTimeAtOrBefore",
        "kind": "method",
-       "signature": "(latest:haxe.Int64):Null<haxe.Int64>",
+       "signature": "(latest:std.Int64):Null<std.Int64>",
        "doc": "A representable cut inside a polynomial, avoiding its one-sided knot states."
       },
       {
@@ -12128,9 +13654,15 @@
        "doc": "Offline, jerk-limited synchronized state-to-state motion. With `phase`,\nevery joint follows one profile scaled to its distance, so a move from\nrest to rest is a straight line in joint space (a planned edge).\n`targetVelocity` (default rest) lets the motion pass its target moving."
       },
       {
+       "name": "segmentCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Native piece count without copying coefficient arrays."
+      },
+      {
        "name": "segments",
        "kind": "method",
-       "signature": "():Array<{coefficients:Array<Array<Float>>, durationNs:haxe.Int64, timeFromStartNs:haxe.Int64}>",
+       "signature": "():Array<{coefficients:Array<Array<Float>>, durationNs:std.Int64, timeFromStartNs:std.Int64}>",
        "doc": "Copies polynomial coefficients for submission to an executor."
       },
       {
@@ -12148,8 +13680,8 @@
       {
        "name": "mergePositionBudget",
        "kind": "method",
-       "signature": "(positionTolerance:Array<Float>, velocityLimit:Array<Float>, accelerationLimit:Array<Float>, positionLower:Array<Float>, positionUpper:Array<Float>, maxSeconds:Float):Trajectory",
-       "doc": "Merge within joint-position allowances; derivative error bounds use each candidate's actual duration."
+       "signature": "(positionTolerance:Array<Float>, velocityLimit:Array<Float>, accelerationLimit:Array<Float>, positionLower:Array<Float>, positionUpper:Array<Float>, maxSeconds:Float, ?jerkLimit:Array<Float>):Trajectory",
+       "doc": "Merge within joint-position allowances and physical bounds, including jerk when claimed.\nDerivative error bounds use each candidate's actual duration."
       },
       {
        "name": "shape",
@@ -12166,8 +13698,14 @@
       {
        "name": "advanceJointContext",
        "kind": "method",
-       "signature": "(joint:Int, leadSeconds:Float, windowSeconds:Float, origin:haxe.Int64, finalContext:Bool):Trajectory",
+       "signature": "(joint:Int, leadSeconds:Float, windowSeconds:Float, origin:std.Int64, finalContext:Bool):Trajectory",
        "doc": "Pressure advance with the true continuous-motion origin and end flag.\nThe caller retains filter context and crops artificial context edges."
+      },
+      {
+       "name": "evaluatePositions",
+       "kind": "method",
+       "signature": "(timeSeconds:Float):Array<Float>",
+       "doc": "Evaluates the same native state while copying only joint positions."
       },
       {
        "name": "evaluate",
@@ -12188,7 +13726,7 @@
       {
        "name": "durationNanoseconds",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "duration",
@@ -12213,7 +13751,7 @@
       {
        "name": "nanoseconds",
        "kind": "method",
-       "signature": "(seconds:Float):haxe.Int64",
+       "signature": "(seconds:Float):std.Int64",
        "static": true
       }
      ]
@@ -12273,6 +13811,20 @@
        "kind": "method",
        "signature": "():Void",
        "static": true
+      },
+      {
+       "name": "copyPositions",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "static": true,
+       "doc": "Copies only positions. Call between `acquire` and `release`."
+      },
+      {
+       "name": "copyPositionsInto",
+       "kind": "method",
+       "signature": "(positions:Array<Float>):Void",
+       "static": true,
+       "doc": "Overwrites a caller-owned array. Call between `acquire` and `release`."
       },
       {
        "name": "copyOut",
@@ -12345,13 +13897,13 @@
       {
        "name": "resolutionNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(status:Int, joint:Int, derivativeOrder:Int, method:Int, value:Float, timeSeconds:Float, limit:Float, margin:Float, tolerance:Float, resolutionNs:haxe.Int64)"
+       "signature": "(status:Int, joint:Int, derivativeOrder:Int, method:Int, value:Float, timeSeconds:Float, limit:Float, margin:Float, tolerance:Float, resolutionNs:std.Int64)"
       },
       {
        "name": "fromNative",
@@ -12432,19 +13984,19 @@
       {
        "name": "modelRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "calibrationRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(jointCount:Int, modelRevision:haxe.Int64, calibrationRevision:haxe.Int64)"
+       "signature": "(jointCount:Int, modelRevision:std.Int64, calibrationRevision:std.Int64)"
       },
       {
        "name": "position",
@@ -12474,8 +14026,20 @@
       {
        "name": "timeResolutionNs",
        "kind": "method",
-       "signature": "(resolution:haxe.Int64):Void",
+       "signature": "(resolution:std.Int64):Void",
        "doc": "Executor clock resolution in nanoseconds; zero uses 1 ns. Round fractional device ticks up."
+      },
+      {
+       "name": "admitClockSteps",
+       "kind": "method",
+       "signature": "(admission:ClockStepAdmission):Void",
+       "doc": "Explicit per-coordinate modal and executed-coefficient allocations."
+      },
+      {
+       "name": "clockAdmission",
+       "kind": "method",
+       "signature": "():Null<ClockStepAdmission>",
+       "doc": "Revalidate clock claims and reject changes that lose their provenance."
       },
       {
        "name": "nativeValue",
@@ -12511,25 +14075,25 @@
       {
        "name": "modelRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "calibrationRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "trajectoryRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "executorTimeResolutionNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -12570,13 +14134,13 @@
       {
        "name": "setCollision",
        "kind": "method",
-       "signature": "(status:Int, method:Int, distance:Float, required:Float, timeSeconds:Float, segmentStart:Float, segmentEnd:Float, resolutionNs:haxe.Int64, nameA:String, nameB:String, objectA:Int = -1, objectB:Int = -1):Void",
+       "signature": "(status:Int, method:Int, distance:Float, required:Float, timeSeconds:Float, segmentStart:Float, segmentEnd:Float, resolutionNs:std.Int64, nameA:String, nameB:String, objectA:Int = -1, objectB:Int = -1):Void",
        "doc": "Records the planner's clearance check (COLLISION.md CL4b): a continuous\nbound (`MK_CHECK_METHOD_BOUND`, zero resolution) or a sampled check, the\ndistance and required clearance of the named pair, when, and over which\nsegment. Object ids are -1 when the world names bodies only."
       },
       {
        "name": "setTaskSpace",
        "kind": "method",
-       "signature": "(status:Int, worst:Float, timeSeconds:Float, tolerance:Float, resolutionNs:haxe.Int64):Void",
+       "signature": "(status:Int, worst:Float, timeSeconds:Float, tolerance:Float, resolutionNs:std.Int64):Void",
        "doc": "Records a task-space check sampled by the planner's kinematics layer."
       },
       {

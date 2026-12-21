@@ -5,114 +5,9 @@
    "name": "haxeon.platform",
    "types": [
     {
-     "name": "App",
-     "kind": "interface",
-     "file": "haxeon/packages/platform/src/haxeon/platform/App.hx",
-     "extends": [
-      "Disposable"
-     ],
-     "doc": "Application callbacks driven by a platform surface.",
-     "fields": [
-      {
-       "name": "ready",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Called once the surface can be drawn to, before the first frame."
-      },
-      {
-       "name": "frame",
-       "kind": "method",
-       "signature": "(tick:FrameTick, frame:SurfaceFrame):Void",
-       "doc": "Draws one frame into `frame`."
-      },
-      {
-       "name": "afterFrame",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Called after each frame, for work that should not delay it."
-      },
-      {
-       "name": "shouldQuit",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether the app is done; the loop stops after the frame in flight."
-      }
-     ]
-    },
-    {
-     "name": "AppLaunch",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/AppLaunch.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Owns a running application and closes it after its final frame completes.",
-     "fields": [
-      {
-       "name": "tick",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Runs one loop iteration. Returns false once the app has stopped and its last frame finished."
-      },
-      {
-       "name": "firstFramePresented",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether a frame has reached the screen yet."
-      },
-      {
-       "name": "stop",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Requests shutdown. Tick again if the last submitted frame is still pending."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
-     "name": "AppLoop",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/AppLoop.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Drives an app from native surface callbacks and the runtime's event pump.",
-     "fields": [
-      {
-       "name": "firstFramePresented",
-       "kind": "var",
-       "signature": "(default, null):Bool",
-       "doc": "Whether a frame has reached the screen yet."
-      },
-      {
-       "name": "stop",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Requests shutdown and reports whether all submitted work has completed."
-      },
-      {
-       "name": "tick",
-       "kind": "method",
-       "signature": "(wait:Bool = false):Bool",
-       "doc": "Pumps one tick. Returns false after the app stops and any submitted frame completes."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Stops the loop. A browser host continues ticking until any pending frame completes."
-      }
-     ]
-    },
-    {
      "name": "BindingError",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/BindingError.hx",
+     "file": "haxeon/packages/platform/src/BindingError.hx",
      "extends": [
       "PlatformError"
      ],
@@ -164,7 +59,7 @@
     {
      "name": "BindingErrorKind",
      "kind": "enum",
-     "file": "haxeon/packages/platform/src/haxeon/platform/BindingErrorKind.hx",
+     "file": "haxeon/packages/platform/src/BindingErrorKind.hx",
      "doc": "Stable managed error categories, separate from backend result codes.",
      "fields": [
       {
@@ -209,7 +104,7 @@
     {
      "name": "BrowserAppStatus",
      "kind": "enum",
-     "file": "haxeon/packages/platform/src/haxeon/platform/BrowserHost.hx",
+     "file": "haxeon/packages/platform/src/BrowserHost.hx",
      "doc": "Where a browser app is in its life.",
      "fields": [
       {
@@ -248,7 +143,7 @@
     {
      "name": "BrowserHost",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/BrowserHost.hx",
+     "file": "haxeon/packages/platform/src/BrowserHost.hx",
      "doc": "Drives the application registered by Runtime.launch from requestAnimationFrame.",
      "fields": [
       {
@@ -275,383 +170,9 @@
      ]
     },
     {
-     "name": "DisposalRegistration",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/DisposalRegistration.hx",
-     "doc": "Detach after manual disposal; release invokes the owner's cleanup first.",
-     "fields": [
-      {
-       "name": "detach",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Removes the registration without running its callback."
-      }
-     ]
-    },
-    {
-     "name": "DisposalRegistry",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/DisposalRegistry.hx",
-     "doc": "The cleanups of what one owner (a renderer, a window) has created: each is registered when its resource is made and run\nwhen the owner releases everything, latest first. A registration that releases or detaches early leaves the registry, so\nreleased resources are not kept alive.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()",
-       "doc": "An empty registry."
-      },
-      {
-       "name": "register",
-       "kind": "method",
-       "signature": "(release:() -> Void):DisposalRegistration",
-       "doc": "Registers `release` to run when the registry releases its entries. The registration it returns detaches it, for a\nresource disposed of on its own. Throws when `release` is null."
-      },
-      {
-       "name": "releaseAll",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Runs every registered release, latest first; one that throws stays registered, and the first error is rethrown."
-      },
-      {
-       "name": "count",
-       "kind": "method",
-       "signature": "():Int",
-       "doc": "How many registrations are still held."
-      }
-     ]
-    },
-    {
-     "name": "EventLoop",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/EventLoop.hx",
-     "doc": "One platform event cycle for applications and hosts that supply their own frame scheduling.",
-     "fields": [
-      {
-       "name": "batchExhausted",
-       "kind": "var",
-       "signature": "(default, null):Bool",
-       "doc": "Whether the last drain reached its batch limit."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(events:EventPump)",
-       "doc": "A loop over `events`."
-      },
-      {
-       "name": "drain",
-       "kind": "method",
-       "signature": "(?keepPolling:() -> Bool):Bool",
-       "doc": "Drains a bounded batch without blocking."
-      },
-      {
-       "name": "step",
-       "kind": "method",
-       "signature": "(afterPoll:(Bool) -> Float):Bool",
-       "doc": "Drains a batch, then waits for events as long as `afterPoll` says, given whether there were any: the seconds to wait,\nor 0 or less not to. Whether it waited."
-      },
-      {
-       "name": "run",
-       "kind": "method",
-       "signature": "(tick:() -> Bool):Void",
-       "static": true,
-       "doc": "Drives a desktop session until its current iteration reports that it is finished."
-      }
-     ]
-    },
-    {
-     "name": "FileWatch",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/FileWatch.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Directories watched on a thread of their own, their changes delivered on the event pump's thread: `std.fs.Watcher`\nfor an app with an event loop. A registration is complete when `add` returns. Paths are reported under the spelling\na directory was added with; compare them with `pathKey`.\n\nWhen changes were lost the watching thread registers its directories again (picking up any created meanwhile), and\nthe watch then reports `Rescan`; a registered directory that is gone, whether it was removed or could not be\nregistered again, is reported `Lost` and forgotten. The app thread never waits for that walk.",
-     "fields": [
-      {
-       "name": "create",
-       "kind": "method",
-       "signature": "(events:EventPump, listener:(FileWatchEvent) -> Void):Result<FileWatch, FileError>",
-       "static": true,
-       "doc": "A watch delivering its events to `listener` through `events`; `Unsupported` where the system cannot watch."
-      },
-      {
-       "name": "add",
-       "kind": "method",
-       "signature": "(path:String, recursive:Bool):Result<Void, FileError>",
-       "doc": "Watches the directory `path`, and everything under it when `recursive`, from when it returns. Adding a\ndirectory again is no failure; `NotFound`, `NotADirectory` or `PermissionDenied` when it cannot be watched."
-      },
-      {
-       "name": "remove",
-       "kind": "method",
-       "signature": "(path:String):Void",
-       "doc": "Stops watching `path` and everything registered under it."
-      },
-      {
-       "name": "exclude",
-       "kind": "method",
-       "signature": "(path:String):Result<Void, FileError>",
-       "doc": "Leaves `path` and everything under it out of recursive registrations, including directories created there later."
-      },
-      {
-       "name": "directories",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "doc": "The registered directories."
-      },
-      {
-       "name": "exclusions",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "doc": "The excluded subtrees."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether it has been disposed."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Stops watching, and waits for the watching thread to let go; safe to call more than once."
-      },
-      {
-       "name": "pathKey",
-       "kind": "method",
-       "signature": "(path:String):String",
-       "static": true,
-       "doc": "A path in the form events and registrations are compared in: forward slashes, no trailing one, and folded case\nwhere the filesystem ignores it."
-      },
-      {
-       "name": "within",
-       "kind": "method",
-       "signature": "(parent:String, child:String):Bool",
-       "static": true,
-       "doc": "Whether `child` is `parent` or below it, for paths in any spelling."
-      }
-     ]
-    },
-    {
-     "name": "FileWatchEvent",
-     "kind": "enum",
-     "file": "haxeon/packages/platform/src/haxeon/platform/FileWatchEvent.hx",
-     "doc": "What a file watch reports, on the event pump's thread.",
-     "fields": [
-      {
-       "name": "Changed",
-       "kind": "case",
-       "signature": "(path:String, kind:ChangeKind)",
-       "doc": "The entry at `path` was `kind`; compare paths with `FileWatch.pathKey`."
-      },
-      {
-       "name": "Rescan",
-       "kind": "case",
-       "signature": "",
-       "doc": "Changes were lost. The registrations were renewed, so what is reported from here on is complete again; what\nhappened before needs comparing with the tree."
-      },
-      {
-       "name": "Lost",
-       "kind": "case",
-       "signature": "(path:String)",
-       "doc": "A registered directory no longer exists, so it is no longer watched."
-      },
-      {
-       "name": "Failed",
-       "kind": "case",
-       "signature": "(error:FileError)",
-       "doc": "The watch could not register a directory again and has disposed itself; changes are no longer reported."
-      }
-     ]
-    },
-    {
-     "name": "FrameLimit",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/FrameLimit.hx",
-     "doc": "Counts successful presentations toward a diagnostic stop.",
-     "fields": [
-      {
-       "name": "reached",
-       "kind": "var",
-       "signature": "(default, null):Bool",
-       "doc": "Whether the last counted presentation used up the limit, so the loop should stop."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(count:Int, ?accepts:() -> Bool)",
-       "doc": "A limit of `count` presentations; 0 sets none. `accepts`, when given, decides whether a presentation counts, as the\nUI host's capture does until its frame is ready."
-      },
-      {
-       "name": "needsFrames",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether presentations remain to count, so the loop asks for frames even while idle."
-      },
-      {
-       "name": "presented",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Counts a successful presentation, unless `accepts` refuses it."
-      },
-      {
-       "name": "fromArguments",
-       "kind": "method",
-       "signature": "(arguments:Array<String>):Int",
-       "static": true,
-       "doc": "The count `--frames=N` asks for among `arguments`, or 0 without one; throws on a malformed value."
-      }
-     ]
-    },
-    {
-     "name": "FrameRecorder",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/FrameRecorder.hx",
-     "doc": "Samples submission and presentation timestamps for a surface's frame callbacks.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?onSubmitted:(SurfaceFrameTiming) -> Void, ?onPresented:(SurfaceFrameTiming, Float) -> Void)",
-       "doc": "A recorder calling `onSubmitted` as frames are submitted and `onPresented` when they reach the screen."
-      },
-      {
-       "name": "begin",
-       "kind": "method",
-       "signature": "(surface:Surface, callbackSeconds:Float):SurfaceFrameTiming",
-       "doc": "Starts timing a frame of `surface` whose callback ran at `callbackSeconds`."
-      },
-      {
-       "name": "track",
-       "kind": "method",
-       "signature": "(timing:SurfaceFrameTiming, ?notify:(Float) -> Void):Void",
-       "doc": "Retains recent samples long enough for asynchronous display feedback."
-      },
-      {
-       "name": "collect",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Delivers the presentation times the backend has reported since the last call."
-      }
-     ]
-    },
-    {
-     "name": "FrameTick",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/FrameTick.hx",
-     "doc": "Monotonic callback time in seconds and the size of the framebuffer in pixels.",
-     "fields": [
-      {
-       "name": "timeSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "The callback's monotonic time."
-      },
-      {
-       "name": "deltaSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "Time since the previous app frame, capped by AppLoop. Raw surface ticks default to zero."
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "The framebuffer's width, in pixels."
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "The framebuffer's height, in pixels."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(timeSeconds:Float, width:Int, height:Int, deltaSeconds:Float = 0.0)",
-       "doc": "A tick at `timeSeconds` for a `width` by `height` framebuffer."
-      }
-     ]
-    },
-    {
-     "name": "GraphicsImageRef",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/GraphicsImageRef.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "An explicitly retained, backend-neutral sampled graphics image reference.",
-     "fields": [
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Its width, in pixels."
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Its height, in pixels."
-      },
-      {
-       "name": "api",
-       "kind": "var",
-       "signature": ":GraphicsApi",
-       "final": true,
-       "doc": "The graphics API it belongs to."
-      },
-      {
-       "name": "fromBorrowedHandle",
-       "kind": "method",
-       "signature": "(value:GraphicsImage, width:Int, height:Int, api:GraphicsApi):GraphicsImageRef",
-       "static": true,
-       "doc": "Retains a borrowed core graphics image handle and associates its known\nproducer metadata: the entry point for a module that produces images, such\nas a GPU image or a scene renderer, to hand one to platform consumers.\nThe returned value owns its reference independently of the original\nproducer and must be released with dispose(). The caller must supply the\ndimensions and API reported by that producer."
-      },
-      {
-       "name": "fromBorrowedId",
-       "kind": "method",
-       "signature": "(id:Int, width:Int, height:Int):GraphicsImageRef",
-       "static": true,
-       "doc": "Retains a borrowed image returned across an ID-only module boundary, such as a scene renderer's output, reading its API\nfrom the core. The returned value must be released with dispose()."
-      },
-      {
-       "name": "retain",
-       "kind": "method",
-       "signature": "():GraphicsImageRef",
-       "doc": "Creates another independently owned reference to this image."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases this reference. Repeated disposal is safe."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether it has been disposed."
-      },
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():GraphicsImage",
-       "doc": "Native token for consumers that pass the image to the core, such as a UI surface drawing it; borrowed, valid until this\nreference is disposed."
-      }
-     ]
-    },
-    {
      "name": "NativeKitError",
      "kind": "enum",
-     "file": "haxeon/packages/platform/src/haxeon/platform/NativeKitError.hx",
+     "file": "haxeon/packages/platform/src/NativeKitError.hx",
      "doc": "Why NativeKit could not do what the environment decides: no such feature or device, nothing there, the network or\nthe user refusing. It is what an operation's `Result` holds as its `Err`, and what a `NativeKitException` carries\nwhere an API throws instead. A failure that is the program's mistake (a bad argument or handle, the wrong thread)\nis not one of these: it throws a `BindingError`. `reason` is NativeKit's own explanation, empty when it gave none.",
      "fields": [
       {
@@ -731,7 +252,7 @@
     {
      "name": "NativeKitException",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/NativeKitException.hx",
+     "file": "haxeon/packages/platform/src/NativeKitException.hx",
      "extends": [
       "PlatformError"
      ],
@@ -755,7 +276,7 @@
     {
      "name": "NativeKitStatus",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/NativeKitStatus.hx",
+     "file": "haxeon/packages/platform/src/NativeKitStatus.hx",
      "doc": "NativeKit's result codes, told apart for the packages that call it: a code that is the program's mistake throws a\n`BindingError`, and any other is a `NativeKitError`, returned in a `Result` or thrown as a `NativeKitException`.\n`diagnostic` is the calling module's last error (`nk_last_error` and the like).",
      "fields": [
       {
@@ -805,7 +326,7 @@
     {
      "name": "NetworkError",
      "kind": "enum",
-     "file": "haxeon/packages/platform/src/haxeon/platform/NetworkError.hx",
+     "file": "haxeon/packages/platform/src/NetworkError.hx",
      "doc": "Why a network operation failed: an HTTP request or a transport's connection. It reaches a caller as\n`NativeKitError.Network`; a cancelled request is `Cancelled`, a transport that would block `Busy`, and a response\nor message over its limit `TooLarge`, as for any other NativeKit call.",
      "fields": [
       {
@@ -871,114 +392,9 @@
      ]
     },
     {
-     "name": "Notification",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/Notification.hx",
-     "doc": "A desktop notification the app showed. `shown` settles once the platform shows it, or with why it could not. The\nuser may then activate it, with the action they chose (`onActivated`), or dismiss it (`onDismissed`); either ends\nit, as does `close`, which removes it from the screen.",
-     "fields": [
-      {
-       "name": "shown",
-       "kind": "var",
-       "signature": ":Future<Result<Void, NativeKitError>>",
-       "final": true,
-       "doc": "Whether the platform showed it."
-      },
-      {
-       "name": "show",
-       "kind": "method",
-       "signature": "(events:EventPump, options:NotificationOptions):Result<Notification, NativeKitError>",
-       "static": true,
-       "doc": "Shows a notification of `options`, answering through `events`; `Unsupported` where the platform has none."
-      },
-      {
-       "name": "onActivated",
-       "kind": "method",
-       "signature": "(handler:(String) -> Void):Void",
-       "doc": "Calls `handler` with the action the user chose when they activate the notification (\"default\" for its body)."
-      },
-      {
-       "name": "onDismissed",
-       "kind": "method",
-       "signature": "(handler:() -> Void):Void",
-       "doc": "Calls `handler` when the notification is dismissed, by the user, the platform or `close`."
-      },
-      {
-       "name": "close",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Removes the notification; `onDismissed` follows. Does nothing once it has ended."
-      },
-      {
-       "name": "isEnded",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether it has ended: activated, dismissed, or failed to show."
-      }
-     ]
-    },
-    {
-     "name": "NotificationOptions",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/NotificationOptions.hx",
-     "doc": "What a desktop notification shows (`Notification.show`).",
-     "fields": [
-      {
-       "name": "title",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The title, which a notification must have."
-      },
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "The text under the title, or null for none."
-      },
-      {
-       "name": "icon",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "A platform icon name or an absolute file path, or null for the app's."
-      },
-      {
-       "name": "timeoutSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "doc": "How long it shows, in seconds; 0 leaves it to the platform."
-      },
-      {
-       "name": "silent",
-       "kind": "var",
-       "signature": ":Bool",
-       "doc": "Whether it shows without a sound or vibration, where the platform lets it."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(title:String)",
-       "doc": "A notification titled `title`."
-      }
-     ]
-    },
-    {
-     "name": "PlatformClock",
-     "kind": "module",
-     "file": "haxeon/packages/platform/src/haxeon/platform/PlatformClock.hx",
-     "fields": [
-      {
-       "name": "now",
-       "kind": "method",
-       "signature": "():Float",
-       "static": true,
-       "doc": "The platform's time now, in seconds."
-      }
-     ]
-    },
-    {
      "name": "PlatformError",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/PlatformError.hx",
+     "file": "haxeon/packages/platform/src/PlatformError.hx",
      "extends": [
       "Exception"
      ],
@@ -1019,11 +435,174 @@
        "doc": "An error with `code` from `domain` in `operation`."
       }
      ]
+    }
+   ]
+  },
+  {
+   "name": "haxeon.platform.app",
+   "types": [
+    {
+     "name": "App",
+     "kind": "interface",
+     "file": "haxeon/packages/platform/src/app/App.hx",
+     "extends": [
+      "Disposable"
+     ],
+     "doc": "Application callbacks driven by a platform surface.",
+     "fields": [
+      {
+       "name": "ready",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Called once the surface can be drawn to, before the first frame."
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "(tick:FrameTick, frame:SurfaceFrame):Void",
+       "doc": "Draws one frame into `frame`."
+      },
+      {
+       "name": "afterFrame",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Called after each frame, for work that should not delay it."
+      },
+      {
+       "name": "shouldQuit",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the app is done; the loop stops after the frame in flight."
+      }
+     ]
+    },
+    {
+     "name": "AppLaunch",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/app/AppLaunch.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Owns a running application and closes it after its final frame completes.",
+     "fields": [
+      {
+       "name": "tick",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Runs one loop iteration. Returns false once the app has stopped and its last frame finished."
+      },
+      {
+       "name": "firstFramePresented",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a frame has reached the screen yet."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Requests shutdown. Tick again if the last submitted frame is still pending."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "AppLoop",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/app/AppLoop.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Drives an app from native surface callbacks and the runtime's event pump.",
+     "fields": [
+      {
+       "name": "firstFramePresented",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether a frame has reached the screen yet."
+      },
+      {
+       "name": "stop",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Requests shutdown and reports whether all submitted work has completed."
+      },
+      {
+       "name": "tick",
+       "kind": "method",
+       "signature": "(wait:Bool = false):Bool",
+       "doc": "Pumps one tick. Returns false after the app stops and any submitted frame completes."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stops the loop. A browser host continues ticking until any pending frame completes."
+      }
+     ]
+    },
+    {
+     "name": "EventLoop",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/app/EventLoop.hx",
+     "doc": "One platform event cycle for applications and hosts that supply their own frame scheduling.",
+     "fields": [
+      {
+       "name": "batchExhausted",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether the last drain reached its batch limit."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(events:EventPump)",
+       "doc": "A loop over `events`."
+      },
+      {
+       "name": "drain",
+       "kind": "method",
+       "signature": "(?keepPolling:() -> Bool):Bool",
+       "doc": "Drains a bounded batch without blocking."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(afterPoll:(Bool) -> Float):Bool",
+       "doc": "Drains a batch, then waits for events as long as `afterPoll` says, given whether there were any: the seconds to wait,\nor 0 or less not to. Whether it waited."
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(tick:() -> Bool):Void",
+       "static": true,
+       "doc": "Drives a desktop session until its current iteration reports that it is finished."
+      }
+     ]
+    },
+    {
+     "name": "PlatformClock",
+     "kind": "module",
+     "file": "haxeon/packages/platform/src/app/PlatformClock.hx",
+     "fields": [
+      {
+       "name": "now",
+       "kind": "method",
+       "signature": "():Float",
+       "static": true,
+       "doc": "The platform's time now, in seconds."
+      }
+     ]
     },
     {
      "name": "Runtime",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/Runtime.hx",
+     "file": "haxeon/packages/platform/src/app/Runtime.hx",
      "implements": [
       "Disposable"
      ],
@@ -1119,7 +698,7 @@
     {
      "name": "RuntimeOptions",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/RuntimeOptions.hx",
+     "file": "haxeon/packages/platform/src/app/RuntimeOptions.hx",
      "doc": "Application identity, event-queue and render-thread options used to start a runtime.",
      "fields": [
       {
@@ -1159,671 +738,6 @@
        "doc": "The generated ABI record for these options, for the `Native` interop entry points."
       }
      ]
-    },
-    {
-     "name": "Surface",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/Surface.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Owns one graphics surface attached to a NativeKit window.",
-     "fields": [
-      {
-       "name": "borrowNativeHandle",
-       "kind": "method",
-       "signature": "(value:SurfaceHandle, ?events:EventPump):Surface",
-       "static": true,
-       "doc": "Creates a non-owning view of a surface managed by a raw NativeKit host."
-      },
-      {
-       "name": "ownsEventSource",
-       "kind": "method",
-       "signature": "(source:Handle):Bool",
-       "doc": "Whether a platform event came from this surface."
-      },
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():SurfaceHandle",
-       "doc": "The native surface, for packages that draw to it and for interop."
-      },
-      {
-       "name": "onReady",
-       "kind": "method",
-       "signature": "(handler:() -> Void):EventSubscription",
-       "doc": "Observes readiness for this surface."
-      },
-      {
-       "name": "onLost",
-       "kind": "method",
-       "signature": "(handler:() -> Void):EventSubscription",
-       "doc": "Observes loss of the surface drawable or context."
-      },
-      {
-       "name": "onResize",
-       "kind": "method",
-       "signature": "(handler:(Int, Int, Int, Int) -> Void):EventSubscription",
-       "doc": "Observes logical and framebuffer resize dimensions for this surface."
-      },
-      {
-       "name": "onFrameComplete",
-       "kind": "method",
-       "signature": "(handler:(haxe.Int64, Result<Void, NativeKitError>) -> Void):EventSubscription",
-       "doc": "Observes completion of submitted frames for this surface: each frame's token, and whether it was shown."
-      },
-      {
-       "name": "onFrame",
-       "kind": "method",
-       "signature": "(handler:(Int, Int) -> Void):SurfaceFrameSubscription",
-       "doc": "Replaces the current frame handler and roots it until dispose/detach succeeds."
-      },
-      {
-       "name": "onFrameTick",
-       "kind": "method",
-       "signature": "(handler:(FrameTick) -> Void):SurfaceFrameSubscription",
-       "doc": "Registers a frame callback with a monotonic timestamp and framebuffer dimensions."
-      },
-      {
-       "name": "setBounds",
-       "kind": "method",
-       "signature": "(x:Int, y:Int, width:Int, height:Int):Void",
-       "doc": "Sets the surface's bounds in logical window pixels."
-      },
-      {
-       "name": "acquireFrame",
-       "kind": "method",
-       "signature": "():SurfaceFrame",
-       "doc": "Acquires the surface target for render-executor submission."
-      },
-      {
-       "name": "captureFrameTiming",
-       "kind": "method",
-       "signature": "(?callbackSeconds:Float):SurfaceFrameTiming",
-       "doc": "Captures timing for the current frame callback. Backends may omit a presentation ID."
-      },
-      {
-       "name": "clearFrameCallback",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Detaches the installed frame handler, if any."
-      },
-      {
-       "name": "setFrameMode",
-       "kind": "method",
-       "signature": "(mode:SurfaceFrameMode):Void",
-       "doc": "Selects continuous or on-demand callbacks for this surface."
-      },
-      {
-       "name": "requestFrame",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Queues a redraw, including when the surface is in on-demand mode."
-      },
-      {
-       "name": "registerDependent",
-       "kind": "method",
-       "signature": "(release:() -> Void):DisposalRegistration",
-       "doc": "Registers a resource that must be released before this surface."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "releaseBorrowed",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases a borrowed wrapper without destroying its host-owned surface."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether it has been disposed."
-      }
-     ]
-    },
-    {
-     "name": "SurfaceFrame",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/SurfaceFrame.hx",
-     "doc": "Immutable surface target acquired for a deferred render submission.\n\nAcquire on the platform executor, submit the batch on the render executor,\nthen present or cancel this frame on the platform executor.",
-     "fields": [
-      {
-       "name": "present",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Presents the submitted frame and releases its platform transaction."
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Cancels the frame and releases its platform transaction."
-      },
-      {
-       "name": "isFinished",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether it has been presented or cancelled."
-      },
-      {
-       "name": "token",
-       "kind": "method",
-       "signature": "():haxe.Int64",
-       "doc": "Identifies this transaction in SurfaceFrameComplete events, including after submission."
-      },
-      {
-       "name": "submit",
-       "kind": "method",
-       "signature": "(steps:Array<SurfaceFrameStep>):Void",
-       "doc": "Transfers the frame and ordered steps. Listen for SurfaceFrameComplete to get the result."
-      },
-      {
-       "name": "nativeTarget",
-       "kind": "method",
-       "signature": "():SurfaceFrameTarget",
-       "doc": "Native render target of the frame, for a render executor that draws into it, such as a GPU batch."
-      },
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():SurfaceFrameHandle",
-       "doc": "Native token for render-executor interoperability."
-      },
-      {
-       "name": "belongsTo",
-       "kind": "method",
-       "signature": "(surface:Surface):Bool",
-       "doc": "Whether it is a frame of `surface`."
-      }
-     ]
-    },
-    {
-     "name": "SurfaceFrameStep",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/SurfaceFrameStep.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Owns module-prepared frame work until it is submitted or disposed.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(handle:SurfaceFrameStepHandle)",
-       "doc": "Takes ownership of `handle`, frame work a module (a GPU batch, a UI renderer) prepared, until SurfaceFrame.submit\nconsumes it or it is disposed."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
-     "name": "SurfaceFrameSubscription",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/SurfaceFrameSubscription.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Registration token for one retained NativeKit frame callback.",
-     "fields": [
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether it has been disposed."
-      }
-     ]
-    },
-    {
-     "name": "SurfaceFrameTiming",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/SurfaceFrameTiming.hx",
-     "doc": "Timing for one surface callback. All timestamps use monotonic seconds.",
-     "fields": [
-      {
-       "name": "frameId",
-       "kind": "var",
-       "signature": ":Null<haxe.Int64>",
-       "final": true,
-       "doc": "The backend's id for the frame, or null when it reports no presentation feedback."
-      },
-      {
-       "name": "callbackSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true,
-       "doc": "When the frame callback ran."
-      },
-      {
-       "name": "submittedSeconds",
-       "kind": "var",
-       "signature": "(default, null):Null<Float>",
-       "doc": "When drawing was submitted, or null until `markSubmitted`."
-      },
-      {
-       "name": "markSubmitted",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Records when the caller finished submitting drawing commands."
-      },
-      {
-       "name": "presentationSeconds",
-       "kind": "method",
-       "signature": "():Null<Float>",
-       "doc": "Returns the display timestamp when the backend has feedback for this frame."
-      }
-     ]
-    },
-    {
-     "name": "SurfaceOptions",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/SurfaceOptions.hx",
-     "doc": "Graphics API, logical bounds, sharing, and flags for a window surface.",
-     "fields": [
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "Its width, in logical pixels."
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "Its height, in logical pixels."
-      },
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "Its left edge within the window."
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "Its top edge within the window."
-      },
-      {
-       "name": "flags",
-       "kind": "var",
-       "signature": ":SurfaceFlags",
-       "doc": "Its buffers and behaviour, such as depth or filling the window."
-      },
-      {
-       "name": "api",
-       "kind": "var",
-       "signature": ":GraphicsApi",
-       "doc": "The graphics API, or zero for the default."
-      },
-      {
-       "name": "majorVersion",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "The API's major version, for OpenGL."
-      },
-      {
-       "name": "minorVersion",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "The API's minor version."
-      },
-      {
-       "name": "shareSurface",
-       "kind": "var",
-       "signature": ":Null<Surface>",
-       "doc": "A surface whose graphics resources it shares, or null."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(width:Int, height:Int)",
-       "doc": "Options for a `width` by `height` surface."
-      },
-      {
-       "name": "nativeValue",
-       "kind": "method",
-       "signature": "():SurfaceOptions",
-       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
-      }
-     ]
-    },
-    {
-     "name": "WebView",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/WebView.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Owns one native child WebView.",
-     "fields": [
-      {
-       "name": "createNative",
-       "kind": "method",
-       "signature": "(parent:Handle, options:WebviewOptions):WebView",
-       "static": true,
-       "doc": "A web view in the native window `parent`, from a generated options record; the caller disposes it."
-      },
-      {
-       "name": "show",
-       "kind": "method",
-       "signature": "(visible:Bool):Void",
-       "doc": "Shows or hides it."
-      },
-      {
-       "name": "setBounds",
-       "kind": "method",
-       "signature": "(x:Int, y:Int, width:Int, height:Int):Void",
-       "doc": "Moves and resizes it within its window."
-      },
-      {
-       "name": "setHtml",
-       "kind": "method",
-       "signature": "(html:String, ?baseUrl:String):Void",
-       "doc": "Loads `html`, resolving relative URLs against `baseUrl`."
-      },
-      {
-       "name": "navigate",
-       "kind": "method",
-       "signature": "(url:String):Void",
-       "doc": "Loads `url`."
-      },
-      {
-       "name": "reload",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Reloads the page."
-      },
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():WebViewHandle",
-       "doc": "The native web view, for interop."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether it has been disposed."
-      }
-     ]
-    },
-    {
-     "name": "WebViewOptions",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/WebViewOptions.hx",
-     "doc": "Logical bounds, flags, and initial URL for an owned child WebView.",
-     "fields": [
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "Its width."
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "Its height."
-      },
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "Its left edge within the window."
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "Its top edge within the window."
-      },
-      {
-       "name": "flags",
-       "kind": "var",
-       "signature": ":WebviewFlags",
-       "doc": "Its behaviour, such as developer tools."
-      },
-      {
-       "name": "initialUrl",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "The page it opens, or null."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(width:Int, height:Int)",
-       "doc": "Options for a `width` by `height` web view."
-      },
-      {
-       "name": "nativeValue",
-       "kind": "method",
-       "signature": "():WebviewOptions",
-       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
-      }
-     ]
-    },
-    {
-     "name": "Window",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/Window.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Owns one NativeKit top-level window and resources created inside it.",
-     "fields": [
-      {
-       "name": "nativeHandle",
-       "kind": "method",
-       "signature": "():WindowHandle",
-       "doc": "The native window, for packages that host content in it and for interop."
-      },
-      {
-       "name": "onKey",
-       "kind": "method",
-       "signature": "(handler:(Key, Int, InputAction, Modifiers) -> Bool):EventSubscription",
-       "doc": "Receives keys for this window in registration order. Return true to handle a key."
-      },
-      {
-       "name": "onClose",
-       "kind": "method",
-       "signature": "(handler:() -> Void):EventSubscription",
-       "doc": "Observes a close request from this window."
-      },
-      {
-       "name": "onResize",
-       "kind": "method",
-       "signature": "(handler:(Int, Int) -> Void):EventSubscription",
-       "doc": "Observes changes to the window's logical client size."
-      },
-      {
-       "name": "setDecorationRegions",
-       "kind": "method",
-       "signature": "(regions:Array<WindowDecorationRegion>):Void",
-       "doc": "Replaces the logical hit-test regions used by custom native window chrome."
-      },
-      {
-       "name": "setDecorationRegionsNative",
-       "kind": "method",
-       "signature": "(regions:Array<WindowDecorationRegion>):Void",
-       "doc": "Raw ABI entrypoint for native window chrome integrations."
-      },
-      {
-       "name": "createSurface",
-       "kind": "method",
-       "signature": "(options:SurfaceOptions):Surface",
-       "doc": "Adds a drawing surface, disposed with the window."
-      },
-      {
-       "name": "createSurfaceNative",
-       "kind": "method",
-       "signature": "(options:SurfaceOptions):Surface",
-       "doc": "Adds a surface from a generated options record."
-      },
-      {
-       "name": "createWebView",
-       "kind": "method",
-       "signature": "(options:WebViewOptions):WebView",
-       "doc": "Adds a web view, disposed with the window."
-      },
-      {
-       "name": "createWebViewNative",
-       "kind": "method",
-       "signature": "(options:WebviewOptions):WebView",
-       "doc": "Adds a web view from a generated options record."
-      },
-      {
-       "name": "registerDependent",
-       "kind": "method",
-       "signature": "(dispose:() -> Void):DisposalRegistration",
-       "doc": "Registers an adapter-owned child that must be released before this window."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Destroys children before the window; safe to call more than once."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether it has been disposed."
-      }
-     ]
-    },
-    {
-     "name": "WindowDecorationRegion",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/WindowDecorationRegion.hx",
-     "doc": "A native window-chrome hit region, measured in logical client coordinates.",
-     "fields": [
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":Float",
-       "doc": "Its left edge."
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":Float",
-       "doc": "Its top edge."
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "doc": "Its width."
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float",
-       "doc": "Its height."
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":WindowDecorationRegionKind",
-       "doc": "What it does: drag the window, or act as a caption button."
-      },
-      {
-       "name": "cursorShape",
-       "kind": "var",
-       "signature": ":Null<NativeCursorShape>",
-       "doc": "A standard cursor for this region, or null for the native default its kind implies."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, width:Float, height:Float, kind:WindowDecorationRegionKind)",
-       "doc": "A region of `kind`."
-      },
-      {
-       "name": "nativeValue",
-       "kind": "method",
-       "signature": "():WindowDecorationRegion",
-       "doc": "The generated ABI record for it."
-      }
-     ]
-    },
-    {
-     "name": "WindowOptions",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/WindowOptions.hx",
-     "doc": "Initial logical size, title, ownership, and flags for a window.",
-     "fields": [
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "Its width, in logical pixels."
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "Its height, in logical pixels."
-      },
-      {
-       "name": "title",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "Its title, or null."
-      },
-      {
-       "name": "flags",
-       "kind": "var",
-       "signature": ":WindowFlags",
-       "doc": "Its behaviour, such as resizable or borderless."
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":WindowKind",
-       "doc": "What kind of window it is."
-      },
-      {
-       "name": "owner",
-       "kind": "var",
-       "signature": ":Null<Window>",
-       "doc": "The window it belongs to, for dialogs and tool windows."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(width:Int, height:Int)",
-       "doc": "Options for a `width` by `height` window."
-      },
-      {
-       "name": "nativeValue",
-       "kind": "method",
-       "signature": "():WindowOptions",
-       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
-      }
-     ]
     }
    ]
   },
@@ -1833,7 +747,7 @@
     {
      "name": "Requests",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/async/Requests.hx",
+     "file": "haxeon/packages/platform/src/async/Requests.hx",
      "doc": "One registry owns completion, cancellation, and detachment for every request and task.",
      "fields": [
       {
@@ -1899,7 +813,7 @@
       {
        "name": "trackNative",
        "kind": "method",
-       "signature": "<T>(request:haxe.Int64, decode:(PlatformEvent) -> Outcome<T>, ?cancelNative:() -> Void):Future<T>",
+       "signature": "<T>(request:std.Int64, decode:(PlatformEvent) -> Outcome<T>, ?cancelNative:() -> Void):Future<T>",
        "doc": "Explicit interop for a native request, whose `decode` gives its outcome. A decoder that throws has a bug: the future\nsettles as `Stopped` and the exception reaches the event pump."
       },
       {
@@ -1907,12 +821,6 @@
        "kind": "method",
        "signature": "<T>(task:Task, decode:(Bytes) -> T):Future<Result<T, NativeKitError>>",
        "doc": "Observes a native task without installing a managed worker callback. The caller owns the task."
-      },
-      {
-       "name": "handle",
-       "kind": "method",
-       "signature": "(value:PlatformEvent):Bool",
-       "doc": "Settles the request a native event answers that only `trackNative` follows."
       },
       {
        "name": "pending",
@@ -1925,7 +833,7 @@
     {
      "name": "Task",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/async/Task.hx",
+     "file": "haxeon/packages/platform/src/async/Task.hx",
      "implements": [
       "Disposable"
      ],
@@ -1978,7 +886,7 @@
     {
      "name": "FileDialogFilter",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/dialog/FileDialogFilter.hx",
+     "file": "haxeon/packages/platform/src/dialog/FileDialogFilter.hx",
      "doc": "One named group of file patterns accepted by a resource dialog.",
      "fields": [
       {
@@ -2010,7 +918,7 @@
     {
      "name": "FileDialogOptions",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/dialog/FileDialogOptions.hx",
+     "file": "haxeon/packages/platform/src/dialog/FileDialogOptions.hx",
      "doc": "Title, initial resource location, suggested name, flags, and chooser filters.",
      "fields": [
       {
@@ -2060,7 +968,7 @@
     {
      "name": "MessageAnswer",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/dialog/MessageAnswer.hx",
+     "file": "haxeon/packages/platform/src/dialog/MessageAnswer.hx",
      "doc": "How the user answered a message dialog: the button, and whether they ticked its checkbox, when it had one.",
      "fields": [
       {
@@ -2088,7 +996,7 @@
     {
      "name": "MessageDialogOptions",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/dialog/MessageDialogOptions.hx",
+     "file": "haxeon/packages/platform/src/dialog/MessageDialogOptions.hx",
      "doc": "Message text, presentation kind, and buttons for a native dialog.",
      "fields": [
       {
@@ -2149,7 +1057,7 @@
     {
      "name": "EventPump",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/event/EventPump.hx",
+     "file": "haxeon/packages/platform/src/event/EventPump.hx",
      "doc": "The managed owner of NativeKit's native event queue.",
      "fields": [
       {
@@ -2219,7 +1127,7 @@
     {
      "name": "EventSubscription",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/event/EventSubscription.hx",
+     "file": "haxeon/packages/platform/src/event/EventSubscription.hx",
      "implements": [
       "Disposable"
      ],
@@ -2242,7 +1150,7 @@
     {
      "name": "PlatformEvent",
      "kind": "enum",
-     "file": "haxeon/packages/platform/src/haxeon/platform/event/PlatformEvent.hx",
+     "file": "haxeon/packages/platform/src/event/PlatformEvent.hx",
      "doc": "What happens that NativeKit reports, decoded into managed values: input, windows, surfaces, web views, audio and the\nlike. The answer to a request the app made (a clipboard read, a dialog, a task) is not one of these: it settles the\nrequest's future (`Requests`), so only the caller sees it.",
      "fields": [
       {
@@ -2284,13 +1192,13 @@
       {
        "name": "WebViewNavigationRequest",
        "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64, url:String)",
+       "signature": "(source:Handle, request:std.Int64, url:String)",
        "doc": "A web view's page wants to load `url`; the host allows or blocks it."
       },
       {
        "name": "Raw",
        "kind": "case",
-       "signature": "(kind:EventKind, source:Handle, request:haxe.Int64, result:Result, flags:Int, dataCount:Int, data:Bytes)",
+       "signature": "(kind:EventKind, source:Handle, request:std.Int64, result:Result, flags:Int, dataCount:Int, data:Bytes)",
        "doc": "A native event with no typed case."
       },
       {
@@ -2434,7 +1342,7 @@
       {
        "name": "SurfaceFrameComplete",
        "kind": "case",
-       "signature": "(source:Handle, frameToken:haxe.Int64, outcome:Result<Void, NativeKitError>)",
+       "signature": "(source:Handle, frameToken:std.Int64, outcome:Result<Void, NativeKitError>)",
        "doc": "A submitted surface frame finished."
       },
       {
@@ -2458,369 +1366,14 @@
       {
        "name": "ResourceAssetReady",
        "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64)",
+       "signature": "(source:Handle, request:std.Int64)",
        "doc": "A resource cache asset loaded."
       },
       {
        "name": "ResourceAssetLoadFailed",
        "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64, error:NativeKitError)",
+       "signature": "(source:Handle, request:std.Int64, error:NativeKitError)",
        "doc": "A resource cache asset failed to load."
-      },
-      {
-       "name": "AudioClipReady",
-       "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64)",
-       "doc": "An audio clip loaded."
-      },
-      {
-       "name": "AudioClipLoadFailed",
-       "kind": "case",
-       "signature": "(source:Handle, request:haxe.Int64, error:NativeKitError)",
-       "doc": "An audio clip failed to load."
-      },
-      {
-       "name": "AudioVoiceReady",
-       "kind": "case",
-       "signature": "(source:Handle)",
-       "doc": "An audio voice finished loading."
-      },
-      {
-       "name": "AudioVoiceLoadFailed",
-       "kind": "case",
-       "signature": "(source:Handle, error:NativeKitError)",
-       "doc": "An audio voice failed to load."
-      },
-      {
-       "name": "AudioVoiceComplete",
-       "kind": "case",
-       "signature": "(source:Handle)",
-       "doc": "An audio voice reached its end."
-      },
-      {
-       "name": "AudioVoiceStolen",
-       "kind": "case",
-       "signature": "(source:Handle)",
-       "doc": "An audio voice was stopped to make room for another."
-      },
-      {
-       "name": "AudioVoiceVirtualized",
-       "kind": "case",
-       "signature": "(source:Handle)",
-       "doc": "An audio voice went silent to make room, keeping its place."
-      },
-      {
-       "name": "AudioVoiceResumed",
-       "kind": "case",
-       "signature": "(source:Handle)",
-       "doc": "A virtualized audio voice became audible again."
-      },
-      {
-       "name": "AudioVoiceStreamFailed",
-       "kind": "case",
-       "signature": "(source:Handle, error:NativeKitError)",
-       "doc": "A streaming audio voice failed to read its source."
-      },
-      {
-       "name": "AudioDeviceStarted",
-       "kind": "case",
-       "signature": "",
-       "doc": "The audio device started."
-      },
-      {
-       "name": "AudioDeviceStopped",
-       "kind": "case",
-       "signature": "",
-       "doc": "The audio device stopped."
-      },
-      {
-       "name": "AudioDeviceRerouted",
-       "kind": "case",
-       "signature": "",
-       "doc": "The audio device's output route changed."
-      },
-      {
-       "name": "AudioDeviceInterruptionBegan",
-       "kind": "case",
-       "signature": "",
-       "doc": "Another app or a call interrupted audio."
-      },
-      {
-       "name": "AudioDeviceInterruptionEnded",
-       "kind": "case",
-       "signature": "",
-       "doc": "The audio interruption ended."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "haxeon.platform.http",
-   "types": [
-    {
-     "name": "HttpClient",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/http/HttpClient.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "NativeKit's HTTP client. Each request it sends answers through its `HttpExchange`, which the event pump settles as\nNativeKit reports; nothing blocks. Disposing it ends the exchanges in flight as cancelled.",
-     "fields": [
-      {
-       "name": "create",
-       "kind": "method",
-       "signature": "(events:EventPump, allowHttp:Bool = false):Result<HttpClient, NativeKitError>",
-       "static": true,
-       "doc": "A client answering through `events`; `allowHttp` admits plain HTTP, as for a local server. `Unsupported` where\nthe platform has no HTTP client."
-      },
-      {
-       "name": "send",
-       "kind": "method",
-       "signature": "(request:HttpRequest):HttpExchange",
-       "doc": "Sends `request`. Throws a `BindingError` for a request NativeKit refuses, such as one with no valid URL."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "isDisposed",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether it has been disposed."
-      }
-     ]
-    },
-    {
-     "name": "HttpExchange",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/http/HttpExchange.hx",
-     "doc": "One HTTP request in flight (`HttpClient.send`). `response` settles when the status and headers arrive, and\n`complete` when the request ends: with the whole body, or, for a streaming request, after the last of it reached\n`onData`. A failure settles both with its `NativeKitError`; a cancelled request settles them `Cancelled`.",
-     "fields": [
-      {
-       "name": "response",
-       "kind": "var",
-       "signature": ":Future<Result<HttpResponse, NativeKitError>>",
-       "final": true,
-       "doc": "The status and headers, once they arrive."
-      },
-      {
-       "name": "complete",
-       "kind": "var",
-       "signature": ":Future<Result<HttpResponse, NativeKitError>>",
-       "final": true,
-       "doc": "The finished response; for a streaming request, its body has gone to `onData` instead."
-      },
-      {
-       "name": "onData",
-       "kind": "method",
-       "signature": "(handler:(Bytes) -> Void):Void",
-       "doc": "Gives each piece of a streaming request's body to `handler` as it arrives, in order."
-      },
-      {
-       "name": "onProgress",
-       "kind": "method",
-       "signature": "(handler:(HttpProgress) -> Void):Void",
-       "doc": "Gives `handler` the request's progress as NativeKit reports it."
-      },
-      {
-       "name": "cancel",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Asks NativeKit to stop the request; its futures settle `Cancelled` once it has. False when it already ended."
-      },
-      {
-       "name": "isComplete",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether the request has ended."
-      }
-     ]
-    },
-    {
-     "name": "HttpHeader",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/http/HttpHeader.hx",
-     "doc": "One copied HTTP response header. Duplicate headers remain separate entries.",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The header's name."
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "Its value."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, value:String)",
-       "doc": "A header `name: value`."
-      }
-     ]
-    },
-    {
-     "name": "HttpProgress",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/http/HttpProgress.hx",
-     "doc": "How far an HTTP request has got: bytes sent and received, and the totals where they are known (else 0).",
-     "fields": [
-      {
-       "name": "downloaded",
-       "kind": "var",
-       "signature": ":haxe.Int64",
-       "final": true,
-       "doc": "Response bytes received so far."
-      },
-      {
-       "name": "downloadTotal",
-       "kind": "var",
-       "signature": ":haxe.Int64",
-       "final": true,
-       "doc": "The response's length, or 0 when it is not known."
-      },
-      {
-       "name": "uploaded",
-       "kind": "var",
-       "signature": ":haxe.Int64",
-       "final": true,
-       "doc": "Request bytes sent so far."
-      },
-      {
-       "name": "uploadTotal",
-       "kind": "var",
-       "signature": ":haxe.Int64",
-       "final": true,
-       "doc": "The request body's length, or 0 when it is not known."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(downloaded:haxe.Int64, downloadTotal:haxe.Int64, uploaded:haxe.Int64, uploadTotal:haxe.Int64)",
-       "doc": "Progress of `downloaded` of `downloadTotal` and `uploaded` of `uploadTotal` bytes."
-      }
-     ]
-    },
-    {
-     "name": "HttpRequest",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/http/HttpRequest.hx",
-     "doc": "An HTTP request to send with `HttpClient.send`.",
-     "fields": [
-      {
-       "name": "method",
-       "kind": "var",
-       "signature": ":HttpMethod",
-       "final": true,
-       "doc": "The method."
-      },
-      {
-       "name": "url",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The absolute URL."
-      },
-      {
-       "name": "headers",
-       "kind": "var",
-       "signature": ":Array<HttpHeader>",
-       "final": true,
-       "doc": "The headers to send; a name may repeat."
-      },
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Null<Bytes>",
-       "doc": "The body, or null for none."
-      },
-      {
-       "name": "streaming",
-       "kind": "var",
-       "signature": ":Bool",
-       "doc": "Whether the response body arrives in pieces as it is received (`HttpExchange.onData`) rather than whole in the\ncompleted response."
-      },
-      {
-       "name": "timeoutSeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "doc": "How long the whole request may take, in seconds; 0 leaves it to the platform."
-      },
-      {
-       "name": "maxResponseBytes",
-       "kind": "var",
-       "signature": ":Int",
-       "doc": "The largest response body to accept, in bytes; a larger one fails as `TooLarge`. 0 leaves it to the platform."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(method:HttpMethod, url:String)",
-       "doc": "A `method` request to `url`."
-      },
-      {
-       "name": "header",
-       "kind": "method",
-       "signature": "(name:String, value:String):HttpRequest",
-       "doc": "Adds the header `name: value`, returning the request to chain."
-      }
-     ]
-    },
-    {
-     "name": "HttpResponse",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/http/HttpResponse.hx",
-     "doc": "Fully managed HTTP response snapshot, safe after its NativeKit event is released.",
-     "fields": [
-      {
-       "name": "statusCode",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "The HTTP status code."
-      },
-      {
-       "name": "flags",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Whether it was redirected, came from a cache or has a body, as NativeKit's response flags."
-      },
-      {
-       "name": "contentLength",
-       "kind": "var",
-       "signature": ":haxe.Int64",
-       "final": true,
-       "doc": "The body's declared length, in bytes."
-      },
-      {
-       "name": "headers",
-       "kind": "var",
-       "signature": ":Array<HttpHeader>",
-       "final": true,
-       "doc": "Its headers."
-      },
-      {
-       "name": "body",
-       "kind": "var",
-       "signature": ":Bytes",
-       "final": true,
-       "doc": "The body bytes the event delivered."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(statusCode:Int, flags:Int, contentLength:haxe.Int64, headers:Array<HttpHeader>, body:Bytes)",
-       "doc": "A response with `statusCode`."
       }
      ]
     }
@@ -2832,7 +1385,7 @@
     {
      "name": "TextEdit",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/input/TextEdit.hx",
+     "file": "haxeon/packages/platform/src/input/TextEdit.hx",
      "doc": "An edit the input method made: what to replace and where the selection and composition end up.",
      "fields": [
       {
@@ -2916,7 +1469,7 @@
     {
      "name": "TextInput",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/input/TextInput.hx",
+     "file": "haxeon/packages/platform/src/input/TextInput.hx",
      "doc": "Synchronizes managed text-input state and visibility with the platform IME.",
      "fields": [
       {
@@ -2973,7 +1526,7 @@
     {
      "name": "TextInputState",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/input/TextInputState.hx",
+     "file": "haxeon/packages/platform/src/input/TextInputState.hx",
      "doc": "Managed IME state. Text positions use NativeKit's document coordinate convention.",
      "fields": [
       {
@@ -3080,9 +1633,125 @@
    "name": "haxeon.platform.interop",
    "types": [
     {
+     "name": "DisposalRegistration",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/interop/DisposalRegistration.hx",
+     "doc": "Detach after manual disposal; release invokes the owner's cleanup first.",
+     "fields": [
+      {
+       "name": "detach",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Removes the registration without running its callback."
+      }
+     ]
+    },
+    {
+     "name": "DisposalRegistry",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/interop/DisposalRegistry.hx",
+     "doc": "The cleanups of what one owner (a renderer, a window) has created: each is registered when its resource is made and run\nwhen the owner releases everything, latest first. A registration that releases or detaches early leaves the registry, so\nreleased resources are not kept alive.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()",
+       "doc": "An empty registry."
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(release:() -> Void):DisposalRegistration",
+       "doc": "Registers `release` to run when the registry releases its entries. The registration it returns detaches it, for a\nresource disposed of on its own. Throws when `release` is null."
+      },
+      {
+       "name": "releaseAll",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs every registered release, latest first; one that throws stays registered, and the first error is rethrown."
+      },
+      {
+       "name": "count",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "How many registrations are still held."
+      }
+     ]
+    },
+    {
+     "name": "GraphicsImageRef",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/interop/GraphicsImageRef.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "An explicitly retained, backend-neutral sampled graphics image reference.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Its width, in pixels."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Its height, in pixels."
+      },
+      {
+       "name": "api",
+       "kind": "var",
+       "signature": ":GraphicsApi",
+       "final": true,
+       "doc": "The graphics API it belongs to."
+      },
+      {
+       "name": "fromBorrowedHandle",
+       "kind": "method",
+       "signature": "(value:GraphicsImage, width:Int, height:Int, api:GraphicsApi):GraphicsImageRef",
+       "static": true,
+       "doc": "Retains a borrowed core graphics image handle and associates its known\nproducer metadata: the entry point for a module that produces images, such\nas a GPU image or a scene renderer, to hand one to platform consumers.\nThe returned value owns its reference independently of the original\nproducer and must be released with dispose(). The caller must supply the\ndimensions and API reported by that producer."
+      },
+      {
+       "name": "fromBorrowedId",
+       "kind": "method",
+       "signature": "(id:Int, width:Int, height:Int):GraphicsImageRef",
+       "static": true,
+       "doc": "Retains a borrowed image returned across an ID-only module boundary, such as a scene renderer's output, reading its API\nfrom the core. The returned value must be released with dispose()."
+      },
+      {
+       "name": "retain",
+       "kind": "method",
+       "signature": "():GraphicsImageRef",
+       "doc": "Creates another independently owned reference to this image."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases this reference. Repeated disposal is safe."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():GraphicsImage",
+       "doc": "Native token for consumers that pass the image to the core, such as a UI surface drawing it; borrowed, valid until this\nreference is disposed."
+      }
+     ]
+    },
+    {
      "name": "TransportInterop",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/interop/TransportInterop.hx",
+     "file": "haxeon/packages/platform/src/interop/TransportInterop.hx",
      "doc": "Small Haxe façade over NativeKit's asynchronous transports.",
      "fields": [
       {
@@ -3167,43 +1836,28 @@
     {
      "name": "TransportSendQueue",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/interop/TransportSendQueue.hx",
+     "file": "haxeon/packages/platform/src/interop/TransportSendQueue.hx",
      "doc": "How full a transport's send queue is.",
      "fields": [
       {
        "name": "queuedBytes",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "The bytes waiting to be sent."
       },
       {
        "name": "capacity",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "The most the queue holds."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(queuedBytes:haxe.Int64, capacity:haxe.Int64)",
+       "signature": "(queuedBytes:std.Int64, capacity:std.Int64)",
        "doc": "A queue holding `queuedBytes` of `capacity`."
-      }
-     ]
-    },
-    {
-     "name": "VulkanExtensions",
-     "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/interop/VulkanExtensions.hx",
-     "doc": "Safe Haxe view of NativeKit's process-lifetime Vulkan extension names.",
-     "fields": [
-      {
-       "name": "requiredInstanceExtensions",
-       "kind": "method",
-       "signature": "(window:Window):Array<String>",
-       "static": true,
-       "doc": "Queries and copies the instance extensions required by a window's presentation backend."
       }
      ]
     }
@@ -3215,7 +1869,7 @@
     {
      "name": "Resource",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/resource/Resource.hx",
+     "file": "haxeon/packages/platform/src/resource/Resource.hx",
      "doc": "Describes a URI-backed NativeKit resource for NativeKit APIs.",
      "fields": [
       {
@@ -3263,7 +1917,7 @@
     {
      "name": "ResourceAsset",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/resource/ResourceAsset.hx",
+     "file": "haxeon/packages/platform/src/resource/ResourceAsset.hx",
      "implements": [
       "Disposable"
      ],
@@ -3296,7 +1950,7 @@
       {
        "name": "size",
        "kind": "method",
-       "signature": "():haxe.Int64",
+       "signature": "():std.Int64",
        "doc": "Returns the complete byte count once the asset is ready."
       },
       {
@@ -3322,7 +1976,7 @@
     {
      "name": "ResourceCache",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/resource/ResourceCache.hx",
+     "file": "haxeon/packages/platform/src/resource/ResourceCache.hx",
      "implements": [
       "Disposable"
      ],
@@ -3388,7 +2042,7 @@
     {
      "name": "ResourceCacheLoad",
      "kind": "class",
-     "file": "haxeon/packages/platform/src/haxeon/platform/resource/ResourceCacheLoad.hx",
+     "file": "haxeon/packages/platform/src/resource/ResourceCacheLoad.hx",
      "doc": "Result of joining or starting an asynchronous resource cache load.",
      "fields": [
       {
@@ -3401,9 +2055,994 @@
       {
        "name": "request",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "The request id its events carry."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "haxeon.platform.system",
+   "types": [
+    {
+     "name": "FileWatch",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/system/FileWatch.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Directories watched on a thread of their own, their changes delivered on the event pump's thread: `std.fs.Watcher`\nfor an app with an event loop. A registration is complete when `add` returns. Paths are reported under the spelling\na directory was added with; compare them with `pathKey`.\n\nWhen changes were lost the watching thread registers its directories again (picking up any created meanwhile), and\nthe watch then reports `Rescan`; a registered directory that is gone, whether it was removed or could not be\nregistered again, is reported `Lost` and forgotten. The app thread never waits for that walk.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(events:EventPump, listener:(FileWatchEvent) -> Void):Result<FileWatch, FileError>",
+       "static": true,
+       "doc": "A watch delivering its events to `listener` through `events`; `Unsupported` where the system cannot watch."
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(path:String, recursive:Bool):Result<Void, FileError>",
+       "doc": "Watches the directory `path`, and everything under it when `recursive`, from when it returns. Adding a\ndirectory again is no failure; `NotFound`, `NotADirectory` or `PermissionDenied` when it cannot be watched."
+      },
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(path:String):Void",
+       "doc": "Stops watching `path` and everything registered under it."
+      },
+      {
+       "name": "exclude",
+       "kind": "method",
+       "signature": "(path:String):Result<Void, FileError>",
+       "doc": "Leaves `path` and everything under it out of recursive registrations, including directories created there later."
+      },
+      {
+       "name": "directories",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "The registered directories."
+      },
+      {
+       "name": "exclusions",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "The excluded subtrees."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stops watching, and waits for the watching thread to let go; safe to call more than once."
+      },
+      {
+       "name": "pathKey",
+       "kind": "method",
+       "signature": "(path:String):String",
+       "static": true,
+       "doc": "A path in the form events and registrations are compared in: forward slashes, no trailing one, and folded case\nwhere the filesystem ignores it."
+      },
+      {
+       "name": "within",
+       "kind": "method",
+       "signature": "(parent:String, child:String):Bool",
+       "static": true,
+       "doc": "Whether `child` is `parent` or below it, for paths in any spelling."
+      }
+     ]
+    },
+    {
+     "name": "FileWatchEvent",
+     "kind": "enum",
+     "file": "haxeon/packages/platform/src/system/FileWatchEvent.hx",
+     "doc": "What a file watch reports, on the event pump's thread.",
+     "fields": [
+      {
+       "name": "Changed",
+       "kind": "case",
+       "signature": "(path:String, kind:ChangeKind)",
+       "doc": "The entry at `path` was `kind`; compare paths with `FileWatch.pathKey`."
+      },
+      {
+       "name": "Rescan",
+       "kind": "case",
+       "signature": "",
+       "doc": "Changes were lost. The registrations were renewed, so what is reported from here on is complete again; what\nhappened before needs comparing with the tree."
+      },
+      {
+       "name": "Lost",
+       "kind": "case",
+       "signature": "(path:String)",
+       "doc": "A registered directory no longer exists, so it is no longer watched."
+      },
+      {
+       "name": "Failed",
+       "kind": "case",
+       "signature": "(error:FileError)",
+       "doc": "The watch could not register a directory again and has disposed itself; changes are no longer reported."
+      }
+     ]
+    },
+    {
+     "name": "Notification",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/system/Notification.hx",
+     "doc": "A desktop notification the app showed. `shown` settles once the platform shows it, or with why it could not. The\nuser may then activate it, with the action they chose (`onActivated`), or dismiss it (`onDismissed`); either ends\nit, as does `close`, which removes it from the screen.",
+     "fields": [
+      {
+       "name": "shown",
+       "kind": "var",
+       "signature": ":Future<Result<Void, NativeKitError>>",
+       "final": true,
+       "doc": "Whether the platform showed it."
+      },
+      {
+       "name": "show",
+       "kind": "method",
+       "signature": "(events:EventPump, options:NotificationOptions):Result<Notification, NativeKitError>",
+       "static": true,
+       "doc": "Shows a notification of `options`, answering through `events`; `Unsupported` where the platform has none."
+      },
+      {
+       "name": "onActivated",
+       "kind": "method",
+       "signature": "(handler:(String) -> Void):Void",
+       "doc": "Calls `handler` with the action the user chose when they activate the notification (\"default\" for its body)."
+      },
+      {
+       "name": "onDismissed",
+       "kind": "method",
+       "signature": "(handler:() -> Void):Void",
+       "doc": "Calls `handler` when the notification is dismissed, by the user, the platform or `close`."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Removes the notification; `onDismissed` follows. Does nothing once it has ended."
+      },
+      {
+       "name": "isEnded",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has ended: activated, dismissed, or failed to show."
+      }
+     ]
+    },
+    {
+     "name": "NotificationOptions",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/system/NotificationOptions.hx",
+     "doc": "What a desktop notification shows (`Notification.show`).",
+     "fields": [
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The title, which a notification must have."
+      },
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The text under the title, or null for none."
+      },
+      {
+       "name": "icon",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "A platform icon name or an absolute file path, or null for the app's."
+      },
+      {
+       "name": "timeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "How long it shows, in seconds; 0 leaves it to the platform."
+      },
+      {
+       "name": "silent",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether it shows without a sound or vibration, where the platform lets it."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(title:String)",
+       "doc": "A notification titled `title`."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "haxeon.platform.window",
+   "types": [
+    {
+     "name": "FrameLimit",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/FrameLimit.hx",
+     "doc": "Counts successful presentations toward a diagnostic stop.",
+     "fields": [
+      {
+       "name": "reached",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Whether the last counted presentation used up the limit, so the loop should stop."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(count:Int, ?accepts:() -> Bool)",
+       "doc": "A limit of `count` presentations; 0 sets none. `accepts`, when given, decides whether a presentation counts, as the\nUI host's capture does until its frame is ready."
+      },
+      {
+       "name": "needsFrames",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether presentations remain to count, so the loop asks for frames even while idle."
+      },
+      {
+       "name": "presented",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Counts a successful presentation, unless `accepts` refuses it."
+      },
+      {
+       "name": "fromArguments",
+       "kind": "method",
+       "signature": "(arguments:Array<String>):Int",
+       "static": true,
+       "doc": "The count `--frames=N` asks for among `arguments`, or 0 without one; throws on a malformed value."
+      }
+     ]
+    },
+    {
+     "name": "FrameRecorder",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/FrameRecorder.hx",
+     "doc": "Samples submission and presentation timestamps for a surface's frame callbacks.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?onSubmitted:(SurfaceFrameTiming) -> Void, ?onPresented:(SurfaceFrameTiming, Float) -> Void)",
+       "doc": "A recorder calling `onSubmitted` as frames are submitted and `onPresented` when they reach the screen."
+      },
+      {
+       "name": "begin",
+       "kind": "method",
+       "signature": "(surface:Surface, callbackSeconds:Float):SurfaceFrameTiming",
+       "doc": "Starts timing a frame of `surface` whose callback ran at `callbackSeconds`."
+      },
+      {
+       "name": "track",
+       "kind": "method",
+       "signature": "(timing:SurfaceFrameTiming, ?notify:(Float) -> Void):Void",
+       "doc": "Retains recent samples long enough for asynchronous display feedback."
+      },
+      {
+       "name": "collect",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Delivers the presentation times the backend has reported since the last call."
+      }
+     ]
+    },
+    {
+     "name": "FrameTick",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/FrameTick.hx",
+     "doc": "Monotonic callback time in seconds and the size of the framebuffer in pixels.",
+     "fields": [
+      {
+       "name": "timeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The callback's monotonic time."
+      },
+      {
+       "name": "deltaSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Time since the previous app frame, capped by AppLoop. Raw surface ticks default to zero."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The framebuffer's width, in pixels."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The framebuffer's height, in pixels."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(timeSeconds:Float, width:Int, height:Int, deltaSeconds:Float = 0.0)",
+       "doc": "A tick at `timeSeconds` for a `width` by `height` framebuffer."
+      }
+     ]
+    },
+    {
+     "name": "Surface",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/Surface.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Owns one graphics surface attached to a NativeKit window.",
+     "fields": [
+      {
+       "name": "borrowNativeHandle",
+       "kind": "method",
+       "signature": "(value:SurfaceHandle, ?events:EventPump):Surface",
+       "static": true,
+       "doc": "Creates a non-owning view of a surface managed by a raw NativeKit host."
+      },
+      {
+       "name": "ownsEventSource",
+       "kind": "method",
+       "signature": "(source:Handle):Bool",
+       "doc": "Whether a platform event came from this surface."
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():SurfaceHandle",
+       "doc": "The native surface, for packages that draw to it and for interop."
+      },
+      {
+       "name": "onReady",
+       "kind": "method",
+       "signature": "(handler:() -> Void):EventSubscription",
+       "doc": "Observes readiness for this surface."
+      },
+      {
+       "name": "onLost",
+       "kind": "method",
+       "signature": "(handler:() -> Void):EventSubscription",
+       "doc": "Observes loss of the surface drawable or context."
+      },
+      {
+       "name": "onResize",
+       "kind": "method",
+       "signature": "(handler:(Int, Int, Int, Int) -> Void):EventSubscription",
+       "doc": "Observes logical and framebuffer resize dimensions for this surface."
+      },
+      {
+       "name": "onFrameComplete",
+       "kind": "method",
+       "signature": "(handler:(std.Int64, Result<Void, NativeKitError>) -> Void):EventSubscription",
+       "doc": "Observes completion of submitted frames for this surface: each frame's token, and whether it was shown."
+      },
+      {
+       "name": "onFrame",
+       "kind": "method",
+       "signature": "(handler:(Int, Int) -> Void):SurfaceFrameSubscription",
+       "doc": "Replaces the current frame handler and roots it until dispose/detach succeeds."
+      },
+      {
+       "name": "onFrameTick",
+       "kind": "method",
+       "signature": "(handler:(FrameTick) -> Void):SurfaceFrameSubscription",
+       "doc": "Registers a frame callback with a monotonic timestamp and framebuffer dimensions."
+      },
+      {
+       "name": "setBounds",
+       "kind": "method",
+       "signature": "(x:Int, y:Int, width:Int, height:Int):Void",
+       "doc": "Sets the surface's bounds in logical window pixels."
+      },
+      {
+       "name": "acquireFrame",
+       "kind": "method",
+       "signature": "():SurfaceFrame",
+       "doc": "Acquires the surface target for render-executor submission."
+      },
+      {
+       "name": "captureFrameTiming",
+       "kind": "method",
+       "signature": "(?callbackSeconds:Float):SurfaceFrameTiming",
+       "doc": "Captures timing for the current frame callback. Backends may omit a presentation ID."
+      },
+      {
+       "name": "clearFrameCallback",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Detaches the installed frame handler, if any."
+      },
+      {
+       "name": "setFrameMode",
+       "kind": "method",
+       "signature": "(mode:SurfaceFrameMode):Void",
+       "doc": "Selects continuous or on-demand callbacks for this surface."
+      },
+      {
+       "name": "requestFrame",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Queues a redraw, including when the surface is in on-demand mode."
+      },
+      {
+       "name": "registerDependent",
+       "kind": "method",
+       "signature": "(release:() -> Void):DisposalRegistration",
+       "doc": "Registers a resource that must be released before this surface."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "releaseBorrowed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases a borrowed wrapper without destroying its host-owned surface."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
+      }
+     ]
+    },
+    {
+     "name": "SurfaceFrame",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/SurfaceFrame.hx",
+     "doc": "Immutable surface target acquired for a deferred render submission.\n\nAcquire on the platform executor, submit the batch on the render executor,\nthen present or cancel this frame on the platform executor.",
+     "fields": [
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Presents the submitted frame and releases its platform transaction."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Cancels the frame and releases its platform transaction."
+      },
+      {
+       "name": "isFinished",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has been presented or cancelled."
+      },
+      {
+       "name": "token",
+       "kind": "method",
+       "signature": "():std.Int64",
+       "doc": "Identifies this transaction in SurfaceFrameComplete events, including after submission."
+      },
+      {
+       "name": "submit",
+       "kind": "method",
+       "signature": "(steps:Array<SurfaceFrameStep>):Void",
+       "doc": "Transfers the frame and ordered steps. Listen for SurfaceFrameComplete to get the result."
+      },
+      {
+       "name": "nativeTarget",
+       "kind": "method",
+       "signature": "():SurfaceFrameTarget",
+       "doc": "Native render target of the frame, for a render executor that draws into it, such as a GPU batch."
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():SurfaceFrameHandle",
+       "doc": "Native token for render-executor interoperability."
+      },
+      {
+       "name": "belongsTo",
+       "kind": "method",
+       "signature": "(surface:Surface):Bool",
+       "doc": "Whether it is a frame of `surface`."
+      }
+     ]
+    },
+    {
+     "name": "SurfaceFrameStep",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/SurfaceFrameStep.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Owns module-prepared frame work until it is submitted or disposed.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(handle:SurfaceFrameStepHandle)",
+       "doc": "Takes ownership of `handle`, frame work a module (a GPU batch, a UI renderer) prepared, until SurfaceFrame.submit\nconsumes it or it is disposed."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "SurfaceFrameSubscription",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/SurfaceFrameSubscription.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Registration token for one retained NativeKit frame callback.",
+     "fields": [
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
+      }
+     ]
+    },
+    {
+     "name": "SurfaceFrameTiming",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/SurfaceFrameTiming.hx",
+     "doc": "Timing for one surface callback. All timestamps use monotonic seconds.",
+     "fields": [
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":Null<std.Int64>",
+       "final": true,
+       "doc": "The backend's id for the frame, or null when it reports no presentation feedback."
+      },
+      {
+       "name": "callbackSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "When the frame callback ran."
+      },
+      {
+       "name": "submittedSeconds",
+       "kind": "var",
+       "signature": "(default, null):Null<Float>",
+       "doc": "When drawing was submitted, or null until `markSubmitted`."
+      },
+      {
+       "name": "markSubmitted",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Records when the caller finished submitting drawing commands."
+      },
+      {
+       "name": "presentationSeconds",
+       "kind": "method",
+       "signature": "():Null<Float>",
+       "doc": "Returns the display timestamp when the backend has feedback for this frame."
+      }
+     ]
+    },
+    {
+     "name": "SurfaceOptions",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/SurfaceOptions.hx",
+     "doc": "Graphics API, logical bounds, sharing, and flags for a window surface.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its width, in logical pixels."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its height, in logical pixels."
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its left edge within the window."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its top edge within the window."
+      },
+      {
+       "name": "flags",
+       "kind": "var",
+       "signature": ":SurfaceFlags",
+       "doc": "Its buffers and behaviour, such as depth or filling the window."
+      },
+      {
+       "name": "api",
+       "kind": "var",
+       "signature": ":GraphicsApi",
+       "doc": "The graphics API, or zero for the default."
+      },
+      {
+       "name": "majorVersion",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "The API's major version, for OpenGL."
+      },
+      {
+       "name": "minorVersion",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "The API's minor version."
+      },
+      {
+       "name": "shareSurface",
+       "kind": "var",
+       "signature": ":Null<Surface>",
+       "doc": "A surface whose graphics resources it shares, or null."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Int, height:Int)",
+       "doc": "Options for a `width` by `height` surface."
+      },
+      {
+       "name": "nativeValue",
+       "kind": "method",
+       "signature": "():SurfaceOptions",
+       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
+      }
+     ]
+    },
+    {
+     "name": "WebView",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/WebView.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Owns one native child WebView.",
+     "fields": [
+      {
+       "name": "createNative",
+       "kind": "method",
+       "signature": "(parent:Handle, options:WebviewOptions):WebView",
+       "static": true,
+       "doc": "A web view in the native window `parent`, from a generated options record; the caller disposes it."
+      },
+      {
+       "name": "show",
+       "kind": "method",
+       "signature": "(visible:Bool):Void",
+       "doc": "Shows or hides it."
+      },
+      {
+       "name": "setBounds",
+       "kind": "method",
+       "signature": "(x:Int, y:Int, width:Int, height:Int):Void",
+       "doc": "Moves and resizes it within its window."
+      },
+      {
+       "name": "setHtml",
+       "kind": "method",
+       "signature": "(html:String, ?baseUrl:String):Void",
+       "doc": "Loads `html`, resolving relative URLs against `baseUrl`."
+      },
+      {
+       "name": "navigate",
+       "kind": "method",
+       "signature": "(url:String):Void",
+       "doc": "Loads `url`."
+      },
+      {
+       "name": "reload",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Reloads the page."
+      },
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():WebViewHandle",
+       "doc": "The native web view, for interop."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
+      }
+     ]
+    },
+    {
+     "name": "WebViewOptions",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/WebViewOptions.hx",
+     "doc": "Logical bounds, flags, and initial URL for an owned child WebView.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its width."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its height."
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its left edge within the window."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its top edge within the window."
+      },
+      {
+       "name": "flags",
+       "kind": "var",
+       "signature": ":WebviewFlags",
+       "doc": "Its behaviour, such as developer tools."
+      },
+      {
+       "name": "initialUrl",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "The page it opens, or null."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Int, height:Int)",
+       "doc": "Options for a `width` by `height` web view."
+      },
+      {
+       "name": "nativeValue",
+       "kind": "method",
+       "signature": "():WebviewOptions",
+       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
+      }
+     ]
+    },
+    {
+     "name": "Window",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/Window.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Owns one NativeKit top-level window and resources created inside it.",
+     "fields": [
+      {
+       "name": "nativeHandle",
+       "kind": "method",
+       "signature": "():WindowHandle",
+       "doc": "The native window, for packages that host content in it and for interop."
+      },
+      {
+       "name": "onKey",
+       "kind": "method",
+       "signature": "(handler:(Key, Int, InputAction, Modifiers) -> Bool):EventSubscription",
+       "doc": "Receives keys for this window in registration order. Return true to handle a key."
+      },
+      {
+       "name": "onClose",
+       "kind": "method",
+       "signature": "(handler:() -> Void):EventSubscription",
+       "doc": "Observes a close request from this window."
+      },
+      {
+       "name": "onResize",
+       "kind": "method",
+       "signature": "(handler:(Int, Int) -> Void):EventSubscription",
+       "doc": "Observes changes to the window's logical client size."
+      },
+      {
+       "name": "setDecorationRegions",
+       "kind": "method",
+       "signature": "(regions:Array<WindowDecorationRegion>):Void",
+       "doc": "Replaces the logical hit-test regions used by custom native window chrome."
+      },
+      {
+       "name": "setDecorationRegionsNative",
+       "kind": "method",
+       "signature": "(regions:Array<WindowDecorationRegion>):Void",
+       "doc": "Raw ABI entrypoint for native window chrome integrations."
+      },
+      {
+       "name": "createSurface",
+       "kind": "method",
+       "signature": "(options:SurfaceOptions):Surface",
+       "doc": "Adds a drawing surface, disposed with the window."
+      },
+      {
+       "name": "createSurfaceNative",
+       "kind": "method",
+       "signature": "(options:SurfaceOptions):Surface",
+       "doc": "Adds a surface from a generated options record."
+      },
+      {
+       "name": "createWebView",
+       "kind": "method",
+       "signature": "(options:WebViewOptions):WebView",
+       "doc": "Adds a web view, disposed with the window."
+      },
+      {
+       "name": "createWebViewNative",
+       "kind": "method",
+       "signature": "(options:WebviewOptions):WebView",
+       "doc": "Adds a web view from a generated options record."
+      },
+      {
+       "name": "registerDependent",
+       "kind": "method",
+       "signature": "(dispose:() -> Void):DisposalRegistration",
+       "doc": "Registers an adapter-owned child that must be released before this window."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Destroys children before the window; safe to call more than once."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
+      }
+     ]
+    },
+    {
+     "name": "WindowDecorationRegion",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/WindowDecorationRegion.hx",
+     "doc": "A native window-chrome hit region, measured in logical client coordinates.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Its left edge."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Its top edge."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Its width."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Its height."
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":WindowDecorationRegionKind",
+       "doc": "What it does: drag the window, or act as a caption button."
+      },
+      {
+       "name": "cursorShape",
+       "kind": "var",
+       "signature": ":Null<NativeCursorShape>",
+       "doc": "A standard cursor for this region, or null for the native default its kind implies."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, width:Float, height:Float, kind:WindowDecorationRegionKind)",
+       "doc": "A region of `kind`."
+      },
+      {
+       "name": "nativeValue",
+       "kind": "method",
+       "signature": "():WindowDecorationRegion",
+       "doc": "The generated ABI record for it."
+      }
+     ]
+    },
+    {
+     "name": "WindowOptions",
+     "kind": "class",
+     "file": "haxeon/packages/platform/src/window/WindowOptions.hx",
+     "doc": "Initial logical size, title, ownership, and flags for a window.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its width, in logical pixels."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "Its height, in logical pixels."
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "Its title, or null."
+      },
+      {
+       "name": "flags",
+       "kind": "var",
+       "signature": ":WindowFlags",
+       "doc": "Its behaviour, such as resizable or borderless."
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":WindowKind",
+       "doc": "What kind of window it is."
+      },
+      {
+       "name": "owner",
+       "kind": "var",
+       "signature": ":Null<Window>",
+       "doc": "The window it belongs to, for dialogs and tool windows."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Int, height:Int)",
+       "doc": "Options for a `width` by `height` window."
+      },
+      {
+       "name": "nativeValue",
+       "kind": "method",
+       "signature": "():WindowOptions",
+       "doc": "The generated ABI record for these options, for the `Native` interop entry points."
       }
      ]
     }

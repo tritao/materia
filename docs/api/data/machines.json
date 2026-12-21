@@ -1,0 +1,514 @@
+{
+ "kit": "machines",
+ "packages": [
+  {
+   "name": "hobber.session",
+   "types": [
+    {
+     "name": "HobbingCupDisplay",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/session/haxe/hobber/session/HobbingCupDisplay.hx",
+     "doc": "Analytical uncut cup wall/end, combined with the actual cut tooth-band mesh.\nInternal joining faces are omitted; handling offsets never mutate RingStock.",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(inner:Float, outer:Float, band:Float, height:Float, end:Float, center:Array<Float>):GeometryData",
+       "static": true
+      },
+      {
+       "name": "combine",
+       "kind": "method",
+       "signature": "(band:GeometryData, body:GeometryData, center:Array<Float>, root:Float, bandTop:Float):GeometryData",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HobbingHandling",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/session/haxe/hobber/session/HobbingHandling.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Presentation-only handling trajectory; realtime playback supplies wall time,\ndeterministic stepping supplies the fixed timestep.\nNot a contact/gripper solver or a hydraulic deformation calculation.",
+     "fields": [
+      {
+       "name": "LIFT_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LOAD_SECONDS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "UNLOAD_SECONDS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "phase",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "liftMm",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "clamp",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "frontMm",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "frontApproachMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "loadingLiftMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "inspection",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(frontApproachMm:Float = 0, loadingLiftMm:Float = LIFT_MM)"
+      },
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "(seconds:Float):Bool"
+      },
+      {
+       "name": "cutting",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "retracting",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "unload",
+       "kind": "method",
+       "signature": "(seconds:Float):Bool"
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(mode:String):Void"
+      },
+      {
+       "name": "displayedLift",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "displayedFront",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "displayedClamp",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
+    },
+    {
+     "name": "HobbingProgramPlayer",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/session/haxe/hobber/session/HobbingProgramPlayer.hx",
+     "implements": [
+      "SessionMember",
+      "SessionWallClock",
+      "SessionPhysicsPresentation",
+      "SimulationStepObserver",
+      "Observable",
+      "GuardedProcess"
+     ],
+     "doc": "HB8 program executed through the ordinary plan runtime; cuts only measured after-step state.",
+     "fields": [
+      {
+       "name": "scenario",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "scenarioStage",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":HobbingJob",
+       "final": true
+      },
+      {
+       "name": "handling",
+       "kind": "var",
+       "signature": ":Null<HobbingHandling>",
+       "final": true
+      },
+      {
+       "name": "cutCompleted",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "cutStarted",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "headRetracted",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "sleeveMeshUploads",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": "(default, null):HobbingStock"
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "completed",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "elapsed",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "syncError",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "guardInterrupted",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "canStartGuardedCut",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the process waits for the guard to start it."
+      },
+      {
+       "name": "guardMotionActive",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the process is moving."
+      },
+      {
+       "name": "setGuardPermission",
+       "kind": "method",
+       "signature": "(allowed:Bool):Void",
+       "doc": "Grants or withdraws the guard's permission to move."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(config:SceneArtifactHobbing, robot:AssemblyRobot, simulation:Simulation, session:SimSession, project:SessionBuildContext)"
+      },
+      {
+       "name": "selectScenario",
+       "kind": "method",
+       "signature": "(id:Null<String>):Void"
+      },
+      {
+       "name": "guardedState",
+       "kind": "method",
+       "signature": "():GuardedProcessState",
+       "doc": "Runs on the guard's playback owner after a measured feedback image is published."
+      },
+      {
+       "name": "advanceScenario",
+       "kind": "method",
+       "signature": "(guard:EnclosureGuardPlayer):Void",
+       "doc": "Advances the process's scripted scenario, which may operate the guard."
+      },
+      {
+       "name": "scenarioLabel",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "advance",
+       "kind": "method",
+       "signature": "(seconds:Float):Void",
+       "doc": "Display-only transfer time; paused playback never advances it."
+      },
+      {
+       "name": "presentPhysics",
+       "kind": "method",
+       "signature": "(physics:Bool):Void"
+      },
+      {
+       "name": "advanceHandling",
+       "kind": "method",
+       "signature": "(seconds:Float):Void"
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
+      },
+      {
+       "name": "afterSimulationStep",
+       "kind": "method",
+       "signature": "(timestamp:std.Int64):Void"
+      },
+      {
+       "name": "inspectCup",
+       "kind": "method",
+       "signature": "(mode:String):Void",
+       "doc": "Inspection is paused and view-only; never resets or rewrites the cut stock."
+      },
+      {
+       "name": "presentStockFrame",
+       "kind": "method",
+       "signature": "(physical:Bool):Void",
+       "doc": "Use the same authored/live frame selection as the viewport."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Publishes the current state to the scene: once per presented frame, and after a reset."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session is about to be reset, and its robots' runtimes still answer: stop what is running through\nthem (a cancel after the reset would stop the fresh runtime, or find it unready)."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session has just been reset to its start; return to it too."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Stops the cut and releases the stock; with `releases`, the whole release waits there."
+      }
+     ]
+    },
+    {
+     "name": "HobbingSessionProvider",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/session/haxe/hobber/session/HobbingSessionProvider.hx",
+     "implements": [
+      "SessionProvider",
+      "SessionTimestep"
+     ],
+     "doc": "Runs the hobber's cut on the assembly; the session ticks at the hobbing controller's rate.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Names the provider; its members are added under this id."
+      },
+      {
+       "name": "player",
+       "kind": "method",
+       "signature": "(members:SessionMembers):Null<HobbingProgramPlayer>",
+       "static": true,
+       "doc": "The live session's hobbing player, or null when the machine does not hob."
+      },
+      {
+       "name": "timestep",
+       "kind": "method",
+       "signature": "(context:Null<SessionBuildContext>):Null<Float>",
+       "doc": "The tick in seconds the project needs, or null to keep the configured one."
+      },
+      {
+       "name": "channels",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController):Void",
+       "doc": "Before `controller`'s robot is built: declare the process channels it needs on that robot."
+      },
+      {
+       "name": "controllerBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void",
+       "doc": "After `controller`'s robot is built."
+      },
+      {
+       "name": "environmentBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After every robot and the environment's free objects exist, before the robots' zone monitors."
+      },
+      {
+       "name": "sessionBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After the robots' zone monitors: the tools, programs and people that act on the whole cell."
+      }
+     ]
+    },
+    {
+     "name": "HobbingStock",
+     "kind": "class",
+     "file": "machines/flexspline-hobber/session/haxe/hobber/session/HobbingStock.hx",
+     "doc": "Actual measured six-axis stock removal, with a worker-owned display snapshot.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":GearSpec",
+       "final": true
+      },
+      {
+       "name": "hob",
+       "kind": "var",
+       "signature": ":HobDesign",
+       "final": true
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":RingStock",
+       "final": true
+      },
+      {
+       "name": "sweep",
+       "kind": "var",
+       "signature": ":HobbingSweep",
+       "final": true
+      },
+      {
+       "name": "stream",
+       "kind": "var",
+       "signature": ":HobbingStream",
+       "final": true
+      },
+      {
+       "name": "forces",
+       "kind": "var",
+       "signature": ":HobbingForces",
+       "final": true
+      },
+      {
+       "name": "preview",
+       "kind": "var",
+       "signature": ":RingPreviewWorker",
+       "final": true
+      },
+      {
+       "name": "measurement",
+       "kind": "var",
+       "signature": "(default, null):Null<GearMeasurement>"
+      },
+      {
+       "name": "measurementFailure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>"
+      },
+      {
+       "name": "maxBytes",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "collisions",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "report",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "displayMeshUpdates",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(config:SceneArtifactHobbing, centerMetres:Array<Float>)",
+       "doc": "RingStock coordinates are mm; the centred scene-geometry offset is explicitly metres."
+      },
+      {
+       "name": "follow",
+       "kind": "method",
+       "signature": "(time:Float, axes:HobbingAxes, spindleReady:Bool):Void"
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(seconds:Float, sync:Float):Void"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(blank:Bool = false):Null<GeometryData>",
+       "doc": "Only material/inspection changes produce a mesh. Handling belongs to the scene transform."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

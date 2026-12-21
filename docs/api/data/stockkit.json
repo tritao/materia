@@ -5,6 +5,62 @@
    "name": "stockkit",
    "types": [
     {
+     "name": "CutFrame",
+     "kind": "class",
+     "file": "stockkit/haxe/stockkit/CutFrame.hx",
+     "doc": "A rigid frame in the workpiece: its origin and its unit, right-handed axes, in workpiece coordinates (metres). A\npoint given in the frame sits at origin + x px + y py + z pz.",
+     "fields": [
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":Point3",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Point3",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Point3",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Point3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(origin:Point3, x:Point3, y:Point3, z:Point3)"
+      },
+      {
+       "name": "translation",
+       "kind": "method",
+       "signature": "(origin:Point3):CutFrame",
+       "static": true,
+       "doc": "The workpiece's own frame moved by `origin`."
+      },
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(p:Point3):Point3",
+       "doc": "A point given in this frame, in the workpiece."
+      },
+      {
+       "name": "rotation",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "Row-major rotation taking frame directions to workpiece ones: its columns are the axes."
+      }
+     ]
+    },
+    {
      "name": "CutMotion",
      "kind": "enum",
      "file": "stockkit/haxe/stockkit/CutMotion.hx",
@@ -15,6 +71,12 @@
        "kind": "case",
        "signature": "(geometry:PathGeometry)",
        "doc": "The tool tip follows `geometry` with the tool axis along +Z throughout."
+      },
+      {
+       "name": "Framed",
+       "kind": "case",
+       "signature": "(geometry:PathGeometry, frame:CutFrame)",
+       "doc": "The tool tip follows `geometry` given in `frame`, the tool axis along the frame's +Z: a three-axis move turned,\nas an indexed rotary axis presents one."
       }
      ]
     },
@@ -95,9 +157,9 @@
       {
        "name": "fromProgram",
        "kind": "method",
-       "signature": "(program:ToolpathProgram, ?workOrigin:Point3):Array<CutMove>",
+       "signature": "(program:ToolpathProgram, ?workOrigin:Point3, ?turn:(String, Float) -> CutFrame):Array<CutMove>",
        "static": true,
-       "doc": "Tool-tip moves in the workpiece frame: each programmed point is placed by\nits setup's work origin, the active G43 length and the loaded tool's own\nlength (see `ToolpathFrame`), less the optional stock origin. Moves made\nbefore any tool change are skipped: there is no tool in the spindle to\nsimulate."
+       "doc": "Tool-tip moves in the workpiece frame: each programmed point is placed by\nits setup's work origin, the active G43 length and the loaded tool's own\nlength (see `ToolpathFrame`), less the optional stock origin. Moves made\nbefore any tool change are skipped: there is no tool in the spindle to\nsimulate.\n\nWith `turn`, a program that positions a rotary joint cuts in the frame\n`turn` gives for that joint and position: the moves after it, placed as\nabove, are coordinates in that frame of the workpiece, as an indexed\nrotary axis presents them. Before any such position they are not turned."
       }
      ]
     },
@@ -304,13 +366,6 @@
        "doc": "Stock from a closed triangle mesh with outward, counter-clockwise faces:\n`positions` holds xyz triples and `indices` vertex triples. A ray through\na shared edge or vertex is counted exactly once."
       },
       {
-       "name": "fromMesh",
-       "kind": "method",
-       "signature": "(lattice:StockLattice, mesh:Mesh):Stock",
-       "static": true,
-       "doc": "Stock from a CadKit tessellation (vertex and index buffers in native layout)."
-      },
-      {
        "name": "setThreads",
        "kind": "method",
        "signature": "(threads:Int):Void",
@@ -332,7 +387,7 @@
        "name": "compare",
        "kind": "method",
        "signature": "(target:Stock, ?axis:StockAxis):StockComparison",
-       "doc": "Compares this stock with `target` ray by ray along `axis` (Z by default);\n`target` must use the same lattice, for example\n`Stock.fromMesh(stock.lattice, part.shape.tessellate(...))`."
+       "doc": "Compares this stock with `target` ray by ray along `axis` (Z by default);\n`target` must use the same lattice, for example\n`CadStock.fromMesh(stock.lattice, part.shape.tessellate(...))` (stockkit-cad)."
       },
       {
        "name": "compareAll",
@@ -366,7 +421,7 @@
       {
        "name": "tileRevisions",
        "kind": "method",
-       "signature": "():Array<haxe.Int64>",
+       "signature": "():Array<std.Int64>",
        "doc": "Each Z-grid tile's revision, row by row; it changes whenever the tile's rays change."
       },
       {
@@ -959,7 +1014,7 @@
       {
        "name": "update",
        "kind": "method",
-       "signature": "():Array<Int>",
+       "signature": "(?sourceRevisions:Array<std.Int64>):Array<Int>",
        "doc": "Rebuilds changed chunks and returns their indices (chunk (cx, cy) is cy * chunksX + cx)."
       },
       {
@@ -1139,6 +1194,26 @@
        "name": "dispose",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "stockkit.cad",
+   "types": [
+    {
+     "name": "CadStock",
+     "kind": "class",
+     "file": "stockkit/cad/haxe/stockkit/cad/CadStock.hx",
+     "doc": "Stock from CadKit geometry; the runtime stock model itself does not depend on CadKit.",
+     "fields": [
+      {
+       "name": "fromMesh",
+       "kind": "method",
+       "signature": "(lattice:StockLattice, mesh:Mesh):Stock",
+       "static": true,
+       "doc": "Stock from a CadKit tessellation (vertex and index buffers in native layout)."
       }
      ]
     }

@@ -7,21 +7,21 @@
     {
      "name": "CodepointOffset",
      "kind": "abstract",
-     "file": "haxeon/packages/editor/src/haxeon/editor/CodepointOffset.hx",
+     "file": "haxeon/packages/editor/src/CodepointOffset.hx",
      "underlying": "Int",
      "doc": "An offset between Unicode scalar values in a NativeKit document.\n\nThis is the coordinate system used by Skribidi and the editor transaction\nprotocol. It is deliberately distinct from UTF-8 bytes and UTF-16 units."
     },
     {
      "name": "GraphemePosition",
      "kind": "abstract",
-     "file": "haxeon/packages/editor/src/haxeon/editor/GraphemePosition.hx",
+     "file": "haxeon/packages/editor/src/GraphemePosition.hx",
      "underlying": "Int",
      "doc": "A code-point offset that has been aligned to a user-perceived grapheme\nboundary. Grapheme positions use document coordinates, not cluster ordinals."
     },
     {
      "name": "TextDocument",
      "kind": "class",
-     "file": "haxeon/packages/editor/src/haxeon/editor/TextDocument.hx",
+     "file": "haxeon/packages/editor/src/TextDocument.hx",
      "implements": [
       "Observable"
      ],
@@ -98,7 +98,7 @@
     {
      "name": "TextDocumentBuffer",
      "kind": "class",
-     "file": "haxeon/packages/editor/src/haxeon/editor/TextDocument.hx",
+     "file": "haxeon/packages/editor/src/TextDocument.hx",
      "doc": "Text storage and indexes used by a widget's private editor state.",
      "fields": [
       {
@@ -172,7 +172,7 @@
     {
      "name": "TextDocumentEdit",
      "kind": "class",
-     "file": "haxeon/packages/editor/src/haxeon/editor/TextDocument.hx",
+     "file": "haxeon/packages/editor/src/TextDocument.hx",
      "doc": "One replacement, in code points: `[start, oldEnd)` of the previous text became `[start, newEnd)`.",
      "fields": [
       {
@@ -221,7 +221,7 @@
     {
      "name": "TextOffsetMap",
      "kind": "class",
-     "file": "haxeon/packages/editor/src/haxeon/editor/TextOffsetMap.hx",
+     "file": "haxeon/packages/editor/src/TextOffsetMap.hx",
      "doc": "The code points of one bounded segment of a document, with its paragraphs and grapheme boundaries: an editor\naddresses text by code point.\n\nThe generated grapheme boundaries cover the common Unicode rules needed by\neditor movement (combining marks, emoji modifiers, ZWJ sequences, regional\nindicator flags, Hangul, and Indic viramas). A shaping backend may replace\nthem with its authoritative boundaries using setGraphemeBoundaries().",
      "fields": [
       {
@@ -355,7 +355,7 @@
     {
      "name": "TextRange",
      "kind": "class",
-     "file": "haxeon/packages/editor/src/haxeon/editor/TextRange.hx",
+     "file": "haxeon/packages/editor/src/TextRange.hx",
      "doc": "A half-open Unicode code-point range in an editor document.",
      "fields": [
       {
@@ -383,7 +383,7 @@
     {
      "name": "ViewportLight",
      "kind": "class",
-     "file": "haxeon/packages/editor/src/haxeon/editor/ViewportLook.hx",
+     "file": "haxeon/packages/editor/src/ViewportLook.hx",
      "doc": "One light of a viewport's studio rig, in camera space.",
      "fields": [
       {
@@ -425,7 +425,7 @@
     {
      "name": "ViewportLook",
      "kind": "class",
-     "file": "haxeon/packages/editor/src/haxeon/editor/ViewportLook.hx",
+     "file": "haxeon/packages/editor/src/ViewportLook.hx",
      "doc": "The look of a 3D editor viewport, shared so that every view of a part reads the same: a light background\ngradient, a workplane grid, and a studio rig of three lights that turns with the camera, with presets. A preset\nis the whole lighting: lights, the room's sky and ground light, how strongly surfaces reflect the room, contact\nobscurance, the roughness floor and the exposure. Edge lines contrast with their surface (`edgeColor`).\n\nColors are linear RGB triples and light directions are camera-space vectors, so this has no UI or renderer\ndependency; each editor wraps them in its own color type and camera, and renderers outside the editor (the docs'\ncomponent viewers) build the same environment from these numbers.",
      "fields": [
       {

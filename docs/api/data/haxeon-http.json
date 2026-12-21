@@ -1,0 +1,276 @@
+{
+ "kit": "haxeon-http",
+ "packages": [
+  {
+   "name": "haxeon.http",
+   "types": [
+    {
+     "name": "HttpClient",
+     "kind": "class",
+     "file": "haxeon/packages/http/src/HttpClient.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "NativeKit's HTTP client. Each request it sends answers through its `HttpExchange`, which the event pump settles as\nNativeKit reports; nothing blocks. Disposing it ends the exchanges in flight as cancelled.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(events:EventPump, allowHttp:Bool = false):Result<HttpClient, NativeKitError>",
+       "static": true,
+       "doc": "A client answering through `events`; `allowHttp` admits plain HTTP, as for a local server. `Unsupported` where\nthe platform has no HTTP client."
+      },
+      {
+       "name": "send",
+       "kind": "method",
+       "signature": "(request:HttpRequest):HttpExchange",
+       "doc": "Sends `request`. Throws a `BindingError` for a request NativeKit refuses, such as one with no valid URL."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "isDisposed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether it has been disposed."
+      }
+     ]
+    },
+    {
+     "name": "HttpExchange",
+     "kind": "class",
+     "file": "haxeon/packages/http/src/HttpExchange.hx",
+     "doc": "One HTTP request in flight (`HttpClient.send`). `response` settles when the status and headers arrive, and\n`complete` when the request ends: with the whole body, or, for a streaming request, after the last of it reached\n`onData`. A failure settles both with its `NativeKitError`; a cancelled request settles them `Cancelled`.",
+     "fields": [
+      {
+       "name": "response",
+       "kind": "var",
+       "signature": ":Future<Result<HttpResponse, NativeKitError>>",
+       "final": true,
+       "doc": "The status and headers, once they arrive."
+      },
+      {
+       "name": "complete",
+       "kind": "var",
+       "signature": ":Future<Result<HttpResponse, NativeKitError>>",
+       "final": true,
+       "doc": "The finished response; for a streaming request, its body has gone to `onData` instead."
+      },
+      {
+       "name": "onData",
+       "kind": "method",
+       "signature": "(handler:(Bytes) -> Void):Void",
+       "doc": "Gives each piece of a streaming request's body to `handler` as it arrives, in order."
+      },
+      {
+       "name": "onProgress",
+       "kind": "method",
+       "signature": "(handler:(HttpProgress) -> Void):Void",
+       "doc": "Gives `handler` the request's progress as NativeKit reports it."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Asks NativeKit to stop the request; its futures settle `Cancelled` once it has. False when it already ended."
+      },
+      {
+       "name": "isComplete",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the request has ended."
+      }
+     ]
+    },
+    {
+     "name": "HttpHeader",
+     "kind": "class",
+     "file": "haxeon/packages/http/src/HttpHeader.hx",
+     "doc": "One copied HTTP response header. Duplicate headers remain separate entries.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The header's name."
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Its value."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, value:String)",
+       "doc": "A header `name: value`."
+      }
+     ]
+    },
+    {
+     "name": "HttpProgress",
+     "kind": "class",
+     "file": "haxeon/packages/http/src/HttpProgress.hx",
+     "doc": "How far an HTTP request has got: bytes sent and received, and the totals where they are known (else 0).",
+     "fields": [
+      {
+       "name": "downloaded",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true,
+       "doc": "Response bytes received so far."
+      },
+      {
+       "name": "downloadTotal",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true,
+       "doc": "The response's length, or 0 when it is not known."
+      },
+      {
+       "name": "uploaded",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true,
+       "doc": "Request bytes sent so far."
+      },
+      {
+       "name": "uploadTotal",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true,
+       "doc": "The request body's length, or 0 when it is not known."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(downloaded:std.Int64, downloadTotal:std.Int64, uploaded:std.Int64, uploadTotal:std.Int64)",
+       "doc": "Progress of `downloaded` of `downloadTotal` and `uploaded` of `uploadTotal` bytes."
+      }
+     ]
+    },
+    {
+     "name": "HttpRequest",
+     "kind": "class",
+     "file": "haxeon/packages/http/src/HttpRequest.hx",
+     "doc": "An HTTP request to send with `HttpClient.send`.",
+     "fields": [
+      {
+       "name": "method",
+       "kind": "var",
+       "signature": ":HttpMethod",
+       "final": true,
+       "doc": "The method."
+      },
+      {
+       "name": "url",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The absolute URL."
+      },
+      {
+       "name": "headers",
+       "kind": "var",
+       "signature": ":Array<HttpHeader>",
+       "final": true,
+       "doc": "The headers to send; a name may repeat."
+      },
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Null<Bytes>",
+       "doc": "The body, or null for none."
+      },
+      {
+       "name": "streaming",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the response body arrives in pieces as it is received (`HttpExchange.onData`) rather than whole in the\ncompleted response."
+      },
+      {
+       "name": "timeoutSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "How long the whole request may take, in seconds; 0 leaves it to the platform."
+      },
+      {
+       "name": "maxResponseBytes",
+       "kind": "var",
+       "signature": ":Int",
+       "doc": "The largest response body to accept, in bytes; a larger one fails as `TooLarge`. 0 leaves it to the platform."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(method:HttpMethod, url:String)",
+       "doc": "A `method` request to `url`."
+      },
+      {
+       "name": "header",
+       "kind": "method",
+       "signature": "(name:String, value:String):HttpRequest",
+       "doc": "Adds the header `name: value`, returning the request to chain."
+      }
+     ]
+    },
+    {
+     "name": "HttpResponse",
+     "kind": "class",
+     "file": "haxeon/packages/http/src/HttpResponse.hx",
+     "doc": "Fully managed HTTP response snapshot, safe after its NativeKit event is released.",
+     "fields": [
+      {
+       "name": "statusCode",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The HTTP status code."
+      },
+      {
+       "name": "flags",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Whether it was redirected, came from a cache or has a body, as NativeKit's response flags."
+      },
+      {
+       "name": "contentLength",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true,
+       "doc": "The body's declared length, in bytes."
+      },
+      {
+       "name": "headers",
+       "kind": "var",
+       "signature": ":Array<HttpHeader>",
+       "final": true,
+       "doc": "Its headers."
+      },
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true,
+       "doc": "The body bytes the event delivered."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(statusCode:Int, flags:Int, contentLength:std.Int64, headers:Array<HttpHeader>, body:Bytes)",
+       "doc": "A response with `statusCode`."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

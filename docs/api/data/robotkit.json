@@ -2,1077 +2,6 @@
  "kit": "robotkit",
  "packages": [
   {
-   "name": "cadbridge",
-   "types": [
-    {
-     "name": "AssemblyJointInterface",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
-     "fields": [
-      {
-       "name": "first",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "second",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ],
-     "doc": "Candidate occurrence hulls on opposite sides of a mechanical joint."
-    },
-    {
-     "name": "AssemblyPartLink",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
-     "fields": [
-      {
-       "name": "link",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      }
-     ],
-     "doc": "Where a part rides: link `link`, at `offset` (metres) in the link's frame."
-    },
-    {
-     "name": "AssemblyPhysicalData",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
-     "fields": [
-      {
-       "name": "metresPerUnit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "parts",
-       "kind": "var",
-       "signature": ":Array<AssemblyPhysicalPart>"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyPhysicalPart",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
-     "fields": [
-      {
-       "name": "centerOfMass",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "collisionErrorRatio",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "collisionHull",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "collisionWarning",
-       "kind": "var",
-       "signature": ":String",
-       "optional": true
-      },
-      {
-       "name": "density",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "inertia",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "materialId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "physicalInertiaKgM2",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "optional": true
-      },
-      {
-       "name": "physicalMassDeclared",
-       "kind": "var",
-       "signature": ":Bool",
-       "optional": true
-      },
-      {
-       "name": "physicalMassKg",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "volume",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyPhysicalPartView",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblyPhysicalPartView.hx",
-     "doc": "One physical-part view shared by simulation and future collision planning.",
-     "fields": [
-      {
-       "name": "massProperties",
-       "kind": "method",
-       "signature": "(part:AssemblyPhysicalPart, metresPerUnit:Float):MassProperties",
-       "static": true,
-       "doc": "Resolved homogeneous-part mass properties in SI, preserving declared physical overrides."
-      },
-      {
-       "name": "fromSceneArtifact",
-       "kind": "method",
-       "signature": "(scene:SceneArtifactData):AssemblyPhysicalData",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "AssemblySimulationBridge",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
-     "doc": "Converts an assembly's tree joints and physical parts to a RobotKit model.",
-     "fields": [
-      {
-       "name": "DEFAULT_PRISMATIC_OVERTRAVEL",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true,
-       "doc": "End-stop room past a joint's limits when its assembly states no overtravel: 1 mm for a slide,\n1 degree for a rotary joint. A joint parked on its limit reads noise either side of it, and a\nruntime that faulted exactly at the limit would stop the robot before any command."
-      },
-      {
-       "name": "DEFAULT_ROTARY_OVERTRAVEL",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "collisionPieces",
-       "kind": "method",
-       "signature": "(occurrence:String, component:AssemblyComponentDefinition, part:Null<AssemblyPhysicalPart>):Array<Array<Float>>",
-       "static": true,
-       "doc": "An occurrence's convex collision pieces, in CAD units in its component's frame: the component's\nauthored pieces when it has them, else the part's measured hull, else none. Everything that\ncollides an assembly's parts (simulation, clearance, the editor) takes them from here."
-      },
-      {
-       "name": "subtree",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, rootOccurrence:String, ?savedState:AssemblyStateRecord):AssemblySimulationSubtree",
-       "static": true,
-       "doc": "Isolate a named occurrence and its tree descendants as an independently simulated CAD body.\nThe incoming attachment joint is removed, internal articulation and saved coordinates stay,\nand geometry is rebased at the root occurrence. This keeps a removable robot tool's CAD mass,\ncollision pieces and internal joints in one floating runtime."
-      },
-      {
-       "name": "toFloatingRobotModel",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, artifact:AssemblyPhysicalData, rootOccurrence:String, ?savedState:AssemblyStateRecord, ?massOf:(String) -> Null<Float>):AssemblySimulationFloatingModel",
-       "static": true,
-       "doc": "Convert a detached CAD subtree to one floating articulated robot runtime."
-      },
-      {
-       "name": "toRobotModel",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, artifact:AssemblyPhysicalData, ?savedState:AssemblyStateRecord, ?freeOccurrences:Array<String>, ?massOf:(String) -> Null<Float>, ?mobileBase:SceneArtifactMobileBase, ?ownedJoints:Array<String>, ?ownedSensors:Array<String>):AssemblySimulationModel",
-       "static": true,
-       "doc": "`freeOccurrences` are parts the simulation holds or moves on its own instead of bolting them to\nthe assembly: a workpiece, or a mobile robot's surroundings; they get no link, and no joint may\ntouch them.\n\nEach rigid body (`AssemblyBodies`) becomes one link, framed at its root part, with the combined\nmass properties of its parts and one collision hull per part; bodies that no joint carries join\nthe root link. Only moving joints remain joints, so a machine of many bolted parts simulates as\na few links and its real axes. `massOf` may override a part's mass in kilograms (a part given\nanother material); its inertia scales with it.\n\nWith `mobileBase` the assembly is a wheeled robot: its root link is the chassis that the drive\nrolls over the floor, framed at the robot's `origin` on the floor (the assembly origin without\none), and the named wheel joints drive it."
-      },
-      {
-       "name": "jointInterfaces",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition, model:RobotModel):Array<AssemblyJointInterface>",
-       "static": true,
-       "doc": "Candidate part pairs across a mechanical joint, derived from the kinematic tree.\n`CollisionClearance` activates the smaller interface margin only for pairs within the\nordinary clearance at its planning reference."
-      },
-      {
-       "name": "shapes",
-       "kind": "method",
-       "signature": "(model:RobotModel):Array<RobotRuntimeLinkShape>",
-       "static": true,
-       "doc": "Link-owned collision shapes, with their runtime link indices."
-      }
-     ]
-    },
-    {
-     "name": "AssemblySimulationClosure",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
-     "fields": [
-      {
-       "name": "anchorParent",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "axisParent",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "child",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "parent",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "type",
-       "kind": "var",
-       "signature": ":AssemblyJointType"
-      }
-     ]
-    },
-    {
-     "name": "AssemblySimulationFloatingModel",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
-     "fields": [
-      {
-       "name": "converted",
-       "kind": "var",
-       "signature": ":AssemblySimulationModel"
-      },
-      {
-       "name": "subtree",
-       "kind": "var",
-       "signature": ":AssemblySimulationSubtree"
-      }
-     ]
-    },
-    {
-     "name": "AssemblySimulationModel",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
-     "fields": [
-      {
-       "name": "closureIds",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "closures",
-       "kind": "var",
-       "signature": ":Array<AssemblySimulationClosure>"
-      },
-      {
-       "name": "jointInterfaces",
-       "kind": "var",
-       "signature": ":Array<AssemblyJointInterface>"
-      },
-      {
-       "name": "model",
-       "kind": "var",
-       "signature": ":RobotModel"
-      },
-      {
-       "name": "partLinks",
-       "kind": "var",
-       "signature": ":Map<String, AssemblyPartLink>"
-      },
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":RobotProfile"
-      }
-     ],
-     "doc": "An assembly as one simulated robot. Parts that fixed joints hold together form one rigid body and\nshare a link; parts fixed to the world share the root link. Lengths are metres."
-    },
-    {
-     "name": "AssemblySimulationSubtree",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/AssemblySimulationBridge.hx",
-     "fields": [
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": ":AssemblyDefinition"
-      },
-      {
-       "name": "joints",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "occurrences",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "rootOccurrence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "rootPose",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "state",
-       "kind": "var",
-       "signature": ":Null<AssemblyStateRecord>"
-      }
-     ],
-     "doc": "A detached CAD subtree rebased at its named root, with its current pose retained separately."
-    },
-    {
-     "name": "BeltResonanceCalibration",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/BeltResonanceCalibration.hx",
-     "doc": "Reviewable, stale-checked update. One measurement identifies one common rigidity correction for an explicit belt group;\nit cannot identify the individual CoreXY belts. Mass/inertia and mode attribution remain model inputs.",
-     "fields": [
-      {
-       "name": "beforeFrequency",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "afterFrequency",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "rigidityFactor",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "fitted",
-       "kind": "var",
-       "signature": ":RobotModel",
-       "final": true
-      },
-      {
-       "name": "values",
-       "kind": "var",
-       "signature": "(get, never):Map<String, BeltCalibration>"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(assembly:MachineAssembly, model:RobotModel, belts:Array<String>, measurement:ResonanceMeasurement, pose:Map<String, Float>)"
-      },
-      {
-       "name": "encode",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "Standalone overlay also works for source-defined printers with code-only, non-rebuildable CAD members."
-      },
-      {
-       "name": "applySaved",
-       "kind": "method",
-       "signature": "(assembly:MachineAssembly, model:RobotModel, text:String):Void",
-       "static": true,
-       "doc": "Replay only against the assembly AND physical model used for the fit, including its mass assumptions."
-      },
-      {
-       "name": "apply",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Explicit local model update, with no firmware writes."
-      }
-     ]
-    },
-    {
-     "name": "BimFrameBridge",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/BimFrameBridge.hx",
-     "doc": "Registers a BimKit document's spatial aggregation hierarchy\n(project -> site -> building -> storey, `bimkit.BimSchema.Aggregates`\nedges) as `FrameTree3` edges, named `\"bim:\" + elementId.value`. Project/\nsite/building objects carry no geometry of their own (they are generic\nclassified CadKit objects, not features), so their edges are identity; a\nstorey with a base Level gets a Z-only translation from that level's\nelevation, converted from BimKit's millimeters into RobotKit's meters.",
-     "fields": [
-      {
-       "name": "frameName",
-       "kind": "method",
-       "signature": "(elementId:ElementId):String",
-       "static": true
-      },
-      {
-       "name": "registerHierarchy",
-       "kind": "method",
-       "signature": "(bim:BimDocument, tree:FrameTree3):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "CadCollision",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/CadCollision.hx",
-     "doc": "CAD geometry in a collision description (COLLISION.md CL3a): mechanisms\nas articulations posed from their own model (through RobotKit, from\n`AssemblySimulationBridge.toRobotModel`), and parts and fixtures at their\nworld pose as hulls, surface meshes or decomposed solids.",
-     "fields": [
-      {
-       "name": "describeMechanism",
-       "kind": "method",
-       "signature": "(description:CollisionDescription, mechanism:AssemblySimulationModel, options:RobotCollisionOptions):RobotCollisionBodies",
-       "static": true,
-       "doc": "A CAD mechanism, converted to a RobotKit model, with its link hulls (CAD-sourced)."
-      },
-      {
-       "name": "describePart",
-       "kind": "method",
-       "signature": "(description:CollisionDescription, name:String, pose:AssemblyFrame, metresPerUnit:Float, collision:CadPartCollision, group:Int, ?decomposer:ConvexDecomposer, ?cache:CadDecompositionCache):Array<Int>",
-       "static": true,
-       "doc": "A fixed part at `pose` (CAD units, scaled by `metresPerUnit`) in\n`group`; returns its described objects. Decomposition needs a\n`decomposer` and caches through `cache`."
-      }
-     ]
-    },
-    {
-     "name": "CadCollisionMesh",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/CadCollision.hx",
-     "doc": "A tessellation as flat arrays, in metres.",
-     "fields": [
-      {
-       "name": "vertices",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "indices",
-       "kind": "var",
-       "signature": ":Array<Int>",
-       "final": true
-      },
-      {
-       "name": "linearDeflection",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(vertices:Array<Float>, indices:Array<Int>, linearDeflection:Float)"
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(mesh:Mesh, metresPerUnit:Float):CadCollisionMesh",
-       "static": true
-      },
-      {
-       "name": "fingerprint",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "A content key: counts and a hash of every coordinate and index."
-      }
-     ]
-    },
-    {
-     "name": "CadDecompositionCache",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/CadCollision.hx",
-     "doc": "Decompositions per part, kept with the parts so a part is decomposed again only when it changes (CL-D11).",
-     "fields": [
-      {
-       "name": "decompositions",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "get",
-       "kind": "method",
-       "signature": "(part:String, mesh:CadCollisionMesh, maxPieces:Int, decomposer:ConvexDecomposer):ConvexDecomposition",
-       "doc": "The cached decomposition of `mesh` for `part`, or a new one; the key covers the mesh's contents."
-      }
-     ]
-    },
-    {
-     "name": "CadPartCollision",
-     "kind": "enum",
-     "file": "machinekit/cadbridge/haxe/cadbridge/CadCollision.hx",
-     "doc": "How a CAD part enters a collision description (CL-D8: solids are convex, meshes are surfaces).",
-     "fields": [
-      {
-       "name": "Hull",
-       "kind": "case",
-       "signature": "(vertices:Array<Float>)",
-       "doc": "A convex hull (x, y, z triples in CAD units, e.g. `AssemblyPhysicalPart.collisionHull`, an enclosing hull)."
-      },
-      {
-       "name": "Surface",
-       "kind": "case",
-       "signature": "(shape:Shape, linearDeflection:Float)",
-       "doc": "The part's tessellation as a surface mesh: floors, walls, sheet."
-      },
-      {
-       "name": "Decomposed",
-       "kind": "case",
-       "signature": "(shape:Shape, linearDeflection:Float, maxPieces:Int)",
-       "doc": "A non-convex solid as convex pieces (CL-D11), inflated to enclose its tessellation."
-      }
-     ]
-    },
-    {
-     "name": "CellCadObservation",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/CellCollisionSnapshot.hx",
-     "fields": [
-      {
-       "name": "collision",
-       "kind": "var",
-       "signature": ":CadPartCollision"
-      },
-      {
-       "name": "frame",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      },
-      {
-       "name": "member",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "metresPerUnit",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "owner",
-       "kind": "var",
-       "signature": ":CollisionOwner",
-       "optional": true
-      }
-     ],
-     "doc": "CAD geometry and its observed world pose remain source facts until description building."
-    },
-    {
-     "name": "CellCollisionSnapshot",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/CellCollisionSnapshot.hx",
-     "doc": "Geometry and live poses collected once, before choosing a collision consumer.",
-     "fields": [
-      {
-       "name": "controller",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "root",
-       "kind": "var",
-       "signature": ":Transform3",
-       "final": true
-      },
-      {
-       "name": "hulls",
-       "kind": "var",
-       "signature": ":Array<CellHullObservation>",
-       "final": true
-      },
-      {
-       "name": "parts",
-       "kind": "var",
-       "signature": ":Array<CellCadObservation>",
-       "final": true
-      },
-      {
-       "name": "observation",
-       "kind": "method",
-       "signature": "(id:String, owner:CollisionOwner, vertices:Array<Float>, ?pose:Transform3, tool:Bool = false, ?member:String):CellHullObservation",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(controller:String, root:Transform3, ignored:Array<String>, ?observations:Array<CellHullObservation>)"
-      },
-      {
-       "name": "mechanism",
-       "kind": "method",
-       "signature": "(owner:String, model:RobotModel, geometry:Array<RobotRuntimeLinkShape>, poses:Array<Transform3>, ?toolMembers:Array<String>, ?state:KinematicState):Void",
-       "doc": "Other controllers remain independent geometry at their supplied live poses."
-      },
-      {
-       "name": "object",
-       "kind": "method",
-       "signature": "(id:String, pieces:Array<Array<Float>>, worldPose:Transform3, ?carrier:String, kind:CollisionOwner = Loose):Void",
-       "doc": "A loose or physically carried object; the caller supplies observed ownership."
-      },
-      {
-       "name": "fixture",
-       "kind": "method",
-       "signature": "(id:String, vertices:Array<Float>, worldPose:Transform3):Void",
-       "doc": "Fixed installed geometry, including deposited metal, at its current world pose."
-      },
-      {
-       "name": "part",
-       "kind": "method",
-       "signature": "(observation:CellCadObservation):Void",
-       "doc": "Installed CAD at its actual pose, through the canonical CAD collision adapter."
-      },
-      {
-       "name": "includes",
-       "kind": "method",
-       "signature": "(id:String):Bool"
-      },
-      {
-       "name": "at",
-       "kind": "method",
-       "signature": "(root:Transform3):CellCollisionSnapshot",
-       "doc": "The same fixed cell geometry viewed from another robot parking pose."
-      },
-      {
-       "name": "fromAssembly",
-       "kind": "method",
-       "signature": "(controller:String, definition:AssemblyDefinition, physical:AssemblyPhysicalData, state:AssemblyState, mechanism:AssemblySimulationModel, ignored:Array<String>, ?toolMembers:Array<String>):CellCollisionSnapshot",
-       "static": true,
-       "doc": "CAD assembly parts use their actual posed hulls and exported mechanism ownership."
-      },
-      {
-       "name": "fixedBounds",
-       "kind": "method",
-       "signature": "():Array<{id:String, maximum:Array<Float>, minimum:Array<Float>}>",
-       "doc": "Fixed world bounds for floor navigation, derived from the same captured hulls."
-      },
-      {
-       "name": "describe",
-       "kind": "method",
-       "signature": "(arm:KinematicGroup, reference:Array<Float>, margin:Float):CollisionSceneBuilder",
-       "doc": "Build in the compiled model's cell frame, without changing the captured geometry."
-      }
-     ]
-    },
-    {
-     "name": "CellHullObservation",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/CellCollisionSnapshot.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "member",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "owner",
-       "kind": "var",
-       "signature": ":CollisionOwner"
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":Transform3"
-      },
-      {
-       "name": "tool",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "vertices",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ],
-     "doc": "Live geometry observations exist only before building the shared description."
-    },
-    {
-     "name": "CollisionDiagnostic",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
-     "fields": [
-      {
-       "name": "errorRatio",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "instanceId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "warning",
-       "kind": "var",
-       "signature": ":Null<String>"
-      }
-     ]
-    },
-    {
-     "name": "CollisionPiece",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
-     "fields": [
-      {
-       "name": "memberIds",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "vertices",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ]
-    },
-    {
-     "name": "EndEffectorBridge",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorBridge.hx",
-     "doc": "Convert one end-effector working frame into a RobotKit tool.",
-     "fields": [
-      {
-       "name": "toTool",
-       "kind": "method",
-       "signature": "(endEffector:EndEffector, frameName:String, ?state:AssemblyState, ?id:String, ?collisionOptions:EndEffectorCollisionOptions, boxCollision:Bool = false):Tool",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "EndEffectorChangerRuntimeBundle",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
-     "fields": [
-      {
-       "name": "lock",
-       "kind": "var",
-       "signature": ":ChangerLock"
-      },
-      {
-       "name": "selection",
-       "kind": "var",
-       "signature": ":ToolRuntimeSelection"
-      },
-      {
-       "name": "sensors",
-       "kind": "var",
-       "signature": ":SimulatedToolSensorAdapter"
-      },
-      {
-       "name": "tools",
-       "kind": "var",
-       "signature": ":Map<String, EndEffectorRuntimeBundle>"
-      },
-      {
-       "name": "transaction",
-       "kind": "var",
-       "signature": ":ToolChangeTransaction"
-      }
-     ],
-     "doc": "All CAD-declared changer tools sharing one measured lock and runtime selection."
-    },
-    {
-     "name": "EndEffectorCollision",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
-     "doc": "Conservative per-member convex pieces in the robot flange frame.",
-     "fields": [
-      {
-       "name": "pieces",
-       "kind": "method",
-       "signature": "(effector:EndEffector, ?state:AssemblyState, ?options:EndEffectorCollisionOptions, ?solved:EndEffectorSolvedContext):EndEffectorCollisionResult",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "EndEffectorCollisionOptions",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
-     "doc": "Geometry policy, in millimetres except for the piece limit. Small members\nmerge only when within minFeature of another piece; maxPieces forces merges.",
-     "fields": [
-      {
-       "name": "minFeature",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "maxPieces",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "padding",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(minFeature:Float = 10, maxPieces:Int = 16, padding:Float = 0)"
-      }
-     ]
-    },
-    {
-     "name": "EndEffectorCollisionResult",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorCollision.hx",
-     "fields": [
-      {
-       "name": "diagnostics",
-       "kind": "var",
-       "signature": ":Array<CollisionDiagnostic>"
-      },
-      {
-       "name": "excluded",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "merged",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "padding",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "pieces",
-       "kind": "var",
-       "signature": ":Array<CollisionPiece>"
-      }
-     ]
-    },
-    {
-     "name": "EndEffectorControlBinding",
-     "kind": "enum",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorControlBinding.hx",
-     "doc": "Digital process channel bound to an actuator inlet in a coupled configuration.",
-     "fields": [
-      {
-       "name": "Gripper",
-       "kind": "case",
-       "signature": "(channel:String, instanceId:String, openPort:String, closePort:String)"
-      },
-      {
-       "name": "Vacuum",
-       "kind": "case",
-       "signature": "(channel:String, instanceId:String, inletPort:String)"
-      },
-      {
-       "name": "Lock",
-       "kind": "case",
-       "signature": "(channel:String, instanceId:String, inletPort:String)"
-      },
-      {
-       "name": "Driver",
-       "kind": "case",
-       "signature": "(channel:String, directionChannel:String, programChannel:String, vacuumChannel:String, instanceId:String, controlPort:String)",
-       "doc": "An arc torch's trigger. The arc is worked by the robot's welder (RobotKit's `SimulatedWelder`), not by a tool runtime."
-      },
-      {
-       "name": "Arc",
-       "kind": "case",
-       "signature": "(channel:String, instanceId:String, controlPort:String)"
-      }
-     ]
-    },
-    {
-     "name": "EndEffectorRuntimeBindings",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
-     "fields": [
-      {
-       "name": "controls",
-       "kind": "var",
-       "signature": ":Array<EndEffectorControlBinding>"
-      },
-      {
-       "name": "gripperSensorId",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "vacuumSensorId",
-       "kind": "var",
-       "signature": ":Null<String>"
-      }
-     ]
-    },
-    {
-     "name": "EndEffectorRuntimeBridge",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
-     "doc": "Build the mounted runtime and its output channels for one coupled EOAT.",
-     "fields": [
-      {
-       "name": "toRuntime",
-       "kind": "method",
-       "signature": "(set:EndEffectorSet, configurationId:String, frameName:String, controls:Array<EndEffectorControlBinding>, ?state:AssemblyState, ?sharedChangerLock:ChangerLock):ToolRuntime",
-       "static": true
-      },
-      {
-       "name": "deriveBindings",
-       "kind": "method",
-       "signature": "(set:EndEffectorSet, configurationId:String):EndEffectorRuntimeBindings",
-       "static": true,
-       "doc": "Build control channels and pressure feedback from component port intents."
-      },
-      {
-       "name": "toRuntimeFromDesign",
-       "kind": "method",
-       "signature": "(set:EndEffectorSet, configurationId:String, frameName:String, ?state:AssemblyState, ?sharedChangerLock:ChangerLock):EndEffectorRuntimeBundle",
-       "static": true,
-       "doc": "Build a runtime using only declarations on the coupled components."
-      },
-      {
-       "name": "toChangerRuntimeFromDesign",
-       "kind": "method",
-       "signature": "(set:EndEffectorSet, frameName:String, initialToolId:String, timestampNs:haxe.Int64, maximumObservationAgeNs:haxe.Int64, ?stateForTool:(String) -> Null<AssemblyState>, ?sharedChangerLock:ChangerLock):EndEffectorChangerRuntimeBundle",
-       "static": true,
-       "doc": "Build all CAD changer configurations; omitting the lock uses an in-memory simulation lock."
-      },
-      {
-       "name": "addVacuumSensorToBlueprint",
-       "kind": "method",
-       "signature": "(set:EndEffectorSet, configurationId:String, blueprint:RobotRuntimeBlueprint, flangeLinkIndex:Int, ?flangeLinkId:String, ?state:AssemblyState):RobotRuntimeSensorBlueprint",
-       "static": true,
-       "doc": "Add the design's pressure sensor to a robot blueprint before simulation\ncreation. Its mount is expressed relative to the flange link."
-      },
-      {
-       "name": "bindSensors",
-       "kind": "method",
-       "signature": "(selection:ToolRuntimeSelection, bundle:EndEffectorRuntimeBundle):SimulatedToolSensorAdapter",
-       "static": true,
-       "doc": "Register declared pressure feedback on a selected runtime."
-      }
-     ]
-    },
-    {
-     "name": "EndEffectorRuntimeBundle",
-     "kind": "typedef",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorRuntimeBridge.hx",
-     "fields": [
-      {
-       "name": "bindings",
-       "kind": "var",
-       "signature": ":EndEffectorRuntimeBindings"
-      },
-      {
-       "name": "runtime",
-       "kind": "var",
-       "signature": ":ToolRuntime"
-      }
-     ]
-    },
-    {
-     "name": "EndEffectorVacuumFeedback",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/EndEffectorVacuumFeedback.hx",
-     "implements": [
-      "SimulationStepObserver"
-     ],
-     "doc": "Deterministic pressure feedback from simulation contact on one cup piece.\nGeometric touch is a seal proxy; this model has no leakage or evacuation time.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(set:EndEffectorSet, configurationId:String, selection:ToolRuntimeSelection, bundle:EndEffectorRuntimeBundle, robot:RobotRuntime, sealedVacuumKpa:Float = 60.0, ?state:AssemblyState)"
-      },
-      {
-       "name": "attach",
-       "kind": "method",
-       "signature": "(simulation:Simulation):Void",
-       "doc": "Register for every explicit private or joined-session step."
-      },
-      {
-       "name": "detach",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "afterSimulationStep",
-       "kind": "method",
-       "signature": "(sourceTimestampNs:haxe.Int64):Void"
-      },
-      {
-       "name": "sample",
-       "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Bool",
-       "doc": "Publish one authored sensor frame and update the selected tool."
-      }
-     ]
-    },
-    {
-     "name": "MachineAssemblyMassBridge",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/MachineAssemblyMassBridge.hx",
-     "doc": "Maps a complete MachineKit mass rollup into RobotKit's SI conventions.",
-     "fields": [
-      {
-       "name": "applyToLink",
-       "kind": "method",
-       "signature": "(assembly:MachineAssembly, link:Link, ?state:AssemblyState):Void",
-       "static": true,
-       "doc": "Set a RobotKit link's mass, centre and centroidal inertia; mm and kg mm\u00b2 become SI."
-      },
-      {
-       "name": "payloadViolation",
-       "kind": "method",
-       "signature": "(assembly:MachineAssembly, limits:LoadLimits, liftHeightMeters:Float, lengthMeters:Float, widthMeters:Float, heightMeters:Float, ?state:AssemblyState):Null<String>",
-       "static": true,
-       "doc": "Evaluate the RobotKit load envelope using the assembly's mass and centre of mass."
-      }
-     ]
-    },
-    {
-     "name": "SuctionCapacityBridge",
-     "kind": "class",
-     "file": "machinekit/cadbridge/haxe/cadbridge/SuctionCapacityBridge.hx",
-     "doc": "Turn a connected MachineKit cup into a RobotKit holding-force check.",
-     "fields": [
-      {
-       "name": "toGrip",
-       "kind": "method",
-       "signature": "(effector:EndEffector, cupInstanceId:String, minimumCupVacuumKpa:Float, frictionCoefficient:Float, safetyFactor:Float, ?state:AssemblyState):SuctionGrip",
-       "static": true
-      }
-     ]
-    }
-   ]
-  },
-  {
    "name": "robotkit.auth",
    "types": [
     {
@@ -2383,7 +1312,7 @@
       {
        "name": "current",
        "kind": "method",
-       "signature": "(nowNs:haxe.Int64):Null<JointTargetIntent>"
+       "signature": "(nowNs:std.Int64):Null<JointTargetIntent>"
       },
       {
        "name": "clear",
@@ -2419,14 +1348,14 @@
       {
        "name": "expiryNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Absolute same-process monotonic deadline; zero means no expiry."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(joint:Int, mode:Int, target:Float, expiryNs:haxe.Int64)"
+       "signature": "(joint:Int, mode:Int, target:Float, expiryNs:std.Int64)"
       }
      ]
     },
@@ -2469,7 +1398,7 @@
       {
        "name": "update",
        "kind": "method",
-       "signature": "(snapshot:RobotSnapshot, nowNs:haxe.Int64):Null<JointTargetIntent>"
+       "signature": "(snapshot:RobotSnapshot, nowNs:std.Int64):Null<JointTargetIntent>"
       },
       {
        "name": "offerEvent",
@@ -2511,7 +1440,7 @@
       {
        "name": "jointTarget",
        "kind": "method",
-       "signature": "(joint:Int, mode:Int, target:Float, ?expiryNs:haxe.Int64):Void"
+       "signature": "(joint:Int, mode:Int, target:Float, ?expiryNs:std.Int64):Void"
       }
      ]
     },
@@ -2555,7 +1484,7 @@
       {
        "name": "jointPosition",
        "kind": "method",
-       "signature": "(joint:Int, target:Float, ?expiryNs:haxe.Int64):Void"
+       "signature": "(joint:Int, target:Float, ?expiryNs:std.Int64):Void"
       }
      ]
     },
@@ -2750,43 +1679,48 @@
       {
        "name": "sendJointTarget",
        "kind": "method",
-       "signature": "(joint:Int, mode:Int, target:Float, ?expiryNs:haxe.Int64):haxe.Int64"
+       "signature": "(joint:Int, mode:Int, target:Float, ?expiryNs:std.Int64):std.Int64"
       },
       {
        "name": "sendJointTargets",
        "kind": "method",
-       "signature": "(targets:Array<JointTarget>, ?expiryNs:haxe.Int64):haxe.Int64",
+       "signature": "(targets:Array<JointTarget>, ?expiryNs:std.Int64):std.Int64",
        "doc": "Sends a complete position/velocity/effort batch as one protocol frame."
       },
       {
        "name": "stop",
        "kind": "method",
-       "signature": "(reason:String = \"client stop\", emergency:Bool = false):haxe.Int64"
+       "signature": "(reason:String = \"client stop\", emergency:Bool = false):std.Int64"
       },
       {
        "name": "submitPlan",
        "kind": "method",
-       "signature": "(plan:ExecutionPlanSubmission):haxe.Int64"
+       "signature": "(plan:ExecutionPlanSubmission):std.Int64"
       },
       {
        "name": "hold",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "resume",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "abort",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
+      },
+      {
+       "name": "feedOverride",
+       "kind": "method",
+       "signature": "(scale:Float):std.Int64"
       },
       {
        "name": "resetSafety",
        "kind": "method",
-       "signature": "(reason:String = \"application acknowledged safety stop\"):haxe.Int64",
+       "signature": "(reason:String = \"application acknowledged safety stop\"):std.Int64",
        "doc": "Acknowledges the current safety stop and asks robotd to reset it."
       },
       {
@@ -3568,13 +2502,13 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -3586,13 +2520,13 @@
       {
        "name": "robotTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "clockErrorNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -3616,7 +2550,7 @@
       {
        "name": "fromFrame",
        "kind": "method",
-       "signature": "(frame:SensorFrame, expectedSensorId:String, expectedFrameId:String, nowNs:haxe.Int64, robotClockId:String, maximumAgeNs:haxe.Int64, ?mappings:ClockMappings):ForceTorqueMeasurement",
+       "signature": "(frame:SensorFrame, expectedSensorId:String, expectedFrameId:String, nowNs:std.Int64, robotClockId:String, maximumAgeNs:std.Int64, ?mappings:ClockMappings):ForceTorqueMeasurement",
        "static": true,
        "doc": "Parse one mounted sensor sample and prove its entire clock interval is fresh."
       }
@@ -3636,7 +2570,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:Null<Array<Float>>)"
+       "signature": "(source:Null<Array<Float>>, copy:Bool = true)"
       },
       {
        "name": "get",
@@ -3849,7 +2783,7 @@
       {
        "name": "events",
        "kind": "method",
-       "signature": "(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent>"
+       "signature": "(afterOrdinal:std.Int64, max:Int):Array<RobotEvent>"
       },
       {
        "name": "fault",
@@ -3945,7 +2879,7 @@
       {
        "name": "JointTargets",
        "kind": "case",
-       "signature": "(targets:Array<JointTarget>, expiryNs:Null<haxe.Int64>)",
+       "signature": "(targets:Array<JointTarget>, expiryNs:Null<std.Int64>)",
        "doc": "One atomic set of position, velocity, and/or effort targets.\n`expiryNs` (null/zero: none) is a deadline on the robot's source clock\n(`RobotSnapshot.sourceTimestampNs`): after it, the batch's velocity\ntargets lapse and those joints brake to zero within their acceleration\nlimits. In-process robots enforce it in the runtime; remote ones reject\nit until host and robot clocks are mapped."
       },
       {
@@ -3965,6 +2899,12 @@
        "kind": "case",
        "signature": "",
        "doc": "Resume a held native path."
+      },
+      {
+       "name": "FeedOverride",
+       "kind": "case",
+       "signature": "(scale:Float)",
+       "doc": "Positive feed multiplier; values above one are capped at one by the executor."
       },
       {
        "name": "Abort",
@@ -4033,12 +2973,12 @@
       {
        "name": "Observation",
        "kind": "case",
-       "signature": "(ordinal:haxe.Int64, value:ImageDetectionObservation)"
+       "signature": "(ordinal:std.Int64, value:ImageDetectionObservation)"
       },
       {
        "name": "Overflow",
        "kind": "case",
-       "signature": "(ordinal:haxe.Int64, count:Int)"
+       "signature": "(ordinal:std.Int64, count:Int)"
       }
      ]
     },
@@ -4073,12 +3013,12 @@
       {
        "name": "events",
        "kind": "method",
-       "signature": "(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent>"
+       "signature": "(afterOrdinal:std.Int64, max:Int):Array<RobotEvent>"
       },
       {
        "name": "ordinalOf",
        "kind": "method",
-       "signature": "(event:RobotEvent):haxe.Int64",
+       "signature": "(event:RobotEvent):std.Int64",
        "static": true
       }
      ]
@@ -4199,19 +3139,19 @@
       {
        "name": "sourceSequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -4291,28 +3231,28 @@
       {
        "name": "trajectoryTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Runtime trajectory clock, in the runtime's owner timebase."
       },
       {
        "name": "trajectoryDurationNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Timestamp of the last point currently owned by the runtime."
       },
       {
        "name": "trajectoryTag",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Stable identity of the chunk currently running or last stopped."
       },
       {
        "name": "trajectoryTagTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Time within trajectoryTag, in nanoseconds."
       },
@@ -4325,19 +3265,19 @@
       {
        "name": "activePlanId",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "committedUntilNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "queueEndTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -4348,15 +3288,9 @@
        "doc": "Where the robot holds each joint and anchors the next plan: the last\ncommanded position, which a measured position may miss by a step or a\nfollowing error. A plan started while idle begins here. Equals\n`positions` where the source does not report it."
       },
       {
-       "name": "timestampNs",
-       "kind": "var",
-       "signature": "(get, never):haxe.Int64",
-       "doc": "Compatibility alias; new code should name the clock explicitly."
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(id:RobotId, sourceSequence:haxe.Int64, sourceTimestampNs:haxe.Int64, positions:Array<Float>, velocities:Array<Float>, efforts:Array<Float>, mode:Int, faultCode:Int, ?receivedTimestampNs:haxe.Int64, ?sensors:Array<SensorFrame>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", safety:Int = 0, trajectoryQueueDepth:Int = 0, trajectoryActive:Bool = false, ?trajectoryTimeNs:haxe.Int64, ?trajectoryDurationNs:haxe.Int64, ?trajectoryTag:haxe.Int64, ?trajectoryTagTimeNs:haxe.Int64, sessionState:Int = 0, ?activePlanId:haxe.Int64, ?committedUntilNs:haxe.Int64, ?queueEndTimeNs:haxe.Int64, ?setpointPositions:Array<Float>, ?streamSequences:Array<StreamSequence>)"
+       "signature": "(id:RobotId, sourceSequence:std.Int64, sourceTimestampNs:std.Int64, positions:Array<Float>, velocities:Array<Float>, efforts:Array<Float>, mode:Int, faultCode:Int, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", safety:Int = 0, trajectoryQueueDepth:Int = 0, trajectoryActive:Bool = false, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, sessionState:Int = 0, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpointPositions:Array<Float>, ?streamSequences:Array<StreamSequence>, ?positionsOwned:ImmutableFloatArray, ?velocitiesOwned:ImmutableFloatArray, ?effortsOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray)"
       }
      ]
     },
@@ -4429,19 +3363,19 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -4490,7 +3424,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sensorId:String, kind:String, frameId:String, sequence:haxe.Int64, sourceTimestampNs:haxe.Int64, values:Array<Float>, ?receivedTimestampNs:haxe.Int64, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", ?image:CameraImage, ?sharedMount:SensorMount)"
+       "signature": "(sensorId:String, kind:String, frameId:String, sequence:std.Int64, sourceTimestampNs:std.Int64, values:Array<Float>, ?receivedTimestampNs:std.Int64, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", ?image:CameraImage, ?sharedMount:SensorMount)"
       },
       {
        "name": "copy",
@@ -4729,13 +3663,13 @@
       {
        "name": "ownerPeriodNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "processingAllowanceNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -4753,13 +3687,13 @@
       {
        "name": "linkLossTimeoutNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "clockSyncBoundNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -5306,19 +4240,19 @@
       {
        "name": "planId",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "modelRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "calibrationRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -5371,6 +4305,12 @@
        "doc": "Requested acceleration for controlled stop/resume, zero for physical limits."
       },
       {
+       "name": "pathClock",
+       "kind": "var",
+       "signature": ":Null<PathClockPolicy>",
+       "final": true
+      },
+      {
        "name": "endsAtRest",
        "kind": "var",
        "signature": ":Bool",
@@ -5410,24 +4350,24 @@
       {
        "name": "replaceAfterPlanId",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "replaceAfterTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(planId:haxe.Int64, modelRevision:haxe.Int64, calibrationRevision:haxe.Int64, requiredCapabilities:Int, startPosition:Array<Float>, startVelocity:Array<Float>, startAcceleration:Array<Float>, segments:Null<Array<TrajectorySegment>>, ?replaceAfterPlanId:haxe.Int64, ?replaceAfterTimeNs:haxe.Int64, ?positionTolerances:Array<Float>, ?velocityTolerances:Array<Float>, ?accelerationTolerances:Array<Float>, endsAtRest:Bool = true, ?events:Array<ProcessTimedEvent>, jerkUnchecked:Bool = false, ?arrays:SegmentArrays, ?controlAcceleration:Array<Float>, purpose:ExecutionPlanPurpose = Program)"
+       "signature": "(planId:std.Int64, modelRevision:std.Int64, calibrationRevision:std.Int64, requiredCapabilities:Int, startPosition:Array<Float>, startVelocity:Array<Float>, startAcceleration:Array<Float>, segments:Null<Array<TrajectorySegment>>, ?replaceAfterPlanId:std.Int64, ?replaceAfterTimeNs:std.Int64, ?positionTolerances:Array<Float>, ?velocityTolerances:Array<Float>, ?accelerationTolerances:Array<Float>, endsAtRest:Bool = true, ?events:Array<ProcessTimedEvent>, jerkUnchecked:Bool = false, ?arrays:SegmentArrays, ?controlAcceleration:Array<Float>, purpose:ExecutionPlanPurpose = Program, ?pathClock:PathClockPolicy)"
       },
       {
        "name": "ofArrays",
        "kind": "method",
-       "signature": "(planId:haxe.Int64, modelRevision:haxe.Int64, calibrationRevision:haxe.Int64, requiredCapabilities:Int, startPosition:Array<Float>, startVelocity:Array<Float>, startAcceleration:Array<Float>, arrays:SegmentArrays, positionTolerances:Array<Float>, velocityTolerances:Array<Float>, accelerationTolerances:Array<Float>, endsAtRest:Bool, events:Array<ProcessTimedEvent>, jerkUnchecked:Bool, purpose:ExecutionPlanPurpose = Program):ExecutionPlanSubmission",
+       "signature": "(planId:std.Int64, modelRevision:std.Int64, calibrationRevision:std.Int64, requiredCapabilities:Int, startPosition:Array<Float>, startVelocity:Array<Float>, startAcceleration:Array<Float>, arrays:SegmentArrays, positionTolerances:Array<Float>, velocityTolerances:Array<Float>, accelerationTolerances:Array<Float>, endsAtRest:Bool, events:Array<ProcessTimedEvent>, jerkUnchecked:Bool, purpose:ExecutionPlanPurpose = Program, ?pathClock:PathClockPolicy):ExecutionPlanSubmission",
        "static": true,
        "doc": "A plan whose payload is native segment arrays, read in place by an\nin-process runtime and copied out for any other robot."
       },
@@ -5453,7 +4393,7 @@
       {
        "name": "planId",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -5471,13 +4411,13 @@
       {
        "name": "scheduledTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "appliedOwnerTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -5489,7 +4429,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(planId:haxe.Int64, channel:String, value:ProcessEventValue, scheduledTimeNs:haxe.Int64, appliedOwnerTimeNs:haxe.Int64, cause:Int)"
+       "signature": "(planId:std.Int64, channel:String, value:ProcessEventValue, scheduledTimeNs:std.Int64, appliedOwnerTimeNs:std.Int64, cause:Int)"
       }
      ]
     },
@@ -5565,6 +4505,48 @@
        "name": "new",
        "kind": "method",
        "signature": "(master:Int, ratio:Float, latencyNs:Int, quantum:Float, extrapolate:Bool = true)"
+      }
+     ]
+    },
+    {
+     "name": "PathClockPolicy",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/execution/PathClockPolicy.hx",
+     "doc": "Publication-time stop support and executor clock policy. A disabled policy\nis null; a present policy always requests a checked jerk-limited path clock.\nThe runtime certifies the actual published coefficients against drive limits.",
+     "fields": [
+      {
+       "name": "widthPeriods",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "primaryDurationNs",
+       "kind": "var",
+       "signature": ":std.Int64",
+       "final": true
+      },
+      {
+       "name": "derivativeMargin",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "restartFromHeld",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(widthPeriods:Int, primaryDurationNs:std.Int64, derivativeMargin:Float, restartFromHeld:Bool = false)"
+      },
+      {
+       "name": "nativeValue",
+       "kind": "method",
+       "signature": "():rk_path_clock_policy"
       }
      ]
     },
@@ -5694,7 +4676,7 @@
       {
        "name": "timeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -5718,7 +4700,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(timeNs:haxe.Int64, channel:String, value:ProcessEventValue, ?holdPolicy:ProcessHoldPolicy)"
+       "signature": "(timeNs:std.Int64, channel:String, value:ProcessEventValue, ?holdPolicy:ProcessHoldPolicy)"
       }
      ]
     },
@@ -5739,13 +4721,13 @@
       {
        "name": "starts",
        "kind": "var",
-       "signature": ":NativeSpan<haxe.Int64>",
+       "signature": ":NativeSpan<std.Int64>",
        "final": true
       },
       {
        "name": "durations",
        "kind": "var",
-       "signature": ":NativeSpan<haxe.Int64>",
+       "signature": ":NativeSpan<std.Int64>",
        "final": true
       },
       {
@@ -5781,7 +4763,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(starts:NativeSpan<haxe.Int64>, durations:NativeSpan<haxe.Int64>, degrees:NativeSpan<Int>, coefficients:NativeSpan<Float>, jointMap:Array<Int>, heldPositions:Array<Float>, ?couplings:Array<CoupledJoint>)"
+       "signature": "(starts:NativeSpan<std.Int64>, durations:NativeSpan<std.Int64>, degrees:NativeSpan<Int>, coefficients:NativeSpan<Float>, jointMap:Array<Int>, heldPositions:Array<Float>, ?couplings:Array<CoupledJoint>)"
       },
       {
        "name": "count",
@@ -5835,13 +4817,13 @@
       {
        "name": "timeFromStartNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "durationNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -5865,7 +4847,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(timeFromStartNs:haxe.Int64, durationNs:haxe.Int64, coefficients:Array<Array<Float>>)"
+       "signature": "(timeFromStartNs:std.Int64, durationNs:std.Int64, coefficients:Array<Array<Float>>)"
       },
       {
        "name": "copy",
@@ -5916,6 +4898,12 @@
        "doc": "The efforts the drives on `driven` joints must supply to hold the robot at `q` (runtime order; zero elsewhere). Each\njoint's load is summed onto the root joints it moves with (by virtual work through the couplings); the drives' efforts\nare the least-norm efforts that produce those root loads, so a lead screw's motor carries its carriage's weight and two\nmotors on one axis share it. Root joints no drive moves are left to whatever holds them."
       },
       {
+       "name": "actuatedInto",
+       "kind": "method",
+       "signature": "(q:Array<Float>, driven:Array<Int>, result:Array<Float>, ?payloads:Array<{link:Int, mass:Float, point:Array<Float>}>):Void",
+       "doc": "Like `actuated`, writing into caller-owned `result` without per-tick workspace allocations."
+      },
+      {
        "name": "check",
        "kind": "method",
        "signature": "(q:Array<Float>, joints:Array<Int>):Int",
@@ -5927,7 +4915,7 @@
      "name": "RobotKinematics",
      "kind": "class",
      "file": "robotkit/autonomy/haxe/robotkit/kinematics/RobotKinematics.hx",
-     "doc": "Compiles a `RobotModel` into a `kinematicskit.KinematicModel`. Compiled\nIDs are the robot's own: body IDs are `LinkId`s, joint and DOF IDs are\n`JointId`s, frame IDs are `FrameId`s. Joints follow ARCHITECTURE.md's\njoint-frame convention: `child = parent \u00b7 parentFrame \u00b7 motion \u00b7 childFrame\u207b\u00b9`.",
+     "doc": "Compiles a `RobotModel` into a `kinematicskit.KinematicModel`. Compiled\nIDs are the robot's own: body IDs are `LinkId`s, joint and DOF IDs are\n`JointId`s, frame IDs are `FrameId`s. Joints follow ARCHITECTURE.md's\njoint-frame convention: `child = parent · parentFrame · motion · childFrame⁻¹`.",
      "fields": [
       {
        "name": "compile",
@@ -6102,7 +5090,7 @@
       {
        "name": "maximumAgeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -6244,7 +5232,7 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -6281,13 +5269,13 @@
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -6305,7 +5293,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sequence:haxe.Int64, pose:Pose2, referenceFrame:String, bodyFrame:String, covariance:PoseCovariance2, quality:LocalizationQuality, sourceTimestampNs:haxe.Int64, receivedTimestampNs:haxe.Int64, sourceClockId:String, receivedClockId:String)"
+       "signature": "(sequence:std.Int64, pose:Pose2, referenceFrame:String, bodyFrame:String, covariance:PoseCovariance2, quality:LocalizationQuality, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String)"
       }
      ]
     },
@@ -6313,7 +5301,7 @@
      "name": "PoseCovariance2",
      "kind": "class",
      "file": "robotkit/autonomy/haxe/robotkit/localization/PoseCovariance2.hx",
-     "doc": "Symmetric 3\u00d73 covariance for planar x, y, and yaw.",
+     "doc": "Symmetric 3×3 covariance for planar x, y, and yaw.",
      "fields": [
       {
        "name": "xx",
@@ -6555,7 +5543,7 @@
       {
        "name": "maximumAgeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -7474,7 +6462,7 @@
        "name": "swivelJacobian",
        "kind": "method",
        "signature": "(q:Array<Float>, ?data:KinematicGroupData):Null<Array<Float>>",
-       "doc": "The swivel angle's gradient at `q`, one value per group DOF (d\u03c8 = G \u00b7 dq), or null without a\nswivel or where the angle is undefined."
+       "doc": "The swivel angle's gradient at `q`, one value per group DOF (dψ = G · dq), or null without a\nswivel or where the angle is undefined."
       },
       {
        "name": "numericSolveCount",
@@ -7938,13 +6926,13 @@
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -7962,7 +6950,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:RobotId, lift:ForkAxisState, tilt:Null<ForkAxisState>, spread:Null<ForkAxisState>, sourceTimestampNs:haxe.Int64, receivedTimestampNs:haxe.Int64, sourceClockId:String, receivedClockId:String)"
+       "signature": "(robotId:RobotId, lift:ForkAxisState, tilt:Null<ForkAxisState>, spread:Null<ForkAxisState>, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String)"
       }
      ]
     },
@@ -8653,7 +7641,7 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "Inertia of the rotor, kg m\u00b2."
+       "doc": "Inertia of the rotor, kg m²."
       },
       {
        "name": "curve",
@@ -8728,14 +7716,14 @@
        "kind": "var",
        "signature": ":Bool",
        "final": true,
-       "doc": "True for a sliding axis, whose force is in N and acceleration in m/s\u00b2."
+       "doc": "True for a sliding axis, whose force is in N and acceleration in m/s²."
       },
       {
        "name": "mass",
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "What accelerating the axis moves, in kg (kg m\u00b2 for a turning axis): the mass the joint carries\nplus the turning inertia of every coupled joint that is not a motor (idlers and the like),\nreflected through the couplings."
+       "doc": "What accelerating the axis moves, in kg (kg m² for a turning axis): the mass the joint carries\nplus the turning inertia of every coupled joint that is not a motor (idlers and the like),\nreflected through the couplings."
       },
       {
        "name": "gravityForce",
@@ -8750,6 +7738,12 @@
        "signature": ":Bool",
        "final": true,
        "doc": "True when a turning joint between the base and the axis makes its direction in the world unknown, so gravity is a worst case."
+      },
+      {
+       "name": "biasForce",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Constant force the axis's joints' bias forces (counterbalances) put on it along its positive direction, N (N m for\na turning axis), through the couplings: what the drive need not supply against `gravityForce`."
       },
       {
        "name": "motors",
@@ -8796,6 +7790,12 @@
        "name": "new",
        "kind": "method",
        "signature": "(axis:JointId, sliding:Bool, mass:Float, gravityForce:Float, gravityWorstCase:Bool, friction:Float)"
+      },
+      {
+       "name": "holdingForce",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Size of the steady force the drive holds the axis against, N: gravity less the bias forces, or with gravity's\ndirection unknown the worse of its two senses."
       },
       {
        "name": "stepResolution",
@@ -9851,6 +8851,12 @@
        "doc": "Dry friction effort."
       },
       {
+       "name": "biasForce",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Constant effort along the joint's coordinate that no controller commands, N (N m for a turning joint): a\ncounterbalance at regulated pressure. Positive pushes the coordinate up. Zero is none."
+      },
+      {
        "name": "limitTimeConstant",
        "kind": "var",
        "signature": ":Float",
@@ -9877,7 +8883,7 @@
      "name": "JointCoupling",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/model/JointCoupling.hx",
-     "doc": "One term of a follower joint's coordinate, in SI units: the follower is the sum of its couplings,\n`\u03a3 (ratio * leader + offset)`. Most followers have one coupling (a lead screw follows its axis); a\nfollower with several, such as a CoreXY motor that follows both axes, has one coupling per leader,\neach with its own efficiency, stiffness, backlash and drag. A leader appears once per follower, and\nthe couplings never form a cycle (see `cycleThrough`).",
+     "doc": "One term of a follower joint's coordinate, in SI units: the follower is the sum of its couplings,\n`Σ (ratio * leader + offset)`. Most followers have one coupling (a lead screw follows its axis); a\nfollower with several, such as a CoreXY motor that follows both axes, has one coupling per leader,\neach with its own efficiency, stiffness, backlash and drag. A leader appears once per follower, and\nthe couplings never form a cycle (see `cycleThrough`).",
      "fields": [
       {
        "name": "assumptions",
@@ -10041,6 +9047,18 @@
        "signature": ":Null<Float>"
       },
       {
+       "name": "maxJerk",
+       "kind": "var",
+       "signature": "(default, null):Null<Float>",
+       "doc": "Explicit SI joint jerk ceiling; unknown remains null, never acceleration times a constant."
+      },
+      {
+       "name": "jerkSource",
+       "kind": "var",
+       "signature": "(default, null):String",
+       "doc": "Source of the stated jerk ceiling (measurement, specification or named engineering assumption)."
+      },
+      {
        "name": "overtravel",
        "kind": "var",
        "signature": ":Float",
@@ -10075,6 +9093,21 @@
       },
       {
        "name": "requireAcceleration",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "setJerk",
+       "kind": "method",
+       "signature": "(value:Float, source:String):Void"
+      },
+      {
+       "name": "clearJerk",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "requireJerk",
        "kind": "method",
        "signature": "():Float"
       },
@@ -10240,7 +9273,7 @@
        "name": "inertiaTensor",
        "kind": "var",
        "signature": ":Array<Float>",
-       "doc": "Row-major symmetric inertia tensor in kg m\u00b2, relative to center of mass."
+       "doc": "Row-major symmetric inertia tensor in kg m², relative to center of mass."
       },
       {
        "name": "visualGeometry",
@@ -10310,7 +9343,7 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "Inertia that turns with the motor alone: its rotor and the body it is on, kg m\u00b2."
+       "doc": "Inertia that turns with the motor alone: its rotor and the body it is on, kg m²."
       },
       {
        "name": "drag",
@@ -10624,20 +9657,20 @@
       {
        "name": "coupledLimits",
        "kind": "method",
-       "signature": "(id:JointId, ?steady:SteadyLoads, motorSpaceVelocity:Bool = false):JointLimits",
-       "doc": "Joint `id`'s limits, tightened by every joint that moves with it through couplings and by\nthe actuators that drive them, in `id`'s units. A lead screw's speed limit caps the axis it\nturns with; a motor caps it at its rate through the ratios. For a sliding joint driven by\nactuators, acceleration is also capped at their summed force, through each coupling's\nefficiency, over the mass the joint carries plus every coupled joint's turning inertia (rotor\narmature included) seen through the ratio. Gravity and friction are left out. A missing limit is null; zero is a stopped joint. With `steady` loads, the force left for acceleration is what the motors give\nless their drag, the axis's rail friction and its weight (see `SteadyLoads`).\n\nA follower that sums several leaders (a CoreXY motor) binds each leader inside a box: the axis's\nspeed is limited to the follower's limit over the sum of the ratios' magnitudes (through chains,\n`couplingWeight`), so every combination of moves within the per-axis limits stays inside it.\n`motorSpaceVelocity` returns the single-axis velocity envelope instead: callers must enforce the\ncoupled motor velocity sums in their planner and retain follower limits in the runtime.\nEach axis likewise gets only its share of such a motor's force, in proportion to its ratio."
+       "signature": "(id:JointId, ?steady:SteadyLoads, motorSpaceBounds:Bool = false):JointLimits",
+       "doc": "Joint `id`'s limits, tightened by every joint that moves with it through couplings and by\nthe actuators that drive them, in `id`'s units. A lead screw's speed limit caps the axis it\nturns with; a motor caps it at its rate through the ratios. For a sliding joint driven by\nactuators, acceleration is also capped at their summed force, through each coupling's\nefficiency, over the mass the joint carries plus every coupled joint's turning inertia (rotor\narmature included) seen through the ratio. Gravity and friction are left out. A missing limit is null; zero is a stopped joint. With `steady` loads, the force left for acceleration is what the motors give\nless their drag, the axis's rail friction and its weight (see `SteadyLoads`).\n\nA follower that sums several leaders (a CoreXY motor) binds each leader inside a box: the axis's\nspeed is limited to the follower's limit over the sum of the ratios' magnitudes (through chains,\n`couplingWeight`), so every combination of moves within the per-axis limits stays inside it.\n`motorSpaceBounds` returns the single-axis velocity and jerk envelopes instead: callers must enforce\nthe coupled motor rows in their planner and retain follower limits in the runtime. Acceleration\nstill uses the load-sharing envelope below, with torque checked against the complete drive model.\nEach axis likewise gets only its share of such a motor's force, in proportion to its ratio."
       },
       {
        "name": "materializeLimits",
        "kind": "method",
-       "signature": "(motorSpaceVelocity:Bool = false):Void",
+       "signature": "(motorSpaceBounds:Bool = false):Void",
        "doc": "Materialise all drive caps from one snapshot, then fill missing follower caps from their leaders."
       },
       {
        "name": "turningInertia",
        "kind": "method",
        "signature": "(joint:Joint):Float",
-       "doc": "What accelerating `joint` moves, in its own units: for a revolute joint the moment of inertia of everything it\ncarries about its axis (kg m^2), for a prismatic joint the carried mass (kg); armature included."
+       "doc": "What accelerating `joint` moves, in its own units: for a revolute joint the moment of inertia of everything it\ncarries about its axis (kg m^2), for a prismatic joint the carried mass (kg); armature included. This is the\nneutral-configuration inertia of the whole carried subtree: every descendant contributes its rotated tensor and\nparallel-axis term. Simulation uses the live articulated mass matrix for acceleration feedforward."
       },
       {
        "name": "addSensor",
@@ -10937,7 +9970,7 @@
        "name": "gravity",
        "kind": "var",
        "signature": ":Float",
-       "doc": "Acceleration of gravity along the model's -Z, m/s\u00b2."
+       "doc": "Acceleration of gravity along the model's -Z, m/s²."
       },
       {
        "name": "new",
@@ -12342,19 +11375,19 @@
       {
        "name": "sourceSequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -12372,7 +11405,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, kind:String, confidence:Float, pose:Pose2, frameId:String, sourceSequence:haxe.Int64, sourceTimestampNs:haxe.Int64, receivedTimestampNs:haxe.Int64, sourceClockId:String, receivedClockId:String)"
+       "signature": "(id:String, kind:String, confidence:Float, pose:Pose2, frameId:String, sourceSequence:std.Int64, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String)"
       }
      ]
     },
@@ -13322,13 +12355,13 @@
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -13346,7 +12379,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameId:String, points:Array<Vec3>, sourceTimestampNs:haxe.Int64, ?receivedTimestampNs:haxe.Int64, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\")"
+       "signature": "(frameId:String, points:Array<Vec3>, sourceTimestampNs:std.Int64, ?receivedTimestampNs:std.Int64, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\")"
       },
       {
        "name": "size",
@@ -13958,7 +12991,7 @@
       {
        "name": "command",
        "kind": "method",
-       "signature": "(velocity:VelocityCommand, deadlineNs:haxe.Int64):Null<CommandRejection>",
+       "signature": "(velocity:VelocityCommand, deadlineNs:std.Int64):Null<CommandRejection>",
        "doc": "Submits a velocity command valid until `deadlineNs` on the robot's clock;\nsequences must increase, and this session numbers them itself."
       },
       {
@@ -14211,7 +13244,7 @@
       {
        "name": "submit",
        "kind": "method",
-       "signature": "(command:VelocityCommand, sequence:Int, deadlineNs:haxe.Int64, nowNs:haxe.Int64):Null<CommandRejection>",
+       "signature": "(command:VelocityCommand, sequence:Int, deadlineNs:std.Int64, nowNs:std.Int64):Null<CommandRejection>",
        "doc": "Accepts a command, or names why not. `deadlineNs` is on the same clock as\n`sample`'s `nowNs`, which the caller must pass (a zero deadline is already\npast)."
       },
       {
@@ -14223,7 +13256,7 @@
       {
        "name": "sample",
        "kind": "method",
-       "signature": "(nowNs:haxe.Int64):VelocityCommand",
+       "signature": "(nowNs:std.Int64):VelocityCommand",
        "doc": "Advances the reference to `nowNs` and returns the velocity to follow."
       },
       {
@@ -14285,13 +13318,13 @@
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -14309,7 +13342,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(batteryId:String, chargeFraction:Float, voltageVolts:Float, currentAmps:Float, temperatureCelsius:Float, sourceTimestampNs:haxe.Int64, receivedTimestampNs:haxe.Int64, sourceClockId:String, receivedClockId:String, ?remainingEnergyWattHours:Float)"
+       "signature": "(batteryId:String, chargeFraction:Float, voltageVolts:Float, currentAmps:Float, temperatureCelsius:Float, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String, ?remainingEnergyWattHours:Float)"
       }
      ]
     },
@@ -14351,7 +13384,7 @@
        "name": "Holonomic",
        "kind": "case",
        "signature": "(wheelJointIds:Array<JointId>, wheelRadius:Float, baseRadius:Float)",
-       "doc": "Three wheel joints at 120-degree intervals; see robotkit.mobile.HolonomicDrive."
+       "doc": "Three wheel joints at 120-degree intervals; see robotkit.autonomy.mobile.HolonomicDrive."
       }
      ]
     },
@@ -14534,7 +13567,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "vx",
@@ -14554,12 +13587,12 @@
       {
        "name": "expiryNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, vx:Float = 0.0, vy:Float = 0.0, wz:Float = 0.0, expiryNs:haxe.Int64 = null)"
+       "signature": "(robotId:std.Int64 = null, vx:Float = 0.0, vy:Float = 0.0, wz:Float = 0.0, expiryNs:std.Int64 = null)"
       }
      ]
     },
@@ -14599,7 +13632,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sensorId",
@@ -14619,17 +13652,17 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "width",
@@ -14679,7 +13712,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, sensorId:String = \"\", kind:String = \"camera\", frameId:String = \"\", sequence:haxe.Int64 = null, sourceTimestampNs:haxe.Int64 = null, receivedTimestampNs:haxe.Int64 = null, width:Int = 0, height:Int = 0, format:PixelFormat = PixelFormat.RGB8, pixels:BufferRef = null, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\")"
+       "signature": "(robotId:std.Int64 = null, sensorId:String = \"\", kind:String = \"camera\", frameId:String = \"\", sequence:std.Int64 = null, sourceTimestampNs:std.Int64 = null, receivedTimestampNs:std.Int64 = null, width:Int = 0, height:Int = 0, format:PixelFormat = PixelFormat.RGB8, pixels:BufferRef = null, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\")"
       }
      ]
     },
@@ -14723,7 +13756,7 @@
       {
        "name": "encode",
        "kind": "method",
-       "signature": "(value:RobotCapabilities, robotId:haxe.Int64):RobotCapabilities",
+       "signature": "(value:RobotCapabilities, robotId:std.Int64):RobotCapabilities",
        "static": true
       },
       {
@@ -14743,17 +13776,17 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "leaseId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, leaseId:haxe.Int64 = null)"
+       "signature": "(robotId:std.Int64 = null, leaseId:std.Int64 = null)"
       }
      ]
     },
@@ -14765,7 +13798,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "controller",
@@ -14785,7 +13818,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, controller:String = \"\", state:String = \"idle\", active:Bool = false)"
+       "signature": "(robotId:std.Int64 = null, controller:String = \"\", state:String = \"idle\", active:Bool = false)"
       }
      ]
     },
@@ -14855,7 +13888,7 @@
       {
        "name": "samplingResolutionNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "new",
@@ -14872,7 +13905,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "code",
@@ -14892,7 +13925,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, code:Int = 0, message:String = \"\", fatal:Bool = false)"
+       "signature": "(robotId:std.Int64 = null, code:Int = 0, message:String = \"\", fatal:Bool = false)"
       }
      ]
     },
@@ -14904,7 +13937,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "frame",
@@ -14924,12 +13957,12 @@
       {
        "name": "expiryNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, frame:String = \"\", position:Array<Float> = null, rotation:Array<Float> = null, expiryNs:haxe.Int64 = null)"
+       "signature": "(robotId:std.Int64 = null, frame:String = \"\", position:Array<Float> = null, rotation:Array<Float> = null, expiryNs:std.Int64 = null)"
       }
      ]
     },
@@ -15041,12 +14074,12 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "ordinal",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "producerId",
@@ -15081,17 +14114,17 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sourceClockId",
@@ -15106,7 +14139,7 @@
       {
        "name": "completedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "completedClockId",
@@ -15131,12 +14164,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?robotId:haxe.Int64, ?ordinal:haxe.Int64, producerId:String = \"\", pipelineId:String = \"\", sensorId:String = \"\", modelId:String = \"\", modelDigest:String = \"\", sourceFrameId:String = \"\", ?sequence:haxe.Int64, ?sourceTimestampNs:haxe.Int64, ?receivedTimestampNs:haxe.Int64, sourceClockId:String = \"\", receivedClockId:String = \"\", ?completedTimestampNs:haxe.Int64, completedClockId:String = \"\", ?detections:Array<ImageDetectionMsg>, droppedFrames:Int = 0)"
+       "signature": "(?robotId:std.Int64, ?ordinal:std.Int64, producerId:String = \"\", pipelineId:String = \"\", sensorId:String = \"\", modelId:String = \"\", modelDigest:String = \"\", sourceFrameId:String = \"\", ?sequence:std.Int64, ?sourceTimestampNs:std.Int64, ?receivedTimestampNs:std.Int64, sourceClockId:String = \"\", receivedClockId:String = \"\", ?completedTimestampNs:std.Int64, completedClockId:String = \"\", ?detections:Array<ImageDetectionMsg>, droppedFrames:Int = 0)"
       },
       {
        "name": "fromObservation",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64, ordinal:haxe.Int64, value:ImageDetectionObservation):ImageDetectionObservationMsg",
+       "signature": "(robotId:std.Int64, ordinal:std.Int64, value:ImageDetectionObservation):ImageDetectionObservationMsg",
        "static": true
       },
       {
@@ -15154,7 +14187,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "joint",
@@ -15174,18 +14207,18 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "expiryNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "doc": "Reserved: must be zero until a shared deadline clock is negotiated."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, joint:Int = 0, mode:Int = 1, target:Float = 0.0, sequence:haxe.Int64 = null, expiryNs:haxe.Int64 = null)"
+       "signature": "(robotId:std.Int64 = null, joint:Int = 0, mode:Int = 1, target:Float = 0.0, sequence:std.Int64 = null, expiryNs:std.Int64 = null)"
       }
      ]
     },
@@ -15227,7 +14260,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "targets",
@@ -15237,18 +14270,62 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "expiryNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "doc": "Reserved until a shared deadline clock is negotiated; must be zero."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, targets:Array<JointTargetValue> = null, sequence:haxe.Int64 = null, expiryNs:haxe.Int64 = null)"
+       "signature": "(robotId:std.Int64 = null, targets:Array<JointTargetValue> = null, sequence:std.Int64 = null, expiryNs:std.Int64 = null)"
+      }
+     ]
+    },
+    {
+     "name": "PathClockPolicyMsg",
+     "kind": "class",
+     "file": "robotkit/remote/haxe/robotkit/protocol/PathClockPolicyMsg.hx",
+     "doc": "Required publication-clock metadata; reconstructed through domain validation.",
+     "fields": [
+      {
+       "name": "widthPeriods",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "primaryDurationNs",
+       "kind": "var",
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "derivativeMargin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "restartFromHeld",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "fromWorld",
+       "kind": "method",
+       "signature": "(value:PathClockPolicy):PathClockPolicyMsg",
+       "static": true
+      },
+      {
+       "name": "toWorld",
+       "kind": "method",
+       "signature": "():PathClockPolicy"
       }
      ]
     },
@@ -15256,12 +14333,12 @@
      "name": "PathControl",
      "kind": "class",
      "file": "robotkit/remote/haxe/robotkit/protocol/PathControl.hx",
-     "doc": "Native path lifecycle action: 1=HOLD, 2=RESUME, 3=ABORT.",
+     "doc": "Native path lifecycle action: 1=HOLD, 2=RESUME, 3=ABORT, 4=FEED_OVERRIDE.",
      "fields": [
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "action",
@@ -15269,9 +14346,14 @@
        "signature": ":Int"
       },
       {
+       "name": "feedScale",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(?robotId:haxe.Int64, action:Int = 0)"
+       "signature": "(?robotId:std.Int64, action:Int = 0, feedScale:Float = 1)"
       }
      ]
     },
@@ -15306,12 +14388,12 @@
       {
        "name": "timeFromStartNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "durationNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "jointCount",
@@ -15331,7 +14413,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?timeFromStartNs:haxe.Int64, ?durationNs:haxe.Int64, jointCount:Int = 0, degree:Int = 0, ?coefficients:Array<Float>)"
+       "signature": "(?timeFromStartNs:std.Int64, ?durationNs:std.Int64, jointCount:Int = 0, degree:Int = 0, ?coefficients:Array<Float>)"
       }
      ]
     },
@@ -15344,22 +14426,22 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "planId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "modelRevision",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "calibrationRevision",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "requiredCapabilities",
@@ -15409,17 +14491,22 @@
       {
        "name": "replaceAfterPlanId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "replaceAfterTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "jerkUnchecked",
        "kind": "var",
        "signature": ":Bool"
+      },
+      {
+       "name": "pathClock",
+       "kind": "var",
+       "signature": ":Null<PathClockPolicyMsg>"
       },
       {
        "name": "controlAcceleration",
@@ -15429,12 +14516,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?robotId:haxe.Int64, ?planId:haxe.Int64, ?modelRevision:haxe.Int64, ?calibrationRevision:haxe.Int64, requiredCapabilities:Int = 0, ?startPosition:Array<Float>, ?startVelocity:Array<Float>, ?startAcceleration:Array<Float>, ?positionTolerances:Array<Float>, ?velocityTolerances:Array<Float>, ?accelerationTolerances:Array<Float>, endsAtRest:Bool = true, ?segments:Array<PlanSegment>, ?replaceAfterPlanId:haxe.Int64, ?replaceAfterTimeNs:haxe.Int64, jerkUnchecked:Bool = false, ?controlAcceleration:Array<Float>)"
+       "signature": "(?robotId:std.Int64, ?planId:std.Int64, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, requiredCapabilities:Int = 0, ?startPosition:Array<Float>, ?startVelocity:Array<Float>, ?startAcceleration:Array<Float>, ?positionTolerances:Array<Float>, ?velocityTolerances:Array<Float>, ?accelerationTolerances:Array<Float>, endsAtRest:Bool = true, ?segments:Array<PlanSegment>, ?replaceAfterPlanId:std.Int64, ?replaceAfterTimeNs:std.Int64, jerkUnchecked:Bool = false, ?controlAcceleration:Array<Float>, ?pathClock:PathClockPolicyMsg)"
       },
       {
        "name": "fromWorld",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64, plan:ExecutionPlanSubmission):PlanSubmission",
+       "signature": "(robotId:std.Int64, plan:ExecutionPlanSubmission):PlanSubmission",
        "static": true
       },
       {
@@ -15468,12 +14555,17 @@
       {
        "name": "expiryNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "plan",
        "kind": "var",
        "signature": ":Null<RecordingPlanMsg>"
+      },
+      {
+       "name": "feedScale",
+       "kind": "var",
+       "signature": ":Float"
       },
       {
        "name": "new",
@@ -15605,17 +14697,17 @@
       {
        "name": "planId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "modelRevision",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "calibrationRevision",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "requiredCapabilities",
@@ -15675,12 +14767,17 @@
       {
        "name": "replaceAfterPlanId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "replaceAfterTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
+      },
+      {
+       "name": "pathClock",
+       "kind": "var",
+       "signature": ":Null<PathClockPolicyMsg>"
       },
       {
        "name": "controlAcceleration",
@@ -15703,7 +14800,7 @@
       {
        "name": "planId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "channel",
@@ -15718,12 +14815,12 @@
       {
        "name": "scheduledTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "appliedOwnerTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "cause",
@@ -15789,12 +14886,12 @@
       {
        "name": "timeFromStartNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "durationNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "coefficients",
@@ -15832,17 +14929,17 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sourceClockId",
@@ -15905,17 +15002,17 @@
       {
        "name": "sourceSequence",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sourceClockId",
@@ -15975,22 +15072,22 @@
       {
        "name": "trajectoryTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "trajectoryDurationNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "trajectoryTag",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "trajectoryTagTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sessionState",
@@ -16000,17 +15097,17 @@
       {
        "name": "activePlanId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "committedUntilNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "queueEndTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "streamSequences",
@@ -16033,7 +15130,7 @@
       {
        "name": "timeNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "channel",
@@ -16099,12 +15196,12 @@
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "robots",
@@ -16126,7 +15223,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "jointCount",
@@ -16168,7 +15265,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "name",
@@ -16188,7 +15285,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, name:String = \"\", links:Array<String> = null, joints:Array<String> = null)"
+       "signature": "(robotId:std.Int64 = null, name:String = \"\", links:Array<String> = null, joints:Array<String> = null)"
       }
      ]
     },
@@ -16253,25 +15350,25 @@
       {
        "name": "sessionId",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "timestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(messageType:Int, payload:Bytes, flags:Int = 0, attachments:Array<Bytes> = null, sessionId:haxe.Int64 = null, sequence:haxe.Int64 = null, timestampNs:haxe.Int64 = null)"
+       "signature": "(messageType:Int, payload:Bytes, flags:Int = 0, attachments:Array<Bytes> = null, sessionId:std.Int64 = null, sequence:std.Int64 = null, timestampNs:std.Int64 = null)"
       },
       {
        "name": "encode",
@@ -16320,17 +15417,17 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sessionId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "timestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       }
      ]
     },
@@ -16515,7 +15612,7 @@
       {
        "name": "imageDetectionObservation",
        "kind": "method",
-       "signature": "(value:ImageDetectionObservationMsg, ?sessionId:haxe.Int64):RobotFrame",
+       "signature": "(value:ImageDetectionObservationMsg, ?sessionId:std.Int64):RobotFrame",
        "static": true
       },
       {
@@ -16527,85 +15624,85 @@
       {
        "name": "hello",
        "kind": "method",
-       "signature": "(value:Hello, sessionId:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:Hello, sessionId:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "welcome",
        "kind": "method",
-       "signature": "(value:Welcome, sessionId:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:Welcome, sessionId:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "description",
        "kind": "method",
-       "signature": "(value:RobotDescription, sessionId:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:RobotDescription, sessionId:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "capabilities",
        "kind": "method",
-       "signature": "(value:RobotCapabilities, sessionId:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:RobotCapabilities, sessionId:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "state",
        "kind": "method",
-       "signature": "(value:RobotStateMsg, sessionId:haxe.Int64 = null, sequence:haxe.Int64 = null, timestampNs:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:RobotStateMsg, sessionId:std.Int64 = null, sequence:std.Int64 = null, timestampNs:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "jointTarget",
        "kind": "method",
-       "signature": "(value:JointTarget, sessionId:haxe.Int64 = null, sequence:haxe.Int64 = null, timestampNs:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:JointTarget, sessionId:std.Int64 = null, sequence:std.Int64 = null, timestampNs:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "jointTargets",
        "kind": "method",
-       "signature": "(value:JointTargets, sessionId:haxe.Int64 = null, sequence:haxe.Int64 = null, timestampNs:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:JointTargets, sessionId:std.Int64 = null, sequence:std.Int64 = null, timestampNs:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "planSubmission",
        "kind": "method",
-       "signature": "(value:PlanSubmission, sessionId:haxe.Int64 = null, sequence:haxe.Int64 = null, timestampNs:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:PlanSubmission, sessionId:std.Int64 = null, sequence:std.Int64 = null, timestampNs:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "pathControl",
        "kind": "method",
-       "signature": "(value:PathControl, sessionId:haxe.Int64 = null, sequence:haxe.Int64 = null, timestampNs:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:PathControl, sessionId:std.Int64 = null, sequence:std.Int64 = null, timestampNs:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "stop",
        "kind": "method",
-       "signature": "(value:Stop, sessionId:haxe.Int64 = null, sequence:haxe.Int64 = null, timestampNs:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:Stop, sessionId:std.Int64 = null, sequence:std.Int64 = null, timestampNs:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "safetyReset",
        "kind": "method",
-       "signature": "(value:SafetyReset, sessionId:haxe.Int64 = null, sequence:haxe.Int64 = null, timestampNs:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:SafetyReset, sessionId:std.Int64 = null, sequence:std.Int64 = null, timestampNs:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "controlHeartbeat",
        "kind": "method",
-       "signature": "(value:ControlHeartbeat, sessionId:haxe.Int64 = null, timestampNs:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:ControlHeartbeat, sessionId:std.Int64 = null, timestampNs:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "sensorFrame",
        "kind": "method",
-       "signature": "(value:SensorFrameMsg, sessionId:haxe.Int64 = null, sequence:haxe.Int64 = null, timestampNs:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:SensorFrameMsg, sessionId:std.Int64 = null, sequence:std.Int64 = null, timestampNs:std.Int64 = null):RobotFrame",
        "static": true
       },
       {
        "name": "cameraFrame",
        "kind": "method",
-       "signature": "(value:CameraFrame, pixels:Bytes, sessionId:haxe.Int64 = null, sequence:haxe.Int64 = null, timestampNs:haxe.Int64 = null):RobotFrame",
+       "signature": "(value:CameraFrame, pixels:Bytes, sessionId:std.Int64 = null, sequence:std.Int64 = null, timestampNs:std.Int64 = null):RobotFrame",
        "static": true,
        "doc": "Encodes image metadata separately from the potentially large pixel buffer."
       },
@@ -16710,17 +15807,17 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "q",
@@ -16750,7 +15847,7 @@
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "safety",
@@ -16770,22 +15867,22 @@
       {
        "name": "trajectoryTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "trajectoryDurationNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "trajectoryTag",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "trajectoryTagTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sessionState",
@@ -16795,17 +15892,17 @@
       {
        "name": "activePlanId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "committedUntilNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "queueEndTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "streamSequences",
@@ -16815,7 +15912,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, sequence:haxe.Int64 = null, sourceTimestampNs:haxe.Int64 = null, q:Array<Float> = null, dq:Array<Float> = null, effort:Array<Float> = null, mode:Int = 0, fault:Int = 0, receivedTimestampNs:haxe.Int64 = null, safety:Int = 0, trajectoryQueueDepth:Int = 0, trajectoryActive:Bool = false, ?trajectoryTimeNs:haxe.Int64, ?trajectoryDurationNs:haxe.Int64, ?trajectoryTag:haxe.Int64, ?trajectoryTagTimeNs:haxe.Int64, sessionState:Int = 0, ?activePlanId:haxe.Int64, ?committedUntilNs:haxe.Int64, ?queueEndTimeNs:haxe.Int64, ?streamSequences:Array<StreamSequenceMsg>)"
+       "signature": "(robotId:std.Int64 = null, sequence:std.Int64 = null, sourceTimestampNs:std.Int64 = null, q:Array<Float> = null, dq:Array<Float> = null, effort:Array<Float> = null, mode:Int = 0, fault:Int = 0, receivedTimestampNs:std.Int64 = null, safety:Int = 0, trajectoryQueueDepth:Int = 0, trajectoryActive:Bool = false, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, sessionState:Int = 0, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?streamSequences:Array<StreamSequenceMsg>)"
       }
      ]
     },
@@ -16827,7 +15924,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "reason",
@@ -16837,7 +15934,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, reason:String = \"application acknowledged safety stop\")"
+       "signature": "(robotId:std.Int64 = null, reason:String = \"application acknowledged safety stop\")"
       }
      ]
     },
@@ -16850,7 +15947,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sensorId",
@@ -16870,17 +15967,17 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "values",
@@ -16905,7 +16002,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, sensorId:String = \"\", kind:String = \"\", frameId:String = \"\", sequence:haxe.Int64 = null, sourceTimestampNs:haxe.Int64 = null, receivedTimestampNs:haxe.Int64 = null, values:Array<Float> = null, linkId:String = \"\", mountPosition:Array<Float> = null, mountRotation:Array<Float> = null)"
+       "signature": "(robotId:std.Int64 = null, sensorId:String = \"\", kind:String = \"\", frameId:String = \"\", sequence:std.Int64 = null, sourceTimestampNs:std.Int64 = null, receivedTimestampNs:std.Int64 = null, values:Array<Float> = null, linkId:String = \"\", mountPosition:Array<Float> = null, mountRotation:Array<Float> = null)"
       }
      ]
     },
@@ -16917,7 +16014,7 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "reason",
@@ -16932,7 +16029,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64 = null, reason:String = \"\", emergency:Bool = false)"
+       "signature": "(robotId:std.Int64 = null, reason:String = \"\", emergency:Bool = false)"
       }
      ]
     },
@@ -16954,7 +16051,7 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "sourceClockId",
@@ -16964,7 +16061,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(streamId:String = \"\", kind:String = \"\", ?sequence:haxe.Int64, sourceClockId:String = \"unspecified\")"
+       "signature": "(streamId:String = \"\", kind:String = \"\", ?sequence:std.Int64, sourceClockId:String = \"unspecified\")"
       },
       {
        "name": "value",
@@ -17025,7 +16122,7 @@
       {
        "name": "samplingResolutionNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "new",
@@ -17052,12 +16149,12 @@
       {
        "name": "sessionId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "controlGranted",
@@ -17067,7 +16164,7 @@
       {
        "name": "leaseId",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "leaseTimeoutMs",
@@ -17092,7 +16189,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(protocolVersion:Int = RobotFrame.VERSION, serverName:String = \"robotd\", sessionId:haxe.Int64 = null, robotId:haxe.Int64 = null, controlGranted:Bool = false, leaseId:haxe.Int64 = null, leaseTimeoutMs:Int = 0, ?capabilities:Array<String>, identity:String = \"\", ?permissions:Array<String>)"
+       "signature": "(protocolVersion:Int = RobotFrame.VERSION, serverName:String = \"robotd\", sessionId:std.Int64 = null, robotId:std.Int64 = null, controlGranted:Bool = false, leaseId:std.Int64 = null, leaseTimeoutMs:Int = 0, ?capabilities:Array<String>, identity:String = \"\", ?permissions:Array<String>)"
       }
      ]
     }
@@ -17515,7 +16612,7 @@
      "name": "McapRecordingReader",
      "kind": "class",
      "file": "robotkit/recording/haxe/robotkit/recording/McapRecordingReader.hx",
-     "doc": "Incremental v8 MCAP cursor. Unknown channels can be skipped or rejected.",
+     "doc": "Incremental v9 MCAP cursor. Unknown channels can be skipped or rejected.",
      "fields": [
       {
        "name": "channels",
@@ -17578,31 +16675,31 @@
       {
        "name": "accepted",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "written",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "dropped",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "queued",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "queuedBytes",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -17614,7 +16711,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(state:Int, accepted:haxe.Int64, written:haxe.Int64, dropped:haxe.Int64, queued:haxe.Int64, queuedBytes:haxe.Int64, error:String)"
+       "signature": "(state:Int, accepted:std.Int64, written:std.Int64, dropped:std.Int64, queued:std.Int64, queuedBytes:std.Int64, error:String)"
       }
      ]
     },
@@ -17914,7 +17011,7 @@
       {
        "name": "events",
        "kind": "method",
-       "signature": "(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent>"
+       "signature": "(afterOrdinal:std.Int64, max:Int):Array<RobotEvent>"
       },
       {
        "name": "fault",
@@ -17959,13 +17056,6 @@
        "kind": "method",
        "signature": "(name:String):String",
        "static": true
-      },
-      {
-       "name": "legacyCommand",
-       "kind": "method",
-       "signature": "():String",
-       "static": true,
-       "doc": "Previous v6 command schema, before optional controlled-stop limits."
       }
      ]
     },
@@ -18069,7 +17159,7 @@
       {
        "name": "events",
        "kind": "method",
-       "signature": "(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent>"
+       "signature": "(afterOrdinal:std.Int64, max:Int):Array<RobotEvent>"
       },
       {
        "name": "fault",
@@ -18236,7 +17326,7 @@
      "name": "RobotRecordingCodec",
      "kind": "class",
      "file": "robotkit/recording/haxe/robotkit/recording/RobotRecordingCodec.hx",
-     "doc": "Typed conversions between world values and v8 MessagePack payloads.",
+     "doc": "Typed conversions between world values and v9 MessagePack payloads.",
      "fields": [
       {
        "name": "VERSION",
@@ -18347,7 +17437,7 @@
       {
        "name": "ordinal",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -18365,13 +17455,13 @@
       {
        "name": "sourceSequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -18383,7 +17473,7 @@
       {
        "name": "recordingTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -18396,7 +17486,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(ordinal:haxe.Int64, robotId:RobotId, event:RobotRecordingEvent, ?sourceSequence:haxe.Int64, ?sourceTimestampNs:haxe.Int64, sourceClockId:String = \"unspecified\", ?recordingTimestampNs:haxe.Int64, schemaVersion:Int = VERSION)"
+       "signature": "(ordinal:std.Int64, robotId:RobotId, event:RobotRecordingEvent, ?sourceSequence:std.Int64, ?sourceTimestampNs:std.Int64, sourceClockId:String = \"unspecified\", ?recordingTimestampNs:std.Int64, schemaVersion:Int = VERSION)"
       }
      ]
     },
@@ -18531,7 +17621,7 @@
       {
        "name": "protocolRobotId",
        "kind": "method",
-       "signature": "():Null<haxe.Int64>",
+       "signature": "():Null<std.Int64>",
        "doc": "Negotiated wire identity, exposed for transport diagnostics only."
       },
       {
@@ -18573,7 +17663,7 @@
       {
        "name": "events",
        "kind": "method",
-       "signature": "(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent>"
+       "signature": "(afterOrdinal:std.Int64, max:Int):Array<RobotEvent>"
       },
       {
        "name": "publishObservation",
@@ -18646,31 +17736,31 @@
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "closingCount",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "openingCount",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "capturedSteps",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "capturedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -18682,7 +17772,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(active:Bool, sourceTimestampNs:haxe.Int64, closingCount:haxe.Int64, openingCount:haxe.Int64, capturedSteps:haxe.Int64, capturedTimestampNs:haxe.Int64, capturedPosition:Float)"
+       "signature": "(active:Bool, sourceTimestampNs:std.Int64, closingCount:std.Int64, openingCount:std.Int64, capturedSteps:std.Int64, capturedTimestampNs:std.Int64, capturedPosition:Float)"
       }
      ]
     },
@@ -19133,12 +18223,12 @@
       {
        "name": "deviceHomingControl",
        "kind": "method",
-       "signature": "(action:Int, sequence:haxe.Int64, scope:haxe.Int64, first:Int, second:Int, skewBound:Float):Int"
+       "signature": "(action:Int, sequence:std.Int64, scope:std.Int64, first:Int, second:Int, skewBound:Float):Int"
       },
       {
        "name": "deviceHomingStatus",
        "kind": "method",
-       "signature": "(sequence:haxe.Int64):Int"
+       "signature": "(sequence:std.Int64):Int"
       },
       {
        "name": "start",
@@ -19155,6 +18245,12 @@
        "kind": "method",
        "signature": "():String",
        "doc": "Identity of the endpoint's joint observation clock, including its current epoch."
+      },
+      {
+       "name": "beginSourceEpoch",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Starts a new source-clock epoch. Only the owner of the native runtime (the simulation) calls it, after it has\nreset that runtime and before any new observation."
       },
       {
        "name": "observe",
@@ -19205,12 +18301,12 @@
       {
        "name": "submitPlanArrays",
        "kind": "method",
-       "signature": "(header:rk_plan_header, starts:Array<haxe.Int64>, durations:Array<haxe.Int64>, degrees:Array<Int>, coefficients:Array<Float>, joints:Array<Int>, events:Array<rk_timed_event>):Int"
+       "signature": "(header:rk_plan_header, starts:Array<std.Int64>, durations:Array<std.Int64>, degrees:Array<Int>, coefficients:Array<Float>, joints:Array<Int>, events:Array<rk_timed_event>):Int"
       },
       {
        "name": "submitPlanSpan",
        "kind": "method",
-       "signature": "(header:rk_plan_header, starts:NativeSpan<haxe.Int64>, durations:NativeSpan<haxe.Int64>, degrees:NativeSpan<Int>, coefficients:NativeSpan<Float>, joints:NativeSpan<Int>, events:Array<rk_timed_event>):Int"
+       "signature": "(header:rk_plan_header, starts:NativeSpan<std.Int64>, durations:NativeSpan<std.Int64>, degrees:NativeSpan<Int>, coefficients:NativeSpan<Float>, joints:NativeSpan<Int>, events:Array<rk_timed_event>):Int"
       },
       {
        "name": "pollEvents",
@@ -19410,7 +18506,7 @@
       {
        "name": "stepIndex",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "toolPieceIndex",
@@ -19536,13 +18632,13 @@
       {
        "name": "submitTargets",
        "kind": "method",
-       "signature": "(targets:Array<JointTarget>, sequence:Int, ?timestampNs:haxe.Int64, ?expiresAtNs:haxe.Int64):Void",
+       "signature": "(targets:Array<JointTarget>, sequence:Int, ?timestampNs:std.Int64, ?expiresAtNs:std.Int64):Void",
        "doc": "Submits a complete heterogeneous joint-target batch in one native call.\n`expiresAtNs` (robot source clock, as in snapshots) makes the batch's\nvelocity targets lapse then: the runtime brakes those joints to zero."
       },
       {
        "name": "submitTargets64",
        "kind": "method",
-       "signature": "(targets:Array<JointTarget>, sequence:haxe.Int64, ?timestampNs:haxe.Int64, ?expiresAtNs:haxe.Int64):Void"
+       "signature": "(targets:Array<JointTarget>, sequence:std.Int64, ?timestampNs:std.Int64, ?expiresAtNs:std.Int64):Void"
       },
       {
        "name": "submitPlan",
@@ -19576,18 +18672,18 @@
       {
        "name": "submitPositions",
        "kind": "method",
-       "signature": "(positions:Array<Float>, sequence:Int, ?timestampNs:haxe.Int64):Void",
+       "signature": "(positions:Array<Float>, sequence:Int, ?timestampNs:std.Int64):Void",
        "doc": "Submits all position targets in one native call."
       },
       {
        "name": "submitPositions64",
        "kind": "method",
-       "signature": "(positions:Array<Float>, sequence:haxe.Int64, ?timestampNs:haxe.Int64):Void"
+       "signature": "(positions:Array<Float>, sequence:std.Int64, ?timestampNs:std.Int64):Void"
       },
       {
        "name": "submitPosition",
        "kind": "method",
-       "signature": "(joint:Int, targetValue:Float, sequence:Int, ?timestampNs:haxe.Int64):Void",
+       "signature": "(joint:Int, targetValue:Float, sequence:Int, ?timestampNs:std.Int64):Void",
        "doc": "Submits one position target without implying ownership of a simulation tick."
       },
       {
@@ -19599,7 +18695,7 @@
       {
        "name": "submitStop64",
        "kind": "method",
-       "signature": "(sequence:haxe.Int64, emergency:Bool):Void"
+       "signature": "(sequence:std.Int64, emergency:Bool):Void"
       },
       {
        "name": "submitHold",
@@ -19618,6 +18714,12 @@
        "signature": "(sequence:Int):Void"
       },
       {
+       "name": "submitFeedOverride",
+       "kind": "method",
+       "signature": "(sequence:Int, scale:Float):Void",
+       "doc": "Changes an admitted clock; the owner caps requests above 100%."
+      },
+      {
        "name": "resetSafety",
        "kind": "method",
        "signature": "(sequence:Int):Void",
@@ -19626,7 +18728,13 @@
       {
        "name": "resetSafety64",
        "kind": "method",
-       "signature": "(sequence:haxe.Int64):Void"
+       "signature": "(sequence:std.Int64):Void"
+      },
+      {
+       "name": "afterNativeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Synchronize host reference metadata after the stopped simulation's native reset. Only the owner of the\nnative runtime calls it, once per reset."
       },
       {
        "name": "latchHome",
@@ -19696,7 +18804,7 @@
       {
        "name": "copyJointObservationInto",
        "kind": "method",
-       "signature": "(target:Array<Float>):haxe.Int64",
+       "signature": "(target:Array<Float>):std.Int64",
        "doc": "Copies joint counters into caller-owned storage and returns their source timestamp."
       },
       {
@@ -19714,19 +18822,19 @@
       {
        "name": "publishSensorFrame",
        "kind": "method",
-       "signature": "(sensorId:String, values:Array<Float>, sequence:haxe.Int64, sourceTimestampNs:haxe.Int64, sourceClockId:String, ?image:CameraImage):Void",
+       "signature": "(sensorId:String, values:Array<Float>, sequence:std.Int64, sourceTimestampNs:std.Int64, sourceClockId:String, ?image:CameraImage):Void",
        "doc": "Publishes one observation of an externally sourced sensor (see\n`RobotRuntimeSensorBlueprint.isExternalKind`) against its authored mount.\nThe runtime stamps the authored frame, link, and mount plus the receive\ntime; later snapshots carry the latest frame for each such sensor.\nA `gnss_pose` frame carries latitude and longitude in degrees and ENU yaw\nin radians; a `camera` frame carries an image and no values. Tool contact\ncarries one digital value; force/torque carries XYZ newtons followed by\nXYZ newton-metres in the mounted sensor frame; tool vacuum carries one\nnon-negative kPa value."
       },
       {
        "name": "publishSensorFrameAndGet",
        "kind": "method",
-       "signature": "(sensorId:String, values:Array<Float>, sequence:haxe.Int64, sourceTimestampNs:haxe.Int64, sourceClockId:String, ?image:CameraImage):SensorFrame",
+       "signature": "(sensorId:String, values:Array<Float>, sequence:std.Int64, sourceTimestampNs:std.Int64, sourceClockId:String, ?image:CameraImage):SensorFrame",
        "doc": "Publish and return the exact frame retained by the runtime snapshot."
       },
       {
        "name": "publishCameraFrame",
        "kind": "method",
-       "signature": "(sensorId:String, image:CameraImage, sequence:haxe.Int64, sourceTimestampNs:haxe.Int64, sourceClockId:String = \"unspecified\"):Void",
+       "signature": "(sensorId:String, image:CameraImage, sequence:std.Int64, sourceTimestampNs:std.Int64, sourceClockId:String = \"unspecified\"):Void",
        "doc": "Publishes one camera image; see `publishSensorFrame`."
       },
       {
@@ -19790,6 +18898,12 @@
        "kind": "var",
        "signature": ":Array<RobotRuntimeJointBlueprint>",
        "final": true
+      },
+      {
+       "name": "clockAdmission",
+       "kind": "var",
+       "signature": ":Null<ClockStepAdmission>",
+       "doc": "Sourced machine admission configured before creation; changing it requires\na new compiled model revision. Unknown coordinates remain unallocated."
       },
       {
        "name": "couplings",
@@ -19895,19 +19009,19 @@
       {
        "name": "commitLeadNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "doc": "Zero uses two owner periods."
       },
       {
        "name": "ownerPeriodNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "doc": "Zero uses the runtime's 10 ms owner period."
       },
       {
        "name": "serialProcessingAllowanceNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "doc": "Zero uses the deployed 2 ms device per-frame processing allowance."
       },
       {
@@ -19992,6 +19106,12 @@
        "kind": "method",
        "signature": "(id:String):Null<RobotRuntimeSensorBlueprint>",
        "doc": "Finds a compiled sensor by its stable model ID, independent of array order."
+      },
+      {
+       "name": "nativeValue",
+       "kind": "method",
+       "signature": "():rk_robot_runtime_blueprint",
+       "doc": "The native description a runtime is created from: RobotRuntime and the owner of a simulated runtime pass it\nto RobotKit's C API. A fresh value on every call."
       }
      ]
     },
@@ -20022,19 +19142,19 @@
       {
        "name": "releaseTimeoutNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "feedbackMaxAgeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(joint:Int, releaseChannel:String, releasedSensor:String, releaseTimeoutNs:haxe.Int64, feedbackMaxAgeNs:haxe.Int64)"
+       "signature": "(joint:Int, releaseChannel:String, releasedSensor:String, releaseTimeoutNs:std.Int64, feedbackMaxAgeNs:std.Int64)"
       }
      ]
     },
@@ -20543,6 +19663,13 @@
        "final": true
       },
       {
+       "name": "maxJerk",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Stated model jerk rating; null remains unknown in the native blueprint."
+      },
+      {
        "name": "parentFramePosition",
        "kind": "var",
        "signature": ":Array<Float>",
@@ -20621,6 +19748,12 @@
        "signature": ":Float"
       },
       {
+       "name": "biasForce",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Constant effort along the joint that no controller commands (a counterbalance); see `Joint.biasForce`."
+      },
+      {
        "name": "limitTimeConstant",
        "kind": "var",
        "signature": ":Float"
@@ -20638,7 +19771,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(joint:Int, type:Int, parentLink:Int, childLink:Int, lowerLimit:Float, upperLimit:Float, maxEffort:Null<Float>, ?maxRate:Float, ?parentFramePosition:Array<Float>, ?parentFrameRotation:Array<Float>, ?childFramePosition:Array<Float>, ?childFrameRotation:Array<Float>, ?axis:Array<Float>, ?maxAcceleration:Float)"
+       "signature": "(joint:Int, type:Int, parentLink:Int, childLink:Int, lowerLimit:Float, upperLimit:Float, maxEffort:Null<Float>, ?maxRate:Float, ?parentFramePosition:Array<Float>, ?parentFrameRotation:Array<Float>, ?childFramePosition:Array<Float>, ?childFrameRotation:Array<Float>, ?axis:Array<Float>, ?maxAcceleration:Float, ?maxJerk:Float)"
       },
       {
        "name": "requireRate",
@@ -21045,37 +20178,37 @@
       {
        "name": "robotId",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "modelRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "calibrationRevision",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -21141,25 +20274,25 @@
       {
        "name": "trajectoryTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "trajectoryDurationNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "trajectoryTag",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "trajectoryTagTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -21171,19 +20304,19 @@
       {
        "name": "activePlanId",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "committedUntilNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "queueEndTimeNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -21194,20 +20327,14 @@
        "doc": "Where the runtime holds each joint and anchors the next plan (the last commanded position)."
       },
       {
-       "name": "timestampNs",
-       "kind": "var",
-       "signature": "(get, never):haxe.Int64",
-       "doc": "Compatibility alias; source time is the runtime's primary observation clock."
-      },
-      {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:haxe.Int64, sequence:haxe.Int64, sourceTimestampNs:haxe.Int64, mode:Int, safety:Int, endpoint:Int, faultCode:Int, q:Array<Float>, dq:Array<Float>, effort:Array<Float>, ?receivedTimestampNs:haxe.Int64, ?sensors:Array<SensorFrame>, ?trajectoryQueueDepth:Int, ?trajectoryActive:Bool, ?trajectoryTimeNs:haxe.Int64, ?trajectoryDurationNs:haxe.Int64, ?trajectoryTag:haxe.Int64, ?trajectoryTagTimeNs:haxe.Int64, ?modelRevision:haxe.Int64, ?calibrationRevision:haxe.Int64, ?sessionState:Int, ?activePlanId:haxe.Int64, ?committedUntilNs:haxe.Int64, ?queueEndTimeNs:haxe.Int64, ?setpoint:Array<Float>)"
+       "signature": "(robotId:std.Int64, sequence:std.Int64, sourceTimestampNs:std.Int64, mode:Int, safety:Int, endpoint:Int, faultCode:Int, q:Array<Float>, dq:Array<Float>, effort:Array<Float>, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, ?trajectoryQueueDepth:Int, ?trajectoryActive:Bool, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, ?sessionState:Int, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpoint:Array<Float>, ?qOwned:ImmutableFloatArray, ?dqOwned:ImmutableFloatArray, ?effortOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray)"
       },
       {
        "name": "withRobotId",
        "kind": "method",
-       "signature": "(value:haxe.Int64):RobotSnapshot",
+       "signature": "(value:std.Int64):RobotSnapshot",
        "doc": "Returns an immutable copy associated with a caller-provided robot ID."
       }
      ]
@@ -21306,12 +20433,12 @@
       {
        "name": "submitPlanArrays",
        "kind": "method",
-       "signature": "(header:rk_plan_header, starts:Array<haxe.Int64>, durations:Array<haxe.Int64>, degrees:Array<Int>, coefficients:Array<Float>, joints:Array<Int>, events:Array<rk_timed_event>):Int"
+       "signature": "(header:rk_plan_header, starts:Array<std.Int64>, durations:Array<std.Int64>, degrees:Array<Int>, coefficients:Array<Float>, joints:Array<Int>, events:Array<rk_timed_event>):Int"
       },
       {
        "name": "submitPlanSpan",
        "kind": "method",
-       "signature": "(header:rk_plan_header, starts:NativeSpan<haxe.Int64>, durations:NativeSpan<haxe.Int64>, degrees:NativeSpan<Int>, coefficients:NativeSpan<Float>, joints:NativeSpan<Int>, events:Array<rk_timed_event>):Int"
+       "signature": "(header:rk_plan_header, starts:NativeSpan<std.Int64>, durations:NativeSpan<std.Int64>, degrees:NativeSpan<Int>, coefficients:NativeSpan<Float>, joints:NativeSpan<Int>, events:Array<rk_timed_event>):Int"
       },
       {
        "name": "pollEvents",
@@ -21369,13 +20496,13 @@
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(positions:Array<Float>, sourceTimestampNs:haxe.Int64)"
+       "signature": "(positions:Array<Float>, sourceTimestampNs:std.Int64)"
       }
      ]
     },
@@ -21432,7 +20559,7 @@
       {
        "name": "events",
        "kind": "method",
-       "signature": "(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent>"
+       "signature": "(afterOrdinal:std.Int64, max:Int):Array<RobotEvent>"
       },
       {
        "name": "publishObservation",
@@ -21674,7 +20801,7 @@
       {
        "name": "tickHz",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "stepTickHz",
@@ -21684,7 +20811,7 @@
       {
        "name": "offsetTicks",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "driftPpm",
@@ -21699,12 +20826,12 @@
       {
        "name": "latencyNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "jitterNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "frameDropRate",
@@ -21719,7 +20846,7 @@
       {
        "name": "seed",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "stepsPerUnit",
@@ -21750,12 +20877,12 @@
       {
        "name": "clockBoundNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "linkLossTimeoutNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "new",
@@ -21785,7 +20912,7 @@
       {
        "name": "thresholdSteps",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -21803,7 +20930,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(switchId:String, actuator:Int, thresholdSteps:haxe.Int64, activeAbove:Bool, activeHigh:Bool)"
+       "signature": "(switchId:String, actuator:Int, thresholdSteps:std.Int64, activeAbove:Bool, activeHigh:Bool)"
       }
      ]
     }
@@ -21980,13 +21107,13 @@
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -22018,7 +21145,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(phase:SafetyPhase, speedLimitMetersPerSecond:Float, stoppingEnvelope:StoppingEnvelope, restrictions:Array<SafetyRestriction>, sourceTimestampNs:haxe.Int64, receivedTimestampNs:haxe.Int64, sourceClockId:String, receivedClockId:String, ?effectiveMotionLimits:MotionLimits, ?footprint:Footprint)"
+       "signature": "(phase:SafetyPhase, speedLimitMetersPerSecond:Float, stoppingEnvelope:StoppingEnvelope, restrictions:Array<SafetyRestriction>, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String, ?effectiveMotionLimits:MotionLimits, ?footprint:Footprint)"
       },
       {
        "name": "restrictions",
@@ -22081,7 +21208,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:RobotId, model:RobotModel, profile:RobotProfile, devicePath:String, controllerHex:String, layout:DeviceLayout, maxTargetError:Float, baud:Int = 115200, ?ownerPeriodNs:haxe.Int64, ?processingAllowanceNs:haxe.Int64, ?channels:Array<ProcessChannelDeclaration>, stepTickHz:Int = 40000, ?linkLossTimeoutNs:haxe.Int64, ?clockSyncBoundNs:haxe.Int64)"
+       "signature": "(id:RobotId, model:RobotModel, profile:RobotProfile, devicePath:String, controllerHex:String, layout:DeviceLayout, maxTargetError:Float, baud:Int = 115200, ?ownerPeriodNs:std.Int64, ?processingAllowanceNs:std.Int64, ?channels:Array<ProcessChannelDeclaration>, stepTickHz:Int = 40000, ?linkLossTimeoutNs:std.Int64, ?clockSyncBoundNs:std.Int64)"
       },
       {
        "name": "id",
@@ -22116,7 +21243,7 @@
       {
        "name": "events",
        "kind": "method",
-       "signature": "(afterOrdinal:haxe.Int64, max:Int):Array<RobotEvent>"
+       "signature": "(afterOrdinal:std.Int64, max:Int):Array<RobotEvent>"
       },
       {
        "name": "fault",
@@ -22160,14 +21287,14 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, baud:Int = 115200, ?linkLossTimeoutNs:haxe.Int64, ?clockSyncBoundNs:haxe.Int64):RuntimeEndpoint",
+       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, baud:Int = 115200, ?linkLossTimeoutNs:std.Int64, ?clockSyncBoundNs:std.Int64):RuntimeEndpoint",
        "static": true,
        "doc": "Creates a serial runtime for the board `controllerHex` (its 32-digit unique id) wired as\n`binding` says, within an SI-unit error budget. The blueprint should be compiled from the\nbinding's model so its limits are the device's. The board must be that controller and agree\nwith the configuration, or this throws with the device's reason on stderr."
       },
       {
        "name": "createRuntime",
        "kind": "method",
-       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, baud:Int = 115200, ?linkLossTimeoutNs:haxe.Int64, ?clockSyncBoundNs:haxe.Int64):RobotRuntime",
+       "signature": "(blueprint:RobotRuntimeBlueprint, devicePath:String, controllerHex:String, binding:DeviceBinding, maxTargetError:Float, baud:Int = 115200, ?linkLossTimeoutNs:std.Int64, ?clockSyncBoundNs:std.Int64):RobotRuntime",
        "static": true,
        "doc": "Create a runtime with its physical device switches published during observation."
       },
@@ -22250,7 +21377,7 @@
       {
        "name": "step",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):RobotSnapshot",
+       "signature": "(timestampNs:std.Int64):RobotSnapshot",
        "doc": "Advances one fixed simulation step and returns the robot's snapshot."
       },
       {
@@ -22520,7 +21647,7 @@
       {
        "name": "step",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):RobotSnapshot",
+       "signature": "(timestampNs:std.Int64):RobotSnapshot",
        "doc": "Advances one fixed simulation step and returns the robot's snapshot."
       },
       {
@@ -22627,7 +21754,7 @@
       {
        "name": "afterSimulationStep",
        "kind": "method",
-       "signature": "(sourceTimestampNs:haxe.Int64):Void"
+       "signature": "(sourceTimestampNs:std.Int64):Void"
       },
       {
        "name": "commandComplete",
@@ -22770,7 +21897,7 @@
       {
        "name": "afterSimulationStep",
        "kind": "method",
-       "signature": "(sourceTimestampNs:haxe.Int64):Void"
+       "signature": "(sourceTimestampNs:std.Int64):Void"
       },
       {
        "name": "reset",
@@ -22797,7 +21924,7 @@
       {
        "name": "afterSimulationStep",
        "kind": "method",
-       "signature": "(sourceTimestampNs:haxe.Int64):Void"
+       "signature": "(sourceTimestampNs:std.Int64):Void"
       }
      ]
     },
@@ -22834,7 +21961,7 @@
       {
        "name": "afterSimulationStep",
        "kind": "method",
-       "signature": "(sourceTimestampNs:haxe.Int64):Void"
+       "signature": "(sourceTimestampNs:std.Int64):Void"
       },
       {
        "name": "dispose",
@@ -22928,7 +22055,7 @@
       {
        "name": "afterSimulationStep",
        "kind": "method",
-       "signature": "(sourceTimestampNs:haxe.Int64):Void"
+       "signature": "(sourceTimestampNs:std.Int64):Void"
       },
       {
        "name": "reset",
@@ -22990,7 +22117,7 @@
       {
        "name": "afterSimulationStep",
        "kind": "method",
-       "signature": "(sourceTimestampNs:haxe.Int64):Void"
+       "signature": "(sourceTimestampNs:std.Int64):Void"
       }
      ]
     },
@@ -23040,7 +22167,7 @@
       {
        "name": "addRobotAtPose",
        "kind": "method",
-       "signature": "(blueprint:RobotRuntimeBlueprint, position:Array<Float>, rotation:Array<Float>, ?virtualDevice:VirtualDeviceOptions, ?linkCollisionBoxes:Array<Null<Array<Float>>>, ?closures:Array<SimulationClosure>, ?tool:Array<CollisionShape>, ?toolLink:Int, ?toolMargin:Float, ?toolGap:Float, holdAtRest:Bool = false, ?linkExcludes:Array<Int>, ?restContactGroup:haxe.Int64):RobotRuntime",
+       "signature": "(blueprint:RobotRuntimeBlueprint, position:Array<Float>, rotation:Array<Float>, ?virtualDevice:VirtualDeviceOptions, ?linkCollisionBoxes:Array<Null<Array<Float>>>, ?closures:Array<SimulationClosure>, ?tool:Array<CollisionShape>, ?toolLink:Int, ?toolMargin:Float, ?toolGap:Float, holdAtRest:Bool = false, ?linkExcludes:Array<Int>, ?restContactGroup:std.Int64):RobotRuntime",
        "doc": "Adds a robot with a resettable 3D pose. Tool padding defaults to a proximity\ngap; pass toolMargin to make it physical."
       },
       {
@@ -23063,7 +22190,7 @@
       {
        "name": "sourceTimestampNs",
        "kind": "method",
-       "signature": "():haxe.Int64",
+       "signature": "():std.Int64",
        "doc": "Logical source time for explicitly stepped sensors. It stays monotonic\nacross physics resets so published frames remain ordered."
       },
       {
@@ -23365,7 +22492,7 @@
       {
        "name": "stepIndex",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "simulationTime",
@@ -23439,6 +22566,13 @@
        "kind": "method",
        "signature": "(shapes:Array<RobotRuntimeLinkShape>, pairs:Array<RobotRuntimeContactPair>, maxShapes:Int, maxHulls:Int):{hulls:Array<Int>, shapeMap:Array<Int>, shapes:Array<Int>}",
        "static": true
+      },
+      {
+       "name": "packWithOverflow",
+       "kind": "method",
+       "signature": "(shapes:Array<RobotRuntimeLinkShape>, pairs:Array<RobotRuntimeContactPair>, maxShapes:Int):{hulls:Array<Int>, shapeMap:Array<Int>, shapes:Array<Int>}",
+       "static": true,
+       "doc": "Pack convex shapes into the hull overflow list without a fixed hull cap."
       }
      ]
     },
@@ -23537,7 +22671,7 @@
       {
        "name": "step",
        "kind": "method",
-       "signature": "(?timestampNs:haxe.Int64):Void",
+       "signature": "(?timestampNs:std.Int64):Void",
        "doc": "Advances the session one tick and notifies the simulation's step\nobservers. A tick the robots refused throws with RobotKit's status."
       },
       {
@@ -23734,7 +22868,7 @@
       {
        "name": "stepIndex",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -23893,7 +23027,7 @@
       {
        "name": "afterSimulationStep",
        "kind": "method",
-       "signature": "(sourceTimestampNs:haxe.Int64):Void"
+       "signature": "(sourceTimestampNs:std.Int64):Void"
       }
      ]
     },
@@ -24328,7 +23462,7 @@
      "name": "Inertia3",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/spatial/Inertia3.hx",
-     "doc": "Symmetric centroidal inertia tensor in kg m\u00b2.",
+     "doc": "Symmetric centroidal inertia tensor in kg m².",
      "fields": [
       {
        "name": "xx",
@@ -24952,19 +24086,19 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -24982,7 +24116,7 @@
       {
        "name": "completedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -25005,7 +24139,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(producerId:String, pipelineId:String, sensorId:String, modelId:String, modelDigest:String, sourceFrameId:String, sequence:haxe.Int64, sourceTimestampNs:haxe.Int64, receivedTimestampNs:haxe.Int64, sourceClockId:String, receivedClockId:String, completedTimestampNs:haxe.Int64, completedClockId:String, detections:Array<ImageDetection>, droppedFrames:Int)"
+       "signature": "(producerId:String, pipelineId:String, sensorId:String, modelId:String, modelDigest:String, sourceFrameId:String, sequence:std.Int64, sourceTimestampNs:std.Int64, receivedTimestampNs:std.Int64, sourceClockId:String, receivedClockId:String, completedTimestampNs:std.Int64, completedClockId:String, detections:Array<ImageDetection>, droppedFrames:Int)"
       }
      ]
     },
@@ -25030,19 +24164,19 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -25171,7 +24305,7 @@
       {
        "name": "sequence",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -25183,7 +24317,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(streamId:String, kind:String, sequence:haxe.Int64, sourceClockId:String)"
+       "signature": "(streamId:String, kind:String, sequence:std.Int64, sourceClockId:String)"
       }
      ]
     }
@@ -25213,7 +24347,7 @@
       {
        "name": "offsetNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Target minus source time at the anchor."
       },
@@ -25227,7 +24361,7 @@
       {
        "name": "errorBoundNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
@@ -25240,14 +24374,14 @@
       {
        "name": "validFromNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Earliest valid timestamp in the target clock. Also the offset anchor."
       },
       {
        "name": "validUntilNs",
        "kind": "var",
-       "signature": ":Null<haxe.Int64>",
+       "signature": ":Null<std.Int64>",
        "final": true,
        "doc": "Optional latest valid timestamp in the target clock."
       },
@@ -25261,24 +24395,24 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(fromClockId:String, toClockId:String, offsetNs:haxe.Int64, skewPpb:Float, errorBoundNs:haxe.Int64, validFromNs:haxe.Int64, source:String, skewUncertaintyPpb:Float = 0.0, ?validUntilNs:haxe.Int64)"
+       "signature": "(fromClockId:String, toClockId:String, offsetNs:std.Int64, skewPpb:Float, errorBoundNs:std.Int64, validFromNs:std.Int64, source:String, skewUncertaintyPpb:Float = 0.0, ?validUntilNs:std.Int64)"
       },
       {
        "name": "map",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Null<MappedTimestamp>",
+       "signature": "(timestampNs:std.Int64):Null<MappedTimestamp>",
        "doc": "Returns null before validity or when an exact integer-ns result cannot be represented."
       },
       {
        "name": "checkedAdd",
        "kind": "method",
-       "signature": "(left:haxe.Int64, right:haxe.Int64):Null<haxe.Int64>",
+       "signature": "(left:std.Int64, right:std.Int64):Null<std.Int64>",
        "static": true
       },
       {
        "name": "checkedSubtract",
        "kind": "method",
-       "signature": "(left:haxe.Int64, right:haxe.Int64):Null<haxe.Int64>",
+       "signature": "(left:std.Int64, right:std.Int64):Null<std.Int64>",
        "static": true
       }
      ]
@@ -25303,7 +24437,7 @@
       {
        "name": "map",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64, fromClockId:String, toClockId:String):Null<MappedTimestamp>",
+       "signature": "(timestampNs:std.Int64, fromClockId:String, toClockId:String):Null<MappedTimestamp>",
        "doc": "Chooses the valid path with the lowest sum of error bounds.\nEqual-bound paths differing by more than one nanosecond are ambiguous."
       }
      ]
@@ -25317,19 +24451,19 @@
       {
        "name": "valueNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "errorBoundNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(valueNs:haxe.Int64, errorBoundNs:haxe.Int64)"
+       "signature": "(valueNs:std.Int64, errorBoundNs:std.Int64)"
       }
      ]
     },
@@ -25358,7 +24492,7 @@
       {
        "name": "observe",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void",
+       "signature": "(timestampNs:std.Int64):Void",
        "doc": "Native observations are ordered by the runtime. A backward source timestamp starts a new epoch."
       }
      ]
@@ -25377,12 +24511,12 @@
       {
        "name": "lock",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "unlock",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "observation",
@@ -25410,7 +24544,7 @@
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64"
+       "signature": ":std.Int64"
       },
       {
        "name": "toolId",
@@ -25569,12 +24703,12 @@
       {
        "name": "open",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "close",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "isOpen",
@@ -25642,13 +24776,13 @@
       {
        "name": "timestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(open:Bool, grasped:Bool, timestampNs:haxe.Int64)"
+       "signature": "(open:Bool, grasped:Bool, timestampNs:std.Int64)"
       }
      ]
     },
@@ -25673,13 +24807,13 @@
       {
        "name": "timestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(contact:Bool, grasped:Bool, timestampNs:haxe.Int64)"
+       "signature": "(contact:Bool, grasped:Bool, timestampNs:std.Int64)"
       }
      ]
     },
@@ -25937,7 +25071,7 @@
       {
        "name": "setSpeed",
        "kind": "method",
-       "signature": "(rpm:Float, timestampNs:haxe.Int64):Void"
+       "signature": "(rpm:Float, timestampNs:std.Int64):Void"
       },
       {
        "name": "speed",
@@ -25947,7 +25081,7 @@
       {
        "name": "setContactForce",
        "kind": "method",
-       "signature": "(newtons:Float, timestampNs:haxe.Int64):Void"
+       "signature": "(newtons:Float, timestampNs:std.Int64):Void"
       },
       {
        "name": "contactForce",
@@ -25977,13 +25111,13 @@
       {
        "name": "timestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(speed:Float, contactForce:Float, timestampNs:haxe.Int64)"
+       "signature": "(speed:Float, contactForce:Float, timestampNs:std.Int64)"
       }
      ]
     },
@@ -26209,7 +25343,7 @@
       {
        "name": "history",
        "kind": "var",
-       "signature": ":Array<{locked:Bool, timestampNs:haxe.Int64}>",
+       "signature": ":Array<{locked:Bool, timestampNs:std.Int64}>",
        "final": true
       },
       {
@@ -26220,23 +25354,23 @@
       {
        "name": "lock",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "unlock",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "detachTool",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void",
+       "signature": "(timestampNs:std.Int64):Void",
        "doc": "Simulation-only dock action; a physical adapter obtains identity from its sensors."
       },
       {
        "name": "attachTool",
        "kind": "method",
-       "signature": "(toolId:String, timestampNs:haxe.Int64):Void",
+       "signature": "(toolId:String, timestampNs:std.Int64):Void",
        "doc": "Simulation-only dock action; a physical adapter obtains identity from its sensors."
       },
       {
@@ -26276,17 +25410,17 @@
       {
        "name": "open",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "close",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "observeContact",
        "kind": "method",
-       "signature": "(detected:Bool, timestampNs:haxe.Int64):Void",
+       "signature": "(detected:Bool, timestampNs:std.Int64):Void",
        "doc": "Report measured contact; only a closed gripper can hold an object."
       },
       {
@@ -26324,7 +25458,7 @@
       {
        "name": "setSpeed",
        "kind": "method",
-       "signature": "(rpm:Float, timestampNs:haxe.Int64):Void"
+       "signature": "(rpm:Float, timestampNs:std.Int64):Void"
       },
       {
        "name": "speed",
@@ -26334,7 +25468,7 @@
       {
        "name": "setContactForce",
        "kind": "method",
-       "signature": "(newtons:Float, timestampNs:haxe.Int64):Void"
+       "signature": "(newtons:Float, timestampNs:std.Int64):Void"
       },
       {
        "name": "contactForce",
@@ -26366,7 +25500,7 @@
       {
        "name": "setFlow",
        "kind": "method",
-       "signature": "(litersPerMinute:Float, timestampNs:haxe.Int64):Void"
+       "signature": "(litersPerMinute:Float, timestampNs:std.Int64):Void"
       },
       {
        "name": "flow",
@@ -26376,7 +25510,7 @@
       {
        "name": "setPressure",
        "kind": "method",
-       "signature": "(bar:Float, timestampNs:haxe.Int64):Void"
+       "signature": "(bar:Float, timestampNs:std.Int64):Void"
       },
       {
        "name": "pressure",
@@ -26408,12 +25542,12 @@
       {
        "name": "enable",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "disable",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "isEnabled",
@@ -26423,7 +25557,7 @@
       {
        "name": "setStandoff",
        "kind": "method",
-       "signature": "(standoffMeters:Float, timestampNs:haxe.Int64):Void"
+       "signature": "(standoffMeters:Float, timestampNs:std.Int64):Void"
       },
       {
        "name": "standoff",
@@ -26501,17 +25635,17 @@
       {
        "name": "enable",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "disable",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "observeVacuumKpa",
        "kind": "method",
-       "signature": "(value:Float, timestampNs:haxe.Int64):Void",
+       "signature": "(value:Float, timestampNs:std.Int64):Void",
        "doc": "Report measured vacuum magnitude in kPa below ambient pressure."
       },
       {
@@ -26540,7 +25674,7 @@
       {
        "name": "setFlow",
        "kind": "method",
-       "signature": "(litersPerMinute:Float, timestampNs:haxe.Int64):Void"
+       "signature": "(litersPerMinute:Float, timestampNs:std.Int64):Void"
       },
       {
        "name": "flow",
@@ -26550,7 +25684,7 @@
       {
        "name": "setPressure",
        "kind": "method",
-       "signature": "(bar:Float, timestampNs:haxe.Int64):Void"
+       "signature": "(bar:Float, timestampNs:std.Int64):Void"
       },
       {
        "name": "pressure",
@@ -26580,13 +25714,13 @@
       {
        "name": "timestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(flow:Float, pressure:Float, timestampNs:haxe.Int64)"
+       "signature": "(flow:Float, pressure:Float, timestampNs:std.Int64)"
       }
      ]
     },
@@ -26787,12 +25921,12 @@
       {
        "name": "enable",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "disable",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "isEnabled",
@@ -26802,7 +25936,7 @@
       {
        "name": "setStandoff",
        "kind": "method",
-       "signature": "(standoffMeters:Float, timestampNs:haxe.Int64):Void"
+       "signature": "(standoffMeters:Float, timestampNs:std.Int64):Void"
       },
       {
        "name": "standoff",
@@ -26832,13 +25966,13 @@
       {
        "name": "timestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(enabled:Bool, standoff:Float, timestampNs:haxe.Int64)"
+       "signature": "(enabled:Bool, standoff:Float, timestampNs:std.Int64)"
       }
      ]
     },
@@ -26954,48 +26088,48 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(selection:ToolRuntimeSelection, runtimes:Array<ToolRuntime>, maximumObservationAgeNs:haxe.Int64)"
+       "signature": "(selection:ToolRuntimeSelection, runtimes:Array<ToolRuntime>, maximumObservationAgeNs:std.Int64)"
       },
       {
        "name": "begin",
        "kind": "method",
-       "signature": "(targetToolId:String, timestampNs:haxe.Int64, sourceClockId:String = \"robotkit.monotonic\"):Void",
+       "signature": "(targetToolId:String, timestampNs:std.Int64, sourceClockId:String = \"robotkit.monotonic\"):Void",
        "doc": "Start after the arm has reached the outgoing tool's dock and its process\nlease has ended. The selected runtime is safed before unlock is requested."
       },
       {
        "name": "requestUnlock",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void",
+       "signature": "(timestampNs:std.Int64):Void",
        "doc": "Retry the unlock command after an I/O interruption without replaying dock motion."
       },
       {
        "name": "confirmUnlocked",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void",
+       "signature": "(timestampNs:std.Int64):Void",
        "doc": "Accept measured unlocked feedback while the outgoing tool identity is still present."
       },
       {
        "name": "confirmDetached",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void",
+       "signature": "(timestampNs:std.Int64):Void",
        "doc": "Accept detachment only after the outgoing tool has been placed at its dock."
       },
       {
        "name": "confirmAttached",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void",
+       "signature": "(timestampNs:std.Int64):Void",
        "doc": "Request locking only after the incoming CAD tool has been seated at the changer."
       },
       {
        "name": "requestLock",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void",
+       "signature": "(timestampNs:std.Int64):Void",
        "doc": "Retry the lock command after an I/O interruption without replaying dock motion."
       },
       {
        "name": "confirmLocked",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void",
+       "signature": "(timestampNs:std.Int64):Void",
        "doc": "Select the new TCP and capabilities only after measured lock and identity agree."
       }
      ]
@@ -27162,7 +26296,7 @@
       {
        "name": "selectedAtNs",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "selectedClockId",
@@ -27184,7 +26318,7 @@
       {
        "name": "select",
        "kind": "method",
-       "signature": "(next:Null<ToolRuntime>, timestampNs:haxe.Int64, sourceClockId:String = \"robotkit.monotonic\"):Void",
+       "signature": "(next:Null<ToolRuntime>, timestampNs:std.Int64, sourceClockId:String = \"robotkit.monotonic\"):Void",
        "doc": "Select a software runtime after confirming the requested mounted tool.\nPassing null disables process routing and safes the current controls; it\ndoes not claim that the physical tool detached from the changer."
       },
       {
@@ -27209,12 +26343,12 @@
       {
        "name": "enable",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "disable",
        "kind": "method",
-       "signature": "(timestampNs:haxe.Int64):Void"
+       "signature": "(timestampNs:std.Int64):Void"
       },
       {
        "name": "isEnabled",
@@ -27249,13 +26383,13 @@
       {
        "name": "timestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(enabled:Bool, holding:Bool, timestampNs:haxe.Int64)"
+       "signature": "(enabled:Bool, holding:Bool, timestampNs:std.Int64)"
       }
      ]
     },
@@ -27280,13 +26414,13 @@
       {
        "name": "timestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(vacuumKpa:Float, holding:Bool, timestampNs:haxe.Int64)"
+       "signature": "(vacuumKpa:Float, holding:Bool, timestampNs:std.Int64)"
       }
      ]
     },
@@ -27505,26 +26639,20 @@
       {
        "name": "sourceTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true,
        "doc": "Zero for a mixed-clock world; inspect each robot's source timestamp."
       },
       {
        "name": "receivedTimestampNs",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
-      },
-      {
-       "name": "timestampNs",
-       "kind": "var",
-       "signature": "(get, never):haxe.Int64",
-       "doc": "Compatibility alias for callers that used the old single timestamp."
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sequence:Int, topologyRevision:Int, sourceTimestampNs:haxe.Int64, source:Map<RobotId, RobotSnapshot>, ?receivedTimestampNs:haxe.Int64)"
+       "signature": "(sequence:Int, topologyRevision:Int, sourceTimestampNs:std.Int64, source:Map<RobotId, RobotSnapshot>, ?receivedTimestampNs:std.Int64)"
       },
       {
        "name": "robot",

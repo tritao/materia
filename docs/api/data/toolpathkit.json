@@ -175,6 +175,332 @@
      "doc": "A fixed stock envelope in machine coordinates, metres."
     },
     {
+     "name": "CncJob",
+     "kind": "typedef",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/CncJob.hx",
+     "fields": [
+      {
+       "name": "axes",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "channelScope",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "controller",
+       "kind": "var",
+       "signature": ":{stepTickHz:Int}",
+       "optional": true
+      },
+      {
+       "name": "controllerId",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "kinematicPreview",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "loadedTool",
+       "kind": "var",
+       "signature": ":Int",
+       "optional": true
+      },
+      {
+       "name": "loop",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "mission",
+       "kind": "var",
+       "signature": ":SceneArtifactMachiningMission",
+       "optional": true
+      },
+      {
+       "name": "powerUpOffsets",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPowerUpOffset>",
+       "optional": true
+      },
+      {
+       "name": "powerUpSideOffsets",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactPowerUpSideOffset>",
+       "optional": true
+      },
+      {
+       "name": "rotaryAxis",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "setupJoints",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactMachiningSetupJoint>",
+       "optional": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "spindle",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stockSources",
+       "kind": "var",
+       "signature": ":Array<CncJobStock>"
+      },
+      {
+       "name": "stockSpacing",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "stocks",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":{indices:Array<Int>, positions:Array<Float>}",
+       "optional": true
+      },
+      {
+       "name": "targets",
+       "kind": "var",
+       "signature": ":Array<{id:String, indices:Array<Int>, positions:Array<Float>, stock:String}>",
+       "optional": true
+      },
+      {
+       "name": "toolPart",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<Tool>"
+      },
+      {
+       "name": "workOffset",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "workOffsets",
+       "kind": "var",
+       "signature": ":Array<{number:Int, offset:Array<Float>}>",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "CncJobStock",
+     "kind": "typedef",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/CncJob.hx",
+     "fields": [
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "density",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "mesh",
+       "kind": "var",
+       "signature": ":{indices:Array<Int>, positions:Array<Float>}"
+      },
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A stock occurrence a CNC job may cut: its raw geometry and CAD bounds in metres."
+    },
+    {
+     "name": "CncProgramPlayer",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/CncProgramPlayer.hx",
+     "extends": [
+      "ToolpathPlayer"
+     ],
+     "doc": "Runs a project's CNC job on its simulated assembly robot: the G-code is compiled against the\nmachine's axes and streamed to the robot runtime as trajectory segments by MotionKit, before each\nsimulation tick. A looping job starts again once the program completes.",
+     "fields": [
+      {
+       "name": "rapidDisplacement",
+       "kind": "var",
+       "signature": "(default, null):Array<Float>"
+      },
+      {
+       "name": "completedStocks",
+       "kind": "var",
+       "signature": ":Array<{collisions:Int, finishedMass:Float, gouge:Float, leftover:Float, massError:Float, occurrence:String, rapidContacts:Int, rawVolume:Float, removedVolume:Float, targetMass:Float}>",
+       "final": true
+      },
+      {
+       "name": "loadedTool",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": "(default, null):Null<MachiningStock>",
+       "doc": "The stock the job is cutting, when it has one."
+      },
+      {
+       "name": "cuttingSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Wall-clock seconds spent cutting and meshing the stock, for profiling."
+      },
+      {
+       "name": "meshingSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "spindleUtilization",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Fraction of active CNC-cycle time with the spindle turning."
+      },
+      {
+       "name": "interfaceAlarm",
+       "kind": "var",
+       "signature": "(default, null):RobotInterfaceAlarm",
+       "doc": "The interlock alarm currently published by the machine's robot interface."
+      },
+      {
+       "name": "robotInZone",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "The machine's zone scanner reading at the last interface update: a robot body is in its zone."
+      },
+      {
+       "name": "atSpeedSensorId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Sensor selected from the assembled machine; null on routers without at-speed feedback."
+      },
+      {
+       "name": "channelsFor",
+       "kind": "method",
+       "signature": "(job:CncJob):ToolpathChannels",
+       "static": true,
+       "doc": "Spindle and coolant channels a CNC program's events need on the machine's runtime."
+      },
+      {
+       "name": "processChannels",
+       "kind": "method",
+       "signature": "(job:CncJob, interfaceManaged:Bool = false):Array<ProcessChannelDeclaration>",
+       "static": true
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:CncJob, robot:AssemblyRobot, simulation:Simulation, project:SessionBuildContext, session:SimSession, assemblyParts:SimulationAssemblyParts, ?cellInput:(String) -> Null<EventValue>, ?check:PlanCheckOptions, interfaceManaged:Bool = false)",
+       "doc": "`robot` is `project`'s assembly, simulated in `simulation`. The simulated\njoints read from the assembly's starting pose, so each axis maps machine coordinates onto them\nwith that pose as its offset."
+      },
+      {
+       "name": "canRestart",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "The job can be restarted from a line the operator picks."
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The panel's heading."
+      },
+      {
+       "name": "statusDetail",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What the machine does besides move, for the panel's status line (a tool, a layer and temperatures)."
+      },
+      {
+       "name": "restartFromLine",
+       "kind": "method",
+       "signature": "(line:Int):Bool",
+       "doc": "Restarts the program at G-code line `line`, or the first line after it that moves: the machine\nstops, climbs clear of the work, loads that line's tool, starts the spindle as the program had it\nand carries on from there. Returns false when no later line moves."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Shows the tool in the spindle, and the stock as cut so far: a few times a second the stock is\nre-contoured on its own thread, where it changed, and the chunks it rebuilt are shown when ready."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Stops cutting and gives the stock and tool parts their own geometry back."
+      }
+     ]
+    },
+    {
+     "name": "CutterGeometry",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/CutterGeometry.hx",
+     "doc": "A tool's shape as scene geometry: its cutter profile revolved about the tool axis.",
+     "fields": [
+      {
+       "name": "revolved",
+       "kind": "method",
+       "signature": "(profile:CutterProfile, place:(Float, Float, Float) -> Array<Float>, turn:(Float, Float, Float) -> Array<Float>):GeometryData",
+       "static": true,
+       "doc": "`profile` in the tool's frame (metres, tip at the origin, axis along +Z). `place` maps a point of\nthat frame into the geometry's frame and `turn` maps a direction."
+      },
+      {
+       "name": "sectionGeometry",
+       "kind": "method",
+       "signature": "(section:Array<{r:Float, z:Float}>, place:(Float, Float, Float) -> Array<Float>, turn:(Float, Float, Float) -> Array<Float>, sides:Int = SIDES):GeometryData",
+       "static": true,
+       "doc": "Display mesh for an ordered, optionally open radial/axial section."
+      }
+     ]
+    },
+    {
      "name": "GearBinding",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/GearBinding.hx",
@@ -315,6 +641,12 @@
        "doc": "The acceleration the machine gives in the XY plane, metres per second squared: what bounds the speed of a rounded\ncorner (`CornerBlender.minimumRadius`). Zero until the motion binding sets it from the axes' limits."
       },
       {
+       "name": "blendContinuity",
+       "kind": "var",
+       "signature": "(default, null):BlendContinuity",
+       "doc": "Set by the timing binding; unbound geometry requests retain G2 continuity."
+      },
+      {
        "name": "rapidsAtFeed",
        "kind": "var",
        "signature": "(default, null):Bool",
@@ -325,6 +657,11 @@
        "kind": "var",
        "signature": "(default, null):Null<PrinterBinding>",
        "doc": "The extruder and heaters, when the machine prints."
+      },
+      {
+       "name": "setBlendContinuity",
+       "kind": "method",
+       "signature": "(value:BlendContinuity):Void"
       },
       {
        "name": "new",
@@ -509,6 +846,290 @@
      ]
     },
     {
+     "name": "MachiningStock",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/MachiningStock.hx",
+     "doc": "The stock on a simulated machine, cut by the tool as the machine actually moves. Each call to\n`follow` reads where the tool tip is now and cuts the straight segment from where it was, so the\nstock records the motion the simulation produced, following error included, not the program.\n\nCoordinates are metres in the stock part's frame shifted to its preview centre, the frame its scene\ngeometry uses, so meshes go to the scene unchanged. The spindle part's origin is the gauge line and\nits +Z runs up the spindle axis; the loaded tool's tip hangs its length below the gauge line. When the\nstock turns under the spindle (an indexed rotary axis), each segment is cut in the spindle's frame as\nthe stock sees it then.",
+     "fields": [
+      {
+       "name": "TOLERANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Deviation below this counts as on target, in metres."
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":Stock",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":Null<Stock>",
+       "final": true,
+       "doc": "The finished part on the same lattice, when the job has one."
+      },
+      {
+       "name": "targetArea",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The finished part's surface area in square metres, 0 without one: what the job machines, so its surface\ntimes `TOLERANCE` bounds the volume a cut within tolerance can leave missing from the target."
+      },
+      {
+       "name": "removed",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Volume removed so far, in cubic metres."
+      },
+      {
+       "name": "rapidContacts",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Segments that rapid moves cut, and segments whose shank or holder met the stock."
+      },
+      {
+       "name": "rapidVolume",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "What those segments cut, in cubic metres."
+      },
+      {
+       "name": "collisions",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minimum:Array<Float>, maximum:Array<Float>, center:Array<Float>, spacing:Float, stockPart:SimulationAssemblyPart, spindlePart:SimulationAssemblyPart, ?targetMesh:{indices:Array<Int>, positions:Array<Float>}, ?stockMesh:{indices:Array<Int>, positions:Array<Float>})",
+       "doc": "`minimum` and `maximum` bound the stock in its part's frame and `center` is that part's preview\ncentre, in metres. The stock is `stockMesh` (in the part's frame, metres) when given, else that\nbox. `spacing` is the stock's ray spacing."
+      },
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "(next:Null<Tool>):Void",
+       "doc": "Puts `next` in the spindle. The tip jumps with the tool's length, so cutting starts afresh."
+      },
+      {
+       "name": "follow",
+       "kind": "method",
+       "signature": "(kind:MoveKind, opIndex:Int, provenance:Provenance):Void",
+       "doc": "Cuts from where the tool tip was at the last call to where it is now. `kind`, `opIndex` and\n`provenance` describe the program move under way, for diagnostics and picking."
+      },
+      {
+       "name": "hasChanged",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the stock changed since the last refresh started."
+      },
+      {
+       "name": "refreshPreview",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Starts contouring the stock as it is now, unless a refresh is under way; returns whether it started."
+      },
+      {
+       "name": "takePreview",
+       "kind": "method",
+       "signature": "():Null<Map<Int, GeometryData>>",
+       "doc": "The chunks finished refreshes rebuilt, as geometry by chunk index, or null when none finished.\n`previewChunks` is how many chunks the stock shows as."
+      },
+      {
+       "name": "previewChunks",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "():GeometryData",
+       "doc": "The whole stock as it is now, as one mesh: waits for its contouring."
+      },
+      {
+       "name": "deviation",
+       "kind": "method",
+       "signature": "():{gouge:Float, leftover:Float}",
+       "doc": "How the stock compares with the target: stock left on the part and material cut from it, in\ncubic metres, taking each from the grid that sees the most of it (Z sees floors, X and Y walls)."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "PhysicalJoints",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/PhysicalJoints.hx",
+     "doc": "Where physics has some of a robot's joints, read from its links: a device robot's snapshot is the device's\nreconstruction from step counts (what the controller knows), while a belt that stretches or a carriage that swings\nmoves the links. A prismatic joint's value is the child link's travel along the joint's axis relative to its parent, a\nrevolute joint's the child's turn about it (unwrapped, so a continuous joint like an extruder keeps counting).\nValues are relative to the first reading, where each joint has the value the caller gives (its reported one when the\nmachine stands at rest, the device having taken it over).",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(simulation:Simulation, robotIndex:Int, model:RobotModel, joints:Array<Int>)",
+       "doc": "The joints (indices into `model.joints`) to read from `simulation`'s robot `robotIndex`."
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(reported:Array<Float>, time:Float):Array<Float>",
+       "doc": "The joints' physical values, in the order given, `time` seconds into the run, when the device reports `reported`.\nUntil the links have stood still for `SETTLE` seconds the joints are taken to be where the device reports them; then\nthe links as they stand are where it reports them (a machine that is built in its initial pose and taken over by a\ndevice that counts from the machine's origin settles to the pose its springs hold it in, and is referenced there, as\na machine is by homing), and from then on a value is the reported one plus the links' travel since."
+      }
+     ]
+    },
+    {
+     "name": "PrintProgramPlayer",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/PrintProgramPlayer.hx",
+     "extends": [
+      "ToolpathPlayer"
+     ],
+     "doc": "Prints a project's job on its simulated printer (see SceneArtifactPrinting): the G-code is compiled against the\nmachine's axes, the extruder is a joint planned with them, and the printer's heaters run on its virtual device, whose\nreports the program's waits read. A heater that faults stops the print. The machine starts where its initial pose has\nit, referenced.",
+     "fields": [
+      {
+       "name": "LINK_BAUD",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "The printer's link to its controller: the board's native USB (full speed, 12 Mbit/s), not a plain UART. A sliced\ncurve plans to thousands of segments a second (see AM5b) and each carries a polynomial per motor, which the\nendpoint's link qualification refuses to refill in time at the welding device's 3 Mbaud or a UART's 921600."
+      },
+      {
+       "name": "showPrint",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the printed material is contoured for the scene as it grows; a measurement that only reads the stock turns it off."
+      },
+      {
+       "name": "stockSpacing",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "The ray spacing of the printed material, in metres; read when the print lays its first bead."
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": "(default, null):Null<PrintingStock>",
+       "doc": "The printed material, once the print has laid some, and the object that shows it."
+      },
+      {
+       "name": "nozzleDeviation",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "The most any drive spring was ever stretched, as the distance the nozzle's axis is from where the spring's own pulley\nputs it (the follower's physical value against its leaders' through the coupling, over the leaders' largest ratio), in\nmetres, and the time of it. Where the controller's view of the nozzle lags the physical one by the device's reporting\nlatency (a speed times the interval), the stretch is time-aligned: all of it is physics."
+      },
+      {
+       "name": "nozzleDeviationAt",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "nozzleDeviationLine",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "The G-code line under way when the largest stretch happened, and the stretch of each spring coupling then (metres)."
+      },
+      {
+       "name": "nozzleDeviationDetail",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "depositSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Wall-clock seconds spent laying and meshing the printed material, for profiling."
+      },
+      {
+       "name": "meshingSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "layer",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "The layer the machine is printing (1 for the first, 0 before it), and the layers in the job."
+      },
+      {
+       "name": "layerCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "speedOverrideUnavailableReason",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "A visible explanation when this timing policy cannot accept feed changes."
+      },
+      {
+       "name": "setSpeedOverride",
+       "kind": "method",
+       "signature": "(scale:Float):Void",
+       "doc": "TOPP-RA prints retain ordinary hold/resume; certified feed changes require jerk-limited path timing."
+      },
+      {
+       "name": "extruderOnDevice",
+       "kind": "method",
+       "signature": "(binding:DeviceBinding, joint:String):HeaterExtruder",
+       "static": true,
+       "doc": "The device actuator that drives the extruder joint `joint`, and which way its steps count as it pushes filament: the\nmotor may turn either way (the printer's turns backwards, through one gear mesh)."
+      },
+      {
+       "name": "heaterSetups",
+       "kind": "method",
+       "signature": "(job:SceneArtifactPrinting, extruder:HeaterExtruder):Array<HeaterSetup>",
+       "static": true,
+       "doc": "The virtual heaters a job asks for, with the extruder's motor on the device as `extruder` says."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:SceneArtifactPrinting, robot:AssemblyRobot, simulation:Simulation, project:SessionBuildContext, session:SimSession, ?check:PlanCheckOptions)"
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Shows the printed material as it grows: a few times a second it is contoured on its own thread and the chunks that changed are shown."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Stops printing and gives the printed part's object its own geometry back."
+      },
+      {
+       "name": "heaterReading",
+       "kind": "method",
+       "signature": "(name:String):Null<HeaterReading>",
+       "doc": "The latest report of heater `name` (`hotend`, `bed`), or null before the device has reported."
+      },
+      {
+       "name": "heaterNames",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "statusDetail",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The program's G-code is a print: the panel shows its layer and temperatures."
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The panel's heading."
+      }
+     ]
+    },
+    {
      "name": "PrinterBinding",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/PrinterBinding.hx",
@@ -608,7 +1229,7 @@
      "name": "PrintingMotionBinding",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/PrintingMotionBinding.hx",
-     "doc": "One scene-job adapter for application execution and planning benchmarks.\nLogical XYZ positions are machine metres; explicit joint offsets account for\nthe assembly's initial placement. Optional overrides describe benchmark variants.",
+     "doc": "One scene-job adapter for application execution and planning benchmarks.\nLogical XYZ positions are machine metres; explicit joint offsets account for\nthe assembly's initial placement. Shaping is explicit opt-in; measured printer\noverhead and the original AM5b performance targets remain an open follow-up.",
      "fields": [
       {
        "name": "blueprint",
@@ -649,7 +1270,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(job:SceneArtifactPrinting, context:PrintingMotionContext, ?pressureAdvanceOverride:Float, applyShaping:Bool = true)"
+       "signature": "(job:SceneArtifactPrinting, context:PrintingMotionContext, ?pressureAdvanceOverride:Float, applyShaping:Bool = false, ?timing:PathTimingBackend)"
       }
      ]
     },
@@ -700,6 +1321,116 @@
       }
      ],
      "doc": "Assembly placement and execution context; initial positions are in authored assembly units."
+    },
+    {
+     "name": "PrintingStock",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/PrintingStock.hx",
+     "doc": "The material a printer has laid, built up as its nozzle actually moves. Each call to `follow` reads where the nozzle\ntip is now and how much filament the extruder has fed, and lays the stretch from where the tip was: a bead whose\nsection is the filament that was fed over the distance the tip travelled, as a flat-sided rectangle of the layer's height\nwith the width that holds that volume (`section`). Slip, a flow the hotend cannot melt and the pressure-advance\nlead therefore show in what is deposited, not in what was programmed. Filament pulled back (a retraction) is owed\nbefore more is laid.\n\nCoordinates are metres in the frame of the part that shows the print, shifted to its preview centre, the frame its\nscene geometry uses. The nozzle's axis stays along the stock's +Z.",
+     "fields": [
+      {
+       "name": "STILL",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "The tip moved less than this since the last call (2 mm/s over a tick of 10 ms) and stands still, in metres."
+      },
+      {
+       "name": "SMOOTHING",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Travel over which the section of a bead follows the filament fed, in metres."
+      },
+      {
+       "name": "stock",
+       "kind": "var",
+       "signature": ":Stock",
+       "final": true
+      },
+      {
+       "name": "deposited",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Volume laid so far, in cubic metres, and the beads it was laid in."
+      },
+      {
+       "name": "beads",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "The preview centre the stock's frame is shifted to, in metres: add it back for machine coordinates."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minimum:Array<Float>, maximum:Array<Float>, center:Array<Float>, spacing:Float, filamentDiameter:Float, meltLag:Float, featureOfLine:(Int) -> Null<PrintFeature>)",
+       "doc": "`minimum` and `maximum` bound what can be laid in the part's frame and `center` is the part's preview centre,\nin metres. `spacing` is the stock's ray spacing; `filamentDiameter` is the filament's, in metres."
+      },
+      {
+       "name": "section",
+       "kind": "method",
+       "signature": "(area:Float, height:Float):{height:Float, width:Float}",
+       "static": true,
+       "doc": "The bead of section `area` and height `height`: a flat-sided rectangle of that height as wide as holds the area,\nor, when the area is too small for that height (under `MIN_ASPECT` times its square), a square of that area,\nwidened by `MIN_ASPECT`. Returns its width and height. Beads laid side by side at the pitch the slicer keeps\n(area / height) tile a solid layer with no gaps; a bead squashed into the layer is what the nozzle lays."
+      },
+      {
+       "name": "follow",
+       "kind": "method",
+       "signature": "(tip:Point3, fed:Float, height:Float, seconds:Float, opIndex:Int, provenance:Provenance):Void",
+       "doc": "Lays the bead from where the tip was at the last call to `tip` (machine coordinates, metres, the tip's height\nabove the build surface), given the filament the extruder has fed in all so far, in metres, and the layer's\nheight. `opIndex` and `provenance` describe the program move under way, for colouring and picking.\n\nThe extruder is a stepper: over one tick it feeds a few steps, and a bead sized from them alone would swell and\nthin by a quarter. The section is therefore the filament's volume per distance smoothed over `SMOOTHING` of\ntravel, and what has been fed and not yet laid waits, so the volume laid is what was fed. Filament pushed while\nthe tip stands still (a prime) piles up there as a blob when the tip moves off."
+      },
+      {
+       "name": "filamentPending",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Filament fed and not yet laid or pulled back, in metres."
+      },
+      {
+       "name": "lift",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The tip jumps (a new pass starts somewhere else): the next bead starts afresh."
+      },
+      {
+       "name": "hasChanged",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "refreshPreview",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "takePreview",
+       "kind": "method",
+       "signature": "():Null<Map<Int, GeometryData>>"
+      },
+      {
+       "name": "previewChunks",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "():GeometryData",
+       "doc": "The whole print as it is now, as one mesh: waits for its contouring."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
     },
     {
      "name": "RapidClearance",
@@ -757,6 +1488,60 @@
        "name": "direction",
        "kind": "method",
        "signature": "(sign:Float):Float"
+      }
+     ]
+    },
+    {
+     "name": "StockMeshes",
+     "kind": "class",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/StockMeshes.hx",
+     "doc": "A simulated stock shown in the scene: contoured on its own thread from snapshots as it changes, in chunks, so only\nthe chunks that changed are meshed again and handed over. What `MachiningStock` (material cut away) and\n`PrintingStock` (material laid down) share; the stock itself belongs to them.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(stock:Stock, coloring:StockColoring)"
+      },
+      {
+       "name": "markChanged",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The stock changed: it is to be contoured again."
+      },
+      {
+       "name": "hasChanged",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the stock changed since the last refresh started."
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Starts contouring the stock as it is now, unless a refresh is under way; returns whether it started."
+      },
+      {
+       "name": "take",
+       "kind": "method",
+       "signature": "():Null<Map<Int, GeometryData>>",
+       "doc": "The chunks finished refreshes rebuilt, as geometry by chunk index, or null when none finished.\n`chunks` is how many chunks the stock shows as."
+      },
+      {
+       "name": "chunks",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "():GeometryData",
+       "doc": "The whole stock as it is now, as one mesh: waits for its contouring."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Stops the worker: it reads colouring targets while it contours, so stop it before they go."
       }
      ]
     },
@@ -989,95 +1774,227 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(machine:MachineBinding, blueprint:MotionSystemBlueprint, ?modelRevision:haxe.Int64, ?calibrationRevision:haxe.Int64, ?heldJoints:Array<String>)",
+       "signature": "(machine:MachineBinding, blueprint:MotionSystemBlueprint, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, ?heldJoints:Array<String>, ?timing:PathTimingBackend)",
        "doc": "`heldJoints` are joints the XYZ axes do not move and this binding does not plan (a printer's extruder\nand the motor that turns it): they hold their position."
       },
       {
        "name": "compile",
        "kind": "method",
-       "signature": "(program:ToolpathProgram, initialJoints:Array<Float>, firstPlanId:haxe.Int64):CompiledProgram"
+       "signature": "(program:ToolpathProgram, initialJoints:Array<Float>, firstPlanId:std.Int64):CompiledProgram"
       }
      ]
     },
     {
-     "name": "ToolpathPosePrimitive",
+     "name": "ToolpathPlayer",
      "kind": "class",
-     "file": "toolpathkit/motion/haxe/toolpathkit/motion/ToolpathPosePrimitive.hx",
+     "file": "toolpathkit/motion/haxe/toolpathkit/motion/ToolpathPlayer.hx",
      "implements": [
-      "PosePrimitive",
-      "PosePositionBound"
+      "SessionMember",
+      "SessionPlanAhead"
      ],
-     "doc": "Keeps exact line, arc, helix, or fillet geometry for ProgramCompiler.",
+     "doc": "What a G-code job on a simulated machine shares, whatever the machine does with it (cut stock, deposit filament):\nthe program is compiled from wherever the machine stands, homing runs on the machine's switches first when it has\nthem, the plans stream to the robot before each tick, a looping job starts again when it completes, and the\noperator's speed override, feed hold, plan checks and stepper slip act on it. A subclass builds the machine's\nmotion (`newMotion`, `newHoming`, `compileFrom`, the solver and its axis joints) and says what happens around each\nstep through the hooks.",
      "fields": [
       {
-       "name": "geometry",
+       "name": "axisTrackingPeak",
        "kind": "var",
-       "signature": ":PathPrimitive",
-       "final": true
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Peak observed following error per machine axis, metres, aligned with the drive interval end."
+      },
+      {
+       "name": "passes",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "Passes of the program completed since the session started."
+      },
+      {
+       "name": "failure",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "Why the program stopped, when it failed."
+      },
+      {
+       "name": "checkOptions",
+       "kind": "var",
+       "signature": ":PlanCheckOptions",
+       "final": true,
+       "doc": "What the plan check assumes and allows, as the player was given it."
+      },
+      {
+       "name": "slip",
+       "kind": "var",
+       "signature": ":StepperSlip",
+       "doc": "Steps the machine's steppers lose where the plan check finds them over their pull-out curve: the\nsimulated axis falls behind its command and keeps the error until the session resets. Plans the\ncheck passes lose nothing."
+      },
+      {
+       "name": "encoders",
+       "kind": "var",
+       "signature": ":EncoderMonitor",
+       "doc": "What the machine's encoders read against the commanded positions: a motor-side encoder names the steps a\nstepper lost, a load-side one reports the path error. Monitoring only; it has nothing to read when the\nmachine has no encoders."
+      },
+      {
+       "name": "homingSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Physical homing time, excluded from planning/execution timings."
+      },
+      {
+       "name": "motionSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Wall-clock seconds spent running the machine, for profiling."
+      },
+      {
+       "name": "planAhead",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Whether the program's first plan is made on the planner thread while the simulation goes on, as it is in the\neditor, rather than waited for, as a deterministic stepper (a test) does so that its results do not depend on how\nlong planning takes. Set by whoever drives the simulation."
+      },
+      {
+       "name": "runSeconds",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "slowestUpdate",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "currentLine",
+       "kind": "var",
+       "signature": "(default, null):Int",
+       "doc": "The G-code line the machine is executing; 0 between lines."
+      },
+      {
+       "name": "speedOverride",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Speed of every move, as a fraction of the program's."
+      },
+      {
+       "name": "setPlanAhead",
+       "kind": "method",
+       "signature": "(realtime:Bool):Void"
       },
       {
        "name": "feed",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "positionTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "orientationTolerance",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "positionErrorBound",
        "kind": "method",
-       "signature": "(control:Array<Array<Float>>, from:Float, to:Float):Float"
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
       },
       {
-       "name": "new",
+       "name": "planChecks",
        "kind": "method",
-       "signature": "(geometry:PathPrimitive, feed:Float, positionTolerance:Float, orientationTolerance:Float)"
+       "signature": "():PlanCheckSummary",
+       "doc": "What the plan checks have found in the plans the machine has started: stall and accuracy findings and how near the drives came."
       },
       {
-       "name": "length",
+       "name": "describe",
        "kind": "method",
-       "signature": "():Float"
+       "signature": "(diagnostic:PlanDiagnostic):String",
+       "doc": "A finding in words, with the G-code line of its op when the program knows it."
       },
       {
-       "name": "startWaypoint",
+       "name": "statusDetail",
        "kind": "method",
-       "signature": "():PoseWaypoint"
+       "signature": "():String",
+       "doc": "What the machine does besides move, for the panel's status line (a tool, a layer and temperatures)."
       },
       {
-       "name": "endWaypoint",
+       "name": "title",
        "kind": "method",
-       "signature": "():PoseWaypoint"
+       "signature": "():String",
+       "doc": "The panel's heading."
       },
       {
-       "name": "speedLimit",
+       "name": "restartFromLine",
        "kind": "method",
-       "signature": "():Float"
+       "signature": "(line:Int):Bool",
+       "doc": "Restarts the program at G-code line `line` or the first line after it that moves; false when the job cannot restart (or no later line moves)."
       },
       {
-       "name": "orientationPolicy",
+       "name": "canRestart",
        "kind": "method",
-       "signature": "():OrientationPolicy"
+       "signature": "():Bool",
+       "doc": "The job can be restarted from a line the operator picks."
       },
       {
-       "name": "derivativesAt",
+       "name": "hasStarted",
        "kind": "method",
-       "signature": "(distance:Float):PoseDerivatives",
-       "doc": "Derivatives of the pose with respect to distance along this primitive."
+       "signature": "():Bool",
+       "doc": "Whether homing or program execution has begun since reset."
       },
       {
-       "name": "waypointAt",
+       "name": "finished",
        "kind": "method",
-       "signature": "(distance:Float):PoseWaypoint"
+       "signature": "():Bool",
+       "doc": "A finite program completed successfully; restarting clears the underlying motion state."
+      },
+      {
+       "name": "sourceText",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The immutable source shared with retained program views."
+      },
+      {
+       "name": "sourceLines",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "The program's G-code, one entry per line."
+      },
+      {
+       "name": "held",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the machine is stopped by a feed hold."
+      },
+      {
+       "name": "hold",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Brings the machine to a controlled stop on its path."
+      },
+      {
+       "name": "resume",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "speedOverrideUnavailableReason",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "A visible explanation when this timing policy cannot accept feed changes."
+      },
+      {
+       "name": "setSpeedOverride",
+       "kind": "method",
+       "signature": "(scale:Float):Void",
+       "doc": "Request positive feed through the executor's jerk-limited clock filter. Higher requests cap at 100%."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Nothing to retire here; a player that holds stock releases it."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session is about to be reset, and its robots' runtimes still answer: stop what is running through\nthem (a cancel after the reset would stop the fresh runtime, or find it unready)."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session has just been reset to its start; return to it too."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Publishes the current state to the scene: once per presented frame, and after a reset."
       }
      ]
     },

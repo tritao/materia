@@ -7,7 +7,7 @@
     {
      "name": "AnimationAsset",
      "kind": "class",
-     "file": "haxeon/packages/animation/src/haxeon/animation/AnimationAsset.hx",
+     "file": "haxeon/packages/animation/src/AnimationAsset.hx",
      "doc": "An imported glTF asset: skeleton, meshes, materials, decoded images, and\nanimation clips. Outputs are in model space (+Z up, +X forward, metres).\nEvery node of the glTF scene is a joint, so names match the source nodes.",
      "fields": [
       {
@@ -169,7 +169,7 @@
     {
      "name": "AnimationInstance",
      "kind": "class",
-     "file": "haxeon/packages/animation/src/haxeon/animation/AnimationInstance.hx",
+     "file": "haxeon/packages/animation/src/AnimationInstance.hx",
      "doc": "One posed copy of an asset. Set up to four blend layers, evaluate, then read\nthe CPU-skinned vertex streams and joint matrices in model space.",
      "fields": [
       {
@@ -300,7 +300,7 @@
     {
      "name": "AssetMaterial",
      "kind": "typedef",
-     "file": "haxeon/packages/animation/src/haxeon/animation/AnimationAsset.hx",
+     "file": "haxeon/packages/animation/src/AnimationAsset.hx",
      "fields": [
       {
        "name": "alphaCutoff",
@@ -353,7 +353,7 @@
     {
      "name": "AssetPrimitive",
      "kind": "typedef",
-     "file": "haxeon/packages/animation/src/haxeon/animation/AnimationAsset.hx",
+     "file": "haxeon/packages/animation/src/AnimationAsset.hx",
      "fields": [
       {
        "name": "hasTexcoords",
@@ -396,7 +396,7 @@
     {
      "name": "ClipPlayer",
      "kind": "class",
-     "file": "haxeon/packages/animation/src/haxeon/animation/ClipPlayer.hx",
+     "file": "haxeon/packages/animation/src/ClipPlayer.hx",
      "doc": "Plays one clip at a time on an instance and crossfades between clips.\nThe outgoing clips keep advancing while their weights fade to zero. One overlay clip may be mixed over\nall of that at a weight the caller sets, to hold a pose such as a crouch at any depth between the two.",
      "fields": [
       {
@@ -494,7 +494,7 @@
     {
      "name": "HumanBone",
      "kind": "enum",
-     "file": "haxeon/packages/animation/src/haxeon/animation/rig/HumanBone.hx",
+     "file": "haxeon/packages/animation/src/rig/HumanBone.hx",
      "doc": "the standard humanoid bones. The finger bones name the knuckle at the\nbase of each finger's first segment. Asset rigs map onto these names once at\nimport, so everything above AnimKit is independent of any asset's naming.\nThe names describe anatomy only; an asset's own hierarchy may differ.",
      "fields": [
       {
@@ -718,7 +718,7 @@
     {
      "name": "HumanPose",
      "kind": "class",
-     "file": "haxeon/packages/animation/src/haxeon/animation/rig/HumanPose.hx",
+     "file": "haxeon/packages/animation/src/rig/HumanPose.hx",
      "doc": "Standard-bone view of an animation instance's joint matrices, in the\nmodel's space (+Z up, +X forward, metres).\n\nHands expose a rig-independent frame: the origin is the palm centre, +X\npoints along the fingers, +Y towards the thumb side, and +Z completes a\nright-handed frame, so it leaves the two hands through opposite faces. It is\nderived from the rest pose knuckles, so grip offsets authored once work on\nevery rig. Other bones use their own joint frame with scale removed.",
      "fields": [
       {
@@ -757,7 +757,7 @@
     {
      "name": "HumanoidRig",
      "kind": "class",
-     "file": "haxeon/packages/animation/src/haxeon/animation/rig/HumanoidRig.hx",
+     "file": "haxeon/packages/animation/src/rig/HumanoidRig.hx",
      "doc": "An asset's joints resolved onto the standard humanoid bones.",
      "fields": [
       {
@@ -797,7 +797,7 @@
     {
      "name": "RigMapping",
      "kind": "class",
-     "file": "haxeon/packages/animation/src/haxeon/animation/rig/RigMapping.hx",
+     "file": "haxeon/packages/animation/src/rig/RigMapping.hx",
      "doc": "Names of an asset rig's joints for each standard bone. Joint names are\ncompared after dropping any namespace prefix ending in ':', so Mixamo's\n\"mixamorig:Hips\" and \"mixamorig1:Hips\" both match \"Hips\". A bone may list\nalternatives, used in order, for variants within one rig family.",
      "fields": [
       {

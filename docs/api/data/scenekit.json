@@ -114,7 +114,7 @@
       {
        "name": "revision",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "dispose",
@@ -560,7 +560,7 @@
       {
        "name": "stableValue",
        "kind": "method",
-       "signature": "():haxe.Int64",
+       "signature": "():std.Int64",
        "doc": "Returns the stable 64-bit node value for logging or maps."
       },
       {
@@ -581,6 +581,13 @@
        "kind": "var",
        "signature": ":Float",
        "static": true
+      },
+      {
+       "name": "MAX_PITCH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "How far the camera may tip towards straight up or down: a hair short of the pole, where the up vector (world Z) would vanish."
       },
       {
        "name": "targetX",
@@ -626,6 +633,12 @@
        "name": "revision",
        "kind": "var",
        "signature": "(default, null):Int"
+      },
+      {
+       "name": "orthographic",
+       "kind": "var",
+       "signature": "(default, null):Bool",
+       "doc": "Parallel projection: the same framing (`distance` still sets the visible height), but no foreshortening."
       },
       {
        "name": "new",
@@ -689,6 +702,47 @@
        "kind": "method",
        "signature": "(nextYaw:Float, nextPitch:Float):Void",
        "doc": "Set a standard camera angle without changing the current focus or zoom."
+      },
+      {
+       "name": "lookAlong",
+       "kind": "method",
+       "signature": "(forwardX:Float, forwardY:Float, forwardZ:Float):Void",
+       "doc": "Looks along a direction (the way the camera faces) without changing the focus or the zoom: the view of a workplane is a look along\nits negative normal. The camera keeps world Z up, so a direction straight along Z is looked at from a hair off it."
+      },
+      {
+       "name": "state",
+       "kind": "method",
+       "signature": "():Array<Float>",
+       "doc": "The focus, angles and distance as [targetX, targetY, targetZ, yaw, pitch, distance]."
+      },
+      {
+       "name": "restore",
+       "kind": "method",
+       "signature": "(value:Array<Float>):Void",
+       "doc": "Sets the focus, angles and distance from a `state()` list."
+      },
+      {
+       "name": "transitionTo",
+       "kind": "method",
+       "signature": "(goal:Array<Float>, seconds:Float, now:Float):Void",
+       "doc": "Moves to `goal` (a `state()` list) over `seconds`, starting at `now`; `advance` does the moving. The yaw takes the short way round."
+      },
+      {
+       "name": "animating",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a transition is under way."
+      },
+      {
+       "name": "advance",
+       "kind": "method",
+       "signature": "(now:Float):Bool",
+       "doc": "Steps the transition to time `now` (ease in and out); true while it still has further to go."
+      },
+      {
+       "name": "setOrthographic",
+       "kind": "method",
+       "signature": "(value:Bool):Void"
       },
       {
        "name": "angleLabel",
@@ -954,7 +1008,7 @@
       {
        "name": "sourceValue",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "subelement",
@@ -1261,27 +1315,27 @@
       {
        "name": "sourceValue",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "geometryValue",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "materialValue",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "cameraValue",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "lightValue",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "visible",
@@ -1301,7 +1355,7 @@
       {
        "name": "worldTransformRevision",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "bounds",
@@ -1525,7 +1579,7 @@
       {
        "name": "revision",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "nodeCount",
@@ -1556,7 +1610,7 @@
       {
        "name": "nodesForSource",
        "kind": "method",
-       "signature": "(source:haxe.Int64):Array<NodeId>",
+       "signature": "(source:std.Int64):Array<NodeId>",
        "doc": "Returns nodes associated with one source entity."
       },
       {
@@ -1741,19 +1795,19 @@
       {
        "name": "setSourceVisibility",
        "kind": "method",
-       "signature": "(source:haxe.Int64, visible:Bool):SceneView",
+       "signature": "(source:std.Int64, visible:Bool):SceneView",
        "doc": "Adds or replaces a source-level visibility rule."
       },
       {
        "name": "setSourceMaterial",
        "kind": "method",
-       "signature": "(source:haxe.Int64, material:Material):SceneView",
+       "signature": "(source:std.Int64, material:Material):SceneView",
        "doc": "Adds or replaces a source-level base material rule."
       },
       {
        "name": "setIsolatedSource",
        "kind": "method",
-       "signature": "(source:haxe.Int64, isolated:Bool):SceneView",
+       "signature": "(source:std.Int64, isolated:Bool):SceneView",
        "doc": "Adds or removes a source from the declarative isolation set."
       },
       {
@@ -1909,33 +1963,33 @@
       {
        "name": "setSourceVisibility",
        "kind": "method",
-       "signature": "(source:haxe.Int64, visible:Bool):SceneViewFilter"
+       "signature": "(source:std.Int64, visible:Bool):SceneViewFilter"
       },
       {
        "name": "hideSource",
        "kind": "method",
-       "signature": "(source:haxe.Int64):SceneViewFilter"
+       "signature": "(source:std.Int64):SceneViewFilter"
       },
       {
        "name": "showSource",
        "kind": "method",
-       "signature": "(source:haxe.Int64):SceneViewFilter"
+       "signature": "(source:std.Int64):SceneViewFilter"
       },
       {
        "name": "setSourceMaterial",
        "kind": "method",
-       "signature": "(source:haxe.Int64, material:Material):SceneViewFilter"
+       "signature": "(source:std.Int64, material:Material):SceneViewFilter"
       },
       {
        "name": "isolateSource",
        "kind": "method",
-       "signature": "(source:haxe.Int64):SceneViewFilter",
+       "signature": "(source:std.Int64):SceneViewFilter",
        "doc": "Replaces the isolation set with one source."
       },
       {
        "name": "isolateSources",
        "kind": "method",
-       "signature": "(sources:Array<haxe.Int64>):SceneViewFilter",
+       "signature": "(sources:Array<std.Int64>):SceneViewFilter",
        "doc": "Replaces the isolation set with the supplied sources."
       },
       {
@@ -2023,25 +2077,25 @@
       {
        "name": "setSourceVisibility",
        "kind": "method",
-       "signature": "(source:haxe.Int64, visible:Bool):SceneViewPolicy",
+       "signature": "(source:std.Int64, visible:Bool):SceneViewPolicy",
        "doc": "Adds or replaces a source-level visibility rule."
       },
       {
        "name": "setSourceMaterial",
        "kind": "method",
-       "signature": "(source:haxe.Int64, material:Material):SceneViewPolicy",
+       "signature": "(source:std.Int64, material:Material):SceneViewPolicy",
        "doc": "Adds or replaces a source-level base material rule."
       },
       {
        "name": "isolateSource",
        "kind": "method",
-       "signature": "(source:haxe.Int64):SceneViewPolicy",
+       "signature": "(source:std.Int64):SceneViewPolicy",
        "doc": "Replaces the source isolation set with one source."
       },
       {
        "name": "isolateSources",
        "kind": "method",
-       "signature": "(sources:Array<haxe.Int64>):SceneViewPolicy",
+       "signature": "(sources:Array<std.Int64>):SceneViewPolicy",
        "doc": "Replaces the source isolation set with the supplied sources."
       },
       {
@@ -2161,7 +2215,7 @@
       {
        "name": "sourceRevision",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "updateNode",
@@ -2291,7 +2345,7 @@
       {
        "name": "setEntityName",
        "kind": "method",
-       "signature": "(entity:haxe.Int64, name:String):Void"
+       "signature": "(entity:std.Int64, name:String):Void"
       },
       {
        "name": "setGeometry",
@@ -2321,7 +2375,7 @@
       {
        "name": "setSourceEntity",
        "kind": "method",
-       "signature": "(node:NodeId, source:haxe.Int64):Void",
+       "signature": "(node:NodeId, source:std.Int64):Void",
        "doc": "Associates an node with a source entity; zero clears the association."
       },
       {

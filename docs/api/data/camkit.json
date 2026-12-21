@@ -139,6 +139,24 @@
      ]
     },
     {
+     "name": "CamGuidePoint",
+     "kind": "typedef",
+     "file": "camkit/haxe/camkit/CamSurface.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A point of a guide curve in work XY, millimetres."
+    },
+    {
      "name": "CamJob",
      "kind": "class",
      "file": "camkit/haxe/camkit/CamJob.hx",
@@ -231,11 +249,94 @@
        "doc": "Expand hole centres into safe rapid, feed, and retract moves."
       },
       {
+       "name": "index",
+       "kind": "method",
+       "signature": "(joint:String, position:Float, ?featureRef:String):CamJob",
+       "doc": "Turns rotary `joint` to `position` (radians) with the tool at or above safe Z. A 3+1 job's work origin lies on the\nrotary axis, so its coordinates stay and the part turns under them; `safeZ` has to clear everything that turns."
+      },
+      {
+       "name": "tap",
+       "kind": "method",
+       "signature": "(holes:Array<Point3>, tool:Tool, depth:Float, retractZ:Float, pitch:Float, rpm:Float, ?featureRef:String):CamJob",
+       "doc": "Taps each hole to `depth`: feeds in at `pitch` per spindle revolution, reverses the spindle, feeds out the same\nway and runs forward again."
+      },
+      {
+       "name": "bore",
+       "kind": "method",
+       "signature": "(holes:Array<Point3>, tool:Tool, depth:Float, retractZ:Float, feed:Float, ?featureRef:String):CamJob",
+       "doc": "Bores each hole to `depth` and feeds back out, so the cutter never rapids along the finished wall."
+      },
+      {
+       "name": "waterline",
+       "kind": "method",
+       "signature": "(levels:Array<CamLevel>, tool:Tool, feed:Float, ?plungeFeed:Float, ?featureRef:String):CamJob",
+       "doc": "Cuts waterline levels (`CamWaterline`) in order. A linked loop is reached by feeding across its level from where the\nlast one ended; any other is entered from safe Z, plunging at `plungeFeed` from just above the level cut before (from\nsafe Z when guarded), at its lead-in point when it has one."
+      },
+      {
+       "name": "projection",
+       "kind": "method",
+       "signature": "(paths:Array<CamSurfacePath>, tool:Tool, feed:Float, ?plungeFeed:Float, ?featureRef:String):CamJob",
+       "doc": "Ball paths from `CamSurface.project`: each reached from safe Z, coming down rapid to its `above` plus the approach\nclearance over its start and feeding the rest."
+      },
+      {
        "name": "finish",
        "kind": "method",
        "signature": "(?setup:Setup):ToolpathProgram"
       }
      ]
+    },
+    {
+     "name": "CamLevel",
+     "kind": "typedef",
+     "file": "camkit/haxe/camkit/CamWaterline.hx",
+     "fields": [
+      {
+       "name": "loops",
+       "kind": "var",
+       "signature": ":Array<CamLevelLoop>"
+      },
+      {
+       "name": "prior",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One waterline level, metres: its height, the height cut before it (or the stock top), and its paths in cutting order."
+    },
+    {
+     "name": "CamLevelLoop",
+     "kind": "typedef",
+     "file": "camkit/haxe/camkit/CamWaterline.hx",
+     "fields": [
+      {
+       "name": "entry",
+       "kind": "var",
+       "signature": ":Point3",
+       "optional": true
+      },
+      {
+       "name": "guarded",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "linked",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Array<PathGeometry>"
+      }
+     ],
+     "doc": "A tool-centre path at one level: a closed loop, or a run of one that stops where the cutter may not go. `linked` means\nit is reached by feeding across from where the previous path ended; otherwise the tool comes down at `entry` when there\nis one (a lead-in, clear of the wall) and feeds from there to the path's start. With `guarded` nothing above the start is\nknown to be clear, and the tool comes down at the plunge feed all the way."
     },
     {
      "name": "CamNestOptions",
@@ -857,6 +958,85 @@
      ]
     },
     {
+     "name": "CamSurface",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/CamSurface.hx",
+     "doc": "Finishing over a part's surface, in work coordinates with the tool along +Z: guide curves drawn in XY are dropped onto\nthe part, the cutter's tip coming to rest at each point where it first touches the part from above (the drop-cutter).\n\n- A ball finishes the surface it rests on; it covers its shank, so a tip height clear of the part is clear for the\nwhole cutter.\n- A flat end mill run just off a wall rests on whatever stands below the wall's foot, and its side takes what is left\non the wall above (a rest lap) at the lowest height the part lets it.\n\nHolders are left to the caller's stock simulation. The part is tessellated once (`deflection` chordal tolerance) and its\ntriangles bucketed by XY; each drop tests the facets, edges and vertices within the cutter's reach. Solids and guides\nare in millimetres; paths come out in metres.",
+     "fields": [
+      {
+       "name": "cutter",
+       "kind": "var",
+       "signature": ":CamSurfaceCutter",
+       "final": true
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(part:Shape, cutter:CamSurfaceCutter, deflection:Float = 1e-3)"
+      },
+      {
+       "name": "tip",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Float",
+       "doc": "The cutter's tip height over (`x`, `y`) resting on the part, millimetres; negative infinity where nothing is under it."
+      },
+      {
+       "name": "drop",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):{normalZ:Float, tip:Float}",
+       "doc": "The cutter resting over (`x`, `y`): its tip height (negative infinity where nothing is under it) and the Z component\nof the part's normal where it touches, which is how much of a stock layer's thickness lies along the tool axis (1\nunder a flat end, which rests on its bottom)."
+      },
+      {
+       "name": "project",
+       "kind": "method",
+       "signature": "(guide:Array<CamGuidePoint>, step:Float, floor:Float, closed:Bool, stock:Float, tolerance:Float = 1e-4):Array<CamSurfacePath>",
+       "doc": "Drops `guide` (closed when `closed`) onto the part, sampled at most `step` apart: the tip paths, split where the tip\nwould fall below `floor` (off the surface to be finished). A path is kept to the points where its direction changes\nby more than `tolerance` from the straight line between its neighbours.\n\nWith `stock` millimetres left on the surface (normal to it), each open path starts at its shallower end and keeps\nthat stock, as it lies along the tool axis there, plus nothing else above its start for the approach."
+      }
+     ]
+    },
+    {
+     "name": "CamSurfaceCutter",
+     "kind": "enum",
+     "file": "camkit/haxe/camkit/CamSurface.hx",
+     "doc": "The cutting end dropped onto the part: a ball, or a flat end mill whose bottom rests on what is under it.",
+     "fields": [
+      {
+       "name": "Ball",
+       "kind": "case",
+       "signature": "(radius:Float)"
+      },
+      {
+       "name": "Flat",
+       "kind": "case",
+       "signature": "(radius:Float)"
+      }
+     ]
+    },
+    {
+     "name": "CamSurfacePath",
+     "kind": "typedef",
+     "file": "camkit/haxe/camkit/CamSurface.hx",
+     "fields": [
+      {
+       "name": "above",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<Point3>"
+      }
+     ],
+     "doc": "A path's tip positions, metres, and how far above its start the tool may come down rapid (the stock there along the\ntool axis), metres."
+    },
+    {
      "name": "CamToolingFormers",
      "kind": "class",
      "file": "camkit/haxe/camkit/CamToolingFormers.hx",
@@ -896,6 +1076,58 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "CamWaterline",
+     "kind": "class",
+     "file": "camkit/haxe/camkit/CamWaterline.hx",
+     "doc": "Z-level (waterline) machining of `stock` around `part` with a flat end mill, in work coordinates with the tool along +Z.\n\nAt each level the tool centre keeps out of the part's shadow from above (every section of it at or above the level) grown\nby the cutter radius and an allowance, and the holder keeps out of the shadow above the stickout. A `fixture` (what holds\nthe part) is kept out of the same way but never machined. That is gouge-free whatever the part's shape; what lies under\nan overhang is left for another setup or index. `clear` covers the stock's section with contour-parallel rings; `finish`\nruns the part's grown shadow. Solids are in millimetres; levels and paths come out in metres.",
+     "fields": [
+      {
+       "name": "ENTRY_MARGIN",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "How far inside the region the level above cleared a ring's start must be for the tool to rapid down to just above\nthat level, millimetres. A start on the region's edge has its cutter flush with the wall that level left, where any\ndrive displacement during the rapid grazes it; such a ring comes down twice this far off the wall and feeds across,\nor guarded when there is no room."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "(part:Shape, fixture:Null<Shape>, stock:Shape, top:Float, levels:Array<Float>, tool:CamWaterlineTool, stepOver:Float, allowance:Float, sampling:Float = 1.0, link:Float = 1.5):Array<CamLevel>",
+       "static": true,
+       "doc": "Clears the stock at each level, from the middle of the material outwards to the stock edge and in to the part, with\nrings `stepOver` apart, leaving `allowance` on the part. `levels` descend from below `top` (the stock top); the part\nis sampled every `sampling` millimetres for its shadow. A ring is reached by feeding across when it starts within\n`link` step-overs of where the last one ended. A ring whose start is not `ENTRY_MARGIN` inside the region the level\nabove cleared comes down beside it, inside both levels' regions, or guarded."
+      },
+      {
+       "name": "finish",
+       "kind": "method",
+       "signature": "(part:Shape, fixture:Null<Shape>, stock:Shape, top:Float, levels:Array<Float>, tool:CamWaterlineTool, allowance:Float, sampling:Float = 1.0, spacing:Float = 0.5, leadIn:Float = 1.0):Array<CamLevel>",
+       "static": true,
+       "doc": "Finishing laps at each level, climb milling: the tool centre runs the part's shadow grown by the cutter radius and\n`allowance` wherever the cutter reaches stock and clears the fixture, and its holder clears both. Where it may not,\nthe lap is cut into runs that stop short of it, checked every `spacing` millimetres. Each lap or run is entered from\n`leadIn` millimetres off the wall, away from the part, where it comes down clear of what roughing left on the wall."
+      }
+     ]
+    },
+    {
+     "name": "CamWaterlineTool",
+     "kind": "typedef",
+     "file": "camkit/haxe/camkit/CamWaterline.hx",
+     "fields": [
+      {
+       "name": "holderRadius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "stickout",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "A flat end mill in a waterline pass, in the solids' units: cutter radius, cutter length out of the holder, holder radius."
     },
     {
      "name": "FormerCamProgram",

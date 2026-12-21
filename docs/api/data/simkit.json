@@ -410,7 +410,7 @@
       {
        "name": "revision",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "nativeHandle",
@@ -694,7 +694,7 @@
       {
        "name": "stepIndex",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "simulationTime",
@@ -784,6 +784,12 @@
        "kind": "method",
        "signature": "(pose:SimPose, halfExtents:Array<Float>):Bool",
        "doc": "Whether this free dynamic body intersects an oriented volume."
+      },
+      {
+       "name": "overlapsVolumeIncludingCarried",
+       "kind": "method",
+       "signature": "(pose:SimPose, halfExtents:Array<Float>):Bool",
+       "doc": "Whether this dynamic body intersects an oriented volume even while carried."
       },
       {
        "name": "setMass",
@@ -890,13 +896,13 @@
       {
        "name": "step",
        "kind": "method",
-       "signature": "(?ownerTimeNs:haxe.Int64):Float",
+       "signature": "(?ownerTimeNs:std.Int64):Float",
        "doc": "Advances exactly one fixed tick and returns the new simulation time."
       },
       {
        "name": "dueTicks",
        "kind": "method",
-       "signature": "(elapsedNs:haxe.Int64, maxTicks:Int):Int",
+       "signature": "(elapsedNs:std.Int64, maxTicks:Int):Int",
        "doc": "Owner-paced realtime: adds `elapsedNs` of wall time and returns how many\nfixed ticks are due, at most `maxTicks` (the excess is dropped, so a slow\nowner slows simulation time). Run each with `stepPaced`, acting on the\nsession between them."
       },
       {
@@ -955,7 +961,7 @@
       {
        "name": "stepIndex",
        "kind": "method",
-       "signature": "():haxe.Int64"
+       "signature": "():std.Int64"
       },
       {
        "name": "simulationTime",
@@ -981,7 +987,7 @@
       {
        "name": "createObject",
        "kind": "method",
-       "signature": "(motion:MotionType, shape:SimShape, pose:SimPose, mass:Float = 0.0, ?restContactGroup:haxe.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):SimObject"
+       "signature": "(motion:MotionType, shape:SimShape, pose:SimPose, mass:Float = 0.0, ?restContactGroup:std.Int64, ?surface:SimContactSurface, ?inertial:SimInertialProperties):SimObject"
       },
       {
        "name": "createFixedJoint",
@@ -1364,7 +1370,7 @@
       {
        "name": "stepIndex",
        "kind": "var",
-       "signature": ":haxe.Int64",
+       "signature": ":std.Int64",
        "final": true
       },
       {

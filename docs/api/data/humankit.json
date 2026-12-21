@@ -3672,6 +3672,95 @@
      ]
     },
     {
+     "name": "HumanWorkforce",
+     "kind": "class",
+     "file": "humankit/sim/haxe/humankit/sim/HumanWorkforce.hx",
+     "implements": [
+      "SessionMember",
+      "SessionOwnerThread"
+     ],
+     "doc": "Every authored worker of one simulation session: built from the document's\nworker objects together with the session, fed before each tick, presented to\nthe scene once per frame, and reset with the session.",
+     "fields": [
+      {
+       "name": "scene",
+       "kind": "var",
+       "signature": ":WorkforceScene",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "One line per problem, tagged with its worker, for the simulation's warning list."
+      },
+      {
+       "name": "needsOwnerThread",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Workers draw into the owner's scene, so a workforce with workers keeps playback on the owner's thread."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(session:SimSession, scene:WorkforceScene, workers:Array<WorkforceWorker>, targets:HumanJobTargets, objectsById:Map<String, SimObject>, robotIds:Array<String>, robotModels:Array<RobotModel>, simulation:Simulation):HumanWorkforce",
+       "static": true,
+       "doc": "Builds a worker for every worker object in the scene, placed in `session`\namong the environment objects. Throws when a worker cannot be built; nothing\nmade for the workers outlives a throw."
+      },
+      {
+       "name": "ids",
+       "kind": "method",
+       "signature": "():Array<String>"
+      },
+      {
+       "name": "worker",
+       "kind": "method",
+       "signature": "(id:String):Null<HumanWorker>"
+      },
+      {
+       "name": "signals",
+       "kind": "method",
+       "signature": "(id:String):Null<HumanWorkerSignals>",
+       "doc": "The worker's readings as of the last tick, taken when asked: the telemetry panel draws them, the job does not use them."
+      },
+      {
+       "name": "warningsFor",
+       "kind": "method",
+       "signature": "(id:String):Array<String>"
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session is about to be reset, and its robots' runtimes still answer: stop what is running through\nthem (a cancel after the reset would stop the fresh runtime, or find it unready)."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session has just been reset to its start; return to it too."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Publishes the current state to the scene: once per presented frame, and after a reset."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Releases every worker and removes its character from the scene."
+      }
+     ]
+    },
+    {
      "name": "HumanZone",
      "kind": "class",
      "file": "humankit/sim/haxe/humankit/sim/HumanZone.hx",
@@ -3700,6 +3789,132 @@
        "signature": "(x:Float, y:Float):Bool"
       }
      ]
+    },
+    {
+     "name": "RobotLinkBounds",
+     "kind": "class",
+     "file": "humankit/sim/haxe/humankit/sim/RobotLinkBounds.hx",
+     "doc": "Bounding spheres for a robot model's authored link collision shapes.",
+     "fields": [
+      {
+       "name": "shapes",
+       "kind": "method",
+       "signature": "(model:RobotModel):Array<{link:Int, offset:Array<Float>, radius:Float, shape:Int}>",
+       "static": true
+      },
+      {
+       "name": "radius",
+       "kind": "method",
+       "signature": "(shape:CollisionShape):Float",
+       "static": true
+      },
+      {
+       "name": "worldCenter",
+       "kind": "method",
+       "signature": "(position:Array<Float>, rotation:Array<Float>, offset:Array<Float>):SimPose",
+       "static": true,
+       "doc": "Applies a link's world rotation to a link-local collision centre."
+      }
+     ]
+    },
+    {
+     "name": "WorkforceEntry",
+     "kind": "class",
+     "file": "humankit/sim/haxe/humankit/sim/HumanWorkforce.hx",
+     "doc": "One worker with the character and asset it animates; the worker is set once it is built.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "worker",
+       "kind": "var",
+       "signature": ":Null<HumanWorker>"
+      },
+      {
+       "name": "character",
+       "kind": "var",
+       "signature": ":HumanCharacter",
+       "final": true
+      },
+      {
+       "name": "asset",
+       "kind": "var",
+       "signature": ":AnimationAsset",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, character:HumanCharacter, asset:AnimationAsset)"
+      }
+     ]
+    },
+    {
+     "name": "WorkforceScene",
+     "kind": "interface",
+     "file": "humankit/sim/haxe/humankit/sim/WorkforceScene.hx",
+     "doc": "The scene a workforce draws its workers' characters into.",
+     "fields": [
+      {
+       "name": "runtimeContentScene",
+       "kind": "method",
+       "signature": "():Scene",
+       "doc": "The scene that holds runtime content such as characters."
+      },
+      {
+       "name": "publishRuntimeNodes",
+       "kind": "method",
+       "signature": "(nodes:Array<NodeId>, ?changes:Null<ChangeSet>):Void",
+       "doc": "Publishes the given runtime nodes after a change."
+      }
+     ]
+    },
+    {
+     "name": "WorkforceWorker",
+     "kind": "typedef",
+     "file": "humankit/sim/haxe/humankit/sim/WorkforceScene.hx",
+     "fields": [
+      {
+       "name": "assetPath",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rotation",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "zones",
+       "kind": "var",
+       "signature": ":Array<String>"
+      }
+     ],
+     "doc": "One authored worker: where it stands, its character asset, its job and its zones."
     }
    ]
   }

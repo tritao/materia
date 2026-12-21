@@ -115,6 +115,12 @@
        "doc": "Filament and firmware-retract settings; present exactly for the printer dialect."
       },
       {
+       "name": "rotaryJoint",
+       "kind": "var",
+       "signature": "(default, null):Null<String>",
+       "doc": "The joint the A word indexes: an auxiliary rotary axis positioned between cuts (3+1 indexing), never\ninterpolated with X, Y and Z. Null until `setRotaryAxis`; A words are refused without it."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(dialect:CncDialect = LinuxCnc, ?toolLibrary:ToolLibrary, ?printer:PrinterSettings)"
@@ -128,6 +134,11 @@
        "name": "gCodeForSetup",
        "kind": "method",
        "signature": "(id:String):Int"
+      },
+      {
+       "name": "setRotaryAxis",
+       "kind": "method",
+       "signature": "(joint:String):Void"
       },
       {
        "name": "setWorkOffset",
@@ -1102,6 +1113,12 @@
        "name": "position",
        "kind": "var",
        "signature": ":Array<Float>"
+      },
+      {
+       "name": "rotary",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Last commanded A index, degrees."
       },
       {
        "name": "ended",
