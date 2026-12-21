@@ -19,6 +19,11 @@ import cadkit.parametric.TypedProperty;
 import cadkit.parametric.UnitConversion;
 import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.LevelBoxFeature;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.text.StringBuilder;
 
 /** IFC4 STEP export for the BIM object, type, spatial, containment, and hosting subset. */
@@ -621,7 +626,7 @@ private class Ifc4Document {
       case TypedProperty.TypePlacement:
         null;
       default:
-        "IFCTEXT(" + IfcStepWriter.string(haxe.Json.stringify(value)) + ")";
+        "IFCTEXT(" + IfcStepWriter.string(jsonString(value)) + ")";
     };
   }
 
@@ -630,7 +635,22 @@ private class Ifc4Document {
     if (Std.isOfType(value, Bool)) return value == true ? ".T." : ".F.";
     if (Std.isOfType(value, Int) || Std.isOfType(value, Float)) return real(cast value);
     if (Std.isOfType(value, String)) return IfcStepWriter.string(cast value);
-    return IfcStepWriter.string(haxe.Json.stringify(value));
+    return IfcStepWriter.string(jsonString(value));
+  }
+
+  static function jsonString(value:Dynamic):String return Json.print(toJsonValue(value));
+
+  static function toJsonValue(value:Dynamic):JsonValue {
+    if (value == null) return JsonValue.Null;
+    if (Std.isOfType(value, JsonValue)) return cast value;
+    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
+    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if (Std.isOfType(value, Float)) return JsonValue.Number(cast value);
+    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
+    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+      toJsonValue(item)]);
+    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
+      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
   }
 
   function isInternalProperty(name:String):Bool {

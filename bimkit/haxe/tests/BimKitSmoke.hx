@@ -10,7 +10,11 @@ import cadkit.parametric.Feature;
 import cadkit.parametric.Placement;
 import cadkit.parametric.TypedProperty;
 import cadkit.parametric.features.BlockFeature;
-import haxe.Json;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.regex.Regex;
 
 private class FailingBimFeature extends Feature {
@@ -437,13 +441,23 @@ class BimKitSmoke {
     check(restored.relationship(first.id).wallId.value == secondWall.id.value, "hosting relationships survive reload");
     check(restored.openingsForWall(secondWall.id).length == 1, "wall opening index survives reload by derivation");
     check(restored.cad.outputFeatureOrNull() == null, "single-document BIM persistence keeps the output unset");
-    var altered:Dynamic = Json.parse(BimCodec.encode(model));
-    var alteredElements:Array<Dynamic> = cast Reflect.field(altered, "elements");
-    for (record in alteredElements) if (Reflect.field(record, "id") == first.id.value) {
-      var placement:Dynamic = Reflect.field(record, "placement");
-      Reflect.setField(Reflect.field(placement, "origin"), "x", 1000000000);
-    }
-    var repaired = BimCodec.decode(Json.stringify(altered));
+    var altered = Json.parse(BimCodec.encode(model)).unwrap().asObject();
+    if (altered == null) throw "expected JSON object";
+    var alteredElements = altered.array("elements");
+    if (alteredElements == null) throw "expected elements array";
+    var updatedElements = [for (record in alteredElements) {
+      var recordObj = record.asObject();
+      if (recordObj != null && recordObj.string("id") == first.id.value) {
+        var placement = recordObj.object("placement");
+        if (placement == null) throw "expected placement object";
+        var origin = placement.object("origin");
+        if (origin == null) throw "expected origin object";
+        withField(recordObj,
+          "placement",
+          withField(placement, "origin", withField(origin, "x", JsonValue.Integer(Int64.ofInt(1000000000)))));
+      } else record;
+    }];
+    var repaired = BimCodec.decode(Json.print(withField(altered, "elements", JsonValue.List(updatedElements))));
     near(repaired.cad.element(first.id).localPlacement.location.plane.origin.x,
       500,
       "host coordinates derive placement again during reload");
@@ -466,11 +480,16 @@ class BimKitSmoke {
     check(afterDeletion.allWallRoles().length == 1, "empty wall removal updates the BIM registry");
     check(afterDeletion.undo() && afterDeletion.allWallRoles().length == 2,
       "wall removal undo preserves its identity and role");
-    var duplicateRoot:Dynamic = Json.parse(BimCodec.encode(afterDeletion));
-    var relationshipRecords:Array<Dynamic> = cast Reflect.field(duplicateRoot, "relationships");
-    relationshipRecords.push(Json.parse(Json.stringify(relationshipRecords[0])));
+    var duplicateRoot = Json.parse(BimCodec.encode(afterDeletion)).unwrap().asObject();
+    if (duplicateRoot == null) throw "expected JSON object";
+    var relationshipRecords = duplicateRoot.array("relationships");
+    if (relationshipRecords == null || relationshipRecords.length == 0) throw "expected relationships";
+    var duplicatedRelationships = relationshipRecords.copy();
+    duplicatedRelationships.push(relationshipRecords[0]);
     failed = false;
-    try BimCodec.decode(Json.stringify(duplicateRoot)) catch (error:Dynamic) failed = true;
+    try BimCodec.decode(Json.print(withField(duplicateRoot,
+      "relationships",
+      JsonValue.List(duplicatedRelationships)))) catch (error:Dynamic) failed = true;
     check(failed, "duplicate persistent relationship identities are rejected during reload");
     afterDeletion.close();
     restored.close();
@@ -524,5 +543,18 @@ class BimKitSmoke {
       "level-driven hosting and repeated windows survive reload");
     repeatedReload.close();
     repeated.close();
+  }
+
+  static function withField(object:JsonObject, name:String, value:JsonValue):JsonValue {
+    var fields:Array<JsonField> = [];
+    var replaced = false;
+    for (field in object) {
+      if (field.name == name) {
+        fields.push(new JsonField(name, value));
+        replaced = true;
+      } else fields.push(field);
+    }
+    if (!replaced) fields.push(new JsonField(name, value));
+    return JsonValue.Object(JsonObject.of(fields));
   }
 }

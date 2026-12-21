@@ -2,6 +2,8 @@ package bimkit;
 
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import std.json.Json;
+import std.json.JsonValue;
 
 /** BIM documents share CadKit's current document schema. */
 class BimCodec {
@@ -10,9 +12,19 @@ class BimCodec {
 
   public static function encode(model:BimDocument):String return DocumentCodec.encode(model.cad);
   public static function decode(text:String):BimDocument {
-    var root:Dynamic = haxe.Json.parse(text);
-    var version:Dynamic = Reflect.field(root, "version");
-    if (version != VERSION) throw new BimError('schema v$version is unsupported; expected v$VERSION');
+    var parsed = Json.parse(text);
+    var root = switch parsed {
+      case Ok(value):
+        value.asObject();
+      case Err(error):
+        throw new BimError("CadKit BIM document decode failed: " + Std.string(error));
+    };
+    var versionField = root == null ? null : root.field("version");
+    var version = root == null ? null : root.int("version");
+    if (version != VERSION) {
+      var label = versionField == null ? "null" : Json.print(versionField);
+      throw new BimError('schema v$label is unsupported; expected v$VERSION');
+    }
     return decodeCurrent(text);
   }
 
