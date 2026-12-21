@@ -33,7 +33,10 @@ class CanonicalJsonTests {
     check(CanonicalJson.encode(first) == CanonicalJson.encode(second)
       && CanonicalJson.digest(first) == CanonicalJson.digest(second),
       "field order and null-versus-absent do not change the identity");
-    check(haxe.Json.stringify(first) != haxe.Json.stringify(second), "the JSON writer's text differs for them");
+    var firstJson = std.json.Json.parse('{"b":1,"a":{"y":null,"x":[1,null,2.5]}}').unwrap();
+    var secondJson = std.json.Json.parse('{"a":{"x":[1.0,null,2.5]},"b":1.0}').unwrap();
+    check(std.json.Json.print(firstJson) != std.json.Json.print(secondJson),
+      "the JSON writer's text differs for them");
     check(CanonicalJson.digestText('{"b":1,"a":{"y":null,"x":[1,null,2.5]}}') == CanonicalJson.digest(second),
       "JSON text hashes as the value it holds");
     check(CanonicalJson.digest(first) != CanonicalJson.digest({a: {x: [1, 2.5]}, b: 1}),

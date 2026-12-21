@@ -1,8 +1,11 @@
 package materia.project;
 
-import std.wire.WireFailure;
 import std.bytes.Bytes;
+import std.json.Json;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.wire.JsonWire;
+import std.wire.WireFailure;
 import materia.project.ThreadRenderData;
 import materia.project.ThreadRenderData.ThreadRenderDataValues;
 import materia.project.SurfaceDetailRenderData;
@@ -980,9 +983,9 @@ class SceneArtifact {
   static function write(data:SceneArtifactData, canonical:Bool):Bytes {
     validateHeader(data);
     function json(value:Dynamic):Bytes
-      return Bytes.ofString(canonical ? CanonicalJson.encode(value) : haxe.Json.stringify(value));
+      return Bytes.ofString(canonical ? CanonicalJson.encode(value) : CanonicalJson.write(value));
     function text(value:String):Bytes
-      return Bytes.ofString(canonical && value.length > 0 ? CanonicalJson.encode(haxe.Json.parse(value)) : value);
+      return Bytes.ofString(canonical && value.length > 0 ? CanonicalJson.encodeText(value) : value);
     var unit = data.lengthUnit == null ? LengthUnit.fromScale(data.metresPerUnit) : data.lengthUnit;
     var unitText = Bytes.ofString(unit);
     var names:Array<{
@@ -1227,6 +1230,81 @@ class SceneArtifact {
     offset += printing.length;
     if (offset != result.length) throw "Scene artifact size mismatch";
     return result;
+  }
+
+  static function parseJson(source:String):JsonValue return switch Json.parse(source) {
+    case Ok(value): value;
+    case Err(error): throw 'Invalid scene artifact JSON: $error';
+  };
+
+  static function decodeProjectJson(raw:JsonValue):SceneArtifactProject {
+    var obj = raw.asObject();
+    if (obj == null) throw "Invalid artifact project settings";
+    var variant:Null<String> = null;
+    var variantValue = obj.field("variant");
+    if (variantValue != null && variantValue != JsonValue.Null) {
+      variant = variantValue.asText();
+      if (variant == null || StringTools.trim(variant).length == 0
+        || variant.length > 500) throw "Invalid artifact project variant";
+      for (i in 0...variant.length) if (variant.charCodeAt(i) == 0) throw "Invalid artifact project variant";
+    }
+    var parts = obj.array("dynamicParts"), motions = obj.array("motions");
+    if (parts == null || motions == null) throw "Invalid artifact project settings";
+    var dynamicParts:Array<String> = [];
+    for (idValue in parts) {
+      var id = idValue.asText();
+      if (id == null) throw "Invalid project dynamic part";
+      dynamicParts.push(id);
+    }
+    var tracks:Array<SceneArtifactProjectMotion> = [];
+    for (motionValue in motions) {
+      var motion = motionValue.asObject();
+      if (motion == null) throw "Invalid project motion";
+      var joint = motion.string("joint"), loop = motion.bool("loop"), rawKeys = motion.array("keys");
+      if (joint == null || loop == null || rawKeys == null) throw "Invalid project motion";
+      var keys:Array<{time:Float, position:Float}> = [];
+      for (keyValue in rawKeys) {
+        var key = keyValue.asObject();
+        if (key == null) throw "Invalid project motion key";
+        var time = key.number("time"), position = key.number("position");
+        if (time == null || position == null) throw "Invalid project motion key";
+        keys.push({time: time, position: position});
+      }
+      tracks.push({joint: joint, loop: loop, keys: keys});
+    }
+    for (field in ["initialView", "inspectionCameras", "hiddenPrefixes"]) if (obj.has(field))
+      throw 'Removed project presentation field "$field"; use AssemblyPresentation';
+    var sourcesValue = obj.field("sources");
+    var sources:Null<materia.project.SceneSourceMap> = sourcesValue == null
+      || sourcesValue == JsonValue.Null
+      ? null : materia.project.SceneSourceMap.SceneSourceMaps.decodeJson(sourcesValue);
+    var navValue = obj.field("navigation");
+    var navigation:Null<Array<materia.project.SceneSourceMap.SceneNavigation>> = navValue == null
+      || navValue == JsonValue.Null
+      ? null : materia.project.SceneSourceMap.SceneSourceMaps.decodeNavigationJson(navValue);
+    var histories:Null<Array<SceneArtifactHistory>> = null;
+    var historiesValue = obj.field("histories");
+    if (historiesValue != null && historiesValue != JsonValue.Null) {
+      var rawHistories = historiesValue.asList();
+      if (rawHistories == null || rawHistories.length > 256) throw "Invalid project histories";
+      histories = [];
+      for (entryValue in rawHistories) {
+        var entry = entryValue.asObject();
+        if (entry == null) throw "Invalid project history";
+        var occurrence = entry.string("occurrence"), document = entry.string("document");
+        if (occurrence == null || document == null || occurrence.length == 0 || document.length == 0
+          || document.length > 1000000) throw "Invalid project history";
+        histories.push({occurrence: occurrence, document: document});
+      }
+    }
+    return {
+      variant: variant,
+      dynamicParts: dynamicParts,
+      motions: tracks,
+      sources: sources,
+      navigation: navigation,
+      histories: histories
+    };
   }
 
   /** Decode the portable project settings without retaining dynamic JSON object graphs. */
@@ -1743,33 +1821,58 @@ class SceneArtifact {
       && c.kind == "robot") c].length != 1) throw "Scene artifact mission needs its robot controller";
   }
 
-  static function decodeControllers(raw:Dynamic):Array<SceneArtifactCellController> {
+  static function decodeControllers(raw:JsonValue):Array<SceneArtifactCellController> {
     function fail():Dynamic throw "Scene artifact controllers are invalid";
-    function name(value:Dynamic):String return Std.isOfType(value, String) ? value : fail();
-    function names(value:Dynamic):Array<String> {
-      if (!Std.isOfType(value, Array)) fail();
-      return [for (item in (cast value:Array<Dynamic>)) name(item)];
+    function object(value:Null<JsonValue>):JsonObject {
+      var result = value == null ? null : value.asObject();
+      return result != null ? result : fail();
     }
-    if (!Std.isOfType(raw, Array)) fail();
-    return [for (item in (cast raw:Array<Dynamic>)) {
-      id: name(Reflect.field(item, "id")), kind: name(Reflect.field(item, "kind")), joints: names(Reflect.field(item,
-        "joints")), sensors: names(Reflect.field(item,
-        "sensors")), channels: names(Reflect.field(item,
-        "channels"))
+    function name(value:Null<JsonValue>):String {
+      var result = value == null ? null : value.asText();
+      return result != null ? result : fail();
+    }
+    function names(value:Null<JsonValue>):Array<String> {
+      var list = value == null ? null : value.asList();
+      if (list == null) fail();
+      return [for (item in list) name(item)];
+    }
+    var list = raw.asList();
+    if (list == null) fail();
+    return [for (itemValue in list) {
+      var item = object(itemValue);
+      {
+        id:name(item.field("id")),
+          kind:name(item.field("kind")),
+          joints:names(item.field("joints")),
+          sensors:names(item.field("sensors")),
+          channels:names(item.field("channels"))
+      };
     }];
   }
 
-  static function decodeSignals(raw:Dynamic):Array<SceneArtifactCellSignal> {
+  static function decodeSignals(raw:JsonValue):Array<SceneArtifactCellSignal> {
     function fail():Dynamic throw "Scene artifact signals are invalid";
-    function name(value:Dynamic):String return Std.isOfType(value, String) ? value : fail();
-    function port(value:Dynamic):SceneArtifactSignalPort {
-      if (value == null) fail();
-      return {controller: name(Reflect.field(value, "controller")), port: name(Reflect.field(value, "port"))};
+    function object(value:Null<JsonValue>):JsonObject {
+      var result = value == null ? null : value.asObject();
+      return result != null ? result : fail();
     }
-    if (!Std.isOfType(raw, Array)) fail();
-    return [for (item in (cast raw:Array<Dynamic>)) {
-      name: name(Reflect.field(item, "name")), from: port(Reflect.field(item, "from")),
-      to: port(Reflect.field(item, "to"))
+    function name(value:Null<JsonValue>):String {
+      var result = value == null ? null : value.asText();
+      return result != null ? result : fail();
+    }
+    function port(value:Null<JsonValue>):SceneArtifactSignalPort {
+      var obj = object(value);
+      return {controller: name(obj.field("controller")), port: name(obj.field("port"))};
+    }
+    var list = raw.asList();
+    if (list == null) fail();
+    return [for (itemValue in list) {
+      var item = object(itemValue);
+      {
+        name:name(item.field("name")),
+          from:port(item.field("from")),
+          to:port(item.field("to"))
+      };
     }];
   }
 
@@ -2012,25 +2115,27 @@ class SceneArtifact {
   }
 
   /** Robot sensors from their JSON section, typed field by field. */
-  static function decodeRobotSensors(decoded:Dynamic):Array<SceneArtifactRobotSensor> {
+  static function decodeRobotSensors(decoded:JsonValue):Array<SceneArtifactRobotSensor> {
     function fail():Dynamic throw "Scene artifact robot sensors are invalid";
-    function text(value:Dynamic, name:String):String {
-      var item:Dynamic = Reflect.field(value, name);
-      return Std.isOfType(item, String) ? item : fail();
+    function object(value:Null<JsonValue>):JsonObject {
+      var result = value == null ? null : value.asObject();
+      return result != null ? result : fail();
     }
-    function number(value:Dynamic, name:String):Float {
-      var item:Dynamic = Reflect.field(value, name);
-      return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
+    function text(value:JsonObject, name:String):String {
+      var item = value.string(name);
+      return item != null ? item : fail();
     }
-    function optionalNumber(value:Dynamic, name:String):Null<Float> {
-      var item:Dynamic = Reflect.field(value, name);
-      if (item == null) return null;
-      return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
+    function optionalNumber(value:JsonObject, name:String):Null<Float> {
+      var item = value.field(name);
+      if (item == null || item == JsonValue.Null) return null;
+      var num = item.asNumber();
+      return num != null ? num : fail();
     }
-    if (!Std.isOfType(decoded, Array)) fail();
-    return [for (raw in (cast decoded:Array<Dynamic>)) {
-      var mount:Dynamic = Reflect.field(raw, "mount");
-      if (mount == null) fail();
+    var list = decoded.asList();
+    if (list == null) fail();
+    return [for (rawValue in list) {
+      var raw = object(rawValue);
+      var mount = object(raw.field("mount"));
       var rays = optionalNumber(raw, "rayCount"),
         range = optionalNumber(raw, "maxRange"),
         rate = optionalNumber(raw,
@@ -2051,78 +2156,102 @@ class SceneArtifact {
 
 
   /** A print job from its JSON section, typed field by field. */
-  static function decodePrinting(decoded:Dynamic):SceneArtifactPrinting {
+  static function decodePrinting(decodedValue:JsonValue):SceneArtifactPrinting {
     function fail():Dynamic throw "Scene artifact print job is invalid";
-    function array(value:Dynamic):Array<Dynamic> return Std.isOfType(value, Array) ? cast value : fail();
-    function number(value:Dynamic):Float return Std.isOfType(value,
-      Float) || Std.isOfType(value, Int) ? (value:Float) : fail();
-    function field(value:Dynamic, name:String):Float return number(Reflect.field(value, name));
-    function text(value:Dynamic, name:String):String {
-      var item:Dynamic = Reflect.field(value, name);
-      return Std.isOfType(item, String) ? item : fail();
+    function object(value:Null<JsonValue>):JsonObject {
+      var result = value == null ? null : value.asObject();
+      return result != null ? result : fail();
     }
-    function flag(value:Dynamic, name:String):Bool {
-      var item:Dynamic = Reflect.field(value, name);
-      return Std.isOfType(item, Bool) ? item : fail();
+    function array(value:Null<JsonValue>):Array<JsonValue> {
+      var result = value == null ? null : value.asList();
+      return result != null ? result : fail();
     }
-    function integer(value:Dynamic, name:String):Int {
+    function number(value:Null<JsonValue>):Float {
+      var result = value == null ? null : value.asNumber();
+      return result != null ? result : fail();
+    }
+    function field(value:JsonObject, name:String):Float return number(value.field(name));
+    function text(value:JsonObject, name:String):String {
+      var item = value.string(name);
+      return item != null ? item : fail();
+    }
+    function flag(value:JsonObject, name:String):Bool {
+      var item = value.bool(name);
+      return item != null ? item : fail();
+    }
+    function integer(value:JsonObject, name:String):Int {
       var result = field(value, name);
       return result == Math.floor(result) ? Std.int(result) : fail();
     }
-    var controller:Dynamic = Reflect.field(decoded, "controller");
-    if (controller == null) fail();
-    var job:SceneArtifactPrinting = {source: text(decoded, "source"), axes: [for (axis in array(Reflect.field(decoded,
-      "axes"))) Std.isOfType(axis,
-      String) ? (axis: String) : fail()], extruder: text(decoded,
-      "extruder"), filamentDiameter: field(decoded,
-      "filamentDiameter"), gearRadius: field(decoded,
-      "gearRadius"), maxFlow: field(decoded,
-      "maxFlow"), pressureAdvance: field(decoded,
-      "pressureAdvance"), pressureAdvanceWindow: field(decoded,
-      "pressureAdvanceWindow"), meltLag: field(decoded,
-      "meltLag"), rampLength: field(decoded,
-      "rampLength"), minExtrusionTemperature: field(decoded,
-      "minExtrusionTemperature"), heaters: [for (raw in array(Reflect.field(decoded,
-      "heaters"))) {
-        var heater:SceneArtifactHeater = {
-          name: text(raw, "name"),
-          sensor: text(raw, "sensor"),
-          slot: integer(raw, "slot"),
-          mount: text(raw, "mount"),
-          target: text(raw, "target"),
-          feedsExtruder: flag(raw, "feedsExtruder"),
-          r0Ohm: field(raw, "r0Ohm"),
-          t0Celsius: field(raw, "t0Celsius"),
-          beta: field(raw, "beta"),
-          pullupOhm: field(raw, "pullupOhm"),
-          vRef: field(raw, "vRef"),
-          kp: field(raw, "kp"),
-          ki: field(raw, "ki"),
-          kd: field(raw, "kd"),
-          maxDuty: field(raw, "maxDuty"),
-          maxTemperature: field(raw, "maxTemperature"),
-          bandCelsius: field(raw, "bandCelsius"),
-          pidRangeCelsius: field(raw, "pidRangeCelsius"),
-          gainWindowSeconds: field(raw, "gainWindowSeconds"),
-          gainMinCelsius: field(raw, "gainMinCelsius"),
-          hysteresisCelsius: field(raw, "hysteresisCelsius"),
-          hysteresisWindowSeconds: field(raw, "hysteresisWindowSeconds"),
-          heatCapacity: field(raw, "heatCapacity"),
-          power: field(raw, "power"),
-          loss: field(raw, "loss"),
-          fanLoss: field(raw, "fanLoss"),
-          ambient: field(raw, "ambient")
-        };
-        var fan:Dynamic = Reflect.field(raw, "fan");
-        if (fan != null) heater.fan = Std.isOfType(fan, String) ? fan : fail();
-        heater;
-      }], controller: {stepTickHz: integer(controller, "stepTickHz")}};
-    var deposit:Dynamic = Reflect.field(decoded, "deposit");
-    if (deposit != null) job.deposit = Std.isOfType(deposit, String) ? deposit : fail();
-    var shaping:Dynamic = Reflect.field(decoded, "shaping");
-    if (shaping != null) job.shaping = [for (raw in array(shaping)) {
-      axis: text(raw, "axis"), kind: text(raw, "kind"), frequency: field(raw, "frequency"),
-      damping: field(raw, "damping")
+    var decoded = object(decodedValue);
+    var controller = object(decoded.field("controller"));
+    var job:SceneArtifactPrinting = {source: text(decoded, "source"),
+      axes: [for (axis in array(decoded.field("axes"))) {
+        var s = axis.asText();
+        s != null ? s : fail();
+      }],
+        extruder: text(decoded, "extruder"),
+        filamentDiameter: field(decoded, "filamentDiameter"),
+        gearRadius: field(decoded, "gearRadius"),
+        maxFlow: field(decoded, "maxFlow"),
+        pressureAdvance: field(decoded, "pressureAdvance"),
+        pressureAdvanceWindow: field(decoded, "pressureAdvanceWindow"),
+        meltLag: field(decoded, "meltLag"),
+        rampLength: field(decoded, "rampLength"),
+        minExtrusionTemperature: field(decoded, "minExtrusionTemperature"),
+        heaters: [for (rawValue in array(decoded.field("heaters"))) {
+      var raw = object(rawValue);
+      var heater:SceneArtifactHeater = {
+        name: text(raw, "name"),
+        sensor: text(raw, "sensor"),
+        slot: integer(raw, "slot"),
+        mount: text(raw, "mount"),
+        target: text(raw, "target"),
+        feedsExtruder: flag(raw, "feedsExtruder"),
+        r0Ohm: field(raw, "r0Ohm"),
+        t0Celsius: field(raw, "t0Celsius"),
+        beta: field(raw, "beta"),
+        pullupOhm: field(raw, "pullupOhm"),
+        vRef: field(raw, "vRef"),
+        kp: field(raw, "kp"),
+        ki: field(raw, "ki"),
+        kd: field(raw, "kd"),
+        maxDuty: field(raw, "maxDuty"),
+        maxTemperature: field(raw, "maxTemperature"),
+        bandCelsius: field(raw, "bandCelsius"),
+        pidRangeCelsius: field(raw, "pidRangeCelsius"),
+        gainWindowSeconds: field(raw, "gainWindowSeconds"),
+        gainMinCelsius: field(raw, "gainMinCelsius"),
+        hysteresisCelsius: field(raw, "hysteresisCelsius"),
+        hysteresisWindowSeconds: field(raw, "hysteresisWindowSeconds"),
+        heatCapacity: field(raw, "heatCapacity"),
+        power: field(raw, "power"),
+        loss: field(raw, "loss"),
+        fanLoss: field(raw, "fanLoss"),
+        ambient: field(raw, "ambient")
+      };
+      var fanValue = raw.field("fan");
+      if (fanValue != null && fanValue != JsonValue.Null) {
+        var fan = fanValue.asText();
+        heater.fan = fan != null ? fan : fail();
+      }
+      heater;
+    }],
+      controller: {stepTickHz: integer(controller, "stepTickHz")}};
+    var depositValue = decoded.field("deposit");
+    if (depositValue != null && depositValue != JsonValue.Null) {
+      var deposit = depositValue.asText();
+      job.deposit = deposit != null ? deposit : fail();
+    }
+    var shapingValue = decoded.field("shaping");
+    if (shapingValue != null && shapingValue != JsonValue.Null) job.shaping = [for (rawValue in array(shapingValue)) {
+      var raw = object(rawValue);
+      {
+        axis:text(raw, "axis"),
+          kind:text(raw, "kind"),
+          frequency:field(raw, "frequency"),
+          damping:field(raw, "damping")
+      };
     }];
     return job;
   }
@@ -2230,56 +2359,60 @@ class SceneArtifact {
   }
 
   /** Robot tools from their JSON section, typed field by field. */
-  static function decodeRobotTools(decoded:Dynamic):Array<SceneArtifactRobotTool> {
+  static function decodeRobotTools(decoded:JsonValue):Array<SceneArtifactRobotTool> {
     function fail():Dynamic throw "Scene artifact robot tools are invalid";
-    function text(value:Dynamic, name:String):String {
-      var item:Dynamic = Reflect.field(value, name);
-      return Std.isOfType(item, String) ? item : fail();
+    function object(value:Null<JsonValue>):JsonObject {
+      var result = value == null ? null : value.asObject();
+      return result != null ? result : fail();
     }
-    function members(value:Dynamic, name:String):Array<String> {
-      var raw:Dynamic = Reflect.field(value, name);
-      if (!Std.isOfType(raw, Array)) fail();
-      return [for (item in (cast raw:Array<Dynamic>)) {
-        if (!Std.isOfType(item, String)) fail();
-        (item:String);
+    function text(value:JsonObject, name:String):String {
+      var item = value.string(name);
+      return item != null ? item : fail();
+    }
+    function members(value:JsonObject, name:String):Array<String> {
+      var raw = value.array(name);
+      if (raw == null) fail();
+      return [for (item in raw) {
+        var s = item.asText();
+        s != null ? s : fail();
       }];
     }
-    if (!Std.isOfType(decoded, Array)) fail();
-    return [for (raw in (cast decoded:Array<Dynamic>)) {
-      var contact:Dynamic = Reflect.field(raw, "contact");
-      if (contact == null) fail();
+    function number(value:JsonObject, name:String):Float {
+      var item = value.number(name);
+      return item != null ? item : fail();
+    }
+    var list = decoded.asList();
+    if (list == null) fail();
+    return [for (rawValue in list) {
+      var raw = object(rawValue);
+      var contact = object(raw.field("contact"));
       var tool:SceneArtifactRobotTool = {
         kind: text(raw, "kind"),
         members: members(raw, "members"),
         contact: {occurrence: text(contact, "occurrence"), connector: text(contact, "connector")},
         channel: text(raw, "channel")
       };
-      if (Reflect.field(raw, "sensor") != null) tool.sensor = text(raw, "sensor");
-      if (Reflect.field(raw, "controller") != null) tool.controller = text(raw, "controller");
-      var gripper:Dynamic = Reflect.field(raw, "gripper");
-      if (gripper != null) {
-        function number(name:String):Float {
-          var item:Dynamic = Reflect.field(gripper, name);
-          return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
-        }
+      var sensorVal = raw.field("sensor");
+      if (sensorVal != null && sensorVal != JsonValue.Null) tool.sensor = text(raw, "sensor");
+      var controllerVal = raw.field("controller");
+      if (controllerVal != null && controllerVal != JsonValue.Null) tool.controller = text(raw, "controller");
+      var gripperVal = raw.field("gripper");
+      if (gripperVal != null && gripperVal != JsonValue.Null) {
+        var gripper = object(gripperVal);
         tool.gripper = {
           padMembers: members(gripper, "padMembers"),
           envelopeMembers: members(gripper, "envelopeMembers"),
-          minimumPartWidthMm: number("minimumPartWidthMm"),
-          nominalPartWidthMm: number("nominalPartWidthMm"),
-          maximumPartWidthMm: number("maximumPartWidthMm"),
-          fingerLengthMm: number("fingerLengthMm"),
-          fingerPadFrictionCoefficient: number("fingerPadFrictionCoefficient")
+          minimumPartWidthMm: number(gripper, "minimumPartWidthMm"),
+          nominalPartWidthMm: number(gripper, "nominalPartWidthMm"),
+          maximumPartWidthMm: number(gripper, "maximumPartWidthMm"),
+          fingerLengthMm: number(gripper, "fingerLengthMm"),
+          fingerPadFrictionCoefficient: number(gripper, "fingerPadFrictionCoefficient")
         };
       }
-      var driver:Dynamic = Reflect.field(raw, "screwdriver");
-      if (driver != null) {
-        function number(name:String):Float {
-          var item:Dynamic = Reflect.field(driver, name);
-          return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
-        }
-        var bit:Dynamic = Reflect.field(driver, "bit");
-        if (bit == null) fail();
+      var driverVal = raw.field("screwdriver");
+      if (driverVal != null && driverVal != JsonValue.Null) {
+        var driver = object(driverVal);
+        var bit = object(driver.field("bit"));
         tool.screwdriver = {
           bit: {kind: text(bit, "kind"), size: text(bit, "size")},
           bitMember: text(driver, "bitMember"),
@@ -2289,31 +2422,29 @@ class SceneArtifact {
           feedJoint: text(driver, "feedJoint"),
           spindleJoint: text(driver, "spindleJoint"),
           strokeEncoder: text(driver, "strokeEncoder"),
-          maxTorque: number("maxTorque"),
-          maxSpeed: number("maxSpeed"),
-          strokeMm: number("strokeMm"),
-          springRate: number("springRate")
+          maxTorque: number(driver, "maxTorque"),
+          maxSpeed: number(driver, "maxSpeed"),
+          strokeMm: number(driver, "strokeMm"),
+          springRate: number(driver, "springRate")
         };
       }
-      var welder:Dynamic = Reflect.field(raw, "torch");
-      if (welder != null) {
-        function number(name:String):Float {
-          var item:Dynamic = Reflect.field(welder, name);
-          return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
-        }
-        var work:Dynamic = Reflect.field(welder, "groundedWork");
-        if (!Std.isOfType(work, Array)) fail();
-        tool.torch = {
-          wireSpeedChannel: text(welder, "wireSpeedChannel"),
+      var welderVal = raw.field("torch");
+      if (welderVal != null && welderVal != JsonValue.Null) {
+        var welder = object(welderVal);
+        var work = welder.array("groundedWork");
+        if (work == null) fail();
+        tool.torch = {wireSpeedChannel: text(welder, "wireSpeedChannel"),
           voltageChannel: text(welder, "voltageChannel"),
-          groundedWork: [for (id in (cast work: Array<Dynamic>)) Std.isOfType(id, String) ? (id: String) : fail()],
-          maxCurrentA: number("maxCurrentA"),
-          efficiency: number("efficiency"),
-          wireDiameterMm: number("wireDiameterMm"),
-          stickoutMm: number("stickoutMm"),
-          maxWireSpeedMPerMin: number("maxWireSpeedMPerMin"),
-          depositionEfficiency: number("depositionEfficiency")
-        };
+          groundedWork: [for (id in work) {
+            var s = id.asText();
+            s != null ? s : fail();
+          }],
+            maxCurrentA: number(welder, "maxCurrentA"),
+            efficiency: number(welder, "efficiency"),
+            wireDiameterMm: number(welder, "wireDiameterMm"),
+            stickoutMm: number(welder, "stickoutMm"),
+            maxWireSpeedMPerMin: number(welder, "maxWireSpeedMPerMin"),
+            depositionEfficiency: number(welder, "depositionEfficiency")};
       }
       tool;
     }];
@@ -2327,38 +2458,33 @@ class SceneArtifact {
     var record:Dynamic = Reflect.copy(project);
     if (project.histories != null) record.histories = [for (history in project.histories) {
       occurrence: history.occurrence,
-      document: haxe.Json.parse(history.document)
+      document: parseJson(history.document)
     }];
     return record;
   }
 
   /** Mission envelopes retain their ordinary fields; wire invocations use their explicit IDs. */
   static function encodeMission(mission:SceneArtifactMission):String {
-    var envelope:Dynamic = {};
+    var parts:Array<String> = [];
     for (name in Reflect.fields(mission)) if (name != "steps"
-      && name != "screwFeeders" && name != "blowFeeds") Reflect.setField(envelope,
-      name,
-      Reflect.field(mission, name));
-    if (mission.blowFeeds != null) Reflect.setField(envelope,
-      "blowFeeds",
-      haxe.Json.parse(SceneWireJson.preserveNumbers(JsonWire.encode(mission.blowFeeds))));
-    if (mission.screwFeeders != null) Reflect.setField(envelope,
-      "screwFeeders",
-      haxe.Json.parse(SceneWireJson.preserveNumbers(JsonWire.encode(mission.screwFeeders))));
-    var steps:Array<Dynamic> = [];
+      && name != "screwFeeders" && name != "blowFeeds") parts.push(CanonicalJson.write(name) + ":"
+      + CanonicalJson.write(Reflect.field(mission, name)));
+    if (mission.blowFeeds != null) parts.push('"blowFeeds":'
+      + SceneWireJson.preserveNumbers(JsonWire.encode(mission.blowFeeds)));
+    if (mission.screwFeeders != null) parts.push('"screwFeeders":'
+      + SceneWireJson.preserveNumbers(JsonWire.encode(mission.screwFeeders)));
+    var steps:Array<String> = [];
     for (step in mission.steps) {
-      var encoded:Dynamic = {};
-      for (name in Reflect.fields(step)) if (name != "screw") Reflect.setField(encoded,
-        name, Reflect.field(step, name));
+      var stepParts:Array<String> = [];
+      for (name in Reflect.fields(step)) if (name != "screw") stepParts.push(CanonicalJson.write(name) + ":"
+        + CanonicalJson.write(Reflect.field(step, name)));
       var invocation = step.screw;
-      if (invocation != null) Reflect.setField(encoded,
-        "screw",
-        haxe.Json.parse(SceneWireJson.preserveNumbers(JsonWire.encode(invocation))));
-      else if (Reflect.hasField(step, "screw")) Reflect.setField(encoded, "screw", null);
-      steps.push(encoded);
+      if (invocation != null) stepParts.push('"screw":' + SceneWireJson.preserveNumbers(JsonWire.encode(invocation)));
+      else if (Reflect.hasField(step, "screw")) stepParts.push('"screw":null');
+      steps.push("{" + stepParts.join(",") + "}");
     }
-    Reflect.setField(envelope, "steps", steps);
-    return haxe.Json.stringify(envelope);
+    parts.push('"steps":[' + steps.join(",") + "]");
+    return "{" + parts.join(",") + "}";
   }
 
   static function validateScrewEntrySearch(search:Null<SceneArtifactScrewEntrySearch>,
@@ -3012,70 +3138,76 @@ class SceneArtifact {
   }
 
   /** A weld from its JSON section, typed field by field. */
-  static function decodeWeld(raw:Dynamic):SceneArtifactWeld {
+  static function decodeWeld(rawValue:JsonValue):SceneArtifactWeld {
     function fail():Dynamic throw "Scene artifact weld is invalid";
-    function number(value:Dynamic, name:String):Float {
-      var item:Dynamic = Reflect.field(value, name);
-      return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
+    function object(value:Null<JsonValue>):JsonObject {
+      var result = value == null ? null : value.asObject();
+      return result != null ? result : fail();
     }
-    function numbers(value:Dynamic, count:Int):Array<Float> {
-      if (!Std.isOfType(value, Array) || (cast value:Array<Dynamic>).length != count) fail();
-      return [for (item in (cast value:Array<Dynamic>)) Std.isOfType(item,
-        Float) || Std.isOfType(item, Int) ? (item:Float) : fail()];
+    function number(value:JsonObject, name:String):Float {
+      var item = value.number(name);
+      return item != null ? item : fail();
     }
-    function pose(value:Dynamic):SceneArtifactTorchPose {
-      if (value == null) fail();
+    function numbers(value:Null<JsonValue>, count:Int):Array<Float> {
+      var list = value == null ? null : value.asList();
+      if (list == null || list.length != count) fail();
+      return [for (item in list) {
+        var n = item.asNumber();
+        n != null ? n : fail();
+      }];
+    }
+    function pose(value:Null<JsonValue>):SceneArtifactTorchPose {
+      var obj = object(value);
       return {
-        position: numbers(Reflect.field(value, "position"), 3),
-        rotation: numbers(Reflect.field(value, "rotation"), 4)
+        position: numbers(obj.field("position"), 3),
+        rotation: numbers(obj.field("rotation"), 4)
       };
     }
-    function seamFaces(value:Dynamic):Array<SceneArtifactWeldFace> {
-      if (!Std.isOfType(value, Array)) return fail();
+    function seamFaces(value:Null<JsonValue>):Array<SceneArtifactWeldFace> {
+      var list = value == null ? null : value.asList();
+      if (list == null) return fail();
       var result:Array<SceneArtifactWeldFace> = [];
-      for (item in (cast value:Array<Dynamic>)) {
-        var member:Dynamic = Reflect.field(item, "member"), face:Dynamic = Reflect.field(item, "face");
-        if (!Std.isOfType(member, String) || !Std.isOfType(face, String)) return fail();
+      for (itemValue in list) {
+        var item = object(itemValue);
+        var member = item.string("member"), face = item.string("face");
+        if (member == null || face == null) return fail();
         result.push({member: member, face: face});
       }
       return result;
     }
-    function segment(item:Dynamic):SceneArtifactWeldSegment {
-      var kind:Dynamic = Reflect.field(item,
-        "kind"),
-        seam:Dynamic = Reflect.field(item, "seam"),
-        joint:Dynamic = Reflect.field(item,
-          "joint");
-      var normals:Dynamic = Reflect.field(item, "normals");
-      if (!Std.isOfType(kind, String) || !Std.isOfType(seam, String) || !Std.isOfType(joint, String)
-        || !Std.isOfType(normals,
-        Array)) fail();
+    function segment(itemValue:JsonValue):SceneArtifactWeldSegment {
+      var item = object(itemValue);
+      var kind = item.string("kind"), seam = item.string("seam"), joint = item.string("joint");
+      var normals = item.array("normals");
+      if (kind == null || seam == null || joint == null || normals == null) fail();
       return {
         kind: kind,
         seam: seam,
-        faces: seamFaces(Reflect.field(item, "faces")),
+        faces: seamFaces(item.field("faces")),
         joint: joint,
-        start: pose(Reflect.field(item, "start")),
-        stop: pose(Reflect.field(item, "stop")),
-        normals: [for (normal in (cast normals: Array<Dynamic>)) numbers(normal, 3)]
+        start: pose(item.field("start")),
+        stop: pose(item.field("stop")),
+        normals: [for (normal in normals) numbers(normal, 3)]
       };
     }
-    var metal:Dynamic = Reflect.field(raw,
-      "metal"),
-      path:Dynamic = Reflect.field(raw, "path"),
-      passes:Dynamic = Reflect.field(raw,
-        "passes");
-    if (!Std.isOfType(metal, String) || !Std.isOfType(passes, Array) || Reflect.hasField(raw, "process")) fail();
-    if (!Std.isOfType(path, Array)) fail();
-    var segments:Array<SceneArtifactWeldSegment> = [for (item in (cast path:Array<Dynamic>)) segment(item)];
-    var frame:Dynamic = Reflect.field(raw, "frame");
-    if (frame != null && !Std.isOfType(frame, String)) fail();
-    var decodedPasses:Array<SceneArtifactWeldPass> = [for (item in (cast passes:Array<Dynamic>)) {
-      var name:Dynamic = Reflect.field(item, "name"), process:Dynamic = Reflect.field(item, "process");
-      if (!Std.isOfType(name, String) || process == null) fail();
+    var raw = object(rawValue);
+    var metal = raw.string("metal"), path = raw.array("path"), passes = raw.array("passes");
+    if (metal == null || passes == null || raw.has("process")) fail();
+    if (path == null) fail();
+    var segments:Array<SceneArtifactWeldSegment> = [for (item in path) segment(item)];
+    var frameValue = raw.field("frame");
+    var frame:Null<String> = null;
+    if (frameValue != null && frameValue != JsonValue.Null) {
+      frame = frameValue.asText();
+      if (frame == null) fail();
+    }
+    var decodedPasses:Array<SceneArtifactWeldPass> = [for (itemValue in passes) {
+      var item = object(itemValue);
+      var name = item.string("name"), process = item.object("process");
+      if (name == null || process == null) fail();
       var pass:SceneArtifactWeldPass = {
         name: name,
-        offset: numbers(Reflect.field(item, "offset"), 2),
+        offset: numbers(item.field("offset"), 2),
         interpassDwell: number(item, "interpassDwell"),
         process: {
           wireSpeed: number(process, "wireSpeed"),
@@ -3087,10 +3219,11 @@ class SceneArtifact {
           burnback: number(process, "burnback")
         }
       };
-      var weave:Dynamic = Reflect.field(item, "weave");
-      if (weave != null) {
-        var pattern:Dynamic = Reflect.field(weave, "pattern");
-        if (!Std.isOfType(pattern, String)) fail();
+      var weaveValue = item.field("weave");
+      if (weaveValue != null && weaveValue != JsonValue.Null) {
+        var weave = object(weaveValue);
+        var pattern = weave.string("pattern");
+        if (pattern == null) fail();
         pass.weave = {
           pattern: pattern,
           amplitude: number(weave, "amplitude"),
@@ -3106,32 +3239,34 @@ class SceneArtifact {
   }
 
   /** A mission from its JSON section, typed field by field. */
-  static function decodePowerUpOffsets(decoded:Dynamic):Array<SceneArtifactPowerUpOffset> {
-    if (!Std.isOfType(decoded, Array)) throw "Power-up offsets require an array";
-    return [for (raw in (cast decoded:Array<Dynamic>)) {
+  static function decodePowerUpOffsets(decoded:JsonValue):Array<SceneArtifactPowerUpOffset> {
+    var list = decoded.asList();
+    if (list == null) throw "Power-up offsets require an array";
+    return [for (rawValue in list) {
+      var raw = rawValue.asObject();
       if (raw == null) throw "Power-up offset is null";
-      for (field in Reflect.fields(raw)) if (field != "joint"
-        && field != "offset") throw 'Unknown power-up offset field "$field"';
-      var joint:Dynamic = Reflect.field(raw, "joint"), offset:Dynamic = Reflect.field(raw, "offset");
-      if (!Std.isOfType(joint, String) || (!Std.isOfType(offset,
-        Float) && !Std.isOfType(offset, Int))) throw "Power-up offset requires joint name and SI number";
+      for (entry in raw) if (entry.name != "joint"
+        && entry.name != "offset") throw 'Unknown power-up offset field "${entry.name}"';
+      var joint = raw.string("joint"), offset = raw.number("offset");
+      if (joint == null || offset == null) throw "Power-up offset requires joint name and SI number";
       {
-        joint:(joint:String), offset:(offset:Float)
+        joint:joint, offset:offset
       };
     }];
   }
 
-  static function decodePowerUpSideOffsets(decoded:Dynamic):Array<SceneArtifactPowerUpSideOffset> {
-    if (!Std.isOfType(decoded, Array)) throw "Power-up side offsets require an array";
-    return [for (raw in (cast decoded:Array<Dynamic>)) {
+  static function decodePowerUpSideOffsets(decoded:JsonValue):Array<SceneArtifactPowerUpSideOffset> {
+    var list = decoded.asList();
+    if (list == null) throw "Power-up side offsets require an array";
+    return [for (rawValue in list) {
+      var raw = rawValue.asObject();
       if (raw == null) throw "Power-up side offset is null";
-      for (field in Reflect.fields(raw)) if (field != "homeSwitch"
-        && field != "offset") throw 'Unknown power-up side offset field "$field"';
-      var id:Dynamic = Reflect.field(raw, "homeSwitch"), offset:Dynamic = Reflect.field(raw, "offset");
-      if (!Std.isOfType(id, String) || (!Std.isOfType(offset,
-        Float) && !Std.isOfType(offset, Int))) throw "Power-up side offset requires a switch ID and SI number";
+      for (entry in raw) if (entry.name != "homeSwitch"
+        && entry.name != "offset") throw 'Unknown power-up side offset field "${entry.name}"';
+      var id = raw.string("homeSwitch"), offset = raw.number("offset");
+      if (id == null || offset == null) throw "Power-up side offset requires a switch ID and SI number";
       {
-        homeSwitch:(id:String), offset:(offset:Float)
+        homeSwitch:id, offset:offset
       };
     }];
   }
@@ -3171,21 +3306,25 @@ class SceneArtifact {
     }
   }
 
-  static function decodeScrewEntrySearch(raw:Dynamic):SceneArtifactScrewEntrySearch {
+  static function decodeScrewEntrySearch(rawValue:JsonValue):SceneArtifactScrewEntrySearch {
     function fail():Dynamic throw "Scene artifact screw entry-search profile is invalid";
+    var raw = rawValue.asObject();
+    if (raw == null) fail();
     function number(name:String):Float {
-      var value:Dynamic = Reflect.field(raw, name);
-      return Std.isOfType(value, Int) || Std.isOfType(value, Float) ? (value:Float) : fail();
+      var value = raw.number(name);
+      return value != null ? value : fail();
     }
     function vector(name:String):Array<Float> {
-      var value:Dynamic = Reflect.field(raw, name);
-      if (!Std.isOfType(value, Array) || (cast value:Array<Dynamic>).length != 6) fail();
-      return [for (component in (cast value:Array<Dynamic>)) Std.isOfType(component, Int) || Std.isOfType(component,
-        Float) ? (component:Float) : fail()];
+      var value = raw.array(name);
+      if (value == null || value.length != 6) fail();
+      return [for (component in value) {
+        var n = component.asNumber();
+        n != null ? n : fail();
+      }];
     }
-    var sensor:Dynamic = Reflect.field(raw, "sensor");
-    var samples:Dynamic = Reflect.field(raw, "confirmationSamples");
-    if (!Std.isOfType(sensor, String) || !Std.isOfType(samples, Int)) fail();
+    var sensor = raw.string("sensor");
+    var samples = raw.int("confirmationSamples");
+    if (sensor == null || samples == null) fail();
     return {
       sensor: sensor,
       maximumAgeSeconds: number("maximumAgeSeconds"),
@@ -3215,224 +3354,266 @@ class SceneArtifact {
     };
   }
 
-  static function decodeScrewEngagement(raw:Dynamic):SceneArtifactScrewEngagement {
+  static function decodeScrewEngagement(rawValue:JsonValue):SceneArtifactScrewEngagement {
     function fail():Dynamic throw "Scene artifact screw engagement is invalid";
-    var mode:Dynamic = Reflect.field(raw, "mode");
-    if (!Std.isOfType(mode, String)) fail();
+    var raw = rawValue.asObject();
+    if (raw == null) fail();
+    var mode = raw.string("mode");
+    if (mode == null) fail();
     var result:SceneArtifactScrewEngagement = {mode: mode};
-    var maximumAxialForce:Dynamic = Reflect.field(raw, "maximumAxialForceN");
-    if (maximumAxialForce != null) {
-      if (!Std.isOfType(maximumAxialForce, Int) && !Std.isOfType(maximumAxialForce, Float)) fail();
-      result.maximumAxialForceN = maximumAxialForce;
+    var maximumAxialForce = raw.field("maximumAxialForceN");
+    if (maximumAxialForce != null && maximumAxialForce != JsonValue.Null) {
+      var n = maximumAxialForce.asNumber();
+      if (n == null) fail();
+      result.maximumAxialForceN = n;
     }
-    var stiffness:Dynamic = Reflect.field(raw, "threadStiffnessNPerM");
-    if (stiffness != null) {
-      if (!Std.isOfType(stiffness, Int) && !Std.isOfType(stiffness, Float)) fail();
-      result.threadStiffnessNPerM = stiffness;
+    var stiffness = raw.field("threadStiffnessNPerM");
+    if (stiffness != null && stiffness != JsonValue.Null) {
+      var n = stiffness.asNumber();
+      if (n == null) fail();
+      result.threadStiffnessNPerM = n;
     }
     return result;
   }
 
-  static function decodeToolChanger(raw:Dynamic):SceneArtifactToolChanger {
+  static function decodeToolChanger(rawValue:JsonValue):SceneArtifactToolChanger {
     function fail():Dynamic throw "Scene artifact tool changer is invalid";
-    function name(value:Dynamic):String return Std.isOfType(value, String) ? value : fail();
-    function place(value:Dynamic):SceneArtifactPlace {
-      if (value == null) fail();
-      return {occurrence: name(Reflect.field(value, "occurrence")), connector: name(Reflect.field(value, "connector"))};
+    function object(value:Null<JsonValue>):JsonObject {
+      var result = value == null ? null : value.asObject();
+      return result != null ? result : fail();
     }
-    var identity:Dynamic = Reflect.field(raw, "identityInputs");
-    var tools:Dynamic = Reflect.field(raw, "tools");
-    if (!Std.isOfType(identity, Array) || !Std.isOfType(tools, Array)) fail();
-    var initial:Dynamic = Reflect.field(raw, "initialToolId");
-    var output:Dynamic = Reflect.field(raw, "lockOutput");
-    var locked:Dynamic = Reflect.field(raw, "lockedInput");
-    var age:Dynamic = Reflect.field(raw, "maximumObservationAgeSeconds");
-    if (!Std.isOfType(initial,
-      String) || !Std.isOfType(output, String) || !Std.isOfType(locked, String) || (!Std.isOfType(age,
-      Float) && !Std.isOfType(age,
-      Int))) fail();
-    var initialId:String = cast initial, outputName:String = cast output, lockedName:String = cast locked;
-    var maximumAge:Float = cast age;
-    return {master: place(Reflect.field(raw, "master")), lockOutput: outputName, lockedInput: lockedName,
-      identityInputs: [for (input in (cast identity: Array<Dynamic>)) name(input)], initialToolId: initialId,
-      maximumObservationAgeSeconds: maximumAge, tools: [for (item in (cast tools: Array<Dynamic>)) {
-        var id:Dynamic = Reflect.field(item, "id"), channel:Dynamic = Reflect.field(item, "channel");
-        var occurrence:Dynamic = Reflect.field(item, "occurrence"),
-          connector:Dynamic = Reflect.field(item, "connector");
-        var code:Dynamic = Reflect.field(item, "identityCode");
-        if (!Std.isOfType(id,
-          String) || !Std.isOfType(channel, String) || !Std.isOfType(occurrence, String) || !Std.isOfType(connector,
-          String) || !Std.isOfType(code,
-          Int)) fail();
-        var toolId:String = cast id,
-          toolChannel:String = cast channel,
-          toolOccurrence:String = cast occurrence,
-          toolConnector:String = cast connector,
-          identityCode:Int = cast code;
+    function name(value:Null<JsonValue>):String {
+      var result = value == null ? null : value.asText();
+      return result != null ? result : fail();
+    }
+    function place(value:Null<JsonValue>):SceneArtifactPlace {
+      var obj = object(value);
+      return {occurrence: name(obj.field("occurrence")), connector: name(obj.field("connector"))};
+    }
+    var raw = object(rawValue);
+    var identity = raw.array("identityInputs");
+    var tools = raw.array("tools");
+    if (identity == null || tools == null) fail();
+    var initial = raw.string("initialToolId");
+    var output = raw.string("lockOutput");
+    var locked = raw.string("lockedInput");
+    var age = raw.number("maximumObservationAgeSeconds");
+    if (initial == null || output == null || locked == null || age == null) fail();
+    return {master: place(raw.field("master")),
+      lockOutput: output,
+      lockedInput: locked,
+      identityInputs: [for (input in identity) name(input)],
+      initialToolId: initial,
+      maximumObservationAgeSeconds: age,
+      tools: [for (itemValue in tools) {
+        var item = object(itemValue);
+        var id = item.string("id"), channel = item.string("channel");
+        var occurrence = item.string("occurrence"), connector = item.string("connector");
+        var code = item.int("identityCode");
+        if (id == null || channel == null || occurrence == null || connector == null || code == null) fail();
         {
-          id:toolId, channel:toolChannel, occurrence:toolOccurrence, connector:toolConnector,
-            dock:place(Reflect.field(item,
-            "dock")), identityCode:identityCode
+          id:id,
+            channel:channel,
+            occurrence:occurrence,
+            connector:connector,
+            dock:place(item.field("dock")),
+            identityCode:code
         };
       }]};
   }
 
-  static function decodeMission(decoded:Dynamic):SceneArtifactMission {
+  static function decodeMission(decodedValue:JsonValue):SceneArtifactMission {
     function fail():Dynamic throw "Scene artifact mission is invalid";
-    function number(value:Dynamic, name:String):Float {
-      var item:Dynamic = Reflect.field(value, name);
-      return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
+    function object(value:Null<JsonValue>):JsonObject {
+      var result = value == null ? null : value.asObject();
+      return result != null ? result : fail();
     }
-    function place(value:Dynamic):SceneArtifactPlace {
-      var occurrence:Dynamic = Reflect.field(value,
-        "occurrence"),
-        connector:Dynamic = Reflect.field(value, "connector");
-      if (!Std.isOfType(occurrence, String) || !Std.isOfType(connector, String)) fail();
+    function number(value:JsonObject, name:String):Float {
+      var item = value.number(name);
+      return item != null ? item : fail();
+    }
+    function place(value:Null<JsonValue>):SceneArtifactPlace {
+      var obj = object(value);
+      var occurrence = obj.string("occurrence"), connector = obj.string("connector");
+      if (occurrence == null || connector == null) fail();
       return {occurrence: occurrence, connector: connector};
     }
-    function bool(value:Dynamic, name:String):Bool {
-      var item:Dynamic = Reflect.field(value, name);
-      return Std.isOfType(item, Bool) ? (item:Bool) : fail();
+    function bool(value:JsonObject, name:String):Bool {
+      var item = value.bool(name);
+      return item != null ? item : fail();
     }
-    function missionPose(value:Dynamic):SceneArtifactTorchPose {
-      if (value == null) fail();
-      var position:Dynamic = Reflect.field(value, "position"), rotation:Dynamic = Reflect.field(value, "rotation");
-      if (!Std.isOfType(position, Array) || (cast position:Array<Dynamic>).length != 3 || !Std.isOfType(rotation,
-        Array) || (cast rotation:Array<Dynamic>).length != 4) fail();
-      return {
-        position: [for (item in (cast position: Array<Dynamic>)) Std.isOfType(item,
-          Float) || Std.isOfType(item, Int) ? (item: Float) : fail()],
-        rotation: [for (item in (cast rotation: Array<Dynamic>)) Std.isOfType(item,
-          Float) || Std.isOfType(item, Int) ? (item: Float) : fail()]
-      };
+    function missionPose(value:Null<JsonValue>):SceneArtifactTorchPose {
+      var obj = object(value);
+      var position = obj.array("position"), rotation = obj.array("rotation");
+      if (position == null || position.length != 3 || rotation == null || rotation.length != 4) fail();
+      return {position: [for (item in position) {
+        var n = item.asNumber();
+        n != null ? n : fail();
+      }],
+        rotation: [for (item in rotation) {
+        var n = item.asNumber();
+        n != null ? n : fail();
+      }]};
     }
-    var steps:Dynamic = Reflect.field(decoded, "steps");
-    if (!Std.isOfType(steps, Array)) fail();
-    var mission:SceneArtifactMission = {steps: [for (raw in (cast steps: Array<Dynamic>)) {
-      var kind:Dynamic = Reflect.field(raw, "kind");
-      if (!Std.isOfType(kind, String)) fail();
+    var decoded = object(decodedValue);
+    var steps = decoded.array("steps");
+    if (steps == null) fail();
+    var mission:SceneArtifactMission = {steps: [for (rawValue in steps) {
+      var raw = object(rawValue);
+      var kind = raw.string("kind");
+      if (kind == null) fail();
       var step:SceneArtifactMissionStep = {kind: kind};
-      var configuration:Dynamic = Reflect.field(raw, "configuration");
-      if (configuration != null) {
-        var shoulder:Dynamic = Reflect.field(configuration, "shoulder"),
-          elbow:Dynamic = Reflect.field(configuration,
-            "elbow"),
-          wrist:Dynamic = Reflect.field(configuration,
-            "wrist");
-        if (!Std.isOfType(shoulder, String) || !Std.isOfType(elbow, String) || !Std.isOfType(wrist, String)) fail();
+      var configurationValue = raw.field("configuration");
+      if (configurationValue != null && configurationValue != JsonValue.Null) {
+        var configuration = object(configurationValue);
+        var shoulder = configuration.string("shoulder"),
+          elbow = configuration.string("elbow"),
+          wrist = configuration.string("wrist");
+        if (shoulder == null || elbow == null || wrist == null) fail();
         var pin:SceneArtifactArmConfiguration = {shoulder: shoulder, elbow: elbow, wrist: wrist};
-        var turns:Dynamic = Reflect.field(configuration, "turns");
-        if (turns != null) {
-          if (!Std.isOfType(turns, Array)) fail();
-          pin.turns = [for (turn in (cast turns:Array<Dynamic>)) {
-            if (!Std.isOfType(turn, Int)) fail();
-            (turn:Int);
+        var turnsValue = configuration.field("turns");
+        if (turnsValue != null && turnsValue != JsonValue.Null) {
+          var turns = turnsValue.asList();
+          if (turns == null) fail();
+          pin.turns = [for (turn in turns) {
+            switch turn {
+              case Integer(v) if (v >= -2147483648 && v <= 2147483647): v.toInt();
+              case Number(v) if (v >= -2147483648.0 && v <= 2147483647.0 && Math.floor(v) == v): Std.int(v);
+              case _: fail();
+            }
           }];
         }
         step.configuration = pin;
       }
-      var pose:Dynamic = Reflect.field(raw, "pose");
-      if (pose != null) step.pose = {x: number(pose, "x"), y: number(pose, "y"), yaw: number(pose, "yaw")};
-      var at:Dynamic = Reflect.field(raw, "at");
-      if (at != null) step.at = place(at);
-      if (Reflect.field(raw, "yaw") != null) step.yaw = number(raw, "yaw");
-      if (Reflect.field(raw, "toolYaw") != null) step.toolYaw = number(raw, "toolYaw");
-      var targets:Dynamic = Reflect.field(raw, "joints");
-      if (targets != null) {
-        if (!Std.isOfType(targets, Array)) fail();
-        step.joints = [for (target in (cast targets:Array<Dynamic>)) {
-          var joint:Dynamic = Reflect.field(target, "joint");
-          if (!Std.isOfType(joint, String)) fail();
+      var poseValue = raw.field("pose");
+      if (poseValue != null && poseValue != JsonValue.Null) {
+        var pose = object(poseValue);
+        step.pose = {x: number(pose, "x"), y: number(pose, "y"), yaw: number(pose, "yaw")};
+      }
+      var atValue = raw.field("at");
+      if (atValue != null && atValue != JsonValue.Null) step.at = place(atValue);
+      var yawValue = raw.field("yaw");
+      if (yawValue != null && yawValue != JsonValue.Null) step.yaw = number(raw, "yaw");
+      var toolYawValue = raw.field("toolYaw");
+      if (toolYawValue != null && toolYawValue != JsonValue.Null) step.toolYaw = number(raw, "toolYaw");
+      var targetsValue = raw.field("joints");
+      if (targetsValue != null && targetsValue != JsonValue.Null) {
+        var targets = targetsValue.asList();
+        if (targets == null) fail();
+        step.joints = [for (targetValue in targets) {
+          var target = object(targetValue);
+          var joint = target.string("joint");
+          if (joint == null) fail();
           {
-            joint:(joint:String), position:number(target, "position")
+            joint:joint, position:number(target, "position")
           };
         }];
       }
-      var weld:Dynamic = Reflect.field(raw, "weld");
-      if (weld != null) step.weld = decodeWeld(weld);
-      var screw:Dynamic = Reflect.field(raw, "screw");
-      if (screw != null) {
-        var invocation = SceneScrewInvocation.decode(haxe.Json.stringify(screw));
+      var weldValue = raw.field("weld");
+      if (weldValue != null && weldValue != JsonValue.Null) step.weld = decodeWeld(weldValue);
+      var screwValue = raw.field("screw");
+      if (screwValue != null && screwValue != JsonValue.Null) {
+        var invocation = SceneScrewInvocation.decode(Json.print(screwValue));
         step.screw = invocation;
       }
-      var contact:Dynamic = Reflect.field(raw, "contactWork");
-      if (contact != null) step.contactWork = SceneContactRegistration.decode(contact);
-      var signal:Dynamic = Reflect.field(raw, "signal");
-      if (signal != null) {
-        var name:Dynamic = Reflect.field(signal, "name");
-        if (!Std.isOfType(name, String)) fail();
+      var contactValue = raw.field("contactWork");
+      if (contactValue != null && contactValue != JsonValue.Null) step.contactWork =
+        SceneContactRegistration.decode(contactValue);
+      var signalValue = raw.field("signal");
+      if (signalValue != null && signalValue != JsonValue.Null) {
+        var signal = object(signalValue);
+        var name = signal.string("name");
+        if (name == null) fail();
         step.signal = {name: name, value: bool(signal, "value")};
       }
-      var waitFor:Dynamic = Reflect.field(raw, "waitFor");
-      if (waitFor != null) {
-        var name:Dynamic = Reflect.field(waitFor, "name");
-        if (!Std.isOfType(name, String)) fail();
+      var waitForValue = raw.field("waitFor");
+      if (waitForValue != null && waitForValue != JsonValue.Null) {
+        var waitFor = object(waitForValue);
+        var name = waitFor.string("name");
+        if (name == null) fail();
         var wait:SceneArtifactMissionWait = {
           name: name,
           value: bool(waitFor, "value"),
           timeout: number(waitFor, "timeout")
         };
         step.waitFor = wait;
-        var retryStep:Dynamic = Reflect.field(waitFor, "retryStep");
-        if (retryStep != null) {
+        var retryValue = waitFor.field("retryStep");
+        if (retryValue != null && retryValue != JsonValue.Null) {
           var retry = number(waitFor, "retryStep");
           if (retry < 0 || retry != Std.int(retry)) fail();
           wait.retryStep = Std.int(retry);
         }
       }
-      var poses:Dynamic = Reflect.field(raw, "poses");
-      if (poses != null) {
-        if (!Std.isOfType(poses, Array)) fail();
-        step.poses = [for (waypoint in (cast poses:Array<Dynamic>)) {
+      var posesValue = raw.field("poses");
+      if (posesValue != null && posesValue != JsonValue.Null) {
+        var poses = posesValue.asList();
+        if (poses == null) fail();
+        step.poses = [for (waypointValue in poses) {
+          var waypoint = object(waypointValue);
           var result:SceneArtifactMissionWaypoint = {};
-          var waypointJoints:Dynamic = Reflect.field(waypoint, "joints");
-          if (waypointJoints != null) {
-            if (!Std.isOfType(waypointJoints, Array)) fail();
-            result.joints = [for (target in (cast waypointJoints:Array<Dynamic>)) {
-              var joint:Dynamic = Reflect.field(target, "joint");
-              if (!Std.isOfType(joint, String)) fail();
+          var waypointJointsValue = waypoint.field("joints");
+          if (waypointJointsValue != null && waypointJointsValue != JsonValue.Null) {
+            var waypointJoints = waypointJointsValue.asList();
+            if (waypointJoints == null) fail();
+            result.joints = [for (targetValue in waypointJoints) {
+              var target = object(targetValue);
+              var joint = target.string("joint");
+              if (joint == null) fail();
               {
                 joint:joint, position:number(target, "position")
               };
             }];
           }
-          var targetPose:Dynamic = Reflect.field(waypoint, "pose");
-          if (targetPose != null) result.pose = missionPose(targetPose);
+          var targetPoseValue = waypoint.field("pose");
+          if (targetPoseValue != null && targetPoseValue != JsonValue.Null) result.pose = missionPose(targetPoseValue);
           result;
         }];
       }
-      if (Reflect.field(raw, "timeoutSeconds") != null) step.timeoutSeconds = number(raw, "timeoutSeconds");
-      if (Reflect.field(raw, "approachDistance") != null) step.approachDistance = number(raw, "approachDistance");
-      var tool:Dynamic = Reflect.field(raw, "tool");
-      if (tool != null) {
-        if (!Std.isOfType(tool, String) || (tool:String).length == 0) fail();
+      var timeoutValue = raw.field("timeoutSeconds");
+      if (timeoutValue != null && timeoutValue != JsonValue.Null) step.timeoutSeconds = number(raw, "timeoutSeconds");
+      var approachValue = raw.field("approachDistance");
+      if (approachValue != null && approachValue != JsonValue.Null) step.approachDistance =
+        number(raw, "approachDistance");
+      var toolValue = raw.field("tool");
+      if (toolValue != null && toolValue != JsonValue.Null) {
+        var tool = toolValue.asText();
+        if (tool == null || tool.length == 0) fail();
         step.tool = tool;
       }
-      var targetToolId:Dynamic = Reflect.field(raw, "targetToolId");
-      if (targetToolId != null) {
-        if (!Std.isOfType(targetToolId, String) || (targetToolId:String).length == 0) fail();
+      var targetToolIdValue = raw.field("targetToolId");
+      if (targetToolIdValue != null && targetToolIdValue != JsonValue.Null) {
+        var targetToolId = targetToolIdValue.asText();
+        if (targetToolId == null || targetToolId.length == 0) fail();
         step.targetToolId = targetToolId;
       }
       step;
     }]};
-    var loop:Dynamic = Reflect.field(decoded, "loop");
-    if (loop != null) mission.loop = Std.isOfType(loop, Bool) ? (loop:Bool) : fail();
-    var offsets:Dynamic = Reflect.field(decoded, "powerUpOffsets");
-    if (offsets != null) mission.powerUpOffsets = decodePowerUpOffsets(offsets);
-    var sides:Dynamic = Reflect.field(decoded, "powerUpSideOffsets");
-    if (sides != null) mission.powerUpSideOffsets = decodePowerUpSideOffsets(sides);
-    var controllerId:Dynamic = Reflect.field(decoded, "controllerId");
-    if (controllerId != null) mission.controllerId = Std.isOfType(controllerId, String) ? controllerId : fail();
-    var blow:Dynamic = Reflect.field(decoded, "blowFeeds");
-    if (blow != null) mission.blowFeeds = materia.project.SceneBlowFeed.SceneBlowFeeds.decode(blow);
-    var feeders:Dynamic = Reflect.field(decoded, "screwFeeders");
-    if (feeders != null) mission.screwFeeders = materia.project.SceneScrewFeeder.SceneScrewFeeders.decode(feeders);
-    var search:Dynamic = Reflect.field(decoded, "screwEntrySearch");
-    if (search != null) mission.screwEntrySearch = decodeScrewEntrySearch(search);
-    var engagement:Dynamic = Reflect.field(decoded, "screwEngagement");
-    if (engagement != null) mission.screwEngagement = decodeScrewEngagement(engagement);
-    var changer:Dynamic = Reflect.field(decoded, "toolChanger");
-    if (changer != null) mission.toolChanger = decodeToolChanger(changer);
+    var loopValue = decoded.field("loop");
+    if (loopValue != null && loopValue != JsonValue.Null) {
+      var loop = loopValue.asBool();
+      mission.loop = loop != null ? loop : fail();
+    }
+    var offsets = decoded.field("powerUpOffsets");
+    if (offsets != null && offsets != JsonValue.Null) mission.powerUpOffsets = decodePowerUpOffsets(offsets);
+    var sides = decoded.field("powerUpSideOffsets");
+    if (sides != null && sides != JsonValue.Null) mission.powerUpSideOffsets = decodePowerUpSideOffsets(sides);
+    var controllerIdValue = decoded.field("controllerId");
+    if (controllerIdValue != null && controllerIdValue != JsonValue.Null) {
+      var controllerId = controllerIdValue.asText();
+      mission.controllerId = controllerId != null ? controllerId : fail();
+    }
+    var blow = decoded.field("blowFeeds");
+    if (blow != null && blow != JsonValue.Null) mission.blowFeeds =
+      materia.project.SceneBlowFeed.SceneBlowFeeds.decode(blow);
+    var feeders = decoded.field("screwFeeders");
+    if (feeders != null && feeders != JsonValue.Null) mission.screwFeeders =
+      materia.project.SceneScrewFeeder.SceneScrewFeeders.decode(feeders);
+    var search = decoded.field("screwEntrySearch");
+    if (search != null && search != JsonValue.Null) mission.screwEntrySearch = decodeScrewEntrySearch(search);
+    var engagement = decoded.field("screwEngagement");
+    if (engagement != null && engagement != JsonValue.Null) mission.screwEngagement = decodeScrewEngagement(engagement);
+    var changer = decoded.field("toolChanger");
+    if (changer != null && changer != JsonValue.Null) mission.toolChanger = decodeToolChanger(changer);
     return mission;
   }
 
@@ -3507,75 +3688,72 @@ class SceneArtifact {
   }
 
   /** A mobile base from its JSON section, typed field by field. */
-  static function decodeMobileBase(decoded:Dynamic):SceneArtifactMobileBase {
+  static function decodeMobileBase(decodedValue:JsonValue):SceneArtifactMobileBase {
     function fail():Dynamic throw "Scene artifact mobile base is invalid";
-    function text(name:String):String {
-      var value:Dynamic = Reflect.field(decoded, name);
-      return Std.isOfType(value, String) ? value : fail();
+    function object(value:Null<JsonValue>):JsonObject {
+      var result = value == null ? null : value.asObject();
+      return result != null ? result : fail();
     }
-    function number(name:String):Float {
-      var value:Dynamic = Reflect.field(decoded, name);
-      return Std.isOfType(value, Float) || Std.isOfType(value, Int) ? (value:Float) : fail();
+    var decoded = object(decodedValue);
+    function text(obj:JsonObject, name:String):String {
+      var value = obj.string(name);
+      return value != null ? value : fail();
+    }
+    function number(obj:JsonObject, name:String):Float {
+      var value = obj.number(name);
+      return value != null ? value : fail();
     }
     var base:SceneArtifactMobileBase = {
-      leftWheel: text("leftWheel"),
-      rightWheel: text("rightWheel"),
-      wheelRadius: number("wheelRadius"),
-      trackWidth: number("trackWidth"),
-      maxLinearSpeed: number("maxLinearSpeed"),
-      maxAngularSpeed: number("maxAngularSpeed"),
-      maxLinearAcceleration: number("maxLinearAcceleration"),
-      maxAngularAcceleration: number("maxAngularAcceleration")
+      leftWheel: text(decoded, "leftWheel"),
+      rightWheel: text(decoded, "rightWheel"),
+      wheelRadius: number(decoded, "wheelRadius"),
+      trackWidth: number(decoded, "trackWidth"),
+      maxLinearSpeed: number(decoded, "maxLinearSpeed"),
+      maxAngularSpeed: number(decoded, "maxAngularSpeed"),
+      maxLinearAcceleration: number(decoded, "maxLinearAcceleration"),
+      maxAngularAcceleration: number(decoded, "maxAngularAcceleration")
     };
-    if (Reflect.field(decoded, "footprintLength") != null) base.footprintLength = number("footprintLength");
-    if (Reflect.field(decoded, "footprintWidth") != null) base.footprintWidth = number("footprintWidth");
-    function floorPose(value:Dynamic):SceneArtifactFloorPose {
-      if (value == null) fail();
-      function field(name:String):Float {
-        var item:Dynamic = Reflect.field(value, name);
-        return Std.isOfType(item, Float) || Std.isOfType(item, Int) ? (item:Float) : fail();
-      }
-      return {x: field("x"), y: field("y"), yaw: field("yaw")};
+    var fpLen = decoded.field("footprintLength");
+    if (fpLen != null && fpLen != JsonValue.Null) base.footprintLength = number(decoded, "footprintLength");
+    var fpWid = decoded.field("footprintWidth");
+    if (fpWid != null && fpWid != JsonValue.Null) base.footprintWidth = number(decoded, "footprintWidth");
+    function floorPose(value:Null<JsonValue>):SceneArtifactFloorPose {
+      var obj = object(value);
+      return {x: number(obj, "x"), y: number(obj, "y"), yaw: number(obj, "yaw")};
     }
-    if (Reflect.field(decoded, "robot") != null) base.robot = text("robot");
-    var origin:Dynamic = Reflect.field(decoded, "origin");
-    if (origin != null) base.origin = floorPose(origin);
-    var energyRaw:Dynamic = Reflect.field(decoded, "energy");
-    if (energyRaw != null) {
-      function energyText(name:String):String {
-        var value:Dynamic = Reflect.field(energyRaw, name);
-        return Std.isOfType(value, String) ? value : fail();
-      }
-      function energyNumber(name:String):Float {
-        var value:Dynamic = Reflect.field(energyRaw, name);
-        return Std.isOfType(value, Float) || Std.isOfType(value, Int) ? (value:Float) : fail();
-      }
+    var robotVal = decoded.field("robot");
+    if (robotVal != null && robotVal != JsonValue.Null) base.robot = text(decoded, "robot");
+    var origin = decoded.field("origin");
+    if (origin != null && origin != JsonValue.Null) base.origin = floorPose(origin);
+    var energyVal = decoded.field("energy");
+    if (energyVal != null && energyVal != JsonValue.Null) {
+      var energyRaw = object(energyVal);
       base.energy = {
-        initialChargeFraction: energyNumber("initialChargeFraction"),
-        batteryOccurrence: energyText("batteryOccurrence"),
-        nominalVolts: energyNumber("nominalVolts"),
-        capacityWh: energyNumber("capacityWh"),
-        fullVoltage: energyNumber("fullVoltage"),
-        emptyVoltage: energyNumber("emptyVoltage"),
-        cutoffVoltage: energyNumber("cutoffVoltage"),
-        internalResistanceOhms: energyNumber("internalResistanceOhms"),
-        maxDischargeCurrentA: energyNumber("maxDischargeCurrentA"),
-        maxChargePowerW: energyNumber("maxChargePowerW"),
-        chargeEfficiency: energyNumber("chargeEfficiency"),
-        inverterContinuousWatts: energyNumber("inverterContinuousWatts"),
-        inverterEfficiency: energyNumber("inverterEfficiency"),
-        armSupplyEfficiency: energyNumber("armSupplyEfficiency"),
-        driveSupplyEfficiency: energyNumber("driveSupplyEfficiency"),
-        computerSupplyEfficiency: energyNumber("computerSupplyEfficiency"),
-        armDriveEfficiency: energyNumber("armDriveEfficiency"),
-        driveMotorEfficiency: energyNumber("driveMotorEfficiency"),
-        driveGearEfficiency: energyNumber("driveGearEfficiency"),
-        computerLoadWatts: energyNumber("computerLoadWatts"),
-        chargerOccurrence: energyText("chargerOccurrence"),
-        chargerPowerWatts: energyNumber("chargerPowerWatts"),
-        dockPose: floorPose(Reflect.field(energyRaw, "dockPose")),
-        dockPositionToleranceMeters: energyNumber("dockPositionToleranceMeters"),
-        dockHeadingToleranceRadians: energyNumber("dockHeadingToleranceRadians")
+        initialChargeFraction: number(energyRaw, "initialChargeFraction"),
+        batteryOccurrence: text(energyRaw, "batteryOccurrence"),
+        nominalVolts: number(energyRaw, "nominalVolts"),
+        capacityWh: number(energyRaw, "capacityWh"),
+        fullVoltage: number(energyRaw, "fullVoltage"),
+        emptyVoltage: number(energyRaw, "emptyVoltage"),
+        cutoffVoltage: number(energyRaw, "cutoffVoltage"),
+        internalResistanceOhms: number(energyRaw, "internalResistanceOhms"),
+        maxDischargeCurrentA: number(energyRaw, "maxDischargeCurrentA"),
+        maxChargePowerW: number(energyRaw, "maxChargePowerW"),
+        chargeEfficiency: number(energyRaw, "chargeEfficiency"),
+        inverterContinuousWatts: number(energyRaw, "inverterContinuousWatts"),
+        inverterEfficiency: number(energyRaw, "inverterEfficiency"),
+        armSupplyEfficiency: number(energyRaw, "armSupplyEfficiency"),
+        driveSupplyEfficiency: number(energyRaw, "driveSupplyEfficiency"),
+        computerSupplyEfficiency: number(energyRaw, "computerSupplyEfficiency"),
+        armDriveEfficiency: number(energyRaw, "armDriveEfficiency"),
+        driveMotorEfficiency: number(energyRaw, "driveMotorEfficiency"),
+        driveGearEfficiency: number(energyRaw, "driveGearEfficiency"),
+        computerLoadWatts: number(energyRaw, "computerLoadWatts"),
+        chargerOccurrence: text(energyRaw, "chargerOccurrence"),
+        chargerPowerWatts: number(energyRaw, "chargerPowerWatts"),
+        dockPose: floorPose(energyRaw.field("dockPose")),
+        dockPositionToleranceMeters: number(energyRaw, "dockPositionToleranceMeters"),
+        dockHeadingToleranceRadians: number(energyRaw, "dockHeadingToleranceRadians")
       };
     }
     return base;
@@ -3683,90 +3861,127 @@ class SceneArtifact {
   }
 
   /** A machining job from its JSON section, typed field by field. */
-  static function decodeMachining(decoded:Dynamic):SceneArtifactMachining {
+  static function decodeMachining(decodedValue:JsonValue):SceneArtifactMachining {
     function fail():Dynamic throw "Scene artifact machining job is invalid";
-    function text(value:Dynamic):String return Std.isOfType(value, String) ? value : fail();
-    function number(value:Dynamic):Float return Std.isOfType(value,
-      Float) || Std.isOfType(value, Int) ? (value:Float) : fail();
-    function list(value:Dynamic):Array<Dynamic> return Std.isOfType(value, Array) ? cast value : fail();
-    var tools:Array<SceneArtifactTool> = [for (tool in list(Reflect.field(decoded, "tools"))) {
-      var toolNumber:Dynamic = Reflect.field(tool, "number");
-      if (!Std.isOfType(toolNumber, Int)) fail();
+    function object(value:Null<JsonValue>):JsonObject {
+      var result = value == null ? null : value.asObject();
+      return result != null ? result : fail();
+    }
+    function text(value:Null<JsonValue>):String {
+      var result = value == null ? null : value.asText();
+      return result != null ? result : fail();
+    }
+    function number(value:Null<JsonValue>):Float {
+      var result = value == null ? null : value.asNumber();
+      return result != null ? result : fail();
+    }
+    function integer(value:Null<JsonValue>):Int {
+      if (value == null) return fail();
+      return switch value {
+        case Integer(v) if (v >= -2147483648 && v <= 2147483647): v.toInt();
+        case Number(v) if (v >= -2147483648.0 && v <= 2147483647.0 && Math.floor(v) == v): Std.int(v);
+        case _: fail();
+      };
+    }
+    function list(value:Null<JsonValue>):Array<JsonValue> {
+      var result = value == null ? null : value.asList();
+      return result != null ? result : fail();
+    }
+    var decoded = object(decodedValue);
+    var tools:Array<SceneArtifactTool> = [for (toolValue in list(decoded.field("tools"))) {
+      var tool = object(toolValue);
       {
-        number:(toolNumber:Int), length:number(Reflect.field(tool, "length")),
-          profile:[for (row in list(Reflect.field(tool,
-          "profile")))[for (value in list(row)) number(value)]]
+        number:integer(tool.field("number")),
+          length:number(tool.field("length")),
+          profile:[for (row in list(tool.field("profile")))[for (value in list(row)) number(value)]]
       };
     }];
     var machining:SceneArtifactMachining = {
-      axes: [for (axis in list(Reflect.field(decoded, "axes"))) text(axis)],
-      spindle: text(Reflect.field(decoded, "spindle")),
-      channelScope: text(Reflect.field(decoded, "channelScope")),
-      workOffset: [for (value in list(Reflect.field(decoded, "workOffset"))) number(value)],
+      axes: [for (axis in list(decoded.field("axes"))) text(axis)],
+      spindle: text(decoded.field("spindle")),
+      channelScope: text(decoded.field("channelScope")),
+      workOffset: [for (value in list(decoded.field("workOffset"))) number(value)],
       tools: tools,
-      stocks: [for (stock in list(Reflect.field(decoded, "stocks"))) text(stock)]
+      stocks: [for (stock in list(decoded.field("stocks"))) text(stock)]
     };
-    for (field in ["program", "programFile", "programSha256"]) {
-      var value = Reflect.field(decoded, field);
-      if (value != null) Reflect.setField(machining, field, text(value));
-    }
-    var spacing:Dynamic = Reflect.field(decoded, "stockSpacing");
-    if (spacing != null) machining.stockSpacing = number(spacing);
-    var workOffsets:Dynamic = Reflect.field(decoded, "workOffsets");
-    if (workOffsets != null) machining.workOffsets = [for (entry in list(workOffsets)) {
-      var id:Dynamic = Reflect.field(entry, "number");
-      if (!Std.isOfType(id, Int)) fail();
+    var programVal = decoded.field("program");
+    if (programVal != null && programVal != JsonValue.Null) machining.program = text(programVal);
+    var programFileVal = decoded.field("programFile");
+    if (programFileVal != null && programFileVal != JsonValue.Null) machining.programFile = text(programFileVal);
+    var programShaVal = decoded.field("programSha256");
+    if (programShaVal != null && programShaVal != JsonValue.Null) machining.programSha256 = text(programShaVal);
+    var spacing = decoded.field("stockSpacing");
+    if (spacing != null && spacing != JsonValue.Null) machining.stockSpacing = number(spacing);
+    var workOffsets = decoded.field("workOffsets");
+    if (workOffsets != null
+      && workOffsets != JsonValue.Null) machining.workOffsets = [for (entryValue in list(workOffsets)) {
+        var entry = object(entryValue);
+        {
+          number:integer(entry.field("number")),
+            offset:[for (value in list(entry.field("offset"))) number(value)]
+        };
+      }];
+    var targets = decoded.field("targets");
+    if (targets != null && targets != JsonValue.Null) machining.targets = [for (entryValue in list(targets)) {
+      var entry = object(entryValue);
       {
-        number:(id:Int), offset:[for (value in list(Reflect.field(entry, "offset"))) number(value)]
+        id:text(entry.field("id")),
+          part:text(entry.field("part")),
+          stock:text(entry.field("stock")),
+          position:[for (value in list(entry.field("position"))) number(value)],
+          angle:number(entry.field("angle"))
       };
     }];
-    var targets:Dynamic = Reflect.field(decoded, "targets");
-    if (targets != null) machining.targets = [for (entry in list(targets)) {
-      id: text(Reflect.field(entry, "id")), part: text(Reflect.field(entry, "part")), stock: text(Reflect.field(entry,
-        "stock")), position: [for (value in list(Reflect.field(entry,
-        "position"))) number(value)], angle: number(Reflect.field(entry,
-        "angle"))
-    }];
-    var setupJoints:Dynamic = Reflect.field(decoded, "setupJoints");
-    if (setupJoints != null) machining.setupJoints = [for (condition in list(setupJoints)) {
-      joint: text(Reflect.field(condition,
-        "joint")), position: number(Reflect.field(condition, "position")), tolerance: number(Reflect.field(condition,
-        "tolerance"))
-    }];
-    var kinematicPreview:Dynamic = Reflect.field(decoded, "kinematicPreview");
-    if (kinematicPreview != null) machining.kinematicPreview = Std.isOfType(kinematicPreview,
-      Bool) ? (kinematicPreview:Bool) : fail();
-    var mission:Dynamic = Reflect.field(decoded, "mission");
-    if (mission != null) machining.mission = {
-      id: text(Reflect.field(mission, "id")),
-      label: text(Reflect.field(mission, "label"))
-    };
-    var sacrificial:Dynamic = Reflect.field(decoded, "sacrificial");
-    if (sacrificial != null) machining.sacrificial = [for (id in list(sacrificial)) text(id)];
-    var toolPart:Dynamic = Reflect.field(decoded, "toolPart");
-    if (toolPart != null) machining.toolPart = text(toolPart);
-    var rotaryAxis:Dynamic = Reflect.field(decoded, "rotaryAxis");
-    if (rotaryAxis != null) machining.rotaryAxis = text(rotaryAxis);
-    var loadedTool:Dynamic = Reflect.field(decoded, "loadedTool");
-    if (loadedTool != null) machining.loadedTool = Std.isOfType(loadedTool, Int) ? (loadedTool:Int) : fail();
-    var target:Dynamic = Reflect.field(decoded, "target");
-    if (target != null) machining.target = text(target);
-    var loop:Dynamic = Reflect.field(decoded, "loop");
-    if (loop != null) machining.loop = Std.isOfType(loop, Bool) ? (loop:Bool) : fail();
-    var controller:Dynamic = Reflect.field(decoded, "controller");
-    if (controller != null) {
-      for (field in Reflect.fields(controller)) if (field
-        != "stepTickHz") throw 'Machining controller has an unknown field "$field"';
-      var tick:Dynamic = Reflect.field(controller, "stepTickHz");
-      if (!Std.isOfType(tick, Int)) fail();
-      machining.controller = {stepTickHz: (tick: Int)};
+    var setupJoints = decoded.field("setupJoints");
+    if (setupJoints != null
+      && setupJoints != JsonValue.Null) machining.setupJoints = [for (conditionValue in list(setupJoints)) {
+        var condition = object(conditionValue);
+        {
+          joint:text(condition.field("joint")),
+            position:number(condition.field("position")),
+            tolerance:number(condition.field("tolerance"))
+        };
+      }];
+    var kinematicPreview = decoded.field("kinematicPreview");
+    if (kinematicPreview != null && kinematicPreview != JsonValue.Null) {
+      var flag = kinematicPreview.asBool();
+      machining.kinematicPreview = flag != null ? flag : fail();
     }
-    var offsets:Dynamic = Reflect.field(decoded, "powerUpOffsets");
-    if (offsets != null) machining.powerUpOffsets = decodePowerUpOffsets(offsets);
-    var sides:Dynamic = Reflect.field(decoded, "powerUpSideOffsets");
-    if (sides != null) machining.powerUpSideOffsets = decodePowerUpSideOffsets(sides);
-    var controllerId:Dynamic = Reflect.field(decoded, "controllerId");
-    if (controllerId != null) machining.controllerId = text(controllerId);
+    var missionValue = decoded.field("mission");
+    if (missionValue != null && missionValue != JsonValue.Null) {
+      var mission = object(missionValue);
+      machining.mission = {id: text(mission.field("id")), label: text(mission.field("label"))};
+    }
+    var sacrificial = decoded.field("sacrificial");
+    if (sacrificial != null && sacrificial != JsonValue.Null) machining.sacrificial = [
+      for (id in list(sacrificial)) text(id)
+    ];
+    var toolPart = decoded.field("toolPart");
+    if (toolPart != null && toolPart != JsonValue.Null) machining.toolPart = text(toolPart);
+    var rotaryAxis = decoded.field("rotaryAxis");
+    if (rotaryAxis != null && rotaryAxis != JsonValue.Null) machining.rotaryAxis = text(rotaryAxis);
+    var loadedTool = decoded.field("loadedTool");
+    if (loadedTool != null && loadedTool != JsonValue.Null) machining.loadedTool = integer(loadedTool);
+    var target = decoded.field("target");
+    if (target != null && target != JsonValue.Null) machining.target = text(target);
+    var loop = decoded.field("loop");
+    if (loop != null && loop != JsonValue.Null) {
+      var flag = loop.asBool();
+      machining.loop = flag != null ? flag : fail();
+    }
+    var controllerValue = decoded.field("controller");
+    if (controllerValue != null && controllerValue != JsonValue.Null) {
+      var controller = object(controllerValue);
+      for (entry in controller) if (entry.name
+        != "stepTickHz") throw 'Machining controller has an unknown field "${entry.name}"';
+      machining.controller = {stepTickHz: integer(controller.field("stepTickHz"))};
+    }
+    var offsets = decoded.field("powerUpOffsets");
+    if (offsets != null && offsets != JsonValue.Null) machining.powerUpOffsets = decodePowerUpOffsets(offsets);
+    var sides = decoded.field("powerUpSideOffsets");
+    if (sides != null && sides != JsonValue.Null) machining.powerUpSideOffsets = decodePowerUpSideOffsets(sides);
+    var controllerId = decoded.field("controllerId");
+    if (controllerId != null && controllerId != JsonValue.Null) machining.controllerId = text(controllerId);
     return machining;
   }
 
@@ -3981,41 +4196,44 @@ private class SceneArtifactReader {
     var diagnosticsLength = readInt();
     if (diagnosticsLength < 0 || diagnosticsLength > 2000000) throw "Scene artifact recipe diagnostics are too large";
     if (diagnosticsLength > 0) {
-      var decoded:Dynamic = haxe.Json.parse(readString(diagnosticsLength));
-      if (!Std.isOfType(decoded, Array)) throw "Scene artifact recipe diagnostics are invalid";
-      for (entry in (cast decoded:Array<Dynamic>)) if (!Std.isOfType(entry,
-        String)) throw "Scene artifact recipe diagnostics are invalid";
-      recipeDiagnostics = cast decoded;
+      var decoded = (@:privateAccess SceneArtifact.parseJson(readString(diagnosticsLength))).asList();
+      if (decoded == null) throw "Scene artifact recipe diagnostics are invalid";
+      recipeDiagnostics = [for (entry in decoded) {
+        var text = entry.asText();
+        if (text == null) throw "Scene artifact recipe diagnostics are invalid";
+        text;
+      }];
     }
     var machining:Null<SceneArtifactMachining> = null;
     var machiningLength = readInt();
     if (machiningLength < 0 || machiningLength > 8000000) throw "Scene artifact machining job is too large";
     if (machiningLength > 0) {
-      machining = @:privateAccess SceneArtifact.decodeMachining(haxe.Json.parse(readString(machiningLength)));
+      machining = @:privateAccess SceneArtifact.decodeMachining(SceneArtifact.parseJson(readString(machiningLength)));
     }
     var mobileBase:Null<SceneArtifactMobileBase> = null;
     var mobileLength = readInt();
     if (mobileLength < 0 || mobileLength > 100000) throw "Scene artifact mobile base is too large";
-    if (mobileLength
-      > 0) mobileBase = @:privateAccess SceneArtifact.decodeMobileBase(haxe.Json.parse(readString(mobileLength)));
+    if (mobileLength > 0) mobileBase =
+      @:privateAccess SceneArtifact.decodeMobileBase(SceneArtifact.parseJson(readString(mobileLength)));
     var missions:Null<Array<SceneArtifactMission>> = null;
     var missionLength = readInt();
     if (missionLength < 0 || missionLength > 1000000) throw "Scene artifact mission is too large";
     if (missionLength > 0) {
-      var programs:Dynamic = haxe.Json.parse(SceneWireJson.preserveNumbers(readString(missionLength)));
-      if (!Std.isOfType(programs, Array)) throw "Scene artifact missions are invalid";
-      missions = [for (program in (cast programs:Array<Dynamic>)) @:privateAccess SceneArtifact.decodeMission(program)];
+      var programs = (@:privateAccess SceneArtifact.parseJson(SceneWireJson.preserveNumbers(readString(missionLength))))
+        .asList();
+      if (programs == null) throw "Scene artifact missions are invalid";
+      missions = [for (program in programs) @:privateAccess SceneArtifact.decodeMission(program)];
     }
     var robotTools:Null<Array<SceneArtifactRobotTool>> = null;
     var toolsLength = readInt();
     if (toolsLength < 0 || toolsLength > 100000) throw "Scene artifact robot tools are too large";
-    if (toolsLength
-      > 0) robotTools = @:privateAccess SceneArtifact.decodeRobotTools(haxe.Json.parse(readString(toolsLength)));
+    if (toolsLength > 0) robotTools =
+      @:privateAccess SceneArtifact.decodeRobotTools(SceneArtifact.parseJson(readString(toolsLength)));
     var robotSensors:Null<Array<SceneArtifactRobotSensor>> = null;
     var sensorsLength = readInt();
     if (sensorsLength < 0 || sensorsLength > 100000) throw "Scene artifact robot sensors are too large";
-    if (sensorsLength
-      > 0) robotSensors = @:privateAccess SceneArtifact.decodeRobotSensors(haxe.Json.parse(readString(sensorsLength)));
+    if (sensorsLength > 0) robotSensors =
+      @:privateAccess SceneArtifact.decodeRobotSensors(SceneArtifact.parseJson(readString(sensorsLength)));
     var machineMotion:Null<SceneArtifactMachineMotion> = null;
     var machineLength = readInt();
     if (machineLength < 0 || machineLength > 1000000) throw "Scene artifact machine motion is too large";
@@ -4031,23 +4249,23 @@ private class SceneArtifactReader {
     var controllers:Null<Array<SceneArtifactCellController>> = null;
     var controllerLength = readInt();
     if (controllerLength < 0 || controllerLength > 100000) throw "Scene artifact controllers are too large";
-    if (controllerLength
-      > 0) controllers = @:privateAccess SceneArtifact.decodeControllers(haxe.Json.parse(readString(controllerLength)));
+    if (controllerLength > 0) controllers =
+      @:privateAccess SceneArtifact.decodeControllers(SceneArtifact.parseJson(readString(controllerLength)));
     var signals:Null<Array<SceneArtifactCellSignal>> = null;
     var signalLength = readInt();
     if (signalLength < 0 || signalLength > 100000) throw "Scene artifact signals are too large";
-    if (signalLength
-      > 0) signals = @:privateAccess SceneArtifact.decodeSignals(haxe.Json.parse(readString(signalLength)));
+    if (signalLength > 0) signals =
+      @:privateAccess SceneArtifact.decodeSignals(SceneArtifact.parseJson(readString(signalLength)));
     var project:Null<SceneArtifactProject> = null;
     var projectLength = readInt();
     if (projectLength < 0 || projectLength > 2000000) throw "Scene artifact project settings are too large";
-    if (projectLength
-      > 0) project = @:privateAccess SceneArtifact.decodeProject(haxe.Json.parse(readString(projectLength)));
+    if (projectLength > 0) project =
+      @:privateAccess SceneArtifact.decodeProjectJson(SceneArtifact.parseJson(readString(projectLength)));
     var printing:Null<SceneArtifactPrinting> = null;
     var printingLength = readInt();
     if (printingLength < 0 || printingLength > 40000000) throw "Scene artifact print job is too large";
-    if (printingLength
-      > 0) printing = @:privateAccess SceneArtifact.decodePrinting(haxe.Json.parse(readString(printingLength)));
+    if (printingLength > 0) printing =
+      @:privateAccess SceneArtifact.decodePrinting(SceneArtifact.parseJson(readString(printingLength)));
     if (offset != source.length) throw "Scene artifact contains trailing data";
     var result:SceneArtifactData = {
       metresPerUnit: metresPerUnit,

@@ -12,15 +12,15 @@ class ArtifactDecodingBenchmark {
       var decodeSeconds = Sys.time() - start, decodeBytes = hl.Gc.totalAllocated() - allocated;
       start = Sys.time();
       for (part in decoded.parts) @:privateAccess SceneArtifact.validatePart(part, true);
-      Sys.println(haxe.Json.stringify({
-        borrow: borrow,
-        round: round,
-        sourceBytes: source.length,
-        parts: decoded.parts.length,
-        decodeMilliseconds: decodeSeconds * 1000,
-        allocatedBytes: decodeBytes,
-        meshValidationMilliseconds: (Sys.time() - start) * 1000
-      }));
+      Sys.println(std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("borrow", std.json.JsonValue.Bool(borrow)),
+        new std.json.JsonField("round", std.json.JsonValue.Integer(std.Int64.ofInt(round))),
+        new std.json.JsonField("sourceBytes", std.json.JsonValue.Integer(std.Int64.ofInt(source.length))),
+        new std.json.JsonField("parts", std.json.JsonValue.Integer(std.Int64.ofInt(decoded.parts.length))),
+        new std.json.JsonField("decodeMilliseconds", std.json.JsonValue.Number(decodeSeconds * 1000)),
+        new std.json.JsonField("allocatedBytes", std.json.JsonValue.Number(decodeBytes)),
+        new std.json.JsonField("meshValidationMilliseconds", std.json.JsonValue.Number((Sys.time() - start) * 1000))
+      ]))));
     }
   }
 }

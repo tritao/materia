@@ -115,10 +115,17 @@ class ContactWorkTests {
     }, "Unobservable target plane basis is rejected");
     data.missions = [{steps: [{kind: "findWork", at: {occurrence: "plate", connector: "tcp"}, contactWork: job()}]}];
     rejects(() -> SceneArtifact.encode(data), "Contact probing needs the actual torch connector");
-    var malformed:Dynamic = haxe.Json.parse(haxe.Json.stringify(job()));
-    var wrongNumbers:Array<Dynamic> = ["0.02", 0.02, 0.0];
-    Reflect.setField(malformed, "translation", wrongNumbers);
-    rejects(() -> SceneContactRegistration.decode(malformed),
+    var valid = std.json.Json.parse(materia.project.CanonicalJson.write(job())).unwrap().asObject();
+    if (valid == null) throw "contact work JSON must be an object";
+    var malformedFields = [
+      for (entry in valid) entry.name == "translation" ? new std.json.JsonField("translation",
+        std.json.JsonValue.List([
+          std.json.JsonValue.Text("0.02"),
+          std.json.JsonValue.Number(0.02),
+          std.json.JsonValue.Number(0.0)
+        ])) : entry
+    ];
+    rejects(() -> SceneContactRegistration.decode(std.json.JsonValue.Object(std.json.JsonObject.of(malformedFields))),
       "Numeric strings are rejected by the saved contact decoder");
     data.missions = null;
     Sys.println('Contact work saved format: $checks assertions passed');

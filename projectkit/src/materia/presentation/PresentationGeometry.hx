@@ -18,7 +18,7 @@ class PresentationGeometry {
     chunk(Bytes.ofString(Std.string(artifact.metresPerUnit)));
     var definition = artifact.assemblyDefinition;
     chunk(Bytes.ofString(definition == null
-      ? "" : materia.project.CanonicalJson.encode(haxe.Json.parse(AssemblyDefinitionCodec.encode(definition)))));
+      ? "" : materia.project.CanonicalJson.encodeText(AssemblyDefinitionCodec.encode(definition))));
     var parts = artifact.parts.copy();
     parts.sort((a, b) -> Reflect.compare(a.id, b.id));
     for (part in parts) {

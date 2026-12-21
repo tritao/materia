@@ -4,6 +4,8 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
+import std.json.Json;
+import std.json.JsonValue;
 import std.wire.WireFailure;
 
 /** Explicit joint qualification: rad/s, radians from snug, Nm and mm. */
@@ -272,9 +274,9 @@ class SceneScrewDefinition {
     }
 
   }
-  public static function validateWireIntegers(raw:Dynamic, job:SceneScrew):Void {
-    var canonical:Dynamic = haxe.Json.parse(std.wire.JsonWire.encode(job));
-    SceneWireJson.integerFields(raw, Reflect.field(canonical, "value"), ["hand", "slot"]);
+  public static function validateWireIntegers(raw:Null<JsonValue>, job:SceneScrew):Void {
+    var canonical = Json.parse(std.wire.JsonWire.encode(job)).unwrap();
+    SceneWireJson.integerFields(raw, canonical.field("value"), ["hand", "slot"]);
   }
   /** Current wire representation only; older scene versions are rejected by SceneArtifact. */
   public static function decode(source:String):SceneScrew {
@@ -283,7 +285,7 @@ class SceneScrewDefinition {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
-    validateWireIntegers(Reflect.field(haxe.Json.parse(preserved), "value"), job);
+    validateWireIntegers(Json.parse(preserved).unwrap().field("value"), job);
     return job;
   }
 }

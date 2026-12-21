@@ -1,14 +1,17 @@
 package materia.project;
 
-
 import std.bytes.Bytes;
 import std.crypto.Sha256;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonValue;
 import std.text.StringBuilder;
+
 /**
  * The one JSON text Materia hashes into a persistent identity: a document id, a certificate's fingerprint, a content
  * key.
  *
- * `haxe.Json.stringify` writes what it is given in an order and spelling of its own (object keys in source or
+ * Ordinary JSON writers emit what they are given in an order and spelling of their own (object keys in source or
  * insertion order, absent and null fields as the value happened to hold them), and a toolchain may change that. An
  * identity taken from that text changes with it, so every identity is taken from `encode` instead, whose text depends
  * only on the value:
@@ -25,18 +28,32 @@ import std.text.StringBuilder;
  * strict reader. It is never hashed.
  */
 class CanonicalJson {
-  /** `value` (a JSON value: null, Bool, number, String, Array or anonymous object) as its identity text. */
+  /** `value` (a JSON value: null, Bool, number, String, Array, anonymous object or `JsonValue`) as its identity text. */
   public static function encode(value:Dynamic):String {
     var out = new StringBuilder();
     put(out, value, false);
     return out.toString();
   }
 
+  /** `value` as its identity text. */
+  public static function encodeJson(value:JsonValue):String {
+    var out = new StringBuilder();
+    putJson(out, value, false);
+    return out.toString();
+  }
+
+  /** The identity text of the value JSON `text` holds, however it was written. */
+  public static function encodeText(text:String):String return encodeJson(parse(text));
+
   /** The lowercase hex SHA-256 of `encode(value)`'s UTF-8 bytes. */
   public static function digest(value:Dynamic):String return Sha256.digest(Bytes.ofString(encode(value))).toHex();
 
+  /** The lowercase hex SHA-256 of `encodeJson(value)`'s UTF-8 bytes. */
+  public static function digestJson(value:JsonValue):String
+    return Sha256.digest(Bytes.ofString(encodeJson(value))).toHex();
+
   /** The `digest` of the value JSON `text` holds, however it was written. */
-  public static function digestText(text:String):String return digest(haxe.Json.parse(text));
+  public static function digestText(text:String):String return digestJson(parse(text));
 
   /** `encode` for a file read back field by field: the same text, with each null field written as `null`. */
   public static function write(value:Dynamic):String {
@@ -45,8 +62,62 @@ class CanonicalJson {
     return out.toString();
   }
 
+  /** `write` for a `JsonValue`. */
+  public static function writeJson(value:JsonValue):String {
+    var out = new StringBuilder();
+    putJson(out, value, true);
+    return out.toString();
+  }
+
+  static function parse(text:String):JsonValue return switch Json.parse(text) {
+    case Ok(value): value;
+    case Err(error): throw 'Invalid JSON: $error';
+  };
+
+  static function putJson(out:StringBuilder, value:JsonValue, nulls:Bool):Void {
+    switch value {
+      case Null:
+        out.append("null");
+      case Bool(flag):
+        out.append(flag ? "true" : "false");
+      case Integer(intValue):
+        out.append('$intValue');
+      case Number(floatValue):
+        out.append(Math.isFinite(floatValue) ? Std.string(floatValue) : "null");
+      case Text(text):
+        quote(out, text);
+      case List(items):
+        out.append("[");
+        for (index in 0...items.length) {
+          if (index > 0) out.append(",");
+          putJson(out, items[index], nulls);
+        }
+        out.append("]");
+      case Object(fields):
+        var kept:Array<JsonField> = [];
+        for (entry in fields) if (nulls || !absentJson(entry.value)) kept.push(entry);
+        kept.sort((a, b) -> compareKeys(a.name, b.name));
+        out.append("{");
+        for (index in 0...kept.length) {
+          if (index > 0) out.append(",");
+          quote(out, kept[index].name);
+          out.append(":");
+          putJson(out, kept[index].value, nulls);
+        }
+        out.append("}");
+    }
+  }
+
+  static function absentJson(value:JsonValue):Bool return switch value {
+    case Null: true;
+    case Number(floatValue): !Math.isFinite(floatValue);
+    case _: false;
+  };
+
   static function put(out:StringBuilder, value:Dynamic, nulls:Bool):Void {
-    if (absent(value)) {
+    if (Std.isOfType(value, JsonValue)) {
+      putJson(out, cast value, nulls);
+    } else if (absent(value)) {
       out.append("null");
     } else if (Std.isOfType(value, String)) {
       quote(out, value);
@@ -71,7 +142,7 @@ class CanonicalJson {
       var first = true;
       for (key in keys) {
         var field:Dynamic = Reflect.field(value, key);
-        if (!nulls && absent(field)) continue;
+        if (!nulls && (Std.isOfType(field, JsonValue) ? absentJson(cast field) : absent(field))) continue;
         if (!first) out.append(",");
         first = false;
         quote(out, key);

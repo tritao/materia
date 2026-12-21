@@ -166,7 +166,7 @@ class ProjectKitTests {
     };
     var serialized = @:privateAccess SceneArtifact.encodeMission(mission);
     var decoded:materia.project.SceneArtifact.SceneArtifactMission =
-      @:privateAccess SceneArtifact.decodeMission(haxe.Json.parse(serialized));
+      @:privateAccess SceneArtifact.decodeMission(std.json.Json.parse(serialized).unwrap());
     check(decoded.screwEntrySearch != null && decoded.screwEntrySearch.sensor == profile.sensor
       && decoded.screwEntrySearch.contactForceN == 5 && decoded.screwEntrySearch.spiralPitchMeters == 0.0004
       && decoded.screwEntrySearch.entryAdvanceMeters == profile.entryAdvanceMeters
@@ -207,14 +207,14 @@ class ProjectKitTests {
     };
     var changerJson = @:privateAccess SceneArtifact.encodeMission(changerMission);
     var changerDecoded:materia.project.SceneArtifact.SceneArtifactMission =
-      @:privateAccess SceneArtifact.decodeMission(haxe.Json.parse(changerJson));
+      @:privateAccess SceneArtifact.decodeMission(std.json.Json.parse(changerJson).unwrap());
     check(changerDecoded.toolChanger != null && changerDecoded.toolChanger.initialToolId == "gripper"
       && changerDecoded.toolChanger.identityInputs[1] == "changer.id1"
       && changerDecoded.toolChanger.tools[1].identityCode == 2 && changerDecoded.steps[0].targetToolId == "screwdriver",
       "tool changer CAD interfaces, measured identity and change step round trip independently");
-    rejects(() -> @:privateAccess SceneArtifact.decodeMission(haxe.Json.parse(StringTools.replace(changerJson,
+    rejects(() -> @:privateAccess SceneArtifact.decodeMission(std.json.Json.parse(StringTools.replace(changerJson,
       "\"identityCode\":2",
-      "\"identityCode\":2.5"))),
+      "\"identityCode\":2.5")).unwrap()),
       "tool changer decoder rejects fractional physical identity codes");
     var noThreadForce:materia.project.SceneArtifact.SceneArtifactScrewEngagement =
       {mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread};
@@ -1912,12 +1912,21 @@ class ProjectKitTests {
     check(chained.path.length == 2 && chained.path[1].normals[1][0] == -1.0 && chained.path[1].stop.position[1] == 0.06,
       "a chained weld keeps its segments");
     // A weld without a path is rejected.
-    var legacy = haxe.Json
+    var legacy = std.json.Json
       .parse('{"seam":"plate:f3|upright:f7","joint":"fillet","metal":"plate","start":{"position":[0,0,0.01],"rotation":[0.96593,0,0,-0.25882]},'
       + '"stop":{"position":[0.18,0,0.01],"rotation":[0.96593,0,0,-0.25882]},"normals":[[0,0,1],[0,-1,0]],"legSize":0.005,'
-      + '"process":{"wireSpeed":8,"voltage":24,"travelSpeed":0.01,"approach":0.05,"startDwell":0.2,"craterDwell":0.3,"burnback":0.1}}');
+      + '"process":{"wireSpeed":8,"voltage":24,"travelSpeed":0.01,"approach":0.05,"startDwell":0.2,"craterDwell":0.3,"burnback":0.1}}')
+      .unwrap();
     rejects(() -> {
-      @:privateAccess SceneArtifact.decodeMission({steps: [{kind: "weld", weld: legacy}]});
+      @:privateAccess SceneArtifact.decodeMission(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("steps",
+          std.json.JsonValue.List([
+            std.json.JsonValue.Object(std.json.JsonObject.of([
+              new std.json.JsonField("kind", std.json.JsonValue.Text("weld")),
+              new std.json.JsonField("weld", legacy)
+            ]))
+          ]))
+      ])));
     }, "a weld without a path");
     function first(w:materia.project.SceneArtifact.SceneArtifactWeld):materia.project.SceneArtifact
       .SceneArtifactWeldSegment return w.path[0];
@@ -2164,7 +2173,7 @@ class ProjectKitTests {
       "machining tool table round trip");
     var wiring = restored.controller;
     check(wiring != null && wiring.stepTickHz == 40000, "machining controller round trip");
-    check(haxe.Json.stringify(restored.controller).indexOf("microsteps") < 0,
+    check(materia.project.CanonicalJson.write(restored.controller).indexOf("microsteps") < 0,
       "machining jobs do not save driver microstepping");
     job.controller = {stepTickHz: 0};
     rejects(() -> SceneArtifact.encode(data), "machining controller with no step rate");

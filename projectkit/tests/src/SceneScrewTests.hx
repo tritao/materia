@@ -163,7 +163,7 @@ class SceneScrewTests {
     bad(s -> s.simulation.prevailingTorque = -1, "prevailing torque");
     for (value in [1.5, 2147483648.0]) {
       var encoded = std.wire.JsonWire.encode(job());
-      var malformed = StringTools.replace(encoded, '["14:slot",1]', '["14:slot",' + haxe.Json.stringify(value) + ']');
+      var malformed = StringTools.replace(encoded, '["14:slot",1]', '["14:slot",' + Std.string(value) + ']');
       if (malformed == encoded) throw "Wire slot mutation did not find its explicit field ID";
       var refused = false;
       try {
@@ -305,10 +305,10 @@ class SceneScrewTests {
     }, "Current valid snug slot remains decodable");
     var text = '{"coordinate":2147483648,"minimum":-2147483648,"label":"2147483648 \\\"quoted\\\""}';
     var preserved = SceneWireJson.preserveNumbers(text);
-    var raw:Dynamic = haxe.Json.parse(preserved);
-    check(Reflect.field(raw, "coordinate") == 2147483648.0 && Reflect.field(raw, "minimum") == -2147483648.0,
+    var raw = std.json.Json.parse(preserved).unwrap().asObject();
+    check(raw != null && raw.number("coordinate") == 2147483648.0 && raw.number("minimum") == -2147483648.0,
       "Large Float coordinates retain their value while the signed Int32 boundary remains valid");
-    check(Reflect.field(raw, "label") == '2147483648 "quoted"',
+    check(raw != null && raw.string("label") == '2147483648 "quoted"',
       "Numeric preservation leaves quoted and escaped text unchanged");
     var large = job(), largePickup = large.pickup;
     if (largePickup == null) throw "Fixture lost its presented pickup";
@@ -316,7 +316,7 @@ class SceneScrewTests {
     var mission:materia.project.SceneArtifact.SceneArtifactMission = {steps: [{kind: "screw", screw: Single(large)}]};
     var encodedMission = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
     var decodedMission = @:privateAccess materia.project.SceneArtifact
-      .decodeMission(haxe.Json.parse(SceneWireJson.preserveNumbers(encodedMission)));
+      .decodeMission(std.json.Json.parse(SceneWireJson.preserveNumbers(encodedMission)).unwrap());
     var decodedJob = SceneScrewInvocation.job(decodedMission.steps[0].screw, decodedMission.steps);
     if (decodedJob == null) throw "Decoded mission lost its fastening";
     var decodedPickup = decodedJob.pickup;

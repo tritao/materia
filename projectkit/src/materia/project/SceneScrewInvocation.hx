@@ -2,6 +2,7 @@ package materia.project;
 
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneScrewDefinition.SceneScrew;
+import std.json.Json;
 import std.wire.WireFailure;
 
 /** A connection is qualified once; its final pass refers to the preceding snug job. */
@@ -39,8 +40,8 @@ class SceneScrewInvocation {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
-    var raw:Dynamic = Reflect.field(haxe.Json.parse(preserved), "value");
-    var canonical:Dynamic = Reflect.field(haxe.Json.parse(std.wire.JsonWire.encode(value)), "value");
+    var raw = Json.parse(preserved).unwrap().field("value");
+    var canonical = Json.parse(std.wire.JsonWire.encode(value)).unwrap().field("value");
     var arguments = SceneWireJson.enumArguments(raw, canonical);
     switch value {
       case Single(job), Required(job), Snug(job, _):

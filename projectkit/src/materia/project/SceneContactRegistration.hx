@@ -1,6 +1,8 @@
 package materia.project;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Nominal polygonal CAD patches, including fixtures; lengths are metres in the named work frame. */
 typedef SceneContactFace = {
@@ -29,55 +31,64 @@ typedef SceneContactWork = {
 /** Strict saved-data boundary; execution and uncertainty policies belong to ProcessKit. */
 class SceneContactRegistration {
   static function fail():Void throw "Scene artifact contact registration is invalid";
-  static function array(value:Dynamic):Array<Dynamic> {
-    if (!Std.isOfType(value, Array)) fail();
-    return cast value;
+  static function object(value:Null<JsonValue>):JsonObject {
+    var result = value == null ? null : value.asObject();
+    if (result == null) fail();
+    return cast result;
   }
-  static function number(value:Dynamic):Float {
-    if (!Std.isOfType(value, Float) && !Std.isOfType(value, Int)) fail();
-    return cast value;
+  static function array(value:Null<JsonValue>):Array<JsonValue> {
+    var result = value == null ? null : value.asList();
+    if (result == null) fail();
+    return cast result;
   }
-  static function text(value:Dynamic):String {
-    if (!Std.isOfType(value, String)) fail();
-    return cast value;
+  static function number(value:Null<JsonValue>):Float {
+    var result = value == null ? null : value.asNumber();
+    if (result == null) fail();
+    return cast result;
   }
-  static function vector(value:Dynamic):Array<Float> {
+  static function text(value:Null<JsonValue>):String {
+    var result = value == null ? null : value.asText();
+    if (result == null) fail();
+    return cast result;
+  }
+  static function vector(value:Null<JsonValue>):Array<Float> {
     var values = array(value);
     if (values.length != 3) fail();
     return [for (item in values) number(item)];
   }
-  public static function decode(raw:Dynamic):SceneContactWork {
-    if (raw == null) fail();
-    var pose:Dynamic = Reflect.field(raw, "nominal");
-    if (pose == null) fail();
+  public static function decode(raw:JsonValue):SceneContactWork {
+    var obj = object(raw);
+    var pose = object(obj.field("nominal"));
     var nominal:AssemblyFrame = {
-      x: number(Reflect.field(pose, "x")),
-      y: number(Reflect.field(pose, "y")),
-      z: number(Reflect.field(pose, "z")),
-      qx: number(Reflect.field(pose, "qx")),
-      qy: number(Reflect.field(pose, "qy")),
-      qz: number(Reflect.field(pose, "qz")),
-      qw: number(Reflect.field(pose, "qw"))
+      x: number(pose.field("x")),
+      y: number(pose.field("y")),
+      z: number(pose.field("z")),
+      qx: number(pose.field("qx")),
+      qy: number(pose.field("qy")),
+      qz: number(pose.field("qz")),
+      qw: number(pose.field("qw"))
     };
-    var faces:Array<SceneContactFace> = [for (face in array(Reflect.field(raw, "faces"))) {
-      var target:Dynamic = Reflect.field(face, "target");
-      if (!Std.isOfType(target, Bool)) fail();
+    var faces:Array<SceneContactFace> = [for (faceValue in array(obj.field("faces"))) {
+      var face = object(faceValue);
+      var target = face.bool("target");
+      if (target == null) fail();
       {
-        member:text(Reflect.field(face,
-          "member")), face:text(Reflect.field(face, "face")), target:cast target, normal:vector(Reflect.field(face,
-          "normal")), centre:vector(Reflect.field(face,
-          "centre")), chords:[for (edge in array(Reflect.field(face,
-          "chords")))[for (point in array(edge)) vector(point)]]
+        member:text(face.field("member")),
+          face:text(face.field("face")),
+          target:(target:Bool),
+          normal:vector(face.field("normal")),
+          centre:vector(face.field("centre")),
+          chords:[for (edge in array(face.field("chords")))[for (point in array(edge)) vector(point)]]
       };
     }];
     return {
-      frame: text(Reflect.field(raw, "frame")),
+      frame: text(obj.field("frame")),
       nominal: nominal,
-      translation: vector(Reflect.field(raw, "translation")),
-      rotation: vector(Reflect.field(raw, "rotation")),
-      measurementError: number(Reflect.field(raw, "measurementError")),
-      calibratedError: number(Reflect.field(raw, "calibratedError")),
-      contactOffset: number(Reflect.field(raw, "contactOffset")),
+      translation: vector(obj.field("translation")),
+      rotation: vector(obj.field("rotation")),
+      measurementError: number(obj.field("measurementError")),
+      calibratedError: number(obj.field("calibratedError")),
+      contactOffset: number(obj.field("contactOffset")),
       faces: faces
     };
   }

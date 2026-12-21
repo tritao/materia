@@ -2,6 +2,8 @@ package materia.project;
 
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.SceneArtifact.SceneArtifactData;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Producer-declared source links; IDs are opaque and never inferred from labels. */
 typedef SceneSourceMap = {
@@ -80,6 +82,74 @@ class SceneSourceMaps {
           "occurrence")), label:string(Reflect.field(link, "label")), variant:string(Reflect.field(link,
           "variant")), target:string(Reflect.field(link,
           "target"))
+      };
+    }];
+  }
+
+  static function jsonFields(raw:Null<JsonValue>, names:Array<String>):JsonObject {
+    var obj = raw == null ? null : raw.asObject();
+    if (obj == null) throw "Invalid scene source record";
+    for (entry in obj) if (names.indexOf(entry.name) < 0) throw "Unknown scene source field: " + entry.name;
+    for (name in names) if (!obj.has(name)) throw "Missing scene source field: " + name;
+    return obj;
+  }
+
+  static function jsonArray(raw:Null<JsonValue>):Array<JsonValue> {
+    var values = raw == null ? null : raw.asList();
+    if (values == null) throw "Scene source field must be an array";
+    if (values.length > 100000) throw "Scene source array is too large";
+    return values;
+  }
+
+  static function jsonString(raw:Null<JsonValue>):String {
+    var value = raw == null ? null : raw.asText();
+    if (value == null) throw "Scene source field must be text";
+    text(value);
+    return value;
+  }
+
+  public static function decodeJson(raw:JsonValue):SceneSourceMap {
+    var obj = jsonFields(raw, ["features", "members"]);
+    return {features: [for (featureValue in jsonArray(obj.field("features"))) {
+      var feature = jsonFields(featureValue, ["id", "label", "occurrence", "faces", "whole"]);
+      var whole = feature.bool("whole");
+      if (whole == null) throw "Whole source flag must be boolean";
+      var faces:Array<Int> = [];
+      for (face in jsonArray(feature.field("faces"))) {
+        switch face {
+          case Integer(v) if (v >= -2147483648 && v <= 2147483647): faces.push(v.toInt());
+          case Number(v) if (v >= -2147483648.0 && v <= 2147483647.0 && Math.floor(v) == v): faces.push(Std.int(v));
+          case _: throw "Source face must be an integer";
+        }
+      }
+      {
+        id:jsonString(feature.field("id")),
+          label:jsonString(feature.field("label")),
+          occurrence:jsonString(feature.field("occurrence")),
+          faces:faces,
+          whole:(whole:Bool)
+      };
+    }],
+      members: [for (memberValue in jsonArray(obj.field("members"))) {
+      var member = jsonFields(memberValue, ["occurrence", "sources", "shared"]);
+      var shared = member.bool("shared");
+      if (shared == null) throw "Shared source flag must be boolean";
+      {
+        occurrence:jsonString(member.field("occurrence")),
+          shared:(shared:Bool),
+          sources:[for (source in jsonArray(member.field("sources"))) jsonString(source)]
+      };
+    }]};
+  }
+
+  public static function decodeNavigationJson(raw:JsonValue):Array<SceneNavigation> {
+    return [for (linkValue in jsonArray(raw)) {
+      var link = jsonFields(linkValue, ["occurrence", "label", "variant", "target"]);
+      {
+        occurrence:jsonString(link.field("occurrence")),
+          label:jsonString(link.field("label")),
+          variant:jsonString(link.field("variant")),
+          target:jsonString(link.field("target"))
       };
     }];
   }

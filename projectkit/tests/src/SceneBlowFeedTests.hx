@@ -75,7 +75,7 @@ class SceneBlowFeedTests {
     SceneBlowFeeds.validate([path], scene.missions[0], scene);
     check(true, "Named tube/receiver, actual sensor and owned inventory qualify");
     var source = @:privateAccess materia.project.SceneArtifact.encodeMission(scene.missions[0]);
-    var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(haxe.Json.parse(source));
+    var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(std.json.Json.parse(source).unwrap());
     var paths = decoded.blowFeeds;
     check(paths != null && paths.length == 1 && paths[0].inventory[0] == "screw1" && paths[0].airPulse == 0.2,
       "Mission wire retains inventory and air timing");
@@ -95,20 +95,24 @@ class SceneBlowFeedTests {
     invalid(() -> path.airPressureBar = 0, () -> path.airPressureBar = 4);
     invalid(() -> path.externalTubeLengthMm = 100, () -> path.externalTubeLengthMm = 2500);
     invalid(() -> path.inventory.push("screw1"), () -> path.inventory.pop());
-    var envelope:Dynamic = haxe.Json.parse(std.wire.JsonWire.encode([path]));
-    var entries:Array<Dynamic> = cast Reflect.field(envelope, "value"), fields:Array<Dynamic> = cast entries[0];
-    var capacity:Array<Dynamic> = null;
+    var envelope = std.json.Json.parse(std.wire.JsonWire.encode([path])).unwrap();
+    var entries = envelope.field("value").asList();
+    if (entries == null) throw "Blow feed wire envelope missing value";
+    var fields = entries[0].asList();
+    if (fields == null) throw "Blow feed wire envelope missing fields";
+    var capacity:Null<Array<std.json.JsonValue>> = null;
     for (pair in fields) {
-      var field:Array<Dynamic> = cast pair;
-      var label:String = cast field[0];
-      if (label.indexOf(":bufferCapacity") >= 0) capacity = field;
+      var field = pair.asList();
+      if (field == null) continue;
+      var label = field[0].asText();
+      if (label != null && label.indexOf(":bufferCapacity") >= 0) capacity = field;
     }
     if (capacity == null) throw "Blow feed lost capacity wire ID";
-    capacity[1] = "2";
+    capacity[1] = std.json.JsonValue.Text("2");
     rejects(() -> {
       var value = SceneBlowFeeds.decode(envelope);
     }, "Wire capacity cannot be a numeric string");
-    capacity[1] = 4294967298.0;
+    capacity[1] = std.json.JsonValue.Number(4294967298.0);
     rejects(() -> {
       var value = SceneBlowFeeds.decode(envelope);
     }, "Wire capacity cannot wrap Int32");

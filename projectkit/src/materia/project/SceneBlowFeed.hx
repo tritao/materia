@@ -4,6 +4,8 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneScrewDefinition.SceneScrew;
+import std.json.Json;
+import std.json.JsonValue;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
@@ -27,14 +29,15 @@ import std.wire.WireFailure;
   @:id(16) var receivingFeedSpeed:Float;
 }
 class SceneBlowFeeds {
-  public static function decode(value:Dynamic):Array<SceneBlowFeed> {
-    var source = SceneWireJson.preserveNumbers(haxe.Json.stringify(value));
+  public static function decode(value:JsonValue):Array<SceneBlowFeed> {
+    var source = SceneWireJson.preserveNumbers(Json.print(value));
     var result:Array<SceneBlowFeed> = switch JsonWire.decode<Array<SceneBlowFeed>>(source) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
-    var inputs:Array<Dynamic> = cast Reflect.field(haxe.Json.parse(source), "value");
-    var outputs:Array<Dynamic> = cast Reflect.field(haxe.Json.parse(JsonWire.encode(result)), "value");
+    var inputs = Json.parse(source).unwrap().field("value").asList();
+    var outputs = Json.parse(JsonWire.encode(result)).unwrap().field("value").asList();
+    if (inputs == null || outputs == null) throw "Blow feed wire envelope missing value list";
     for (i in 0...result.length) SceneWireJson.integerFields(inputs[i], outputs[i], ["bufferCapacity"]);
     return result;
   }

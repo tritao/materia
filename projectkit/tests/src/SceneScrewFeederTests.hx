@@ -33,32 +33,35 @@ class SceneScrewFeederTests {
     };
     var mission:SceneArtifactMission = {steps: [], screwFeeders: [feeder]};
     var source = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
-    var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(haxe.Json.parse(source));
+    var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(std.json.Json.parse(source).unwrap());
     var paths = decoded.screwFeeders;
     check(paths != null && paths.length == 1 && paths[0].inventory.join(",") == "a,b",
       "Mission wire retains inventory identity/order");
     check(paths != null && paths[0].deposit.z == 0.03 && paths[0].bufferCapacity == 2,
       "Mission wire retains deposit units and buffering");
-    var envelope:Dynamic = haxe.Json.parse(std.wire.JsonWire.encode([feeder]));
-    var value:Array<Dynamic> = cast Reflect.field(envelope, "value");
-    var fields:Array<Dynamic> = cast value[0];
-    var capacity:Array<Dynamic> = null;
+    var envelope = std.json.Json.parse(std.wire.JsonWire.encode([feeder])).unwrap();
+    var value = envelope.field("value").asList();
+    if (value == null) throw "Generated feeder schema missing value";
+    var fields = value[0].asList();
+    if (fields == null) throw "Generated feeder schema missing fields";
+    var capacity:Null<Array<std.json.JsonValue>> = null;
     for (pair in fields) {
-      var tuple:Array<Dynamic> = cast pair;
-      var label:String = cast tuple[0];
-      if (label.indexOf(":bufferCapacity") >= 0) capacity = tuple;
+      var tuple = pair.asList();
+      if (tuple == null) continue;
+      var label = tuple[0].asText();
+      if (label != null && label.indexOf(":bufferCapacity") >= 0) capacity = tuple;
     }
     if (capacity == null) throw "Generated feeder schema lost its capacity ID";
-    capacity[1] = "2";
+    capacity[1] = std.json.JsonValue.Text("2");
     refuses(envelope);
-    capacity[1] = 4294967298.0;
+    capacity[1] = std.json.JsonValue.Number(4294967298.0);
     refuses(envelope);
-    capacity[1] = 2.5;
+    capacity[1] = std.json.JsonValue.Number(2.5);
     refuses(envelope);
-    capacity[1] = 2;
+    capacity[1] = std.json.JsonValue.Integer(std.Int64.ofInt(2));
     feeder.deposit.x = 4294967296.0;
-    var large = SceneScrewFeeders.decode(haxe.Json
-      .parse(materia.project.SceneWireJson.preserveNumbers(std.wire.JsonWire.encode([feeder]))));
+    var large = SceneScrewFeeders.decode(std.json.Json
+      .parse(materia.project.SceneWireJson.preserveNumbers(std.wire.JsonWire.encode([feeder]))).unwrap());
     check(large[0].deposit.x == feeder.deposit.x, "Feeder Float coordinates cannot wrap through Int32 parsing");
     var job = @:privateAccess SceneScrewTests.job();
     var feed:SceneScrewFeeder = {
