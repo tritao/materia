@@ -20,7 +20,7 @@ bool valid_request(const mk_state_to_state_request &request) {
         (request.synchronization != MK_SYNCHRONIZATION_TIME &&
          request.synchronization != MK_SYNCHRONIZATION_PHASE) ||
         (request.control_mode != MK_CONTROL_POSITION &&
-         request.control_mode != MK_CONTROL_VELOCITY_STOP))
+         request.control_mode != MK_CONTROL_VELOCITY))
         return false;
     for (uint32_t joint = 0; joint < request.joint_count; ++joint) {
         if (!std::isfinite(request.current_position[joint]) ||
@@ -36,10 +36,6 @@ bool valid_request(const mk_state_to_state_request &request) {
             request.max_velocity[joint] <= 0.0 ||
             request.max_acceleration[joint] <= 0.0 ||
             request.max_jerk[joint] <= 0.0)
-            return false;
-        if (request.control_mode == MK_CONTROL_VELOCITY_STOP &&
-            (request.target_velocity[joint] != 0.0 ||
-             request.target_acceleration[joint] != 0.0))
             return false;
     }
     return true;
@@ -121,13 +117,13 @@ mk_result generate(const mk_state_to_state_request &request, Trajectory &traject
     ruckig::InputParameter<ruckig::DynamicDOFs> input(dofs);
     input.synchronization = request.synchronization == MK_SYNCHRONIZATION_PHASE ?
         ruckig::Synchronization::Phase : ruckig::Synchronization::Time;
-    input.control_interface = request.control_mode == MK_CONTROL_VELOCITY_STOP ?
+    input.control_interface = request.control_mode == MK_CONTROL_VELOCITY ?
         ruckig::ControlInterface::Velocity : ruckig::ControlInterface::Position;
     for (uint32_t joint = 0; joint < dofs; ++joint) {
         input.current_position[joint] = request.current_position[joint];
         input.current_velocity[joint] = request.current_velocity[joint];
         input.current_acceleration[joint] = request.current_acceleration[joint];
-        input.target_position[joint] = request.control_mode == MK_CONTROL_VELOCITY_STOP ?
+        input.target_position[joint] = request.control_mode == MK_CONTROL_VELOCITY ?
             request.current_position[joint] : request.target_position[joint];
         input.target_velocity[joint] = request.target_velocity[joint];
         input.target_acceleration[joint] = request.target_acceleration[joint];
@@ -179,7 +175,12 @@ mk_result generate(const mk_state_to_state_request &request, Trajectory &traject
             seconds *= time_scale;
             if (std::isfinite(seconds) && seconds > 0.0 && seconds < duration) {
                 const auto rounded = std::llround(seconds * 1e9);
-                if (rounded > 0 && rounded < final_ns) boundaries.push_back(rounded);
+                // A collapsed initial phase still owns the requested P/V/A
+                // at tick zero. Confine that ownership to one executor tick,
+                // rather than carrying its acceleration residual through the
+                // whole following plateau and accumulating a velocity seam.
+                if (rounded == 0 && final_ns > 1) boundaries.push_back(1);
+                else if (rounded > 0 && rounded < final_ns) boundaries.push_back(rounded);
             }
         };
         add_boundary(profile.brake.t[0]);
@@ -223,9 +224,9 @@ mk_result generate(const mk_state_to_state_request &request, Trajectory &traject
             segment.coefficients[joint].value[2] = acceleration / 2.0;
             segment.coefficients[joint].value[3] = midpoint_jerk[joint] / 6.0;
             if (begin == 0) {
-                // A sub-nanosecond initial phase can collapse into the next
-                // phase. Keep the requested start state exact at time zero;
-                // its quantization belongs to the subsequent phase seam.
+                // Keep the requested initial state exact. If its first phase
+                // collapsed, add_boundary confined this residual to one tick;
+                // later cells retain the solved phase's acceleration.
                 segment.coefficients[joint].value[0] = request.current_position[joint];
                 segment.coefficients[joint].value[1] = request.current_velocity[joint];
                 segment.coefficients[joint].value[2] = request.current_acceleration[joint] / 2.0;

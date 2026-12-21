@@ -32,7 +32,7 @@ mk_state_to_state_request standard(uint32_t joints = 1) {
 ruckig::Trajectory<ruckig::DynamicDOFs> reference_for(const mk_state_to_state_request &request) {
     const auto joints = request.joint_count;
     ruckig::InputParameter<ruckig::DynamicDOFs> input(joints);
-    input.control_interface = request.control_mode == MK_CONTROL_VELOCITY_STOP ?
+    input.control_interface = request.control_mode == MK_CONTROL_VELOCITY ?
         ruckig::ControlInterface::Velocity : ruckig::ControlInterface::Position;
     input.synchronization = ruckig::Synchronization::Time;
     for (uint32_t joint = 0; joint < joints; ++joint) {
@@ -192,7 +192,17 @@ void retarget_and_stop() {
     expect_all_pass(trajectory, retarget);
     mk_trajectory_destroy(trajectory);
     auto stop = retarget;
-    stop.control_mode = MK_CONTROL_VELOCITY_STOP;
+    stop.control_mode = MK_CONTROL_VELOCITY;
+    for(double target:{-0.2,0.2}) {
+        auto velocity=stop;velocity.target_velocity[0]=target;
+        auto changed=compare_with_ruckig(velocity);
+        expect_all_pass(changed,velocity);
+        int64_t end=0;assert(mk_trajectory_duration_ns(changed,&end)==MK_OK);
+        mk_trajectory_state state{};state.struct_size=sizeof(state);
+        assert(mk_trajectory_evaluate(changed,end,&state)==MK_OK);
+        near(state.velocity[0],target,1e-8);near(state.acceleration[0],0,1e-8);
+        mk_trajectory_destroy(changed);
+    }
     stop.target_position[0] = 1000.0; // Position is deliberately free.
     trajectory = compare_with_ruckig(stop);
     expect_all_pass(trajectory, stop);
@@ -310,6 +320,42 @@ void collapsed_initial_phase_keeps_requested_state() {
     mk_trajectory_destroy(trajectory);
 }
 
+void collapsed_braking_phase_does_not_shift_a_long_cell() {
+    // Actual retained router source at a 3 s hold (2600 ZV, 0.95 jerk).
+    // Ruckig's initial adjustment to its acceleration plateau is below one
+    // tick. Keeping the requested acceleration over the entire 75 ms cell
+    // instead creates a velocity seam larger than one executor tick admits.
+    auto request = standard();
+    request.control_mode = MK_CONTROL_VELOCITY;
+    request.current_position[0] = 0.8610642482684939;
+    request.current_velocity[0] = 0.23756622291053253;
+    request.current_acceleration[0] = -2.999999953253643;
+    request.target_position[0] = 0.0;
+    request.max_velocity[0] = 1.0 / 3;
+    request.max_acceleration[0] = 3;
+    request.max_jerk[0] = 367.7438663579618;
+    const auto reference = reference_for(request);
+    const auto profiles = reference.get_profiles();
+    assert(profiles.front().front().t[0] > 0.0);
+    assert(profiles.front().front().t[0] < 0.5e-9);
+    const auto trajectory = compare_with_ruckig(request);
+    mk_segment first{};
+    first.struct_size = sizeof(first);
+    assert(mk_trajectory_get_segment(trajectory, 0, &first) == MK_OK);
+    assert(first.duration_ns == 1);
+    int64_t duration = 0;
+    assert(mk_trajectory_duration_ns(trajectory, &duration) == MK_OK);
+    assert(duration == 83'267'667); // Same complete clock duration as control.
+    mk_trajectory_state initial{};
+    initial.struct_size = sizeof(initial);
+    assert(mk_trajectory_evaluate(trajectory, 0, &initial) == MK_OK);
+    assert(initial.position[0] == request.current_position[0]);
+    assert(initial.velocity[0] == request.current_velocity[0]);
+    assert(initial.acceleration[0] == request.current_acceleration[0]);
+    expect_all_pass(trajectory, request);
+    mk_trajectory_destroy(trajectory);
+}
+
 void stopped_phase_intersects_all_joint_limits() {
     auto request = standard(4);
     request.synchronization = MK_SYNCHRONIZATION_PHASE;
@@ -384,4 +430,5 @@ int main() {
     unchanged_state_has_one_nanosecond_segment();
     zero_origin_travel_limit_is_translation_invariant();
     collapsed_initial_phase_keeps_requested_state();
+    collapsed_braking_phase_does_not_shift_a_long_cell();
 }

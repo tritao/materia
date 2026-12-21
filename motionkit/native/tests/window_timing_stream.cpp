@@ -88,7 +88,9 @@ static void clockCursor() {
             velocities.push_back(std::sqrt(2*std::min(s,4-s)));
         }
         const auto before=cursor;
-        const auto stages=cursor.append(positions,velocities,window==39);
+        // Match production's clock-candidate headroom; the assertion below
+        // still holds the emitted trajectory to the original unit acceleration.
+        const auto stages=cursor.append(positions,velocities,window==39,2,1.02);
         assert(stages.front().position==last_position && stages.front().velocity==last_velocity);
         int64_t duration=0;
         for (const auto& stage:stages) {
@@ -113,6 +115,31 @@ static void clockCursor() {
     auto speculative=owner;
     speculative.append({0,0.1},{0,std::sqrt(0.2)},false);
     assert(owner.tick()==0 && owner.position()==0 && owner.velocity()==0);
+
+    // TOPP-RA's retained LP controls can differ slightly from controls
+    // reconstructed from rounded squared-speed endpoints. Clamping the final
+    // speed to zero alone accumulated >10 nm of position drift on the actual
+    // router mission, so its authored end event lay outside the returned law.
+    motionkit::ClockProfileCursor stopped(0,0);
+    const std::vector<double> controls{1+2e-8,-1};
+    const auto corrected=stopped.append({0,0.5,1},{0,1,0},true,1.1,1.1,&controls);
+    assert(stopped.tick()==2'000'000'000 && stopped.velocity()==0);
+    assert(std::abs(stopped.position()-1)<1e-14);
+    for (const auto& stage:corrected) assert(std::abs(stage.acceleration)<=1.1);
+
+    // Rounded solver speeds can imply a horizon shorter than the retained
+    // physical controls permit. Preserve the controls' acceleration envelope
+    // and authored travel by finding a feasible terminal integer tick.
+    motionkit::ClockProfileCursor saturated(0,0);
+    const std::vector<double> saturated_controls{1,-1};
+    const auto extended=saturated.append({0,0.5,1},{0,1+1e-8,0},true,1.1,1.1,&saturated_controls);
+    // With the peak knot fixed at t, bounded acceleration gives peak <= t;
+    // the triangular profile's area is t*T/2, so T >= 2/t for unit travel.
+    assert(extended.size()==2);
+    const long double minimum_ticks=2e18L/extended[0].duration;
+    assert(std::abs(saturated.tick()-minimum_ticks)<=1);
+    assert(saturated.velocity()==0 && std::abs(saturated.position()-1)<1e-14);
+    for (const auto& stage:extended) assert(std::abs(stage.acceleration)<=1+1e-12);
 
 }
 int main() {

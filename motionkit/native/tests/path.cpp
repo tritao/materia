@@ -3,10 +3,79 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <cstdio>
 #include <initializer_list>
 #include <vector>
 
 int main() {
+    {
+        // A two-nanosecond piece meets a much longer piece. Per-piece
+        // idempotence used to retain the first follower row but reproject the
+        // second, introducing a C2 jump that makes finite jerk impossible.
+        // A second follower verifies the closure through dependent rows.
+        mk_trajectory_handle source{},projected{};
+        assert(mk_trajectory_create(3,&source)==MK_OK);
+        for(int index=0;index<2;++index) {
+            mk_segment piece{};piece.struct_size=sizeof(piece);piece.joint_count=3;piece.degree=2;
+            piece.t0_ns=index ? 2 : 0;piece.duration_ns=index ? 20'000'000 : 2;
+            const double start=index ? 2e-9 : 0;
+            piece.coefficients[0].value[0]=4e-23*start*start;
+            piece.coefficients[0].value[1]=8e-23*start;
+            piece.coefficients[0].value[2]=4e-23;
+            assert(mk_trajectory_append_segment(source,&piece)==MK_OK);
+        }
+        const uint32_t followers[]={1,2},leaders[]={0,1};
+        const double ratios[]={1,1},offsets[]={0,0};
+        assert(mk_project_couplings(source,followers,leaders,ratios,offsets,2,&projected)==MK_OK);
+        for(unsigned index=0;index<2;++index) {
+            mk_segment piece{};piece.struct_size=sizeof(piece);
+            assert(mk_trajectory_get_segment(projected,index,&piece)==MK_OK);
+            for(unsigned joint=1;joint<3;++joint)for(unsigned degree=0;degree<3;++degree)
+                assert(piece.coefficients[joint].value[degree]==piece.coefficients[0].value[degree]);
+        }
+        mk_limits limits{};limits.struct_size=sizeof(limits);limits.joint_count=3;
+        for(unsigned joint=0;joint<3;++joint) {
+            limits.derivative_claimed[joint]=7;limits.max_velocity[joint]=1e-20;
+            limits.max_acceleration[joint]=1e-20;limits.max_jerk[joint]=1e-20;
+        }
+        mk_validation_report report{};report.struct_size=sizeof(report);
+        assert(mk_validate(projected,&limits,&report)==MK_OK);
+        assert(report.checks[MK_CHECK_JERK].status==MK_CHECK_PASSED);
+        mk_trajectory_destroy(source);mk_trajectory_destroy(projected);
+    }
+    {
+        // A direct affine composition can represent a stationary CoreXY row
+        // exactly while its moving leaders differ by arithmetic roundoff.
+        mk_trajectory_handle source{},projected{};
+        assert(mk_trajectory_create(3,&source)==MK_OK);
+        for(unsigned i=0;i<2;++i) {
+            mk_segment segment{};segment.struct_size=sizeof(segment);
+            segment.joint_count=3;segment.degree=3;
+            segment.t0_ns=i*1000000000LL;segment.duration_ns=1000000000LL;
+            segment.coefficients[0].value[0]=i?1.5:0.0;
+            segment.coefficients[1].value[0]=i?std::nextafter(std::nextafter(1.5,2.0),2.0):0.0;
+            segment.coefficients[0].value[1]=i?2.0:1.0;
+            segment.coefficients[1].value[1]=i?std::nextafter(2.0,3.0):std::nextafter(std::nextafter(1.0,2.0),2.0);
+            segment.coefficients[0].value[2]=segment.coefficients[1].value[2]=0.5;
+            segment.coefficients[1].value[3]=i?2e-16:1e-16;
+            assert(mk_trajectory_append_segment(source,&segment)==MK_OK);
+        }
+        const uint32_t followers[]={2,2},leaders[]={0,1};
+        const double ratios[]={1,-1},offsets[]={0,0};
+        assert(mk_project_couplings(source,followers,leaders,ratios,offsets,2,&projected)==MK_OK);
+        mk_limits limits{};limits.struct_size=sizeof(limits);limits.joint_count=3;
+        for(unsigned j=0;j<3;++j) {
+            limits.derivative_claimed[j]=7;
+            limits.max_velocity[j]=4;limits.max_acceleration[j]=2;limits.max_jerk[j]=1;
+        }
+        mk_validation_report report{};report.struct_size=sizeof(report);
+        assert(mk_validate(projected,&limits,&report)==MK_OK);
+        assert(report.checks[MK_CHECK_JERK].status!=MK_CHECK_FAILED);
+        mk_segment first{};first.struct_size=sizeof(first);
+        assert(mk_trajectory_get_segment(projected,0,&first)==MK_OK);
+        assert(first.coefficients[2].value[1]==0);
+        mk_trajectory_destroy(projected);mk_trajectory_destroy(source);
+    }
     mk_path_sample samples[3]{};
     for (int i = 0; i < 3; ++i) {
         samples[i].struct_size = sizeof(mk_path_sample);
@@ -84,13 +153,16 @@ int main() {
     mk_time_law_destroy(law);
     mk_path_destroy(path);
 
-    // Rounded TOPP-RA stage durations can leave a few nanometres per second
-    // of negative endpoint speed even when the requested endpoint is zero.
+    // A rounded stopping endpoint may exceed its zero by at most one tick
+    // of the actual acceleration. A fixed nm/s allowance admits many ticks
+    // of reversal on slow moves and is not clock quantization.
     mk_time_stage rounded_stop{};
     rounded_stop.struct_size = sizeof(rounded_stop);
     rounded_stop.duration_ns = 1'000'000'000;
     rounded_stop.speed = 0.1;
     rounded_stop.acceleration = -0.100000004;
+    assert(mk_time_law_create(&rounded_stop, 1, &law) == MK_ERROR_INVALID_ARGUMENT);
+    rounded_stop.acceleration=-0.10000000005;
     assert(mk_time_law_create(&rounded_stop, 1, &law) == MK_OK);
     mk_time_law_destroy(law);
 
@@ -367,6 +439,11 @@ int main() {
         assert(corner_validation.checks[MK_CHECK_ACCELERATION].status == MK_CHECK_PASSED);
         assert(corner_validation.checks[MK_CHECK_ACCELERATION].value < 0.92 * corner_acceleration[0]);
         assert(stage_count >= 2 * spans && stage_count <= 8 * spans);
+        int64_t corner_duration=0;
+        assert(mk_trajectory_duration_ns(corner_trajectory,&corner_duration)==MK_OK);
+        std::printf("PRINTER_CORNER_TIMING duration_s=%.12g acceleration=%.12g axis_jerk=%.12g jerk_status=%u\n",
+            corner_duration*1e-9,corner_validation.checks[MK_CHECK_ACCELERATION].value,
+            corner_validation.checks[MK_CHECK_JERK].value,corner_validation.checks[MK_CHECK_JERK].status);
         mk_trajectory_destroy(corner_trajectory);
         mk_time_law_destroy(law);
         mk_path_destroy(path);
@@ -708,9 +785,10 @@ int main() {
         assert(step_report.checks[MK_CHECK_ACCELERATION].status != MK_CHECK_FAILED);
         mk_trajectory_destroy(step_merged);
         // The position-budget entry point shares physical validation and owns a fresh handle.
+        const double step_jerk[]={INFINITY,INFINITY};
         step_merged.id = 0;
         assert(mk_merge_segments_position_budget(step_trajectory, position_tolerance,
-            step_velocity, step_acceleration, lower, upper, 2, 0.01, &step_merged) == MK_OK);
+            step_velocity, step_acceleration, step_jerk, lower, upper, 2, 0.01, &step_merged) == MK_OK);
         assert(step_merged.id != 0);
         assert(mk_validate(step_merged, &step_limits, &step_report) == MK_OK);
         assert(step_report.checks[MK_CHECK_VELOCITY].status != MK_CHECK_FAILED);
@@ -718,13 +796,13 @@ int main() {
         mk_trajectory_destroy(step_merged);
         step_merged.id = 123;
         assert(mk_merge_segments_position_budget(step_trajectory, position_tolerance,
-            step_velocity, step_acceleration, lower, upper, 1, 0.01, &step_merged) == MK_ERROR_INVALID_ARGUMENT);
+            step_velocity, step_acceleration, step_jerk, lower, upper, 1, 0.01, &step_merged) == MK_ERROR_INVALID_ARGUMENT);
         assert(step_merged.id == 0);
         assert(mk_merge_segments_position_budget(step_trajectory, nullptr,
-            step_velocity, step_acceleration, lower, upper, 2, 0.01, &step_merged) == MK_ERROR_INVALID_ARGUMENT);
+            step_velocity, step_acceleration, step_jerk, lower, upper, 2, 0.01, &step_merged) == MK_ERROR_INVALID_ARGUMENT);
         assert(step_merged.id == 0);
         assert(mk_merge_segments_position_budget(step_trajectory, position_tolerance,
-            step_velocity, step_acceleration, lower, upper, 2, 0.01, nullptr) == MK_ERROR_INVALID_ARGUMENT);
+            step_velocity, step_acceleration, step_jerk, lower, upper, 2, 0.01, nullptr) == MK_ERROR_INVALID_ARGUMENT);
         mk_trajectory_destroy(step_trajectory);
         mk_time_law_destroy(law);
         mk_path_destroy(path);

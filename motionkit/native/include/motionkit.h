@@ -283,10 +283,12 @@ typedef struct mk_path_sample {
     uint32_t struct_size MK_STRUCT_SIZE;
     double s;
     uint32_t joint_count;
+    uint32_t piece_id; /**< Piece leaving this sample; zero means no authored grouping. */
     double position[MK_MAX_JOINTS];
     double first[MK_MAX_JOINTS];
     double second[MK_MAX_JOINTS];
     double second_before[MK_MAX_JOINTS];
+    double angular_rate; /**< Authored circular angle per metre; zero for other pieces. */
 } mk_path_sample;
 
 /* ------------------------------------------------------------------------- */
@@ -345,7 +347,7 @@ MK_API mk_result MK_CALL mk_refine_redundancy(
 /* Time law types                                                            */
 /* ------------------------------------------------------------------------- */
 
-/** s(t) = start_s + speed*tau + acceleration*tau^2/2, tau in seconds. */
+/** Distance Taylor polynomial through degree five; endpoint derivatives at tau=0, seconds. */
 typedef struct mk_time_stage {
     uint32_t struct_size MK_STRUCT_SIZE;
     int64_t start_ns;
@@ -353,12 +355,47 @@ typedef struct mk_time_stage {
     double start_s;
     double speed;
     double acceleration;
+    double jerk;
+    double snap;
+    double crackle;
 } mk_time_stage;
+
+/** Retained affine preparation, owned by its publication law. Raw stages use
+ * the original global source clock; the output law is local to output_epoch_ns.
+ * These values are provenance, not a new execution certificate. Blocks name
+ * generating-control intervals: a retained moving bridge can contain several
+ * original intervals despite being one block in its new look-ahead planner.
+ */
+typedef struct mk_path_source_info {
+    uint32_t struct_size MK_STRUCT_SIZE;
+    int64_t output_epoch_ns;
+    int64_t raw_begin_ns;
+    int64_t raw_end_ns;
+    uint32_t raw_stage_count;
+    uint32_t block_count;
+    uint32_t impulse_count;
+} mk_path_source_info;
+typedef struct mk_path_source_block {
+    uint32_t struct_size MK_STRUCT_SIZE;
+    double begin_s;
+    double end_s;
+    double max_velocity;
+    double max_acceleration;
+    double max_jerk;
+    double generating_velocity;
+    double generating_acceleration;
+    double generating_jerk;
+} mk_path_source_block;
+typedef struct mk_path_source_impulse {
+    uint32_t struct_size MK_STRUCT_SIZE;
+    int64_t delay_ns;
+    double amplitude;
+} mk_path_source_impulse;
 
 /** Constraint kinds recorded when a time-law stage meets a limiting cap. */
 enum { MK_TIMING_BINDING_JOINT_VELOCITY = 1,
     MK_TIMING_BINDING_JOINT_ACCELERATION = 2,
-    MK_TIMING_BINDING_FEED_CAP = 3 };
+    MK_TIMING_BINDING_FEED_CAP = 3, MK_TIMING_BINDING_JOINT_JERK = 4 };
 /** Limiting constraint for one stage; joint is UINT32_MAX for a feed cap. */
 typedef struct mk_timing_binding {
     uint32_t struct_size MK_STRUCT_SIZE;
@@ -505,18 +542,58 @@ MK_API mk_result MK_CALL mk_search_ladder_compact_filtered(const mk_ladder_reque
 /* Paths and time laws                                                       */
 /* ------------------------------------------------------------------------- */
 
+/** Continuous 3-D position-deviation bound between two quintic Bernstein curves.
+ * Controls are three axis-major rows of six ordinates (control_count must be 18).
+ * The reference parameter is piecewise affine in distance: knot k maps to k/(knot_count-1).
+ * Actual controls span [from,to]. Uses the same de Casteljau cell restrictions and
+ * 512-epsilon arithmetic reserve as the Cartesian merge-budget proof.
+ */
+MK_API mk_result MK_CALL mk_quintic_path_deviation(
+    const double* actual MK_IN_ARRAY(control_count), const double* reference MK_IN_ARRAY(control_count),
+    uint32_t control_count, const double* distances MK_IN_ARRAY(knot_count), uint32_t knot_count,
+    double from, double to, double* out_bound MK_OUT);
+
 /** Copy ordered joint path samples into an owned path handle. The caller may
  * release or reuse the input array after this call. */
 MK_API mk_result MK_CALL mk_path_create(const mk_path_sample *samples MK_IN_ARRAY(sample_count),
     uint32_t sample_count, mk_path_handle *out_path MK_OUT MK_OWNED);
+/** Independent owned handle to the same immutable values; no geometry/law copy. */
+MK_API mk_result MK_CALL mk_path_retain(mk_path_handle source,
+    mk_path_handle *out_retained MK_OUT MK_OWNED);
 /** Release a path handle. */
 MK_API void MK_CALL mk_path_destroy(mk_path_handle path);
 /** Copy ordered polynomial time stages into an owned time-law handle. The
  * caller may release or reuse the input array after this call. */
 MK_API mk_result MK_CALL mk_time_law_create(const mk_time_stage *stages MK_IN_ARRAY(stage_count),
     uint32_t stage_count, mk_time_law_handle *out_law MK_OUT MK_OWNED);
+/** Independent owned handle to the same immutable values; no geometry/law copy. */
+MK_API mk_result MK_CALL mk_time_law_retain(mk_time_law_handle source,
+    mk_time_law_handle *out_retained MK_OUT MK_OWNED);
 /** Release a time-law handle. */
 MK_API void MK_CALL mk_time_law_destroy(mk_time_law_handle law);
+/** Independently mutable scalar polynomial snapshot. Contains distance values
+ * only, without geometry, shaping history, limits or certification claims.
+ */
+MK_API mk_result MK_CALL mk_time_law_copy_trajectory(mk_time_law_handle law,
+    mk_trajectory_handle *out_trajectory MK_OUT MK_OWNED);
+/** Independent geometry owner from an affine source law, even after its
+ * original timing stream/path handles retire. Unsupported without provenance.
+ */
+MK_API mk_result MK_CALL mk_time_law_retain_geometry(mk_time_law_handle law,
+    mk_path_handle *out_path MK_OUT MK_OWNED);
+
+/** Unsupported for laws not emitted by affine jerk timing. All getters preserve
+ * immutable preparation/history after the stream or original law retires.
+ */
+MK_API mk_result MK_CALL mk_time_law_source_info(mk_time_law_handle law,
+    mk_path_source_info *out_info MK_OUT);
+MK_API mk_result MK_CALL mk_time_law_source_stage(mk_time_law_handle law,
+    uint32_t index, mk_time_stage *out_stage MK_OUT);
+MK_API mk_result MK_CALL mk_time_law_source_block(mk_time_law_handle law,
+    uint32_t index, mk_path_source_block *out_block MK_OUT);
+MK_API mk_result MK_CALL mk_time_law_source_impulse(mk_time_law_handle law,
+    uint32_t index, mk_path_source_impulse *out_impulse MK_OUT);
+
 /** Returns seconds from the time-law epoch; exact at stage boundaries. */
 MK_API mk_result MK_CALL mk_path_distance_to_time(mk_time_law_handle law,
     double s, double *out_seconds MK_OUT);
@@ -541,6 +618,24 @@ MK_API mk_result MK_CALL mk_time_law_get_binding(mk_time_law_handle law,
  * requested tolerance. */
 MK_API mk_result MK_CALL mk_path_lower(mk_path_handle path, mk_time_law_handle law,
     double tolerance, mk_trajectory_handle *out_trajectory MK_OUT MK_OWNED);
+/** Lower materialized trajectory coefficients under a monotonic cubic clock.
+ * Clock distance is seconds in the source trajectory; subranges are permitted.
+ * Retains shaping and uses the common bounded degree-five lowerer. The caller
+ * must certify physical limits, events, geometry tolerance and revision ownership.
+ */
+MK_API mk_result MK_CALL mk_trajectory_retime(mk_trajectory_handle source,mk_time_law_handle clock,
+    double tolerance,mk_trajectory_handle *out_trajectory MK_OUT MK_OWNED);
+/** Stop from a retained affine publication's raw source state, using its
+ * generating controls. Preserves scalar shaping history, original feed caps,
+ * physical rows and interpolation budgets. Returns an unpublished certified
+ * lowering; the compiler still performs its ordinary task/plan/device checks.
+ * Source law/path must share the same retained preparation. Budgets bound the
+ * touched geometry spans and raw/filtered stages. Empty/unsafe tails refuse.
+ */
+MK_API mk_result MK_CALL mk_path_stop(mk_path_handle path, mk_time_law_handle law,
+    int64_t anchor_ns, uint32_t max_path_spans, uint32_t max_stage_count,
+    mk_time_law_handle *out_law MK_OUT MK_OWNED,
+    mk_trajectory_handle *out_trajectory MK_OUT MK_OWNED);
 
 /* ------------------------------------------------------------------------- */
 /* Path timing                                                               */
@@ -619,11 +714,12 @@ MK_API mk_result MK_CALL mk_path_timing_session_time_to_interval(mk_path_timing_
 MK_API mk_result MK_CALL mk_path_timing_session_entry_interval(mk_path_timing_session_handle session,
     double end_lower_speed, double end_upper_speed, uint32_t entry_may_move,
     double *out_lower_speed MK_OUT, double *out_upper_speed MK_OUT);
-
 /* ------------------------------------------------------------------------- */
 /* Windowed timing streams                                                   */
 /* ------------------------------------------------------------------------- */
 
+/** Timing method selector for windowed path timing streams. */
+enum { MK_PATH_TIMING_TOPPRA = 0, MK_PATH_TIMING_AFFINE_JERK = 1 };
 /** Stream step state: awaiting a stable preview, ready to inspect, or complete. */
 enum { MK_TIMING_STREAM_WAITING = 0, MK_TIMING_STREAM_READY = 1, MK_TIMING_STREAM_DONE = 2 };
 /** Window and boundary metadata returned by mk_path_timing_stream_step. */
@@ -635,24 +731,96 @@ typedef struct mk_path_timing_stream_progress {
     uint32_t first_span;
     uint32_t span_count;
     uint32_t first_stage;
+    uint32_t final_window; /**< Explicit finality; total_windows may be unknown (zero). */
     double start_s;
     double end_s;
     double start_speed;
     double end_speed;
 } mk_path_timing_stream_progress;
+/** Derive per-joint lowering tolerances from the exact affine solver maps.
+ * Both arrays contain three coefficients per joint (x,y,z), in joint order.
+ * forward is actual FK for independent joint errors, with each nonzero
+ * coefficient accurate to one double ULP; an arbitrary inverse is insufficient.
+ * The Euclidean Cartesian error bound is relative to the admitted joint path.
+ * Unmapped rows retain their separate auxiliary joint-space accuracy cap.
+ */
+MK_API mk_result MK_CALL mk_affine_lowering_budgets(
+    const double *inverse MK_IN_ARRAY(coefficient_count),
+    const double *forward MK_IN_ARRAY(coefficient_count), uint32_t coefficient_count,
+    double cartesian_tolerance, double auxiliary_tolerance,
+    double *out_tolerances MK_OUT_ARRAY(joint_count), uint32_t joint_count);
+
+/** Physical derivative claims for a controlled source, separate from its
+ * operating V/A/J requests. first/second bound the clock's first two rate
+ * derivatives, including any normal rest-start clock reserved by the caller.
+ * Geometry and all existing admission/lowering remain unchanged. */
+typedef struct mk_path_clock_reserve {
+    uint32_t struct_size MK_STRUCT_SIZE;
+    double first, second, margin;
+    mk_limits physical;
+} mk_path_clock_reserve;
+
 /** Immutable whole-path snapshot with guarded, validated window previews.
  * All windows use the same global grid, normalization and reserve policy.
+ * lowering_tolerances must contain one positive interpolation error budget
+ * per joint, in that joint's own units, before any geometry is prepared.
+ * limits supplies positive claimed velocity/acceleration for every joint;
+ * affine timing also requires positive claimed jerk. Position claims constrain
+ * representation refinement as well as the final continuous certificate.
+ * Start-at-limit tolerance is admitted once at the true whole-path start.
+ * Other mk_limits policies remain the execution certificate's responsibility.
  * max_pending_windows is a hard count budget. A moving final speed requires
  * the complete horizon before the first preview, and therefore that budget
  * must cover every window. Ordinary stopped-final paths may retire a proven
  * stable prefix earlier. No preview is published to execution by this API.
  */
 MK_API mk_result MK_CALL mk_path_timing_stream_create(mk_path_handle path,
-    const double *max_velocity MK_IN_ARRAY(joint_count),
-    const double *max_acceleration MK_IN_ARRAY(joint_count), uint32_t joint_count,
+    const mk_limits *limits, uint32_t method,
     const double *speed_caps MK_IN_ARRAY(speed_cap_count), uint32_t speed_cap_count,
-    double start_speed, double end_speed, double lowering_tolerance, uint32_t require_feasible_path,
-    uint32_t max_pending_windows, mk_path_timing_stream_handle *out_stream MK_OUT MK_OWNED);
+    double start_speed, double end_speed,
+    const double *lowering_tolerances MK_IN_ARRAY(tolerance_count), uint32_t tolerance_count,
+    uint32_t require_feasible_path, uint32_t max_pending_windows,
+    const mk_path_clock_reserve *clock_reserve,
+    mk_path_timing_stream_handle *out_stream MK_OUT MK_OWNED);
+/** Configure positive scalar shaping once before the first step of an affine jerk
+ * stream. This stream must contain one rest-to-rest domain with no internal
+ * stop junctions: authored barriers must be separate domains, never convolved
+ * away. Delays round to integer nanoseconds and must span less than one 10 s
+ * window. max_stage_count bounds retained source context and each output window
+ * (at most 8192). History advances only when the preview revision retires.
+ * Each candidate re-enters normal path lowering and continuous joint admission;
+ * Joint and feed bounds are pulled back over the actual impulse transport with
+ * max_refinement_passes (1..64) bounds preflight; failure leaves the original
+ * stream unconfigured. Only scalar windows and O(path knots) envelopes
+ * are retained during preflight; no future trajectories are stored. Final feed
+ * caps are checked at crossings and velocity extrema. Unsafe candidates
+ * are refused, never silently stretched or published. Task/device compilation
+ * and execution certification remain the caller's responsibility.
+ */
+MK_API mk_result MK_CALL mk_path_timing_stream_set_shaper(mk_path_timing_stream_handle stream,
+    const double *delays_seconds MK_IN_ARRAY(impulse_count),
+    const double *amplitudes MK_IN_ARRAY(impulse_count), uint32_t impulse_count,
+    uint32_t max_stage_count, uint32_t max_refinement_passes);
+/** Prepare a bounded rest-to-rest suffix from a generated path stop. The caller
+ * must confirm physical rest (including shaping tails) before publication. Feed
+ * ratio scales retained feed caps; drive/position bounds stay unchanged. Timing
+ * uses restricted derivative jets, but lowering always uses the original path.
+ * Does not publish motion or retire any previous execution revision.
+ */
+MK_API mk_result MK_CALL mk_path_resume_stream(mk_path_handle path, mk_time_law_handle stopped_law,
+    double feed_ratio, uint32_t max_path_spans, uint32_t max_pending_windows,
+    uint32_t max_stage_count, uint32_t max_refinement_passes,
+    mk_path_timing_stream_handle *out_stream MK_OUT MK_OWNED);
+/** Moving feed revision from the retained raw state at an output-law clock.
+ * First-block position solve and the look-ahead suffix share original geometry,
+ * physical rows and shaping history. Lowered feed is attained through the
+ * transition, never by clipping the initial state. Preview/commit ownership and
+ * normal compiler/device certification remain required. Nonlinear shaped
+ * geometry is admitted only after the complete filtered future and stopping
+ * tail have passed their transport and physical certificates. */
+MK_API mk_result MK_CALL mk_path_retime_stream(mk_path_handle path, mk_time_law_handle law,
+    int64_t anchor_ns, double feed_ratio, uint32_t max_path_spans, uint32_t max_pending_windows,
+    uint32_t max_stage_count, mk_path_timing_stream_handle* out_stream MK_OUT MK_OWNED);
 /** Release a timing stream; previously returned laws and trajectories remain owned by the caller. */
 MK_API void MK_CALL mk_path_timing_stream_destroy(mk_path_timing_stream_handle stream);
 /** Advances by at most one input window, then offers a candidate if proven.
@@ -706,7 +874,9 @@ MK_API mk_result MK_CALL mk_time_path_reference(mk_path_handle path,
  * A copy of `trajectory` whose coupled joints are exactly the sum of their terms: for each term in order,
  * follower += ratio * leader (every degree), plus offset in the constant term. A follower's terms must come
  * together and after the terms of any joint they lead, as the compiled coupling graph orders them; the
- * followers' own coefficients are replaced, not added to.
+ * followers' own coefficients are replaced, not added to. A row already satisfying the whole
+ * normalized-time polynomial identity within arithmetic roundoff is retained, avoiding a
+ * second ill-conditioned projection of analytically composed stationary rows.
  */
 MK_API mk_result MK_CALL mk_project_couplings(mk_trajectory_handle trajectory,
     const uint32_t *followers MK_IN_ARRAY(term_count), const uint32_t *leaders MK_IN_ARRAY(term_count),
@@ -735,12 +905,15 @@ MK_API mk_result MK_CALL mk_merge_segments(mk_trajectory_handle trajectory,
 
 /** As mk_merge_segments, with continuous position-error allowances and derivative bounds
  * 2*position_tolerance/T and 8*position_tolerance/T^2 for each candidate's actual duration T.
- * Physical velocity, acceleration and position bounds are unchanged. Zero allowance requires exact preservation.
+ * Physical velocity, acceleration, jerk and position bounds apply to every candidate.
+ * Positive infinity in jerk_limit denotes an unclaimed jerk bound.
+ * Zero position allowance requires exact preservation.
  */
 MK_API mk_result MK_CALL mk_merge_segments_position_budget(mk_trajectory_handle trajectory,
     const double *position_tolerance MK_IN_ARRAY(joint_count),
     const double *velocity_limit MK_IN_ARRAY(joint_count),
     const double *acceleration_limit MK_IN_ARRAY(joint_count),
+    const double *jerk_limit MK_IN_ARRAY(joint_count),
     const double *position_lower MK_IN_ARRAY(joint_count),
     const double *position_upper MK_IN_ARRAY(joint_count),
     uint32_t joint_count, double max_duration_seconds,
@@ -790,6 +963,18 @@ MK_API mk_result MK_CALL mk_advance_joint(mk_trajectory_handle trajectory, uint3
 MK_API mk_result MK_CALL mk_advance_joint_context(mk_trajectory_handle trajectory, uint32_t joint,
     double lead_seconds, double window_seconds, int64_t origin_ns, uint32_t final_context,
     mk_trajectory_handle *out_trajectory MK_OUT MK_OWNED);
+/** Positive impulse convolution of one rest-to-rest scalar distance law.
+ * Delays round to the nearest integer nanosecond; amplitudes are positive and
+ * normalized before convolution. The result includes the final shaping tail.
+ * max_stage_count is an explicit output resource budget. Authored stop barriers
+ * delimit separate laws. This operation does not certify position-dependent
+ * feed or joint limits: lower the result on the original path and retain the
+ * normal continuous geometric, physical and execution-plan checks.
+ */
+MK_API mk_result MK_CALL mk_shape_time_law(mk_time_law_handle law,
+    const double *delays_seconds MK_IN_ARRAY(impulse_count),
+    const double *amplitudes MK_IN_ARRAY(impulse_count), uint32_t impulse_count,
+    uint32_t max_stage_count, mk_time_law_handle *out_law MK_OUT MK_OWNED);
 
 /* ------------------------------------------------------------------------- */
 /* State-to-state motion                                                     */
@@ -803,15 +988,16 @@ MK_API mk_result MK_CALL mk_advance_joint_context(mk_trajectory_handle trajector
  */
 /** Ruckig synchronization policy for a state-to-state request. */
 enum { MK_SYNCHRONIZATION_TIME = 0, MK_SYNCHRONIZATION_PHASE = 1 };
-/** Position-target or velocity-stop control mode for a state-to-state request. */
-enum { MK_CONTROL_POSITION = 0, MK_CONTROL_VELOCITY_STOP = 1 };
+/** Position-target or velocity-target control mode for a state-to-state request. */
+enum { MK_CONTROL_POSITION = 0, MK_CONTROL_VELOCITY = 1 };
 
-/** Offline Ruckig request. Velocity-stop ignores target position and velocity limits. */
+/** Offline Ruckig request. Velocity mode ignores target position and velocity limits;
+ * the caller certifies the resulting transient against physical V/A/J limits. */
 typedef struct mk_state_to_state_request {
     uint32_t struct_size MK_STRUCT_SIZE;
     uint32_t joint_count;
     uint32_t synchronization; /**< MK_SYNCHRONIZATION_TIME or MK_SYNCHRONIZATION_PHASE. */
-    uint32_t control_mode; /**< Position target or velocity-control stop. */
+    uint32_t control_mode; /**< Position target or velocity target. */
     double current_position[MK_MAX_JOINTS];
     double current_velocity[MK_MAX_JOINTS];
     double current_acceleration[MK_MAX_JOINTS];
@@ -822,7 +1008,6 @@ typedef struct mk_state_to_state_request {
     double max_acceleration[MK_MAX_JOINTS];
     double max_jerk[MK_MAX_JOINTS];
 } mk_state_to_state_request;
-
 /** Converts Ruckig Community's offline phases to degree-3 native segments. */
 MK_API mk_result MK_CALL mk_generate_state_to_state(const mk_state_to_state_request *request,
     mk_trajectory_handle *out_trajectory MK_OUT MK_OWNED, int32_t *out_ruckig_result MK_OUT);

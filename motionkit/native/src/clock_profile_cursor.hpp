@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -29,7 +30,7 @@ public:
     double position() const { return static_cast<double>(clock_position_); }
     double velocity() const { return static_cast<double>(clock_velocity_); }
 
-    // A moving final endpoint uses a bounded envelope to preserve its authored
+    // Every final endpoint uses a bounded envelope to preserve its authored
     // speed and position. Supplied bounds construct a candidate only; lowering
     // must still validate the joint trajectory continuously.
     std::vector<ClockProfileStage> append(const std::vector<double>& positions,
@@ -39,7 +40,7 @@ public:
         if (positions.size()<2 || positions.size()!=velocities.size() ||
                 (reference_controls && reference_controls->size()+1!=positions.size()) ||
                 positions.front()!=nominal_position_ || velocities.front()!=nominal_velocity_ ||
-                (final && velocities.back()!=0 && (!(final_velocity_bound>0) || !(final_acceleration_bound>0))))
+                (final && (!(final_velocity_bound>0) || !(final_acceleration_bound>0))))
             throw std::invalid_argument("Clock cursor needs contiguous reference windows and compatible final bounds");
         const long double begin=static_cast<long double>(tick_)*1e-9L;
         std::vector<long double> times{begin};
@@ -60,7 +61,15 @@ public:
             times.push_back(end);
         }
         if (!(end*1e9L<INT64_MAX/2)) throw std::length_error("Clock duration is out of range");
-        const int64_t finish=static_cast<int64_t>(final ? std::ceil(end*1e9L) : std::floor(end*1e9L));
+        long double end_ticks=end*1e9L;
+        // Reference positions and speeds enter as doubles. Do not manufacture
+        // a whole extra nanosecond from arithmetic uncertainty at an integer
+        // endpoint; genuine fractional ticks still round outward as before.
+        const long double nearest=std::round(end_ticks);
+        if (final && std::abs(end_ticks-nearest)<=
+                16*std::numeric_limits<double>::epsilon()*std::max(1.0L,std::abs(end_ticks)))
+            end_ticks=nearest;
+        int64_t finish=static_cast<int64_t>(final ? std::ceil(end_ticks) : std::floor(end_ticks));
         if (finish<=tick_) throw std::length_error("Window contains no publishable clock tick");
         if (final && end<finish*1e-9L) { times.push_back(finish*1e-9L); controls.push_back(0); }
         std::vector<int64_t> knots{tick_};
@@ -96,12 +105,56 @@ public:
             }
             clock_controls.push_back(acceleration);clock_speeds.push_back(next);
         }
-        if (final && velocities.back()>0) {
-            std::vector<double> corrected;
-            const std::vector<double> candidate(clock_speeds.begin(),clock_speeds.end());
-            if (!clockVelocityProfile(knots,candidate,positions.back()-static_cast<double>(clock_position_),
-                    clock_velocity_,velocities.back(),velocities.back(),final_velocity_bound,final_acceleration_bound,corrected))
-                throw std::runtime_error("Moving final clock boundary is infeasible");
+        if (final) {
+            // Keep clock states wide until the final polynomial emission.
+            // Re-rounding their speeds to double before differencing them
+            // amplifies one ulp on a short stage into a false acceleration.
+            std::vector<long double> corrected;
+            const bool stopped=velocities.back()==0;
+            // At a stopped boundary there is no downstream moving clock to
+            // preserve. Reconcile inside the reference's attained envelope;
+            // extend its terminal horizon rather than borrowing acceleration
+            // headroom to compensate numerical integration drift.
+            // After publishing earlier windows the clock entry may differ
+            // from this window's nominal LP entry. Its local attained envelope
+            // then does not bound the carried reconciliation problem.
+            if (stopped && reference_controls && tick_==0) {
+                double attained_acceleration=0,attained_velocity=0;
+                for (double value:*reference_controls)
+                    attained_acceleration=std::max(attained_acceleration,std::abs(value));
+                for (double value:velocities) attained_velocity=std::max(attained_velocity,value);
+                if (attained_acceleration>0)
+                    final_acceleration_bound=std::min(final_acceleration_bound,attained_acceleration);
+                final_velocity_bound=std::min(final_velocity_bound,
+                    std::max(attained_velocity,static_cast<double>(clock_velocity_)));
+            }
+            const auto reconcile=[&](int64_t last) {
+                knots.back()=last;
+                return clockVelocityProfile(knots,clock_speeds,positions.back()-clock_position_,
+                    clock_velocity_,velocities.back(),velocities.back(),final_velocity_bound,
+                    final_acceleration_bound,corrected);
+            };
+            if (!reconcile(finish)) {
+                if (!stopped) throw std::runtime_error("Final clock boundary is infeasible");
+                // A stopped profile's feasible maximum travel increases with
+                // its horizon. Find the first feasible integer endpoint without
+                // changing any already-published tick or endpoint velocity.
+                int64_t lower=finish,upper=finish,step=1;
+                while (true) {
+                    if (step>INT64_MAX/2-upper)
+                        throw std::runtime_error("Final stopped clock boundary is infeasible");
+                    upper+=step;
+                    if (reconcile(upper)) break;
+                    step*=2;
+                }
+                while (upper-lower>1) {
+                    const int64_t middle=lower+(upper-lower)/2;
+                    if (reconcile(middle)) upper=middle;
+                    else lower=middle;
+                }
+                finish=upper;
+                if (!reconcile(finish)) throw std::runtime_error("Final clock reconciliation failed");
+            }
             clock_speeds.assign(corrected.begin(),corrected.end());
             for (size_t i=1;i<knots.size();++i)
                 clock_controls[i-1]=(clock_speeds[i]-clock_speeds[i-1])/((knots[i]-knots[i-1])*1e-9L);

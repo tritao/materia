@@ -1,4 +1,6 @@
 #include "motionkit.h"
+#include "path_timing_test_limits.hpp"
+#include "trajectory_core.hpp"
 #include <cassert>
 #include <algorithm>
 #include <cmath>
@@ -21,12 +23,92 @@ static mk_path_handle line(int spans, double length) {
     assert(mk_path_create(samples.data(),samples.size(),&result)==MK_OK);
     return result;
 }
+static void publishedClockFeedReserve() {
+    // Explicit test caps reproduce the high-feed reserve refusal; they are
+    // assumptions for this fixture, not selected or measured drive ratings.
+    auto path=line(1,.3);
+    const double v=40./60,a=3,j=371.6148544248877,tolerance=1e-9;
+    auto operating=TimingTestLimits(&v,&a,1,&j,1);
+    mk_path_clock_reserve reserve{};reserve.struct_size=sizeof(reserve);
+    reserve.first=14.5;reserve.second=634;reserve.margin=.001;
+    const double physical_jerk=6230.492165;
+    reserve.physical=TimingTestLimits(&v,&a,1,&physical_jerk,1);
+    mk_path_timing_stream_handle stream{};
+    auto create=[&](uint32_t method) {
+        return mk_path_timing_stream_create(path,&operating,method,&v,1,0,0,&tolerance,1,0,32,&reserve,&stream);
+    };
+    assert(create(MK_PATH_TIMING_TOPPRA)==MK_ERROR_UNSUPPORTED && !stream.id);
+    reserve.physical.derivative_claimed[0]=3;
+    assert(create(MK_PATH_TIMING_AFFINE_JERK)==MK_ERROR_LIMIT && !stream.id);
+    reserve.physical.derivative_claimed[0]=7;reserve.first=-1;
+    assert(create(MK_PATH_TIMING_AFFINE_JERK)==MK_ERROR_INVALID_ARGUMENT && !stream.id);
+    reserve.first=14.5;
+    assert(create(MK_PATH_TIMING_AFFINE_JERK)==MK_OK);
+    // Preparation owns its inputs; mutation must not replace the admitted
+    // physical envelope during a later lazy lowering/shaping step.
+    reserve.first=1e6;reserve.physical.max_acceleration[0]=1e-9;
+    uint32_t windows=0;double duration=0;bool done=false;
+    for(int step=0;step<100;++step) {
+        Result result;mk_path_timing_stream_progress progress{};mk_timing_report report{};
+        const auto status=mk_path_timing_stream_step(stream,&progress,&result.preview,&report,&result.law,&result.trajectory);
+        assert(status==MK_OK);
+        if(progress.state==MK_TIMING_STREAM_WAITING)continue;
+        if(progress.state==MK_TIMING_STREAM_DONE){done=true;break;}
+        assert(progress.state==MK_TIMING_STREAM_READY);++windows;
+        int64_t length=0;assert(mk_trajectory_duration_ns(result.trajectory,&length)==MK_OK);duration+=length*1e-9;
+        uint32_t count=0;assert(mk_trajectory_segment_count(result.trajectory,&count)==MK_OK);
+        for(uint32_t index=0;index<count;++index) {
+            mk_segment segment{};segment.struct_size=sizeof(segment);
+            assert(mk_trajectory_get_segment(result.trajectory,index,&segment)==MK_OK);
+            motionkit::SegmentDerivativeBounds bounds;
+            assert(motionkit::bound_segment_derivatives(segment,bounds));
+            const auto& b=bounds[0];
+            assert(b[0]<=v*.999 && b[1]+14.5*b[0]<=3*.999 &&
+                b[2]+3*14.5*b[1]+634*b[0]<=physical_jerk*.999);
+        }
+        assert(mk_path_timing_stream_commit(stream,result.preview)==MK_OK);
+    }
+    assert(done && windows>0 && duration>.3/v && duration<20);
+    std::printf("Published clock feed reserve: %.9f s, %u windows\n",duration,windows);
+    mk_path_timing_stream_destroy(stream);mk_path_destroy(path);
+
+    mk_path_sample samples[2]{};
+    for(int i=0;i<2;++i) {
+        auto& p=samples[i];p.struct_size=sizeof(p);p.joint_count=2;
+        p.s=p.position[0]=i*.3;p.first[0]=1;p.position[1]=.125;
+    }
+    const double vv[]{v,v},aa[]{a,a},jj[]{j,j};
+    auto joint_limits=TimingTestLimits(vv,aa,2,jj,2);
+    mk_path_clock_reserve stationary{};stationary.struct_size=sizeof(stationary);
+    stationary.first=14.5;stationary.second=634;stationary.margin=.001;
+    stationary.physical=joint_limits;stationary.physical.max_jerk[0]=physical_jerk;
+    stationary.physical.derivative_claimed[1]=0;
+    stationary.physical.max_velocity[1]=stationary.physical.max_acceleration[1]=stationary.physical.max_jerk[1]=0;
+    const double tolerances[]{tolerance,tolerance};
+    auto prepare=[&]() {
+        return mk_path_timing_stream_create(path,&joint_limits,MK_PATH_TIMING_AFFINE_JERK,
+            &v,1,0,0,tolerances,2,0,32,&stationary,&stream);
+    };
+    assert(mk_path_create(samples,2,&path)==MK_OK && prepare()==MK_OK);
+    {
+        Result result;mk_path_timing_stream_progress progress{};mk_timing_report report{};
+        assert(mk_path_timing_stream_step(stream,&progress,&result.preview,&report,&result.law,&result.trajectory)==MK_OK);
+        assert(progress.state==MK_TIMING_STREAM_READY);
+        assert(mk_path_timing_stream_commit(stream,result.preview)==MK_OK);
+    }
+    mk_path_timing_stream_destroy(stream);mk_path_destroy(path);
+    samples[1].position[1]+=.01;samples[0].first[1]=samples[1].first[1]=.01/.3;
+    assert(mk_path_create(samples,2,&path)==MK_OK);
+    assert(prepare()==MK_ERROR_LIMIT && !stream.id);
+    mk_path_destroy(path);
+}
+
 static void run(int spans, double length) {
     auto path=line(spans,length);
     const double velocity=2,acceleration=1;
     mk_path_timing_stream_handle stream{};
-    assert(mk_path_timing_stream_create(path,&velocity,&acceleration,1,nullptr,0,
-        0,0,1e-6,0,32,&stream)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(&velocity,&acceleration,1,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,nullptr,0,
+        0,0,std::vector<double>(1,1e-6).data(),1,0,32,nullptr,&stream)==MK_OK);
     mk_path_destroy(path);
     double distance=0,total_time=0,last_speed=0;
     uint32_t windows=0,total=0;
@@ -86,8 +168,8 @@ static void ownership() {
     auto path=line(2,1);
     double velocity=2,acceleration=1;
     mk_path_timing_stream_handle a{},b{};
-    assert(mk_path_timing_stream_create(path,&velocity,&acceleration,1,nullptr,0,0,0,1e-6,0,2,&a)==MK_OK);
-    assert(mk_path_timing_stream_create(path,&velocity,&acceleration,1,nullptr,0,0,0,1e-6,0,2,&b)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(&velocity,&acceleration,1,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,nullptr,0,0,0,std::vector<double>(1,1e-6).data(),1,0,2,nullptr,&a)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(&velocity,&acceleration,1,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,nullptr,0,0,0,std::vector<double>(1,1e-6).data(),1,0,2,nullptr,&b)==MK_OK);
     velocity=acceleration=0.001; mk_path_destroy(path);
     Result first,foreign,current;
     mk_path_timing_stream_progress progress{};
@@ -110,7 +192,7 @@ static void movingEndpoint(double start) {
     auto path=line(4,length);
     const double velocity=start>0 ? 0.5/0.98 : 2,acceleration=1;
     mk_path_timing_stream_handle stream{};
-    assert(mk_path_timing_stream_create(path,&velocity,&acceleration,1,nullptr,0,start,0.5,1e-6,0,4,&stream)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(&velocity,&acceleration,1,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,nullptr,0,start,0.5,std::vector<double>(1,1e-6).data(),1,0,4,nullptr,&stream)==MK_OK);
     mk_path_destroy(path);
     Result result;
     mk_path_timing_stream_progress progress{};
@@ -131,7 +213,7 @@ static void curved(double endSpeed) {
     assert(mk_path_create(samples.data(),samples.size(),&path)==MK_OK);
     const double velocity=2,acceleration=1;
     mk_path_timing_stream_handle stream{};
-    assert(mk_path_timing_stream_create(path,&velocity,&acceleration,1,nullptr,0,0,endSpeed,1e-6,0,32,&stream)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(&velocity,&acceleration,1,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,nullptr,0,0,endSpeed,std::vector<double>(1,1e-6).data(),1,0,32,nullptr,&stream)==MK_OK);
     mk_path_destroy(path);
     double position=0,speed=0;
     int windows=0;
@@ -208,8 +290,8 @@ static void affineCubeRegression() {
     mk_path_handle path{};
     assert(mk_path_create(samples,2,&path)==MK_OK);
     mk_path_timing_stream_handle a{},b{};
-    assert(mk_path_timing_stream_create(path,velocity,acceleration,joints,&cap,1,0,0,1e-6,0,1,&a)==MK_OK);
-    assert(mk_path_timing_stream_create(path,velocity,acceleration,joints,&cap,1,0,0,1e-6,0,1,&b)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(velocity,acceleration,joints,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,&cap,1,0,0,std::vector<double>(joints,1e-6).data(),joints,0,1,nullptr,&a)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(velocity,acceleration,joints,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,&cap,1,0,0,std::vector<double>(joints,1e-6).data(),joints,0,1,nullptr,&b)==MK_OK);
     mk_path_destroy(path);
     Result stale,foreign,current;
     mk_path_timing_stream_progress progress{};
@@ -306,7 +388,7 @@ static void tangentBoundRounding() {
     }
     mk_path_handle path{};assert(mk_path_create(samples.data(),samples.size(),&path)==MK_OK);
     mk_path_timing_stream_handle stream{};
-    assert(mk_path_timing_stream_create(path,velocity,acceleration,2,caps,3,0,0,1e-6,0,2,&stream)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(velocity,acceleration,2,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,caps,3,0,0,std::vector<double>(2,1e-6).data(),2,0,2,nullptr,&stream)==MK_OK);
     mk_path_destroy(path);
     Result result;mk_path_timing_stream_progress progress{};mk_timing_report timing{};
     assert(mk_path_timing_stream_step(stream,&progress,&result.preview,&timing,&result.law,&result.trajectory)==MK_OK);
@@ -341,7 +423,7 @@ static void curvatureClockJoin() {
     const double caps[]={0.02,0.02};
     mk_path_handle path{};assert(mk_path_create(samples.data(),samples.size(),&path)==MK_OK);
     mk_path_timing_stream_handle stream{};
-    assert(mk_path_timing_stream_create(path,&velocity,&acceleration,1,caps,2,0,0,1e-6,0,2,&stream)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(&velocity,&acceleration,1,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,caps,2,0,0,std::vector<double>(1,1e-6).data(),1,0,2,nullptr,&stream)==MK_OK);
     mk_path_destroy(path);
     Result result;mk_path_timing_stream_progress progress{};mk_timing_report timing{};
     assert(mk_path_timing_stream_step(stream,&progress,&result.preview,&timing,&result.law,&result.trajectory)==MK_OK);
@@ -369,7 +451,7 @@ static void continuousVelocityBound() {
     mk_path_handle path{};assert(mk_path_create(samples,2,&path)==MK_OK);
     const double velocity=1,acceleration=2,cap=0.1;
     mk_path_timing_stream_handle stream{};
-    assert(mk_path_timing_stream_create(path,&velocity,&acceleration,1,&cap,1,0,0,1e-6,1,1,&stream)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(&velocity,&acceleration,1,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,&cap,1,0,0,std::vector<double>(1,1e-6).data(),1,1,1,nullptr,&stream)==MK_OK);
     mk_path_destroy(path);
     Result result;mk_path_timing_stream_progress progress{};
     assert(mk_path_timing_stream_step(stream,&progress,&result.preview,nullptr,&result.law,&result.trajectory)==MK_OK);
@@ -396,7 +478,7 @@ static void uncappedStationaryEnd() {
     mk_path_handle path{};assert(mk_path_create(samples,2,&path)==MK_OK);
     const double velocity=1,acceleration=2;
     mk_path_timing_stream_handle stream{};
-    assert(mk_path_timing_stream_create(path,&velocity,&acceleration,1,nullptr,0,0,0,1e-6,1,1,&stream)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(&velocity,&acceleration,1,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,nullptr,0,0,0,std::vector<double>(1,1e-6).data(),1,1,1,nullptr,&stream)==MK_OK);
     mk_path_destroy(path);
     Result result;mk_path_timing_stream_progress progress{};
     assert(mk_path_timing_stream_step(stream,&progress,&result.preview,nullptr,&result.law,&result.trajectory)==MK_OK);
@@ -423,7 +505,7 @@ static void derivativeCertifiedLowering() {
     mk_path_handle path{};assert(mk_path_create(samples,3,&path)==MK_OK);
     const double velocity[]={1,1,1,1},acceleration[]={2,2,2,2},caps[]={0.1,0.1};
     mk_path_timing_stream_handle stream{};
-    assert(mk_path_timing_stream_create(path,velocity,acceleration,4,caps,2,0,0,1e-6,1,2,&stream)==MK_OK);
+    assert(mk_path_timing_stream_create(path,TimingTestLimits(velocity,acceleration,4,nullptr,0,nullptr,nullptr,0),MK_PATH_TIMING_TOPPRA,caps,2,0,0,std::vector<double>(4,1e-6).data(),4,1,2,nullptr,&stream)==MK_OK);
     mk_path_destroy(path);
     Result result;mk_path_timing_stream_progress progress{};
     assert(mk_path_timing_stream_step(stream,&progress,&result.preview,nullptr,&result.law,&result.trajectory)==MK_OK);
@@ -439,4 +521,4 @@ static void derivativeCertifiedLowering() {
     mk_path_timing_stream_destroy(stream);
 }
 
-int main() { uncappedStationaryEnd(); continuousVelocityBound(); derivativeCertifiedLowering(); pressureAdvanceClockSliver(); tangentBoundRounding(); curvatureClockJoin(); affineCubeRegression(); advanceContext(); ownership(); run(2,1); run(20000,4); movingEndpoint(0); movingEndpoint(0.5); curved(0); curved(0.1); }
+int main() { publishedClockFeedReserve(); uncappedStationaryEnd(); continuousVelocityBound(); derivativeCertifiedLowering(); pressureAdvanceClockSliver(); tangentBoundRounding(); curvatureClockJoin(); affineCubeRegression(); advanceContext(); ownership(); run(2,1); run(20000,4); movingEndpoint(0); movingEndpoint(0.5); curved(0); curved(0.1); }

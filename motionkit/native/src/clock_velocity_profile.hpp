@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 namespace motionkit {
@@ -12,10 +13,11 @@ namespace motionkit {
 // feed region. End speed is allowed to move only inside its certified interval.
 // This is a candidate constructor; the lowered joint trajectory still requires
 // continuous validation. Infeasible clock horizons leave output untouched.
+template<class Real>
 inline bool clockVelocityProfile(const std::vector<int64_t>& ticks,
-        const std::vector<double>& reference, double distance, double start,
-        double end_lower, double end_upper, double velocity, double acceleration,
-        std::vector<double>& output) {
+        const std::vector<Real>& reference, long double distance, long double start,
+        long double end_lower, long double end_upper, long double velocity, long double acceleration,
+        std::vector<Real>& output) {
     const std::size_t n = ticks.size();
     if (n < 2 || reference.size() != n || !std::isfinite(distance) || distance <= 0 ||
             !std::isfinite(start) || start < 0 || !std::isfinite(end_lower) || end_lower < 0 ||
@@ -50,8 +52,15 @@ inline bool clockVelocityProfile(const std::vector<int64_t>& ticks,
             result += (values[i-1]+values[i]) * (time[i]-time[i-1]) / 2;
         return result;
     };
-    const long double minimum = area(lower), maximum = area(upper), target = distance;
-    if (target < minimum || target > maximum) return false;
+    const long double minimum = area(lower), maximum = area(upper);
+    // Inputs cross a double-precision boundary. At a saturated stop the
+    // requested area can differ from its envelope by a few ulps even though
+    // the physical boundary is the same. This admits arithmetic only; it
+    // does not widen velocity or acceleration envelopes.
+    const long double tolerance=16*std::numeric_limits<double>::epsilon()*
+        std::max({std::abs(minimum),std::abs(maximum),static_cast<long double>(distance)});
+    if (distance < minimum-tolerance || distance > maximum+tolerance) return false;
+    const long double target=std::clamp(static_cast<long double>(distance),minimum,maximum);
     const long double current = area(candidate);
     const auto& extremum = target < current ? lower : upper;
     const long double extreme_area = target < current ? minimum : maximum;
@@ -60,8 +69,8 @@ inline bool clockVelocityProfile(const std::vector<int64_t>& ticks,
         for (std::size_t i = 0; i < n; ++i)
             candidate[i] += weight*(extremum[i]-candidate[i]);
     }
-    std::vector<double> result(n);
-    for (std::size_t i = 0; i < n; ++i) result[i] = static_cast<double>(candidate[i]);
+    std::vector<Real> result(n);
+    for (std::size_t i = 0; i < n; ++i) result[i] = static_cast<Real>(candidate[i]);
     output.swap(result);
     return true;
 }
