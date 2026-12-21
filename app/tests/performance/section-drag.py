@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """Matched AP9 editor captures; GPU cost is independent of X11 frame pacing.
 
-Build haxeon.presentation-capture.json first. Run from any working directory.
-The diagnostic switches affect only this process, and no project is saved.
+Builds app/tests/haxeon.presentation-capture.json and runs each capture from its launch plan (or from a plan given
+with --launch-plan). Run from any working directory. The diagnostic switches affect only this process, and no project
+is saved.
 """
 import argparse
 import bisect
+import importlib.util
 import json
-import os
 from pathlib import Path
 import statistics
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[3]
+_spec = importlib.util.spec_from_file_location("haxeon_launch", ROOT / "tools/haxeon_launch.py")
+haxeon_launch = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(haxeon_launch)
 VIEWS = (
     ("socket", "see-inside", "machines/flexspline-hobber/build/socket-fixture/socket-fixture-assembled.mtrg"),
     ("gripper", "jaw-detail", "machinekit/examples/dh-gripper/build/pgc-custom-fingers.mtrg"),
@@ -51,10 +55,17 @@ def main():
     parser.add_argument("--example", choices=[row[0] for row in VIEWS])
     parser.add_argument("--pacing", choices=("normal", "bypass"))
     parser.add_argument("--mode", choices=("none", "caps", "contours"))
+    parser.add_argument("--launch-plan", type=Path,
+                        help="run the capture build this plan names instead of building it")
     options = parser.parse_args()
-    native = ROOT / "app/tests/presentation-capture/build/host/native"
-    environment = dict(os.environ, HAXEON_HOME=str(ROOT / "haxeon"))
-    environment["LD_LIBRARY_PATH"] = ":".join(map(str, [ROOT / "haxeon/out", *sorted(native.iterdir())])) + ":" + environment.get("LD_LIBRARY_PATH", "")
+    options.output.mkdir(parents=True, exist_ok=True)
+    if options.launch_plan is not None:
+        plan = haxeon_launch.read_launch_plan(options.launch_plan)
+    else:
+        with (options.output / "build.log").open("w") as log:
+            plan = haxeon_launch.launch_plan(ROOT / "app/tests/haxeon.presentation-capture.json", log=log,
+                                             keep=options.output / "launch-plan.json")
+    environment = plan.environment()
     environment["NK_SCENE_GPU_TIMING_INTERVAL"] = "1"
     summaries = []
     cameras = {}
@@ -73,12 +84,12 @@ def main():
                     environment["NK_X11_DISABLE_FRAME_SYNC"] = "1" if bypass else "0"
                     environment["NK_SCENE_GPU_TIMINGS"] = str(directory / "gpu-timings.jsonl")
                     (directory / "gpu-timings.jsonl").write_text("")
-                    args = [str(ROOT / "haxeon/scripts/hl"), str(ROOT / "app/tests/presentation/build/host/capture.hl"), f"--view={view}", f"--section-mode={mode}", "--section-drag=60", f"--project={ROOT / project}", f"--capture-dir={directory}", f"--capture-seconds={options.seconds}", "--msaa=4", "--reset-workspace", "--perspective", "--width=1800", "--height=900"]
+                    args = [*plan.command_line(), f"--view={view}", f"--section-mode={mode}", "--section-drag=60", f"--project={ROOT / project}", f"--capture-dir={directory}", f"--capture-seconds={options.seconds}", "--msaa=4", "--reset-workspace", "--perspective", "--width=1800", "--height=900"]
                     for attempt in range(4):
                         directory.mkdir(parents=True,exist_ok=True)
                         (directory / "gpu-timings.jsonl").write_text("")
                         with (directory / "run.log").open("w") as log:
-                            subprocess.run(args, cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=120)
+                            subprocess.run(args, cwd=plan.cwd, env=environment, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=120)
                         try:
                             summary = dict(summarize(directory), example=name, bypass=bypass, repeat=repeat)
                             reference=cameras.setdefault(name,summary["viewProjection"])

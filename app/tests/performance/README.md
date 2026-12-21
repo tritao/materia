@@ -2087,9 +2087,9 @@ hardware validation before replacing this local mitigation.
 
 `section-drag.py` runs See inside and Jaw detail with no section, caps only,
 and caps plus contours, each with normal X11 acknowledgement pacing and with
-`NK_X11_DISABLE_FRAME_SYNC=1`. It changes no desktop settings. Build
-`app/tests/haxeon.presentation-capture.json` to
-`app/tests/presentation/build/host/capture.hl`, then run:
+`NK_X11_DISABLE_FRAME_SYNC=1`. It changes no desktop settings. It builds
+`app/tests/haxeon.presentation-capture.json` and runs each capture from its launch
+plan (`--launch-plan PLAN` runs a build planned earlier):
 
 ```sh
 DISPLAY=:0 python app/tests/performance/section-drag.py --seconds 8

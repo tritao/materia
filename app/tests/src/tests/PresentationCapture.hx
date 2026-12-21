@@ -105,7 +105,7 @@ package tests;
           }
           editor.invalidateView();
           selected = true;
-          lastTick = Sys.time();
+          lastTick = haxeon.platform.app.PlatformClock.now();
           var metrics = editor.ui.frameMetrics;
           if (metrics != null) lastFrame = metrics.frameNumber;
         }
@@ -113,7 +113,8 @@ package tests;
         var metrics = editor.ui.frameMetrics;
         if (metrics == null || metrics.frameNumber == lastFrame) continue;
         lastFrame = metrics.frameNumber;
-        var now = Sys.time(), viewport = editor.perspectiveViewport;
+        // On the platform clock, as the renderer's GPU timings are, so the report matches each frame to its render.
+        var now = haxeon.platform.app.PlatformClock.now(), viewport = editor.perspectiveViewport;
         if (viewport == null) throw "Missing presentation viewport";
         var controller = viewport.presentation;
         if (controller == null) throw "Missing presentation controller";
