@@ -16,12 +16,10 @@ language bindings, and disables IPP, ADE, ITT, OpenCL, CUDA, TBB, OpenMP,
 GUI and video backends, and image codec dependencies. The OpenCV build is an
 `ExternalProject` so its CMake settings stay isolated from Materia.
 
-The shared installation on this host is
-`/home/joao/dev/materia-deps/opencv/4.14.0-trimmed-v2`. Later worktrees should
-set `VISIONKIT_OPENCV_DIR` to that path. The OpenCV build configuration is
-Release with position independent code and the flags in `cmake/OpenCV.cmake`.
-The initial configure-to-install build took about 114 seconds on this host.
-The final configuration has `WITH_VTK=OFF` and `WITH_OBSENSOR=OFF`; the
+A prebuilt trimmed OpenCV installation can be shared across checkouts and
+worktrees by setting `VISIONKIT_OPENCV_DIR` to the install prefix. The OpenCV
+build configuration is Release with position-independent code and the flags in
+`cmake/OpenCV.cmake`. With `WITH_VTK=OFF` and `WITH_OBSENSOR=OFF`, the
 installed `lib/` contains exactly the six static module archives listed above.
 VisionKit links system zlib alongside the static OpenCV archives.
 
@@ -43,17 +41,10 @@ These options are explicitly `OFF`: `BUILD_TESTS`, `BUILD_PERF_TESTS`,
 `WITH_EIGEN`, `WITH_LAPACK`, `WITH_CAROTENE`, and `WITH_KLEIDICV`.
 The excluded-module check runs after installation for fresh builds.
 
-The existing shared `4.14.0-trimmed-v2` prefix was built before the final
-Eigen/LAPACK opt-outs: its cache has both enabled and its exported targets
-reference Eigen. It remains usable on this host, but it is not the reference
-for a new portable build. The earlier `trimmed-v1` build enabled VTK and is
-obsolete. Future shared prefixes should be identified by a digest of the
-complete configure flags, rather than a manually incremented suffix.
+When reusing a shared OpenCV prefix across checkouts, key the prefix by a digest
+of the complete configure flags so flag changes never reuse a stale install.
 
 OpenCV also contains Berkeley SoftFloat (BSD 3-Clause; `modules/core/3rdparty/SoftFloat/COPYING.txt`)
 and KAZE and AKAZE (BSD-style licenses; `modules/features2d/src/kaze/LICENSE.KAZE`
-and `LICENSE.AKAZE`). The existing shared prefix uses Eigen (MPL 2.0,
-with some files offered under LGPL 2.1 or MPL 2.0;
-`/usr/share/doc/libeigen3-dev/copyright` on this host). The CLI uses the
-vendored stb image decoder from `animkit/native/vendor/stb` under its MIT
-option (`LICENSE`).
+and `LICENSE.AKAZE`). The CLI uses the vendored stb image decoder from
+`haxeon/packages/animation/native/vendor/stb` under its MIT option (`LICENSE`).

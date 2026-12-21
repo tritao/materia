@@ -35,7 +35,9 @@ Everything in this repository and its submodules:
   ManufacturingKit, VisionKit, AnimKit, HumanKit, BimKit.
 - **The editor**, desktop and web.
 - **The machine examples** and their fabrication outputs (BOMs, cut lists,
-  weld sequences, shop packets).
+  weld sequences, shop packets), plus drawing/DXF/STEP package *generators*
+  parameterized by caller-supplied issuer metadata, public datasheet parameters,
+  and generic catalog-import tooling whose local caches stay gitignored.
 - **The controller interface**, as an open, versioned specification:
   - the RKD device protocol (records, frame codec, versioning);
   - the deployment and device-layout formats;
@@ -62,6 +64,19 @@ Rule of thumb: what someone needs in order to *understand, build and run* a
 machine is open. What someone pays for is *a finished, certified, supported
 product*.
 
+### Engineering design vs. purchasing operations
+
+- **Public (`materia`):** Engineering specifications, CAD models, BOMs,
+  tolerance and inspection requirements, supplier-package generators (accepting
+  company/contact issuer metadata via CLI flags or environment variables, with
+  generic placeholders as defaults), public datasheet parameters, and generic
+  catalog importers whose downloaded caches remain gitignored.
+- **Private (`materia-internal/procurement/`):** Company legal/postal addresses
+  and personal business contact defaults, direct supplier email addresses and
+  phone numbers, draft or sent RFQs and supplier correspondence, quotes,
+  invoices, regional retail shopping lists, and dated distributor price or
+  shipping tables.
+
 ## 4. Licenses (proposed)
 
 | What | License | Why |
@@ -84,13 +99,15 @@ others). Licenses already recorded in the repo:
 
 | Dependency | License | Constraint |
 |---|---|---|
-| Open CASCADE (CadKit) | LGPL-2.1 + OCCT exception 1.0 | The only copyleft dependency found so far; see below |
-| Eigen | MPL-2.0 | File-level copyleft; changes to Eigen's own files must be shared |
-| MuJoCo, OpenCV 4.14, Descartes Light | Apache-2.0 | None |
-| Ruckig, TOPP-RA, ozz-animation, cgltf, HashLink, Haxe stdlib | MIT | Keep notices |
-| coal, V-HACD, EAIK | BSD-3-Clause | Keep notices |
-| ProxSuite | BSD-2-Clause | Keep notices |
-| stb | Public domain or MIT | None |
+| Open CASCADE (`cadkit/THIRD_PARTY.md`) | LGPL-2.1 + OCCT exception 1.0 | The only copyleft dependency found so far; see below |
+| Eigen (`motionkit/native/THIRD_PARTY.md`) | MPL-2.0 | File-level copyleft; changes to Eigen's own files must be shared |
+| MuJoCo (`simkit/THIRD_PARTY.md`), OpenCV 4.14, Descartes Light | Apache-2.0 | None |
+| Ruckig, TOPP-RA, ozz-animation, cgltf, HashLink, Haxe stdlib, MCAP (`robotkit/THIRD_PARTY.md`), meshoptimizer (`scenekit/THIRD_PARTY.md`), miniz, tinyobjloader | MIT | Keep notices |
+| coal, V-HACD, EAIK, libccd | BSD-3-Clause | Keep notices |
+| ProxSuite, LZ4 `lib/` (`robotkit/THIRD_PARTY.md`) | BSD-2-Clause | Keep notices; RobotKit excludes LZ4's GPL-2.0 `programs/` and `tests/` |
+| lodepng, tinyxml2 | Zlib | Keep notices |
+| Qhull | Qhull (permissive) | Keep notices |
+| stb, MarchingCubeCpp | Public domain or MIT | None |
 
 **Open CASCADE** is fine for the open stack: the source is open anyway, so
 anyone can relink. For **commercial binaries**, prefer not linking OCCT at all.

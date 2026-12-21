@@ -20,11 +20,13 @@ no intermediate waypoints.
 
 ## TOPP-RA C++
 
-- Upstream: <https://github.com/hungpham2511/toppra>
-- Git submodule: `vendor/toppra`, version 0.6.10 at
-  `8121e9af72f5aa589b515aa15e0dc408344c3220`.
+- Source: our fork <https://github.com/tritao/toppra>, branch `materia`, pinned
+  submodule at `vendor/toppra`, commit `558a3404cfd5839ad3539d07e4b5cbd361812848`
+  (`0.6.10-23-g558a340`).
+- Upstream base: <https://github.com/hungpham2511/toppra>, tag `0.6.10`
+  (`8121e9af72f5aa589b515aa15e0dc408344c3220`).
 - License: MIT; full text at `vendor/toppra/LICENSE`.
-- Dependency: Eigen 3, MPL-2.0, provided through `Eigen3::Eigen`.
+- Dependency: Eigen 3, MPL-2.0, provided through `Eigen3::Eigen` (see below).
 
 The audited compiled C++ sources are `constraint.cpp`,
 `constraint/linear_joint_velocity.cpp`,
@@ -35,6 +37,56 @@ The audited compiled C++ sources are `constraint.cpp`,
 filter excludes qpOASES, GLPK, Python bindings, Pinocchio, torque and
 Cartesian constraints, and parametrizer implementations. Only the Seidel
 LP solver is constructed by MotionKit.
+
+### Fork commits on `materia` (23 commits over upstream `0.6.10`)
+
+Upstreamable bugfixes, numerical hardening, performance work, and features (20 commits):
+
+1. `c3075998` — Seidel: accept a constraint violated within the relative tolerance.
+2. `e1b879b5` — Use the controllable set's control at its upper bound in the forward pass.
+3. `46526792` — Land forward-pass steps that reach the controllable set's bound on it.
+4. `8e9fe000` — Update `HISTORY.md` (#302 degenerate-stage fixes, commits 1–3).
+5. `05e08091` — Take control bounds by reference in `LinearConstraint::allocateParams`.
+6. `4a5f139b` — Replace solver constraint records on re-initialization instead of appending.
+7. `56f3c2bd` — Validate gridpoints before mutating `m_N` in `setGridpoints`.
+8. `5519c234` — Reset `m_initialized` when replacing an algorithm's solver.
+9. `a2102fcf` — Track solver initialization generation when sharing a `SolverPtr`.
+10. `2d3b919f` — Seidel: bound rounding error of rows when eliminating a fixed coordinate.
+11. `147a9855` — Seidel: solve problems with an exactly fixed coordinate in 1D.
+12. `bc8f5e12` — Seidel: start coordinates absent from the objective at a finite in-bounds value.
+13. `8dc87fe6` — Skip forward-pass LP where the certified backward upper-bound control suffices.
+14. `8add1ed8` — Add `computeControllableSetsFromSquaredSpeed` / `computePathParametrizationFromSquaredSpeed` for exact terminal squared-velocity intervals.
+15. `783c3413` — Replay recorded solver failures from a `.case` corpus with seeded equivalent variants.
+16. `0877e19a` — Bind polynomial coefficient matrices by `const auto&` instead of copying.
+17. `a00801ee` — Add `eval_single_into` to evaluate paths into caller-owned storage without temporaries.
+18. `ec873cb3` — Seidel: write stage rows with `.noalias()` instead of temporary vectors.
+19. `d97baed2` — Reuse constraint-record and stage-matrix capacity across solver re-initializations.
+20. `558a3404` — Retain the original forward-pass LP controls in `ParametrizationData`.
+
+Fork-specific windowed-planning APIs (3 commits):
+
+21. `5b43d562` — Add `releaseSolverWorkspace` and `computeForwardFromControllableSets` for windowed planning with a shared solver workspace.
+22. `cf1d0528` — Add `updateControllableSetsFromSquaredSpeed` for incremental streaming window updates.
+23. `11a85f36` — Add `prepareSolverWorkspace` for speculative helper-thread window setup (candidate to drop on next rebase if unused).
+
+Updating: rebase `materia` onto a new upstream tag, rerun TOPP-RA's C++ unit and
+regression-corpus tests plus MotionKit's timing tests, bump the submodule, and
+update this list.
+
+## Eigen 3.4.0
+
+- Upstream: <https://gitlab.com/libeigen/eigen>.
+- Git submodule: `vendor/eigen`, release tag `3.4.0` at
+  `3147391d946bb4b6c68edd901f2add6ac1f31f8c`.
+- License: MPL-2.0 (`vendor/eigen/COPYING.MPL2`). Eigen's source tree also
+  contains optional GPL/LGPL modules (`COPYING.GPL`, `COPYING.LGPL`), which
+  Materia does not include or link; only header-only MPL-2.0 core/dense/sparse
+  headers are consumed.
+- Use: header-only linear algebra library exposed as `Eigen3::Eigen` via a
+  generated `Eigen3Config.cmake` in `motionkit/native/CMakeLists.txt`, shared
+  across MotionKit, TOPP-RA, Descartes Light, EAIK, and ProxQP on both desktop
+  and Emscripten builds. Upstream Eigen CMake, tests, and BLAS/LAPACK backends
+  are not built.
 
 ## Descartes Light core
 
