@@ -2,7 +2,11 @@
 class RackCallerChecks {
   public static function main():Void {
     var args = Sys.args();
-    switch (args.length == 0 ? "gantry" : args[0]) {
+    run(args.length == 0 ? "gantry" : args[0]);
+  }
+
+  public static function run(mode:String = "gantry"):Void {
+    switch (mode) {
       case "gantry":
         GantryChecks.run();
       case "track":

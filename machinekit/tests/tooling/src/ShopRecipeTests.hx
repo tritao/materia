@@ -17,9 +17,11 @@ class ShopRecipeTests {
         + label + ": " + ToolingCodec.canonical(actual) + " expected " + ToolingCodec.canonical(expected);
     }
   }
-  static function main():Void {
-    if (Sys.args().length != 1) throw "Supply machinekit/tests/tooling/shop-recipe-reference.json";
-    var reference:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(Sys.args()[0]).unwrap());
+  public static function run(?referencePath:String):Void {
+    assertions = 0;
+    var path = referencePath != null ? referencePath
+      : machinekit.catalog.RepositoryRoot.path("machinekit/tests/tooling/shop-recipe-reference.json");
+    var reference:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
     var base = CastingShopRecipe.tooling("mill-base-panel-eps-review");
     for (name in ["base", "column"]) {
       var expected:Dynamic = Reflect.field(reference, name + "Recipe");

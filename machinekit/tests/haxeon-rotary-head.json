@@ -1,9 +1,0 @@
-{
-  "version": 1,
-  "package": { "name": "machinekit-rotary-head-tests" },
-  "entry": "RotaryHeadCheck",
-  "sourceRoots": ["src", "../../machines/flexspline-hobber/machine", "../../machines/flexspline-hobber/scenes", "../../machines/flexspline-hobber/checks", "../../machines/flexspline-hobber/studies"],
-  "dependencies": { "collisionkit-native": {"path": "../../collisionkit/native"}, "machinekit": { "path": ".." } },
-  "target": "host",
-  "outputDir": "build/rotary-head"
-}

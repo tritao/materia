@@ -9,7 +9,9 @@ private class LintCounts {
 
 /** Report default-recipe and exported BOM identity problems without failing the rollout. */
 class BomLintReport {
-  public static function main():Void {
+  public static function main():Void run(Sys.args());
+
+  public static function run(paths:Array<String>):Void {
     var bad = 0, unavailable = 0, checked = 0;
     for (type in MachineKitComponents.standard().all()) {
       var number:String;
@@ -28,7 +30,7 @@ class BomLintReport {
       }
     }
     Sys.println('recipes: $checked checked, $bad invalid, $unavailable defaults unavailable');
-    for (path in Sys.args()) {
+    for (path in paths) {
       var doc:Dynamic = machinekit.component.BomJson.parse(std.fs.Files.readText(path).unwrap());
       var engineering = new LintCounts();
       lintNode(doc.assembly, path, engineering);

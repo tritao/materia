@@ -9,7 +9,7 @@ class WeldingRecipeTests {
   static function near(actual:Float, expected:Float, message:String):Void check(Math.abs(actual - expected) < 1e-8,
     '$message: expected $expected, got $actual');
 
-  static function main():Void {
+  public static function main():Void {
     var wire = {diameterMm: 1.2, depositionEfficiency: 0.95, maxSpeedMPerMin: 16.0};
     var ordinary = WeldingRecipe.passes(5, wire);
     check(ordinary.length == 1, "5 mm remains one pass");

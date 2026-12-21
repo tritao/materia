@@ -5,8 +5,26 @@
     "name": "cadbridge-tests"
   },
   "entry": "tests.CadBridgeTests",
-  "sourceRoots": ["src", "../../examples", "../../examples/mobile-base", "../../examples/robot-arm", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"],
+  "scopeSourceRoots": false,
+  "sourceRoots": [
+    "src",
+    "collision/src",
+    "../../examples",
+    "../../examples/mobile-base",
+    "../../examples/printer",
+    "../../examples/robot-arm",
+    "../../examples/robot-welder",
+    "../../examples/track-arm",
+    "../../../machines/flexspline-hobber/machine",
+    "../../../machines/flexspline-hobber/scenes",
+    "../../../machines/flexspline-hobber/checks",
+    "../../../machines/flexspline-hobber/studies",
+    "../../../processkit/tests/moonraker"
+  ],
   "dependencies": {
+    "collisionkit-native": {
+      "path": "../../../collisionkit/native"
+    },
     "haxeon-platform": {
       "path": "../../../haxeon/packages/platform"
     },

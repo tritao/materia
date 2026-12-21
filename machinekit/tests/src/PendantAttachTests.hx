@@ -10,7 +10,7 @@ class PendantAttachTests {
     if (!condition) throw message;
   }
 
-  static function main():Void {
+  public static function main():Void {
     var stage = new XyzStage();
     var machine = PendantMachine.attachedTo(stage);
     check(machine.prefix == "pendant/", "the pendant is included under its own id");

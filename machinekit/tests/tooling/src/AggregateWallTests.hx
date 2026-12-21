@@ -41,7 +41,7 @@ class AggregateWallTests {
       }
     };
   }
-  static function main():Void {
+  public static function main():Void {
     var scope = new Scope();
     try {
       var slab = scope.own(Part.box(100, 80, 20));

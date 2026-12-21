@@ -24,7 +24,7 @@ class ToolingReleaseTests {
       });
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 1e-6,
     message + ": " + a + " vs " + b);
-  static function main():Void {
+  public static function main():Void {
     var scope = new Scope();
     try {
       var blank = scope.own(box(0, 0, 0, 10, 10, 10));

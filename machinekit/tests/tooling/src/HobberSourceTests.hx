@@ -229,7 +229,7 @@ import materia.assembly.AssemblyFrames as F;
       }
     }
   }
-  static function main():Void {
+  public static function main():Void {
     bodyIntent();
     Sys.println("Hobber source cavity intent passed");
     foundationIntent();

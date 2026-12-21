@@ -36,7 +36,7 @@ class CastingMoldViewTests {
       faceRanges: []
     };
   }
-  static function main():Void {
+  public static function main():Void {
     var ids = ["bed", "insert-seat", "anchor-bolt", "lifting-insert"];
     var definition:AssemblyDefinition = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,

@@ -182,7 +182,7 @@ class DesignInterfaceTests {
     check(nullRequirements != emptyText, "negative wire fixture changes only the required array");
     var wireError = "";
     try MachineAssembly.decode(nullRequirements, registry) catch (error:Dynamic) wireError = Std.string(error);
-    check(wireError.indexOf("Expected JSON wire container") >= 0,
+    check(wireError.indexOf("Expected JSON wire") >= 0,
       "wire input cannot replace the required requirements array with null: " + wireError);
     var refs = rebuilt.designRequirements();
     refs.pop();

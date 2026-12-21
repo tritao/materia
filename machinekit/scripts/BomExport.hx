@@ -11,8 +11,9 @@ private class BomExample {
 
 /** Builds a named example without running its preview or interference checks. */
 class BomExport {
-  public static function main():Void {
-    var args = Sys.args();
+  public static function main():Void run(Sys.args());
+
+  public static function run(args:Array<String>):Void {
     if (args.length == 1 && args[0] == "--occurrence-names") {
       OccurrenceNamesAudit.main();
       return;

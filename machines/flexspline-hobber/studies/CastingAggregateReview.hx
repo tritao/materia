@@ -12,10 +12,9 @@ import machinekit.tooling.ToolingProcessExport;
 
 /** Source-only decision report. No source mutation, kit export or CAM run. */
 class CastingAggregateReview {
-  static function main():Void {
-    var args = Sys.args(), out = args.length == 0 ? "machines/flexspline-hobber/build/aggregate-review" : args[0];
+  public static function run(?outDir:String, ?only:String):Void {
+    var out = outDir == null ? "machines/flexspline-hobber/build/aggregate-review" : outDir;
     machinekit.tooling.ToolingFiles.directory(out);
-    var only = args.length > 1 ? args[1] : null;
     if (only != null && ["base",
       "column", "plinth", "hobber-column"].indexOf(only) < 0) throw "Unknown casting selector: " + only;
     var frame = MillProject.smallFrame();

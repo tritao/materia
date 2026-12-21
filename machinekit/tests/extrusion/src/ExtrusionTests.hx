@@ -152,7 +152,7 @@ class ExtrusionTests {
     doc.close();
   }
 
-  static function main():Void {
+  public static function main():Void {
     check(ExtrusionCatalog.catalog().designations().length == 62, "Six generic series plus two supplier sections");
     for (id in ExtrusionCatalog.catalog().designations()) {
       var profile = new ExtrusionProfile(id);

@@ -19,7 +19,7 @@ class AggregateSourceChecks {
     near(actual.y, expected[1], message + " Y");
     near(actual.z, expected[2], message + " Z");
   }
-  static function main():Void {
+  public static function main():Void {
     var reference:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
       .readText(RepositoryRoot.path("machinekit/tests/tooling/fixtures/foundation-design/aggregate-interface-reference.json"))
       .unwrap());

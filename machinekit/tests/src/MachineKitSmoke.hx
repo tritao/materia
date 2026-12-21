@@ -3217,6 +3217,58 @@ class MachineKitSmoke {
       name: "ports",
       run: ports,
       weight: 0.05
+    }, {
+      name: "RouterRebuildBench",
+      run: RouterRebuildBench.main,
+      weight: 0.5
+    }, {
+      name: "EaikModelExport",
+      run: EaikModelExport.main,
+      weight: 0.5
+    }, {
+      name: "SheetRouterAxesTests",
+      run: SheetRouterAxesTests.main,
+      weight: 1.0
+    }, {
+      name: "SheetRouterFemChecks",
+      run: SheetRouterFemChecks.main,
+      weight: 1.0
+    }, {
+      name: "MobileWelderStationTests",
+      run: MobileWelderStationTests.main,
+      weight: 0.5
+    }, {
+      name: "RackCallerChecks",
+      run: () -> RackCallerChecks.run(),
+      weight: 1.0
+    }, {
+      name: "RouterRackMountChecks",
+      run: () -> RouterRackMountChecks.run(),
+      weight: 1.0
+    }, {
+      name: "CableChainBindingTests",
+      run: CableChainBindingTests.main,
+      weight: 0.5
+    }, {
+      name: "RouterMountClearanceTests",
+      run: RouterMountClearanceTests.main,
+      weight: 0.5
+    }, {
+      name: "ScrewControllerTests",
+      run: ScrewControllerTests.run,
+      weight: 0.2
+    }, {
+      name: "FormerManufacturingTests",
+      run: FormerManufacturingTests.main,
+      weight: 1.0
+    }, {
+      name: "WeldProbeTests",
+      run: WeldProbeTests.main,
+      weight: 0.5
+    }, {
+      name: "MobileWeldStationChecks",
+      run: MobileWeldStationChecks.main,
+      weight: 0.5
     }]);
     if (everything) trace("MachineKit smoke passed");
   }

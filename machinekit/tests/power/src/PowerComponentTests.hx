@@ -22,7 +22,7 @@ class PowerComponentTests {
     try action() catch (_:Dynamic) rejected = true;
     check(rejected, detail);
   }
-  static function main():Void {
+  public static function main():Void {
     var battery = new BatteryPack(48, 25000, 1000, 600, 300, 230, 2);
     var storage = BatteryStorage.of(battery);
     check(storage != null && storage.nominalVolts == 48 && storage.capacityWh == 25000,

@@ -19,7 +19,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
-typedef Vec = {x:Float, y:Float, z:Float}
+private typedef Vec = {x:Float, y:Float, z:Float}
 
 /** A part that only states its bolted faces, for exercising `JointFasteners`. */
 class FaceBlock extends MachineComponent {

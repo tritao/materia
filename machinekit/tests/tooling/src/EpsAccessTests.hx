@@ -772,7 +772,7 @@ import materia.tooling.casting.MoldRegions;
       "Unrelated non-box cuts retain their native route without disabling exact box networks");
   }
 
-  static function main():Void {
+  public static function main():Void {
     declaredBedNetwork();
     transverseBore();
     elevatedThroughMask();

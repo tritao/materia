@@ -1,5 +1,5 @@
 class MobileWelderStationTests {
-  static function main():Void {
+  public static function main():Void {
     var cell = new MobileWelderCell();
     var scene = MobileWelderPreview.design(cell);
     var steps = new MobileWeldStations(cell, scene).mission();

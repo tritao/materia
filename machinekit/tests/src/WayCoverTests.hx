@@ -11,7 +11,7 @@ import machinekit.motion.LinearRail;
 import machinekit.motion.LinearRailBlock;
 import materia.assembly.AssemblyFrames;
 
-typedef Vec = {x:Float, y:Float, z:Float}
+private typedef Vec = {x:Float, y:Float, z:Float}
 
 /**
  * `WayCover` on a vertical axis: a carriage on a rail rises from a base, a bellows or telescopic cover between base and carriage.

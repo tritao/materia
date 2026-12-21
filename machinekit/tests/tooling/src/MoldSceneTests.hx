@@ -11,7 +11,7 @@ class MoldSceneTests {
     assertions++;
     if (!value) throw message;
   }
-  static function main():Void {
+  public static function main():Void {
     if (Sys.args().indexOf("--compact") >= 0) {
       var capacity = new machinekit.milling.MillCapacityLayout();
       var frame = BenchMillFrame.create(capacity.frame, capacity.zLayout());

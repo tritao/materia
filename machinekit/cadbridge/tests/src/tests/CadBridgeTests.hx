@@ -76,11 +76,21 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
 import std.bytes.Bytes;
+import std.test.Shards;
 /** M6 acceptance tests for machinekit/cadbridge: CadKit Face and BimKit wall -> WorkSurface, and BIM hierarchy -> FrameTree3. */
 class CadBridgeTests {
   static var assertions = 0;
 
   public static function main():Void {
+    var everything = Shards.run([
+      {name: "CadBridgeCore", run: runCore},
+      {name: "CellCollisionTests", run: CellCollisionTests.main},
+      {name: "BeltResonanceTests", run: BeltResonanceTests.run}
+    ]);
+    if (everything) Sys.println('CadBridge tests passed ($assertions assertions)');
+  }
+
+  static function runCore():Void {
     testEnclosingHull();
     testEndEffectorCollisionPieces();
     testMachineAssemblyMassBridge();
@@ -100,7 +110,6 @@ class CadBridgeTests {
     testWallBridgeAreaNormalAndExclusion();
     testBimFrameHierarchy();
     testBimWallToPatchPlanEndToEnd();
-    Sys.println('CadBridge tests passed ($assertions assertions)');
   }
 
   static function testEndEffectorCollisionPieces():Void {

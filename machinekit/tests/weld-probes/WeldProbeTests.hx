@@ -37,7 +37,7 @@ class WeldProbeTests {
         bound.tiltV);
     });
   }
-  static function main():Void {
+  public static function main():Void {
     var plate = Part.box(100, 80, 10);
     var cutter = Part.box(20, 20, 20);
     var pierced = plate.subtract(cutter);

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "machinekit-core-tests"
+  },
+  "entry": "MachineKitCoreTests",
+  "scopeSourceRoots": false,
+  "sourceRoots": [
+    "src",
+    "../src",
+    "../belt-mesh",
+    "../casting/src",
+    "../enclosure/src",
+    "../extrusion/src",
+    "../feet/src",
+    "../linear-module/src",
+    "../mounting/src",
+    "../power/src",
+    "../tooling/src",
+    "../welding-recipe/src",
+    "../../examples/bench-mill",
+    "../../examples/box-mold",
+    "../../examples/cnc-router",
+    "../../examples/corexy",
+    "../../examples/enclosure-kit",
+    "../../examples/extrusion-frame",
+    "../../examples/linear-stage",
+    "../../examples/xyz-stage",
+    "../../../machines/casting-shop",
+    "../../../machines/flexspline-hobber/checks",
+    "../../../machines/flexspline-hobber/machine",
+    "../../../machines/flexspline-hobber/scenes",
+    "../../../machines/flexspline-hobber/studies",
+    "../../../manufacturingkit/tests/tooling/src"
+  ],
+  "dependencies": {
+    "cadkit": { "path": "../../../cadkit" },
+    "camkit": { "path": "../../../camkit" },
+    "cnckit": { "path": "../../../cnckit" },
+    "machinekit": { "path": "../.." },
+    "manufacturingkit": { "path": "../../../manufacturingkit" },
+    "projectkit": { "path": "../../../projectkit" },
+    "robotkit-autonomy": { "path": "../../../robotkit/autonomy" },
+    "toolpathkit": { "path": "../../../toolpathkit" }
+  },
+  "target": "host",
+  "outputDir": "build"
+}

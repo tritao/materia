@@ -1,7 +1,11 @@
 /** Separate process per bed/check keeps native CAD within the router case cap. */
 class RouterRackMountChecks {
   public static function main():Void {
-    var args = Sys.args(), mode = args.length == 0 ? "contracts" : args[0];
+    var args = Sys.args();
+    run(args.length == 0 ? "contracts" : args[0], args.length > 1 ? Std.parseFloat(args[1]) : 2600.0);
+  }
+
+  public static function run(mode:String = "contracts", bed:Float = 2600.0):Void {
     switch mode {
       case "contracts":
         AssemblyLargePartsTests.main();
@@ -27,7 +31,6 @@ class RouterRackMountChecks {
           }));
         }
       case "zero", "travel", "service", "model":
-        var bed = args.length > 1 ? Std.parseFloat(args[1]) : 2600.0;
         if (bed != 2600 && bed != 3150) throw "Choose bed 2600 or 3150";
         var machine = new SheetRouter(new SheetRouterSpec(bed));
         machine.check().throwIfErrors();

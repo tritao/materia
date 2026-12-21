@@ -78,9 +78,11 @@ class ScrewLinearModuleChecks {
     air.close();
     cache.close();
   }
-  public static function main():Void {
+  public static function main():Void run(Sys.args());
+
+  public static function run(?requested:Array<String>):Void {
     HobberComponents.install();
-    var requested = Sys.args(), selected = 0;
+    var requested = requested == null ? [] : requested, selected = 0;
     for (size in [
       {profile: "HGH15CA", stroke: 20.0, spacing: 150.0, blocks: 80.0},
       {profile: "HGH15CA", stroke: 30.0, spacing: 150.0, blocks: 80.0}

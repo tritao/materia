@@ -86,7 +86,7 @@ import materia.tooling.casting.CastingMoldPlanner;
       "Missing envelope filler fails exact reconstruction: " + message);
   }
 
-  static function main():Void {
+  public static function main():Void {
     fixture();
     Sys.println('EnvelopeMoldTests: $assertions assertions passed');
   }
