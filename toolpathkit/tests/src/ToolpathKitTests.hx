@@ -123,6 +123,18 @@ class ToolpathKitTests {
     try new Setup("1", new Vec3(0, 0, 0),
       new SetupStock(-1, 1, -1, 1, 0, -0.02, 0.01)).validate(shortH.ops, measured) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "validation must cut at the physical tip under a wrong H length";
+    // A valid short finishing arc whose last subdivision rounds one ulp beyond its length.
+    // Stock/fixture validation must still inspect its exact endpoint without relaxing pointAt's domain.
+    var finishingTools = new ToolLibrary();
+    finishingTools.set(new Tool(1, 0.01, 0.0002));
+    var finishingArc = PathGeometry.Arc(new Vec3(0, 0, -0.001),
+      0.0004915744041504617, -1.6057845633756542, 1.6407727999546478);
+    new Setup("1", new Vec3(0, 0, 0), new SetupStock(-0.01, 0.01, -0.01, 0.01, 0, -0.002, 0.001))
+      .validate([
+        ToolpathOp.ToolChange(1, Provenance.cam(10)),
+        ToolpathOp.ToolLengthOffset(1, 0.01, Provenance.cam(10)),
+        ToolpathOp.Move(Cut, finishingArc, 0.01, 0, Provenance.cam(10))
+      ], finishingTools);
     var profile = CutterProfile.bullNose(0.006, 0.001, 0.02).withShank(0.005, 0.01).withHolder(0.02, 0.015);
     var decoded = CutterProfile.decode(profile.encode());
     if (Std.string(decoded.segments) != Std.string(profile.segments)) throw "cutter profile codec round trip";

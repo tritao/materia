@@ -19,6 +19,8 @@ class Tool {
 
   /** The tool's shape; null when only its diameter is known. */
   public final cutter:Null<CutterProfile>;
+  /** Cutting edges around the tool; zero when unknown. */
+  public final flutes:Int;
 
   public function new(number:Int,
       length:Float,
@@ -26,15 +28,17 @@ class Tool {
       ?cutter:CutterProfile,
       ?fluteLength:Float,
       ?stickOut:Float,
-      ?nominalDiameter:Float) {
-    if (number < 0 || !Math.isFinite(length)
-      || !Math.isFinite(diameter) || diameter < 0.0) throw "CNC tool needs a non-negative number and finite dimensions";
+      ?nominalDiameter:Float,
+      flutes:Int = 0) {
+    if (number < 0 || !Math.isFinite(length) || !Math.isFinite(diameter) || diameter < 0.0
+      || flutes < 0) throw "CNC tool needs a non-negative number, finite dimensions and a flute count";
     if (cutter != null && Math.abs(cutter.cuttingDiameter() - diameter) > 1e-9 * Math.max(1.0,
       diameter)) throw 'CNC tool $number diameter does not match its cutter shape';
     this.number = number;
     this.length = length;
     this.diameter = diameter;
     this.cutter = cutter;
+    this.flutes = flutes;
     for (value in [fluteLength, stickOut, nominalDiameter]) if (value != null
       && (!Math.isFinite(value) || value <= 0)) throw "Invalid declared tool reach/nominal diameter";
     if (fluteLength != null && stickOut != null && fluteLength > stickOut) throw "Tool flutes exceed stick-out";
@@ -44,10 +48,15 @@ class Tool {
   }
 
   /** A tool whose diameter comes from its shape. */
-  public static function shaped(number:Int, length:Float, cutter:CutterProfile):Tool return new Tool(number,
+  public static function shaped(number:Int, length:Float, cutter:CutterProfile,
+      flutes:Int = 0):Tool return new Tool(number,
     length,
     cutter.cuttingDiameter(),
-    cutter);
+    cutter,
+    null,
+    null,
+    null,
+    flutes);
 
   /**
 		The shape to simulate. Without an explicit shape this is a flat end mill
@@ -69,5 +78,6 @@ class Tool {
     cutter,
     fluteLength,
     stickOut,
-    nominalDiameter);
+    nominalDiameter,
+    flutes);
 }

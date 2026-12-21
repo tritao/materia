@@ -32,10 +32,11 @@ class LeadScrew extends MachineComponent {
       nut:LeadScrewNut, alignment:Float):machinekit.transmission.TransmissionRelation {
     if (screw.thread.designation != nut.thread.designation) throw new machinekit.transmission
       .TransmissionDesignError("Lead screw and nut threads differ; update the nut to match the screw");
-    // A coupling's stiffness is in the leader's units, the linear axis's: N/m, where the shaft's is stated in N/mm.
+    // Assembly travel is in millimetres, so this field carries N/mm.
+    // AssemblySimulationBridge converts it to N/m with the joint's length scale.
     var result = new machinekit.transmission.TransmissionRelation(2 * Math.PI * alignment / screw.thread.signedLead(),
       nut.efficiency(),
-      screw.thread.family == Ball ? screw.supportedStiffness(nut) * 1000 : null,
+      screw.thread.family == Ball ? screw.supportedStiffness(nut) : null,
       nut.backlash(),
       nut.drag());
     result.setBasis("stiffness",

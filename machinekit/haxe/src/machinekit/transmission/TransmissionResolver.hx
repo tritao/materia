@@ -15,6 +15,8 @@ class TransmissionResolver {
       && (record.backlash < 0 || !Math.isFinite(record.backlash))) throw "Transmission backlash must be non-negative";
     if (record.drag != null
       && (record.drag < 0 || !Math.isFinite(record.drag))) throw "Transmission drag must be non-negative";
+    if (record.dampingRatio != null && (record.dampingRatio < 0
+      || !Math.isFinite(record.dampingRatio))) throw "Transmission damping ratio must be non-negative";
     var alignment = SenseTools.sign(record.sense);
     function gear(id:String):SpurGear {
       var part = member(id);

@@ -18,6 +18,47 @@ class BenchMillGuideLoads {
     if (assemblyDefinition == null) throw "Guide study requires an assembly definition";
     var physicalView = AssemblyPhysicalPartView.fromSceneArtifact(scene);
     var model = AssemblySimulationBridge.toRobotModel(assemblyDefinition, physicalView, scene.assemblyState).model;
+    // Check the generated assembly-to-SI boundary against the physical shaft+nut+bearing
+    // load path, not against the resolver's own value: an extra conversion makes it 1000x stiff.
+    var initial = new AssemblyState(assemblyDefinition, scene.assemblyState);
+    var geometry = new AssemblyState(assemblyDefinition, scene.assemblyState);
+    for (drive in mill.axisDrives) {
+      var spec = drive.spec, axis = spec.id.toUpperCase();
+      var screwId = prefix + "screw" + axis;
+      var couplings = [for (coupling in model.couplings) if (coupling.id == screwId + "-lead") coupling];
+      if (couplings.length != 1 || couplings[0].stiffnessLaw == null)
+        throw 'Screw $axis must retain its position-dependent stiffness law in the SI model';
+      var law = couplings[0].stiffnessLaw;
+      var lowestExpected = Math.POSITIVE_INFINITY;
+      for (bound in [spec.lower, spec.upper]) {
+        geometry.setJoint(prefix + spec.id, bound);
+        geometry.forwardKinematics();
+        var inverse = AssemblyFrames.inverse(geometry.worldPose(screwId));
+        var fixed = geometry.worldConnector(screwId + "Fixed", "axis");
+        var nutPose = geometry.worldConnector(screwId + "Nut", "bore");
+        var bearingStation = AssemblyFrames.transformPoint(inverse, fixed.x, fixed.y, fixed.z).z;
+        var nutStation = AssemblyFrames.transformPoint(inverse, nutPose.x, nutPose.y, nutPose.z).z;
+        var shaft = drive.screw.axialComplianceBetween(bearingStation, nutStation);
+        var expectedNPerM = (1.0 / (shaft + 1.0 / 200000.0 + 1.0 / 300000.0)) / scene.metresPerUnit;
+        var actualNPerM = law.at(id -> (geometry.joint(id) - initial.joint(id)) * scene.metresPerUnit);
+        if (!(Math.abs(actualNPerM / expectedNPerM - 1) <= 1e-9))
+          throw 'Screw $axis must retain physical stiffness after assembly length conversion';
+        lowestExpected = Math.min(lowestExpected, expectedNPerM);
+      }
+      if (!(couplings[0].stiffness > 0 && couplings[0].stiffness <= lowestExpected * (1 + 1e-9)))
+        throw 'Screw $axis planning stiffness must remain conservative over its travel envelope';
+    }
+    // Independently validate the encoder datum against the assembled SI model,
+    // including guide blocks upstream of the head in the moving subtree.
+    var gravity = robotkit.model.DriveLoads.basicForAxis(model,
+      prefix + "z",
+      new robotkit.model.SteadyLoads(0, robotkit.model.DriveLoads.GRAVITY));
+    var vertical = [for (coupling in model.couplings) if (coupling.id == prefix + "screwZ-lead") coupling];
+    if (gravity == null || vertical.length != 1 || !(vertical[0].stiffness > 0))
+      throw "Loaded datum check lost its assembled gravity load or screw stiffness";
+    var expectedDatumM = gravity.gravityForce / vertical[0].stiffness;
+    if (Math.abs(mill.gravityDatumCorrectionMm() * scene.metresPerUnit - expectedDatumM) > 1e-12)
+      throw "Loaded encoder datum must equal the assembled gravity force divided by physical screw stiffness";
     var physicalParts:Map<String, materia.assembly.AssemblyPhysical.AssemblyPhysicalPart> = [];
     for (part in physicalView.parts) physicalParts.set(part.id, part);
     var definitions:Map<String, String> = [];

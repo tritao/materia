@@ -1,3 +1,4 @@
+import cnckit.controller.RobotInterfaceRole;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssembly.RobotZoneBox;
 import machinekit.milling.MillPanel;
@@ -22,6 +23,10 @@ typedef MillBounds = {
 
 /** The tending mill: the bare machine on its stand, with a preset vise and convex enclosure panels. */
 class EnclosedBenchMill extends MachineAssembly {
+  /** Assumed air pressure switch setpoint: three quarters of the 600 kPa regulated supply. */
+  public static inline var AIR_PRESSURE_SETPOINT_PA:Float = 450000;
+  /** Assumed switch hysteresis, so supply ripple near the setpoint does not chatter. */
+  public static inline var AIR_PRESSURE_HYSTERESIS_PA:Float = 30000;
   public final mill:BenchMill;
   /** Whether a seated reference workpiece is part of the machine assembly. Tended stock is free. */
   public final includesWorkpiece:Bool;
@@ -41,6 +46,8 @@ class EnclosedBenchMill extends MachineAssembly {
   public final standIds:Array<String> = [];
   /** Controller inputs `input1` to `inputN` carry this machine's own field heads. */
   public final fieldInputCount:Int;
+  /** The robot zone's boxes in this assembly's frame; robot motion during a closed cycle must stay outside them. */
+  public final robotZoneBoxes:Array<RobotZoneBox>;
   final poses = new Map<String, AssemblyFrame>();
 
   public function new(includesWorkpiece:Bool = true) {
@@ -242,7 +249,7 @@ class EnclosedBenchMill extends MachineAssembly {
       new SolenoidValve(true, false),
       AssemblyFrames.translation(serviceX - 48, serviceY, cabinetZ + 180));
     addComponent("viseValve",
-      new SolenoidValve(true, true),
+      new SolenoidValve(true, true, true),
       AssemblyFrames.translation(serviceX + 48, serviceY, cabinetZ + 180));
     var hose:BomItem = {
       partNumber: "REF-PNEU-HOSE-6MM",
@@ -283,6 +290,8 @@ class EnclosedBenchMill extends MachineAssembly {
       {lower: vise.grippedPosition - 0.5, upper: vise.grippedPosition + 0.5, velocity: null, effort: null},
       0.25);
     addPresence("stock-present", "mill/vise/datum", 25);
+    // Assumed: the switch trips at three quarters of the regulated supply, before the vise and door weaken much.
+    addPressureSwitch("air-pressure", "airSupply", AIR_PRESSURE_SETPOINT_PA, AIR_PRESSURE_HYSTERESIS_PA);
     // The robot zone covers what the door moves through and what it encloses: the enclosure with
     // the leaves' plane across their whole travel, and the carriage's path along its rail above
     // the opening. The fixed rail itself is no hazard, so it stays outside the field.
@@ -299,7 +308,18 @@ class EnclosedBenchMill extends MachineAssembly {
     var carriage = box([-slider.width / 2, sliderPose.y - slider.depth / 2, sliderPose.z],
       [doorStroke + slider.width / 2, sliderPose.y + slider.depth / 2, sliderPose.z + slider.height]);
     addMemberConnector("chipTray", "robotZone", AssemblyFrames.inverse(poses.get("chipTray")));
-    addRobotZone("robot-zone", "chipTray/robotZone", [enclosed, carriage]);
+    robotZoneBoxes = [enclosed, carriage];
+    addRobotZone("robot-zone", "chipTray/robotZone", robotZoneBoxes);
+    // The CNC's robot interface finds its field sensors by role, and its drives through their switches' joints.
+    for (binding in [
+      {sensor: "door-open", role: RobotInterfaceRole.DoorOpen},
+      {sensor: "door-closed", role: RobotInterfaceRole.DoorClosed},
+      {sensor: "vise-open", role: RobotInterfaceRole.ViseOpen},
+      {sensor: "vise-clamped", role: RobotInterfaceRole.ViseClamped},
+      {sensor: "stock-present", role: RobotInterfaceRole.PartPresent},
+      {sensor: "robot-zone", role: RobotInterfaceRole.RobotZone},
+      {sensor: "air-pressure", role: RobotInterfaceRole.AirPressureOk}
+    ]) setSensorRole(binding.sensor, binding.role);
     var zoneFront = enclosed.y - enclosed.halfY, zoneTop = enclosed.z + enclosed.halfZ;
     // The logical switch and its field head share an ID; each head has a real cabinet input wire.
     var viseDatum = state().worldConnector("mill/vise/body", "datum");
@@ -340,7 +360,9 @@ class EnclosedBenchMill extends MachineAssembly {
         x: left - 40,
         y: Math.min(zoneFront, carriage.y - carriage.halfY) - 20,
         z: zoneTop
-      }
+      },
+      // The pressure switch sits on the FRL's outlet side, beside its 60 mm body.
+      {id: "air-pressure", kind: "pressure", x: serviceX + 38, y: serviceY, z: cabinetZ + 52}
     ];
     group("Electrical/Sensors");
     for (i in 0...heads.length) {

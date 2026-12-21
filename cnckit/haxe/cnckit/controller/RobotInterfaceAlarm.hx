@@ -17,4 +17,30 @@ enum abstract RobotInterfaceAlarm(Int) from Int to Int {
   var ToolChangeRequired = 12;
   /** The machine's robot zone was entered while the door closed or the machine cut. */
   var RobotInZone = 13;
+  /** The machine's air supply fell below its pressure switch setpoint: the vise and door have no force. */
+  var AirPressureLow = 14;
+}
+
+/** Reading PLC alarm codes back (Haxeon's enum abstracts declare values only). */
+class RobotInterfaceAlarms {
+  /** Whether `code` names an alarm, as read back from the PLC's alarm-code outputs. */
+  public static function known(code:Int):Bool {
+    for (alarm in [
+      RobotInterfaceAlarm.ConflictingRequests,
+      RobotInterfaceAlarm.DoorOpenInterlock,
+      RobotInterfaceAlarm.DoorCloseInterlock,
+      RobotInterfaceAlarm.ClampInterlock,
+      RobotInterfaceAlarm.UnclampInterlock,
+      RobotInterfaceAlarm.CycleInterlock,
+      RobotInterfaceAlarm.DoorOpenTimeout,
+      RobotInterfaceAlarm.DoorCloseTimeout,
+      RobotInterfaceAlarm.ClampTimeout,
+      RobotInterfaceAlarm.UnclampTimeout,
+      RobotInterfaceAlarm.DoorOpenedDuringCycle,
+      RobotInterfaceAlarm.ToolChangeRequired,
+      RobotInterfaceAlarm.RobotInZone,
+      RobotInterfaceAlarm.AirPressureLow
+    ]) if ((alarm:Int) == code) return true;
+    return false;
+  }
 }

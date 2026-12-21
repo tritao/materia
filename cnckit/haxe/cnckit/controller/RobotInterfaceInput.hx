@@ -18,6 +18,8 @@ class RobotInterfaceInput {
   public final axesAtLoad:Bool;
   public final cycleComplete:Bool;
   public final toolChangeRequired:Bool;
+  /** The machine's air pressure switch: the supply holds enough pressure for the vise and door. */
+  public final airPressureOk:Bool;
 
   public function new(requestDoorOpen:Bool,
       requestDoorClose:Bool,
@@ -34,7 +36,8 @@ class RobotInterfaceInput {
       spindleStopped:Bool,
       axesAtLoad:Bool,
       cycleComplete:Bool,
-      toolChangeRequired:Bool) {
+      toolChangeRequired:Bool,
+      airPressureOk:Bool = true) {
     this.requestDoorOpen = requestDoorOpen;
     this.requestDoorClose = requestDoorClose;
     this.requestClamp = requestClamp;
@@ -51,5 +54,6 @@ class RobotInterfaceInput {
     this.axesAtLoad = axesAtLoad;
     this.cycleComplete = cycleComplete;
     this.toolChangeRequired = toolChangeRequired;
+    this.airPressureOk = airPressureOk;
   }
 }

@@ -101,7 +101,16 @@ class RobotModel {
    * still uses the load-sharing envelope below, with torque checked against the complete drive model.
    * Each axis likewise gets only its share of such a motor's force, in proportion to its ratio.
    */
-  public function coupledLimits(id:JointId, ?steady:SteadyLoads, ?motorSpaceBounds:Bool = false):JointLimits {
+  /** When `accelerationSpeed` is supplied, a constant acceleration envelope must fit
+   * every motor's torque curve over [0, accelerationSpeed], rather than its zero-speed peak.
+   * The speed is in this axis's units; coupled motor speed sums use the same box as velocity caps.
+   */
+  public function coupledLimits(id:JointId,
+      ?steady:SteadyLoads,
+      ?motorSpaceBounds:Bool = false,
+      ?accelerationSpeed:Float):JointLimits {
+    if (accelerationSpeed != null && (!Math.isFinite(accelerationSpeed)
+      || accelerationSpeed < 0.0)) throw "Acceleration envelope speed must be finite and non-negative";
     var joint = [for (candidate in joints) if (candidate.id == id) candidate];
     if (joint.length != 1) throw 'Robot model has no joint "$id"';
     var own = joint[0].mechanicalLimits;
@@ -178,6 +187,10 @@ class RobotModel {
           limits.velocity = tighten(limits.velocity, rate);
         }
         var effort = actuator.planningEffort();
+        if (effort != null && accelerationSpeed != null && actuator.drive != null) {
+          var speedScale = Math.abs(ratio) * (motorSpaceBounds ? scales[index] : boxes[index]);
+          effort = Math.min(effort, actuator.torqueCurve().minimumTorque(accelerationSpeed * speedScale));
+        }
         if (effort != null) {
           force += efficiencies[index] * actuator.efficiency * effort * gearing * shares[index];
           driven = true;

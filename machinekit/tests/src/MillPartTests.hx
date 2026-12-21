@@ -27,13 +27,13 @@ class MillPartTests {
       screw.axialComplianceBetween(37.5, 200),
       "shaft path is independent of direction");
     var stiffness = relation.stiffness;
-    // The shaft, the preloaded nut (300 N/um) and the support bearings (200 N/um) are springs in series, in N/m.
+    // Assembly travel and the ratio above use mm, so coupling stiffness is in N/mm (shaft, nut and bearings in series).
     var series = 1.0 / (1.0 / screw.axialStiffness() + 1.0 / 200000.0 + 1.0 / 300000.0);
     near(stiffness == null ? 0 : stiffness,
-      series * 1000,
-      "a ball screw coupling's stiffness is in N/m, with the nut and bearings in series");
+      series,
+      "a ball screw coupling's stiffness is in N/mm, with the nut and bearings in series");
     if (!((stiffness == null ? 0 : stiffness)
-      < screw.axialStiffness() * 1000 * 0.8)) throw "the nut and bearings make the drive softer than its shaft alone";
+      < screw.axialStiffness() * 0.8)) throw "the nut and bearings make the drive softer than its shaft alone";
     if (relation.assumptions().filter(a -> a.label.indexOf("ball screw drive stiffness")
       >= 0).length != 1) throw "A ball screw's stiffness is stated as assumed (shaft, nut and bearings), not as rigid";
     var rebuilt:BallScrew = cast screw.componentType().create(screw.values());

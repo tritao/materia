@@ -79,6 +79,8 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
   public static inline var STOCK_WIDTH:Float = 60;
   public static inline var STOCK_DEPTH:Float = 60;
   public static inline var STOCK_HEIGHT:Float = 20;
+  /** The blank's material specification. */
+  public static inline final STOCK_MATERIAL = "aluminium 6061";
   public static inline var STEP_TICK_HZ:Int = 40000;
   /** Assumed assembly gap between carriage blocks, in mm. */
   public static inline var BLOCK_GAP:Float = 4;
@@ -90,7 +92,8 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
   public final head = new MillHead();
   public final spindle = new SpindleCartridge();
   public final holder = new Er20Holder();
-  public final tool = new EndMill(Er20Holder.BORE_DIAMETER, 22, 35);
+  /** A two-flute mill, the usual choice for aluminium's chip clearance. */
+  public final tool = new EndMill(Er20Holder.BORE_DIAMETER, 22, 35, 2);
   public final guideBlock:LinearRailBlock = LinearRailBlock.metric(RAIL);
   public final specs:Array<MillAxisSpec> = [
     {id: "x", lower: 0, upper: 250, initial: 125},
@@ -233,7 +236,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     if (installedVise == null) {
       if (includeWorkpiece) {
         attach("stock",
-          new RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, "aluminium 6061", "Bearing block blank", null,
+          new RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, STOCK_MATERIAL, "Bearing block blank", null,
           null, true),
           AssemblyFrames.translation(tableX, saddleY, tableTop),
           "table");
@@ -261,7 +264,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       connect("table", "vise/body");
       addMate("vise-mount", "fixed", "table", "to-vise/body", "vise/body", "attach-vise/body");
       if (includeWorkpiece) attach("stock",
-        new RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, "aluminium 6061", "Bearing block blank", null,
+        new RouterPlate(null, STOCK_WIDTH, STOCK_DEPTH, STOCK_HEIGHT, STOCK_MATERIAL, "Bearing block blank", null,
         null, true),
         AssemblyFrames.compose(zeroPose("vise/body"), installedVise.seat),
         "vise/body");
@@ -869,6 +872,11 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       'attach-$id',
       {x: along[0], y: along[1], z: along[2]},
       ratio * spec.initial);
+    if (spec.id == "z") {
+      // Critical damping is an explicit simulation assumption for this drive;
+      // leave stiffness to the position-dependent screw stretch law.
+      setTransmissionOverrides(id + "-lead", Leave, Leave, Leave, State(1.0));
+    }
     supportScrew(id + "-lead", near.support, far.support);
     var driver = motorId + "Driver";
     var index = spec.id == "x" ? 1 : spec.id == "y" ? 2 : 3;
@@ -893,17 +901,47 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     addEncoder(encoderId, id + "-turn", encoderId, motorId);
   }
 
+  /** Predicted loaded encoder datum: gravity stretches the vertical screw by F/K.
+   * A real machine establishes this offset by touch-off under load. This changes
+   * the encoder work origin, not the nominal pocket dimensions or stock allowance.
+   */
+  public function gravityDatumCorrectionMm():Float {
+    var assembly = definition();
+    var axes = [for (joint in assembly.joints) if (joint.id == "z") joint];
+    if (axes.length != 1) throw "Loaded datum needs one vertical axis";
+    var movingRoot = axes[0].child;
+    var parents = mateParents(), mass = 0.0;
+    for (entry in components()) {
+      var at = entry.id;
+      while (at != movingRoot) {
+        var parent = parents.get(at);
+        if (parent == null) break;
+        at = parent;
+      }
+      if (at == movingRoot) mass += entry.component.massProperties().mass;
+    }
+    var relations = assembly.couplings;
+    if (relations == null) throw "Loaded datum needs the vertical screw relation";
+    var vertical = [for (coupling in relations) if (coupling.id == "screwZ-lead") coupling];
+    if (vertical.length != 1) throw "Loaded datum needs one vertical screw relation";
+    var stiffness = vertical[0].stiffness;
+    if (stiffness == null || stiffness == 0) return 0; // An ideal rigid drive has no elastic correction.
+    if (!(stiffness > 0) || !Math.isFinite(stiffness)) throw "Invalid vertical screw stiffness";
+    return mass * robotkit.model.DriveLoads.GRAVITY / stiffness;
+  }
+
   public function workOffset():Array<Float> {
+    var correction = gravityDatumCorrectionMm();
     var installedVise = vise;
     if (installedVise != null) {
       var datum = AssemblyFrames.compose(zeroPose("vise/body"), installedVise.datum);
-      return [datum.x - gaugeZero.x, datum.y - gaugeZero.y, datum.z + STOCK_HEIGHT - gaugeZero.z];
+      return [datum.x - gaugeZero.x, datum.y - gaugeZero.y, datum.z + STOCK_HEIGHT - gaugeZero.z + correction];
     }
     var stock = zeroPose("stock");
     return [
       stock.x - STOCK_WIDTH / 2 - gaugeZero.x,
       stock.y - STOCK_DEPTH / 2 - gaugeZero.y,
-      stock.z + STOCK_HEIGHT - gaugeZero.z
+      stock.z + STOCK_HEIGHT - gaugeZero.z + correction
     ];
   }
   /** CAM forbidden boxes come from the installed clamps in stock work coordinates. */
@@ -950,7 +988,8 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
 
   public function tools():Array<Tool> return [Tool.shaped(1,
     tool.stickout / 1000,
-    tool.cutter().withHolder(Er20Holder.DIAMETER / 1000, Er20Holder.LENGTH / 1000))];
+    tool.cutter().withHolder(Er20Holder.DIAMETER / 1000, Er20Holder.LENGTH / 1000),
+    tool.flutes)];
   public function axisOvertravel(id:String):Float {
     var room = overtravel.get(id);
     if (room == null) throw 'Bench mill has no axis "$id"';

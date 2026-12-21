@@ -8,6 +8,7 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import camkit.CamJob;
 import camkit.CamSheetProfiles;
+import camkit.MillingForces;
 import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
@@ -46,6 +47,36 @@ class CamKitTests {
     }
     CamToolingPanelTests.run();
     assertions += CamCastingContourTests.run();
+    // One tooth of a two-flute 6 mm mill at 8000 rpm and 1200 mm/min removes a 0.075 mm chip; 2 mm deep
+    // in a material of 800 N/mm² that takes 120 N.
+    var twoFlute = new Tool(1, 0.03, 0.006, null, null, null, null, 2);
+    near(MillingForces.peakToothForce(800, twoFlute, 0.02, 8000, 0.002), 120, "milling tooth force is kc · ap · fz");
+    var unknownFlutes = new Tool(2, 0.03, 0.006);
+    var refused = false;
+    try MillingForces.peakToothForce(800, unknownFlutes, 0.02, 8000, 0.002) catch (_:Dynamic) refused = true;
+    check(refused, "milling force refuses a tool of unknown flute count");
+    // A tended machine's program ends parked at its load position: straight up in machine coordinates, then across.
+    var parkTool = new Tool(3, 0.0, 0.002);
+    var parked = new CamJob(0.005, 12000.0).drill([new Vec3(0.01, 0.02, 0.0)], parkTool, -0.003, 0.001, 0.002)
+      .endAt(new Vec3(0.3, 0.1, 0.25)).finish(new Setup("1", new Vec3(0.1, 0.05, 0.02)));
+    var machineMoves = [for (op in parked.ops) switch op {
+      case ToolpathOp.MachineMove(_, Line(from, to), _, _, _): [from, to];
+      case _: null;
+    }].filter(move -> move != null);
+    check(machineMoves.length == 2, "an ended CAM job parks with two machine moves");
+    near(machineMoves[0][0].x, 0.11, "the park starts above the last hole in machine X");
+    near(machineMoves[0][0].z, 0.025, "the park starts at safe Z plus the work origin");
+    near(machineMoves[0][1].x, 0.11, "the park first rises straight up");
+    near(machineMoves[0][1].z, 0.25, "the park rises to the load height");
+    near(machineMoves[1][1].x, 0.3, "the park ends at the load position");
+    check(switch parked.ops[parked.ops.length - 1] {
+      case ToolpathOp.End(_): true;
+      case _: false;
+    }, "the program still ends after parking");
+    var low = false;
+    try new CamJob(0.005, 12000.0).drill([new Vec3(0.01, 0.02, 0.0)], parkTool, -0.003, 0.001, 0.002)
+      .endAt(new Vec3(0.0, 0.0, 0.0)).finish() catch (_:Dynamic) low = true;
+    check(low, "a CAM end position below the last retract is refused");
     var placement:materia.sheet.SheetPartPlacement = {
       id: "gantry-bracket",
       requirementId: "bracket",

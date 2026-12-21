@@ -68,7 +68,8 @@ class BenchMillPreview {
       target: TARGET_PART,
       loop: false,
       controller: {stepTickHz: BenchMill.STEP_TICK_HZ},
-      controllerId: "cncController"
+      controllerId: "cncController",
+      loadPosition: [for (v in cell.loadPosition) v / 1000]
     };
     return SceneArtifact.encode(scene);
   }
@@ -627,8 +628,9 @@ class EnclosedMillChecks {
     var probeDatum = state.worldConnector("mill/vise/body", "datum");
     var probeGauge = state.worldConnector("mill/spindle", "gaugeLine");
     if (Math.abs(probeDatum.x - probeGauge.x) > 1e-6
-      || Math.abs(probeDatum.y - probeGauge.y) > 1e-6 || Math.abs(probeDatum.z + BenchMill.STOCK_HEIGHT - probeGauge.z)
-      > 1e-6) throw "Compiled G54 zero does not align the spindle gauge with the seated stock datum";
+      || Math.abs(probeDatum.y - probeGauge.y) > 1e-6
+      || Math.abs(probeDatum.z + BenchMill.STOCK_HEIGHT - (probeGauge.z - cell.mill.gravityDatumCorrectionMm()))
+      > 1e-6) throw "Compiled G54 zero does not align the loaded spindle gauge with the seated stock datum";
     for (spec in cell.mill.specs) state.setJoint("mill/" + spec.id, 0);
     var scene = SceneArtifact.decode(BenchMillPreview.enclosed());
     var job = scene.machining;

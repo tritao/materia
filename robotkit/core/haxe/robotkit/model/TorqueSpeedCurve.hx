@@ -41,6 +41,14 @@ class TorqueSpeedCurve {
     return torques[last];
   }
 
+  /** Least torque over the entire speed interval [0, upToSpeed], including interior dips. */
+  public function minimumTorque(upToSpeed:Float):Float {
+    if (!Math.isFinite(upToSpeed) || upToSpeed < 0.0) throw "Torque envelope speed must be finite and non-negative";
+    var least = Math.min(torqueAt(0.0), torqueAt(upToSpeed));
+    for (index in 0...speeds.length) if (speeds[index] <= upToSpeed) least = Math.min(least, torques[index]);
+    return least;
+  }
+
   /** The most torque at any speed. */
   public function peakTorque():Float {
     var peak = 0.0;

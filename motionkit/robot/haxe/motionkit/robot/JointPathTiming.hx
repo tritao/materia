@@ -230,9 +230,13 @@ class JointPathTiming {
     return Int64.toFloat(total) * 1e-9;
   }
 
-  /** Improve bends using executed edge time, while certifying every replacement edge. */
+  /**
+   * Improve bends using executed edge time, while certifying every replacement edge. Null when an edge of
+   * `path` itself is not clear in `space`: a sampled planner route the continuous check refuses is no
+   * certificate, and its caller drops that candidate.
+   */
   public function refine(space:motionkit.planner.PlannerSpace,
-      path:Array<Array<Float>>, passes:Int = 4):Array<Array<Float>> {
+      path:Array<Array<Float>>, passes:Int = 4):Null<Array<Array<Float>>> {
     if (path == null || path.length < 2 || passes < 0 || space.dimension()
       != velocity.length) throw "Joint path refinement needs a path, matching space and nonnegative pass count";
     var result = [for (point in path) point.copy()], originalEdges:Array<Float> = [];
@@ -244,8 +248,7 @@ class JointPathTiming {
       for (value in result[index - 1]) originalEdges.push(value);
       for (value in result[index]) originalEdges.push(value);
     }
-    for (clear in space.edgesClear(originalEdges,
-      result.length - 1)) if (!clear) throw "Joint path refinement received an uncertified edge";
+    for (clear in space.edgesClear(originalEdges, result.length - 1)) if (!clear) return null;
     for (pass in 0...passes) {
       var improved = false;
       for (offset in 1...result.length - 1) {

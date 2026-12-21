@@ -51,6 +51,7 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
   public final pressDepth:Float;
   /** Open a physical gripper and allow its valve/stroke dwell before approaching a new part. */
   public final openBeforePick:Bool;
+  final openReady:Null<Void->Bool>;
 
   public static function create(robot:Robot,
       manipulator:KinematicGroup,
@@ -63,7 +64,8 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       ?dwell:Float = 0.4,
       ?pressDepth:Float = 0.003,
       openBeforePick:Bool = false,
-      ?ikTolerance:IkTolerance):HandlingPlanRunner {
+      ?ikTolerance:IkTolerance,
+      ?openReady:Void->Bool):HandlingPlanRunner {
     var count = manipulator.group.count();
     planning.requireGroup(manipulator);
     var limits = planning.validation();
@@ -108,7 +110,8 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       contactSpeed,
       dwell,
       pressDepth,
-      openBeforePick);
+      openBeforePick,
+      openReady);
   }
 
   public function new(motion:ManipulatorMotion,
@@ -120,7 +123,8 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       contactSpeed:Float,
       dwell:Float,
       pressDepth:Float,
-      openBeforePick:Bool = false) {
+      openBeforePick:Bool = false,
+      ?openReady:Void->Bool) {
     if (motion == null || channel == null || channel.length == 0 || home == null
       || !(approachHeight > 0) || !(travelSpeed > 0) || !(contactSpeed > 0) || !(dwell >= 0)
       || !(pressDepth >= 0)) throw "HandlingPlanRunner needs motion, a channel, a home pose and positive speeds";
@@ -134,6 +138,7 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
     this.dwell = dwell;
     this.pressDepth = pressDepth;
     this.openBeforePick = openBeforePick;
+    this.openReady = openReady;
   }
 
   public function run(contact:Vec3, hold:Bool, ?orientation:Quat, ?approach:Vec3):Void motion.run(program(contact,
@@ -154,7 +159,7 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
     var ops:Array<MotionOp> = [];
     if (hold && openBeforePick) {
       ops.push(MotionOp.SetOutput(channel, EventValue.Digital(false)));
-      ops.push(MotionOp.Dwell(dwell));
+      if (openReady == null || !openReady()) ops.push(MotionOp.Dwell(dwell));
     }
     ops = ops.concat([
       MotionOp.MoveL(above,
@@ -183,7 +188,8 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       contactSpeed,
       dwell,
       pressDepth,
-      openBeforePick);
+      openBeforePick,
+      openReady);
   }
 
   public function update(dtSeconds:Float):Void motion.update(dtSeconds);

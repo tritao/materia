@@ -50,6 +50,7 @@ class CamJob {
   var ops:Array<ToolpathOp> = [];
   final indexed:Map<String, Float> = new Map();
   var tools:Array<Tool> = [];
+  var endPosition:Null<Vec3> = null;
 
   /**
 		`safeZ` is the lowest height for rapid traverses over the work. `initial`
@@ -715,16 +716,38 @@ class CamJob {
     return this;
   }
 
+  /**
+    Ends the program with the spindle stopped at `machinePosition`, the
+    controlled point in machine coordinates (G53): first straight up to its
+    height, then across. A robot-tended machine parks there for loading.
+  **/
+  public function endAt(machinePosition:Vec3):CamJob {
+    if (machinePosition == null || !Math.isFinite(machinePosition.x) || !Math.isFinite(machinePosition.y)
+      || !Math.isFinite(machinePosition.z)) throw "CAM end position must be finite";
+    endPosition = machinePosition;
+    return this;
+  }
+
   public function finish(?setup:Setup):ToolpathProgram {
     if (ops.length == 0) throw "CAM job has no operations";
     var result = ArcFitting.fit(ops, arcTolerance);
     var endSpan = Provenance.cam(operationNumber + 1);
+    var placed = setup == null ? new Setup("1", new Vec3(0.0, 0.0, 0.0)) : setup;
     result.push(ToolpathOp.Spindle(Off, 0.0, endSpan));
     if (initialRetract || activeLength > 0) result.push(ToolpathOp.ToolLengthOffset(0, 0.0, endSpan));
+    var end = endPosition;
+    if (end != null) {
+      var origin = placed.workOrigin;
+      var here = new Vec3(current.x + origin.x, current.y + origin.y, current.z + origin.z + activeLength);
+      if (end.z < here.z - 1e-12) throw "CAM end position is below the last retract";
+      var raised = new Vec3(here.x, here.y, end.z);
+      var parkSpan = Provenance.cam(operationNumber + 1, "end-position");
+      result.push(ToolpathOp.MachineMove(MoveKind.Rapid, PathGeometry.Line(here, raised), 0.0, 0.0, parkSpan));
+      result.push(ToolpathOp.MachineMove(MoveKind.Rapid, PathGeometry.Line(raised, end), 0.0, 0.0, parkSpan));
+    }
     result.push(ToolpathOp.End(endSpan));
     var library = new ToolLibrary();
     for (tool in tools) library.set(tool);
-    var placed = setup == null ? new Setup("1", new Vec3(0.0, 0.0, 0.0)) : setup;
     if (setup != null) result.unshift(ToolpathOp.SetSetup(placed.id, Provenance.cam(0)));
     return new ToolpathProgram(result, library, [placed]);
   }

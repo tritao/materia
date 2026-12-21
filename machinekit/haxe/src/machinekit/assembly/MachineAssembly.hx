@@ -757,16 +757,19 @@ typedef MachineAssemblyMassProperties = {
   public function setTransmissionOverrides(id:String,
       stiffness:AllowanceEdit = Leave,
       backlash:AllowanceEdit = Leave,
-      drag:AllowanceEdit = Leave):Void {
+      drag:AllowanceEdit = Leave,
+      dampingRatio:AllowanceEdit = Leave):Void {
     var entry = ownTransmission(id);
     var proposed = DriveSystem.copyTransmission(entry, same);
     proposed.stiffness = editAllowance(entry.stiffness, stiffness);
     proposed.backlash = editAllowance(entry.backlash, backlash);
     proposed.drag = editAllowance(entry.drag, drag);
+    proposed.dampingRatio = editAllowance(entry.dampingRatio, dampingRatio);
     var relation = DriveSystem.resolve(derived(), proposed, null, false);
     entry.stiffness = proposed.stiffness;
     entry.backlash = proposed.backlash;
     entry.drag = proposed.drag;
+    entry.dampingRatio = proposed.dampingRatio;
     DriveSystem.write(mechanical.couplings, mechanical.joints, entry, relation);
     changed();
   }

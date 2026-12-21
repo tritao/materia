@@ -504,12 +504,14 @@ class EndMill extends MachineComponent {
   public final fluteLength:Float;
   /** Length out of the collet. */
   public final stickout:Float;
+  /** Cutting edges around the mill. */
+  public final flutes:Int;
 
-  public function new(diameter:Float, fluteLength:Float, stickout:Float) {
-    if (!(diameter > 0) || !(fluteLength > 0)
-      || !(stickout >= fluteLength)) throw "End mill needs a positive diameter and flutes within its stickout";
-    super('ENDMILL-D${Dimension.format(diameter)}-F${Dimension.format(fluteLength)}-L${Dimension.format(stickout)}',
-      'Flat end mill, ${Dimension.format(diameter)} mm',
+  public function new(diameter:Float, fluteLength:Float, stickout:Float, flutes:Int) {
+    if (!(diameter > 0) || !(fluteLength > 0) || !(stickout >= fluteLength)
+      || flutes < 1) throw "End mill needs a positive diameter, flutes within its stickout and at least one flute";
+    super('ENDMILL-D${Dimension.format(diameter)}-F${Dimension.format(fluteLength)}-L${Dimension.format(stickout)}-Z$flutes',
+      'Flat end mill, ${Dimension.format(diameter)} mm, $flutes flutes',
       "steel",
       true);
     addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
@@ -518,6 +520,7 @@ class EndMill extends MachineComponent {
     this.diameter = diameter;
     this.fluteLength = fluteLength;
     this.stickout = stickout;
+    this.flutes = flutes;
     addConnector("tip", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
@@ -726,7 +729,7 @@ class CncRouter extends AxisBuilder {
   public final foldedZ:Bool;
   public final spindle = new RouterSpindle();
   /** The tool in the spindle, tool 1. */
-  public final tool = new EndMill(6, 22, 30);
+  public final tool = new EndMill(6, 22, 30, 2);
   /** Tool 2, loaded by hand when a program calls for it. */
   public final drill = new TwistDrill(5.5, 28, 40);
   public final specs:Array<RouterAxisSpec> = [
@@ -1168,7 +1171,7 @@ class CncRouter extends AxisBuilder {
 	 * shape in the spindle, in metres.
 	 */
   public function tools():Array<Tool> return [
-    Tool.shaped(1, tool.stickout / 1000, spindle.holding(tool.cutter())),
+    Tool.shaped(1, tool.stickout / 1000, spindle.holding(tool.cutter()), tool.flutes),
     Tool.shaped(2, drill.stickout / 1000, spindle.holding(drill.cutter()))
   ];
 

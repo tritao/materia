@@ -542,6 +542,74 @@ class PlanCheckTests extends MotionKitTestSupport {
         && runner.motion.compiler.maxJerk[index] == planning.jerk[index],
         "handling preserves each joint's acceleration and jerk");
     }
+    // A parallel gripper may skip its opening wait only from measured, settled jaws.
+    var feedbackBlueprint = new robotkit.runtime.RobotRuntimeBlueprint(1, 2, 3);
+    for (index in 0...2) {
+      var jaw = new robotkit.runtime.RobotRuntimeJointBlueprint(index, 1, 0, index + 1,
+        index == 0 ? 0.0 : -0.01, index == 0 ? 0.01 : 0.0, null);
+      jaw.overtravel = 0.0001;
+      feedbackBlueprint.joints.push(jaw);
+    }
+    feedbackBlueprint.couplings.push(new robotkit.runtime.RobotRuntimeJointCouplingBlueprint(0, 1, -1.0, 0.0));
+    feedbackBlueprint.cylinderDrives.push(new robotkit.runtime.RobotRuntimeCylinderDriveBlueprint(0,
+      new robotkit.model.ActuatorDrive.PneumaticDrive(0.02, 0.005, 0.01, 0.1, 600000,
+      "air", "extend", "retract", false, 1.0)));
+    feedbackBlueprint.sensors.push(new robotkit.runtime.RobotRuntimeSensorBlueprint("grasp", "joint_switch",
+      "", "", 1, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0], 0.0, 8, 10.0, 0.0, 1, 0.0, 0.0, 0));
+    var feedback = new robotkit.control.PneumaticGripperFeedback(feedbackBlueprint, "grasp");
+    var observed = (q:Array<Float>, dq:Array<Float>) -> new robotkit.runtime.RobotSnapshot(Int64.ofInt(1),
+      Int64.ofInt(1), Int64.ofInt(1), 0, 0, 0, 0, q, dq, [
+        0.0,
+        0.0
+      ]);
+    var open = observed([-0.00005, 0.00005], [0.0, 0.0]);
+    check(feedback.isOpen(open, Digital(false)), "both jaws settled in their open cushions confirm opening");
+    check(!feedback.isOpen(open, Digital(true)), "a closed logical command cannot confirm opening");
+    check(!feedback.isOpen(observed([0.0, -0.002], [0.0, 0.0]), Digital(false)),
+      "the follower must be open too");
+    check(!feedback.isOpen(observed([0.002, 0.0], [0.0, 0.0]), Digital(false)),
+      "the cylinder jaw must be open too");
+    check(!feedback.isOpen(observed([0.0, 0.0], [0.0, 0.01]), Digital(false)),
+      "a moving follower retains the opening dwell");
+    check(!feedback.isOpen(observed([Math.NaN, 0.0], [0.0, 0.0]), Digital(false)),
+      "invalid observations retain the opening dwell");
+    check(!feedback.isOpen(observed([-0.001, 0.0], [0.0, 0.0]), Digital(false)),
+      "travel beyond the physical cushion cannot confirm opening");
+    check(!feedback.isOpen(observed([0.0, 0.0], [0.01, 0.0]), Digital(false)),
+      "a moving cylinder jaw retains the opening dwell");
+    check(!new robotkit.control.PneumaticGripperFeedback(feedbackBlueprint, "missing").isOpen(open, Digital(false)),
+      "missing feedback cannot confirm opening");
+    feedbackBlueprint.cylinderDrives[0] = new robotkit.runtime.RobotRuntimeCylinderDriveBlueprint(0,
+      new robotkit.model.ActuatorDrive.PneumaticDrive(0.02, 0.005, 0.01, 0.1, 600000,
+      "air", "extend", "retract", false, -1.0));
+    var reversed = new robotkit.control.PneumaticGripperFeedback(feedbackBlueprint, "grasp");
+    check(reversed.isOpen(observed([0.01005, -0.01005], [0.0, 0.0]), Digital(false)),
+      "reversed cylinders open at the opposite pair of stops");
+    check(!reversed.isOpen(open, Digital(false)), "reversed cylinders cannot use their closing stops as open feedback");
+    var ready = false;
+    var physicalRunner = new HandlingPlanRunner(runner.motion, runner.channel, runner.home, runner.homePose,
+      runner.approachHeight, runner.travelSpeed, runner.contactSpeed, runner.dwell, 0.0, true, () -> ready);
+    var probe = new Vec3(0.04, 0.03, 0.06);
+    var waiting = physicalRunner.program(probe, true).ops;
+    switch waiting[1] {
+      case Dwell(_): check(true, "unconfirmed opening waits before approach");
+      case _: throw "unconfirmed opening must wait";
+    }
+    ready = true;
+    var alreadyOpen = physicalRunner.withApproachDistance(0.03).program(probe, true).ops;
+    switch alreadyOpen[0] {
+      case SetOutput(_, Digital(false)): check(true, "confirmed opening still reasserts its command");
+      case _: throw "opening command must remain";
+    }
+    switch alreadyOpen[1] {
+      case MoveL(_, _, _, _, _): check(true, "confirmed opening approaches without a redundant dwell");
+      case _: throw "confirmed opening must approach";
+    }
+    switch alreadyOpen[4] {
+      case Dwell(_): check(true, "the closing dwell remains after contact");
+      case _: throw "closing must retain its dwell";
+    }
+    check(alreadyOpen.length == waiting.length - 1, "opening confirmation removes only the pre-opening dwell");
     var contact = new Vec3(0.04, 0.03, 0.06);
     var free = runner.program(contact, true).ops;
     var fixed = runner.program(contact, true, spatialkit.Quat.fromAxisAngle(new Vec3(0, 0, 1), Math.PI / 2)).ops;

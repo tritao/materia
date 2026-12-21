@@ -3,8 +3,10 @@ import cadkit.Face;
 import cadkit.modeling.Part;
 import camkit.CamContour;
 import camkit.CamJob;
+import camkit.MillingForces;
 import cnckit.CncController;
 import cnckit.CncWriter;
+import materia.project.MaterialLibrary;
 import spatialkit.Vec3;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.SetupStock;
@@ -21,14 +23,35 @@ typedef BearingBlockSetup = {
 class BearingBlockJob {
   /**
 	 * How closely the part's round edges are followed, in metres: CAM samples them within this, and fits
-	 * its cutting lines back into arcs within it, so circles are cut as G2/G3.
+	 * its cutting lines back into arcs within it, so circles are cut as G2/G3. The 1 µm
+	 * geometric budget stays below the 10 µm machining depth tolerance without adding stock.
 	 */
-  static inline final CHORD = 0.00002;
+  static inline final CHORD = 0.000001;
   /**
 	 * How far cutting moves may round the corners left between them (G64 P), in metres: half the 0.02 mm
 	 * the app counts as on target.
 	 */
   static inline final BLEND = 0.00001;
+  /** Spindle speed, rev/min. */
+  public static inline final SPINDLE_RPM = 8000.0;
+  /** Pocketing feed, m/s. */
+  public static inline final FEED = 0.02;
+  /** Pocketing step-over and depth of cut per pass, m. */
+  public static inline final STEP_OVER = 0.003;
+  public static inline final STEP_DOWN = 0.002;
+  /** Plunge feed, m/s. */
+  public static inline final PLUNGE_FEED = 0.005;
+
+  /**
+   * The peak tangential force of one tooth in the job's deepest pass, in newtons, from the stock
+   * material's cutting force and the mill's tool (CAM's chip-section estimate).
+   */
+  public static function peakToothForce(router:BenchMill):Float {
+    var machining = MaterialLibrary.require(MaterialLibrary.fromSpec(BenchMill.STOCK_MATERIAL)).machining;
+    if (machining == null) throw 'The bearing block material ${BenchMill.STOCK_MATERIAL} has no cutting data';
+    return MillingForces.peakToothForce(machining.specificCuttingForce, router.tools()[0], FEED, SPINDLE_RPM,
+      STEP_DOWN);
+  }
 
   /** The G-code that makes the plate's features on `mill`, read from its faces. */
   public static function program(router:BenchMill, plate:BearingBlock, part:Part, ?loadPosition:Array<Float>):String {
@@ -56,14 +79,15 @@ class BearingBlockJob {
     var outlines = CamContour.fromFaceBoundaries(topFace[0], "mm", CHORD).slice(1);
     if (outlines.length == 0) throw "The bearing block's top face has no recesses";
     var tools = binding.tools, mill = tools[0];
+    // The setup's work origin is the mill's G54: work coordinates put the stock's front-left top corner at zero.
+    var offset = binding.workOffset;
     var setup = new Setup("1",
-      new Vec3(0, 0, 0),
+      new Vec3(offset[0] / 1000, offset[1] / 1000, offset[2] / 1000),
       new SetupStock(0.0, width / 1000, 0.0, depth / 1000, 0.0, -height / 1000, 0.02, binding.fixtures));
     // The machine starts at its initial pose, which in work coordinates is above the stock's middle.
-    var offset = binding.workOffset;
     var start = binding.start;
     var job = new CamJob(0.02,
-      8000,
+      SPINDLE_RPM,
       new Vec3((start[0] - offset[0]) / 1000, (start[1] - offset[1]) / 1000, (start[2] - offset[2]) / 1000),
       BLEND,
       CHORD);
@@ -73,36 +97,13 @@ class BearingBlockJob {
       var shifted = new CamContour([for (point in outline.vertices) new Vec3(point.x + shiftX / 1000,
         point.y + shiftY / 1000,
         0.0)]);
-      job.pocket(shifted, mill, (floor - top) / 1000, 0.02, 0.003, 0.002, 0.005);
+      job.pocket(shifted, mill, (floor - top) / 1000, FEED, STEP_OVER, STEP_DOWN, PLUNGE_FEED);
     }
     var controller = new CncController();
     for (tool in tools) controller.toolLibrary.set(tool);
+    if (loadPosition != null)
+      job.endAt(new Vec3(loadPosition[0] / 1000, loadPosition[1] / 1000, loadPosition[2] / 1000));
     var program = job.finish(setup);
-    if (loadPosition != null) {
-      var frame = toolpathkit.path.ToolpathFrame.of(program);
-      var last = new Vec3(start[0] / 1000, start[1] / 1000, start[2] / 1000);
-      for (op in program.ops) {
-        frame.advance(op);
-        switch op {
-          case Move(_, geometry, _, _, _):
-            var p = toolpathkit.geometry.GeometryTools.pointAt(geometry,
-              toolpathkit.geometry.GeometryTools.length(geometry));
-            var shift = frame.toMachine();
-            // Scene G54 is external to the CAM setup's work-coordinate origin.
-            last = new Vec3(p.x + shift[0] + offset[0] / 1000,
-              p.y + shift[1] + offset[1] / 1000,
-              p.z + shift[2] + offset[2] / 1000);
-          case _:
-        }
-      }
-      var end = program.ops.pop();
-      var raised = new Vec3(last.x, last.y, loadPosition[2] / 1000);
-      var load = new Vec3(loadPosition[0] / 1000, loadPosition[1] / 1000, loadPosition[2] / 1000);
-      var span = toolpathkit.path.Provenance.cam(program.ops.length + 1, "vise-load-position");
-      program.ops.push(toolpathkit.path.ToolpathOp.MachineMove(Rapid, Line(last, raised), 0, 0, span));
-      program.ops.push(toolpathkit.path.ToolpathOp.MachineMove(Rapid, Line(raised, load), 0, 0, span));
-      program.ops.push(end);
-    }
     return CncWriter.write(program, controller);
   }
 

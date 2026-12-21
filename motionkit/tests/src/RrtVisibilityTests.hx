@@ -56,7 +56,9 @@ class RrtVisibilityTests extends MotionKitTestSupport {
       {velocity: 2.0, acceleration: 1.8, jerk: 6.0}
     ]);
     var path = [[-0.8, 0.6], [-0.1, 0.05], [0.1, 0.05], [0.8, 0.5]];
-    var original = timing.duration(path), refined = timing.refine(space, path);
+    var original = timing.duration(path), refinedPath = timing.refine(space, path);
+    if (refinedPath == null) throw "certified bend refinement refused a clear route";
+    var refined:Array<Array<Float>> = refinedPath;
     check(timing.duration(refined) < original * 0.99, "certified bend refinement reduces executed motion time");
     near(refined[0][0], -0.8, "refinement preserves the start", 0);
     near(refined[0][1], 0.6, "refinement preserves the start heading coordinate", 0);
@@ -66,17 +68,15 @@ class RrtVisibilityTests extends MotionKitTestSupport {
     near(path[1][1], 0.05, "refinement does not mutate its caller's configuration", 0);
     for (index in 1...refined.length) check(space.edgesClear(refined[index - 1].concat(refined[index]), 1)[0],
       "the exact wall intersection remains clear on every refined edge");
-    near(timing.duration(timing.refine(space, path, 0)), original, "zero passes retain the original route time", 1e-10);
+    var unrefined = timing.refine(space, path, 0);
+    check(unrefined != null && timing.duration(unrefined) == original, "zero passes retain the original route time");
     var refused = false;
     try {
       var invalid = timing.refine(space, [[-0.8, 0.6], [0.0, 0.5], [0.8, 0.5]]);
     } catch (_:Dynamic) refused = true;
     check(refused, "refinement rejects an invalid input waypoint");
-    refused = false;
-    try {
-      var invalidEdge = timing.refine(space, [[-0.8, 0.6], [0.8, 0.5]]);
-    } catch (_:Dynamic) refused = true;
-    check(refused, "refinement rejects a wall-crossing edge with valid endpoints");
+    check(timing.refine(space, [[-0.8, 0.6], [0.8, 0.5]]) == null,
+      "a wall-crossing edge with valid endpoints is no certificate to refine");
     near(timing.duration([[0.2, 0.3], [0.2, 0.3]]), 0.0, "a stationary route has zero duration", 0);
     refused = false;
     try {

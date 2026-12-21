@@ -872,6 +872,17 @@ class MachineAssemblyDescriptionTests {
     near(term(restored.subassemblies()[0].assembly, "belt").stiffness,
       attachedStiffness,
       "a reconstructed included assembly resolves its belt");
+    assembly.setTransmissionOverrides("lead", Leave, Leave, Leave, State(1.0));
+    near(term(MachineAssembly.decode(assembly.encode()), "lead").dampingRatio,
+      1.0,
+      "non-belt transmission damping survives saved assembly reconstruction");
+    var invalidDamping = false;
+    try assembly.setTransmissionOverrides("lead", Leave, Leave, Leave, State(-1.0))
+    catch (error:Dynamic) invalidDamping = Std.string(error).indexOf("damping ratio") >= 0;
+    if (!invalidDamping) throw "Negative transmission damping was accepted";
+    near(term(assembly, "lead").dampingRatio, 1.0, "a rejected damping edit leaves the drive unchanged");
+    assembly.setTransmissionOverrides("lead", Leave, Leave, Leave, Clear);
+    if (term(assembly, "lead").dampingRatio != null) throw "Clearing stated screw damping restores its default";
     assembly.setTransmissionOverrides("belt", State(123), State(0.2), State(0.01));
     var measured = term(changed("belt-part", "width", SavedValue.Number(12)), "belt");
     near(measured.stiffness, 123, "a stated stiffness survives a part edit");
