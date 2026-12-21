@@ -353,8 +353,7 @@ import std.wire.MessagePack;
       false);
     check(plan.segments.length == 1, "execution plan uses polynomial payload");
     check(plan.copy().segments[0].coefficients[1][1] == -1.0, "execution plan copy keeps coefficients");
-    var controlled = new ExecutionPlanSubmission(
-      Int64.ofInt(9),
+    var controlled = new ExecutionPlanSubmission(Int64.ofInt(9),
       Int64.ofInt(1),
       Int64.ofInt(1),
       0,
@@ -373,15 +372,12 @@ import std.wire.MessagePack;
       null,
       null,
       robotkit.execution.ExecutionPlanPurpose.Program,
-      new robotkit.execution.PathClockPolicy(20, Int64.ofInt(50000000), 0.001)
-    );
+      new robotkit.execution.PathClockPolicy(20, Int64.ofInt(50000000), 0.001));
     var portable = robotkit.protocol.PlanSubmission.fromWorld(Int64.ofInt(1), controlled);
     var restored = portable.toWorld();
-    check(
-      restored.pathClock != null && restored.pathClock.widthPeriods == 20 && restored.pathClock.primaryDurationNs
+    check(restored.pathClock != null && restored.pathClock.widthPeriods == 20 && restored.pathClock.primaryDurationNs
       == Int64.ofInt(50000000) && restored.pathClock.derivativeMargin == 0.001 && !restored.pathClock.restartFromHeld,
-      "remote conversion preserves the publication clock policy"
-    );
+      "remote conversion preserves the publication clock policy");
     portable.pathClock = null;
     var clockLossRejected = false;
     try portable.toWorld() catch (_:Dynamic) clockLossRejected = true;
@@ -390,10 +386,9 @@ import std.wire.MessagePack;
     clockRecording.recordCommand(RobotCommand.ExecutionPlan(controlled));
     switch roundTripRecording(clockRecording.entries[0]).event {
       case Command(ExecutionPlan(value)):
-        check(
-          value.pathClock != null && value.pathClock.widthPeriods == 20 && value.pathClock.derivativeMargin == 0.001,
-          "publication clock survives encoded recording round trip"
-        );
+        check(value.pathClock != null && value.pathClock.widthPeriods == 20
+          && value.pathClock.derivativeMargin == 0.001,
+          "publication clock survives encoded recording round trip");
       case _:
         throw "Expected recorded controlled-clock plan";
     }

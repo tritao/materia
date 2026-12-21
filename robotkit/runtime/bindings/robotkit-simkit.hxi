@@ -86,7 +86,7 @@ interface RobotKitSimKit @target("portable") @library("robotkit_runtime") @depen
 	extern fn rk_simulation_add_robot(
 		simulation: rk_simulation,
 		blueprint: ptr<const<rk_robot_runtime_blueprint>>,
-		robot_desc: ptr<const<rk_simulation_robot_desc>>,
+		robot_desc: nullable<ptr<const<rk_simulation_robot_desc>>>,
 		out_runtime: ptr<rk_robot_runtime> @out @owned
 	) -> rk_result;
 	/**
@@ -96,7 +96,7 @@ interface RobotKitSimKit @target("portable") @library("robotkit_runtime") @depen
 	extern fn rk_simulation_add_robot_with_hulls(
 		simulation: rk_simulation,
 		blueprint: ptr<const<rk_robot_runtime_blueprint>>,
-		robot_desc: ptr<const<rk_simulation_robot_desc>>,
+		robot_desc: nullable<ptr<const<rk_simulation_robot_desc>>>,
 		extra_hulls: ptr<const<rk_simulation_link_hull>> @in_array("extra_hull_count"),
 		extra_hull_count: u32,
 		out_runtime: ptr<rk_robot_runtime> @out @owned

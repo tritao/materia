@@ -296,12 +296,10 @@ class RobotClient {
   function sendPathControl(action:Int, scale:Float = 1):Int64 {
     ensureReady();
     var sequence = nextCommandSequence();
-    send(RobotProtocol.pathControl(
-      new PathControl(robotId(), action, scale),
+    send(RobotProtocol.pathControl(new PathControl(robotId(), action, scale),
       sessionId,
       sequence,
-      NativeKit.nk_time_now_ns()
-    ));
+      NativeKit.nk_time_now_ns()));
     return sequence;
   }
 

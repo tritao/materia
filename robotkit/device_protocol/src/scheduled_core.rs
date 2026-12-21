@@ -300,6 +300,15 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         board.position_target(a, self.position[a]);
         board.velocity_target(a, self.velocity[a]);
     }
+    fn position_limit_margin(&self, a: usize, lo: f64, hi: f64) -> f64 {
+        const POS_EPS: f64 = 1e-5;
+        let step_tol = if self.steps_per_unit[a] > 1.0 {
+            (1.0 / self.steps_per_unit[a]).min((hi - lo) * 0.01)
+        } else {
+            0.0
+        };
+        step_tol + POS_EPS
+    }
     fn validate_segment_limits(&self, segment: &ScheduledSegment<A>) -> Result<(), QueueError> {
         let duration_s = segment.duration_ticks as f64 / self.tick_hz as f64;
         let d = segment.degree as usize;
@@ -310,12 +319,8 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
             let (lo, hi) = self.bounds_for_purpose(a, segment.purpose);
             let q0 = base + f64::from(c[0]);
             if !q0.is_finite() { return Err(QueueError::InvalidSegment); }
-            let step_tol = if self.steps_per_unit[a] > 1.0 {
-                (1.0 / self.steps_per_unit[a]).min((hi - lo) * 0.01)
-            } else {
-                0.0
-            };
-            if q0 < lo - step_tol - POS_EPS || q0 > hi + step_tol + POS_EPS {
+            let margin = self.position_limit_margin(a, lo, hi);
+            if q0 < lo - margin || q0 > hi + margin {
                 return Err(QueueError::LimitViolation);
             }
             let eff_lo = lo.min(q0) - POS_EPS;
@@ -876,12 +881,18 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         }
         let (position, velocity) = segment.evaluate_fractional(self.path_clock,
             cursor.fraction_ticks, self.tick_hz, &self.steps_per_unit);
-        if (0..A).any(|a| !position[a].is_finite() || position[a] < self.lower[a] ||
-            position[a] > self.upper[a] || !velocity[a].is_finite()) {
+        let purpose = segment.purpose;
+        if (0..A).any(|a| {
+            let (lo, hi) = self.bounds_for_purpose(a, purpose);
+            let margin = self.position_limit_margin(a, lo, hi);
+            !position[a].is_finite() || position[a] < lo - margin ||
+                position[a] > hi + margin || !velocity[a].is_finite()
+        }) {
             self.clock_fault(board); return;
         }
         let at_rest = self.path_clock < segment.t0_ticks ||
             self.path_clock >= segment.end_ticks() && segment.ends_at_rest;
+        self.last_purpose = purpose;
         self.position = position;
         for a in 0..A {
             self.velocity[a] = if at_rest {0.0} else {(velocity[a] * jet.rate) as f32};

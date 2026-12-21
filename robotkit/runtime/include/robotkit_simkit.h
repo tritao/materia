@@ -26,6 +26,12 @@
 #include "robotkit_runtime.h"
 #include "nativekit_sim_session.h"
 
+#if defined(__clang__)
+#define RK_NULLABLE _Nullable
+#else
+#define RK_NULLABLE
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -489,7 +495,7 @@ RK_API void RK_CALL rk_simulation_destroy(rk_simulation simulation);
  */
 RK_API rk_result RK_CALL rk_simulation_add_robot(
     rk_simulation simulation, const rk_robot_runtime_blueprint *blueprint,
-    const rk_simulation_robot_desc *robot_desc,
+    const rk_simulation_robot_desc *RK_NULLABLE robot_desc,
     rk_robot_runtime *out_runtime RK_OUT RK_OWNED);
 /**
  * Like rk_simulation_add_robot(), with an unbounded array of additional per-part
@@ -497,7 +503,7 @@ RK_API rk_result RK_CALL rk_simulation_add_robot(
  */
 RK_API rk_result RK_CALL rk_simulation_add_robot_with_hulls(
     rk_simulation simulation, const rk_robot_runtime_blueprint *blueprint,
-    const rk_simulation_robot_desc *robot_desc,
+    const rk_simulation_robot_desc *RK_NULLABLE robot_desc,
     const rk_simulation_link_hull *extra_hulls RK_IN_ARRAY(extra_hull_count),
     uint32_t extra_hull_count,
     rk_robot_runtime *out_runtime RK_OUT RK_OWNED);
