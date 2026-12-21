@@ -21,9 +21,11 @@ class ScrewdrivingPreview {
     scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
     return SceneArtifact.encode(scene);
   }
-}
-function main():Void {
-  var scene = SceneArtifact.decode(ScrewdrivingPreview.cell());
-  if (scene.robotTools == null) throw "Screwdriving cell lost its tool";
-  trace("Screwdriving equipment cell passed");
+
+  public static function main():Void {
+
+    var scene = SceneArtifact.decode(ScrewdrivingPreview.cell());
+    if (scene.robotTools == null) throw "Screwdriving cell lost its tool";
+    trace("Screwdriving equipment cell passed");
+  }
 }

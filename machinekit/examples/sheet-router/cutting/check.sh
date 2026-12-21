@@ -22,8 +22,13 @@ for router_provider in "$router_repo/machinekit/tests/build/host/native"/*; do
 done
 export LD_PRELOAD="$router_repo/build/sheet-router-work/sr9/compact/libstockkit_core.so"
 mkdir -p build/sheet-router-work/sr13
+run_heavy --mem 6G --need 1G --label router-checks-build haxeon/scripts/haxeon build --compiler-only --project machinekit/examples/sheet-router/haxeon.checks.json --output build/sheet-router-work/sr13/checks.hl
 for router_case in cutting sizing force-vacuum force-sheet; do
- run_heavy --mem 6G --need 1G --label "router-$router_case-build" haxeon/scripts/haxeon build --compiler-only --project "machinekit/examples/sheet-router/haxeon.$router_case.json"
  if [[ "$router_case" == sizing ]]; then export SHEET_ROUTER_SIZING_OUTPUT=build/sheet-router-work/sr13/sizing; fi
- run_heavy --mem 6G --need 1G --label "router-$router_case-check" haxeon/out/sdk/bin/hl "build/sheet-router-work/sr13/$router_case/host/main.hl" "build/sheet-router-work/sr13/$router_case.json"
+ case "$router_case" in
+   cutting) run_heavy --mem 6G --need 1G --label "router-$router_case-check" haxeon/out/sdk/bin/hl build/sheet-router-work/sr13/checks.hl cutting "build/sheet-router-work/sr13/$router_case.json" ;;
+   sizing) run_heavy --mem 6G --need 1G --label "router-$router_case-check" haxeon/out/sdk/bin/hl build/sheet-router-work/sr13/checks.hl --only SheetRouterSizingChecks ;;
+   force-vacuum) run_heavy --mem 6G --need 1G --label "router-$router_case-check" haxeon/out/sdk/bin/hl build/sheet-router-work/sr13/checks.hl --only SheetRouterVacuumChecks ;;
+   force-sheet) run_heavy --mem 6G --need 1G --label "router-$router_case-check" haxeon/out/sdk/bin/hl build/sheet-router-work/sr13/checks.hl sheet-ops "build/sheet-router-work/sr13/$router_case.json" ;;
+ esac
 done

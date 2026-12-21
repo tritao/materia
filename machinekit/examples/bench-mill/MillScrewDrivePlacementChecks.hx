@@ -123,7 +123,7 @@ class MillScrewDrivePlacementChecks {
     // Z: screw down at x = 0, supports standing on the column's front (+Y away from it).
     var zl = MillFramePreview.zLayout(reference, f);
     var axis = new MillZAxis(zl);
-    compare(zl.drive,
+    compare(cast(zl.drive, machinekit.milling.MillScrewDrive).drive,
       {start: [0.0, zl.screwY, zl.screwTop], direction: [0.0, 0, -1], normal: [0.0, 1, 0]},
       zl.screw.totalLength,
       axis.solvedPoses(),

@@ -7,7 +7,7 @@ class HzMotionCadAudit {
       new cadkit.modeling.Vector(r[0], r[3], r[6]),
       new cadkit.modeling.Vector(r[2], r[5], r[8]))));
   }
-  static function main() {
+  public static function main() {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to repository root";
     var records:Array<Dynamic> =

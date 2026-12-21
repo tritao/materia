@@ -87,8 +87,9 @@ class RouterContourSampler {
     }
     throw "Linux compilation peak RSS is unavailable";
   }
-  static function main():Void {
-    var args = Sys.args();
+  static function main():Void run(Sys.args());
+
+  public static function run(args:Array<String>):Void {
     if (args.length != 2) throw "RouterContourSampler config.json output-prefix";
     var raw:Dynamic = fromJson(Json.parse(Files.readText(args[0]).unwrap()).unwrap());
     if (Reflect.field(raw,

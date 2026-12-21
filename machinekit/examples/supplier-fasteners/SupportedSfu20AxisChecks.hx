@@ -26,7 +26,7 @@ class SupportedSfu20AxisChecks {
     lines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
     return materia.project.CanonicalJson.write(lines);
   }
-  static function main():Void {
+  public static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT"), output = root + "/build/suppliers/sfu20-axis/";
     if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
     rejects(() -> new Sfu20AxisLayout(500), "Reject carriage beyond rail");

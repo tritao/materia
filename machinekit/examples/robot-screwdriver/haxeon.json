@@ -1,15 +1,32 @@
 {
-	"version": 1,
-	"nullSafety": "warn",
-	"package": {"name": "machinekit-thread-preview"},
-	"entry": "ThreadPreview",
-	"sources": ["ThreadPreview.hx"],
-	"sourceRoots": ["."],
-	"dependencies": {
-		"projectkit": {"path": "../../../projectkit"},
-		"cadkit": {"path": "../../../cadkit"},
-		"machinekit": {"path": "../.."}
-	},
-	"target": "host",
-	"outputDir": "build"
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "machinekit-robot-screwdriver"
+  },
+  "entry": "RobotScrewdriverChecks",
+  "sourceRoots": [
+    ".",
+    "../robot-arm",
+    "../machine-tending"
+  ],
+  "dependencies": {
+    "cadkit": {
+      "path": "../../../cadkit"
+    },
+    "machinekit": {
+      "path": "../.."
+    },
+    "machinekit-process": {
+      "path": "../../process"
+    },
+    "machinekit-robot": {
+      "path": "../../robot"
+    },
+    "projectkit": {
+      "path": "../../../projectkit"
+    }
+  },
+  "target": "host",
+  "outputDir": "build"
 }

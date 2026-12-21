@@ -4,7 +4,7 @@ import cadkit.Shape;
 /** One pinned STEP per process, so malformed or very large models can be timed out by the caller. */
 class SupplierCadCheck {
   static function vector(v:CadKit.Vec3):Array<Float> return [v.get_x(), v.get_y(), v.get_z()];
-  static function main() {
+  public static function main() {
     var path = Sys.getEnv("MATERIA_CAD_FILE"), resultPath = Sys.getEnv("MATERIA_CAD_RESULT");
     if (path == null || resultPath == null) {
       Sys.println("CAD validation worker ready");

@@ -22,7 +22,7 @@ class ConfigurableAxisChecks {
     lines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
     return materia.project.CanonicalJson.write(lines);
   }
-  static function main():Void {
+  public static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT";
     var directory = root + "/build/suppliers/vallder/";

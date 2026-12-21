@@ -31,7 +31,7 @@ class RailReferenceChecks {
       solids: p.solidCount()
     };
   }
-  static function main():Void {
+  public static function main():Void {
     var root = Sys.getCwd();
     while (!std.fs.Files.metadata(root + "/machinekit/examples/linear-rail-reference").isOk()) {
       var parent = ({var _p = std.fs.Path.of(root).parent();

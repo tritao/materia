@@ -18,7 +18,9 @@ class SheetRouterSheetChecks {
     new Vec3(x + w, y + h, 0.018),
     new Vec3(x, y + h, 0.018)
   ]);
-  static function main():Void {
+  static function main():Void run(Sys.args());
+
+  public static function run(args:Array<String>):Void {
     var reports:Array<Dynamic> = [];
     for (bed in [2600.0, 3150.0]) {
       var vacuum = new SheetRouterVacuum(new SheetRouter(new SheetRouterSpec(bed)));
@@ -145,7 +147,6 @@ class SheetRouterSheetChecks {
       stock.dispose();
     }
     var output = {assertions: assertions, reports: reports};
-    var args = Sys.args();
     if (args.length > 0) std.fs.Files.writeText(args[0],
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(output), "  ") + "\n").unwrap();
     Sys.println('Router cabinet checks passed ($assertions assertions)');

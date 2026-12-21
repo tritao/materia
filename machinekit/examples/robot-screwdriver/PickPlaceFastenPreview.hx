@@ -88,21 +88,22 @@ class PickPlaceFastenPreview {
   }
   public static function cycle():Bytes return SceneArtifact.encode(cycleScene());
   public static function housingOnly():Bytes return SceneArtifact.encode(cycleScene(true));
-}
 
-function main():Void {
-  var scene = SceneArtifact.decode(PickPlaceFastenPreview.cell());
-  if (scene.controllers == null || scene.controllers.length != 2 || scene.robotTools == null
-    || scene.robotTools.length != 3) throw "Assembly cell needs its two controllers and three fixed tools";
-  for (tool in scene.robotTools) if (tool.controller
-    != (tool.kind == "screwdriver"
-    ? PickPlaceFastenCell.FASTENING_CONTROLLER : PickPlaceFastenCell.HANDLING_CONTROLLER))
-    throw "Every assembly-cell tool must belong to its physical arm's controller";
-  if (scene.signals == null
-    || scene.signals.length != 2) throw "Assembly cell needs its part-ready and fastened controller handshakes";
-  trace("Pick, place and fasten CAD cell passed");
-  var cycle = SceneArtifact.decode(PickPlaceFastenPreview.housingOnly());
-  if (cycle.missions == null
-    || cycle.missions.length != 2) throw "Assembly cycle needs one program per robot controller";
-  trace("Pick, place and fasten controller programs passed");
+  public static function main():Void {
+
+    var scene = SceneArtifact.decode(PickPlaceFastenPreview.cell());
+    if (scene.controllers == null || scene.controllers.length != 2 || scene.robotTools == null
+      || scene.robotTools.length != 3) throw "Assembly cell needs its two controllers and three fixed tools";
+    for (tool in scene.robotTools) if (tool.controller
+      != (tool.kind == "screwdriver"
+      ? PickPlaceFastenCell.FASTENING_CONTROLLER : PickPlaceFastenCell.HANDLING_CONTROLLER))
+      throw "Every assembly-cell tool must belong to its physical arm's controller";
+    if (scene.signals == null
+      || scene.signals.length != 2) throw "Assembly cell needs its part-ready and fastened controller handshakes";
+    trace("Pick, place and fasten CAD cell passed");
+    var cycle = SceneArtifact.decode(PickPlaceFastenPreview.housingOnly());
+    if (cycle.missions == null
+      || cycle.missions.length != 2) throw "Assembly cycle needs one program per robot controller";
+    trace("Pick, place and fasten controller programs passed");
+  }
 }

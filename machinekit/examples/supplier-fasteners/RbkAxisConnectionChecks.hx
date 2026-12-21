@@ -11,7 +11,7 @@ class RbkAxisConnectionChecks {
     checks++;
     if (!ok) throw message;
   }
-  static function main():Void {
+  public static function main():Void {
     var legacy:RbkAxisPart = cast RbkAxisPart.recipeType().create(new ComponentValues().setToken("kind", "base"));
     check(legacy.revision == "v1-clearance", "Old saved recipes keep their clearance-hole design");
     var legacyPart = legacy.geometry();

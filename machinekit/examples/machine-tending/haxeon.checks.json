@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {
+    "name": "machinekit-machine-tending-checks"
+  },
+  "entry": "MachineTendingChecksRunner",
+  "sourceRoots": [
+    ".",
+    "../bench-mill",
+    "../cnc-router",
+    "../../../machines/casting-shop",
+    "../../../machines/flexspline-hobber/machine",
+    "../../../machines/flexspline-hobber/scenes",
+    "../../../machines/flexspline-hobber/checks",
+    "../../../machines/flexspline-hobber/studies"
+  ],
+  "dependencies": {
+    "cadbridge": {
+      "path": "../../cadbridge"
+    },
+    "cadkit": {
+      "path": "../../../cadkit"
+    },
+    "camkit": {
+      "path": "../../../camkit"
+    },
+    "cnckit": {
+      "path": "../../../cnckit"
+    },
+    "collisionkit-native": {
+      "path": "../../../collisionkit/native"
+    },
+    "machinekit": {
+      "path": "../.."
+    },
+    "machinekit-dh-gripper-example": {
+      "path": "../dh-gripper"
+    },
+    "motionkit-robot": {
+      "path": "../../../motionkit/robot"
+    },
+    "processkit": {
+      "path": "../../../processkit"
+    },
+    "projectkit": {
+      "path": "../../../projectkit"
+    },
+    "robotkit": {
+      "path": "../../../robotkit"
+    },
+    "toolpathkit": {
+      "path": "../../../toolpathkit"
+    }
+  },
+  "target": "host",
+  "outputDir": "build/checks"
+}

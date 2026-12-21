@@ -15,7 +15,7 @@ class SlotHardwareChecks {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function main():Void {
+  public static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) root = Sys.getCwd();
     var dir = root + "/build/suppliers/vallder/";

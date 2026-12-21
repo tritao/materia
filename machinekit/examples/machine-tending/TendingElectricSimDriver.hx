@@ -2,6 +2,7 @@ import RobotKitRuntime;
 import TendingElectricEdgeExecutor.TendingElectricEdgeDriver;
 import TendingElectricEdgeExecutor.TendingElectricEdgeFeedback;
 import robotkit.runtime.*;
+import robotkit.simulation.*;
 import runtime.memory.NativeArena;
 import runtime.memory.NativeSpan;
 import runtime.memory.RawPtr;

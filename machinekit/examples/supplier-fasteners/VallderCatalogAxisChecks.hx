@@ -18,7 +18,7 @@ class VallderCatalogAxisChecks {
     lines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
     return materia.project.CanonicalJson.write(lines);
   }
-  static function main():Void {
+  public static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT"),
       directory = root + "/build/suppliers/vallder/",
       registry = MachineKitComponents.standard();

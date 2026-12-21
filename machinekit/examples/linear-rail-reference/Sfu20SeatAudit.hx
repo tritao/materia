@@ -1,7 +1,7 @@
 import CadKit;
 import machinekit.motion.*;
 class Sfu20SeatAudit {
-  static function main():Void {
+  public static function main():Void {
     var rows:Array<Dynamic> = [];
     for (model in ["BK15", "BF15"]) {
       var component = ScrewSupportUnit.model(model,

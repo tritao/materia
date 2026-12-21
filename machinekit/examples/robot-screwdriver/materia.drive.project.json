@@ -5,7 +5,7 @@
 	"defaultEntrypoint": "one",
 	"build": {
 		"system": "haxeon",
-		"manifest": "haxeon.drive.json"
+		"manifest": "haxeon.json"
 	},
 	"entrypoints": {
 		"one": {

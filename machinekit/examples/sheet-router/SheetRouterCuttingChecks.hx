@@ -4,7 +4,9 @@ class SheetRouterCuttingChecks {
   static function check(v:Bool, s:String) {
     if (!v) throw s;
   }
-  static function main() {
+  static function main():Void run(Sys.args());
+
+  public static function run(args:Array<String>):Void {
     var c = SheetRouterCutting.cut("plywood-birch", 6, 6);
     check(Math.abs(c.feedMPerMinute - 5.4) < 1e-9, "18krpm * 2 * 0.15 = 5.4 m/min");
     check(Math.abs(c.powerW - 388.8) < 1e-6, "specific energy * removal rate");
@@ -53,7 +55,7 @@ class SheetRouterCuttingChecks {
       forceEnvelopeN: SheetRouterCutting.forceEnvelopeN(),
       acrylic: acrylic
     });
-    if (Sys.args().length > 0) std.fs.Files.writeText(Sys.args()[0], output + "\n").unwrap();
+    if (args.length > 0) std.fs.Files.writeText(args[0], output + "\n").unwrap();
     Sys.println(output);
   }
 }

@@ -21,7 +21,7 @@ def main():
     host = ROOT / "build/suppliers/cad-validator/host"
     worker = host / "main.hl"
     if not worker.exists():
-        parser.error("Build worker: ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.cad-check.json")
+        parser.error("Build worker: ./haxeon/scripts/haxeon run --project machinekit/examples/supplier-fasteners/haxeon.json -- --only SupplierCadCheck")
     worker_hash = hashlib.sha256(worker.read_bytes()).hexdigest()
     inventory = json.loads((args.output / "cad/inventory.json").read_text())
     assets = {a["id"]: a for d in inventory["downloads"] for a in d.get("assets", [])}

@@ -12,7 +12,7 @@ class HgFamilyChecks {
     checks++;
     if (!ok) throw message;
   }
-  static function main():Void {
+  public static function main():Void {
     var rows:Array<Dynamic> = [], assembly = new MachineAssembly();
     for (size in [15, 20, 25, 30, 35, 45]) {
       var model = "HGR" + size + "R",

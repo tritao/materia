@@ -6,6 +6,7 @@ import nativekit.sim.SimWorldOptions;
 import robotkit.core.JointTarget;
 import robotkit.model.*;
 import robotkit.runtime.*;
+import robotkit.simulation.*;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import std.Int64;

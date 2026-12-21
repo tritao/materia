@@ -20,7 +20,7 @@ class StepperOnlineMotorChecks {
     common.close();
     return v;
   }
-  static function main():Void {
+  public static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT";
     var path = root + "/build/suppliers/stepperonline/cad/23HS22-2804S.step";

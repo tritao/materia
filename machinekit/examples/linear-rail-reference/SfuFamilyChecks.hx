@@ -21,7 +21,7 @@ class SfuFamilyChecks {
     lines.sort((a, b) -> Reflect.compare(a.partNumber, b.partNumber));
     return materia.project.CanonicalJson.write(lines);
   }
-  static function main():Void {
+  public static function main():Void {
     var rows:Array<Dynamic> = [], assembly = new MachineAssembly(), registry = MachineKitComponents.standard();
     rejects(() -> new SfuNut("SFU2005"), "Require explicit root");
     rejects(() -> new DsgNutHousing("DSG20H"), "Require explicit thread depths");

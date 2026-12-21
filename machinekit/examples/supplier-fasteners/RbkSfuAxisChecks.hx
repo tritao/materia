@@ -25,7 +25,7 @@ class RbkSfuAxisChecks {
     common.close();
     return v;
   }
-  static function main():Void {
+  public static function main():Void {
     var root = Sys.getEnv("MATERIA_ROOT");
     if (root == null) root = Sys.getCwd();
     var dir = root + "/build/suppliers/vallder/";

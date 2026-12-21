@@ -17,7 +17,7 @@ import std.text.StringBuilder;
  * Supplier dimensions remain evidence: discrepancies do not rewrite generic geometry.
  */
 class SupplierFasteners {
-  static function main() {
+  public static function main() {
     SourcingChecks.run();
     TSlotFamilyChecks.run();
     ProfileRecipeChecks.run();

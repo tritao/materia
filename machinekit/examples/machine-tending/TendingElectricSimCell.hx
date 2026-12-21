@@ -9,6 +9,7 @@ import materia.project.SceneArtifact;
 import nativekit.sim.*;
 import robotkit.core.JointTarget;
 import robotkit.runtime.*;
+import robotkit.simulation.*;
 import std.Int64;
 
 /** Shared arm, electric jaws, fixtures and free stock in Materia's physics world. */

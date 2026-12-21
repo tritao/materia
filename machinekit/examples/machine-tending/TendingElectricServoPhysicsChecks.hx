@@ -2,6 +2,7 @@ import RobotKitRuntime;
 import robotkit.execution.*;
 import robotkit.model.*;
 import robotkit.runtime.*;
+import robotkit.simulation.*;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonField;

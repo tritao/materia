@@ -120,7 +120,7 @@ class TendingGraspRegistration {
   }
   public static function wristAt(scene:TendingElectricSimScene, sim:Simulation, q:Array<Float>):AssemblyFrame {
     var base:cadbridge.AssemblySimulationBridge.AssemblyPartLink = cast scene.arm.partLinks.get("baseFlange");
-    var local = scene.graspManipulator.forwardKinematics(q), p = local.translation(), r = local.rotation;
+    var local = scene.graspManipulator.forwardKinematics(q), p = local.translation(), r = local.rotation();
     return AssemblyFrames.compose(physical(sim, base.link),
       {x: p.x, y: p.y, z: p.z, qx: r.x, qy: r.y, qz: r.z, qw: r.w});
   }

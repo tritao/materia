@@ -5,7 +5,7 @@
 	"defaultEntrypoint": "cycle",
 	"build": {
 		"system": "haxeon",
-		"manifest": "haxeon.pick-place.json"
+		"manifest": "haxeon.json"
 	},
 	"entrypoints": {
 		"cycle": {

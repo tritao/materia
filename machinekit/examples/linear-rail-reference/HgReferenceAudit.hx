@@ -3,7 +3,7 @@ import cadkit.Shape;
 
 /** Extract exact line/arc running sections between holes; never scale another rail. */
 class HgReferenceAudit {
-  static function main():Void {
+  public static function main():Void {
     var cache = machinekit.catalog.SupplierLibraries.hg();
     var rows:Array<Dynamic> = [];
     for (size in [15, 20, 25, 30, 35, 45]) for (prefix in ["HGR", "HGH", "HGW"]) {

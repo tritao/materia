@@ -34,8 +34,10 @@ class TendingElectricRuntimeChecksMain {
       new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
   }
 
-  public static function main():Void {
-    var file = Sys.args()[0],
+  public static function main():Void run(Sys.args());
+
+  public static function run(args:Array<String>):Void {
+    var file = args[0],
       text = std.fs.Files.readText(file).unwrap(),
       report:Dynamic = fromJson(Json.parse(text).unwrap());
     var sources:Array<Dynamic> = cast report.sources;

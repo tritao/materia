@@ -5,7 +5,7 @@
 	"defaultEntrypoint": "cell",
 	"build": {
 		"system": "haxeon",
-		"manifest": "haxeon.cell.json"
+		"manifest": "haxeon.json"
 	},
 	"entrypoints": {
 		"cell": {

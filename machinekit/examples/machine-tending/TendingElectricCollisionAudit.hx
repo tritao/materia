@@ -88,11 +88,13 @@ class TendingElectricCollisionAudit {
     world.dispose();
     return out;
   }
-  public static function main():Void {
+  public static function main():Void run(Sys.args());
+
+  public static function run(args:Array<String>):Void {
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-access";
     var calibrated = calibration();
     Sys.println("Mesh and solid-convex calibration passed; mesh zero is ambiguous, solid penetration is signed");
-    var reportFile = Sys.args().length > 0 ? Sys.args()[0] : directory + "/report.json";
+    var reportFile = args.length > 0 ? args[0] : directory + "/report.json";
     var reportText = std.fs.Files.readText(reportFile).unwrap();
     var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(reportText);
     var rows:Array<Dynamic> = cast Reflect.field(report, "results");

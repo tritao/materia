@@ -77,8 +77,8 @@ def main():
         prepare(args.clearance_first)
     env = os.environ.copy()
     env['LD_LIBRARY_PATH'] = str(native) + ':' + env.get('LD_LIBRARY_PATH', '')
-    project = 'haxeon.electric-gripper-physics.json' if args.gripper_check else 'haxeon.electric-servo-physics.json' if args.servo_check else 'haxeon.electric-simulation.json'
-    command = [str(REPO / 'haxeon/scripts/haxeon'), 'run', f'--project=machinekit/examples/machine-tending/{project}']
+    target = 'TendingElectricGripperPhysicsChecks' if args.gripper_check else 'TendingElectricServoPhysicsChecks' if args.servo_check else 'TendingElectricPhysicsPlayback'
+    command = [str(REPO / 'haxeon/scripts/haxeon'), 'run', '--project=machinekit/examples/machine-tending/haxeon.checks.json', '--', '--only', target]
     app_args = []
     if args.clearance_first:
         app_args.append('--clearance-first')
@@ -101,7 +101,7 @@ def main():
     if args.deterministic:
         app_args.append('--deterministic')
     if app_args:
-        command += ['--', *app_args]
+        command += app_args
     return subprocess.run(command, cwd=REPO, env=env).returncode
 
 

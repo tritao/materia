@@ -16,11 +16,12 @@ class FasteningPreview {
   public static function flange():Bytes return preview(new FlangeBearingMount(DeepGrooveBearing.metric("608")),
     "flange-mount");
   public static function motor():Bytes return preview(new NemaMotorMount(), "motor-mount");
-}
 
-function main():Void {
-  var flange = SceneArtifact.decode(FasteningPreview.flange());
-  var motor = SceneArtifact.decode(FasteningPreview.motor());
-  if (flange.assemblyDefinition == null || motor.assemblyDefinition == null) throw "Workpiece lost its assembly";
-  trace("Fastening previews passed");
+  public static function main():Void {
+
+    var flange = SceneArtifact.decode(FasteningPreview.flange());
+    var motor = SceneArtifact.decode(FasteningPreview.motor());
+    if (flange.assemblyDefinition == null || motor.assemblyDefinition == null) throw "Workpiece lost its assembly";
+    trace("Fastening previews passed");
+  }
 }

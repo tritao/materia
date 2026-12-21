@@ -20,7 +20,7 @@ class MotorMountChecks {
     try fn() catch (_:Dynamic) return true;
     return false;
   }
-  static function main():Void {
+  public static function main():Void {
     var registry = MachineKitComponents.defaultRegistry(), type = MotorPlate.recipeType();
     check(registry.has(type.id), "Motor plate registered by default");
     var assembly = new MachineAssembly();

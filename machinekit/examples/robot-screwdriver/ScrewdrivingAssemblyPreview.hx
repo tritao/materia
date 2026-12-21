@@ -392,23 +392,25 @@ class ScrewdrivingAssemblyPreview {
       faces: faces
     };
   }
-}
-function main():Void {
-  var decoded = SceneArtifact.decode(ScrewdrivingAssemblyPreview.assembly());
-  if (decoded.missions == null
-    || decoded.missions[0].steps.length != 4) throw "Whole screw mission lost its four fastenings";
-  var registered = SceneArtifact.decode(ScrewdrivingAssemblyPreview.registered());
-  if (registered.missions == null || registered.missions[0].steps.length != 5 || registered.missions[0].steps[0].kind
-    != "findWork" || registered.missions[0].steps[0].contactWork == null || registered.robotSensors == null
-    || [for (sensor in registered.robotSensors) if (sensor.kind == "tool_contact") sensor].length
-    != 1) throw "Touch-registration project lost its CAD references, typed sensor or four named fastenings";
-  var forceSearch = SceneArtifact.decode(ScrewdrivingAssemblyPreview.forceSearch());
-  if (forceSearch.missions == null || forceSearch.missions[0].screwEntrySearch == null
-    || forceSearch.robotSensors == null || [for (sensor in forceSearch.robotSensors) if (sensor.id
-    == "arm/tool/force-torque" && sensor.kind == "force_torque") sensor].length
-    != 1) throw "Force-search project lost its commissioned sensor profile or CAD fastenings";
-  ScrewdrivingAccessTests.run();
-  trace("Screwdriving assembly CAD mission passed");
+
+  public static function main():Void {
+
+    var decoded = SceneArtifact.decode(ScrewdrivingAssemblyPreview.assembly());
+    if (decoded.missions == null
+      || decoded.missions[0].steps.length != 4) throw "Whole screw mission lost its four fastenings";
+    var registered = SceneArtifact.decode(ScrewdrivingAssemblyPreview.registered());
+    if (registered.missions == null || registered.missions[0].steps.length != 5 || registered.missions[0].steps[0].kind
+      != "findWork" || registered.missions[0].steps[0].contactWork == null || registered.robotSensors == null
+      || [for (sensor in registered.robotSensors) if (sensor.kind == "tool_contact") sensor].length
+      != 1) throw "Touch-registration project lost its CAD references, typed sensor or four named fastenings";
+    var forceSearch = SceneArtifact.decode(ScrewdrivingAssemblyPreview.forceSearch());
+    if (forceSearch.missions == null || forceSearch.missions[0].screwEntrySearch == null
+      || forceSearch.robotSensors == null || [for (sensor in forceSearch.robotSensors) if (sensor.id
+      == "arm/tool/force-torque" && sensor.kind == "force_torque") sensor].length
+      != 1) throw "Force-search project lost its commissioned sensor profile or CAD fastenings";
+    ScrewdrivingAccessTests.run();
+    trace("Screwdriving assembly CAD mission passed");
+  }
 }
 
 /** Rigid open bin; its named floor carries all four walls. */

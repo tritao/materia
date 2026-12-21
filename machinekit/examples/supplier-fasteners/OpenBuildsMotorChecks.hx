@@ -5,7 +5,7 @@ class OpenBuildsMotorChecks {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
-  static function main():Void {
+  public static function main():Void {
     var motor = NemaStepper.model("OPENBUILDS-NEMA23-56"), part = motor.geometry();
     trace("Native motor volume: " + part.volume());
     check(part.valid() && part.solidCount() == 1, "Native motor is one valid fused solid");

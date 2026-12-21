@@ -1,6 +1,8 @@
 import machinekit.component.AssumedCatalogComponent;
 class SheetRouterElectricalExport {
-  static function main() {
+  static function main():Void run(Sys.args());
+
+  public static function run(args:Array<String>):Void {
     var beds:Array<Dynamic> = [];
     for (bed in [2600.0, 3150.0]) {
       var machine = new SheetRouter(new SheetRouterSpec(bed)), channels:Array<{id:String, kind:String}> = [];
@@ -21,7 +23,7 @@ class SheetRouterElectricalExport {
       channels.sort((a, b) -> Reflect.compare(a.id, b.id));
       beds.push({bed: bed, channels: channels});
     }
-    std.fs.Files.writeText(Sys.args()[0],
+    std.fs.Files.writeText(args[0],
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({beds: beds}), "  ") + "\n").unwrap();
   }
 }

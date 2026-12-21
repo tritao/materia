@@ -2,7 +2,7 @@ import cadkit.modeling.*;
 import machinekit.motion.*;
 import machinekit.component.*;
 class SupportFamilyChecks {
-  static function main():Void {
+  public static function main():Void {
     var rows:Array<Dynamic> = [];
     for (model in VallderSupportData.models().concat(["FK17", "FF17"])) {
       var s = VallderSupportData.get(model),

@@ -18,7 +18,7 @@ class ProfileRecipeChecks {
     try action() catch (_:Dynamic) return true;
     return false;
   }
-  static function main():Void {
+  public static function main():Void {
     run();
     Sys.println("Portable profile assembly/document checks passed");
   }

@@ -74,10 +74,12 @@ class ScrewdrivingOnePreview {
     return scene;
   }
   public static function one():Bytes return SceneArtifact.encode(scene());
-}
-function main():Void {
-  var restored = SceneArtifact.decode(ScrewdrivingOnePreview.one());
-  if (restored.missions == null
-    || restored.missions[0].steps[0].screw == null) throw "Drive-one scene lost its fastening";
-  trace("Screwdriving one-screw CAD mission passed");
+
+  public static function main():Void {
+
+    var restored = SceneArtifact.decode(ScrewdrivingOnePreview.one());
+    if (restored.missions == null
+      || restored.missions[0].steps[0].screw == null) throw "Drive-one scene lost its fastening";
+    trace("Screwdriving one-screw CAD mission passed");
+  }
 }
