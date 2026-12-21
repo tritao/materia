@@ -45,7 +45,7 @@ class SceneTreeReferenceTests {
     var tree = new EditorSceneTree(scene, definition);
     tree.canChangeVisibility = () -> false;
     tree.selectKey("project:bolt-a");
-    var before = haxe.Json.stringify(scene.records()), history = scene.document.history.undoCount;
+    var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;
     var selection = tree.selectionKey();
     var reference = SceneTreeReference.capture(tree, selection,
       Sys.getCwd() + "/machinekit/example/materia.project.json", "machine");
@@ -70,7 +70,7 @@ class SceneTreeReferenceTests {
     check(root.name == "Scene" && root.path.join(" / ") == "Scene", "scene root cannot be referenced");
     check(duplicate.text().indexOf("Project:") < 0 && duplicate.text().indexOf("Variant:") < 0,
       "absent context became invented metadata");
-    check(haxe.Json.stringify(scene.records()) == before && scene.document.history.undoCount == history
+    check(materia.project.CanonicalJson.write(scene.records()) == before && scene.document.history.undoCount == history
       && tree.selectionKey() == selection,
       "capturing references changes selection, document data or undo history");
     // The menu uses a snapshot, so a later selection must not redirect its copy actions.

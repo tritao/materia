@@ -15,9 +15,9 @@ import app.ProjectDocumentSession;
 import app.ProjectSourceSuite.ProjectSourceCase;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
+import cadkit.parametric.DocumentCodec;
 import cnckit.controller.RobotInterfaceAlarm;
 import cnckit.controller.RobotInterfaceChannels;
-import haxe.Json;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -2600,7 +2600,7 @@ class ProjectSourceTests {
         at = frame.compose(robotkit.spatial.Transform3.fromArrays(joint.childFramePosition,
           joint.childFrameRotation).inverse());
       }
-      Sys.println("Authored RobotArm joint geometry " + haxe.Json.stringify(geometry));
+      Sys.println("Authored RobotArm joint geometry " + materia.project.CanonicalJson.write(geometry));
       var analytic = new motionkit.robot.EaikKinematics(arm);
       var tolerance = new motionkit.kinematics.IkTolerance(1e-6, 1e-6);
       for (sample in 0...100) {
@@ -3036,7 +3036,7 @@ class ProjectSourceTests {
           var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
           check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
             && Math.abs(offset.z) < 0.00015,
-            'Installed screw "$installed" remains on its actual CAD seat: ${haxe.Json.stringify(offset)}');
+            'Installed screw "$installed" remains on its actual CAD seat: ${materia.project.CanonicalJson.write(offset)}');
         }
         if (damaged) {
           var first = mission.screwRuns[0];
@@ -3049,7 +3049,7 @@ class ProjectSourceTests {
             dropped = mission.simulation.objectPose(original);
           check(Math.abs(dropped.x - bin.position[0]) < 0.036 && Math.abs(dropped.y - bin.position[1]) < 0.036
             && dropped.z > bin.position[2] && dropped.z < bin.position[2] + 0.06,
-            'The actual failed screw rests inside the physical reject bin: ${haxe.Json.stringify(dropped)}');
+            'The actual failed screw rests inside the physical reject bin: ${materia.project.CanonicalJson.write(dropped)}');
         }
         check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
           "Whole assembly leaves no body on the bit");
@@ -3115,7 +3115,7 @@ class ProjectSourceTests {
           var pose = body == null ? null : @:privateAccess driver.simulation.objectPose(body);
           var entry = screwEntryError(driver, pose);
           Sys.println('Physical thread trace ${Math.round(clock.simulationTime()*100)/100} s step ${mission.stepIndex}: '
-            + '${haxe.Json.stringify(driver.reading())}, carriage ${Std.string(@:privateAccess driver.carriage)}, '
+            + '${materia.project.CanonicalJson.write(driver.reading())}, carriage ${Std.string(@:privateAccess driver.carriage)}, '
             + 'spindle ${driver.spindlePosition()}, screw ${pose == null ? "none" : '${pose.x},${pose.y},${pose.z}'}, '
             + 'entry $entry');
         }
@@ -3158,7 +3158,7 @@ class ProjectSourceTests {
         var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
         check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
           && Math.abs(offset.z) < 0.00015,
-          'Physically threaded screw "$installed" seats on its CAD seat: ${haxe.Json.stringify(offset)}');
+          'Physically threaded screw "$installed" seats on its CAD seat: ${materia.project.CanonicalJson.write(offset)}');
       }
       simulation.clear();
       session.dispose();
@@ -3674,7 +3674,7 @@ class ProjectSourceTests {
                   Math.abs(snapshot.velocities.get(index)));
                 if (driver != null) {
                   welded = driver.welded();
-                  screwText = 'reading ${haxe.Json.stringify(driver.reading())} ';
+                  screwText = 'reading ${materia.project.CanonicalJson.write(driver.reading())} ';
                   feed = driver.reading().strokeMm;
                   var screwBody = driver.carried();
                   if (screwBody != null) {
@@ -3877,7 +3877,7 @@ class ProjectSourceTests {
               var offset = AssemblyFrames.compose(AssemblyFrames.inverse(seat), socket);
               check(Math.sqrt(offset.x * offset.x + offset.y * offset.y) <= job.simulation.leadInMm / 1000
                 && Math.abs(offset.z) < 0.00015,
-                'Final installed screw "$installed" remains on its actual CAD seat: ${haxe.Json.stringify(offset)}');
+                'Final installed screw "$installed" remains on its actual CAD seat: ${materia.project.CanonicalJson.write(offset)}');
             }
           }
         }
@@ -3893,7 +3893,7 @@ class ProjectSourceTests {
             var dropped = mission.simulation.objectPose(rejectedBody);
             check(Math.abs(dropped.x - bin.position[0]) < 0.036 && Math.abs(dropped.y - bin.position[1]) < 0.036
               && dropped.z > bin.position[2] && dropped.z < bin.position[2] + 0.06,
-              'Actual rejected staged screw "${attempt.screw}" rests inside the physical bin: ${haxe.Json.stringify(dropped)}');
+              'Actual rejected staged screw "${attempt.screw}" rests inside the physical bin: ${materia.project.CanonicalJson.write(dropped)}');
           }
         }
         simulation.clear();
@@ -3921,7 +3921,7 @@ class ProjectSourceTests {
       var generated = MateriaProjectRunner.loadProject(manifest);
       var work = generated.missions[0];
       if (work == null || work.steps.length != 1) throw "Drive-one CAD must publish one mission step";
-      var authoredMission = virtualNutrunner ? haxe.Json.stringify(work) : null;
+      var authoredMission = virtualNutrunner ? materia.project.CanonicalJson.write(work) : null;
       var step = work.steps[0], job = materia.project.SceneScrewInvocation.job(step.screw, work.steps);
       if (job == null) throw "Drive-one CAD lost its named screw packet";
       var assembly = requiredAssemblyDefinition(generated.assemblyDefinition);
@@ -3932,7 +3932,8 @@ class ProjectSourceTests {
       var screwPieces = screwComponents[0].collisionHulls;
       check(screwPieces != null && screwPieces.length > 1,
         "The CAD screw retains separate head, socket and shank collision pieces");
-      if (Sys.getEnv("SCREWDRIVING_TRACE") == "1") Sys.println("Screwdriving CAD job: " + haxe.Json.stringify(job));
+      if (Sys.getEnv("SCREWDRIVING_TRACE") == "1")
+        Sys.println("Screwdriving CAD job: " + materia.project.CanonicalJson.write(job));
       check(step.kind == "screw" && job.screw == "work/flange/screw1"
         && job.frame == "work/plate" && job.leadMm == 1 && job.program.targetTorque == 16.5,
         "The actual M6 12.9 fastening supplies its lead and published target");
@@ -3965,7 +3966,7 @@ class ProjectSourceTests {
               .toArray()) if (frame.kind == robotkit.tool.ScrewdriverContract.SENSOR_KIND) frame.values.toArray()];
             var arm = @:privateAccess mission.robot;
             var contacts = [for (contact in mission.simulation.robotContacts(arm.runtime)) if (contact.active) contact];
-            Sys.println("Screwdriving CAD trace: " + haxe.Json.stringify({
+            Sys.println("Screwdriving CAD trace: " + materia.project.CanonicalJson.write({
               time: clock.simulationTime(),
               body: mission.simulation.objectPose(body),
               readings: readings,
@@ -3984,7 +3985,7 @@ class ProjectSourceTests {
             if (frame.sensorId == job.presentSensor || frame.kind == robotkit.tool.ScrewdriverContract.SENSOR_KIND) {
               id: frame.sensorId, values: frame.values.toArray()
             }];
-          Sys.println("Screwdriving CAD diagnostic: " + haxe.Json.stringify({
+          Sys.println("Screwdriving CAD diagnostic: " + materia.project.CanonicalJson.write({
             body: mission.simulation.objectPose(body),
             presenter: mission.assemblyParts.get("project:" + job.presenter).pose(),
             pickup: job.pickup,
@@ -3993,7 +3994,7 @@ class ProjectSourceTests {
         }
         var results = mission.screwResults;
         if (virtualNutrunner) {
-          check(haxe.Json.stringify(work) == authoredMission,
+          check(materia.project.CanonicalJson.write(work) == authoredMission,
             "The RKD6 nutrunner executes the unchanged authored SD6 mission");
           var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
           if (tools == null || tools.screwdrivers.length != 1) throw "Virtual nutrunner lost its mounted tool";
@@ -4060,7 +4061,7 @@ class ProjectSourceTests {
           check(Math.sqrt(offsetX * offsetX + offsetY * offsetY) <= job.simulation.leadInMm / 1000
             && Math.abs(socket.z - seat.z) < 0.00015 && fixture.carries(body)
             && processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
-            'The M6 remains on its CAD seat after vacuum release, retraction and gravity: socket ${haxe.Json.stringify(socket)}, seat ${haxe.Json.stringify(seat)}');
+            'The M6 remains on its CAD seat after vacuum release, retraction and gravity: socket ${materia.project.CanonicalJson.write(socket)}, seat ${materia.project.CanonicalJson.write(seat)}');
           var visible = [for (pose in simulation.capturePresentationSnapshot().environment) if (pose.id
             == "project:" + job.screw) pose];
           var physical = mission.simulation.objectPose(body);
@@ -4180,7 +4181,7 @@ class ProjectSourceTests {
       if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1") {
         var handling = handlingRunner(mission, singleHandlingChannel(mission));
         var metrics = handling.motion.planningMetrics();
-        Sys.println("PROCESS_PATH_RUN " + haxe.Json.stringify({
+        Sys.println("PROCESS_PATH_RUN " + materia.project.CanonicalJson.write({
           example: "handling",
           backend: ApplicationSimulation.MUJOCO,
           run: mission.completed,
@@ -4210,13 +4211,14 @@ class ProjectSourceTests {
     check(mission.completed >= steps.length,
       'the arm runs its whole round in two minutes, finished ${mission.completed} steps');
     check(lift > 0.05, 'the workpiece is lifted off its pad (rose at most $lift m)');
-    if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1") Sys.println("PROCESS_PATH_QUALITY " + haxe.Json.stringify({
-      example: "handling",
-      backend: ApplicationSimulation.MUJOCO,
-      completed: mission.completed,
-      cycleSeconds: simulation.activeSession().simulationTime(),
-      liftMetres: lift
-    }));
+    if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1")
+      Sys.println("PROCESS_PATH_QUALITY " + materia.project.CanonicalJson.write({
+        example: "handling",
+        backend: ApplicationSimulation.MUJOCO,
+        completed: mission.completed,
+        cycleSeconds: simulation.activeSession().simulationTime(),
+        liftMetres: lift
+      }));
     // A reset puts the workpiece back and starts the mission over.
     check(simulation.reset(), "the arm simulation resets");
     check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0, "a reset holds nothing");
@@ -4533,7 +4535,7 @@ class ProjectSourceTests {
       tick++;
       if (mission.failure
         != null)
-        throw '$label: the weldment weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}; reading=${haxe.Json.stringify(welder.reading())}, tip=${welder.tip()}, max seam error=$strayed, wire angle=$wireError';
+        throw '$label: the weldment weld failed after ${simulation.activeSession().simulationTime()} s: ${mission.failure}; reading=${materia.project.CanonicalJson.write(welder.reading())}, tip=${welder.tip()}, max seam error=$strayed, wire angle=$wireError';
       if (mission.completed > done) {
         // The runner's restarts still belong to the weld that just finished.
         restarts += mission.weldRestarts();
@@ -4542,7 +4544,7 @@ class ProjectSourceTests {
         if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1") {
           var planning:processkit.WeldingPlanRunner = cast mission.welding;
           var chosen:processkit.WeldPathPlanner.PlannedWeld = cast planning.lastPlan();
-          Sys.println("PROCESS_PATH_RUN " + haxe.Json.stringify({
+          Sys.println("PROCESS_PATH_RUN " + materia.project.CanonicalJson.write({
             example: example,
             backend: backend,
             run: done,
@@ -4646,21 +4648,23 @@ class ProjectSourceTests {
     }
     Sys.println('welder ($label): whole weldment, ${steps.length} runs and $seams seams, cycle ${time} s (runs done at ${finished.join(", ")} s), '
       + 'tip within ${Math.round(strayed * 10000) / 10} mm of the seams, legs ${legs.join("/")} mm, bead lengths ${lengths.join("/")} mm, no clearance violation');
-    if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1") Sys.println("PROCESS_PATH_QUALITY " + haxe.Json.stringify({
-      example: example,
-      backend: backend,
-      runs: done,
-      seams: seams,
-      cycleSeconds: time,
-      clearanceViolation: violation,
-      trackTravelMetres: example == "track-arm" ? Math.abs(trackLast - (trackStart == null ? 0.0 : trackStart)) : null,
-      armMarginRadians: example == "track-arm" ? armMargin : null,
-      maxArmStepRadians: example == "track-arm" ? armJump : null,
-      seamErrorMetres: strayed,
-      wireErrorRadians: wireError,
-      legsMillimetres: [for (entry in beads.beads) entry.bead.meanLeg(0.3, 0.7) * 1000],
-      lengthsMillimetres: [for (entry in beads.beads) entry.bead.extent() * 1000]
-    }));
+    if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1")
+      Sys.println("PROCESS_PATH_QUALITY " + materia.project.CanonicalJson.write({
+        example: example,
+        backend: backend,
+        runs: done,
+        seams: seams,
+        cycleSeconds: time,
+        clearanceViolation: violation,
+        trackTravelMetres: example == "track-arm"
+          ? Math.abs(trackLast - (trackStart == null ? 0.0 : trackStart)) : null,
+        armMarginRadians: example == "track-arm" ? armMargin : null,
+        maxArmStepRadians: example == "track-arm" ? armJump : null,
+        seamErrorMetres: strayed,
+        wireErrorRadians: wireError,
+        legsMillimetres: [for (entry in beads.beads) entry.bead.meanLeg(0.3, 0.7) * 1000],
+        lengthsMillimetres: [for (entry in beads.beads) entry.bead.extent() * 1000]
+      }));
     simulation.clear();
     cell.session.dispose();
   }
@@ -5218,7 +5222,7 @@ class ProjectSourceTests {
       player.stock.preview.wait();
       player.present();
       var visible = cupBounds();
-      Sys.println("HOBBER_PLAYBACK_STATE " + haxe.Json.stringify({
+      Sys.println("HOBBER_PLAYBACK_STATE " + materia.project.CanonicalJson.write({
         completed: player.completed,
         failure: player.failure,
         phase: player.handling == null ? "cut-only" : player.handling.phase,
@@ -5232,7 +5236,7 @@ class ProjectSourceTests {
         && Math.abs(original.maxZ + lift - visible.maxZ) < 1e-5,
         'Runtime stock stays at fixture height: original ${original.minZ}..${original.maxZ}, visible ${visible.minZ}..${visible.maxZ}');
       check(editor.simulation.timestep == 1.0 / 4000, "Prepared playback retains the hobbing controller timestep");
-      Sys.println("HOBBER_INTERACTIVE " + haxe.Json.stringify({
+      Sys.println("HOBBER_INTERACTIVE " + materia.project.CanonicalJson.write({
         completed: player.completed,
         failure: player.failure,
         elapsed: player.elapsed,
@@ -5354,7 +5358,7 @@ class ProjectSourceTests {
       if (player == null) throw "hobber cutting job was not installed";
       var guard = 0;
       while (!player.completed && player.failure == null && guard++ < 240000) simulation.step();
-      Sys.println("HOBBER_DIAGNOSTIC " + haxe.Json.stringify({
+      Sys.println("HOBBER_DIAGNOSTIC " + materia.project.CanonicalJson.write({
         completed: player.completed,
         failure: player.failure,
         cycleSeconds: player.elapsed,
@@ -5378,7 +5382,7 @@ class ProjectSourceTests {
       // The precision error budget has its own much tighter acceptance.
       var syncBudget = 2 * 2 * Math.PI / 8388608;
       check(player.syncError <= syncBudget, "cutting synchronization exceeds two table encoder quanta");
-      Sys.println("HOBBER_ACCEPTANCE " + haxe.Json.stringify({
+      Sys.println("HOBBER_ACCEPTANCE " + materia.project.CanonicalJson.write({
         cycleSeconds: player.elapsed,
         cuttingSeconds: player.job.cuttingSeconds,
         syncArcsec: player.syncError * 648000 / Math.PI,
@@ -6911,7 +6915,7 @@ class ProjectSourceTests {
       }
       check(simulation.isRunning(), "Play can build and restart after asynchronous retirement");
       editor.commands.execute("sim.stop");
-      Sys.println(haxe.Json.stringify({
+      Sys.println(materia.project.CanonicalJson.write({
         tendingInteractive: true,
         playMilliseconds: playMilliseconds,
         preparationFrames: frames,
@@ -6974,7 +6978,7 @@ class ProjectSourceTests {
           simulation.capturePresentationSnapshot();
           presentationSeconds += Sys.time() - started;
         }
-        Sys.println(haxe.Json.stringify({
+        Sys.println(materia.project.CanonicalJson.write({
           tendingPerformance: true,
           loadSeconds: loadSeconds,
           buildSeconds: buildSeconds,
@@ -8700,7 +8704,7 @@ class ProjectSourceTests {
 
   /** The index of the described face of `feature` on `component`, for planes the one whose normal's z has `normalZ`'s sign. */
   static function describedFace(descriptors:Map<String, String>, component:String, feature:String, normalZ:Int):Int {
-    var records:Array<Dynamic> = Json.parse(descriptors.get(component));
+    var records:Array<Dynamic> = DocumentCodec.parseJson(descriptors.get(component));
     for (record in records) {
       var direction:Array<Float> = Reflect.field(record, "direction");
       if (Reflect.field(record,
@@ -9521,10 +9525,11 @@ class ProjectSourceTests {
           && !restoredBase.visible,
           "reload keeps generated field edits and authored objects");
         var previousScene = restored.scene;
-        var invalid:Dynamic = Json.parse(live);
+        var invalid:Dynamic = DocumentCodec.parseJson(live);
         Reflect.setField(invalid, "content", "invalid scene document");
         var failed = false;
-        try restored.restoreLiveState(Json.stringify(invalid)) catch (_:Dynamic) failed = true;
+        try restored.restoreLiveState(std.json.Json.print(DocumentCodec.toJsonValue(invalid))) catch (_:Dynamic)
+          failed = true;
         check(failed && restored.scene == previousScene && restored.isDirty(),
           "failed restore leaves the current document intact");
       } catch (error:Dynamic) {
@@ -9535,7 +9540,7 @@ class ProjectSourceTests {
       stage = "save scene";
       session.save(output);
       var saved = std.fs.Files.readText(output).unwrap();
-      var document:Dynamic = Json.parse(saved);
+      var document:Dynamic = DocumentCodec.parseJson(saved);
       var project:Dynamic = Reflect.field(document, "project");
       check(project != null && Reflect.field(project, "reference") != null, "saved scene keeps its project reference");
       check(saved.indexOf(base.meshSnapshot) < 0, "saved project excludes generated mesh buffers");
@@ -9558,11 +9563,11 @@ class ProjectSourceTests {
       check(!session.isDirty(), "reopened project starts clean");
       session.save(output);
       check(std.fs.Files.readText(output).unwrap() == saved, "open-save-open-save is byte identical");
-      var stale:Dynamic = Json.parse(saved);
+      var stale:Dynamic = DocumentCodec.parseJson(saved);
       var staleProject:Dynamic = Reflect.field(stale, "project");
       var staleRemoved:Array<Dynamic> = cast Reflect.field(staleProject, "removed");
       staleRemoved.push("project:removed-in-generator");
-      std.fs.Files.writeText(output, Json.stringify(stale)).unwrap();
+      std.fs.Files.writeText(output, std.json.Json.print(DocumentCodec.toJsonValue(stale))).unwrap();
       session.open(output);
       check(session.staleEdits().length == 1, "missing removed part is diagnostic");
       check(session.discardStaleEdits() && session.staleEdits().length == 0,

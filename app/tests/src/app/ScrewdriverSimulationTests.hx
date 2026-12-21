@@ -355,7 +355,7 @@ class ScrewdriverSimulationTests {
       var carried = harness.simulation.objectPose(screw);
       check(Math.abs(carried.x - 0.01) < 0.0001
         && Math.abs(carried.z - pickupBody.z) < 0.00001 && observer.reading().strokeMm == 0,
-        'The screw follows the physical bit halfway to the hole without being pinned to the work (backend $backend, body ${haxe.Json.stringify(carried)}, reading ${haxe.Json.stringify(observer.reading())}, q ${haxe.Json.stringify(runtime.snapshot().q.toArray())}, safety ${runtime.snapshot().safety}, fault ${runtime.snapshot().faultCode}, program ${Std.string(runtime.channelValue("program"))}, vacuum ${Std.string(runtime.channelValue("vacuum"))})');
+        'The screw follows the physical bit halfway to the hole without being pinned to the work (backend $backend, body ${materia.project.CanonicalJson.write(carried)}, reading ${materia.project.CanonicalJson.write(observer.reading())}, q ${materia.project.CanonicalJson.write(runtime.snapshot().q.toArray())}, safety ${runtime.snapshot().safety}, fault ${runtime.snapshot().faultCode}, program ${Std.string(runtime.channelValue("program"))}, vacuum ${Std.string(runtime.channelValue("vacuum"))})');
       runtime.submitPosition(0, 0.02, 2);
       for (_ in 0...1000) if (Math.abs(runtime.snapshot().q.get(0) - 0.02) > 1e-5) step();
       step();
@@ -368,7 +368,7 @@ class ScrewdriverSimulationTests {
       var compressionBody = physicalStop ? harness.simulation.objectPose(screw) : pickupBody;
       var actualCompression = (0.104 - compressionBody.z) * 1000;
       check(Math.abs(observer.reading().strokeMm - actualCompression) < 0.01,
-        'The slide compresses against its measured lead-in (physical $physicalStop, expected $actualCompression, actual ${observer.reading().strokeMm}, body ${haxe.Json.stringify(compressionBody)})');
+        'The slide compresses against its measured lead-in (physical $physicalStop, expected $actualCompression, actual ${observer.reading().strokeMm}, body ${materia.project.CanonicalJson.write(compressionBody)})');
       outputs.start(true);
       if (physicalStop) {
         for (_ in 0...1000) if (observer.reading().angle < 0.2 && observer.reading().result == 0) step();
@@ -383,13 +383,13 @@ class ScrewdriverSimulationTests {
         for (_ in 0...10) step();
         check(observer.physicalThreadAttached() && observer.carried() == screw
           && observer.model == activeModel && observer.reading().result == 0 && !observer.reading().vacuum,
-          'Idle safety outputs retain only mechanical engagement (attached ${observer.physicalThreadAttached()}, same model ${observer.model == activeModel}, carried ${observer.carried() == screw}, reading ${haxe.Json.stringify(observer.reading())})');
+          'Idle safety outputs retain only mechanical engagement (attached ${observer.physicalThreadAttached()}, same model ${observer.model == activeModel}, carried ${observer.carried() == screw}, reading ${materia.project.CanonicalJson.write(observer.reading())})');
         outputs.selectProgram(1);
         outputs.vacuum(true);
         for (_ in 0...10) step();
         check(observer.model == activeModel && observer.reading().angle >= interruptedAngle
           && observer.reading().vacuum,
-          'Resealing restores the same thread (same model ${observer.model == activeModel}, previous angle $interruptedAngle, reading ${haxe.Json.stringify(observer.reading())})');
+          'Resealing restores the same thread (same model ${observer.model == activeModel}, previous angle $interruptedAngle, reading ${materia.project.CanonicalJson.write(observer.reading())})');
         outputs.start(true);
       }
       for (_ in 0...5000) if (observer.reading().result == ScrewdriverContract.NONE) step();
@@ -550,7 +550,7 @@ class ScrewdriverSimulationTests {
         check(observer.reading().result == ScrewdriverContract.OK && observer.reading().torqueNm == 14
           && Math.abs(observer.reading().angle - retainedAngle - (14 - retainedTorque) / 19.4) < 0.02
           && Math.abs(harness.simulation.objectPose(screw).z - released.z) < 0.00001,
-          'Final adds only remaining elastic rotation, preserves the original snug window and leaves the body seated (backend $backend, head-seat $headSeat, source torque $retainedTorque, source angle $retainedAngle, result ${haxe.Json.stringify(observer.reading())}, seat ${seated.z}, actual ${harness.simulation.objectPose(screw).z})');
+          'Final adds only remaining elastic rotation, preserves the original snug window and leaves the body seated (backend $backend, head-seat $headSeat, source torque $retainedTorque, source angle $retainedAngle, result ${materia.project.CanonicalJson.write(observer.reading())}, seat ${seated.z}, actual ${harness.simulation.objectPose(screw).z})');
         outputs.start(false);
         for (_ in 0...100) if (Math.abs(observer.reading().speed) > 0.01) step();
         outputs.vacuum(false);
@@ -754,10 +754,10 @@ class ScrewdriverSimulationTests {
       outputs.vacuum(true);
       harness.step();
       check(observer.carried() == screw && observer.reading().phase == ScrewdriverContract.IDLE,
-        'Vacuum attaches the identified screw before start (backend $backend, reading ${haxe.Json.stringify(observer.reading())}, body ${haxe.Json.stringify(harness.simulation.objectPose(screw))}, link ${haxe.Json.stringify(harness.simulation.linkPose(0,3))})');
+        'Vacuum attaches the identified screw before start (backend $backend, reading ${materia.project.CanonicalJson.write(observer.reading())}, body ${materia.project.CanonicalJson.write(harness.simulation.objectPose(screw))}, link ${materia.project.CanonicalJson.write(harness.simulation.linkPose(0,3))})');
       var contacted = harness.simulation.objectPose(screw);
       check(Math.abs(observer.reading().strokeMm - (0.103 - contacted.z + 0.001) * 1000) < 0.001,
-        'Stroke comes from free TCP depth against the actual contacted head (backend $backend, stroke ${observer.reading().strokeMm}, body ${haxe.Json.stringify(contacted)}, q ${haxe.Json.stringify(runtime.snapshot().q.toArray())}, link ${haxe.Json.stringify(harness.simulation.linkPose(0,3))})');
+        'Stroke comes from free TCP depth against the actual contacted head (backend $backend, stroke ${observer.reading().strokeMm}, body ${materia.project.CanonicalJson.write(contacted)}, q ${materia.project.CanonicalJson.write(runtime.snapshot().q.toArray())}, link ${materia.project.CanonicalJson.write(harness.simulation.linkPose(0,3))})');
       refuses(() -> harness.simulation.driveProcessJoint(0, 0, 0.1, 0));
       runtime.submitPosition(0, 0.25, 1);
       outputs.start(true);
@@ -780,7 +780,7 @@ class ScrewdriverSimulationTests {
       for (_ in 0...5000) if (observer.reading().result == 0) harness.step();
       var result = observer.reading();
       check(result.result == ScrewdriverContract.OK && Math.abs(result.torqueNm - 9.9) < 1e-9,
-        'Measured spindle rotation reaches the qualified torque and angle window (backend $backend, ${haxe.Json.stringify(result)})');
+        'Measured spindle rotation reaches the qualified torque and angle window (backend $backend, ${materia.project.CanonicalJson.write(result)})');
       check(Math.abs(runtime.snapshot().q.get(1) + result.strokeMm / 1000) < 0.0001,
         "The physical feed follows the computed compression within 0.1 mm");
       check(Math.abs(runtime.snapshot().q.get(0) - 0.25) < 1e-5,
@@ -875,8 +875,8 @@ class ScrewdriverSimulationTests {
         check(observer.welded() && observer.carried() == screw,
           'The weld holds through arm-owned steps (backend $backend, step $index, carriage '
           + '${Std.string(@:privateAccess observer.carriage)}, vacuum ${runtime.channelValue("vacuum")}, '
-          + 'reading ${haxe.Json.stringify(observer.reading())}, safety ${runtime.snapshot().safety}, '
-          + 'fault ${runtime.snapshot().faultCode}, screw ${haxe.Json.stringify(harness.simulation.objectPose(screw))})');
+          + 'reading ${materia.project.CanonicalJson.write(observer.reading())}, safety ${runtime.snapshot().safety}, '
+          + 'fault ${runtime.snapshot().faultCode}, screw ${materia.project.CanonicalJson.write(harness.simulation.objectPose(screw))})');
       }
       var welded = harness.simulation.objectPose(screw);
       armOwns = false;
@@ -885,8 +885,8 @@ class ScrewdriverSimulationTests {
       check(!observer.welded() && observer.carried() == screw && Math.abs(regripped.x
         - welded.x) + Math.abs(regripped.y - welded.y) + Math.abs(regripped.z - welded.z) < 1e-9,
         'Handing back to the process model regrips the screw by vacuum where it stands (backend $backend, welded '
-        + '${observer.welded()}, held ${observer.carried() == screw}, welded pose ${haxe.Json.stringify(welded)}, '
-        + 'regripped ${haxe.Json.stringify(regripped)})');
+        + '${observer.welded()}, held ${observer.carried() == screw}, welded pose ${materia.project.CanonicalJson.write(welded)}, '
+        + 'regripped ${materia.project.CanonicalJson.write(regripped)})');
       for (_ in 0...10) harness.step();
       outputs.vacuum(false);
       harness.step();

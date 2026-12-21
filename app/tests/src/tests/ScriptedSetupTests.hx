@@ -11,7 +11,7 @@ import app.ScriptedSetup;
 import app.SetupScript;
 import app.SetupScriptRegistry;
 import app.examples.TwoRobotSetupScript;
-import haxe.Json;
+import cadkit.parametric.DocumentCodec;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -110,7 +110,7 @@ class ScriptedSetupTests {
     std.fs.Files.createDirectory(directory).unwrap();
     var path = directory + "/scene.materia";
     session.save(path);
-    var encoded:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
+    var encoded:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
     check(std.crypto.Sha256.digest(std.bytes.Bytes.ofString("abc")).toHex()
       == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
       "script content hash matches SHA-256 known vector");
@@ -135,12 +135,13 @@ class ScriptedSetupTests {
     check(reopenedLidar.frame != null
       && reopenedLidar.frame.link.id == "arm" && reopenedLidar.frame.position[0] == 0.6 && reopenedLidar.rayCount == 17,
       "scripted sensor identity, link mount, and ray count survive reopen");
-    var incompatible:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
+    var incompatible:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
     Reflect.setField(Reflect.field(incompatible, "script"),
       "configurationSha256",
       "0000000000000000000000000000000000000000000000000000000000000000");
     var incompatiblePath = directory + "/incompatible.materia";
-    std.fs.Files.writeText(incompatiblePath, Json.stringify(incompatible)).unwrap();
+    std.fs.Files.writeText(incompatiblePath,
+      std.json.Json.print(DocumentCodec.toJsonValue(incompatible))).unwrap();
     reopened.open(incompatiblePath);
     var mismatchLidar:Sensor = reopened.sensors.selected();
     check(reopened.scriptOwnership != null

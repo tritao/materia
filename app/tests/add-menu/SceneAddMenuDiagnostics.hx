@@ -198,12 +198,13 @@ class SceneAddMenuDiagnostics {
             }
           }
           rows.push(row);
-          Sys.println(haxe.Json.stringify(row));
+          Sys.println(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(row)));
         }
       }
       editor.dispose();
     }
-    std.fs.Files.writeText(output + "/measurements.json", haxe.Json.stringify(rows)).unwrap();
+    std.fs.Files.writeText(output + "/measurements.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(rows))).unwrap();
     Sys.println('Scene Add: ${rows.length} clicks passed; measurements: $output/measurements.json');
     fonts.dispose();
     runtime.dispose();

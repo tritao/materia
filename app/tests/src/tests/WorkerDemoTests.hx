@@ -36,8 +36,8 @@ class WorkerDemoTests {
       std.fs.Files.readText(app.RepositoryFiles.resolve("app/examples/worker-rack-to-table.materia")).unwrap();
     if (saved.indexOf('"human-worker"') < 0
       || saved.indexOf('"humans"') >= 0) throw "Example does not use document workers exclusively";
-    var example:Dynamic = haxe.Json.parse(saved);
-    var motion:Array<Dynamic> = Reflect.field(example, "robotMotions");
+    var example = std.json.Json.parse(saved).unwrap().asObject();
+    var motion = example == null ? null : example.array("robotMotions");
     if (motion == null || motion.length != 1) throw "Example has no document-owned robot motion";
     var authored = [for (record in editor.scene.records()) if (record.id == "worker-demo") record][0];
     if (authored.worker == null || authored.worker.job.indexOf('"offset":[0.1,-0.05]')
@@ -124,8 +124,8 @@ class WorkerDemoTests {
     stalledRealtime();
     var roundTrip = "build/worker-demo-motion-roundtrip.materia";
     editor.session.save(roundTrip);
-    var savedMotion:Array<Dynamic> = Reflect.field(haxe.Json.parse(std.fs.Files.readText(roundTrip).unwrap()),
-      "robotMotions");
+    var savedRoot = std.json.Json.parse(std.fs.Files.readText(roundTrip).unwrap()).unwrap().asObject();
+    var savedMotion = savedRoot == null ? null : savedRoot.array("robotMotions");
     if (savedMotion == null || savedMotion.length != 1) throw "Saving the document lost its robot motion";
     var scene = editor.scene.runtimeContentScene();
     var snapshot = scene.snapshot();

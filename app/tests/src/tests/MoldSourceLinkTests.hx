@@ -41,7 +41,7 @@ import materia.project.SceneArtifact;
     var bytes = SceneArtifact.encode(artifact), session = new app.ProjectDocumentSession(null, false);
     session.openGeneratedProject(new app.ProjectArtifactLoader().load(bytes), "/tmp/mold-source-links.mtrg");
     var scene = session.scene, tree = new EditorSceneTree(scene, session.projectAssemblyDefinition);
-    var before = haxe.Json.stringify(scene.records()), history = scene.document.history.undoCount;
+    var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;
     try {
       check(tree.childCount("project:casting") == 2, "Source row is under its reference casting");
       check(tree.childKeyAt("project:casting", 0) == "source:seat", "Source rows retain authored feature IDs");
@@ -58,7 +58,8 @@ import materia.project.SceneArtifact;
         "Feature path includes casting ownership");
       scene.renderSnapshot();
       check(scene.items().length == 2, "Highlight overlays add no physical occurrence");
-      check(haxe.Json.stringify(scene.records()) == before && scene.document.history.undoCount == history,
+      check(materia.project.CanonicalJson.write(scene.records()) == before
+        && scene.document.history.undoCount == history,
         "Cross-highlighting leaves engineering and history unchanged");
       var navigation = session.navigation;
       check(navigation != null && navigation[0].target == "frame/casting",

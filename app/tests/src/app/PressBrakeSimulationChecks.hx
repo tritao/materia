@@ -102,7 +102,7 @@ class PressBrakeSimulationChecks {
         });
       }
       check(jerkReport.length == 3, "Depth, X and R all carry a sourced jerk ceiling");
-      Sys.println("PRESS_DRIVE_JERK_ASSUMPTIONS " + haxe.Json.stringify(jerkReport));
+      Sys.println("PRESS_DRIVE_JERK_ASSUMPTIONS " + materia.project.CanonicalJson.write(jerkReport));
       var gaugeX = -1, gaugeR = -1;
       for (i in 0...robot.model.joints.length) {
         if (robot.model.joints[i].id == "X") gaugeX = i;

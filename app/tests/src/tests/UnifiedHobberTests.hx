@@ -62,7 +62,7 @@ class UnifiedHobberTests {
       var spindle = toolpathkit.motion.SpindleDriveBinding.resolve(robot.blueprint, hobJoint);
       check(spindle.drive.joint != hobJoint,
         "Playback regression uses a belt-coupled spindle, with no velocity drive on B");
-      Sys.println("HOBBER_SPINDLE_BINDING " + haxe.Json.stringify({
+      Sys.println("HOBBER_SPINDLE_BINDING " + materia.project.CanonicalJson.write({
         spindle: robot.model.joints[hobJoint].id,
         drive: robot.model.joints[spindle.drive.joint].id,
         radiansPerSpeedUnit: spindle.radiansPerSpeedUnit
@@ -74,7 +74,7 @@ class UnifiedHobberTests {
         (@:privateAccess player.indices)[5]
       ]) {
         var joint = robot.blueprint.joints[index];
-        Sys.println("HOBBER_DRIVE " + haxe.Json.stringify({
+        Sys.println("HOBBER_DRIVE " + materia.project.CanonicalJson.write({
           id: robot.model.joints[index].id, passive: joint.passive, maxEffort: joint.maxEffort, maxRate: joint.maxRate,
           stiffness: joint.servoStiffness, damping: joint.servoDamping, inertia: joint.reflectedInertia,
           positionLoopHz: joint.positionLoopRate
@@ -88,7 +88,7 @@ class UnifiedHobberTests {
           stages.set(player.scenarioStage, true);
           if (Sys.getEnv("HOBBER_TRACE") == "1" && ticks % 10000 == 0) {
             var observation = robot.robot.snapshot(), status = guard.status();
-            Sys.println("HOBBER_SCENARIO " + haxe.Json.stringify({
+            Sys.println("HOBBER_SCENARIO " + materia.project.CanonicalJson.write({
               ticks: ticks, stage: player.scenarioStage, initialized: status.initialized,
               phase: status.phase, axesStill: status.axesStandstill, spindleStill: status.spindleStandstill,
               positions: [for (i in (@: privateAccess player.indices)) observation.positions.get(i)],
@@ -106,7 +106,7 @@ class UnifiedHobberTests {
             && s.axesStandstill && s.spindleStandstill,
             "Transfer requires measured open/unlocked and standstill");
         }
-        Sys.println(label + " " + haxe.Json.stringify({
+        Sys.println(label + " " + materia.project.CanonicalJson.write({
           stage: player.scenarioStage,
           completed: player.completed,
           failure: player.failure,
@@ -182,11 +182,12 @@ class UnifiedHobberTests {
     var presentation = project.presentation;
     var views = presentation == null ? [] : [for (view in presentation.views) {id: view.id, label: view.label}];
     std.fs.Files.createDirectory(directory).unwrap();
-    std.fs.Files.writeText(directory + "/hobber-ui-tree.json", haxe.Json.stringify({
-      tree: rows,
-      groups: groups,
-      views: views
-    }, null, "  ")).unwrap();
+    std.fs.Files.writeText(directory + "/hobber-ui-tree.json",
+      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+        tree: rows,
+        groups: groups,
+        views: views
+      }), "  ")).unwrap();
     Sys.println('HOBBER_UI_TREE ${rows.length} rows, ${groups.length} groups, ${views.length} views: $directory/hobber-ui-tree.json');
   }
 }

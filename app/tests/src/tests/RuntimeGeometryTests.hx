@@ -179,7 +179,7 @@ import std.bytes.Bytes;
       var hit = scene.pickHitRayWithView(posed, 0.662, 0.002, 1, 0, 0, -1);
       check(hit.id == id,
         "live parent pose composes with cached child display transform for picking/rendering: "
-        + haxe.Json.stringify(hit));
+        + materia.project.CanonicalJson.write(hit));
       scene.clearRuntimeGeometry(second);
 
       scene.clearRuntimeGeometry(id);

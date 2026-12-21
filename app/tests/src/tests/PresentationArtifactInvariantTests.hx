@@ -1,7 +1,7 @@
 package tests;
 
-import haxe.Json;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.project.CanonicalJson;
 
 /** Run the same transport and engineering invariants on any producer artifact. */
 @:access(tests.PresentationRuntimeTests) @:access(app.SceneCollision) class PresentationArtifactInvariantTests {
@@ -35,8 +35,8 @@ import materia.assembly.AssemblyDefinitionCodec;
     }
     function engineering():String return AssemblyDefinitionCodec.encode(definition)
       + "|" + AssemblyDefinitionCodec.encodeState(definition,
-      state) + "|" + Json.stringify(session.scene.records()) + "|"
-      + Json.stringify(session.assemblyMates.solve(definition,
+      state) + "|" + CanonicalJson.write(session.scene.records()) + "|"
+      + CanonicalJson.write(session.assemblyMates.solve(definition,
       state).result) + "|" + app.SceneCollision.keyOf(session.scene,
       session);
     var before = engineering(), fresh = frame(), checks = 0;

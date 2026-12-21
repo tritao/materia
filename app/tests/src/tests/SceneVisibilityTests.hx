@@ -707,18 +707,19 @@ import haxeon.ui.core.NodeId;
       reopenedTree.toggleVisibility(reopenedTree.assemblyKey());
       check(reopened.scene.isVisible("project:bracket") && !reopened.scene.isVisible("project:cover"),
         "generated save/open preserves independently hidden children");
-      var root:Dynamic = haxe.Json.parse(std.fs.Files.readText(file).unwrap());
+      var root:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(file).unwrap());
       var project:Dynamic = Reflect.field(root, "project");
       check(project != null, "generated project stays source owned");
       var found = false, overrides:Array<Dynamic> = cast Reflect.field(project, "overrides");
       for (edit in overrides) if (Reflect.field(edit, "property") == "hiddenBy") found = true;
       check(found, "generated project persists inherited visibility overrides");
       // The regular scene codec also validates every generated mask's type and duplicate ids.
-      var malformed:Dynamic = haxe.Json.parse(SceneCodec.encode(session.scene));
+      var malformed:Dynamic = cadkit.parametric.DocumentCodec.parseJson(SceneCodec.encode(session.scene));
       var objects:Array<Dynamic> = cast Reflect.field(malformed, "objects");
       Reflect.setField(objects[0], "hiddenBy", ["same", "same"]);
       var rejected = false;
-      try SceneCodec.decode(haxe.Json.stringify(malformed)) catch (_:Dynamic) rejected = true;
+      try SceneCodec.decode(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(malformed)))
+      catch (_:Dynamic) rejected = true;
       check(rejected, "duplicate persisted visibility masks rejected");
     } catch (error:Dynamic) {
       cleanup();

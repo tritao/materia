@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "compat": ["haxe"],
   "nullSafety": "warn",
   "package": {"name": "extrusion-library-editor-tests"},
   "entry": "tests.ExtrusionLibraryTests",

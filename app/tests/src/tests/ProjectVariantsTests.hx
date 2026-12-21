@@ -6,7 +6,7 @@ import app.ProjectSourceLoader;
 import app.ProjectVariants;
 import app.SceneCodec;
 import app.editor.MissionPanel;
-import haxe.Json;
+import cadkit.parametric.DocumentCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.widgets.text.Text;
 import materia.project.SceneArtifact;
@@ -32,7 +32,7 @@ import materia.project.SceneArtifact;
   }
   static function run():Void {
     var source = app.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.json");
-    var root:Dynamic = Json.parse(std.fs.Files.readText(source).unwrap());
+    var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(source).unwrap());
     check(ProjectVariants.decode(root).length == 4, "variants decode with legacy scene compatibility");
     check(ProjectVariants.decode(root).filter(v -> v.id == "demo")[0].kind == "configuration",
       "legacy demo scenes migrate to configurations");
@@ -40,36 +40,36 @@ import materia.project.SceneArtifact;
     check(ProjectSourceLoader.executionRequirement(source, "large").entrypoint == "large",
       "loader resolves variant independently of missions");
     rejects(() -> ProjectVariants.selected(root, "unknown"), "unknown variant rejected");
-    var bad:Dynamic = Json.parse(Json.stringify(root));
+    var bad:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(root));
     var emptyJobs:Array<Dynamic> = [];
     bad.jobs = emptyJobs;
     rejects(() -> ProjectVariants.decode(bad), "ambiguous old/new schemas rejected");
-    bad = Json.parse(Json.stringify(root));
+    bad = DocumentCodec.fromJson(DocumentCodec.toJsonValue(root));
     var invalidKind:Array<Dynamic> = bad.variants;
     invalidKind[0].kind = "mission";
     rejects(() -> ProjectVariants.decode(bad), "runtime mission is not a scene variant kind");
-    bad = Json.parse(Json.stringify(root));
+    bad = DocumentCodec.fromJson(DocumentCodec.toJsonValue(root));
     var duplicateVariants:Array<Dynamic> = bad.variants;
     duplicateVariants.push(duplicateVariants[0]);
     rejects(() -> ProjectVariants.decode(bad), "duplicate variants rejected");
-    bad = Json.parse(Json.stringify(root));
+    bad = DocumentCodec.fromJson(DocumentCodec.toJsonValue(root));
     bad.defaultVariant = "missing";
     rejects(() -> ProjectVariants.decode(bad), "missing default rejected");
-    bad = Json.parse(Json.stringify(root));
+    bad = DocumentCodec.fromJson(DocumentCodec.toJsonValue(root));
     var invalidEntry:Array<Dynamic> = bad.variants;
     invalidEntry[0].entrypoint = "missing";
     rejects(() -> ProjectVariants.decode(bad), "missing entrypoint rejected");
     check(ProjectVariants.entrypoint({defaultEntrypoint: "old"}, null) == "old",
       "projects without variants remain valid");
     var mill:Dynamic =
-      Json.parse(std.fs.Files
+      DocumentCodec.parseJson(std.fs.Files
       .readText(app.RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.json")).unwrap());
     check(ProjectVariants.decode(mill).filter(v -> v.kind == "configuration").length == 2,
       "mill exposes only Small and Compact VMC configurations");
     check(ProjectVariants.decode(mill).filter(v -> v.kind == "demo").length == 0, "mill has no demo scene category");
     check(ProjectVariants.decode(mill).filter(v -> v.id == "enclosed").length == 0,
       "enclosed bench mill is outside the Small/VMC chooser");
-    var bench:Dynamic = Json.parse(std.fs.Files.readText(app.RepositoryFiles
+    var bench:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(app.RepositoryFiles
       .resolve("machinekit/examples/bench-mill/materia.bench.project.json")).unwrap());
     var benchVariants = ProjectVariants.decode(bench);
     check(benchVariants.length == 2 && benchVariants[0].id == "bench" && benchVariants[1].id == "enclosed",
@@ -159,7 +159,7 @@ import materia.project.SceneArtifact;
     editor.documentChanged();
     check(editor.session.projectVariant == "large",
       "saved configuration regenerates selected geometry");
-    var removed:Dynamic = Json.parse(std.fs.Files.readText(saved).unwrap());
+    var removed:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(saved).unwrap());
     removed.project.jobId = "large";
     rejects(() -> SceneCodec.decodeProjectRoot(removed), "a saved jobId is refused");
     var artifact = MateriaProjectRunner.exportArtifact(source, "large"), decoded = SceneArtifact.decodeView(artifact);

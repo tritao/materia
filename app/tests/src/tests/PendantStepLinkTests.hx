@@ -21,7 +21,7 @@ import materia.project.SceneArtifact;
     var scene = session.scene, tree = new EditorSceneTree(scene, session.projectAssemblyDefinition);
     var map = scene.sourceMap;
     if (map == null) throw "The pendant scene has no source map";
-    var before = haxe.Json.stringify(scene.records()), history = scene.document.history.undoCount;
+    var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;
     try {
       var perPart = new Map<String, Int>();
       for (feature in map.features) perPart.set(feature.occurrence,
@@ -47,7 +47,8 @@ import materia.project.SceneArtifact;
         lit += active;
       }
       check(lit > 0, "Steps light faces");
-      check(haxe.Json.stringify(scene.records()) == before && scene.document.history.undoCount == history,
+      check(materia.project.CanonicalJson.write(scene.records()) == before
+        && scene.document.history.undoCount == history,
         "Selecting steps leaves engineering and history unchanged");
       Sys.println("Pendant steps: " + map.features.length + " steps, " + lit + " faces lit");
     } catch (error:Dynamic) {

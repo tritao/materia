@@ -132,15 +132,17 @@ import std.bytes.Bytes;
           editor.scene.setCadEdgeMode(edges);
           var density = strokeDensity(editor, viewport, depth);
           std.fs.Files.write(outDir + "/density.png", density.image).unwrap();
-          std.fs.Files.writeText(outDir + "/density.json", haxe.Json.stringify({
-            pixels: density.pixels,
-            single: density.single,
-            shared: density.shared,
-            crowded: density.crowded
-          }, null, "  ")).unwrap();
+          std.fs.Files.writeText(outDir + "/density.json",
+            std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+              pixels: density.pixels,
+              single: density.single,
+              shared: density.shared,
+              crowded: density.crowded
+            }), "  ")).unwrap();
           Sys.println('stroke density: ${density.pixels} stroke pixels, ${density.shared} with two or more edges, ${density.crowded} with four or more');
           var result = depth.summary(limit);
-          std.fs.Files.writeText(outDir + "/summary.json", haxe.Json.stringify(result, null, "  ")).unwrap();
+          std.fs.Files.writeText(outDir + "/summary.json",
+            std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ")).unwrap();
           var replayed = viewport.viewState();
           replayed.width = state.width;
           replayed.height = state.height;
@@ -148,7 +150,7 @@ import std.bytes.Bytes;
           if (state.variant != null) replayed.variant = state.variant;
           if (state.document != null) replayed.document = state.document;
           std.fs.Files.writeText(outDir + "/state.json", ViewportStates.encode(replayed)).unwrap();
-          Sys.println("depth-capture " + haxe.Json.stringify(result));
+          Sys.println("depth-capture " + std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result)));
           summary = result;
           break;
       }

@@ -62,7 +62,7 @@ package tests;
           var presentation = viewport.presentation;
           if (presentation == null) throw "Missing presentation";
           var selectedView = presentation.record.views.filter(view -> view.id == id)[0];
-          Sys.println("capture-visibility " + haxe.Json.stringify(selectedView.visibility));
+          Sys.println("capture-visibility " + materia.project.CanonicalJson.write(selectedView.visibility));
           for (occurrence in hide) selectedView.visibility.push({
             select: {occurrence: occurrence, subtree: false},
             mode: Hidden
@@ -84,7 +84,7 @@ package tests;
             || Math.isFinite(pitch)) viewport.camera.setAngle(Math.isFinite(yaw) ? yaw : viewport.camera.yaw,
             Math.isFinite(pitch) ? pitch : viewport.camera.pitch);
           viewport.fitCameraClipRange();
-          Sys.println("capture-camera " + haxe.Json.stringify({
+          Sys.println("capture-camera " + materia.project.CanonicalJson.write({
             eye: viewport.camera.eyePosition(),
             direction: viewport.camera.viewDirection(),
             near: viewport.camera.clipNear,
@@ -126,7 +126,7 @@ package tests;
           paintSamples.push(metrics.customPaintSeconds * 1000);
           submitSamples.push(metrics.submitSeconds * 1000);
           nativeSamples.push(metrics.nativeRenderSeconds * 1000);
-          Sys.println("section-drag-frame " + haxe.Json.stringify({
+          Sys.println("section-drag-frame " + materia.project.CanonicalJson.write({
             tick: dragTick - 8,
             uiFrame: metrics.frameNumber,
             sampledAtSeconds: now,
@@ -152,7 +152,7 @@ package tests;
           dragSamples.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
           var sum = 0.0;
           for (ms in dragSamples) sum += ms;
-          Sys.println("section-drag " + haxe.Json.stringify({
+          Sys.println("section-drag " + materia.project.CanonicalJson.write({
             view: id,
             mode: sectionMode,
             frames: dragSamples.length,

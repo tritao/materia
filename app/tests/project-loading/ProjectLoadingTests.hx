@@ -3,7 +3,7 @@ import app.MateriaProjectRunner;
 import app.PreparedProjectCache;
 import app.ProjectLoadControl;
 import cadkit.cache.DiskStore;
-import haxe.Json;
+import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -75,7 +75,7 @@ class ProjectLoadingTests {
       dependencies: {projectkit: {path: installation + "/projectkit"}, cadkit: {path: installation + "/cadkit"}}
     };
     Reflect.setField(config, "package", {name: "kernel-cache-fixture"});
-    std.fs.Files.writeText(root + "/haxeon.json", Json.stringify(config)).unwrap();
+    std.fs.Files.writeText(root + "/haxeon.json", CanonicalJson.write(config)).unwrap();
     std.fs.Files.writeText(root + "/KernelPreview.hx",
       'import std.bytes.Bytes;\nimport materia.project.SceneArtifact;\n'
       + 'class KernelPreview { static function main():Void preview();\n'
@@ -95,7 +95,7 @@ class ProjectLoadingTests {
     var entry:Dynamic = {kind: "cad-preview", module: "KernelPreview", cache: {}};
     Reflect.setField(entry, "function", "preview");
     var manifest = root + "/materia.project.json";
-    std.fs.Files.writeText(manifest, Json.stringify({
+    std.fs.Files.writeText(manifest, CanonicalJson.write({
       format: "materia.project",
       version: 1,
       defaultEntrypoint: "preview",
@@ -249,7 +249,7 @@ class ProjectLoadingTests {
         dependencies: {projectkit: {path: installation + "/projectkit"}}
       };
       Reflect.setField(config, "package", {name: "reads-fixture"});
-      std.fs.Files.writeText(root + "/haxeon.json", Json.stringify(config)).unwrap();
+      std.fs.Files.writeText(root + "/haxeon.json", CanonicalJson.write(config)).unwrap();
       var counter = root + "/runs.txt", data = root + "/data.txt", optional = root + "/optional.txt";
       std.fs.Files.writeText(counter, "").unwrap();
       std.fs.Files.writeText(data, "one").unwrap();
@@ -257,12 +257,12 @@ class ProjectLoadingTests {
       std.fs.Files.writeText(root + "/ReadsPreview.hx",
         'import std.bytes.Bytes;\nimport std.fs.Files;\nimport materia.project.SceneArtifact;\n'
         + 'class ReadsPreview { public static function preview():Bytes {\n'
-        + 'Files.writeText(' + Json.stringify(counter) + ', Files.readText(' + Json.stringify(counter)
+        + 'Files.writeText(' + CanonicalJson.write(counter) + ', Files.readText(' + CanonicalJson.write(counter)
         + ').unwrap() + "x").unwrap();\n'
-        + 'var text = Files.readText(' + Json.stringify(data) + ').unwrap() + (Files.readText('
-        + Json.stringify(optional)
+        + 'var text = Files.readText(' + CanonicalJson.write(data) + ').unwrap() + (Files.readText('
+        + CanonicalJson.write(optional)
         + ').isOk() ? "+optional" : "")'
-        + ' + [for (e in Files.list(' + Json.stringify(root + "/listed") + ').unwrap()) e.name].join(",");\n'
+        + ' + [for (e in Files.list(' + CanonicalJson.write(root + "/listed") + ').unwrap()) e.name].join(",");\n'
         + 'var vertices = Bytes.alloc(96); var coordinates = [0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0];\n'
         + 'for (i in 0...12) vertices.setDouble(i * 8, coordinates[i]);\n'
         + 'var indices = Bytes.alloc(48); var triangles = [0,2,1,0,1,3,0,3,2,1,2,3];\n'
@@ -274,7 +274,7 @@ class ProjectLoadingTests {
       var entry:Dynamic = {kind: "cad-preview", module: "ReadsPreview", cache: {}};
       Reflect.setField(entry, "function", "preview");
       var manifest = root + "/materia.project.json";
-      std.fs.Files.writeText(manifest, Json.stringify({
+      std.fs.Files.writeText(manifest, CanonicalJson.write({
         format: "materia.project",
         version: 1,
         defaultEntrypoint: "preview",
@@ -404,12 +404,13 @@ class ProjectLoadingTests {
         var repeatControl = new ProjectLoadControl();
         var second = MateriaProjectRunner.loadProject(manifest, null, repeatControl);
         check(!hasPhase(repeatControl, "Preparing geometry and physics"), "Gantry repeat skips preparation");
-        check(Json.stringify(first.physical) == Json.stringify(second.physical), "cached Gantry physics");
+        check(CanonicalJson.write(first.physical) == CanonicalJson.write(second.physical), "cached Gantry physics");
         var warm = Sys.time() - started;
         check(first.objects.length > 0 && second.objects.length == first.objects.length, "cached Gantry components");
-        check(Json.stringify(first.assemblyDefinition) == Json.stringify(second.assemblyDefinition),
+        check(CanonicalJson.write(first.assemblyDefinition) == CanonicalJson.write(second.assemblyDefinition),
           "cached Gantry assembly");
-        check(Json.stringify(first.missions[0]) == Json.stringify(second.missions[0]), "cached Gantry mission");
+        check(CanonicalJson.write(first.missions[0]) == CanonicalJson.write(second.missions[0]),
+          "cached Gantry mission");
         Sys.println(relative + ": first=" + cold + " s, repeat=" + warm + " s, components=" + first.objects.length);
       }
       return 0;
@@ -428,14 +429,14 @@ class ProjectLoadingTests {
         dependencies: {projectkit: {path: installation + "/projectkit"}}
       };
       Reflect.setField(config, "package", {name: "loading-fixture"});
-      std.fs.Files.writeText(root + "/haxeon.json", Json.stringify(config)).unwrap();
+      std.fs.Files.writeText(root + "/haxeon.json", CanonicalJson.write(config)).unwrap();
       var data = root + "/input.txt", counter = root + "/runs.txt";
       std.fs.Files.writeText(data, "first").unwrap();
       std.fs.Files.writeText(counter, "").unwrap();
       var source = 'import std.bytes.Bytes;\nimport std.fs.Files;\nimport materia.project.SceneArtifact;\n'
         + 'class LoadingPreview { public static function alternate(?document:String):Bytes return preview("alternate");\n'
         + 'public static function preview(?document:String):Bytes {\n'
-        + 'Files.writeText(' + Json.stringify(counter) + ', Files.readText(' + Json.stringify(counter)
+        + 'Files.writeText(' + CanonicalJson.write(counter) + ', Files.readText(' + CanonicalJson.write(counter)
         + ').unwrap() + "x").unwrap();\n'
         + 'var vertices = Bytes.alloc(96); var coordinates = [0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0];\n'
         + 'for (i in 0...12) vertices.setDouble(i * 8, coordinates[i]);\n'
@@ -445,7 +446,7 @@ class ProjectLoadingTests {
         + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: [], '
         + 'physicalMassKg: 230.0, physicalMassDeclared: true, physicalInertiaKgM2: [3.0,0.1,0.2,0.1,4.0,0.3,0.2,0.3,5.0]};\n'
         + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part], recipeDocument: '
-        + '(document == null ? Files.readText(' + Json.stringify(data) + ').unwrap() : document) + "-v1"}); }}\n';
+        + '(document == null ? Files.readText(' + CanonicalJson.write(data) + ').unwrap() : document) + "-v1"}); }}\n';
       std.fs.Files.writeText(root + "/LoadingPreview.hx", source).unwrap();
       var entry:Dynamic = {
         kind: "cad-preview",
@@ -462,7 +463,7 @@ class ProjectLoadingTests {
         build: {system: "haxeon", manifest: "haxeon.json"},
         entrypoints: {preview: entry}
       };
-      std.fs.Files.writeText(manifest, Json.stringify(project)).unwrap();
+      std.fs.Files.writeText(manifest, CanonicalJson.write(project)).unwrap();
       var artifacts = root + "/cache/materia/memo";
       DiskStore.useProcess(new DiskStore(artifacts, 1e9));
       var coldControl = new ProjectLoadControl();
@@ -470,7 +471,7 @@ class ProjectLoadingTests {
       check(coldScene.recipeDocument == "first-v1", "cold output");
       var authored = coldScene.physical.parts[0];
       check(authored.physicalMassKg == 230.0 && authored.physicalMassDeclared == true
-        && Json.stringify(authored.physicalInertiaKgM2) == "[3,0.1,0.2,0.1,4,0.3,0.2,0.3,5]",
+        && CanonicalJson.write(authored.physicalInertiaKgM2) == "[3,0.1,0.2,0.1,4,0.3,0.2,0.3,5]",
         "cold preparation retains authored mass and the complete inertia tensor");
       check(hasPhase(coldControl, "Preparing geometry and physics"), "cold load prepares data");
       var preparedDirectory = root + "/cache/materia/prepared-scenes";
@@ -490,10 +491,12 @@ class ProjectLoadingTests {
       check(!hasPhase(listingControl, "Running the project"), "a new module nothing imports keeps the output");
       check(std.fs.Files.readText(counter).unwrap() == "x", "reopens never run the generator again");
       check(!hasPhase(warmControl, "Preparing geometry and physics"), "warm load skips preparation");
-      check(Json.stringify(coldScene.physical) == Json.stringify(warmScene.physical),
+      check(CanonicalJson.write(coldScene.physical) == CanonicalJson.write(warmScene.physical),
         "prepared physical properties match");
-      check(Json.stringify(coldScene.objects) == Json.stringify(warmScene.objects), "prepared occurrences match");
-      check(Json.stringify(coldScene.localCentersByDefinition) == Json.stringify(warmScene.localCentersByDefinition),
+      check(CanonicalJson.write(coldScene.objects) == CanonicalJson.write(warmScene.objects),
+        "prepared occurrences match");
+      check(CanonicalJson.write(coldScene.localCentersByDefinition)
+        == CanonicalJson.write(warmScene.localCentersByDefinition),
         "prepared centers match");
       for (key in coldScene.geometryBySnapshot.keys()) {
         var fresh = coldScene.geometryBySnapshot.get(key), cached = warmScene.geometryBySnapshot.get(key);
@@ -549,7 +552,8 @@ class ProjectLoadingTests {
       var workerControl = new ProjectLoadControl();
       var workerScene = workerLoader.load(artifactBytes, workerControl, packed, true);
       check(workerStore.writes == 1 && !hasPhase(workerControl,
-        "Preparing geometry and physics") && Json.stringify(workerScene.physical) == Json.stringify(coldScene.physical),
+        "Preparing geometry and physics") && CanonicalJson.write(workerScene.physical)
+        == CanonicalJson.write(coldScene.physical),
         "worker data materializes without preparation and publishes exact portable physics");
       packed.set(packed.length - 1, packed.get(packed.length - 1) ^ 1);
       var workerRejected = false;
@@ -598,7 +602,8 @@ class ProjectLoadingTests {
       var repairControl = new ProjectLoadControl();
       var repaired = MateriaProjectRunner.loadProject(manifest, null, repairControl);
       check(hasPhase(repairControl, "Preparing geometry and physics"), "corrupt preparation is rebuilt");
-      check(Json.stringify(repaired.physical) == Json.stringify(coldScene.physical), "repair preserves physics");
+      check(CanonicalJson.write(repaired.physical) == CanonicalJson.write(coldScene.physical),
+        "repair preserves physics");
       var repairedControl = new ProjectLoadControl();
       MateriaProjectRunner.loadProject(manifest, null, repairedControl);
       check(!hasPhase(repairedControl, "Preparing geometry and physics"), "repaired cache is reusable");
@@ -627,7 +632,7 @@ class ProjectLoadingTests {
         "same-size source edit invalidates code and output");
       check(hasPhase(editControl, "Running the project"), "a source edit runs the rebuilt generator");
       Reflect.deleteField(entry, "cache");
-      std.fs.Files.writeText(manifest, Json.stringify(project)).unwrap();
+      std.fs.Files.writeText(manifest, CanonicalJson.write(project)).unwrap();
       var before = stored(artifacts, "output").length;
       MateriaProjectRunner.loadProject(manifest);
       MateriaProjectRunner.loadProject(manifest);

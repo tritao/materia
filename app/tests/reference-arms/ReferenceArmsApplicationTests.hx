@@ -124,7 +124,7 @@ class ReferenceArmsApplicationTests {
       }
       check(drift < 1e-5, "Brakes must retain parked pose");
       std.fs.Files.writeText(root + "/build/arm-design/zeroerr-slow-review.json",
-        haxe.Json.stringify({
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
           scope: "Simulation only, 1 kg comparison tool, nominal-100 ratings and simulator servo defaults; no hardware qualification",
           passes: program.passes,
           maxMotionRad: maximumMotion,
@@ -133,8 +133,7 @@ class ReferenceArmsApplicationTests {
           parked10SecondDriftRad: drift,
           brakesApplied: contacts,
           samples: samples
-        },
-        null,
+        }),
         "  ")).unwrap();
       Sys.println("One slow J2 out-and-back passed; max speed="
         + maximumSpeed + " rad/s; parked drift=" + drift + " rad");
@@ -161,7 +160,8 @@ class ReferenceArmsApplicationTests {
     var reports:Array<{model:String, parts:Int, jointMotion:Float, maxTrackingError:Float}> = [];
     for (id in ["ur5e", "fairino5_v6"]) {
       var generated = ProjectSourceLoader.load(root + "/materia.project.json", null, null, id);
-      var manifest:Dynamic = haxe.Json.parse(std.fs.Files.readText(root + "/build/" + id + "/manifest.json").unwrap());
+      var manifest:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
+        .readText(root + "/build/" + id + "/manifest.json").unwrap());
       var links:Array<Dynamic> = manifest.links, expectedVisuals = 0, expectedMass = 0.0;
       for (link in links) {
         var visuals:Array<Dynamic> = link.visuals;
@@ -223,7 +223,7 @@ class ReferenceArmsApplicationTests {
       }
     }
     if (Sys.args().indexOf("--commercial-only") >= 0) {
-      Sys.println(haxe.Json.stringify(reports));
+      Sys.println(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(reports)));
       return;
     }
     var comparisonMountings:Array<String> = [];
@@ -240,7 +240,8 @@ class ReferenceArmsApplicationTests {
       check(ours.length == 6, "Combined scene must retain our six joints");
       for (joint in ours) check(joint.passive == true, "Comparison must preserve passive prototype joints");
       var planning:Dynamic =
-        haxe.Json.parse(std.fs.Files.readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap());
+        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
+        .readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap());
       for (id in ["j3", "j4"]) {
         var restricted = [for (joint in ours) if (StringTools.endsWith(joint.id, "/" + id)) joint];
         var range:Array<Float> = Reflect.field(planning.limitsDeg, id);
@@ -265,7 +266,8 @@ class ReferenceArmsApplicationTests {
       if (id == "zeroerr") {
         for (joint in moving) check(joint.passive == true, "Registered prototype must remain passive");
         var planning:Dynamic =
-          haxe.Json.parse(std.fs.Files.readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap());
+          cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
+          .readText(root + "/../zeroerr-arm/straight-planning-window.json").unwrap());
         for (name in ["j3", "j4"]) {
           var restricted = [for (joint in moving) if (StringTools.endsWith(joint.id, "/" + name)) joint];
           var range:Array<Float> = Reflect.field(planning.limitsDeg, name);
@@ -295,7 +297,7 @@ class ReferenceArmsApplicationTests {
       for (j in cellMoving) check(j.passive == true, "Original registered arm must remain passive");
       originalChecked = true;
     }
-    var text = haxe.Json.stringify({
+    var text = std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       scope: "source selection and 200 actual simulator steps for UR5e/FR5; static comparison and registered-cell imports; no hardware qualification",
       robots: reports,
       comparisonMountings: comparisonMountings,
@@ -306,8 +308,7 @@ class ReferenceArmsApplicationTests {
         ? digest(root + "/build/cell-registration/zeroerr-original-cell.mtrg") : null,
       prototypeArtifactSha256: digest(root + "/../zeroerr-arm/build/straight/zeroerr5-straight80.mtrg"),
       prototypePlanningWindowSha256: digest(root + "/../zeroerr-arm/straight-planning-window.json")
-    },
-      null,
+    }),
       "  ");
     std.fs.Files.writeText(root + "/build/application-validation.json", text).unwrap();
     Sys.println(text);

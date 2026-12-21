@@ -18,8 +18,8 @@ class MachineKitRecipeProjectTests {
     return null;
   }
 
-  static function json(text:String):Dynamic return haxe.Json.parse(text);
-  static function jsonText(value:Dynamic):String return haxe.Json.stringify(value);
+  static function json(text:String):Dynamic return DocumentCodec.parseJson(text);
+  static function jsonText(value:Dynamic):String return std.json.Json.print(DocumentCodec.toJsonValue(value));
 
   static function occurrenceRecord(root:Dynamic, id:String):Dynamic {
     var elements:Array<Dynamic> = cast Reflect.field(root, "elements");
@@ -148,8 +148,8 @@ class MachineKitRecipeProjectTests {
   }
 
   static function removeToolInputs(projectText:String):String {
-    var project:Dynamic = haxe.Json.parse(projectText);
-    var saved:Dynamic = haxe.Json.parse(Reflect.field(project, "recipeDocument"));
+    var project:Dynamic = json(projectText);
+    var saved:Dynamic = json(Reflect.field(project, "recipeDocument"));
     var definitions:Array<Dynamic> = cast Reflect.field(saved, "definitions");
     var removed = 0;
     for (definition in definitions) {
@@ -163,8 +163,8 @@ class MachineKitRecipeProjectTests {
       Reflect.setField(definition, "inputs", kept);
     }
     check(removed > 0, "saved recipe fixture contains typed tool inputs");
-    Reflect.setField(project, "recipeDocument", haxe.Json.stringify(saved));
-    return haxe.Json.stringify(project);
+    Reflect.setField(project, "recipeDocument", jsonText(saved));
+    return jsonText(project);
   }
 
   public static function main():Int {
@@ -209,8 +209,8 @@ class MachineKitRecipeProjectTests {
       var reopened = session.recipeDocument;
       var persisted = occurrence(reopened, "bearingB").resolvedToken("designation") == "6000";
       check(persisted, "reopened project retains edited dimensions");
-      var project:Dynamic = haxe.Json.parse(std.fs.Files.readText(destination).unwrap());
-      var saved:Dynamic = haxe.Json.parse(Reflect.field(project, "recipeDocument"));
+      var project:Dynamic = json(std.fs.Files.readText(destination).unwrap());
+      var saved:Dynamic = json(Reflect.field(project, "recipeDocument"));
       var elements:Array<Dynamic> = cast Reflect.field(saved, "elements");
       var bearingA:Dynamic = null;
       var kept:Array<Dynamic> = [];
@@ -222,7 +222,7 @@ class MachineKitRecipeProjectTests {
         kept.push(record);
       }
       check(bearingA != null, "test bearing source exists");
-      var orphan:Dynamic = haxe.Json.parse(haxe.Json.stringify(bearingA));
+      var orphan:Dynamic = json(jsonText(bearingA));
       Reflect.setField(orphan, "id", new ElementId().value);
       Reflect.setField(orphan, "name", "removed-from-source");
       var properties:Array<Dynamic> = cast Reflect.field(orphan, "properties");
@@ -232,8 +232,8 @@ class MachineKitRecipeProjectTests {
         "removed-from-source");
       kept.push(orphan);
       Reflect.setField(saved, "elements", kept);
-      Reflect.setField(project, "recipeDocument", haxe.Json.stringify(saved));
-      std.fs.Files.writeText(destination, haxe.Json.stringify(project)).unwrap();
+      Reflect.setField(project, "recipeDocument", jsonText(saved));
+      std.fs.Files.writeText(destination, jsonText(project)).unwrap();
       session.open(destination);
       var reconciled = session.recipeDocument;
       check(occurrence(reconciled, "bearingB").resolvedToken("designation") == "6000",
@@ -253,8 +253,8 @@ class MachineKitRecipeProjectTests {
           "value",
           "bearingA");
       }
-      Reflect.setField(project, "recipeDocument", haxe.Json.stringify(saved));
-      std.fs.Files.writeText(destination, haxe.Json.stringify(project)).unwrap();
+      Reflect.setField(project, "recipeDocument", jsonText(saved));
+      std.fs.Files.writeText(destination, jsonText(project)).unwrap();
       var duplicateRejected = false;
       try session.open(destination) catch (_:Dynamic) duplicateRejected = true;
       check(duplicateRejected, "duplicate occurrence IDs are rejected on load");

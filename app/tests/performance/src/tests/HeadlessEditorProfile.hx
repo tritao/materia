@@ -4,7 +4,7 @@ import app.EditorScene;
 import app.Main.ReferenceEditorApp;
 import app.ProjectDocumentSession;
 import app.SceneObjectData;
-import haxe.Json;
+import cadkit.parametric.DocumentCodec;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.TextStyle.TextWrap;
@@ -18,6 +18,7 @@ import haxeon.ui.docking.DockNode;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.host.FrameGcScheduler;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import std.json.Json;
 import nativekit.scene.SceneView;
 import nativekit.scene.SpatialIndex;
 import nativekit.scene.Transform;
@@ -277,7 +278,7 @@ private typedef InputProbe = {
       if (renderHost != null) renderHost.save(output + "/render-timeline.jsonl");
       std.fs.Files.writeText(output + "/app-state.json", editor.diagnosticState().toString()).unwrap();
       std.fs.Files.writeText(output + "/frame-gc.json",
-        Json.stringify({
+        Json.print(DocumentCodec.toJsonValue({
           enabled: frameGc.enabled,
           idleCollections: frameGc.idleCollections,
           forcedCollections: frameGc.forcedCollections,
@@ -286,7 +287,7 @@ private typedef InputProbe = {
           totalCollections: hl.Gc.collections(),
           totalMarkMicros: hl.Gc.markMicros(),
           maxPauseMicros: hl.Gc.maxPauseMicros()
-        })).unwrap();
+        }))).unwrap();
       if (censusInterval > 0) {
         hl.Gc.censusStop();
         hl.Gc.censusDump(output + "/census.json");
@@ -952,7 +953,7 @@ private typedef InputProbe = {
         cycles: cycles
       });
     }
-    std.fs.Files.writeText(output + "/interaction.json", Json.stringify(lines)).unwrap();
+    std.fs.Files.writeText(output + "/interaction.json", Json.print(DocumentCodec.toJsonValue(lines))).unwrap();
   }
 
   /** The tab group holding `panelId`, or null when it is not docked. */
@@ -1239,7 +1240,7 @@ private typedef InputProbe = {
       != budgetedEstimatedBytes) throw "Project history budget accounting changed across undo/redo";
     action(actions, "project-history-budget", 0);
     std.fs.Files.writeText(output + "/architecture-summary.json",
-      haxe.Json.stringify({
+      Json.print(DocumentCodec.toJsonValue({
         sceneObjects: records.length,
         movingObjects: 500,
         articulatedLinks: 500,
@@ -1265,7 +1266,7 @@ private typedef InputProbe = {
         spatialSnapshotMedianSeconds: spatialSnapshotMedianSeconds,
         spatialIndexMedianSeconds: spatialIndexMedianSeconds,
         spatialCacheSamples: snapshotSamples.length
-      })).unwrap();
+      }))).unwrap();
   }
 
   static function medianDuration(samples:Array<Float>):Float {
@@ -1274,12 +1275,12 @@ private typedef InputProbe = {
   }
 
   static function retainedCounts(editor:ReferenceEditorApp, cycle:Int):String {
-    return Json.stringify({
+    return Json.print(DocumentCodec.toJsonValue({
       cycle: cycle,
       workspaceListeners: editor.workspace.listenerCount,
       state: editor.ui.stateStore.diagnosticCounts(),
       styles: editor.ui.buildContext.diagnosticStyleCounts()
-    });
+    }));
   }
 
   /** The allocation counter as the last frame ended, before the timeline record for it was serialized. */
@@ -1341,7 +1342,7 @@ private typedef InputProbe = {
       submitGcCollections = collectionsAfter - input.collectionsAfter;
       submitGcMarkMicros = markAfter - input.markAfter;
     }
-    output.push(Json.stringify({
+    output.push(Json.print(DocumentCodec.toJsonValue({
       frame: metrics.frameNumber,
       action: actionName,
       cycle: cycle,
@@ -1372,7 +1373,7 @@ private typedef InputProbe = {
       styleCacheMisses: metrics.styleCacheMisses,
       styleChangedNodes: metrics.styleChangedNodes,
       subtrees: subtrees
-    }));
+    })));
     if (renderHost != null) renderHost.record(actionName, cycle, started, elapsed, metrics);
     // The interaction is over; a real host would now be idle.
     if (input != null) {
@@ -1460,7 +1461,7 @@ private typedef InputProbe = {
   }
 
   static function action(output:Array<String>, name:String, cycle:Int):Void {
-    output.push(Json.stringify({action: name, cycle: cycle, timeSeconds: Sys.time()}));
+    output.push(Json.print(DocumentCodec.toJsonValue({action: name, cycle: cycle, timeSeconds: Sys.time()})));
   }
 }
 

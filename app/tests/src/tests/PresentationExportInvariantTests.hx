@@ -49,7 +49,7 @@ class PresentationExportInvariantTests {
       }
     }
     function exportBom():String {
-      std.fs.Files.writeText(bomPath, haxe.Json.stringify(assembly.billOfMaterials().lines())).unwrap();
+      std.fs.Files.writeText(bomPath, materia.project.CanonicalJson.write(assembly.billOfMaterials().lines())).unwrap();
       return std.fs.Files.readText(bomPath).unwrap();
     }
     var oldEpoch = Sys.getEnv("SOURCE_DATE_EPOCH");

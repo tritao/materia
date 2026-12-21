@@ -124,7 +124,8 @@ import robotkit.world.RobotWorld;
       var diagnosticDirectory = root + "/app/build";
       if (!std.fs.Files.metadata(diagnosticDirectory).isOk())
         std.fs.Files.createDirectory(diagnosticDirectory).unwrap();
-      std.fs.Files.writeText(diagnosticDirectory + "/p3-wire-posture.json", haxe.Json.stringify(diagnostic)).unwrap();
+      std.fs.Files.writeText(diagnosticDirectory + "/p3-wire-posture.json",
+        materia.project.CanonicalJson.write(diagnostic)).unwrap();
       if (!welder.reading().touch || tip.sub(actual).norm() > 0.0001 || wireGap >= 0 || planner.violation(q)
         == null)
         throw "The CAD-derived physical wire-contact posture must be rejected by the matching CAD wire envelope";
@@ -264,7 +265,7 @@ import robotkit.world.RobotWorld;
                 robotkit.spatial.Quat.fromArray(body.rotation));
               var expectedTip = rootPose.transformPoint(planner.arm.tcpPose(joints).translation);
               var error = expectedTip.sub(mission.toolContact(torchChannel)).norm();
-              throw 'Unexpected wire touch during checked air approach: FK error $error m, clearance ${haxe.Json.stringify(planner.violation(joints))}, joints ${joints.join(",")}';
+              throw 'Unexpected wire touch during checked air approach: FK error $error m, clearance ${materia.project.CanonicalJson.write(planner.violation(joints))}, joints ${joints.join(",")}';
             }
             if (reading.touch && !touching) {
               touchEpisodes++;
@@ -578,7 +579,8 @@ import robotkit.world.RobotWorld;
             var overlay = mission.overlay();
             var failedStep = mission.stepIndex < authored.steps.length ? authored.steps[mission.stepIndex] : null;
             var goalText = failedStep == null ? "none"
-              : failedStep.kind == "findWork" ? "findWork contact registration" : haxe.Json.stringify(failedStep);
+              : failedStep.kind == "findWork" ? "findWork contact registration"
+              : materia.project.CanonicalJson.write(failedStep);
             if (failedStep != null
               && failedStep.kind == "findWork" && lastFinding != null && lastFinding.runner != null) {
               var sequence = lastFinding.runner.sequence;

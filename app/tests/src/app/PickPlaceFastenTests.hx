@@ -97,7 +97,7 @@ import robotkit.world.RobotWorld;
           }
         }
         var initialPlate = fastening.assemblyParts.get("project:work/plate");
-        printProgress('Assembly plate carrier: environment=${simulation.environmentObject("project:work/plate") != null}, free=${initialPlate.freeObject}, pose=${haxe.Json.stringify(initialPlate.pose())}');
+        printProgress('Assembly plate carrier: environment=${simulation.environmentObject("project:work/plate") != null}, free=${initialPlate.freeObject}, pose=${materia.project.CanonicalJson.write(initialPlate.pose())}');
         var observedHandling = -1, observedFastening = -1;
         var tracePeriodEnv = Sys.getEnv("PICK_PLACE_TRACE_PERIOD");
         var tracePeriod = tracePeriodEnv == null ? Math.NaN : Std.parseFloat(tracePeriodEnv);
@@ -157,7 +157,7 @@ import robotkit.world.RobotWorld;
             printProgress('Assembly cell transition H=$observedHandling F=$observedFastening at ${clock.simulationTime()}');
             if (Sys.getEnv("PICK_PLACE_TRACE") == "1") for (name in ["work/plate",
               "work/flange/housing"])
-              printProgress('Assembly transition body $name: ${haxe.Json.stringify(handling.assemblyParts.get("project:"+name).pose())}');
+              printProgress('Assembly transition body $name: ${materia.project.CanonicalJson.write(handling.assemblyParts.get("project:"+name).pose())}');
           }
           simulation.step();
           var physicalTools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
@@ -169,13 +169,13 @@ import robotkit.world.RobotWorld;
             printProgress('Assembly cell running H=${handling.stepIndex} F=${fastening.stepIndex} at ${clock.simulationTime()}');
             if (Sys.getEnv("PICK_PLACE_TRACE") == "1") for (name in ["work/plate",
               "work/flange/housing"])
-              printProgress('Assembly running body $name: ${haxe.Json.stringify(handling.assemblyParts.get("project:"+name).pose())}');
+              printProgress('Assembly running body $name: ${materia.project.CanonicalJson.write(handling.assemblyParts.get("project:"+name).pose())}');
             var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools != null) for (driver in tools.screwdrivers)
-              printProgress('Assembly tool feedback: ${haxe.Json.stringify(driver.reading())}');
+              printProgress('Assembly tool feedback: ${materia.project.CanonicalJson.write(driver.reading())}');
             if (Sys.getEnv("PICK_PLACE_TRACE") == "1") {
               var snapshot = handling.robot.runtime.snapshot();
-              printProgress('Assembly handling joints: ${haxe.Json.stringify(snapshot.q.toArray())}');
+              printProgress('Assembly handling joints: ${materia.project.CanonicalJson.write(snapshot.q.toArray())}');
               for (frame in snapshot.sensors.toArray()) if (StringTools.contains(frame.sensorId,
                 "gripper"))
                 printProgress('Assembly handling sensor ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
@@ -213,14 +213,14 @@ import robotkit.world.RobotWorld;
         if (!handling.finished || !fastening.finished || handling.failure != null || fastening.failure != null) {
           var tools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
           if (tools != null) for (driver in tools.screwdrivers)
-            printProgress('Assembly failure screwdriver: ${haxe.Json.stringify(driver.reading())}');
+            printProgress('Assembly failure screwdriver: ${materia.project.CanonicalJson.write(driver.reading())}');
           for (name in ["work/plate",
             "work/flange/housing"])
-            printProgress('Assembly failure body $name: ${haxe.Json.stringify(handling.assemblyParts.get("project:"+name).pose())}');
+            printProgress('Assembly failure body $name: ${materia.project.CanonicalJson.write(handling.assemblyParts.get("project:"+name).pose())}');
           for (frame in handling.robot.runtime.snapshot().sensors.toArray()) if (StringTools.contains(frame.sensorId,
             "gripper"))
             printProgress('Assembly failure sensor ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');
-          printProgress('Assembly failure contacts: ${haxe.Json.stringify(handling.simulation.robotContacts(handling.robot.runtime))}');
+          printProgress('Assembly failure contacts: ${materia.project.CanonicalJson.write(handling.simulation.robotContacts(handling.robot.runtime))}');
           throw 'Assembly cell incomplete on backend $backend at ${clock.simulationTime()}: handling step ${handling.stepIndex} ${handling.failure}; fastening step ${fastening.stepIndex} ${fastening.failure}';
         }
         if (fastening.screwRuns.length != 4
@@ -265,7 +265,7 @@ import robotkit.world.RobotWorld;
       handling.assemblyParts.connectorFrame(seat.id, "seat"));
     var dx = actual.position[0] - target.x, dy = actual.position[1] - target.y, dz = actual.position[2] - target.z;
     var error = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    printProgress('Outfeed measured error ${error*1000} mm: actual=${haxe.Json.stringify(actual)}, target=${haxe.Json.stringify(target)}');
+    printProgress('Outfeed measured error ${error*1000} mm: actual=${materia.project.CanonicalJson.write(actual)}, target=${materia.project.CanonicalJson.write(target)}');
     if (error > 0.001) throw "The completed assembly must occupy the measured outfeed pocket";
   }
 
@@ -318,7 +318,7 @@ import robotkit.world.RobotWorld;
           AssemblyFrames.compose(AssemblyFrames.compose(seat, job.seat), AssemblyFrames.inverse(job.socket)));
         plate.retainRigid(screw.freeBody());
       }
-      printProgress('Unload diagnostic begins backend $backend at ${haxe.Json.stringify(plate.pose())}');
+      printProgress('Unload diagnostic begins backend $backend at ${materia.project.CanonicalJson.write(plate.pose())}');
       var tracing = Sys.getEnv("PICK_PLACE_TRACE") == "1";
       if (tracing) printProgress('Unload plate object ${plate.freeBody().handle.rawValue}');
       var diagnosticTools = processkit.session.SimulatedToolsSessionProvider.tools(simulation);
@@ -345,14 +345,14 @@ import robotkit.world.RobotWorld;
                 link: contact.linkIndex,
                 object: contact.otherObject, distance: contact.distance, force: contact.force.toArray()
               }];
-            printProgress('Unload trace step=${mission.stepIndex} ${clock.simulationTime()} plate=${haxe.Json.stringify(plate.pose())} jaws=${haxe.Json.stringify(jaw)} sensors=${haxe.Json.stringify(bits)} contacts=${haxe.Json.stringify(contacts)}');
+            printProgress('Unload trace step=${mission.stepIndex} ${clock.simulationTime()} plate=${materia.project.CanonicalJson.write(plate.pose())} jaws=${materia.project.CanonicalJson.write(jaw)} sensors=${materia.project.CanonicalJson.write(bits)} contacts=${materia.project.CanonicalJson.write(contacts)}');
           }
           nextTrace += 0.25;
         }
       }
       if (!mission.finished || mission.failure != null) {
         var tcp = @:privateAccess mission.toolContact("handling/tool/gripperB/body.close");
-        printProgress('Unload diagnostic plate=${haxe.Json.stringify(plate.pose())}, TCP=${tcp.toArray()}');
+        printProgress('Unload diagnostic plate=${materia.project.CanonicalJson.write(plate.pose())}, TCP=${tcp.toArray()}');
         for (frame in mission.robot.runtime.snapshot().sensors.toArray()) if (StringTools.contains(frame.sensorId,
           "gripperB"))
           printProgress('Unload diagnostic ${frame.sensorId}: ${[for (i in 0...frame.values.length) frame.values.get(i)]}');

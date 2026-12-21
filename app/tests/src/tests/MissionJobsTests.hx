@@ -7,10 +7,12 @@ import app.ProjectVariants;
 import app.SceneCodec;
 import app.editor.ExampleCatalog;
 import app.editor.MissionPanel;
-import haxe.Json;
+import cadkit.parametric.DocumentCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
+import materia.project.CanonicalJson;
+import std.json.Json;
 
 @:access(app.Main.ReferenceEditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {
@@ -35,7 +37,7 @@ import haxeon.ui.widgets.text.Text;
 
   static function run():Void {
     var manifest = app.RepositoryFiles.resolve("machinekit/examples/robot-welder/materia.project.json");
-    var root:Dynamic = Json.parse(std.fs.Files.readText(manifest).unwrap());
+    var root:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(manifest).unwrap());
     var jobs = ProjectVariants.decode(root);
     check(jobs.length == 5, "one welding project exposes five jobs");
     check(ProjectVariants.entrypoint(root, null) == "cell", "default job preserves the full weldment");
@@ -60,7 +62,7 @@ import haxeon.ui.widgets.text.Text;
         "loader selects the requested entrypoint");
     }
     refuses(() -> ProjectVariants.selected(root, "missing"));
-    var duplicate:Dynamic = Json.parse(Json.stringify(root));
+    var duplicate:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(root));
     var duplicateJobs:Array<Dynamic> = duplicate.variants;
     duplicateJobs.push(duplicateJobs[0]);
     refuses(() -> ProjectVariants.decode(duplicate));
@@ -73,7 +75,7 @@ import haxeon.ui.widgets.text.Text;
     // A source that can be inspected but cannot build exercises replacement failure without invoking a compiler.
     Reflect.setField(root, "build", {system: "haxeon", manifest: "missing-haxeon.json"});
     var source = directory + "/materia.project.json";
-    std.fs.Files.writeText(source, Json.stringify(root)).unwrap();
+    std.fs.Files.writeText(source, Json.print(DocumentCodec.toJsonValue(root))).unwrap();
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json", null, null, null, null, null, null, true);
@@ -97,7 +99,7 @@ import haxeon.ui.widgets.text.Text;
     check(controller.snapshot().variants.length == 5, "controller exposes project jobs");
     var saved = directory + "/selected.materia";
     editor.session.save(saved);
-    var record = SceneCodec.decodeProjectRoot(Json.parse(std.fs.Files.readText(saved).unwrap()));
+    var record = SceneCodec.decodeProjectRoot(DocumentCodec.parseJson(std.fs.Files.readText(saved).unwrap()));
     check(record != null && record.variantId == "single-seam", "saved documents retain job selection");
     var frame = new LayoutFrame(800, 600);
     var panel = editor.ui.submit(new MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
@@ -149,7 +151,7 @@ import haxeon.ui.widgets.text.Text;
     editor.documentChanged();
     check(editor.session.projectVariant == "single-seam" && editor.session.missions != null, "real seam job installs");
     var original = editor.session.document;
-    var originalMission = Json.stringify(editor.session.missions[0]);
+    var originalMission = CanonicalJson.write(editor.session.missions[0]);
     editor.projectVariants.select("multipass");
     check(editor.session.document == original, "real job retains current document during preparation");
     var deadline = Sys.time() + 240.0;
@@ -160,7 +162,7 @@ import haxeon.ui.widgets.text.Text;
     check(!editor.projectVariants.isLoading() && editor.projectVariants.snapshot().error == null,
       "real job replacement succeeds: " + editor.projectVariants.snapshot().error);
     check(editor.session.projectVariant == "multipass"
-      && editor.session.document != original && Json.stringify(editor.session.missions[0]) != originalMission,
+      && editor.session.document != original && CanonicalJson.write(editor.session.missions[0]) != originalMission,
       "replacement installs selected process and mission");
     var file = directory + "/real-job.materia";
     editor.session.save(file);

@@ -816,7 +816,9 @@ import materia.project.MaterialLibrary;
     urdfJoint.limits = new JointLimits(-1.0, 1.0, null, 5.0, 0.7);
     urdfJoint.mechanicalLimits = new JointLimits(-1.2, 1.2, 2.0, 8.0, 1.2);
     urdfJoint.mechanicalLimits.overtravel = 0.1;
-    var urdfRestored = new SensorConfiguration(haxe.Json.parse(haxe.Json.stringify(urdfSensors.records())));
+    var urdfRestored =
+      new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
+      .toJsonValue(urdfSensors.records())));
     var restoredLimits = urdfRestored.model.joints[0].limits;
     var restoredMechanical = urdfRestored.model.joints[0].mechanicalLimits;
     check(restoredLimits.velocity == null
@@ -861,7 +863,9 @@ import materia.project.MaterialLibrary;
       1.8,
       "joint/tilt",
       "joint/spread");
-    var reopenedAuthored = new SensorConfiguration(haxe.Json.parse(haxe.Json.stringify(authored.records())));
+    var reopenedAuthored =
+      new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
+      .toJsonValue(authored.records())));
     var reopenedMobile:Null<RobotMobileConfiguration> = reopenedAuthored.profile.mobileBase;
     var reopenedForks:Null<RobotForkConfiguration> = reopenedAuthored.profile.forkMechanism;
     check(reopenedMobile != null && reopenedForks != null && reopenedAuthored.diagnostics().length == 0,
@@ -884,7 +888,9 @@ import materia.project.MaterialLibrary;
       "joint/left", 1.2, 0.1, 0.5),
       1.0,
       1.5);
-    var reopenedAckermann = new SensorConfiguration(haxe.Json.parse(haxe.Json.stringify(authored.records())));
+    var reopenedAckermann =
+      new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
+      .toJsonValue(authored.records())));
     var ackermannConfig:RobotMobileConfiguration = cast reopenedAckermann.profile.mobileBase;
     check(switch ackermannConfig.drive {
       case Ackermann(steeringId, wheelId, wheelBase, radius, angle):
@@ -900,7 +906,9 @@ import materia.project.MaterialLibrary;
     ], 0.1, 0.3),
       1.0,
       1.5);
-    var reopenedHolonomic = new SensorConfiguration(haxe.Json.parse(haxe.Json.stringify(authored.records())));
+    var reopenedHolonomic =
+      new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
+      .toJsonValue(authored.records())));
     var holonomicConfig:RobotMobileConfiguration = cast reopenedHolonomic.profile.mobileBase;
     check(switch holonomicConfig.drive {
       case Holonomic(ids, radius, baseRadius):

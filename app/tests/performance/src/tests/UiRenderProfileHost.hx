@@ -1,6 +1,6 @@
 package tests;
 
-import haxe.Json;
+import cadkit.parametric.DocumentCodec;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.window.Surface;
 import haxeon.platform.window.SurfaceOptions;
@@ -16,6 +16,7 @@ import nativekit.ffi.NativeKitTypes.Result;
 import nativekit.ffi.NativeKitTypes.SurfaceFlags;
 import nativekit.ffi.NativeKitTypes.SurfaceFrameMode;
 import nativekit.ffi.NativeKitTypes.WindowFlags;
+import std.json.Json;
 
 /** Optional real GPU submission for the otherwise headless editor scenarios. */
 class UiRenderProfileHost {
@@ -121,7 +122,7 @@ class UiRenderProfileHost {
   /** Serialize after the action's allocation and time counters have been sampled. */
   public function record(action:String, cycle:Null<Int>, frameStarted:Float, frameSeconds:Float,
       metrics:UiFrameMetrics):Void {
-    frames.push(Json.stringify({
+    frames.push(Json.print(DocumentCodec.toJsonValue({
       action: action, cycle: cycle, frameStartedAtSeconds: frameStarted, frameSeconds: frameSeconds,
       rendered: rendered, renderStartedAtSeconds: rendered ? started : null,
       renderSeconds: rendered ? ended - started : 0.0,
@@ -130,18 +131,18 @@ class UiRenderProfileHost {
       nativeRenderSeconds: rendered ? metrics.nativeRenderSeconds : 0.0,
       paintedNodes: rendered ? metrics.paintedNodes : 0,
       paintSkippedNodes: rendered ? metrics.paintSkippedNodes : 0
-    }));
+    })));
   }
 
   public function save(path:String):Void {
     std.fs.Files.writeText(path, frames.join("\n") + "\n").unwrap();
-    std.fs.Files.writeText(path + ".config.json", Json.stringify({
+    std.fs.Files.writeText(path + ".config.json", Json.print(DocumentCodec.toJsonValue({
       logicalWidth: frameInfo.logicalWidth, logicalHeight: frameInfo.logicalHeight,
       framebufferWidth: frameInfo.framebufferWidth, framebufferHeight: frameInfo.framebufferHeight,
       pixelScale: frameInfo.pixelScale,
       api: "OpenGL", hidden: false,
       boundary: "GPU submission in the surface frame callback, without 3D viewport rendering"
-    })).unwrap();
+    }))).unwrap();
   }
 
   public function dispose():Void {

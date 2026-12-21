@@ -3,13 +3,14 @@ package tests;
 import app.EditorPerspectiveViewport;
 import app.ProjectArtifactLoader;
 import app.ProjectDocumentSession;
-import haxe.Json;
+import cadkit.parametric.DocumentCodec;
 import haxeon.ui.core.Dependencies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationEdits;
+import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import std.reactive.ReactiveRuntime;
 import std.wire.JsonWire;
@@ -164,13 +165,13 @@ import std.wire.JsonWire;
     var state = session.projectAssemblyState;
     if (state == null) throw "Missing engineering state";
     var originalState = AssemblyDefinitionCodec.encodeState(definition, state);
-    var originalMates = Json.stringify(session.assemblyMates.solve(definition, state).result);
-    var originalScene = Json.stringify(session.scene.records());
+    var originalMates = CanonicalJson.write(session.assemblyMates.solve(definition, state).result);
+    var originalScene = CanonicalJson.write(session.scene.records());
     var collision = new app.SceneCollision(() -> new collisionkit.native.NativeCollisionWorld());
     var originalPairs = collision.query(session.scene, session, 0.01);
     var originalCollisionKey = @:privateAccess app.SceneCollision.keyOf(session.scene, session);
     var originalArtifact = SceneArtifact.encode(artifact);
-    var originalBom = Json.stringify(assembly.billOfMaterials().lines());
+    var originalBom = CanonicalJson.write(assembly.billOfMaterials().lines());
     var controller = viewport.presentation;
     if (controller == null) throw "Missing controller";
     viewport.preparePresentationFrame();
@@ -298,9 +299,9 @@ import std.wire.JsonWire;
       && AssemblyDefinitionCodec.encodeState(definition,
       state) == originalState,
       "View changes leave assembly definition and state byte-identical");
-    check(Json.stringify(session.assemblyMates.solve(definition, state).result) == originalMates,
+    check(CanonicalJson.write(session.assemblyMates.solve(definition, state).result) == originalMates,
       "Presentation preserves the mate solve result");
-    check(Json.stringify(session.scene.records()) == originalScene
+    check(CanonicalJson.write(session.scene.records()) == originalScene
       && SceneArtifact.encode(artifact).compare(originalArtifact) == 0,
       "View changes preserve engineering scene records, collision inputs and source artifact");
     check((@:privateAccess app.SceneCollision.keyOf(session.scene, session)) == originalCollisionKey
@@ -308,7 +309,7 @@ import std.wire.JsonWire;
       session,
       0.01) == originalPairs,
       "Presentation preserves collision broadphase input and cached engineering query");
-    check(Json.stringify(assembly.billOfMaterials().lines()) == originalBom,
+    check(CanonicalJson.write(assembly.billOfMaterials().lines()) == originalBom,
       "Presentation preserves the exported engineering BOM");
     check(session.document.history.undoCount == 0, "Cursor changes create no document edits");
     PresentationExportInvariantTests.run(session, assembly, viewport, dir);
@@ -366,9 +367,9 @@ import std.wire.JsonWire;
     edits.views[0].visibility = [{select: {occurrence: "renamed", subtree: false}, mode: Hidden}];
     check(rejected(() -> PresentationEdits.merge(definition, record, edits)),
       "Renamed occurrence fails authored validation");
-    check(rejected(() -> SceneArtifact.decodeProject(Json.parse('{"dynamicParts":[],"motions":[],"initialView":{"yaw":0,"pitch":0}}'))),
+    check(rejected(() -> SceneArtifact.decodeProject(DocumentCodec.parseJson('{"dynamicParts":[],"motions":[],"initialView":{"yaw":0,"pitch":0}}'))),
       "Old project camera fields are rejected");
-    check(rejected(() -> SceneArtifact.decodeProject(Json.parse('{"dynamicParts":[],"motions":[],"inspectionCameras":[]}'))),
+    check(rejected(() -> SceneArtifact.decodeProject(DocumentCodec.parseJson('{"dynamicParts":[],"motions":[],"inspectionCameras":[]}'))),
       "Old camera arrays are rejected");
     offsetSelectionDismissal(session, host);
     bind(viewport);

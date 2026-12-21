@@ -7,10 +7,11 @@ import app.ProjectDocumentSession;
 import app.SceneCodec;
 import app.SceneDocumentController;
 import app.SceneFileDialogs;
-import haxe.Json;
+import cadkit.parametric.DocumentCodec;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyValue;
+import std.json.Json;
 
 class SceneDocumentTests {
   public static function main():Void {
@@ -88,32 +89,32 @@ class SceneDocumentTests {
       check(!session.scene.info("tower").visible(), "hidden state is restored");
       check(session.scene.pick(1.1, 0) == "scene", "loaded hidden geometry is excluded from picking");
 
-      var record:Dynamic = Json.parse(encoded);
+      var record:Dynamic = DocumentCodec.parseJson(encoded);
       var records:Array<Dynamic> = cast Reflect.field(record, "objects");
       Reflect.setField(records[0], "id", "part/custom-id");
       Reflect.setField(records[0], "label", "Custom part");
-      var loaded = new EditorScene(SceneCodec.decode(Json.stringify(record)));
+      var loaded = new EditorScene(SceneCodec.decode(Json.print(DocumentCodec.toJsonValue(record))));
       check(loaded.items()[0].id == "part/custom-id", "document IDs survive native scene reconstruction");
       check(loaded.items()[0].label == "Custom part", "object names restored");
       loaded.dispose();
       Reflect.setField(record, "version", 99);
       rejects(() -> {
-        SceneCodec.decode(Json.stringify(record));
+        SceneCodec.decode(Json.print(DocumentCodec.toJsonValue(record)));
       }, "unsupported version rejected");
       Reflect.setField(record, "version", SceneCodec.VERSION);
       Reflect.setField(records[1], "id", Reflect.field(records[0], "id"));
       rejects(() -> {
-        SceneCodec.decode(Json.stringify(record));
+        SceneCodec.decode(Json.print(DocumentCodec.toJsonValue(record)));
       }, "duplicate IDs rejected");
       Reflect.setField(records[1], "id", "tower");
       Reflect.setField(records[0], "width", -1);
       rejects(() -> {
-        SceneCodec.decode(Json.stringify(record));
+        SceneCodec.decode(Json.print(DocumentCodec.toJsonValue(record)));
       }, "negative dimensions rejected");
       Reflect.setField(records[0], "width", 1);
       Reflect.setField(records[0], "visible", "yes");
       rejects(() -> {
-        SceneCodec.decode(Json.stringify(record));
+        SceneCodec.decode(Json.print(DocumentCodec.toJsonValue(record)));
       }, "wrong field types rejected");
       rejects(() -> {
         SceneCodec.decode("null");
