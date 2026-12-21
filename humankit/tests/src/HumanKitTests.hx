@@ -249,8 +249,10 @@ class HumanKitTests {
     var directory = assetDir() + "/quaternius-ual";
     var asset = AnimationAsset.load(directory + "/ual-work.glb");
     var rig = HumanoidRig.detect(asset);
-    var manifest:Dynamic = haxe.Json.parse(std.fs.Files.readText(directory + "/clips.json").unwrap());
-    var clips:Array<Dynamic> = Reflect.field(manifest, "clips");
+    var manifest = std.json.Json.parse(std.fs.Files.readText(directory + "/clips.json").unwrap()).unwrap().asObject();
+    if (manifest == null) throw "The library manifest must be a JSON object";
+    var clips = manifest.array("clips");
+    if (clips == null) throw "The library manifest is missing clips";
     var human = new HumanCharacter(scene, asset, rig, null, "Library");
     var extracted = 0;
     var standing = function(name:String):{pelvis:Float, foot:Float} {
@@ -266,18 +268,20 @@ class HumanKitTests {
       return {pelvis: pelvis, foot: low};
     };
     var reference = standing("Idle_Loop");
-    for (clip in clips) {
-      var name:String = Reflect.field(clip, "name");
+    for (clipValue in clips) {
+      var clip = clipValue.asObject();
+      if (clip == null) throw "Clip manifest entry must be a JSON object";
+      var name = clip.string("name");
+      if (name == null) throw "Clip manifest entry is missing name";
       var index = asset.clipIndex(name);
       if (index < 0) throw 'The library lacks the clip "$name" its manifest lists';
-      if (Reflect.field(clip, "file") == null) continue;
+      if (clip.string("file") == null) continue;
       extracted++;
-      var length:Float = Reflect.field(clip, "length_seconds");
-      if (Math.abs(asset.clipDurations[index] - length)
+      var length = clip.number("length_seconds");
+      if (length == null || Math.abs(asset.clipDurations[index] - length)
         > 0.05) throw 'Clip "$name" is ${asset.clipDurations[index]} s, not the $length s it came with';
-      if (Reflect.field(clip, "license") != "CC0" || Reflect.field(clip, "source") == null || Reflect.field(clip,
-        "sha256") == null || Reflect.field(clip,
-        "library") == null) throw 'Clip "$name" does not say where it came from';
+      if (clip.string("license") != "CC0" || clip.string("source") == null || clip.string("sha256") == null
+        || clip.string("library") == null) throw 'Clip "$name" does not say where it came from';
       // The upright clips share a pelvis height with the free ones, and a tired slouch (knees bent) keeps its feet down.
       if (name == "Idle_Tired_Loop"
         && Math.abs(standing(name).foot - reference.foot) > 0.05) throw 'The tired idle has its feet off the floor';

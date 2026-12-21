@@ -1,6 +1,11 @@
 package humankit.job;
 
 import humankit.HumanBody;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Validated target in a canonical job step. */
 typedef HumanJobTarget = {
@@ -37,84 +42,88 @@ class HumanJobSpec {
   }
 
   public static function parse(json:String):HumanJobSpec {
-    var raw:Dynamic;
-    try raw = haxe.Json.parse(json) catch (error:Dynamic) throw 'Invalid job JSON: $error';
-    object(raw, "job");
+    var parsed = switch Json.parse(json) {
+      case Ok(value): value;
+      case Err(error): throw 'Invalid job JSON: $error';
+    };
+    var raw = object(parsed, "job");
     fields(raw, ["version", "loop", "steps"], "job");
-    var version:Dynamic = Reflect.field(raw, "version");
-    if (!Std.isOfType(version, Int)) throw "job.version must be an integer";
+    var version = raw.int("version");
+    if (version == null) throw "job.version must be an integer";
     if (version != 1) throw 'Unsupported job version $version';
-    var loop:Dynamic = Reflect.field(raw, "loop");
-    if (!Std.isOfType(loop, Bool)) throw "job.loop must be a boolean";
-    var steps:Dynamic = Reflect.field(raw, "steps");
-    if (!Std.isOfType(steps, Array)) throw "job.steps must be an array";
+    var loop = raw.bool("loop");
+    if (loop == null) throw "job.loop must be a boolean";
+    var steps = raw.array("steps");
+    if (steps == null) throw "job.steps must be an array";
     var held:Map<String, String> = new Map();
     var normalized:Array<HumanJobStep> = [];
     var index = 0;
-    for (step in (cast steps:Array<Dynamic>)) {
+    for (stepValue in steps) {
       var label = 'step $index';
-      object(step, label);
+      var step = object(stepValue, label);
       var action = string(step, "action", label);
       var clean:HumanJobStep = {action: action};
       switch action {
         case "walkTo":
           fields(step, ["action", "target", "via"], label);
-          var target = Reflect.field(step, "target");
-          object(target, '$label.target');
+          var target = object(step.field("target"), '$label.target');
           fields(target, ["object", "point"], '$label.target');
-          var hasObject = Reflect.hasField(target, "object");
-          var hasPoint = Reflect.hasField(target, "point");
+          var hasObject = target.has("object");
+          var hasPoint = target.has("point");
           if (hasObject == hasPoint) throw '$label.target needs exactly one of object or point';
           var walkTarget:HumanJobTarget = hasObject ? {
             object: string(target, "object", '$label.target')
           }
             : {point: point(target, "point", '$label.target')};
           clean.target = walkTarget;
-          if (Reflect.hasField(step, "via")) {
-            var via:Dynamic = Reflect.field(step, "via");
-            if (!Std.isOfType(via, Array)) throw '$label.via must be an array';
-            Reflect.setField(clean, "via", [for (p in (cast via:Array<Dynamic>)) pointValue(p, '$label.via point')]);
+          if (step.has("via")) {
+            var via = step.array("via");
+            if (via == null) throw '$label.via must be an array';
+            clean.via = [for (p in via) pointValue(p, '$label.via point')];
           }
         case "pick":
           fields(step, ["action", "object", "hand", "from"], label);
           var id = string(step, "object", label);
-          if (Reflect.hasField(step, "from")) Reflect.setField(clean, "from", string(step, "from", label));
-          var hand = hand(step, label);
-          for (h in hands(hand)) if (held.exists(h)) throw '$label: hand $h already holds an object';
-          for (h in hands(hand)) held.set(h, id);
-          Reflect.setField(clean, "object", id);
-          Reflect.setField(clean, "hand", hand);
+          if (step.has("from")) clean.from = string(step, "from", label);
+          var chosenHand = hand(step, label);
+          for (h in hands(chosenHand)) if (held.exists(h)) throw '$label: hand $h already holds an object';
+          for (h in hands(chosenHand)) held.set(h, id);
+          clean.object = id;
+          clean.hand = chosenHand;
         case "place":
           fields(step, ["action", "onto", "offset", "hand", "retreat"], label);
           var onto = string(step, "onto", label);
-          var hand = hand(step, label);
+          var chosenHand = hand(step, label);
           var part:Null<String> = null;
-          for (h in hands(hand)) {
+          for (h in hands(chosenHand)) {
             var picked = held.get(h);
             if (picked == null) throw '$label: place without a preceding pick for hand $h';
             if (part != null && part != picked) throw '$label: both hands must hold the same object';
             part = picked;
           }
-          for (h in hands(hand)) held.remove(h);
-          Reflect.setField(clean, "onto", onto);
-          Reflect.setField(clean, "hand", hand);
-          if (Reflect.hasField(step, "offset")) Reflect.setField(clean, "offset", point(step, "offset", label));
-          if (Reflect.hasField(step, "retreat")) {
+          for (h in hands(chosenHand)) held.remove(h);
+          clean.onto = onto;
+          clean.hand = chosenHand;
+          if (step.has("offset")) clean.offset = point(step, "offset", label);
+          if (step.has("retreat")) {
             var retreat = string(step, "retreat", label);
             if (retreat != "backward" && retreat != "turn") throw '$label.retreat must be "backward" or "turn"';
-            Reflect.setField(clean, "retreat", retreat);
+            clean.retreat = retreat;
           }
         case "press":
           fields(step, ["action", "target", "hand"], label);
-          var target = Reflect.field(step, "target");
-          object(target, '$label.target');
+          var target = object(step.field("target"), '$label.target');
           fields(target, ["object", "point", "anchor"], '$label.target');
-          var hasObject = Reflect.hasField(target, "object");
-          var hasPoint = Reflect.hasField(target, "point");
+          var hasObject = target.has("object");
+          var hasPoint = target.has("point");
           if (hasObject == hasPoint) throw '$label.target needs exactly one of object or point';
-          var anchor:Dynamic = Reflect.field(target, "anchor");
-          if (anchor != null && anchor != "top"
-            && anchor != "front" && anchor != "center") throw '$label.target.anchor must be top, front, or center';
+          var anchorValue = target.field("anchor");
+          var anchor:Null<String> = null;
+          if (anchorValue != null && anchorValue != JsonValue.Null) {
+            anchor = anchorValue.asText();
+            if (anchor != "top" && anchor != "front"
+              && anchor != "center") throw '$label.target.anchor must be top, front, or center';
+          }
           if (hasPoint && anchor != null) throw '$label.target.anchor needs an object';
           var resolved:HumanJobTarget = hasObject ? {
             object: string(target, "object", '$label.target')
@@ -122,14 +131,14 @@ class HumanJobSpec {
             : {point: point3(target, "point", '$label.target')};
           if (anchor != null) resolved.anchor = anchor;
           clean.target = resolved;
-          Reflect.setField(clean, "hand", hand(step, label));
+          clean.hand = hand(step, label);
         case "wait":
           fields(step, ["action", "seconds"], label);
-          Reflect.setField(clean, "seconds", nonnegative(step, "seconds", label));
+          clean.seconds = nonnegative(step, "seconds", label);
         case "playClip":
           fields(step, ["action", "clip", "seconds"], label);
-          Reflect.setField(clean, "clip", string(step, "clip", label));
-          Reflect.setField(clean, "seconds", nonnegative(step, "seconds", label));
+          clean.clip = string(step, "clip", label);
+          clean.seconds = nonnegative(step, "seconds", label);
         default:
           throw '$label: unknown action "$action"';
       }
@@ -141,62 +150,62 @@ class HumanJobSpec {
   }
 
   public function toJson():String {
-    var values:Array<Dynamic> = [];
+    var values:Array<JsonValue> = [];
     for (step in steps) {
-      var value:Dynamic = {action: step.action};
+      var stepFields:Array<JsonField> = [new JsonField("action", Text(step.action))];
       switch step.action {
         case "walkTo", "press":
-          var source:Dynamic = Reflect.field(step, "target");
-          var object:Null<String> = Reflect.field(source, "object");
-          var target:Dynamic = object == null ? {
-            point: Reflect.field(source, "point")
-          }
-            : {object: object};
-          var anchor:Null<String> = Reflect.field(source, "anchor");
-          if (anchor != null) Reflect.setField(target, "anchor", anchor);
-          Reflect.setField(value, "target", target);
+          var source = step.target;
+          var targetFields:Array<JsonField> = [];
+          if (source.object != null) targetFields.push(new JsonField("object", Text(source.object)));
+          else targetFields.push(new JsonField("point", pointJson(source.point)));
+          if (source.anchor != null) targetFields.push(new JsonField("anchor", Text(source.anchor)));
+          stepFields.push(new JsonField("target", Object(JsonObject.of(targetFields))));
           if (step.action == "walkTo") {
-            var via:Dynamic = Reflect.field(step, "via");
-            if (via != null) Reflect.setField(value, "via", via);
-          } else Reflect.setField(value, "hand", Reflect.field(step, "hand"));
+            if (step.via != null) stepFields.push(new JsonField("via",
+              List([for (p in step.via) pointJson(p)])));
+          } else stepFields.push(new JsonField("hand", Text(step.hand)));
         case "pick":
-          Reflect.setField(value, "object", Reflect.field(step, "object"));
-          Reflect.setField(value, "hand", Reflect.field(step, "hand"));
+          stepFields.push(new JsonField("object", Text(step.object)));
+          stepFields.push(new JsonField("hand", Text(step.hand)));
         case "place":
-          Reflect.setField(value, "onto", Reflect.field(step, "onto"));
-          Reflect.setField(value, "hand", Reflect.field(step, "hand"));
-          var offset:Dynamic = Reflect.field(step, "offset");
-          if (offset != null) Reflect.setField(value, "offset", offset);
-          var retreat:Dynamic = Reflect.field(step, "retreat");
-          if (retreat != null) Reflect.setField(value, "retreat", retreat);
+          stepFields.push(new JsonField("onto", Text(step.onto)));
+          stepFields.push(new JsonField("hand", Text(step.hand)));
+          if (step.offset != null) stepFields.push(new JsonField("offset", pointJson(step.offset)));
+          if (step.retreat != null) stepFields.push(new JsonField("retreat", Text(step.retreat)));
         case "wait":
-          Reflect.setField(value, "seconds", Reflect.field(step, "seconds"));
+          stepFields.push(new JsonField("seconds", Number(step.seconds)));
         case "playClip":
-          Reflect.setField(value, "clip", Reflect.field(step, "clip"));
-          Reflect.setField(value, "seconds", Reflect.field(step, "seconds"));
+          stepFields.push(new JsonField("clip", Text(step.clip)));
+          stepFields.push(new JsonField("seconds", Number(step.seconds)));
       }
-      values.push(value);
+      values.push(Object(JsonObject.of(stepFields)));
     }
-    return haxe.Json.stringify({version: version, loop: loop, steps: values});
+    return Json.print(Object(JsonObject.of([
+      new JsonField("version", Integer(Int64.ofInt(version))),
+      new JsonField("loop", Bool(loop)),
+      new JsonField("steps", List(values))
+    ])));
   }
+
+  static function pointJson(coords:Array<Float>):JsonValue return List([for (c in coords) Number(c)]);
 
   public static function check(spec:HumanJobSpec, targets:HumanJobTargets, body:HumanBody):Array<String> {
     var warnings:Array<String> = [];
     var heldByHand:Map<String, String> = new Map();
     for (index in 0...spec.steps.length) {
       var step = spec.steps[index];
-      var action:String = Reflect.field(step, "action");
+      var action = step.action;
       var id:Null<String> = null;
       switch action {
         case "walkTo", "press":
-          var target:Dynamic = Reflect.field(step, "target");
-          id = Reflect.field(target, "object");
+          id = step.target == null ? null : step.target.object;
         case "pick":
-          id = Reflect.field(step, "object");
+          id = step.object;
         case "place":
-          id = Reflect.field(step, "onto");
+          id = step.onto;
         case "playClip":
-          var clip:String = Reflect.field(step, "clip");
+          var clip = step.clip;
           if (body.character.asset.clipIndex(clip) < 0) warnings.push('step $index: character lacks clip "$clip"');
         default:
       }
@@ -207,8 +216,8 @@ class HumanJobSpec {
           var z = box.center[2] + (action
             == "pick" ? box.halfExtents[2] + 0.01 : action == "place" ? box.halfExtents[2] : 0.0);
           if (action == "place") {
-            var hand:String = Reflect.field(step, "hand");
-            var heldId = heldByHand.get(hand == "both" ? "left" : hand);
+            var chosenHand = step.hand;
+            var heldId = heldByHand.get(chosenHand == "both" ? "left" : chosenHand);
             var held = heldId == null ? null : targets.box(heldId);
             if (held != null) z += held.halfExtents[2];
           }
@@ -221,71 +230,68 @@ class HumanJobSpec {
         }
       }
       if (action == "pick") {
-        var hand:String = Reflect.field(step, "hand");
-        if (hand == "both") {
+        var chosenHand = step.hand;
+        if (chosenHand == "both") {
           heldByHand.set("left", id);
           heldByHand.set("right", id);
-        } else heldByHand.set(hand, id);
+        } else heldByHand.set(chosenHand, id);
       } else if (action == "place") {
-        var hand:String = Reflect.field(step, "hand");
-        if (hand == "both") {
+        var chosenHand = step.hand;
+        if (chosenHand == "both") {
           heldByHand.remove("left");
           heldByHand.remove("right");
-        } else heldByHand.remove(hand);
+        } else heldByHand.remove(chosenHand);
       }
     }
     return warnings;
   }
 
-  static function object(value:Dynamic,
-      label:String):Void if (value == null || Std.isOfType(value, Array) || Std.isOfType(value,
-    String) || Std.isOfType(value,
-    Float) || Std.isOfType(value,
-    Bool)) throw '$label must be an object';
-
-  static function fields(value:Dynamic,
-      allowed:Array<String>, label:String):Void for (field in Reflect.fields(value)) if (allowed.indexOf(field)
-    < 0) throw '$label has unknown field "$field"';
-
-  static function string(value:Dynamic, field:String, label:String):String {
-    var result:Dynamic = Reflect.field(value, field);
-    if (!Std.isOfType(result, String) || result == "") throw '$label.$field needs a nonempty string';
+  static function object(value:Null<JsonValue>, label:String):JsonObject {
+    var result = value == null ? null : value.asObject();
+    if (result == null) throw '$label must be an object';
     return result;
   }
 
-  static function number(value:Dynamic, label:String):Float {
-    if (!Std.isOfType(value, Int) && !Std.isOfType(value, Float)) throw '$label must be a finite number';
-    var result:Float = value;
-    if (!Math.isFinite(result)) throw '$label must be a finite number';
+  static function fields(value:JsonObject, allowed:Array<String>, label:String):Void {
+    for (entry in value) if (allowed.indexOf(entry.name) < 0) throw '$label has unknown field "${entry.name}"';
+  }
+
+  static function string(value:JsonObject, field:String, label:String):String {
+    var result = value.string(field);
+    if (result == null || result == "") throw '$label.$field needs a nonempty string';
     return result;
   }
 
-  static function nonnegative(value:Dynamic, field:String, label:String):Float {
-    var result = number(Reflect.field(value, field), '$label.$field');
+  static function number(value:Null<JsonValue>, label:String):Float {
+    var result = value == null ? null : value.asNumber();
+    if (result == null || !Math.isFinite(result)) throw '$label must be a finite number';
+    return result;
+  }
+
+  static function nonnegative(value:JsonObject, field:String, label:String):Float {
+    var result = number(value.field(field), '$label.$field');
     if (result < 0.0) throw '$label.$field cannot be negative';
     return result;
   }
 
-  static function point(value:Dynamic, field:String,
-      label:String):Array<Float> return pointValue(Reflect.field(value, field),
-    '$label.$field');
+  static function point(value:JsonObject, field:String,
+      label:String):Array<Float> return pointValue(value.field(field), '$label.$field');
 
-  static function point3(value:Dynamic, field:String, label:String):Array<Float> {
-    var raw:Dynamic = Reflect.field(value, field);
-    if (!Std.isOfType(raw, Array) || (cast raw:Array<Dynamic>).length != 3) throw '$label.$field needs [x, y, z]';
-    var values:Array<Dynamic> = cast raw;
+  static function point3(value:JsonObject, field:String, label:String):Array<Float> {
+    var values = value.array(field);
+    if (values == null || values.length != 3) throw '$label.$field needs [x, y, z]';
     return [for (index in 0...3) number(values[index], '$label.$field[$index]')];
   }
 
-  static function pointValue(value:Dynamic, label:String):Array<Float> {
-    if (!Std.isOfType(value, Array) || (cast value:Array<Dynamic>).length != 2) throw '$label needs [x, y]';
-    var pair:Array<Dynamic> = cast value;
+  static function pointValue(value:Null<JsonValue>, label:String):Array<Float> {
+    var pair = value == null ? null : value.asList();
+    if (pair == null || pair.length != 2) throw '$label needs [x, y]';
     return [number(pair[0], '$label[0]'), number(pair[1], '$label[1]')];
   }
 
-  static function hand(value:Dynamic, label:String):String {
-    var result:Dynamic = Reflect.field(value, "hand");
-    if (result == null && !Reflect.hasField(value, "hand")) return "right";
+  static function hand(value:JsonObject, label:String):String {
+    if (!value.has("hand")) return "right";
+    var result = value.string("hand");
     if (result != "right" && result != "left" && result != "both") throw '$label.hand must be right, left, or both';
     return result;
   }
