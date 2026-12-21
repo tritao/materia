@@ -74,6 +74,7 @@ class RobotWorldTests {
       {name: "FloorMapTests", run: FloorMapTests.main, weight: 0.5},
       {name: "JointRouteTests", run: JointRouteTests.main, weight: 0.5},
       {name: "ClockObservationTests", run: ClockObservationTests.run, weight: 0.5},
+      {name: "DriveLoadTests", run: DriveLoadTests.main, weight: 0.2},
       {name: "ToolCapabilityMain", run: ToolCapabilityMain.main, weight: 1.0}
     ]);
     if (everything) Sys.println('RobotKit world tests passed ($assertions assertions)');

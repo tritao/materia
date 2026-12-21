@@ -79,6 +79,7 @@ jobs:
           set -euo pipefail
           suites=(
             spatialkit/tests/haxeon.json
+            sensorkit/tests/haxeon.json
             projectkit/tests/haxeon.json
             kinematicskit/tests/haxeon.json
             gearkit/tests/haxeon.json

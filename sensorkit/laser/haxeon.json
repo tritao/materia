@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "nullSafety": "strict",
+  "package": {
+    "name": "sensorkit-laser"
+  },
+  "sourceRoots": [
+    "haxe"
+  ],
+  "target": "host"
+}

@@ -4,7 +4,8 @@
     "toolpathkit/motion": "toolpathkit-motion",
     "processkit/session": "processkit-session",
     "humankit/sim": "humankit-sim",
-    "stockkit/cad": "stockkit-cad"
+    "stockkit/cad": "stockkit-cad",
+    "sensorkit/laser": "sensorkit-laser"
   },
   "top": ["app", "docs", "machines", "tools"],
   "umbrellas": ["robotkit"],
@@ -17,13 +18,14 @@
     "trajectorykit": [],
     "visionkit": ["spatialkit"],
     "scenekit": ["spatialkit"],
-    "sensorkit": ["scenekit"],
+    "sensorkit-laser": [],
+    "sensorkit": ["scenekit", "sensorkit-laser"],
     "collisionkit": ["kinematicskit", "spatialkit"],
     "simkit": ["scenekit", "spatialkit"],
     "animkit": ["scenekit"],
     "robotkit": ["collisionkit", "kinematicskit", "projectkit", "scenekit", "simkit", "spatialkit", "trajectorykit", "visionkit"],
     "motionkit": ["collisionkit", "kinematicskit", "robotkit", "spatialkit", "trajectorykit"],
-    "processkit": ["collisionkit", "kinematicskit", "motionkit", "projectkit", "robotkit", "simkit", "spatialkit"],
+    "processkit": ["collisionkit", "kinematicskit", "motionkit", "projectkit", "robotkit", "sensorkit-laser", "simkit", "spatialkit"],
     "automationkit": ["robotkit", "spatialkit"],
     "humankit": ["animkit", "automationkit", "robotkit", "scenekit", "simkit", "spatialkit"],
     "humankit-sim": ["animkit", "automationkit", "collisionkit", "humankit", "processkit-session", "robotkit", "scenekit", "simkit", "spatialkit"],
@@ -34,8 +36,8 @@
     "stockkit-cad": ["cadkit", "stockkit"],
     "camkit": ["cadkit", "gearkit", "manufacturingkit", "spatialkit", "toolpathkit"],
     "cnckit": ["spatialkit", "toolpathkit"],
-    "machinekit": ["bimkit", "cadkit", "collisionkit", "gearkit", "kinematicskit", "manufacturingkit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "simkit", "spatialkit"],
-    "processkit-session": ["cnckit", "collisionkit", "kinematicskit", "motionkit", "processkit", "projectkit", "robotkit", "scenekit", "simkit", "spatialkit", "visionkit"],
+    "machinekit": ["bimkit", "cadkit", "collisionkit", "gearkit", "kinematicskit", "manufacturingkit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "sensorkit-laser", "simkit", "spatialkit"],
+    "processkit-session": ["cnckit", "collisionkit", "kinematicskit", "motionkit", "processkit", "projectkit", "robotkit", "scenekit", "sensorkit-laser", "simkit", "spatialkit", "visionkit"],
     "toolpathkit-motion": ["cnckit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "simkit", "spatialkit", "stockkit", "toolpathkit"]
   },
   "known_violations": {

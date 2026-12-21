@@ -8,6 +8,7 @@
   "sourceRoots": [
     "src",
     "clock-observations",
+    "drive-loads",
     "floor-map",
     "joint-route",
     "tool-capabilities/src",

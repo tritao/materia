@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "nullSafety": "strict",
+  "package": {
+    "name": "sensorkit-render"
+  },
+  "sourceRoots": [
+    "haxe"
+  ],
+  "dependencies": {
+    "sensorkit-laser": {
+      "path": "../laser"
+    },
+    "scenekit": {
+      "path": "../../scenekit"
+    }
+  },
+  "target": "host"
+}

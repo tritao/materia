@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "nullSafety": "strict",
+  "package": {
+    "name": "sensorkit-tests"
+  },
+  "entry": "LaserProfileTests",
+  "sourceRoots": [
+    "haxe"
+  ],
+  "dependencies": {
+    "sensorkit-laser": {
+      "path": "../laser"
+    }
+  },
+  "target": "host",
+  "outputDir": "build"
+}

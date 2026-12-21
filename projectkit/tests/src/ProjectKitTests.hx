@@ -1495,6 +1495,48 @@ class ProjectKitTests {
     };
     rejects(() -> SceneArtifact.encode(data), "camera without a focal length");
     data.robotSensors.pop();
+    var laser:materia.project.SceneArtifact.SceneArtifactLaser = {
+      width: 256,
+      height: 64,
+      fovY: 0.6,
+      nearMeters: 0.02,
+      farMeters: 0.3,
+      sheetNormal: [0, 0, 1],
+      sheetOffsetMeters: 0,
+      transverseAxis: [0, -1, 0],
+      maxSurfaceStepMeters: 0.01,
+      deliveryLatencySeconds: 0.02
+    };
+    data.robotSensors.push({
+      kind: "laser",
+      id: "chassis/profiler",
+      mount: {occurrence: "chassis", connector: "pin"},
+      updateRate: 50,
+      laser: laser
+    });
+    var restoredSensors = SceneArtifact.decode(SceneArtifact.encode(data)).robotSensors;
+    var restoredLaser = restoredSensors == null || restoredSensors.length != 2 ? null : restoredSensors[1].laser;
+    check(restoredSensors != null && restoredSensors[1].kind == "laser" && restoredSensors[1].lidar == null
+      && restoredLaser != null && restoredLaser.width == 256 && restoredLaser.height == 64
+      && restoredLaser.sheetNormal[2] == 1 && restoredLaser.transverseAxis[1] == -1
+      && restoredLaser.deliveryLatencySeconds == 0.02,
+      "CAD laser mounting and metric calibration round trip");
+    laser.width = 1;
+    rejects(() -> SceneArtifact.encode(data), "Laser with invalid depth dimensions");
+    laser.width = 256;
+    laser.sheetNormal[0] = 0.1;
+    rejects(() -> SceneArtifact.encode(data), "Laser sheet with a nonunit normal");
+    laser.sheetNormal[0] = 0;
+    laser.transverseAxis = [0, 0, 1];
+    rejects(() -> SceneArtifact.encode(data), "Laser transverse axis outside its sheet");
+    laser.transverseAxis = [0, -1, 0];
+    data.robotSensors[1].lidar = {rayCount: 64, maxRange: 6.0};
+    rejects(() -> SceneArtifact.encode(data), "Sensor carrying two kind payloads");
+    data.robotSensors[1].lidar = null;
+    laser.deliveryLatencySeconds = -0.01;
+    rejects(() -> SceneArtifact.encode(data), "Laser delivery preceding capture");
+    laser.deliveryLatencySeconds = 0.02;
+    data.robotSensors.pop();
     // A robot zone's field is the union of its boxes, each a centre and three positive half extents.
     robot.sensors = [{
       id: "chassis/zone",
@@ -1971,6 +2013,35 @@ class ProjectKitTests {
       && weld.passes[0].process.travelSpeed == 0.01 && weld.passes[0].process.startDwell == 0.2
       && weld.passes[0].process.craterDwell == 0.3 && weld.passes[0].process.burnback == 0.1,
       "weld mission round trip including both dwells");
+    var tracked = seam();
+    tracked.trackingSensor = "torch/profiler";
+    data.missions = [mission(tracked)];
+    rejects(() -> SceneArtifact.encode(data), "Tracked weld without its CAD laser sensor");
+    data.robotSensors = [{
+      kind: "laser",
+      id: "torch/profiler",
+      mount: {occurrence: "torch", connector: "tcp"},
+      updateRate: 50.0,
+      laser: {
+        width: 256,
+        height: 64,
+        fovY: 0.4,
+        nearMeters: 0.02,
+        farMeters: 0.25,
+        sheetNormal: [0.0, 0.0, 1.0],
+        sheetOffsetMeters: 0.0,
+        transverseAxis: [0.0, -1.0, 0.0],
+        maxSurfaceStepMeters: 0.01,
+        deliveryLatencySeconds: 0.02
+      }
+    }];
+    var trackedBack = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
+    if (trackedBack == null) throw "Tracked mission was lost";
+    var restoredTracked:materia.project.SceneArtifact.SceneArtifactWeld = cast trackedBack.steps[0].weld;
+    check(restoredTracked.trackingSensor == "torch/profiler", "Tracked weld keeps its CAD sensor binding");
+    tracked.trackingSensor = "missing";
+    rejects(() -> SceneArtifact.encode(data), "Tracked weld bound to an unknown sensor");
+    data.robotSensors = null;
     data.missions = [{steps: [{kind: "weld", weld: seam()}, {kind: "stow"}]}];
     var stowBack = SceneArtifact.decode(SceneArtifact.encode(data)).missions[0];
     check(stowBack != null && stowBack.steps.length == 2 && stowBack.steps[1].kind == "stow",

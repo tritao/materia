@@ -1,0 +1,77 @@
+package sensorkit.render;
+
+import nativekit.scene.SceneRenderer;
+import nativekit.scene.SceneSnapshot;
+import nativekit.scene.SceneView;
+import nativekit.scene.Transform;
+import sensorkit.DepthLaserProfiler;
+import sensorkit.LaserCalibration;
+import sensorkit.LaserProfile;
+
+/** Calibrated laser capture from the actual rendered scene, independent of CAD seam data. */
+class SceneLaserProfiler {
+  public final profiler:DepthLaserProfiler;
+  public final sceneUnitsPerMeter:Float;
+
+  public function new(calibration:LaserCalibration, sceneUnitsPerMeter:Float) {
+    if (!Math.isFinite(sceneUnitsPerMeter) || sceneUnitsPerMeter <= 0) throw "Invalid sensor scene unit conversion";
+    profiler = new DepthLaserProfiler(calibration);
+    this.sceneUnitsPerMeter = sceneUnitsPerMeter;
+  }
+
+  /** Camera pose belongs to the capture instant, not the later delivery instant.
+   * A supplied view carries the host's capture-time plant poses. Its camera
+   * projection is replaced by this sensor's calibration before rendering. */
+  public function capture(renderer:SceneRenderer, snapshot:SceneSnapshot, cameraWorld:Transform, frame:String,
+      sequence:Int, captureTime:Float, deliveryTime:Float, clock:String, ?captureView:SceneView):LaserProfile {
+    var c = profiler.calibration;
+    var view = captureView == null ? new SceneView() : captureView;
+    view.setViewProjection(viewProjection(cameraWorld));
+    var depth = renderer.captureDepth(snapshot, view, c.width, c.height);
+    return profiler.observe(depth, frame, sequence, captureTime, deliveryTime, clock);
+  }
+
+  /** SceneKit camera axes are +X forward, +Z up; screen right is -Y. */
+  public function viewProjection(cameraWorld:Transform):Transform {
+    for (index in 0...16) if (!Math.isFinite(cameraWorld.element(index))) throw "Invalid camera pose";
+    for (column in 0...3) for (other in 0...3) {
+      var dot = 0.0;
+      for (row in 0...3) dot += cameraWorld.element(column * 4 + row) * cameraWorld.element(other * 4 + row);
+      if (Math.abs(dot - (column == other ? 1.0 : 0.0)) > 1e-5) throw "Camera pose must be rigid";
+    }
+    var determinant = cameraWorld.element(0)
+      * (cameraWorld.element(5) * cameraWorld.element(10) - cameraWorld.element(9) * cameraWorld.element(6))
+      - cameraWorld.element(4)
+      * (cameraWorld.element(1) * cameraWorld.element(10) - cameraWorld.element(9) * cameraWorld.element(2))
+      + cameraWorld.element(8)
+      * (cameraWorld.element(1) * cameraWorld.element(6) - cameraWorld.element(5) * cameraWorld.element(2));
+    if (Math.abs(determinant - 1) > 1e-5) throw "Camera pose must preserve handedness";
+    if (Math.abs(cameraWorld.element(3)) + Math.abs(cameraWorld.element(7)) + Math.abs(cameraWorld.element(11)) > 1e-5
+      || Math.abs(cameraWorld.element(15) - 1) > 1e-5) throw "Camera pose must be affine";
+    var view = [for (_ in 0...16) 0.0];
+    for (column in 0...3) {
+      view[column * 4] = -cameraWorld.element(4 + column);
+      view[column * 4 + 1] = cameraWorld.element(8 + column);
+      view[column * 4 + 2] = cameraWorld.element(column);
+    }
+    for (row in 0...3) for (column in 0...3) view[12 + row] -= view[column * 4 + row]
+      * cameraWorld.element(12 + column);
+    view[15] = 1;
+    var c = profiler.calibration;
+    var near = c.nearMeters * sceneUnitsPerMeter, far = c.farMeters * sceneUnitsPerMeter;
+    var focal = 1 / Math.tan(c.fovY / 2);
+    var projection = [for (_ in 0...16) 0.0];
+    projection[0] = focal * c.height / c.width;
+    projection[5] = focal;
+    projection[10] = (far + near) / (far - near);
+    projection[11] = 1;
+    projection[14] = -2 * far * near / (far - near);
+    var result = new Transform();
+    for (column in 0...4) for (row in 0...4) {
+      var value = 0.0;
+      for (index in 0...4) value += projection[index * 4 + row] * view[column * 4 + index];
+      result.set(column * 4 + row, value);
+    }
+    return result;
+  }
+}
