@@ -19,6 +19,7 @@ angle within the exported range. The cup turns, so the envelope is the minimum r
 distance from the work axis. It covers the hob only: arbor, outboard support and the
 rest of the head are checked in the machine model's collision audit.
 """
+import argparse
 import html
 import json
 import math
@@ -28,7 +29,8 @@ import subprocess
 import sys
 from datetime import date
 
-COMPANY = "Materia Expedita, Rua das Oficinas Municipais 15, 2450-060 Nazare, Portugal"
+COMPANY = os.environ.get("MATERIA_RFQ_COMPANY", "<Company Name>")
+CONTACT = os.environ.get("MATERIA_RFQ_CONTACT", "<contact@example.com>")
 KEEPOUT_CLEARANCE = 0.3    # minimum radial clearance from the swept hob to the mandrel/fixture
 # Workpiece bore and seat specification (Materia's flexspline drawing must match).
 # H5 keeps bore tolerance + loading clearance within a practical sleeve expansion; the
@@ -313,7 +315,7 @@ def sheet(d, profile, shapes):
  th {{ background: #eef2f6; width: 30%; font-weight: 600; }} .note {{ font-size: 8.5pt; color: #444; }}
 </style></head><body>
 <h1>Expanding mandrel data sheet: flexspline cup, bore Ø{w['cupBore']:.2f}</h1>
-<div class="sub">{html.escape(COMPANY)} &middot; joao@materia-expedita.pt &middot; issued {date.today().isoformat()}</div>
+<div class="sub">{html.escape(COMPANY)} &middot; {html.escape(CONTACT)} &middot; issued {date.today().isoformat()}</div>
 {table("Workpiece", part)}{table("Mandrel requirements", req)}
 {table("Hob keep-out below the seat (z = 0, positive up)", keep_rows)}
 <h2>Half section (scale 4:1)</h2><b>Datum A (variant, if the closed end allows)</b><br>{svg_section(shapes, w, "A")}
@@ -325,10 +327,16 @@ model; the production flexspline drawing will follow.</p>
 
 
 def main():
-    if len(sys.argv) != 3:
-        sys.exit(__doc__)
-    data = json.load(open(sys.argv[1]))
-    out = sys.argv[2]
+    global COMPANY, CONTACT
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("package_json", help="Path to SupplierPackageExport JSON")
+    parser.add_argument("output_dir", help="Output directory")
+    parser.add_argument("--company", default=COMPANY, help="Issuer company/address (or MATERIA_RFQ_COMPANY)")
+    parser.add_argument("--contact", default=CONTACT, help="Issuer contact email (or MATERIA_RFQ_CONTACT)")
+    args = parser.parse_args()
+    COMPANY, CONTACT = args.company, args.contact
+    data = json.load(open(args.package_json))
+    out = args.output_dir
     os.makedirs(out, exist_ok=True)
     profile = keepout(data)
     shapes = section_shapes(data, profile)

@@ -27,6 +27,7 @@ hardcoded below with its source:
 Not in the model (assumed here): tolerances beyond "supplier standard"; the motor journal is a plain
 Ø10 journal, no keyway (clamp coupling).
 """
+import argparse
 import html
 import os
 import shutil
@@ -34,7 +35,8 @@ import subprocess
 import sys
 from datetime import date
 
-COMPANY = "Materia Expedita, Rua das Oficinas Municipais 15, 2450-060 Nazare, Portugal"
+COMPANY = os.environ.get("MATERIA_RFQ_COMPANY", "<Company Name>")
+CONTACT = os.environ.get("MATERIA_RFQ_CONTACT", "<contact@example.com>")
 NOTE_ENDS = "End machining may follow your standard for BK12/BF12; please send your drawing for approval."
 
 # Race and nut (BallScrew.race(), BallNut).
@@ -231,7 +233,7 @@ def sheet(name, ax):
           ("Company", COMPANY),
           ("Units / scale", "mm; views to scale as shown, details 2.5:1"),
           ("Date", date.today().isoformat()),
-          ("Contact", "joao@materia-expedita.pt")]
+          ("Contact", CONTACT)]
     rows = "".join(f'<text x="188" y="{169.5 + 6.2 * i}" font-size="2.4" fill="#444">{html.escape(k)}</text>'
                    f'<text x="209" y="{169.5 + 6.2 * i}" font-size="{2.9 if i != 2 else 2.35}">{html.escape(v)}</text>'
                    f'<line x1="186" y1="{171 + 6.2 * i}" x2="292" y2="{171 + 6.2 * i}" stroke="#000" stroke-width="0.15"/>'
@@ -260,9 +262,14 @@ def dxf_for(name, ax):
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    out = sys.argv[1]
+    global COMPANY, CONTACT
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("output_dir", help="Output directory for generated drawings")
+    parser.add_argument("--company", default=COMPANY, help="Issuer company/address (or MATERIA_RFQ_COMPANY)")
+    parser.add_argument("--contact", default=CONTACT, help="Issuer contact email (or MATERIA_RFQ_CONTACT)")
+    args = parser.parse_args()
+    COMPANY, CONTACT = args.company, args.contact
+    out = args.output_dir
     os.makedirs(out, exist_ok=True)
     chrome = next((shutil.which(c) for c in ("google-chrome", "chromium", "chromium-browser") if shutil.which(c)), None)
     for name, ax in AXES.items():

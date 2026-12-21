@@ -16,6 +16,7 @@ does not hold (flatness, parallelism, general tolerances, resin system, cure, fi
 printed as "to agree with the supplier"; no number is invented here. The script stops if the drawings disagree with the
 JSON, or if the model changed so that a statement in the text no longer holds.
 """
+import argparse
 import html
 import itertools
 import json
@@ -27,7 +28,8 @@ import subprocess
 import sys
 from datetime import date
 
-COMPANY = "Materia Expedita, Rua das Oficinas Municipais 15, 2450-060 Nazaré, Portugal"
+COMPANY = os.environ.get("MATERIA_RFQ_COMPANY", "<Company Name>")
+CONTACT = os.environ.get("MATERIA_RFQ_CONTACT", "<contact@example.com>")
 TOL = 1e-6
 AGREE = "to agree with the supplier"
 AX = "xyz"
@@ -752,7 +754,7 @@ def hole_groups(holes):
 def page(drawing, title, sub, body, n, total):
     return (f'<section class="page"><div class="hd"><b>{html.escape(drawing)}</b> {html.escape(title)}'
             f'<span>{html.escape(sub)}</span></div>{body}'
-            f'<div class="ft">{html.escape(COMPANY)} · joao@materia-expedita.pt · issued {date.today().isoformat()} · generated from '
+            f'<div class="ft">{html.escape(COMPANY)} · {html.escape(CONTACT)} · issued {date.today().isoformat()} · generated from '
             f'our machine model · the STEP files are authoritative for shape · sheet {n}/{total}</div></section>')
 
 
@@ -959,9 +961,15 @@ def check_drawings(kind, data, doc, dxf_path, place, views, layout, cuts):
 
 # ---------------------------------------------------------------------------------------------------------------
 def main():
-    if len(sys.argv) < 2 or any(k not in CAST for k in sys.argv[2:]):
-        sys.exit(__doc__)
-    root, kinds = sys.argv[1], sys.argv[2:] or list(CAST)
+    global COMPANY, CONTACT
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("export_dir", help="Directory containing <kind>-package.json and STEP files")
+    parser.add_argument("kinds", nargs="*", choices=list(CAST), help="Castings to process (default: all)")
+    parser.add_argument("--company", default=COMPANY, help="Issuer company/address (or MATERIA_RFQ_COMPANY)")
+    parser.add_argument("--contact", default=CONTACT, help="Issuer contact email (or MATERIA_RFQ_CONTACT)")
+    args = parser.parse_args()
+    COMPANY, CONTACT = args.company, args.contact
+    root, kinds = args.export_dir, args.kinds or list(CAST)
     chrome = next((shutil.which(c) for c in ("google-chrome", "chromium", "chromium-browser") if shutil.which(c)), None)
     result = {"generated": date.today().isoformat(), "source": "materia machinekit examples/flexspline-hobber (FlexsplineHobber)",
               "company": COMPANY, "castings": {}}

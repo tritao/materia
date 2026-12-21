@@ -10,6 +10,7 @@ Writes, into the output directory:
 Usage: hob_package.py <hob-package.json> <output-dir>
 PDFs are printed with headless Chrome/Chromium when one is installed.
 """
+import argparse
 import html
 import json
 import math
@@ -19,7 +20,8 @@ import subprocess
 import sys
 from datetime import date
 
-COMPANY = "Materia Expedita, Rua das Oficinas Municipais 15, 2450-060 Nazare, Portugal"
+COMPANY = os.environ.get("MATERIA_RFQ_COMPANY", "<Company Name>")
+CONTACT = os.environ.get("MATERIA_RFQ_CONTACT", "<contact@example.com>")
 
 
 def write_csv(points, path):
@@ -83,7 +85,7 @@ def page(title, rows_html, extra=""):
  .note {{ font-size: 9pt; color: #444; }}
 </style></head><body>
 <h1>{html.escape(title)}</h1>
-<div class="sub">{html.escape(COMPANY)} &middot; joao@materia-expedita.pt &middot; issued {date.today().isoformat()}</div>
+<div class="sub">{html.escape(COMPANY)} &middot; {html.escape(CONTACT)} &middot; issued {date.today().isoformat()}</div>
 {rows_html}{extra}
 </body></html>"""
 
@@ -195,10 +197,16 @@ def print_pdf(html_path, pdf_path):
 
 
 def main():
-    if len(sys.argv) != 3:
-        sys.exit(__doc__)
-    data = json.load(open(sys.argv[1]))
-    out = sys.argv[2]
+    global COMPANY, CONTACT
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("package_json", help="Path to SupplierPackageExport JSON")
+    parser.add_argument("output_dir", help="Output directory")
+    parser.add_argument("--company", default=COMPANY, help="Issuer company/address (or MATERIA_RFQ_COMPANY)")
+    parser.add_argument("--contact", default=CONTACT, help="Issuer contact email (or MATERIA_RFQ_CONTACT)")
+    args = parser.parse_args()
+    COMPANY, CONTACT = args.company, args.contact
+    data = json.load(open(args.package_json))
+    out = args.output_dir
     os.makedirs(out, exist_ok=True)
     pts = [tuple(p) for p in data["rackTooth"]]
     write_csv(pts, os.path.join(out, "hob-rack-profile.csv"))

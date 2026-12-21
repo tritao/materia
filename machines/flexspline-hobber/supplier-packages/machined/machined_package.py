@@ -15,6 +15,7 @@ requirements the model does not hold, listed in ORDERING below. It stops (exit 1
 STEP re-import volume vs model volume (0.1 %), a table hole missing from the solid, the milled-part rules
 (at most 2 setups, at most 600 mm), stock thickness vs the part, the drawings read back against the data.
 """
+import argparse
 import csv
 import html
 import json
@@ -27,8 +28,8 @@ from datetime import date
 
 import numpy as np
 
-COMPANY = "Materia Expedita, Rua das Oficinas Municipais 15, 2450-060 Nazare, Portugal"
-CONTACT = "joao@materia-expedita.pt"
+COMPANY = os.environ.get("MATERIA_RFQ_COMPANY", "<Company Name>")
+CONTACT = os.environ.get("MATERIA_RFQ_CONTACT", "<contact@example.com>")
 REV = "A"
 VOLUME_TOLERANCE = 1e-3
 # ISO 2768 general tolerances on linear dimensions (mm, +/-): range upper bound -> value.
@@ -743,9 +744,14 @@ def read_back(part, html_text, pdf_path, scale):
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    directory = sys.argv[1]
+    global COMPANY, CONTACT
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("directory", help="Directory containing machined-package.json and step/*.step")
+    parser.add_argument("--company", default=COMPANY, help="Issuer company/address (or MATERIA_RFQ_COMPANY)")
+    parser.add_argument("--contact", default=CONTACT, help="Issuer contact email (or MATERIA_RFQ_CONTACT)")
+    args = parser.parse_args()
+    COMPANY, CONTACT = args.company, args.contact
+    directory = args.directory
     data = load(directory)
     stock_widths = data.get("barWidths") or [10, 12, 15, 16, 20, 25, 30, 32, 40, 50, 60, 80, 100]
     try:

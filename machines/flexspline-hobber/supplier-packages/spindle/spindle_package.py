@@ -13,6 +13,7 @@ STEP files) and writes, into the same directory:
 Geometry comes only from the model. Tolerances, materials, heat treatment and
 inspection are ordering requirements the model does not hold; they live here.
 """
+import argparse
 import html
 import json
 import math
@@ -22,7 +23,8 @@ import subprocess
 import sys
 from datetime import date
 
-COMPANY = "Materia Expedita, Rua das Oficinas Municipais 15, 2450-060 Nazaré, Portugal"
+COMPANY = os.environ.get("MATERIA_RFQ_COMPANY", "<Company Name>")
+CONTACT = os.environ.get("MATERIA_RFQ_CONTACT", "<contact@example.com>")
 TOL = 1e-6
 
 # Per made part: drawing number, title, material/treatment, and the toleranced features.
@@ -206,7 +208,7 @@ def pages(data):
         seen[name] = seen.get(name, 0) + 1
     bought = [(n, name) for name, n in seen.items()]
     first = f"""<section><h1>Hob spindle cartridge: drawing package</h1>
-<div class="sub">{html.escape(COMPANY)} · joao@materia-expedita.pt · issued {date.today().isoformat()} ·
+<div class="sub">{html.escape(COMPANY)} · {html.escape(CONTACT)} · issued {date.today().isoformat()} ·
 generated from our machine model</div>
 <h2>Requirements</h2>{table(REQUIREMENTS)}
 <h2>Made arbor section (axial)</h2>{overview}
@@ -237,9 +239,14 @@ scale about {scale:.1f}:1 (dimension from the STEP)</div>{drawing}
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    out = sys.argv[1]
+    global COMPANY, CONTACT
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("export_dir", help="Directory containing spindle-package.json and STEP files")
+    parser.add_argument("--company", default=COMPANY, help="Issuer company/address (or MATERIA_RFQ_COMPANY)")
+    parser.add_argument("--contact", default=CONTACT, help="Issuer contact email (or MATERIA_RFQ_CONTACT)")
+    args = parser.parse_args()
+    COMPANY, CONTACT = args.company, args.contact
+    out = args.export_dir
     data = json.load(open(os.path.join(out, "spindle-package.json")))
     check_layout(data)
     write_dxf(data, os.path.join(out, "spindle-sections.dxf"))
