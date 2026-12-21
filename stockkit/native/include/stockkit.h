@@ -89,7 +89,7 @@ extern "C" {
 /* ------------------------------------------------------------------------- */
 
 /** Version of this C ABI, returned by `sk_api_version`; bumped on any incompatible change. */
-enum { SK_API_VERSION = 5 };
+enum { SK_API_VERSION = 6 };
 
 /** Result of every fallible call: `SK_OK`, or one of the negative `SK_ERROR_*` codes. */
 typedef int32_t sk_result;
@@ -224,7 +224,7 @@ enum { SK_MOVE_LINE = 0, SK_MOVE_ARC = 1 };
  * any other move; the flag is not interpreted here, so callers use it to tell
  * a rapid that removes material (a collision) from a cutting move.
  */
-enum { SK_MOVE_RAPID = 1 };
+enum { SK_MOVE_RAPID = 1, SK_MOVE_FRAMED = 2 };
 
 /**
  * One tool-tip motion with the tool axis along +Z. A line runs from `start`
@@ -232,6 +232,12 @@ enum { SK_MOVE_RAPID = 1 };
  * start height) from `start_angle` by the signed `sweep` (radians,
  * counter-clockwise positive) at `radius`, rising by `rise` over the sweep:
  * a helix when rise is non-zero.
+ *
+ * With SK_MOVE_FRAMED in `flags` the motion is given in its own frame, which
+ * sits in the stock at `rotation` (row-major, proper orthonormal) and
+ * `translation`: a stock point is rotation * p + translation, and the tool
+ * axis is the frame's +Z. That is a three-axis move turned, as an indexed
+ * rotary axis presents one. Without the flag both are ignored.
  */
 typedef struct sk_move {
     uint32_t struct_size SK_STRUCT_SIZE;
@@ -245,6 +251,8 @@ typedef struct sk_move {
     double start_angle;
     double sweep;
     double rise;
+    double rotation[9];
+    double translation[3];
 } sk_move;
 
 /** A material interval along a ray; normals point out of the material. */

@@ -285,6 +285,8 @@ class CoreFixtures {
       center.z;
     case Path(Circular(center, _, _, _, _, rise)):
       center.z + Math.min(0, rise);
+    case Framed(_, _):
+      throw "core fixtures cut along +Z only";
   };
 
   static function ramps():Void {

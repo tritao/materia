@@ -7,13 +7,19 @@
 
 namespace stockkit {
 
-/** Tool-tip motion with the tool axis along +Z, parameterised by t in [0, 1]. */
+/**
+ * Tool-tip motion with the tool axis along +Z, parameterised by t in [0, 1]. A framed motion is given in its own
+ * frame, which sits in the stock at `rotation` (row-major, proper orthonormal) and `translation`: a stock point is
+ * rotation * p + translation. That is a three-axis move turned, as an indexed rotary axis presents one.
+ */
 struct Motion {
     bool arc = false;
     // Line from p0 to p1.
     double p0[3] = {0, 0, 0}, p1[3] = {0, 0, 0};
     // Arc or helix about the vertical axis through (cx, cy).
     double cx = 0, cy = 0, z0 = 0, radius = 0, start_angle = 0, sweep = 0, rise = 0;
+    bool framed = false;
+    double rotation[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1}, translation[3] = {0, 0, 0};
 
     void position(double t, double &x, double &y, double &z) const;
     double height(double t) const;
@@ -43,9 +49,10 @@ class SweptVolume {
 public:
     SweptVolume(const Profile &profile, const Motion &motion);
 
-    const Bounds &bounds() const { return bounds_; }
+    /** Bounds in the stock frame (for a framed motion, of its turned bounds). */
+    const Bounds &bounds() const { return motion_.framed ? stock_bounds_ : bounds_; }
     /** Lowest height the swept solid reaches. */
-    double lowest() const { return bounds_.min[2]; }
+    double lowest() const { return bounds().min[2]; }
 
     /**
      * A height at or below every swept point on the +Z ray through (x, y),
@@ -79,10 +86,15 @@ private:
     void normal_at(const Minimum &minimum, double sigma, double x, double y, float out[3]) const;
 
     void intersect_horizontal(uint32_t axis, double across, double z, std::vector<Span> &out) const;
+    /** Spans along the ray through (across, z) running along +x of `m`, normals in that frame. */
+    void along_x(const Motion &m, double across, double z, std::vector<Span> &out) const;
+    /** Spans along the line o + s d (motion frame, |d| = 1) in s, normals in the motion frame. */
+    void intersect_line(const double o[3], const double d[3], std::vector<Span> &out) const;
 
     const Profile &profile_;
     Motion motion_;
-    Bounds bounds_;
+    Bounds bounds_;              // in the motion's own frame
+    Bounds stock_bounds_;        // a framed motion's bounds turned into the stock
     double tip_low_ = 0;         // lowest tip height over the motion
     bool level_ = false;         // tip height constant
     bool fixed_distance_ = false; // xy distance to the axis independent of t (plunge, degenerate arc)

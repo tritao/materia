@@ -443,8 +443,20 @@ class Stock {
     native.set_struct_size(sk_move.byteSize());
     native.set_source(source);
     native.set_flags(move.rapid ? StockKitNativeConstants.SK_MOVE_RAPID : 0);
-    switch move.motion {
-      case Path(Line(start, end)):
+    var geometry = switch move.motion {
+      case Path(g):
+        g;
+      case Framed(g, frame):
+        native.set_flags(native.get_flags() | StockKitNativeConstants.SK_MOVE_FRAMED);
+        var rotation = frame.rotation();
+        for (k in 0...9) native.set_rotation(k, rotation[k]);
+        native.set_translation(0, frame.origin.x);
+        native.set_translation(1, frame.origin.y);
+        native.set_translation(2, frame.origin.z);
+        g;
+    };
+    switch geometry {
+      case Line(start, end):
         native.set_kind(StockKitNativeConstants.SK_MOVE_LINE);
         native.set_start(0, start.x);
         native.set_start(1, start.y);
@@ -452,11 +464,11 @@ class Stock {
         native.set_end(0, end.x);
         native.set_end(1, end.y);
         native.set_end(2, end.z);
-      case Path(Arc(center, radius, startAngle, sweepAngle)):
+      case Arc(center, radius, startAngle, sweepAngle):
         arc(native, center, radius, startAngle, sweepAngle, 0.0);
-      case Path(Circular(center, radius, startAngle, sweepAngle, XY, rise)):
+      case Circular(center, radius, startAngle, sweepAngle, XY, rise):
         arc(native, center, radius, startAngle, sweepAngle, rise);
-      case Path(Circular(_, _, _, _, _, _)):
+      case Circular(_, _, _, _, _, _):
         throw "stock cuts support XY arcs and helices only; XZ and YZ arcs need tilted sweeps";
     }
     return native;

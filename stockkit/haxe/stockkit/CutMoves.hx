@@ -13,23 +13,34 @@ class CutMoves {
     length (see `ToolpathFrame`), less the optional stock origin. Moves made
     before any tool change are skipped: there is no tool in the spindle to
     simulate.
+
+    With `turn`, a program that positions a rotary joint cuts in the frame
+    `turn` gives for that joint and position: the moves after it, placed as
+    above, are coordinates in that frame of the workpiece, as an indexed
+    rotary axis presents them. Before any such position they are not turned.
   **/
-  public static function fromProgram(program:ToolpathProgram, ?workOrigin:Point3):Array<CutMove> {
+  public static function fromProgram(program:ToolpathProgram,
+      ?workOrigin:Point3,
+      ?turn:(joint:String, position:Float) -> CutFrame):Array<CutMove> {
     var stockOrigin = workOrigin == null ? new Point3(0, 0, 0) : workOrigin;
     var frame = ToolpathFrame.of(program);
     var moves:Array<CutMove> = [];
     var ops = program.ops;
+    var turned:Null<CutFrame> = null;
     for (index in 0...ops.length) {
       var op = ops[index];
       frame.advance(op);
       switch op {
+        case PositionJoint(joint, position, _):
+          if (turn != null) turned = turn(joint, position);
         case Move(kind, geometry, _, _, provenance):
           var tool = frame.tool();
           if (tool == null) continue;
           var origin = frame.setup.workOrigin;
+          var placed = GeometryOffset.translate(geometry,
+            [origin.x - stockOrigin.x, origin.y - stockOrigin.y, origin.z - stockOrigin.z + frame.tipShift()]);
           moves.push(new CutMove(tool,
-            Path(GeometryOffset.translate(geometry,
-            [origin.x - stockOrigin.x, origin.y - stockOrigin.y, origin.z - stockOrigin.z + frame.tipShift()])),
+            turned == null ? Path(placed) : Framed(placed, turned),
             kind,
             index,
             provenance));

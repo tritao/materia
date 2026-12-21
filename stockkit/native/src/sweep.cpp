@@ -76,6 +76,21 @@ Motion swapped(const Motion &m) {
     return s;
 }
 
+/** The motion turned about Z by the angle whose cosine and sine are (c, s): x' = c x + s y, y' = c y - s x. */
+Motion turned(const Motion &m, double c, double s) {
+    Motion r = m;
+    auto turn = [&](double &x, double &y) {
+        double tx = c * x + s * y, ty = c * y - s * x;
+        x = tx;
+        y = ty;
+    };
+    turn(r.p0[0], r.p0[1]);
+    turn(r.p1[0], r.p1[1]);
+    turn(r.cx, r.cy);
+    r.start_angle = m.start_angle - std::atan2(s, c);
+    return r;
+}
+
 /** Whether an arc's sweep passes through `angle`, modulo full turns. */
 bool within_sweep(const Motion &m, double angle) {
     if (std::fabs(m.sweep) >= kTwoPi) return true;
@@ -304,6 +319,23 @@ SweptVolume::SweptVolume(const Profile &profile, const Motion &motion)
     tip_low_ = bounds_.min[2];
     bounds_.min[2] += profile.base();
     bounds_.max[2] += profile.height();
+    if (motion.framed) {
+        // The box of the turned box's corners.
+        for (int k = 0; k < 3; ++k) {
+            stock_bounds_.min[k] = kInf;
+            stock_bounds_.max[k] = -kInf;
+        }
+        for (int corner = 0; corner < 8; ++corner) {
+            const double p[3] = {(corner & 1) ? bounds_.max[0] : bounds_.min[0], (corner & 2) ? bounds_.max[1] : bounds_.min[1],
+                (corner & 4) ? bounds_.max[2] : bounds_.min[2]};
+            for (int k = 0; k < 3; ++k) {
+                const double *row = &motion.rotation[3 * k];
+                double v = row[0] * p[0] + row[1] * p[1] + row[2] * p[2] + motion.translation[k];
+                stock_bounds_.min[k] = std::min(stock_bounds_.min[k], v);
+                stock_bounds_.max[k] = std::max(stock_bounds_.max[k], v);
+            }
+        }
+    }
 }
 
 double SweptVolume::distance(double t, double x, double y) const {
@@ -314,6 +346,7 @@ double SweptVolume::distance(double t, double x, double y) const {
 }
 
 double SweptVolume::floor_bound(double x, double y) const {
+    if (motion_.framed) return stock_bounds_.min[2];
     // Smallest xy distance from the ray to the tool axis over the motion, or
     // a lower bound on it.
     double d;
@@ -552,8 +585,36 @@ void SweptVolume::intersect_z(double x, double y, std::vector<Span> &out) const 
 }
 
 void SweptVolume::intersect(uint32_t axis, double u, double v, std::vector<Span> &out) const {
-    if (axis == 2) intersect_z(u, v, out);
-    else intersect_horizontal(axis, u, v, out);
+    if (!motion_.framed) {
+        if (axis == 2) intersect_z(u, v, out);
+        else intersect_horizontal(axis, u, v, out);
+        return;
+    }
+    // The stock ray, at its own coordinate s, taken into the motion's frame: p = R^T (q - translation).
+    double q[3] = {0, 0, 0}, e[3] = {0, 0, 0};
+    if (axis == 2) {
+        q[0] = u;
+        q[1] = v;
+    } else if (axis == 0) {
+        q[1] = u;
+        q[2] = v;
+    } else {
+        q[0] = u;
+        q[2] = v;
+    }
+    e[axis] = 1;
+    const double *r = motion_.rotation, *t = motion_.translation;
+    double o[3], d[3];
+    for (int k = 0; k < 3; ++k) {
+        o[k] = r[k] * (q[0] - t[0]) + r[3 + k] * (q[1] - t[1]) + r[6 + k] * (q[2] - t[2]);
+        d[k] = r[k] * e[0] + r[3 + k] * e[1] + r[6 + k] * e[2];
+    }
+    intersect_line(o, d, out);
+    for (Span &span : out)
+        for (float *n : {span.lo_normal, span.hi_normal}) {
+            const double l[3] = {n[0], n[1], n[2]};
+            for (int k = 0; k < 3; ++k) n[k] = static_cast<float>(r[3 * k] * l[0] + r[3 * k + 1] * l[1] + r[3 * k + 2] * l[2]);
+        }
 }
 
 void SweptVolume::intersect_horizontal(uint32_t axis, double across, double z, std::vector<Span> &out) const {
@@ -562,7 +623,19 @@ void SweptVolume::intersect_horizontal(uint32_t axis, double across, double z, s
     if (!(z >= bounds_.min[2] && z <= bounds_.max[2] && across >= bounds_.min[side] && across <= bounds_.max[side]))
         return;
     // In this frame the ray runs along +x at y = across.
-    const Motion m = axis == 0 ? motion_ : swapped(motion_);
+    along_x(axis == 0 ? motion_ : swapped(motion_), across, z, out);
+    for (Span &span : out)
+        for (float *n : {span.lo_normal, span.hi_normal}) {
+            const float x = n[0], y = n[1];
+            n[axis] = x;
+            n[side] = y;
+        }
+}
+
+void SweptVolume::along_x(const Motion &m, double across, double z, std::vector<Span> &out) const {
+    out.clear();
+    if (!(z >= bounds_.min[2] && z <= bounds_.max[2])) return;
+    const int axis = 0, side = 1;
     auto normal = [&](double s, double t, double h, double outward, float n[3]) {
         double px, py, pz;
         m.position(t, px, py, pz);
@@ -720,6 +793,203 @@ void SweptVolume::intersect_horizontal(uint32_t axis, double across, double z, s
             return -(px + w);
         }, part.t0, part.t1, n, t_hi);
         add(lo, t_lo, height(t_lo), hi, t_hi, height(t_hi));
+    }
+    merge(out);
+}
+
+void SweptVolume::intersect_line(const double o[3], const double d[3], std::vector<Span> &out) const {
+    out.clear();
+    // The stretch of the line inside the bounds.
+    double s0 = -kInf, s1 = kInf;
+    for (int k = 0; k < 3; ++k) {
+        if (std::fabs(d[k]) < 1e-15) {
+            if (o[k] < bounds_.min[k] || o[k] > bounds_.max[k]) return;
+            continue;
+        }
+        double a = (bounds_.min[k] - o[k]) / d[k], b = (bounds_.max[k] - o[k]) / d[k];
+        s0 = std::max(s0, std::min(a, b));
+        s1 = std::min(s1, std::max(a, b));
+    }
+    if (!(s1 > s0)) return;
+    const double across = std::hypot(d[0], d[1]);
+    if (across < 1e-12) {
+        // Along the tool axis: the vertical ray through the point, its heights read as s.
+        intersect_z(o[0], o[1], out);
+        for (Span &span : out) {
+            span.lo -= o[2];
+            span.hi -= o[2];
+            if (d[2] < 0) {
+                double lo = -span.hi, hi = -span.lo;
+                float low[3], high[3];
+                std::copy_n(span.hi_normal, 3, low);
+                std::copy_n(span.lo_normal, 3, high);
+                span.lo = lo;
+                span.hi = hi;
+                std::copy_n(low, 3, span.lo_normal);
+                std::copy_n(high, 3, span.hi_normal);
+            }
+        }
+        if (d[2] < 0) std::reverse(out.begin(), out.end());
+        return;
+    }
+    if (std::fabs(d[2]) < 1e-12) {
+        // Level: turn the motion about Z so that the line runs along +x.
+        const double c = d[0] / across, sn = d[1] / across;
+        const double start = c * o[0] + sn * o[1], offset = c * o[1] - sn * o[0];
+        along_x(turned(motion_, c, sn), offset, o[2], out);
+        for (Span &span : out) {
+            span.lo -= start;
+            span.hi -= start;
+            for (float *n : {span.lo_normal, span.hi_normal}) {
+                const double x = n[0], y = n[1];
+                n[0] = static_cast<float>(c * x - sn * y);
+                n[1] = static_cast<float>(sn * x + c * y);
+            }
+        }
+        return;
+    }
+
+    // Sloped across the tool axis. How far inside the swept tool the point at s lies (>= 0 inside), and the motion
+    // parameter and height above the tip that give it.
+    const double h_lo = std::min(motion_.height(0), motion_.height(1)), h_hi = std::max(motion_.height(0), motion_.height(1));
+    auto point = [&](double s, double p[3]) {
+        for (int k = 0; k < 3; ++k) p[k] = o[k] + s * d[k];
+    };
+    auto margin = [&](double s, double &t_at, double &w_at) -> double {
+        double p[3];
+        point(s, p);
+        if (level_) {
+            t_at = nearest(motion_, p[0], p[1]);
+            w_at = p[2] - h_lo;
+            return profile_.section_radius(w_at) - path_distance(motion_, p[0], p[1]);
+        }
+        if (fixed_distance_) {
+            t_at = 0;
+            double r = profile_.largest_radius(p[2] - h_hi, p[2] - h_lo, w_at, nullptr);
+            return r - distance(0, p[0], p[1]);
+        }
+        // Ramps and helices: the best pose.
+        auto at = [&](double t) {
+            return profile_.section_radius(p[2] - motion_.height(t)) - distance(t, p[0], p[1]);
+        };
+        const int n = motion_.arc ? std::max(32, static_cast<int>(std::ceil(64 * std::fabs(motion_.sweep) / kPi))) : 32;
+        int best = 0;
+        double best_value = -kInf;
+        for (int i = 0; i <= n; ++i) {
+            double v = at(double(i) / n);
+            if (v > best_value) {
+                best_value = v;
+                best = i;
+            }
+        }
+        double value;
+        t_at = golden([&](double t) { return -at(t); }, double(std::max(0, best - 1)) / n, double(std::min(n, best + 1)) / n, value);
+        w_at = p[2] - motion_.height(t_at);
+        return std::max(best_value, -value);
+    };
+    auto inside = [&](double s) {
+        double t, w;
+        return margin(s, t, w) >= 0;
+    };
+    auto normal = [&](double s, float n[3]) {
+        double t, w, p[3];
+        margin(s, t, w);
+        point(s, p);
+        const Section *section = nullptr;
+        double nr = 1, nz = 0;
+        if (std::fabs(w - profile_.height()) < 1e-9) {
+            nr = 0;
+            nz = 1;
+        } else if (std::fabs(w - profile_.base()) < 1e-9) {
+            nr = 0;
+            nz = -1;
+        } else {
+            profile_.section_radius(w, &section);
+            if (section) section->normal(w, nr, nz);
+        }
+        double px, py, pz;
+        motion_.position(t, px, py, pz);
+        double ex = p[0] - px, ey = p[1] - py, length = std::hypot(ex, ey);
+        if (length > 0) {
+            ex /= length;
+            ey /= length;
+        } else {
+            ex = 1;
+            ey = 0;
+        }
+        // The remaining material's normal points into the tool.
+        n[0] = static_cast<float>(-nr * ex);
+        n[1] = static_cast<float>(-nr * ey);
+        n[2] = static_cast<float>(-nz);
+    };
+    auto bisect = [&](double in, double out_s) {
+        for (int i = 0; i < 200; ++i) {
+            double mid = 0.5 * (in + out_s);
+            if (mid == in || mid == out_s) break;
+            if (inside(mid)) in = mid;
+            else out_s = mid;
+        }
+        return in;
+    };
+    // Split where the section stops being smooth: heights above the tip at the profile's breaks and ends.
+    thread_local std::vector<double> breaks;
+    breaks.assign({s0, s1});
+    auto split = [&](double height) {
+        for (double h : {h_lo, h_hi}) {
+            double s = (h + height - o[2]) / d[2];
+            if (s > s0 && s < s1) breaks.push_back(s);
+        }
+    };
+    for (double b : profile_.breaks()) split(b);
+    split(profile_.base());
+    split(profile_.height());
+    std::sort(breaks.begin(), breaks.end());
+    breaks.erase(std::unique(breaks.begin(), breaks.end()), breaks.end());
+    // Steps small against the tool: a sloped line crosses its narrowest section in a few of them.
+    const double step = std::max(1e-6, profile_.radius() / 8);
+    thread_local std::vector<double> ss, fs;
+    thread_local std::vector<std::pair<double, double>> parts;
+    parts.clear();
+    for (size_t k = 0; k + 1 < breaks.size(); ++k) {
+        const double a = breaks[k], b = breaks[k + 1];
+        const int n = std::max(8, static_cast<int>(std::ceil((b - a) / step)));
+        ss.resize(n + 1);
+        fs.resize(n + 1);
+        for (int i = 0; i <= n; ++i) {
+            ss[i] = i == n ? b : a + (b - a) * i / n;
+            double t, w;
+            fs[i] = margin(ss[i], t, w);
+        }
+        bool in = fs[0] >= 0;
+        double start = a;
+        for (int i = 1; i <= n; ++i) {
+            bool now = fs[i] >= 0;
+            if (now == in) continue;
+            if (now) start = bisect(ss[i], ss[i - 1]);
+            else parts.push_back({start, bisect(ss[i - 1], ss[i])});
+            in = now;
+        }
+        if (in) parts.push_back({start, b});
+        // Stretches the samples step over, around local maxima that sampled short.
+        for (int i = 0; i <= n; ++i) {
+            if (fs[i] >= 0 || (i > 0 && fs[i] < fs[i - 1]) || (i < n && fs[i] < fs[i + 1])) continue;
+            double lo = ss[std::max(0, i - 1)], hi = ss[std::min(n, i + 1)];
+            double value;
+            double peak = golden([&](double s) {
+                double t, w;
+                return -margin(s, t, w);
+            }, lo, hi, value);
+            if (-value >= 0) parts.push_back({bisect(peak, lo), bisect(peak, hi)});
+        }
+    }
+    for (const auto &part : parts) {
+        if (!(part.second > part.first)) continue;
+        Span span;
+        span.lo = part.first;
+        span.hi = part.second;
+        normal(span.lo, span.lo_normal);
+        normal(span.hi, span.hi_normal);
+        out.push_back(span);
     }
     merge(out);
 }

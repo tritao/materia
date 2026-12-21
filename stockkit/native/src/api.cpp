@@ -43,6 +43,26 @@ void from_lattice(const Lattice &in, sk_lattice &out) {
     out.tile_size = in.tile;
 }
 
+/** A framed move's rotation must be proper orthonormal. */
+bool proper_rotation(const double *r) {
+    for (int a = 0; a < 3; ++a)
+        for (int b = 0; b < 3; ++b) {
+            double dot = 0;
+            for (int c = 0; c < 3; ++c) dot += r[3 * a + c] * r[3 * b + c];
+            if (std::abs(dot - (a == b ? 1.0 : 0.0)) > 1e-9) return false;
+        }
+    return r[0] * (r[4] * r[8] - r[5] * r[7]) - r[1] * (r[3] * r[8] - r[5] * r[6]) + r[2] * (r[3] * r[7] - r[4] * r[6]) > 0;
+}
+
+sk_result to_frame(const sk_move *in, Motion &out) {
+    if (!(in->flags & SK_MOVE_FRAMED)) return SK_OK;
+    if (!finite(in->rotation, 9) || !finite(in->translation, 3) || !proper_rotation(in->rotation)) return SK_ERROR_INVALID_ARGUMENT;
+    out.framed = true;
+    std::copy_n(in->rotation, 9, out.rotation);
+    std::copy_n(in->translation, 3, out.translation);
+    return SK_OK;
+}
+
 sk_result to_motion(const sk_move *in, Motion &out) {
     if (!in || in->struct_size < sizeof(sk_move)) return SK_ERROR_INVALID_ARGUMENT;
     if (in->kind == SK_MOVE_LINE) {
@@ -52,7 +72,7 @@ sk_result to_motion(const sk_move *in, Motion &out) {
             out.p0[k] = in->start[k];
             out.p1[k] = in->end[k];
         }
-        return SK_OK;
+        return to_frame(in, out);
     }
     if (in->kind == SK_MOVE_ARC) {
         double values[] = {in->center[0], in->center[1], in->center[2], in->radius, in->start_angle,
@@ -67,7 +87,7 @@ sk_result to_motion(const sk_move *in, Motion &out) {
         out.start_angle = in->start_angle;
         out.sweep = in->sweep;
         out.rise = in->rise;
-        return SK_OK;
+        return to_frame(in, out);
     }
     return SK_ERROR_INVALID_ARGUMENT;
 }

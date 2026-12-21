@@ -93,6 +93,8 @@ class ExactOracle {
         var sweep = switch moves[index].motion {
           case Path(geometry):
             sweptSolid(moves[index].tool.profile(), geometry);
+          case Framed(_, _):
+            throw "the exact oracle covers moves along +Z only";
         };
         var sweepVolume = sweep.volume();
         var next:Part;

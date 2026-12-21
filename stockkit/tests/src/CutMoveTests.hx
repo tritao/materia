@@ -4,6 +4,7 @@ import camkit.CamJob;
 import stockkit.CutMoves;
 import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
+import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
 import toolpathkit.tool.CutterProfile;
@@ -16,6 +17,76 @@ class CutMoveTests {
     sharedProgram();
     camProgram();
     additive();
+    framed();
+  }
+
+  /**
+    A framed move turned about Z cuts what the same move written turned cuts; a plunge turned onto +X drills the
+    stock's side; an indexed program's moves take the frame of each index.
+  **/
+  static function framed():Void {
+    var lattice = new stockkit.StockLattice(-0.0101, -0.0102, -0.0103, 0.0002, 100, 100, 100);
+    var mill = new Tool(1, 0.05, 0.006);
+    var source = Provenance.cam(1);
+    var angle = 0.7, c = Math.cos(angle), s = Math.sin(angle);
+    var about = new stockkit.CutFrame(new Point3(0.001, -0.0005, 0.0), new Point3(c, s, 0), new Point3(-s, c, 0),
+      new Point3(0, 0, 1));
+    var start = new Point3(-0.006, 0.001, 0.007), end = new Point3(0.005, 0.003, 0.007);
+    var turned = stockkit.Stock.box(lattice, -0.008, -0.008, -0.008, 0.008, 0.008, 0.008);
+    var written = stockkit.Stock.box(lattice, -0.008, -0.008, -0.008, 0.008, 0.008, 0.008);
+    var a = turned.cut([new stockkit.CutMove(mill, Framed(Line(start, end), about), Cut, 0, source)]).removedVolume();
+    var b = written.cut([new stockkit.CutMove(mill, Path(Line(about.place(start), about.place(end))), Cut, 0, source)])
+      .removedVolume();
+    Assert.check(a > 0, "the turned slot cuts");
+    Assert.near(a, b, "a move turned about Z cuts what it cuts written turned", 1e-15);
+    for (i in [20, 50, 77]) for (j in [30, 51, 64]) {
+      var x = turned.ray(i, j), y = written.ray(i, j);
+      Assert.check(x.length == y.length, "turned and written rays have the same intervals");
+      for (k in 0...x.length) Assert.near(x[k].lo, y[k].lo, "turned and written rays agree", 1e-12);
+    }
+    turned.dispose();
+    written.dispose();
+    // A plunge 4 mm into the stock's +X face with the tool along +X: a 6 mm hole 4 mm deep.
+    var side = stockkit.Stock.box(lattice, -0.008, -0.008, -0.008, 0.008, 0.008, 0.008);
+    var onto = new stockkit.CutFrame(new Point3(0.008, 0.0004, -0.0006), new Point3(0, 0, -1), new Point3(0, 1, 0),
+      new Point3(1, 0, 0));
+    var drilled = side.cut([new stockkit.CutMove(mill,
+      Framed(Line(new Point3(0, 0, 0.002), new Point3(0, 0, -0.004)), onto), Cut, 0,
+      source)]).removedVolume();
+    var hole = Math.PI * 0.003 * 0.003 * 0.004;
+    Assert.check(Math.abs(drilled - hole) < 0.03 * hole,
+      'a plunge along +X drills a 6 mm hole 4 mm deep: $drilled vs $hole');
+    var through = side.ray(54, 47, X);
+    Assert.check(through.length == 1 && Math.abs(through[0].hi - 0.004) < 1e-9,
+      "the hole's floor stands 4 mm in along X");
+    side.dispose();
+    // An indexed program: moves after each position take that index's frame.
+    var tools = new ToolLibrary();
+    tools.set(mill);
+    var span = Provenance.cam(0);
+    var program = new ToolpathProgram([
+      ToolpathOp.SetSetup("1", span),
+      ToolpathOp.ToolChange(1, span),
+      ToolpathOp.Move(Rapid, Line(new Point3(0, 0, 0.02), new Point3(0, 0, 0.01)), 0, 0, span),
+      ToolpathOp.PositionJoint("A", Math.PI / 2, span),
+      ToolpathOp.Move(Cut, Line(new Point3(0, 0, 0.01), new Point3(0.001, 0, 0.01)), 0.01, 0, span)
+    ], tools,
+      [new Setup("1", new Point3(0, 0, 0))]);
+    var frames = 0;
+    var moves = CutMoves.fromProgram(program, null, (joint, position) -> {
+      frames++;
+      Assert.check(joint == "A" && position == Math.PI / 2, "the turn sees the joint and its position");
+      return onto;
+    });
+    Assert.check(frames == 1 && moves.length == 2, "one index, two moves");
+    Assert.check(switch moves[0].motion {
+      case Path(_): true;
+      case _: false;
+    }, "a move before any index is not turned");
+    Assert.check(switch moves[1].motion {
+      case Framed(_, f): f == onto;
+      case _: false;
+    }, "a move after the index takes its frame");
   }
 
   /**

@@ -143,6 +143,8 @@ class OracleFixtures {
     var moves = [for (move in CutMoves.fromProgram(program)) if (switch move.motion {
       case Path(geometry):
         lowestPoint(geometry) < 0.0;
+      case Framed(_, _):
+        true;
     }) move];
     Assert.check(moves.length > 5, "CAM pocket produces cutting moves");
     var result = removalOf(moves, "CAM pocket");

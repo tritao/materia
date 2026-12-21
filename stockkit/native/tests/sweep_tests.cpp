@@ -2,6 +2,8 @@
 // Units here are millimetres; the core is unit-agnostic.
 
 #include "test_support.h"
+#include <array>
+#include <functional>
 
 using namespace sk_test;
 
@@ -544,6 +546,160 @@ void adding() {
     for (sk_stock_handle s : {empty, serial, parallel, round}) sk_stock_destroy(s);
 }
 
+/** `m` given in a frame that sits in the stock at `r` (row-major) and `t`: stock point = r p + t. */
+sk_move framed(sk_move m, const std::array<double, 9> &r, const std::array<double, 3> &t) {
+    m.flags |= SK_MOVE_FRAMED;
+    std::copy(r.begin(), r.end(), m.rotation);
+    std::copy(t.begin(), t.end(), m.translation);
+    return m;
+}
+
+/** A framed move's sweep: turned about Z it is the same move written turned; turned off Z its span ends lie on the
+ * tool's swept surface (checked against the move in its own frame and against closed-form membership). */
+void framed_moves() {
+    sk_tool_handle cutter = flat(6, 20), round = ball(6, 20);
+    auto apply = [](const std::array<double, 9> &r, const std::array<double, 3> &t, const double p[3], double out[3]) {
+        for (int k = 0; k < 3; ++k) out[k] = r[3 * k] * p[0] + r[3 * k + 1] * p[1] + r[3 * k + 2] * p[2] + t[k];
+    };
+    auto local = [](const std::array<double, 9> &r, const std::array<double, 3> &t, const double p[3], double out[3]) {
+        for (int k = 0; k < 3; ++k) out[k] = r[k] * (p[0] - t[0]) + r[3 + k] * (p[1] - t[1]) + r[6 + k] * (p[2] - t[2]);
+    };
+    auto ray_point = [](uint32_t axis, double u, double v, double s, double p[3]) {
+        if (axis == SK_AXIS_Z) p[0] = u, p[1] = v, p[2] = s;
+        else if (axis == SK_AXIS_X) p[0] = s, p[1] = u, p[2] = v;
+        else p[0] = u, p[1] = s, p[2] = v;
+    };
+
+    // Turned about Z by 0.7 rad and moved: every grid agrees with the move written in the stock.
+    const double c = std::cos(0.7), s = std::sin(0.7);
+    const std::array<double, 9> about_z = {c, -s, 0, s, c, 0, 0, 0, 1};
+    const std::array<double, 3> shift = {1.5, -2, 0.5};
+    std::vector<sk_move> moves = {line_move(-5, 1, 2, 8, 4, 2), line_move(2, 3, 9, 2, 3, 1), line_move(-4, -2, 6, 5, 3, 1),
+        arc_move(1, 1, 3, 4, 0.3, 2.0, 0)};
+    for (sk_tool_handle t : {cutter, round})
+        for (const sk_move &m : moves) {
+            sk_move written = m;
+            if (m.kind == SK_MOVE_LINE) {
+                apply(about_z, shift, m.start, written.start);
+                apply(about_z, shift, m.end, written.end);
+            } else {
+                apply(about_z, shift, m.center, written.center);
+                written.start_angle = m.start_angle + 0.7;
+            }
+            sk_move turned = framed(m, about_z, shift);
+            for (uint32_t axis : {SK_AXIS_X, SK_AXIS_Y, SK_AXIS_Z})
+                for (double u = -8; u <= 10; u += 1.37)
+                    for (double v = -2; v <= 12; v += 1.51) {
+                        auto a = sweep_axis(t, turned, axis, u, v), b = sweep_axis(t, written, axis, u, v);
+                        check(a.size() == b.size(), "turned about Z: span count on axis " + std::to_string(axis));
+                        for (size_t k = 0; k < std::min(a.size(), b.size()); ++k) {
+                            near(a[k].lo, b[k].lo, 1e-7, "turned about Z: span start");
+                            near(a[k].hi, b[k].hi, 1e-7, "turned about Z: span end");
+                            for (int n = 0; n < 3; ++n) {
+                                near(a[k].lo_normal[n], b[k].lo_normal[n], 1e-4, "turned about Z: start normal");
+                                near(a[k].hi_normal[n], b[k].hi_normal[n], 1e-4, "turned about Z: end normal");
+                            }
+                        }
+                    }
+        }
+
+    // The tool axis along stock +X: each stock ray runs along a frame axis, where the move's own sweep gives the ends.
+    const std::array<double, 9> onto_x = {0, 0, 1, 0, 1, 0, -1, 0, 0};
+    const std::array<double, 3> none = {0, 0, 0};
+    for (const sk_move &m : moves) {
+        sk_move turned = framed(m, onto_x, none);
+        for (uint32_t axis : {SK_AXIS_X, SK_AXIS_Y, SK_AXIS_Z})
+            for (double u = -9; u <= 9; u += 1.13)
+                for (double v = -9; v <= 9; v += 1.29) {
+                    for (const sk_interval &span : sweep_axis(cutter, turned, axis, u, v))
+                        for (double end : {span.lo, span.hi}) {
+                            double p[3], q[3];
+                            ray_point(axis, u, v, end, p);
+                            local(onto_x, none, p, q);
+                            // The stock ray's direction in the frame, an axis there.
+                            double e[3] = {0, 0, 0}, d[3];
+                            e[axis == SK_AXIS_Z ? 2 : axis == SK_AXIS_X ? 0 : 1] = 1;
+                            local(onto_x, none, e, d);
+                            uint32_t frame_axis = std::fabs(d[0]) > 0.5 ? SK_AXIS_X : std::fabs(d[1]) > 0.5 ? SK_AXIS_Y : SK_AXIS_Z;
+                            double fu = frame_axis == SK_AXIS_X ? q[1] : q[0], fv = frame_axis == SK_AXIS_Z ? q[1] : q[2];
+                            double along = frame_axis == SK_AXIS_X ? q[0] : frame_axis == SK_AXIS_Y ? q[1] : q[2];
+                            bool found = false;
+                            for (const sk_interval &own : sweep_axis(cutter, m, frame_axis, fu, fv))
+                                found = found || std::fabs(own.lo - along) < 1e-7 || std::fabs(own.hi - along) < 1e-7;
+                            check(found, "tool along +X: span end lies on the move's own sweep");
+                        }
+                }
+    }
+
+    // Tilted 30 degrees about Y: span ends separate inside from outside of the closed-form swept tool.
+    const double tilt = kPi / 6;
+    const std::array<double, 9> tilted = {std::cos(tilt), 0, std::sin(tilt), 0, 1, 0, -std::sin(tilt), 0, std::cos(tilt)};
+    const std::array<double, 3> offset = {0.3, 0.2, -0.4};
+    struct Case {
+        sk_tool_handle tool;
+        sk_move move;
+        std::function<bool(const double *)> inside;
+    };
+    auto segment_distance = [](const double *q, double ax, double ay, double bx, double by) {
+        double dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+        double f = l2 > 0 ? std::max(0.0, std::min(1.0, ((q[0] - ax) * dx + (q[1] - ay) * dy) / l2)) : 0;
+        return std::hypot(q[0] - ax - f * dx, q[1] - ay - f * dy);
+    };
+    std::vector<Case> cases = {
+        {cutter, line_move(-5, 1, 2, 8, 4, 2), [&](const double *q) {
+             double w = q[2] - 2;
+             return w >= 0 && w <= 20 && segment_distance(q, -5, 1, 8, 4) <= 3;
+         }},
+        {round, line_move(-5, 1, 2, 8, 4, 2), [&](const double *q) {
+             double w = q[2] - 2;
+             if (w < 0 || w > 20) return false;
+             double r = w < 3 ? std::sqrt(std::max(0.0, 9 - (3 - w) * (3 - w))) : 3;
+             return segment_distance(q, -5, 1, 8, 4) <= r;
+         }},
+        {cutter, line_move(2, 3, 9, 2, 3, 1), [&](const double *q) {
+             return q[2] >= 1 && q[2] <= 29 && std::hypot(q[0] - 2, q[1] - 3) <= 3;
+         }},
+        {cutter, line_move(-4, -2, 6, 5, 3, 1), [&](const double *q) {
+             // The poses whose cylinder spans the point's height, z(t) = 6 - 5 t in [q_z - 20, q_z], then the nearest of them.
+             double ta = std::max(0.0, (6 - q[2]) / 5), tb = std::min(1.0, (6 - (q[2] - 20)) / 5);
+             if (ta > tb) return false;
+             double dx = 9, dy = 5, f = ((q[0] + 4) * dx + (q[1] + 2) * dy) / (dx * dx + dy * dy);
+             f = std::max(ta, std::min(tb, f));
+             return std::hypot(q[0] + 4 - f * dx, q[1] + 2 - f * dy) <= 3;
+         }},
+    };
+    int ends = 0;
+    for (const Case &k : cases) {
+        sk_move turned = framed(k.move, tilted, offset);
+        for (uint32_t axis : {SK_AXIS_X, SK_AXIS_Y, SK_AXIS_Z})
+            for (double u = -9; u <= 9; u += 1.7)
+                for (double v = -9; v <= 25; v += 1.9) {
+                    auto spans = sweep_axis(k.tool, turned, axis, u, v);
+                    auto at = [&](double along) {
+                        double p[3], q[3];
+                        ray_point(axis, u, v, along, p);
+                        local(tilted, offset, p, q);
+                        return k.inside(q);
+                    };
+                    double length = 0;
+                    for (const sk_interval &span : spans) {
+                        length += span.hi - span.lo;
+                        check(at(span.lo + 1e-6) && at(span.hi - 1e-6), "tilted: span ends bound the tool from inside");
+                        check(!at(span.lo - 1e-6) && !at(span.hi + 1e-6), "tilted: span ends bound the tool from outside");
+                        ends += 2;
+                    }
+                    // Dense sampling of the closed form agrees with the spans' total length.
+                    double sampled = 0, step = 2e-3;
+                    for (double along = -40 + step / 2; along < 40; along += step)
+                        if (at(along)) sampled += step;
+                    near(length, sampled, 4 * step, "tilted: swept length along the ray");
+                }
+    }
+    check(ends > 100, "tilted: rays met the tool");
+    sk_tool_destroy(cutter);
+    sk_tool_destroy(round);
+}
+
 } // namespace
 
 int main() {
@@ -558,5 +714,6 @@ int main() {
     horizontal_level();
     horizontal_plunge_ramp_helix();
     horizontal_sampled();
+    framed_moves();
     return finish();
 }

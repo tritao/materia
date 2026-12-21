@@ -165,6 +165,8 @@ class SampledReference {
     switch move.motion {
       case Path(geometry):
         {profile: move.tool.profile(), geometry: geometry};
+      case Framed(_, _):
+        throw "the sampled reference covers moves along +Z only";
     }];
 
   /**
