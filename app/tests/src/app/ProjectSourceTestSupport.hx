@@ -1,0 +1,136 @@
+package app;
+
+import app.ApplicationSimulation;
+import app.MissionCellAdapters.CellCollisionSnapshotCapture;
+import app.ProjectDocumentSession;
+import cadbridge.AssemblySimulationBridge;
+import cadkit.modeling.AssemblyState;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyFrames;
+import processkit.session.AssemblyRobot;
+import processkit.session.MissionPlayer;
+import robotkit.model.Actuator;
+import robotkit.runtime.RobotRuntimeCompiler;
+
+@:access(processkit.session.MissionPlayer)
+@:access(processkit.session.MissionHandling)
+@:access(processkit.session.MissionWelding)
+@:access(motionkit.robot.ManipulatorMotion)
+@:access(motionkit.robot.PlanExecutor)
+@:access(processkit.WeldingPlanRunner)
+@:access(app.ApplicationSimulation)
+@:access(robotkit.control.CellSignalBus)
+@:access(app.Main.ReferenceEditorApp)
+@:access(processkit.session.CellSignals)
+@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(toolpathkit.motion.ToolpathPlayer)
+@:access(toolpathkit.motion.CncProgramPlayer)
+class ProjectSourceTestSupport {
+  /** The CAD bridge snapshot behind a mission's collision capture. */
+  public static function heldSnapshot(capture:processkit.session.CellCollisionCapture):cadbridge.CellCollisionSnapshot
+    return (cast capture:CellCollisionSnapshotCapture).snapshot;
+
+  public static function check(value:Bool, message:String):Void {
+    if (!value) throw message;
+  }
+
+  public static function singleHandlingChannel(mission:MissionPlayer):String {
+    var channels:Array<String> = [];
+    for (channel in mission.handling.tools.keys()) channels.push(channel);
+    if (channels.length != 1) throw 'Expected one handling tool, found ${channels.length}';
+    return channels[0];
+  }
+
+  public static function handlingRunner(mission:MissionPlayer, channel:String):motionkit.robot.HandlingPlanRunner {
+    var runner = mission.handling.runners.get(channel);
+    if (runner == null) throw 'Handling runner "$channel" is unavailable';
+    return runner;
+  }
+
+  public static function rotateVector(x:Float, y:Float, z:Float, q:Array<Float>):Array<Float> {
+    var tx = 2 * (q[1] * z - q[2] * y);
+    var ty = 2 * (q[2] * x - q[0] * z);
+    var tz = 2 * (q[0] * y - q[1] * x);
+    return [
+      x + q[3] * tx + q[1] * tz - q[2] * ty,
+      y + q[3] * ty + q[2] * tx - q[0] * tz,
+      z + q[3] * tz + q[0] * ty - q[1] * tx
+    ];
+  }
+
+  /**
+   * The mobile base opens as a wheeled robot on both backends: a commanded twist rolls its chassis and
+   * every part on it over the floor, the wheels spin their own ways, and wheel odometry agrees.
+   */
+  /**
+   * The runtime's speed and torque limits on each driven joint come from its drive, not from numbers typed in with
+   * the joint: the motor's maximum speed over the gearbox ratio, and its peak torque through the gearbox at its
+   * efficiency. Returns what each joint compiled to, as speed then torque.
+   */
+  public static function checkLimitsFromDrives(session:ProjectDocumentSession, driven:Array<String>,
+      label:String):Map<String, Array<Float>> {
+    var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+    if (definition == null || physical == null) throw '$label has no assembly to build a robot from';
+    var model = AssemblySimulationBridge.toRobotModel(definition,
+      physical,
+      session.projectAssemblyState,
+      null,
+      null,
+      session.mobileBase).model;
+    var compiled = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    var found = new Map<String, Array<Float>>();
+    for (id in driven) {
+      var index = -1;
+      for (candidate in 0...model.joints.length) if (model.joints[candidate].id == id) index = candidate;
+      var motors:Array<robotkit.model.Actuator> = [];
+      for (actuator in model.actuators) switch actuator.transmission {
+        case SimpleTransmission(joint, _, _):
+          if (joint == id) motors.push(actuator);
+      }
+      check(index >= 0 && motors.length == 1, '$label drives joint $id with exactly one motor');
+      var motor = motors[0];
+      var ratio = switch motor.transmission {
+        case SimpleTransmission(_, ratio, _):
+          Math.abs(ratio);
+      };
+      var speed = motor.requireRate() / ratio, torque = motor.requireEffort() * ratio * motor.efficiency;
+      var effective = model.joints[index].limits;
+      check(effective.velocity != null && effective.effort != null && Math.abs(effective.requireVelocity() - speed)
+        <= 1e-9 * speed && Math.abs(effective.requireEffort() - torque) <= 1e-9 * torque,
+        '$label compiled model preserves the drive limits used by mission planning and jogging on $id');
+      check(Math.abs(compiled.joints[index].requireRate() - speed) <= 1e-9 * speed
+        && Math.abs(compiled.joints[index].requireEffort() - torque) <= 1e-9 * torque,
+        '$label joint $id is limited to ${compiled.joints[index].requireRate()} rad/s and ${compiled.joints[index].requireEffort()} N m, its drive gives $speed and $torque');
+      check(motor.drive != null && ratio > 1.0, '$label joint $id has a drive and a gearbox');
+      found.set(id, [compiled.joints[index].requireRate(), compiled.joints[index].requireEffort()]);
+    }
+    return found;
+  }
+
+  /** Shared jaw definitions retain each occurrence's own pose through simulation construction. */
+  public static function checkJawOccurrencePoses(session:ProjectDocumentSession,
+      simulation:ApplicationSimulation,
+      definition:materia.assembly.AssemblyDefinition,
+      state:AssemblyState,
+      prefix:String):Void {
+    for (id in [prefix + "/fixedJaw", prefix + "/movingJaw"]) {
+      var occurrence = [for (entry in definition.occurrences) if (entry.id == id) entry][0];
+      var center = session.assemblyPreviewCenter(occurrence.definition);
+      if (center == null) throw "Missing jaw geometry centre";
+      var expected = AssemblyFrames.transformPoint(state.worldPose(id), center[0], center[1], center[2]);
+      var visuals = [for (part in simulation.assemblyParts) if (part.id == ProjectSceneId.of(id)) part];
+      check(visuals.length == 1, "each jaw has one live visual: " + id);
+      var part = visuals[0];
+      var actual = AssemblyRobot.compose(simulation.simulation.linkPose(part.robotIndex, part.linkIndex), part.offset);
+      var error = Math.sqrt(Math.pow(actual.position[0] - expected.x / 1000,
+        2) + Math.pow(actual.position[1] - expected.y / 1000, 2) + Math.pow(actual.position[2] - expected.z / 1000, 2));
+      Sys.println('vise pose $id: CAD ${[expected.x, expected.y, expected.z]} mm; physics ${actual.position} m');
+      check(error < 1e-8, 'jaw occurrence retains its CAD pose: $id, error ${error * 1000} mm');
+    }
+  }
+
+  public static function requiredAssemblyDefinition(value:Null<AssemblyDefinition>):AssemblyDefinition {
+    if (value == null) throw "Generated machine project has no assembly definition";
+    return value;
+  }
+}

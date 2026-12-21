@@ -689,7 +689,9 @@ private class ReferenceEditorLaunchOptions {
 }
 
 /** Shared/app integration object passed to a platform frame loop. */
-@:allow(app.ProjectSourceTests)
+@:allow(app.CoreProjectSourceTests)
+@:allow(app.MachineTendingProjectTests)
+@:allow(app.MachiningProjectTests)
 @:allow(app.editor.AssemblyCommands)
 @:allow(app.editor.EditorDocumentCommands)
 @:allow(app.editor.ExampleCatalog)

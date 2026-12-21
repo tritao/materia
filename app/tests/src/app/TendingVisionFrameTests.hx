@@ -9,16 +9,15 @@ import std.Int64;
 import std.bytes.Bytes;
 
 /** A registered place must control handling orientation independently of physical truth. */
-@:access(app.ProjectSourceTests)
 @:access(processkit.session.MissionHandling)
 @:access(processkit.session.MissionPerception)
 class TendingVisionFrameTests {
   public static function run(root:String):Void {
-    var cell = ProjectSourceTests.openTendingCell(root, "offset-trays");
+    var cell = MachineTendingProjectTests.openTendingCell(root, "offset-trays");
     try {
       var mission = processkit.session.MissionSessionProvider.player(cell.simulation);
       if (mission == null) throw "Vision frame fixture lost its mission";
-      ProjectSourceTests.checkTendingHandlingOrientations(mission);
+      MachineTendingProjectTests.checkTendingHandlingOrientations(mission);
       var handling = mission.handling, perception = handling.perception;
       if (perception == null) throw "Vision frame fixture lost its perception";
       var places = [
@@ -41,13 +40,13 @@ class TendingVisionFrameTests {
       var orientation = handling.orientation(place, channel);
       if (orientation == null) throw "Gripper placement lost its orientation callback";
       var actual = orientation(), expected = new Quat(estimated.qx, estimated.qy, estimated.qz, estimated.qw);
-      ProjectSourceTests.check(actual.angularDistance(expected) < 1e-7,
+      ProjectSourceTestSupport.check(actual.angularDistance(expected) < 1e-7,
         "Placement follows registered heading instead of physical truth");
       var physical = new Quat(truth.qx, truth.qy, truth.qz, truth.qw);
-      ProjectSourceTests.check(actual.angularDistance(physical) > 0.19,
+      ProjectSourceTestSupport.check(actual.angularDistance(physical) > 0.19,
         "The orientation fixture distinguishes registration from truth");
       perception.registeredPlaces.remove(MissionPerception.key(at));
-      ProjectSourceTests.check(orientation().angularDistance(physical) < 1e-7,
+      ProjectSourceTestSupport.check(orientation().angularDistance(physical) < 1e-7,
         "Unregistered placements retain their ordinary carrier heading");
       // Advance the camera clock without running or triggering the mission.
       cell.simulation.activeSession().step();
@@ -91,21 +90,21 @@ class TendingVisionFrameTests {
       publish(SimulatedCameras.COLOR, 1, earlier);
       publish(SimulatedCameras.DEPTH, 1, earlier);
       look.update(snapshot, 0.01);
-      ProjectSourceTests.check(look.failure == null,
+      ProjectSourceTestSupport.check(look.failure == null,
         "A pending exposure from before this look cannot register at its new mount pose");
       publish(SimulatedCameras.COLOR, 2, snapshot.sourceTimestampNs);
       publish(SimulatedCameras.DEPTH, 3, snapshot.sourceTimestampNs);
       look.update(snapshot, 0.01);
-      ProjectSourceTests.check(look.failure == null,
+      ProjectSourceTestSupport.check(look.failure == null,
         "Different colour and depth exposure sequences wait for their matching pair");
       publish(SimulatedCameras.COLOR, 3, earlier);
       look.update(snapshot, 0.01);
-      ProjectSourceTests.check(look.failure == null,
+      ProjectSourceTestSupport.check(look.failure == null,
         "Matching counters with different capture times cannot form one exposure");
       publish(SimulatedCameras.COLOR, 4, snapshot.sourceTimestampNs);
       publish(SimulatedCameras.DEPTH, 4, snapshot.sourceTimestampNs);
       look.update(snapshot, 0.01);
-      ProjectSourceTests.check(look.failure != null && look.failure.message.indexOf("markers") >= 0,
+      ProjectSourceTestSupport.check(look.failure != null && look.failure.message.indexOf("markers") >= 0,
         "A fresh matching pair reaches marker registration and reports the deliberately blank image");
     } catch (error:Dynamic) {
       perception.trigger = trigger;

@@ -1,0 +1,434 @@
+package app;
+
+import app.ApplicationSimulation;
+import app.MateriaProjectRunner;
+import app.ProjectDocumentSession;
+import app.ProjectSourceTestSupport.check;
+import app.ProjectSourceTestSupport.checkLimitsFromDrives;
+import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
+import cadkit.modeling.AssemblyState;
+import materia.assembly.AssemblyDefinition;
+import materia.project.SceneArtifact;
+import robotkit.world.RobotWorld;
+
+@:access(processkit.session.MissionPlayer)
+@:access(processkit.session.MissionHandling)
+@:access(processkit.session.MissionWelding)
+@:access(motionkit.robot.ManipulatorMotion)
+@:access(motionkit.robot.PlanExecutor)
+@:access(processkit.WeldingPlanRunner)
+@:access(app.ApplicationSimulation)
+@:access(robotkit.control.CellSignalBus)
+@:access(app.Main.ReferenceEditorApp)
+@:access(processkit.session.CellSignals)
+@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(toolpathkit.motion.ToolpathPlayer)
+@:access(toolpathkit.motion.CncProgramPlayer)
+class MobileBaseProjectTests {
+  public static function checkMobileBase(root:String):Void {
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/mobile-base/materia.project.json").unwrap().toString();
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    var limitSession = new ProjectDocumentSession(null, false);
+    limitSession.openGeneratedProject(generated, manifest);
+    var wheelSection = limitSession.mobileBase;
+    if (wheelSection == null) throw "the mobile base project should declare its drive";
+    var wheels = checkLimitsFromDrives(limitSession,
+      [wheelSection.leftWheel, wheelSection.rightWheel],
+      "the mobile base");
+    var wheelLimits = wheels.get(wheelSection.leftWheel);
+    // A NEMA 23 on 24 V turns 137 rad/s with half its holding torque (0.63 N m); the 10:1 gearhead at 90% makes that 13.7 rad/s and 5.7 N m.
+    check(wheelLimits != null && Math.abs(wheelLimits[0] - 13.71) < 0.02 && Math.abs(wheelLimits[1] - 5.67) < 0.01,
+      'the wheels run to ${wheelLimits == null ? 0 : wheelLimits[0]} rad/s and ${wheelLimits == null ? 0 : wheelLimits[1]} N m');
+    limitSession.dispose();
+    var drive = generated.mobileBase;
+    if (drive == null) throw "the mobile base project should declare its drive";
+    var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast drive;
+    var wheelRadius:Float = section.wheelRadius;
+    // Driven by hand here: without its mission the robot waits for commands.
+    check(generated.missions != null, "the mobile base cell ships a mission");
+    generated.missions = null;
+    function pose(simulation:ApplicationSimulation, id:String):{position:Array<Float>, rotation:Array<Float>} {
+      for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id == id) return {
+        position: entry.position,
+        rotation: entry.rotation
+      };
+      throw 'mobile base has no simulated pose for $id';
+    }
+    function yaw(rotation:Array<Float>):Float return Math.atan2(2
+      * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
+      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]));
+    for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
+      var label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
+      var session = new ProjectDocumentSession(null, false);
+      session.openGeneratedProject(generated, manifest);
+      check(session.mobileBase != null, "opening the mobile base project installs its drive");
+      var world = new RobotWorld();
+      var simulation = new ApplicationSimulation(world);
+      simulation.setBackend(backend);
+      check(simulation.rebuild(session.sensors, session.scene, session),
+        'mobile base builds on the $label backend: ${simulation.error}');
+      var base = simulation.mobileBase();
+      if (base == null) throw 'mobile base has no drive on the $label backend';
+      var id = "assembly:" + (cast generated.assemblyDefinition:AssemblyDefinition).id;
+      var odometry:robotkit.autonomy.mobile.DifferentialOdometry = base.driveModel.createOdometry();
+      function step(seconds:Float):Void {
+        var until = simulation.activeSession().simulationTime() + seconds - 1e-9;
+        while (simulation.activeSession().simulationTime() < until) {
+          simulation.step();
+          var observed = world.snapshot().robot(id);
+          if (observed == null) throw "mobile base is missing from the world snapshot";
+          odometry.update(observed);
+        }
+      }
+      step(0.1);
+      var startPlate = pose(simulation,
+        "project:robot/basePlate"),
+        startLidar = pose(simulation, "project:robot/lidar");
+      // One second straight ahead at 0.4 m/s.
+      base.command(new robotkit.mobile.Twist2(0.4, 0.0));
+      var t0 = simulation.activeSession().simulationTime();
+      step(1.0);
+      var travelled = simulation.activeSession().simulationTime() - t0;
+      var plate = pose(simulation, "project:robot/basePlate"), lidar = pose(simulation, "project:robot/lidar");
+      var dx = plate.position[0] - startPlate.position[0];
+      check(Math.abs(dx - 0.4 * travelled) < 0.02 && Math.abs(plate.position[1] - startPlate.position[1]) < 1e-3
+        && Math.abs(plate.position[2] - startPlate.position[2]) < 1e-3,
+        '$label: the chassis rolls 0.4 m/s straight ahead, moved ${dx} m in ${travelled} s');
+      check(Math.abs(lidar.position[0] - startLidar.position[0] - dx) < 1e-3
+        && Math.abs(lidar.position[2] - startLidar.position[2]) < 1e-3,
+        '$label: the lidar rides the chassis');
+      var observed = world.snapshot().robot(id);
+      if (observed == null) throw "mobile base is missing from the world snapshot";
+      var wheelRate = 0.4 / wheelRadius;
+      var leftRate = observed.velocities.get(odometry.leftWheelJoint);
+      var rightRate = observed.velocities.get(odometry.rightWheelJoint);
+      check(odometry.leftDirection == 1 && odometry.rightDirection == -1,
+        '$label: the authored wheel shafts point outward');
+      check(Math.abs(leftRate - wheelRate) < 0.05 * wheelRate && Math.abs(rightRate + wheelRate) < 0.05 * wheelRate,
+        '$label: the wheels spin at v / r, the right one negative (${leftRate}, ${rightRate}; '
+        + 'CAD joint indices ${odometry.leftWheelJoint}, ${odometry.rightWheelJoint})');
+      // Half a second turning in place at 1 rad/s.
+      var startYaw = yaw(plate.rotation);
+      base.command(new robotkit.mobile.Twist2(0.0, 1.0));
+      t0 = simulation.activeSession().simulationTime();
+      step(0.5);
+      var turned = simulation.activeSession().simulationTime() - t0;
+      var spun = pose(simulation, "project:robot/basePlate");
+      check(Math.abs(yaw(spun.rotation) - startYaw - turned) < 0.05
+        && Math.abs(spun.position[0] - plate.position[0]) < 1e-3,
+        '$label: the chassis turns in place counter-clockwise, ${yaw(spun.rotation) - startYaw} rad in ${turned} s');
+      base.stop();
+      step(0.1);
+      var estimate = odometry.current();
+      check(Math.abs(estimate.x - dx) < 0.02 && Math.abs(estimate.yaw - (yaw(spun.rotation) - startYaw)) < 0.05,
+        '$label: wheel odometry follows the chassis (${estimate.x} m, ${estimate.yaw} rad)');
+      Sys.println('mobile base ($label): ${Math.round(dx * 1000)} mm in ${Math.round(travelled * 100) / 100} s, '
+        + 'turned ${Math.round((yaw(spun.rotation) - startYaw) * 1000) / 1000} rad, odometry ${Math.round(estimate.x * 1000)} mm');
+      simulation.clear();
+    }
+  }
+
+  /**
+   * The mobile manipulator runs its round on its own: it stands where each goTo says, picks the
+   * workpiece up, sets it down centred on the other table's seat and carries it back, and its chassis
+   * never touches the room's walls, tables, pillar or dock. MuJoCo only, like the arm example's own
+   * check: the test backend's contacts between robot links and free objects reach too far for parts
+   * handled this closely, and push the workpiece off its table as the arm passes.
+   */
+  public static function checkMobileMission(root:String):Void {
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/mobile-base/materia.project.json").unwrap().toString();
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast generated.mobileBase;
+    var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
+    var steps = work.steps;
+    var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
+    var placement = new AssemblyState(definition, generated.assemblyState);
+    var halfLength:Float = cast section.footprintLength, halfWidth:Float = cast section.footprintWidth;
+    halfLength /= 2;
+    halfWidth /= 2;
+    function yaw(rotation:Array<Float>):Float return Math.atan2(2
+      * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
+      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]));
+    /** Separating-axis test of two rectangles on the floor: centre, half extents and heading. */
+    function overlap(ax:Float,
+        ay:Float,
+        ahx:Float,
+        ahy:Float,
+        ayaw:Float,
+        bx:Float,
+        by:Float,
+        bhx:Float,
+        bhy:Float,
+        byaw:Float):Bool {
+      for (angle in [ayaw, ayaw + Math.PI / 2, byaw, byaw + Math.PI / 2]) {
+        var ux = Math.cos(angle), uy = Math.sin(angle);
+        function reach(hx:Float, hy:Float, heading:Float):Float return hx * Math.abs(Math.cos(heading)
+          * ux + Math.sin(heading) * uy) + hy * Math.abs(-Math.sin(heading) * ux + Math.cos(heading) * uy);
+        var gap = Math.abs((bx - ax) * ux + (by - ay) * uy);
+        if (gap > reach(ahx, ahy, ayaw) + reach(bhx, bhy, byaw)) return false;
+      }
+      return true;
+    }
+    for (backend in [ApplicationSimulation.MUJOCO]) {
+      var label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
+      var session = new ProjectDocumentSession(null, false);
+      session.openGeneratedProject(generated, manifest);
+      var simulation = new ApplicationSimulation(new RobotWorld());
+      simulation.setBackend(backend);
+      check(simulation.rebuild(session.sensors, session.scene, session),
+        'mobile base cell builds on the $label backend: ${simulation.error}');
+      var mission = processkit.session.MissionSessionProvider.player(simulation);
+      if (mission == null) throw 'mobile base cell has no mission on the $label backend';
+      check(mission.obstacles.length == 8, '$label: the map has the four walls, two tables, pillar and dock');
+      var log:Array<String> = [];
+      var lastDone = 0;
+      var trail:Array<String> = [];
+      while (mission.completed < steps.length && simulation.activeSession().simulationTime() < 300) {
+        simulation.step();
+        var failure = mission.failure;
+        if (failure
+          != null) throw '$label: the mission failed after ${mission.completed} steps: $failure\n${trail.join("\n")}';
+        var poses = simulation.capturePresentationSnapshot().environment;
+        var plate = [for (entry in poses) if (entry.id == "project:robot/basePlate") entry][0];
+        var heading = yaw(plate.rotation);
+        trail.push('${Math.round(simulation.activeSession().simulationTime() * 100) / 100} s: '
+          + '${Math.round(plate.position[0] * 1000)}, ${Math.round(plate.position[1] * 1000)} mm, '
+          + '${Math.round(heading * 1000) / 1000} rad, step ${mission.stepIndex}');
+        if (trail.length > 150) trail.shift();
+        for (box in mission.obstacles) if (overlap(plate.position[0],
+          plate.position[1],
+          halfLength,
+          halfWidth,
+          heading,
+          box.x,
+          box.y,
+          box.halfX,
+          box.halfY,
+          box.yaw)) throw '$label: the chassis hits ${box.id} at ${plate.position[0]}, ${plate.position[1]}\n'
+          + [for (index in 0...trail.length) if (index % 5 == 0) trail[index]].join("\n");
+        if (mission.completed == lastDone) continue;
+        var step = steps[lastDone];
+        var now = Math.round(simulation.activeSession().simulationTime() * 10) / 10;
+        switch step.kind {
+          case "goTo":
+            var goal:materia.project.SceneArtifact.SceneArtifactFloorPose = cast step.pose;
+            var error = Math.sqrt(Math.pow(plate.position[0] - goal.x, 2) + Math.pow(plate.position[1] - goal.y, 2));
+            var turn = Math.abs(Math.atan2(Math.sin(heading - goal.yaw), Math.cos(heading - goal.yaw)));
+            check(error < 0.08 && turn < 0.08, '$label: step $lastDone (goTo) ends ${error} m and ${turn} rad off');
+          case "pick":
+            check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).join(",") == "project:workpiece",
+              '$label: step $lastDone picks the workpiece up');
+          case "place":
+            check(processkit.session.SimulatedToolsSessionProvider.heldIds(simulation).length == 0,
+              '$label: step $lastDone lets the workpiece go');
+            // Let it settle, then it should rest centred on the seat.
+            for (_ in 0...50) simulation.step();
+            var at:materia.project.SceneArtifact.SceneArtifactPlace = cast step.at;
+            var seat = placement.worldConnector(at.occurrence, at.connector);
+            var metres = generated.metresPerUnit;
+            var piece = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id
+              == "project:workpiece") entry][0];
+            var off = Math.sqrt(Math.pow(piece.position[0] - seat.x * metres,
+              2) + Math.pow(piece.position[1] - seat.y * metres,
+              2));
+            check(off < 0.02,
+              '$label: step $lastDone sets the workpiece ${off} m from the centre of ${at.occurrence}\'s seat');
+            check(piece.position[2] > seat.z * metres && piece.position[2] < seat.z * metres + 0.05,
+              '$label: step $lastDone leaves the workpiece standing on ${at.occurrence} (centre at ${piece.position[2]} m)');
+          default:
+        }
+        log.push('${step.kind} ${now}');
+        lastDone = mission.completed;
+      }
+      check(mission.completed >= steps.length,
+        '$label: the robot runs its whole round in five minutes, finished ${mission.completed} of ${steps.length} steps');
+      Sys.println('mobile mission ($label): ${log.join(", ")} s');
+      simulation.clear();
+    }
+  }
+
+  /**
+   * The base sees what the room's map lacks. A box dropped on the route ahead of the moving base, as if it
+   * had fallen off a shelf, is read off the lidar: the base slows, stops short of it without touching it,
+   * replans round it, and still completes its round (so the lidar never mistakes the room for obstacles
+   * either). MuJoCo, like the mission check.
+   */
+  public static function checkMobileObstacle(root:String):Void {
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/mobile-base/materia.project.json").unwrap().toString();
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast generated.mobileBase;
+    var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
+    var halfLength:Float = cast section.footprintLength, halfWidth:Float = cast section.footprintWidth;
+    halfLength /= 2;
+    halfWidth /= 2;
+    var session = new ProjectDocumentSession(null, false);
+    session.openGeneratedProject(generated, manifest);
+    check(session.robotSensors.length == 1 && session.robotSensors[0].kind == "lidar",
+      "the mobile base cell mounts one lidar on the robot");
+    var simulation = new ApplicationSimulation(new RobotWorld());
+    simulation.setBackend(ApplicationSimulation.MUJOCO);
+    check(simulation.rebuild(session.sensors, session.scene, session), 'mobile base cell builds: ${simulation.error}');
+    var mission = processkit.session.MissionSessionProvider.player(simulation);
+    if (mission == null) throw "mobile base cell has no mission";
+    check(mission.guard != null, "a mission with a lidar guards the base's motion");
+    var active = simulation.activeSession();
+    if (active == null) throw "mobile base cell has no session";
+    var dt = simulation.timestep;
+    function yaw(rotation:Array<Float>):Float return Math.atan2(2
+      * (rotation[3] * rotation[2] + rotation[0] * rotation[1]),
+      1 - 2 * (rotation[1] * rotation[1] + rotation[2] * rotation[2]));
+    /** The chassis' pose on the floor: x, y, heading. */
+    function chassis():Array<Float> {
+      var plate = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id
+        == "project:robot/basePlate") entry][0];
+      return [plate.position[0], plate.position[1], yaw(plate.rotation)];
+    }
+    /** Gap between two rectangles on the floor (centre, half extents, heading), negative when they overlap. */
+    function gap(a:Array<Float>, ahx:Float, ahy:Float, b:Array<Float>, bhx:Float, bhy:Float):Float {
+      var worst = Math.NEGATIVE_INFINITY;
+      for (angle in [a[2], a[2] + Math.PI / 2, b[2], b[2] + Math.PI / 2]) {
+        var ux = Math.cos(angle), uy = Math.sin(angle);
+        function reach(hx:Float, hy:Float, heading:Float):Float return hx * Math.abs(Math.cos(heading)
+          * ux + Math.sin(heading) * uy) + hy * Math.abs(-Math.sin(heading) * ux + Math.cos(heading) * uy);
+        var separation = Math.abs((b[0] - a[0]) * ux + (b[1] - a[1]) * uy) - reach(ahx, ahy, a[2]) - reach(bhx,
+          bhy,
+          b[2]);
+        if (separation > worst) worst = separation;
+      }
+      return worst;
+    }
+    var trail:Array<String> = [];
+    function step():Void {
+      simulation.step();
+      var failure = mission.failure;
+      if (failure != null) throw 'the mission failed after ${mission.completed} steps: $failure\n${trail.join("\n")}';
+    }
+    // Cruise down the first leg.
+    step();
+    var before = chassis();
+    var speed = 0.0;
+    while (speed < 0.4 && active.simulationTime() < 20) {
+      step();
+      var now = chassis();
+      speed = Math.sqrt(Math.pow(now[0] - before[0], 2) + Math.pow(now[1] - before[1], 2)) / dt;
+      before = now;
+    }
+    check(speed >= 0.4 && mission.stepIndex == 0, 'the base cruises down its first leg (${speed} m/s)');
+    var cruise = speed;
+    // The route ahead of the base: drop the box on it, close enough that braking is called for.
+    var overlay = mission.overlay();
+    if (overlay == null) throw "a driving mission draws its overlay";
+    var route = overlay.route;
+    var nearest = 0;
+    for (index in 0...route.length) {
+      var near = Math.pow(route[nearest].x - before[0], 2) + Math.pow(route[nearest].y - before[1], 2);
+      if (Math.pow(route[index].x - before[0], 2) + Math.pow(route[index].y - before[1], 2) < near) nearest = index;
+    }
+    var travelled = 0.0, spot = route[nearest];
+    for (index in nearest + 1...route.length) {
+      travelled += Math.sqrt(Math.pow(route[index].x - route[index - 1].x,
+        2) + Math.pow(route[index].y - route[index - 1].y,
+        2));
+      spot = route[index];
+      if (travelled >= DROP_AHEAD) break;
+    }
+    // The box falls onto the cell's floor slab.
+    var half = [0.2, 0.2, 0.25];
+    active.stop();
+    var box = active.createObject(nativekit.sim.MotionType.Dynamic,
+      nativekit.sim.SimShape.box(half[0], half[1], half[2]),
+      new spatialkit.Transform3(spot.x, spot.y, half[2] + 0.05, 0, 0, 0, 1),
+      2.0);
+    var dropped = active.simulationTime();
+    function boxFloorPose():Array<Float> {
+      var frame = active.capture();
+      var pose = frame.objectPose(box);
+      frame.dispose();
+      return [pose.x, pose.y, yaw([pose.qx, pose.qy, pose.qz, pose.qw])];
+    }
+    var landed:Null<Array<Float>> = null;
+    var slowest = cruise, stopped = false, approached = false, replans = 0, closest = Math.POSITIVE_INFINITY;
+    var seen = 0;
+    var position = chassis();
+    var steps = work.steps.length;
+    while (mission.completed < steps && active.simulationTime() < 300) {
+      step();
+      var now = chassis();
+      speed = Math.sqrt(Math.pow(now[0] - position[0], 2) + Math.pow(now[1] - position[1], 2)) / dt;
+      position = now;
+      var guard = mission.guard;
+      if (guard != null) switch guard.state {
+        case Approaching(_, _, _):
+          approached = true;
+        case _:
+      }
+      if (mission.stepIndex == 0) replans = Std.int(Math.max(replans, mission.replans()));
+      var pose = boxFloorPose();
+      if (active.simulationTime() > dropped + 0.5) {
+        if (landed == null) landed = pose;
+        var clear = gap(now, halfLength, halfWidth, pose, half[0], half[1]);
+        closest = Math.min(closest, clear);
+        if (clear <= 0.0) throw 'the chassis touches the dropped box at ${now[0]}, ${now[1]}\n${trail.join("\n")}';
+        if (mission.stepIndex == 0 && clear < 1.5) {
+          slowest = Math.min(slowest, speed);
+          if (speed < 0.02) {
+            stopped = true;
+            var view = mission.overlay();
+            if (view != null) seen = Std.int(Math.max(seen, view.obstacles.length));
+          }
+        }
+      }
+      trail.push('${Math.round(active.simulationTime() * 100) / 100} s: ${Math.round(now[0] * 1000)}, ${Math.round(now[1] * 1000)} mm, '
+        + '${Math.round(speed * 100) / 100} m/s, step ${mission.stepIndex}, replans ${mission.replans()}, ${Std.string(mission.guard == null ? null : mission.guard.state)}, ${mission.sensed.obstacles().length} sensed');
+      if (trail.length > 400) trail.shift();
+    }
+    check(mission.completed >= steps,
+      'the robot still runs its whole round in five minutes, finished ${mission.completed} of ${steps} steps (${mission.navigating()})\n'
+      + [for (index in 0...trail.length) if (index % 8 == 0) trail[index]].join("\n"));
+    check(approached && slowest < cruise * 0.5, 'the base slows for the box (${cruise} m/s down to ${slowest} m/s)');
+    check(stopped, 'the base stops short of the box (slowest ${slowest} m/s)');
+    check(replans > 0, 'the base replans round the box (${replans} replans)');
+    check(seen > 0, "the overlay shows the obstacle the lidar added to the costmap");
+    var ghost = mission.overlay();
+    if (ghost == null
+      || ghost.odometry == null || ghost.outline.length < 3) throw "the overlay carries the odometry ghost";
+    // Odometry from the wheel joints follows the base's drive to within a few centimetres over the round.
+    var believed:spatialkit.Pose2 = cast ghost.odometry, truth = chassis();
+    check(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) < 0.05,
+      'the odometry ghost follows the base (${Math.round(Math.sqrt(Math.pow(believed.x - truth[0], 2) + Math.pow(believed.y - truth[1], 2)) * 1000)} mm off)');
+    var rest = boxFloorPose(), settled:Array<Float> = cast landed;
+    check(Math.abs(rest[0] - settled[0]) < 0.03 && Math.abs(rest[1] - settled[1]) < 0.03,
+      'the base never pushes the box (${Math.round(Math.sqrt(Math.pow(rest[0] - settled[0], 2) + Math.pow(rest[1] - settled[1], 2)) * 1000)} mm)');
+    Sys.println('mobile obstacle: cruise ${Math.round(cruise * 100) / 100} m/s, slowest ${Math.round(slowest * 1000) / 1000} m/s, '
+      + 'closest ${Math.round(closest * 1000)} mm, ${replans} replans, round done at ${Math.round(active.simulationTime())} s');
+    simulation.clear();
+  }
+
+  /** The overlay outlines the costmap's blocked area as runs: a 2 x 2 block, a cell of margin all round, is four sides of 2 m. */
+  public static function checkMissionOverlayEdge():Void {
+    var grid = new robotkit.navigation.OccupancyGrid2(0.5,
+      new spatialkit.Pose2(1.0, 2.0),
+      6,
+      5,
+      "map",
+      robotkit.navigation.OccupancyCell.Free);
+    for (x in 2...4) for (y in 1...3) grid.setCell(x, y, robotkit.navigation.OccupancyCell.Occupied);
+    var edge = MissionOverlayView.blockedEdge(new robotkit.navigation.Costmap2(grid, 0.0, false, 0.0, 0.0));
+    check(edge.length == 16, 'the blocked area has four edge runs (${edge.length / 4})');
+    var total = 0.0, low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
+    for (run in 0...4) {
+      var dx = edge[run * 4 + 2] - edge[run * 4], dy = edge[run * 4 + 3] - edge[run * 4 + 1];
+      total += Math.sqrt(dx * dx + dy * dy);
+      low = Math.min(low, Math.min(edge[run * 4], edge[run * 4 + 2]));
+      high = Math.max(high, Math.max(edge[run * 4], edge[run * 4 + 2]));
+    }
+    check(Math.abs(total - 8.0) < 1e-9 && Math.abs(low - 1.5) < 1e-9 && Math.abs(high - 3.5) < 1e-9,
+      'the edge runs round the blocked area in map coordinates (length ${total}, x ${low} to ${high})');
+  }
+
+  /** How far along its route (m) the base has the box dropped ahead of it. */
+  static inline var DROP_AHEAD:Float = 1.2;
+}

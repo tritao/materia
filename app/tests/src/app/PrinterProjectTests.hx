@@ -1,0 +1,1260 @@
+package app;
+
+import app.ApplicationSimulation;
+import app.MateriaProjectRunner;
+import app.ProjectDocumentSession;
+import app.ProjectSourceTestSupport.check;
+import cadbridge.AssemblySimulationBridge;
+import cadkit.modeling.AssemblyState;
+import haxeon.platform.app.Runtime;
+import haxeon.ui.FontCollection;
+import haxeon.ui.LayoutFrame;
+import haxeon.ui.core.UiContext;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import haxeon.ui.theme.Theme;
+import machinekit.printing.KlipperConfig;
+import motionkit.trajectory.PlanDiagnostic.PlanDiagnosticKind;
+import processkit.moonraker.MoonrakerStatus;
+import processkit.testing.FakeMoonrakerServer;
+import robotkit.device.DeviceBinding;
+import robotkit.device.DeviceLayout;
+import robotkit.model.JointType;
+import robotkit.model.RobotModel;
+import robotkit.model.SteadyLoads;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.simulation.SimulationHarness;
+import robotkit.simulation.SimulationSpace;
+import robotkit.world.RobotWorld;
+import std.Int64;
+import toolpathkit.motion.PrintProgramPlayer;
+
+/** One printed part, measured: its material, how far the nozzle was from where it was commanded, and what the run cost. */
+typedef PartRun = {
+  volume:Float,
+  low:Array<Float>,
+  high:Array<Float>,
+  deviation:Float,
+  deviationAt:Float,
+  printSeconds:Float,
+  wallSeconds:Float,
+  /** The most the drives' springs let an axis stretch at the print's accelerations, m a / K, in metres. */
+  stretch:Float
+}
+
+/** A printed cube: the part, and the hole through it. */
+typedef CubeRun = {
+  volume:Float,
+  low:Array<Float>,
+  high:Array<Float>,
+  holeDiameter:Float,
+  holeOffCentre:Float,
+  deviation:Float,
+  deviationAt:Float,
+  printSeconds:Float,
+  wallSeconds:Float,
+  stretch:Float
+}
+
+@:access(processkit.session.MissionPlayer)
+@:access(processkit.session.MissionHandling)
+@:access(processkit.session.MissionWelding)
+@:access(motionkit.robot.ManipulatorMotion)
+@:access(motionkit.robot.PlanExecutor)
+@:access(processkit.WeldingPlanRunner)
+@:access(app.ApplicationSimulation)
+@:access(robotkit.control.CellSignalBus)
+@:access(app.Main.ReferenceEditorApp)
+@:access(processkit.session.CellSignals)
+@:access(robotkit.runtime.RuntimeRobotAdapter)
+@:access(toolpathkit.motion.ToolpathPlayer)
+@:access(toolpathkit.motion.CncProgramPlayer)
+class PrinterProjectTests {
+  /**
+   * The CoreXY plotter's two motors follow both axes: each pulley is the sum of its couplings' terms, each
+   * axis is bound by both motors, and the shared simulation (MuJoCo, with fixed tendons for the sums) builds,
+   * steps and keeps the machine at rest.
+   */
+  /**
+   * The CoreXY printer: its motors follow two axes each (belts), its bed follows z through three screws, its extruder
+   * through a gear pair; the shared simulation (MuJoCo) builds it, and it homes on its switches in the order the
+   * assembly states: the bed down first, then X and Y.
+   */
+  public static function checkPrinterStiffness(root:String):Void {
+    var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
+      + "/machinekit/examples/printer/materia.project.json").unwrap().toString());
+    var model = AssemblySimulationBridge.toRobotModel(generated.assemblyDefinition,
+      generated.physical,
+      generated.assemblyState).model;
+    var laws = [for (coupling in model.couplings) if (coupling.stiffnessLaw != null) coupling];
+    check(laws.length >= 4, "the printer's moving belt paths reach the physical model as constitutive laws");
+    var soft = robotkit.model.DriveLoads.of(model, null, ["x", "y"]);
+    var hard = robotkit.model.DriveLoads.stiffest(model, null, ["x", "y"]);
+    for (axis in ["x", "y"]) {
+      var low = [for (load in soft) if (load.axis == axis) load][0];
+      var high = [for (load in hard) if (load.axis == axis) load][0];
+      var joint = [for (joint in model.joints) if (joint.id == axis) joint][0];
+      var frequencies:Array<Float> = [];
+      for (position in [joint.limits.lower, (joint.limits.lower + joint.limits.upper) * 0.5, joint.limits.upper]) {
+        var at = robotkit.model.DriveLoads.atPosition(model, id -> id == axis ? position : 0.0, null, [axis])[0];
+        check(at.stiffness >= low.stiffness * (1 - 1e-8) && at.stiffness <= high.stiffness * (1 + 1e-8),
+          "physical pose stiffness is inside the certified planning envelope");
+        frequencies.push(Math.sqrt(at.stiffness / at.mass) / (2 * Math.PI));
+      }
+      check(high.stiffness > low.stiffness * 1.001, "moving belt spans must change stiffness over travel");
+      var job = generated.printJob;
+      if (job == null || job.shaping == null) throw "The printer needs its derived fixed band tuning";
+      var tune = [for (shaper in job.shaping) if (shaper.axis == axis) shaper][0];
+      var fixed = motionkit.trajectory.InputShaper.named(tune.kind, tune.frequency, tune.damping);
+      var band = fixed.impulses.residualBound(0.9 * Math.sqrt(low.stiffness / low.mass) / (2 * Math.PI),
+        1.1 * Math.sqrt(high.stiffness / high.mass) / (2 * Math.PI),
+        tune.damping);
+      check(band <= 0.2, "the fixed shaper covers the full physical stiffness range plus ten percent uncertainty");
+      Sys.println('printer $axis stiffness: ${low.stiffness}..${high.stiffness} N/m, frequency ${Math.sqrt(low.stiffness/low.mass)/(2*Math.PI)}..${Math.sqrt(high.stiffness/high.mass)/(2*Math.PI)} Hz; ends/middle $frequencies');
+    }
+  }
+
+  public static function checkPrinter(root:String):Void {
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    var session = new ProjectDocumentSession(null, false);
+    session.openGeneratedProject(generated, manifest);
+    var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+    if (definition == null || physical == null) throw "the printer has no assembly to build a robot from";
+    var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
+    check(model.actuators.length == 6, 'the printer has six steppers, got ${model.actuators.length}');
+    var leaders = new Map<String, Int>();
+    for (coupling in model.couplings) leaders.set(coupling.follower,
+      (leaders.exists(coupling.follower) ? leaders.get(coupling.follower) : 0) + 1);
+    check(leaders.get("pulleyA-turn") == 2 && leaders.get("pulleyB-turn") == 2 && leaders.get("idlerAStart-turn") == 1,
+      "each belt motor's pulley follows two axes, a gantry idler one");
+    var homes = [for (contact in model.switches) if (contact.role == "home") contact.joint];
+    homes.sort(Reflect.compare);
+    check(homes.join(",") == "x,y,z", 'the printer has home switches on x, y and z, got $homes');
+    var compiled = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    check(compiled.couplings.length == model.couplings.length, "the runtime blueprint carries every coupling");
+    // The controller's 40 kHz step tick, as the router's.
+    var planning = DeviceBinding.planningModel(model, 40000);
+    // The extruder's motor turns backwards as it pushes (one gear mesh): the board's cold-extrusion guard counts its
+    // steps that way, so a cold push faults and a retraction does not.
+    var deviceModel = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
+    deviceModel.switches.truncate(0);
+    var extruder = toolpathkit.motion.PrintProgramPlayer.extruderOnDevice(DeviceBinding.bind(deviceModel,
+      robotkit.device.DeviceLayout.forActuators(deviceModel), 40000),
+      "e");
+    check(extruder.feed == -1, 'the extruder motor steps down as it pushes filament: feed ${extruder.feed}');
+    // The axes at the motors' full rate (AM5b item 7), as the print player plans them.
+    var xLimits = planning.coupledLimits("x",
+      null, true),
+      yLimits = planning.coupledLimits("y", null, true),
+      zLimits = planning.coupledLimits("z",
+        null,
+        true);
+    check(xLimits.requireAcceleration() > yLimits.requireAcceleration() && yLimits.requireAcceleration() > 5,
+      'the carriage accelerates harder than the gantry it rides: ${xLimits.requireAcceleration()} against ${yLimits.requireAcceleration()}');
+    Sys.println('printer: axes x ${Math.round(xLimits.requireVelocity() * 1e4) / 10} mm/s ${Math.round(xLimits.requireAcceleration() * 100) / 100} m/s², '
+      + 'y ${Math.round(yLimits.requireVelocity() * 1e4) / 10} mm/s ${Math.round(yLimits.requireAcceleration() * 100) / 100} m/s², '
+      + 'z ${Math.round(zLimits.requireVelocity() * 1e4) / 10} mm/s ${Math.round(zLimits.requireAcceleration() * 100) / 100} m/s²');
+    var world = new RobotWorld();
+    var simulation = new ApplicationSimulation(world);
+    simulation.setBackend(ApplicationSimulation.MUJOCO);
+    check(simulation.rebuild(session.sensors, session.scene, session),
+      "the printer builds in the shared simulation: " + simulation.error);
+    simulation.step();
+
+    // Homing on the deterministic simulation (MuJoCo joins in AM8): every axis finds its switch and is referenced, the bed first.
+    var axes = [for (joint in planning.joints) if (joint.type == JointType.Prismatic) {
+      var limits = planning.coupledLimits(joint.id, new SteadyLoads());
+      new motionkit.axis.MotionAxisBlueprint(joint.id,
+        [joint.id],
+        joint.limits.lower,
+        joint.limits.upper,
+        limits.requireVelocity(),
+        limits.requireAcceleration(),
+        joint.id == "z" ? joint.limits.upper : joint.limits.lower);
+    }];
+    var blueprint = motionkit.robot.MotionSystemBlueprint.fromRobotModel(planning, axes);
+    var harness = new SimulationHarness(0.01, 1, SimulationSpace.DETERMINISTIC);
+    try {
+      var runtime = harness.simulation.addRobot(blueprint.runtime);
+      var robot = new robotkit.simulation.SimulatedRobot("printer",
+        runtime,
+        planning.name,
+        [for (link in planning.links) link.name],
+        [for (joint in planning.joints) joint.name]);
+      var motion = new motionkit.robot.MotionSystem(robot, blueprint);
+      motion.configureRuntimeHoming(runtime, () -> {}, harness.simulation.homingSides(0));
+      harness.step(Int64.ofInt(1));
+      motion.home();
+      var ticks = 0, firstReferenced = "";
+      while (motion.homingStatus() != "Complete" && ticks++ < 60000) {
+        harness.step(Int64.ofInt(ticks + 1));
+        motion.update(0.01);
+        if (firstReferenced == "") for (index in 0...planning.joints.length) if (planning.joints[index].type
+          == JointType.Prismatic && runtime.isReferenced(index)) firstReferenced = planning.joints[index].id;
+      }
+      check(motion.homingStatus() == "Complete", "The printer homes: " + motion.homingStatus());
+      check(firstReferenced == "z", 'the bed is the first axis referenced, got "$firstReferenced"');
+      var snapshot = runtime.snapshot();
+      for (index in 0...planning.joints.length) if (planning.joints[index].type == JointType.Prismatic) {
+        check(runtime.isReferenced(index), 'printer axis ${planning.joints[index].id} is referenced');
+        var home = planning.joints[index].id
+          == "z" ? planning.joints[index].limits.upper : planning.joints[index].limits.lower;
+        check(Math.abs(snapshot.q.get(index) - home) < 0.0002,
+          'printer axis ${planning.joints[index].id} returns to its reference, '
+          + 'at ${snapshot.q.get(index)} against ${home}');
+      }
+      Sys.println('printer: homed in ${ticks * 0.01} s');
+      harness.dispose();
+    } catch (error:Dynamic) {
+      harness.dispose();
+      throw error;
+    }
+    printSmallTab(session, simulation, world, model);
+    simulation.dispose();
+    session.dispose();
+  }
+
+  /**
+   * The printer's physical prints against its ideal ones (RF3). Deposition follows the physical nozzle, the links in
+   * MuJoCo, where the belts stretch and the carriage swings; the deterministic runs keep the ideal drives and are the
+   * exact regression. SmallTab and the short cube are printed on MuJoCo and compared to them: volume, box, hole and the
+   * most the drives stretched, within the belts' m a / K times `STRETCH_MARGIN`. `ideal` is the short cube's
+   * deterministic run, printed by the caller.
+   */
+  public static function checkPrinterPhysical(root:String, ideal:CubeRun):Void {
+    checkPrinterTab(root, ApplicationSimulation.MUJOCO, checkPrinterTab(root, ApplicationSimulation.DETERMINISTIC));
+    checkPrinterCube(root, "cube-short", 4.0, true, ApplicationSimulation.MUJOCO, ideal);
+  }
+
+  /**
+   * The frame is structure: every member of the printer's frame (the rings, the posts, the base plate) is where the frame's own
+   * structure puts it (`printerFrameDeparture`) in the editor's scene as opened and in what the editor renders at load and after the
+   * simulation has run, on both backends; it stays at its authored pose throughout; and it is grounded, so the editor's mates never
+   * move it. The rendered pose of a part is its body's pose composed with the part's offset (`capturePresentationSnapshot`); the
+   * authored one is the assembly state's world pose of the occurrence carrying the geometry's centre. Within a micrometre and a
+   * microradian. Comparing with the authored pose alone proves nothing about a wrong authored pose (the posts once stood on a singular
+   * rotation, tipped 53 degrees out of the frame, and matched it to 0 um), hence the structure.
+   */
+  public static function checkPrinterFrame(root:String):Void {
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
+    for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
+      var generated = MateriaProjectRunner.loadProject(manifest);
+      var session = new ProjectDocumentSession(null, false);
+      session.openGeneratedProject(generated, manifest);
+      var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+      if (definition == null || physical == null) throw "the printer has no assembly";
+      var placement = new AssemblyState(definition, session.projectAssemblyState);
+      var scale = physical.metresPerUnit;
+      var world = new RobotWorld();
+      var simulation = new ApplicationSimulation(world);
+      simulation.setBackend(backend);
+      check(simulation.rebuild(session.sensors, session.scene, session), "the printer builds: " + simulation.error);
+      var members = [for (item in definition.occurrences) if (item.id.indexOf("side") == 0 || (item.id.indexOf("cross")
+        == 0 && item.id != "crossbar") || item.id.indexOf("post") == 0 || item.id == "basePlate") item];
+      check(members.length == 13, 'the frame has its thirteen members: ${members.length}');
+      // The assembly places each member at its authored initial pose (the pose solve and the saved scene keep it).
+      var authored = 0.0, authoredTurn = 0.0;
+      for (item in members) {
+        var wanted = item.initialPose, got = placement.worldPose(item.id);
+        authored = Math.max(authored,
+          Math.max(Math.abs(got.x - wanted.x), Math.max(Math.abs(got.y - wanted.y), Math.abs(got.z - wanted.z))));
+        authoredTurn = Math.max(authoredTurn,
+          new spatialkit.Quat(got.qx, got.qy, got.qz, got.qw).angularDistance(new spatialkit.Quat(wanted.qx,
+          wanted.qy,
+          wanted.qz,
+          wanted.qw)));
+      }
+      Sys.println('printer frame: the assembly places the members ${authored * scale * 1e6} um and ${authoredTurn * 1e6} urad from their authored initial poses');
+      check(authored * scale < 1e-6 && authoredTurn < 1e-6,
+        "the assembly keeps the frame where the printer authors it");
+      var floating = [for (item in members) if (item.grounded != true) item.id];
+      check(floating.length == 0,
+        'every frame member is grounded, so mates never move it: ${floating.join(", ")} are not');
+      var opened = new Map<String, {position:Array<Float>, rotation:Array<Float>}>();
+      for (record in session.scene.records()) opened.set(record.id,
+        {position: [record.x, record.y, record.z],
+        rotation: record.rotation == null ? [0.0, 0, 0, 1] : record.rotation});
+      var structure = printerFrameDeparture(opened);
+      Sys.println('printer frame as opened: the worst member is ${Math.round(structure.distance * 1e9) / 1e3} um (${structure.distanceMember}) and '
+        + '${Math.round(structure.angle * 1e6)} urad (${structure.angleMember}) from where the structure of the frame puts it');
+      check(structure.distance < 1e-6 && structure.angle < 1e-6,
+        'the editor opens the frame square and closed: ${structure.distanceMember} '
+        + '${structure.distance * 1e6} um, ${structure.angleMember} ${structure.angle * 1e6} urad');
+      var label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
+      for (seconds in (backend == ApplicationSimulation.MUJOCO ? [0.0, 0.5, 2.0, 20.0, 60.0, 105.0, 125.0, 160.0] : [
+        0.0,
+        0.5,
+        2.0
+      ])) {
+        simulation.step();
+        while (simulation.activeSession().simulationTime() < seconds) simulation.step();
+        var shown = new Map<String, Dynamic>();
+        var rendered = new Map<String, {position:Array<Float>, rotation:Array<Float>}>();
+        for (visual in simulation.capturePresentationSnapshot().environment) {
+          shown.set(visual.id, visual);
+          rendered.set(visual.id, {position: visual.position, rotation: visual.rotation});
+        }
+        var worst = 0.0, worstTurn = 0.0, worstId = "";
+        for (item in members) {
+          var visual:{id:String, position:Array<Float>, rotation:Array<Float>} = shown.get("project:" + item.id);
+          if (visual == null) throw 'the frame member "${item.id}" is not rendered';
+          var pose = placement.worldPose(item.id);
+          var center = session.assemblyPreviewCenter(item.definition);
+          if (center == null) throw 'no preview center for ${item.definition}';
+          var turn = new spatialkit.Quat(pose.qx, pose.qy, pose.qz, pose.qw);
+          var expected = turn.rotate(new spatialkit.Vec3(center[0], center[1], center[2]));
+          var want = [(pose.x + expected.x) * scale, (pose.y + expected.y) * scale, (pose.z + expected.z) * scale];
+          var distance = Math.sqrt(Math.pow(visual.position[0] - want[0],
+            2) + Math.pow(visual.position[1] - want[1], 2) + Math.pow(visual.position[2] - want[2],
+            2));
+          var angle = new spatialkit.Quat(visual.rotation[0],
+            visual.rotation[1],
+            visual.rotation[2],
+            visual.rotation[3]).angularDistance(turn);
+          if (distance > worst) {
+            worst = distance;
+            worstId = item.id;
+          }
+          worstTurn = Math.max(worstTurn, angle);
+        }
+        Sys.println('printer frame on $label at $seconds s: the worst member ($worstId) is ${Math.round(worst * 1e9) / 1e3} um and ${Math.round(worstTurn * 1e6)} urad from its authored pose');
+        check(worst < 1e-6 && worstTurn < 1e-6,
+          'the frame stays at its authored pose on $label at $seconds s: $worstId ${worst * 1e6} um, ${worstTurn * 1e6} urad');
+        var drawn = printerFrameDeparture(rendered);
+        check(drawn.distance < 1e-6 && drawn.angle < 1e-6,
+          'the rendered frame is square and closed on $label at $seconds s: '
+          + '${drawn.distanceMember} ${drawn.distance * 1e6} um, ${drawn.angleMember} ${drawn.angle * 1e6} urad');
+      }
+      simulation.dispose();
+      session.dispose();
+    }
+  }
+
+  /**
+   * How far the printer's frame members are from where the frame's own structure puts them, read from `shown` (scene id to the
+   * part's world centre in metres and its rotation as x, y, z, w), not from the poses the artifact carries. Every member is square to
+   * the world; each ring is level, its sides run along y between its crosses and its crosses along x between its sides; the posts
+   * stand vertical at the corners where a side and a cross meet, halfway between the rings; the base plate lies flat at the bottom
+   * ring's centre. An extrusion's length is its local z (`AxisBuilder.orient`'s `along`), as is the plate's normal.
+   */
+  static function printerFrameDeparture(shown:Map<String, {position:Array<Float>, rotation:Array<Float>}>):{
+    distance:Float,
+    distanceMember:String,
+    angle:Float,
+    angleMember:String
+  } {
+    var result = {distance: 0.0, distanceMember: "", angle: 0.0, angleMember: ""};
+    function part(id:String) {
+      var item = shown.get("project:" + id);
+      if (item == null) throw 'the frame member "$id" is not shown';
+      return item;
+    }
+    function centre(id:String, axis:Int):Float return part(id).position[axis];
+    function at(id:String, axis:Int, wanted:Float):Void {
+      var distance = Math.abs(centre(id, axis) - wanted);
+      if (distance > result.distance) {
+        result.distance = distance;
+        result.distanceMember = id;
+      }
+    }
+    function turned(id:String, local:Int):spatialkit.Vec3 {
+      var r = part(id).rotation;
+      return new spatialkit.Quat(r[0], r[1], r[2], r[3]).rotate(new spatialkit.Vec3(local == 0 ? 1 : 0,
+        local == 1 ? 1 : 0,
+        local == 2 ? 1 : 0));
+    }
+    function angled(id:String, angle:Float):Void if (angle > result.angle) {
+      result.angle = angle;
+      result.angleMember = id;
+    }
+    // Square to the world: each local axis lies along some world axis.
+    function square(id:String):Void for (local in 0...3) {
+      var v = turned(id, local);
+      angled(id, Math.acos(Math.min(1.0, Math.max(Math.abs(v.x), Math.max(Math.abs(v.y), Math.abs(v.z))))));
+    }
+    function along(id:String, world:Int):Void {
+      var v = turned(id, 2);
+      angled(id, Math.acos(Math.min(1.0, Math.abs(world == 0 ? v.x : world == 1 ? v.y : v.z))));
+    }
+    for (level in ["Bottom", "Top"]) {
+      var left = 'side${level}Left',
+        right = 'side${level}Right',
+        front = 'cross${level}Front',
+        rear = 'cross${level}Rear';
+      var z = centre(front, 2);
+      for (id in [left, right]) {
+        square(id);
+        along(id, 1);
+        at(id, 2, z);
+        at(id, 1, (centre(front, 1) + centre(rear, 1)) / 2);
+      }
+      for (id in [front, rear]) {
+        square(id);
+        along(id, 0);
+        at(id, 2, z);
+        at(id, 0, (centre(left, 0) + centre(right, 0)) / 2);
+      }
+    }
+    for (side in ["Left", "Right"]) for (end in ["Front", "Rear"]) {
+      var post = 'post$side$end';
+      square(post);
+      along(post, 2);
+      at(post, 0, centre('sideBottom$side', 0));
+      at(post, 0, centre('sideTop$side', 0));
+      at(post, 1, centre('crossBottom$end', 1));
+      at(post, 1, centre('crossTop$end', 1));
+      at(post, 2, (centre('crossBottom$end', 2) + centre('crossTop$end', 2)) / 2);
+    }
+    square("basePlate");
+    along("basePlate", 2);
+    at("basePlate", 0, (centre("sideBottomLeft", 0) + centre("sideBottomRight", 0)) / 2);
+    at("basePlate", 1, (centre("crossBottomFront", 1) + centre("crossBottomRear", 1)) / 2);
+    return result;
+  }
+
+  /**
+   * The printer's bed does not creep under its own weight on MuJoCo, at two physics steps. The z screws are rigid couplings
+   * (a trapezoidal thread has no stiffness), so a sag would be the solver's softness of an ideal constraint, which scales with
+   * the step squared; the bed settles in the first tenth of a second after the device takes over and then stays: between 1 s
+   * (about where the print player references the machine) and 100 s it moves less than a micrometre at either step.
+   */
+  public static function checkPrinterSag(root:String):Void {
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
+    for (dt in [0.01, 0.0025]) {
+      var generated = MateriaProjectRunner.loadProject(manifest);
+      var session = new ProjectDocumentSession(null, false);
+      session.openGeneratedProject(generated, manifest);
+      var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+      if (definition == null || physical == null) throw "the printer has no assembly";
+      var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
+      var world = new RobotWorld();
+      var simulation = new ApplicationSimulation(world);
+      simulation.setBackend(ApplicationSimulation.MUJOCO);
+      simulation.setTimestep(dt);
+      check(simulation.rebuild(session.sensors, session.scene, session), "the printer builds: " + simulation.error);
+      var bed = model.links.indexOf([for (joint in model.joints) if (joint.id == "z") joint][0].child);
+      // The bed's height at 0.1, 1, 3, 10, 30 and 100 s, against its height at 1 s (where the print player references the machine).
+      var heights:Array<Float> = [], marks = [0.1, 1.0, 3.0, 10.0, 30.0, 100.0], tick = 0;
+      for (mark in marks) {
+        while (tick * dt < mark - 1e-9) {
+          simulation.step();
+          tick++;
+        }
+        heights.push(simulation.physicalLinkPosition(0, bed)[2]);
+      }
+      var sag = heights[1] - heights[5];
+      Sys.println('printer sag: step ${dt * 1000} ms: the bed is, against its height at 1 s, ' + [for (k in 0
+        ...marks.length) '${marks[k]} s: ${Math.round((heights[k] - heights[1]) * 1e7) / 10} um'].join(", "));
+      var load = robotkit.model.DriveLoads.forAxis(DeviceBinding.planningModel(model, 40000), "z", new SteadyLoads());
+      Sys.println('printer sag: step ${dt * 1000} ms: sags ${Math.round(sag * 1e7) / 10} um between 1 s and 100 s (bed axis ${load == null ? 0 : Math.round(load.mass * 1000) / 1000} kg, stiffness ${load == null ? 0 : load.stiffness} N/m)');
+      simulation.dispose();
+      session.dispose();
+    }
+  }
+
+  /**
+   * SmallTab, the project's small print, on `backend`: printed to the end and measured (its volume and box in the tab's
+   * own square, the nozzle's largest distance from the commanded one). Without a reference it is the ideal print the
+   * regression checks hold exactly; with one (the deterministic print) the physical print is compared to it.
+   */
+  public static function checkPrinterTab(root:String, backend:Int, ?reference:PartRun):PartRun {
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    var session = new ProjectDocumentSession(null, false);
+    session.openGeneratedProject(generated, manifest);
+    var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+    if (definition == null || physical == null) throw "the printer has no assembly";
+    var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
+    var world = new RobotWorld();
+    var simulation = new ApplicationSimulation(world);
+    simulation.setBackend(backend);
+    check(simulation.rebuild(session.sensors, session.scene, session), "the printer builds: " + simulation.error);
+    var player = PrintSessionProvider.player(simulation), job = session.printJob;
+    if (player == null || job == null) throw "the printer has no print player";
+    checkPrinterFeedOverride(player);
+    player.showPrint = false;
+    player.stockSpacing = 0.00005;
+    var dt = simulation.timestep, ticks = 0, limit = Math.round(1500.0 / dt), wall = Sys.time();
+    while (player.passes == 0 && player.failure == null && ticks++ < limit) simulation.step();
+    check(player.failure == null, "the printer prints the tab: " + player.failure);
+    check(player.passes == 1, 'the tab is done in ${ticks * dt} s');
+    var laid = player.stock;
+    if (laid == null) throw "the tab print laid no material";
+    var tab = measurePrinted(laid.stock, 0.105, 0.115, 0.105, 0.115, 0.0005, laid.center);
+    var run:PartRun = {
+      volume: tab.volume,
+      low: tab.low,
+      high: tab.high,
+      deviation: player.nozzleDeviation,
+      deviationAt: player.nozzleDeviationAt,
+      printSeconds: ticks * dt,
+      wallSeconds: Sys.time() - wall,
+      stretch: stretchModel(model).bound
+    };
+    var label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
+    Sys.println('printer tab on $label: printed in ${Math.round(run.printSeconds * 10) / 10} s (${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time), '
+      + '${Math.round(run.volume * 1e10) / 10} mm^3, spans ${[for (a in 0...3) Math.round(run.low[a] * 1e6)]}..${[for (a in 0...3) Math.round(run.high[a] * 1e6)]} um, '
+      + 'nozzle at most ${Math.round(run.deviation * 1e6)} um from where its pulleys put it (the drive stretch) at ${Math.round(run.deviationAt * 10) / 10} s');
+    if (reference != null) {
+      var bound = run.stretch, raster = laid.stock.lattice.spacing, wallArea = 40.0 * 1.2 * 1e-6, mm = 1000.0;
+      var dVolume = run.volume - reference.volume;
+      Sys.println('printer tab physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
+        + 'box low ${[for (a in 0...3) Math.round((run.low[a] - reference.low[a]) * 1e6)]} high ${[for (a in 0...3) Math.round((run.high[a] - reference.high[a]) * 1e6)]} um; '
+        + 'nozzle ${Math.round(run.deviation * 1e6)} um at G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text})');
+      check(run.deviation <= bound,
+        'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}');
+      check(Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster,
+        'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
+      check(Math.abs(dVolume) <= wallArea * bound,
+        'the physical tab holds ${run.volume * 1e9} mm^3 against the ideal ${reference.volume * 1e9}, within the wall area times the stretch');
+      for (axis in 0...3) check(Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster
+        && Math.abs(run.high[axis] - reference.high[axis]) <= bound + raster,
+        'the physical tab spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the ideal ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
+    }
+    simulation.dispose();
+    session.dispose();
+    return run;
+  }
+
+  /**
+   * Empirical allowance retained while the dynamic response bound is revisited
+   * (printer PLAN, RF3). RF12 already uses the least stiffness over travel, so
+   * position-independent stiffness no longer justifies this factor. The formula
+   * below describes one acceleration step; it does not prove a bound for repeated
+   * reversals, coupled modes or finite-step replay. Do not describe 1.1 as derived.
+   */
+  static inline final STRETCH_MARGIN = 1.1;
+
+  /**
+   * The largest stretch a belt pulley can show, derived. A pulley's belt carries both axes of a CoreXY (its rim position is
+   * x +- y), so its stretch is the sum of the two axes' deflections, `m a / K` each at its planned acceleration (the motion
+   * can ask both at once on a diagonal). A step of acceleration overshoots a damped spring to `1 + exp(-pi z / sqrt(1 - z^2))`
+   * times its static deflection (1.73 at the belts' 0.1), the most a plan's acceleration changes can ask. The bound is that
+   * times `STRETCH_MARGIN`. The pieces are in `text`.
+   */
+  static function stretchModel(model:RobotModel):{sum:Float, amplification:Float, bound:Float, text:String} {
+    var planning = DeviceBinding.planningModel(model, 40000);
+    var sum = 0.0, parts:Array<String> = [];
+    for (load in robotkit.model.DriveLoads.of(model)) {
+      if (!(load.stiffness > 0.0)) continue;
+      var limits = planning.coupledLimits(load.axis, new SteadyLoads(), true);
+      var deflection = load.mass * limits.requireAcceleration() / load.stiffness;
+      sum += deflection;
+      parts.push('${load.axis} ${Math.round(load.mass * 100) / 100} kg x ${Math.round(limits.requireAcceleration() * 100) / 100} m/s^2 / ${Math.round(load.stiffness)} N/m = ${Math.round(deflection * 1e6)} um');
+    }
+    var damping = Math.POSITIVE_INFINITY;
+    for (coupling in model.couplings) if (coupling.stiffness > 0.0) damping = Math.min(damping, coupling.dampingRatio);
+    var amplification = 1.0 + (damping < 1.0 ? Math.exp(-Math.PI * damping / Math.sqrt(1.0 - damping * damping)) : 0.0);
+    return {
+      sum: sum,
+      amplification: amplification,
+      bound: sum * amplification * STRETCH_MARGIN,
+      text: parts.join(" + ")
+        + ' = ${Math.round(sum * 1e6)} um, x ${Math.round(amplification * 100) / 100} for overshoot (damping ${damping}), x $STRETCH_MARGIN'
+    };
+  }
+
+  /**
+   * What a printed stock holds in the box `[x0, x1] x [y0, y1]` grown by `margin`: the volume, the extent of the material
+   * from the exact ends of the X and Y rays and the Z rays' intervals, and the volume in the ring `margin` .. 3 mm
+   * outside (where only the skirt may be). Metres, in the stock's frame shifted to its preview centre: the stock's
+   * lattice and the box are both given in the frame of machine coordinates, so the shift is added back.
+   */
+  static function measurePrinted(stock:stockkit.Stock,
+      x0:Float,
+      x1:Float,
+      y0:Float,
+      y1:Float,
+      margin:Float,
+      ?shift:Array<Float>):{
+        volume:Float,
+        low:Array<Float>,
+        high:Array<Float>,
+        outside:Float
+      } {
+    var lattice = stock.lattice;
+    var offset = shift == null ? [0.0, 0.0, 0.0] : shift;
+    var volume = 0.0, outside = 0.0, area = lattice.spacing * lattice.spacing;
+    var low = [Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY, Math.POSITIVE_INFINITY];
+    var high = [Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY, Math.NEGATIVE_INFINITY];
+    var rays = stock.rays(0, 0, lattice.countX, lattice.countY);
+    for (j in 0...lattice.countY) for (i in 0...lattice.countX) {
+      var intervals = rays[j * lattice.countX + i];
+      if (intervals.length == 0) continue;
+      var x = lattice.x(i) + offset[0], y = lattice.y(j) + offset[1];
+      var inside = x >= x0 - margin && x <= x1 + margin && y >= y0 - margin && y <= y1 + margin;
+      var length = 0.0;
+      for (interval in intervals) length += interval.hi - interval.lo;
+      if (inside) {
+        volume += length * area;
+        low[2] = Math.min(low[2], intervals[0].lo + offset[2]);
+        high[2] = Math.max(high[2], intervals[intervals.length - 1].hi + offset[2]);
+      } else if (x >= x0 - 1.5e-3 && x <= x1 + 1.5e-3 && y >= y0 - 1.5e-3 && y <= y1 + 1.5e-3) outside += length * area;
+    }
+    // The extent in x and y from the rays along them, whose interval ends are exact.
+    var xRays = stock.rays(0, 0, lattice.countY, lattice.countZ, stockkit.StockAxis.X);
+    for (k in 0...lattice.countZ) for (j in 0...lattice.countY) {
+      var intervals = xRays[k * lattice.countY + j];
+      var y = lattice.y(j) + offset[1];
+      if (intervals.length == 0 || y < y0 - margin || y > y1 + margin) continue;
+      for (interval in intervals) {
+        var lo = interval.lo + offset[0], hi = interval.hi + offset[0];
+        if (hi < x0 - margin || lo > x1 + margin) continue;
+        low[0] = Math.min(low[0], lo);
+        high[0] = Math.max(high[0], hi);
+      }
+    }
+    var yRays = stock.rays(0, 0, lattice.countX, lattice.countZ, stockkit.StockAxis.Y);
+    for (k in 0...lattice.countZ) for (i in 0...lattice.countX) {
+      var intervals = yRays[k * lattice.countX + i];
+      var x = lattice.x(i) + offset[0];
+      if (intervals.length == 0 || x < x0 - margin || x > x1 + margin) continue;
+      for (interval in intervals) {
+        var lo = interval.lo + offset[1], hi = interval.hi + offset[1];
+        if (hi < y0 - margin || lo > y1 + margin) continue;
+        low[1] = Math.min(low[1], lo);
+        high[1] = Math.max(high[1], hi);
+      }
+    }
+    return {volume: volume, low: low, high: high, outside: outside};
+  }
+
+  /**
+   * The printer prints a calibration cube (20 mm square with a 6 mm hole through it, off centre by (2, -1) mm) and the
+   * stock it laid is measured: the plastic against the filament the program feeds (and, for a solid cube, against the
+   * CAD part's volume), the box, the hole's diameter at mid-height along x and along y through the hole's own centre,
+   * and nothing laid beside the cube but the skirt. `project` is the example directory (`cube`: 100 layers at the
+   * slicer's default infill, slow; `cube-short`: 4 mm, solid, the regular check), `height` its height in millimetres.
+   * Runs on the deterministic backend and by itself (`PROJECT_SOURCE_ONLY=printer-cube-short` or `printer-cube`).
+   */
+  public static function checkPrinterCube(root:String,
+      project:String,
+      height:Float,
+      solid:Bool,
+      backend:Int = ApplicationSimulation.DETERMINISTIC,
+      ?reference:CubeRun):CubeRun {
+    var absolute = reference == null;
+    var manifest = std.fs.Files.canonical(root + "/machinekit/examples/printer/" + project
+      + "/materia.project.json").unwrap().toString();
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    var session = new ProjectDocumentSession(null, false);
+    session.openGeneratedProject(generated, manifest);
+    var world = new RobotWorld();
+    var simulation = new ApplicationSimulation(world);
+    simulation.setBackend(backend);
+    check(simulation.rebuild(session.sensors, session.scene, session), "the cube printer builds: " + simulation.error);
+    var player = PrintSessionProvider.player(simulation), job = session.printJob;
+    if (player == null || job == null) throw "the cube printer has no print player";
+    player.showPrint = false;
+    // Half a tenth of a millimetre between rays keeps a bead of 0.4 mm to eight and the hole's diameter to a tenth.
+    player.stockSpacing = 0.00005;
+    var dt = simulation.timestep, ticks = 0, limit = Math.round(3600.0 / dt);
+    var wall = Sys.time();
+    // The physical carriage (the x joint's link), not the device's view of it: the simulation must move the machine.
+    var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+    if (definition == null || physical == null) throw "the cube printer has no assembly";
+    var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
+    var carriageLink = model.links.indexOf([for (joint in model.joints) if (joint.id == "x") joint][0].child);
+    var carriageLow = Math.POSITIVE_INFINITY, carriageHigh = Math.NEGATIVE_INFINITY;
+    while (player.passes == 0 && player.failure == null && ticks++ < limit) {
+      simulation.step();
+      if (ticks % 50 == 0) {
+        var at = simulation.physicalLinkPosition(0, carriageLink)[0];
+        carriageLow = Math.min(carriageLow, at);
+        carriageHigh = Math.max(carriageHigh, at);
+      }
+      if (ticks % 10000 == 0)
+        Sys.println('printer $project: ${ticks * dt} s, layer ${player.layer} of ${player.layerCount}, ${Math.round((Sys.time() - wall) * 10) / 10} s wall');
+    }
+    check(player.failure == null, "the printer prints the cube: " + player.failure);
+    check(player.passes == 1, 'the cube is done in ${ticks * dt} s (limit ${limit * dt} s)');
+    // A device drives the motor pulleys; on a backend whose couplings are ideal it drives the carriage too (with springs
+    // the belts carry it), so the physical carriage crosses the cube, not only the device's reconstruction of it.
+    check(carriageHigh - carriageLow > 0.015,
+      'the physical carriage crosses the cube: ${(carriageHigh - carriageLow) * 1000} mm');
+    var laid = player.stock;
+    if (laid == null) throw "the cube print laid no material";
+    var cube = measurePrinted(laid.stock, 0.100, 0.120, 0.100, 0.120, 0.0005, laid.center);
+    var tall = height * 1e-3;
+    var fed = programFilament(job.source) * 1e-3 * Math.PI * job.filamentDiameter * job.filamentDiameter / 4.0;
+    var cad = (20.0 * 20.0 * height - Math.PI * 3.0 * 3.0 * height) * 1e-9;
+    check(Math.abs(laid.deposited - fed) <= 0.02 * fed,
+      'the print laid ${laid.deposited * 1e9} mm^3 in ${laid.beads} beads for ${fed * 1e9} mm^3 of filament');
+    check(cube.volume <= laid.deposited && cube.volume >= 0.9 * laid.deposited,
+      'the cube holds ${cube.volume * 1e9} mm^3 of the ${laid.deposited * 1e9} laid');
+    if (absolute) {
+      if (solid) check(Math.abs(cube.volume - cad) <= 0.03 * cad,
+        'the solid cube holds ${cube.volume * 1e9} mm^3, its CAD volume is ${cad * 1e9}');
+      else check(cube.volume < cad && cube.volume > 0.25 * cad,
+        'the sparse cube holds ${cube.volume * 1e9} mm^3 of its solid CAD volume ${cad * 1e9}');
+      for (axis in 0...3) {
+        var wanted = [[0.100, 0.120], [0.100, 0.120], [0.0, tall]][axis];
+        check(Math.abs(cube.low[axis] - wanted[0]) <= 0.0002 && Math.abs(cube.high[axis] - wanted[1]) <= 0.0002,
+          'the cube spans ${cube.low[axis] * 1000}..${cube.high[axis] * 1000} mm on axis $axis, CAD ${wanted[0] * 1000}..${wanted[1] * 1000}');
+      }
+      check(cube.outside <= 1e-12, 'nothing is laid next to the cube but the skirt: ${cube.outside * 1e9} mm^3');
+    }
+    // The hole: every wall point that the X and the Y rays crossing it meet, over the middle half of the part's height
+    // (a ray's interval ends are exact, so each is a point of the printed wall), fitted with a circle by least squares.
+    // Its centre is the part's centre (0.110, 0.110) plus the hole's offset (2, -1) mm.
+    var holeX = 0.112, holeY = 0.109, holeRadius = 0.003;
+    var lattice = laid.stock.lattice;
+    var holeWall:Array<Array<Float>> = [];
+    function wallOn(across:Array<stockkit.StockInterval>, offset:Float, centre:Float, other:Float, alongX:Bool):Void {
+      for (index in 0...across.length - 1) {
+        var from = across[index].hi + offset, to = across[index + 1].lo + offset;
+        if (from < centre && to > centre) {
+          holeWall.push(alongX ? [from, other] : [other, from]);
+          holeWall.push(alongX ? [to, other] : [other, to]);
+        }
+      }
+    }
+    var kLow = Math.round((tall / 4.0 - laid.center[2] - lattice.originZ) / lattice.spacing);
+    var kHigh = Math.round((3.0 * tall / 4.0 - laid.center[2] - lattice.originZ) / lattice.spacing);
+    // Only rays that pass through the hole (a ray beyond it could find a gap of the sparse infill instead).
+    var reach = Math.floor(holeRadius / lattice.spacing) - 1;
+    var jCentre = Math.round((holeY - laid.center[1] - lattice.originY) / lattice.spacing);
+    var iCentre = Math.round((holeX - laid.center[0] - lattice.originX) / lattice.spacing);
+    for (k in kLow...kHigh + 1) for (d in -reach...reach + 1) {
+      var y = lattice.originY + (jCentre + d) * lattice.spacing + laid.center[1];
+      var x = lattice.originX + (iCentre + d) * lattice.spacing + laid.center[0];
+      wallOn(laid.stock.ray(jCentre + d, k, stockkit.StockAxis.X), laid.center[0], holeX, y, true);
+      wallOn(laid.stock.ray(iCentre + d, k, stockkit.StockAxis.Y), laid.center[1], holeY, x, false);
+    }
+    // x^2 + y^2 + D x + E y + F = 0 by least squares (Kasa), solved by its normal equations.
+    var m = [for (_ in 0...3)[0.0, 0.0, 0.0, 0.0]];
+    for (point in holeWall) {
+      var u = point[0] - holeX, v = point[1] - holeY, rhs = -(u * u + v * v);
+      var row = [u, v, 1.0];
+      for (a in 0...3) {
+        for (b in 0...3) m[a][b] += row[a] * row[b];
+        m[a][3] += row[a] * rhs;
+      }
+    }
+    for (pivot in 0...3) for (r in 0...3) if (r != pivot) {
+      var f = m[r][pivot] / m[pivot][pivot];
+      for (c in 0...4) m[r][c] -= f * m[pivot][c];
+    }
+    var dCoef = m[0][3] / m[0][0], eCoef = m[1][3] / m[1][1], fCoef = m[2][3] / m[2][2];
+    var holeDiameter = 2.0 * Math.sqrt(dCoef * dCoef / 4.0 + eCoef * eCoef / 4.0 - fCoef);
+    var holeOffCentre = Math.sqrt(dCoef * dCoef + eCoef * eCoef) / 2.0;
+    check(holeWall.length > 100, 'the hole has a printed holeWall to measure: ${holeWall.length} points');
+    if (absolute) {
+      check(Math.abs(holeDiameter - 0.006) <= 0.0003, 'the hole measures ${holeDiameter * 1000} mm across, CAD 6');
+      check(holeOffCentre <= 0.0002, 'the hole is ${holeOffCentre * 1e6} um from where CAD has it');
+    }
+    Sys.println('printer $project${absolute ? "" : " on MuJoCo"}: printed in ${Math.round(ticks * dt * 10) / 10} s (${Math.round((Sys.time() - wall) * 10) / 10} s wall), '
+      + '${Math.round(cube.volume * 1e10) / 10} mm^3 in the cube of ${Math.round(laid.deposited * 1e10) / 10} laid for ${Math.round(fed * 1e10) / 10} fed (CAD ${Math.round(cad * 1e10) / 10}, '
+      + '${Math.round((cube.volume / cad - 1.0) * 1000) / 10} %), spans '
+      + '${Math.round(cube.low[0] * 1e4) / 10}..${Math.round(cube.high[0] * 1e4) / 10} x ${Math.round(cube.low[1] * 1e4) / 10}..${Math.round(cube.high[1] * 1e4) / 10} x '
+      + '${Math.round(cube.low[2] * 1e4) / 10}..${Math.round(cube.high[2] * 1e4) / 10} mm (to the um: ${[for (a in 0...3) Math.round(cube.low[a] * 1e6)]}..${[for (a in 0...3) Math.round(cube.high[a] * 1e6)]}), '
+      + 'hole ${Math.round(holeDiameter * 1e6)} um across, ${Math.round(holeOffCentre * 1e6)} um off its CAD centre (${holeWall.length} holeWall points), '
+      + '${laid.beads} beads laid in ${Math.round(player.depositSeconds * 10) / 10} s');
+    var run:CubeRun = {
+      volume: cube.volume,
+      low: cube.low,
+      high: cube.high,
+      holeDiameter: holeDiameter,
+      holeOffCentre: holeOffCentre,
+      deviation: player.nozzleDeviation,
+      deviationAt: player.nozzleDeviationAt,
+      printSeconds: ticks * dt,
+      wallSeconds: Sys.time() - wall,
+      stretch: stretchModel(model).bound
+    };
+    if (reference != null) {
+      // The physical part against the ideal one. Everything the belts do to the nozzle is within the stretch their springs
+      // allow, m a / K at the print's accelerations, times STRETCH_MARGIN, and a measurement's raster spacing on top.
+      var bound = run.stretch, raster = laid.stock.lattice.spacing;
+      var dVolume = run.volume - reference.volume;
+      var wallArea = (80.0 + Math.PI * 6.0) * height * 1e-6;
+      var mm = 1000.0;
+      Sys.println('printer $project physical against ideal: volume ${Math.round(dVolume * 1e10) / 10} mm^3 (${Math.round(dVolume / reference.volume * 1e4) / 100} %), '
+        + 'box low ${[for (a in 0...3) Math.round((run.low[a] - reference.low[a]) * 1e6)]} high ${[for (a in 0...3) Math.round((run.high[a] - reference.high[a]) * 1e6)]} um, '
+        + 'hole ${Math.round((run.holeDiameter - reference.holeDiameter) * 1e6)} um wider and ${Math.round((run.holeOffCentre - reference.holeOffCentre) * 1e6)} um further off centre, '
+        + 'nozzle ${Math.round(run.deviation * 1e6)} um from where its pulleys put it at ${Math.round(run.deviationAt * 10) / 10} s, G-code line ${player.nozzleDeviationLine} (${player.nozzleDeviationDetail}) (derived bound ${Math.round(bound * 1e6)} um from ${stretchModel(model).text}); '
+        + '${Math.round(run.printSeconds * 10) / 10} s printed in ${Math.round(run.wallSeconds * 10) / 10} s wall, ${Math.round(run.printSeconds / run.wallSeconds * 10) / 10}x real time (ideal: ${Math.round(reference.printSeconds / reference.wallSeconds * 10) / 10}x)');
+      check(run.deviation <= bound,
+        'the physical nozzle stays within the belt stretch of where its pulleys put it: ${run.deviation * mm} mm against ${bound * mm}');
+      check(Math.abs((run.low[2] - reference.low[2]) - (run.high[2] - reference.high[2])) <= raster,
+        'the bed stands off by the same amount at the bottom and top of the part (a constant offset of the position loop, not a drift): ${(run.low[2] - reference.low[2]) * mm} and ${(run.high[2] - reference.high[2]) * mm} mm');
+      check(Math.abs(dVolume) <= wallArea * bound,
+        'the physical cube holds ${run.volume * 1e9} mm^3 against the ideal ${reference.volume * 1e9}, within the wall area times the stretch');
+      for (axis in 0...3) check(Math.abs(run.low[axis] - reference.low[axis]) <= bound + raster
+        && Math.abs(run.high[axis] - reference.high[axis]) <= bound + raster,
+        'the physical cube spans ${run.low[axis] * mm}..${run.high[axis] * mm} mm on axis $axis, the ideal ${reference.low[axis] * mm}..${reference.high[axis] * mm}');
+      check(Math.abs(run.holeDiameter - reference.holeDiameter) <= bound
+        && Math.abs(run.holeOffCentre - reference.holeOffCentre) <= bound,
+        'the physical hole measures ${run.holeDiameter * mm} mm, ${run.holeOffCentre * mm} mm off centre; the ideal ${reference.holeDiameter * mm}, ${reference.holeOffCentre * mm}');
+    }
+    simulation.dispose();
+    session.dispose();
+    return run;
+  }
+
+  /**
+   * Input shaping on the printer in the shared simulation (MuJoCo, through the virtual device): a 50 mm move along x with the
+   * job's shapers and without them. The shaped move is the same move delayed by the shapers' mean delay and ending their tail
+   * later, and the carriage ends where it was sent, to within one microstep of the belt (12.5 um). The belts are springs of
+   * damping ratio 0.1 in MuJoCo (they state it), so the carriage swings there after the plain move, at the belts' frequency
+   * (about 53 Hz on x). The shaped move leaves it at least five times less shaking, at the shapers' design frequency and ten
+   * percent either side of it, as the printing gate's analytic acceptance says (PLAN, AM12 and AM5b belt damping).
+   */
+  public static function checkPrinterShaping(root:String):Void {
+    for (start in [0.03, 0.085, 0.14]) checkPrinterShapingAt(root, start);
+  }
+
+  static function checkPrinterShapingAt(root:String, start:Float):Void {
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
+    var ends:Array<Float> = [], finishes:Array<Int> = [], rings:Array<Float> = [], swings:Array<Int> = [];
+    var step = 0.0;
+    // The move plain, shaped for the belts' frequency, and shaped for a frequency ten percent off either way.
+    var variants = [
+      {shaped: false, detune: 1.0},
+      {shaped: true, detune: 1.0},
+      {shaped: true, detune: 0.9},
+      {shaped: true, detune: 1.1}
+    ];
+    for (variant in variants) {
+      var generated = MateriaProjectRunner.loadProject(manifest);
+      var job = generated.printJob;
+      if (job == null || job.shaping == null) throw "the printer example states no input shapers";
+      if (!variant.shaped) job.shaping = null;
+      else for (shaper in job.shaping) shaper.frequency *= variant.detune;
+      // Only motion: a move to the start, a pause, then the 50 mm move that is measured; no heating, no extrusion.
+      job.source = 'G21\nG90\nM83\nG0 X${start*1000} Y30 F9000\nG4 P1000\nG1 X${(start+0.05)*1000} Y30 F9000\n';
+      var session = new ProjectDocumentSession(null, false);
+      session.openGeneratedProject(generated, manifest);
+      var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+      if (definition == null || physical == null) throw "the printer has no assembly";
+      var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
+      var world = new RobotWorld();
+      var simulation = new ApplicationSimulation(world);
+      simulation.setBackend(ApplicationSimulation.MUJOCO);
+      // A tick of a millisecond: the carriage rings at 53 Hz, which a tick of 10 ms cannot see.
+      simulation.setTimestep(0.001);
+      check(simulation.rebuild(session.sensors, session.scene, session), "the printer builds: " + simulation.error);
+      var player = PrintSessionProvider.player(simulation);
+      if (player == null) throw "the printer has no print player";
+      var x = -1;
+      for (index in 0...model.joints.length) if (model.joints[index].id == "x") x = index;
+      var dt = simulation.timestep, ticks = 0, limit = Math.round(30.0 / dt), finished = -1;
+      // The carriage, once the plan's setpoint has arrived at X ${(start+0.05)*1000} mm (the machine's x is the nozzle's distance from the
+      // bed's middle in the assembly, 110 mm less than the machine's), and for 0.3 s after.
+      var carriageLink = model.links.indexOf(model.joints[x].child);
+      var carriage:Array<Float> = [],
+        pathPoints:Array<Array<Float>> = [],
+        arrived = false,
+        origin:Null<Array<Float>> = null;
+      while (ticks++ < limit && player.failure == null && finished < 0) {
+        simulation.step();
+        var frame = world.snapshot().robots()[0];
+        if (origin == null
+          && Math.abs(frame.setpointPositions.get(x) + 0.110 - start) < 1e-9) origin =
+          simulation.physicalLinkPosition(0,
+          carriageLink);
+        if (!arrived && Math.abs(frame.setpointPositions.get(x) + 0.110 - (start + 0.05)) < 1e-9) arrived = true;
+        if (arrived) {
+          carriage.push(frame.positions.get(x) + 0.110);
+          pathPoints.push(simulation.physicalLinkPosition(0, carriageLink));
+        }
+        if (player.passes == 1) finished = ticks;
+      }
+      check(player.failure == null, "the move runs: " + player.failure);
+      check(finished > 0, "the move completes");
+      for (_ in 0...Math.round(0.3 / dt)) {
+        simulation.step();
+        carriage.push(world.snapshot().robots()[0].positions.get(x) + 0.110);
+        pathPoints.push(simulation.physicalLinkPosition(0, carriageLink));
+      }
+      ends.push(carriage[carriage.length - 1]);
+      finishes.push(finished);
+      step = dt;
+      // What is left shaking: how far the carriage strays from where it settles in the 150 ms after the setpoint arrives.
+      // The carriage as physics has it, along the way it settles from where it was when the setpoint arrived.
+      var last = pathPoints[pathPoints.length - 1];
+      check(origin != null, 'the carriage is seen at X ${start*1000} mm');
+      var direction = [for (axis in 0...3) last[axis] - origin[axis]];
+      var length = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
+      var along = [for (point in pathPoints)(direction[0]
+        * (point[0] - last[0]) + direction[1] * (point[1] - last[1]) + direction[2] * (point[2] - last[2]))
+        / Math.max(length,
+        1e-9)];
+      var tail = Math.round(0.05 / dt), settled = 0.0, ringing = 0.0;
+      for (index in along.length - tail...along.length) settled += along[index] / tail;
+      for (index in 0...Math.round(0.15 / dt)) ringing = Math.max(ringing, Math.abs(along[index] - settled));
+      // How often the carriage passes through where it settles: a spring that rings does, one that creeps does not.
+      var crossings = 0;
+      for (index in 1...Math.round(0.3 / dt)) if ((along[index] - settled) * (along[index - 1] - settled)
+        < 0.0) crossings++;
+      swings.push(crossings);
+      rings.push(ringing);
+      simulation.dispose();
+      session.dispose();
+    }
+    for (end in ends) check(Math.abs(end - (start + 0.05)) <= 20e-6,
+      'every move ends at X ${(start+0.05)*1000} mm: ${[for (value in ends) value * 1000].join(", ")} mm');
+    // The belts' damping ratio rides into the simulation (the printer's states 0.1): the carriage, which the device leaves to
+    // the belts, swings through its rest position instead of creeping to it, at the belts' frequency (the gate's analytic
+    // check and the simulation agree on the plant). A shaper at that frequency, and one ten percent either side of it,
+    // leave at least five times less of that swing.
+    check(rings[0] > 100e-6 && swings[0] >= 2,
+      'the plain move leaves the carriage swinging in MuJoCo: ${rings[0] * 1e6} um, ${swings[0]} crossings');
+    for (index in 1...variants.length) check(rings[index] * 5.0 <= rings[0],
+      'shaped at ${Math.round(variants[index].detune * 100)} % of the belts\' frequency the carriage swings '
+      + '${rings[index] * 1e6} um, the plain move ${rings[0] * 1e6} um: under 5x less');
+    var later = (finishes[1] - finishes[0]) * step;
+    // Kernel timing is checked exactly by the trajectory tests. This completion time also includes
+    // two controller admissions and settling; it is not just one impulse kernel's tail.
+    check(later > 0.0,
+      'the shaped move completes ${later * 1000} ms after the plain one (the shapers\' delay and tail)');
+    Sys.println('printer shaping: the moves end within ${Math.round(Math.max(Math.max(Math.abs(ends[0] - (start+0.05)), Math.abs(ends[1] - (start+0.05))), Math.max(Math.abs(ends[2] - (start+0.05)), Math.abs(ends[3] - (start+0.05)))) * 1e7) / 10} um of X ${(start+0.05)*1000} mm in MuJoCo; '
+      + 'the shaped one completes ${Math.round(later * 1000)} ms later; the carriage swings ${Math.round(rings[0] * 1e6)} um plain and ${Math.round(rings[1] * 1e6)} um shaped '
+      + '(${Math.round(rings[0] / Math.max(rings[1], 1e-9))}x less; ${Math.round(rings[2] * 1e6)} um at -10 %, ${Math.round(rings[3] * 1e6)} um at +10 %), ${swings[0]} crossings plain');
+  }
+
+  /**
+   * The editor's link to a printer: the print is sent to a Moonraker (a fake on a real socket) and started, and the
+   * printer model follows the machine over the WebSocket subscription, each update putting the model's axes and
+   * extruder where the nozzle is (`motion_report.live_position`, not the end of the queued moves), so the twin is
+   * exactly the machine's state after the one update. Then a Klipper config is installed: uploaded, the firmware
+   * restarted, read back.
+   */
+  public static function checkPrinterMirror(root:String):Void {
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.json").unwrap().toString();
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    var session = new ProjectDocumentSession(null, false);
+    session.openGeneratedProject(generated, manifest);
+    var job = session.printJob, definition = session.projectAssemblyDefinition;
+    if (job == null || definition == null) throw "the printer project has no print to send";
+    var runtime = Runtime.start();
+    var fake = FakeMoonrakerServer.start(runtime, 36292);
+    var link = new PrinterLink(runtime.events);
+    var seen:Array<MoonrakerStatus> = [];
+    link.onStatus = status -> {
+      seen.push(status);
+      PrinterMirror.follow(session, status);
+    };
+    check(PrinterLink.parse("printer.local").port == 7125 && PrinterLink.parse("10.0.0.5:80").port == 80,
+      "an address is host or host:port");
+    check(PrinterLink.parse("[fe80::1]:80").host == "fe80::1"
+      && PrinterLink.parse("[fe80::1]:80").port == 80 && PrinterLink.parse("[::1]").port == 7125
+      && PrinterLink.parse("::1").host == "::1" && PrinterLink.parse("::1").port == 7125,
+      "an IPv6 literal is bracketed with a port, or bare without one");
+    check(processkit.moonraker.HttpFrames.HttpRequest.authority("fe80::1",
+      80) == "[fe80::1]:80" && processkit.moonraker.HttpFrames.HttpRequest.authority("a.b",
+      80) == "a.b:80",
+      "the Host header brackets an IPv6 literal");
+    var refused = false;
+    try PrinterLink.parse("host:port") catch (_:Dynamic) refused = true;
+    check(refused, "an address with a bad port is refused");
+    fake.route = [[10.0, 10.0, 0.2, 0.0], [60.0, 10.0, 0.2, 5.0], [60.0, 60.0, 0.2, 10.0]];
+    fake.speed = 30.0;
+    link.connect("127.0.0.1:36292");
+    function pump(until:Void->Bool, what:String):Void {
+      var limit = Sys.time() + 5.0;
+      while (!until() && Sys.time() < limit && link.error == null) {
+        while (runtime.events.poll()) {}
+        fake.poll();
+        link.poll(Sys.time());
+        runtime.events.wait(0.001);
+      }
+      check(link.error == null, '$what: ${link.error}');
+      check(until(), '$what timed out');
+    }
+    pump(() -> link.connected() && link.status != null, "subscribing");
+    link.send("printer.gcode", job.source, true);
+    pump(() -> fake.state == "printing", "sending the print");
+    check(fake.files.get("printer.gcode") == job.source, "the machine received the program whole");
+    pump(() -> seen[seen.length - 1].state == "printing", "the start of the print is pushed");
+    // The twin follows: one update of the machine and the model stands exactly where the nozzle is, not where the queue ends.
+    var unit = 0.001 / session.assemblyUnitMetres();
+    function modelAt(id:String):Float {
+      var record = session.projectAssemblyState;
+      if (record == null) throw "no assembly state";
+      return new AssemblyState(definition, record).joint(id);
+    }
+    var worstOff = 0.0, worstExtruder = 0.0, ahead = 0.0;
+    for (step in 0...40) {
+      var before = seen.length;
+      fake.advance(0.05);
+      pump(() -> seen.length > before, "update " + step);
+      check(seen.length == before + 1, "one advance of the machine is one update");
+      var status = seen[seen.length - 1];
+      for (axis in 0...3) worstOff = Math.max(worstOff, Math.abs(modelAt(job.axes[axis]) - fake.position[axis] * unit));
+      worstExtruder = Math.max(worstExtruder,
+        Math.abs(modelAt(job.extruder) * job.gearRadius * 1000.0 - fake.position[3]));
+      ahead = Math.max(ahead, Math.abs(modelAt(job.axes[0]) - status.queuedPosition[0] * unit));
+    }
+    check(worstOff < 1e-9, 'the model is where the nozzle is after each update (off by ${worstOff})');
+    check(ahead > 1.0, 'and not where the queued moves end, which is ahead of it (${ahead} units)');
+    check(worstExtruder < 1e-6, 'the extruder follows the filament position to ${worstExtruder} mm');
+    check(fake.position[0] > 40.0 && fake.state == "printing" && modelAt(job.axes[0]) / unit > 10.0,
+      "the toolhead went somewhere and the model with it");
+    link.pause();
+    pump(() -> fake.state == "paused", "pause");
+    link.resume();
+    pump(() -> fake.state == "printing", "resume");
+    link.cancel();
+    pump(() -> fake.state == "cancelled", "cancel");
+    pump(() -> seen[seen.length - 1].state == "cancelled", "the cancel is mirrored");
+    // A Klipper config goes to the machine and is read back.
+    var text =
+      "[stepper_x]\nrotation_distance: 40\nmicrosteps: 16\n\n[extruder]\nrotation_distance: 22.93\ngear_ratio: 54:18\n";
+    link.installConfig("printer.cfg", text, KlipperConfig.parse(text));
+    pump(() -> link.configMismatches != null, "installing the config");
+    var first = link.configMismatches;
+    if (first == null) throw "the install did not finish";
+    check(first.length == 0 && fake.configFiles.get("printer.cfg") == text && fake.restarts == 1,
+      'Klipper runs the config that was sent ($first)');
+    fake.deviations.set("extruder/rotation_distance", "23.5");
+    link.installConfig("printer.cfg", text, KlipperConfig.parse(text));
+    pump(() -> link.configMismatches != null, "installing it again");
+    var second = link.configMismatches;
+    if (second == null) throw "the second install did not finish";
+    check(second.length == 1 && second[0].indexOf("rotation_distance") >= 0,
+      'a value Klipper changed is reported ($second)');
+    check(link.summary().indexOf("differs") >= 0, "and the link says so");
+    link.disconnect();
+    fake.stop();
+    runtime.dispose();
+    Sys.println('printer link: ${seen.length} updates mirrored, the model exactly at the nozzle, ${Math.round(ahead * 10) / 10} units behind the queue end; config install checked');
+    session.dispose();
+  }
+
+  /** The filament a printer program feeds, millimetres: the sum of its extrusion words (relative extrusion). */
+  static function programFilament(source:String):Float {
+    var total = 0.0;
+    for (line in source.split("\n")) {
+      var words = line.split(";")[0].split(" ");
+      if (words.length == 0 || ["G0", "G1", "G2", "G3"].indexOf(words[0]) < 0) continue;
+      for (word in words) if (word.length > 1 && word.charAt(0) == "E") total += Std.parseFloat(word.substr(1));
+    }
+    return total;
+  }
+
+  static function median(values:Array<Float>):Float {
+    var sorted = values.copy();
+    sorted.sort(Reflect.compare);
+    return sorted.length == 0 ? Math.NaN : sorted[sorted.length >> 1];
+  }
+
+  static function checkPrinterFeedOverride(player:PrintProgramPlayer):Void {
+    for (scale in [0.5, 2.0]) {
+      var refusal = "";
+      try player.setSpeedOverride(scale) catch (error:Dynamic) refusal = Std.string(error);
+      check(refusal.indexOf("needs J7 timing") >= 0, "TOPP-RA printer explains unavailable feed override");
+      check(player.speedOverride == 1.0, "refused printer override preserves programmed feed");
+    }
+    player.setSpeedOverride(1.0);
+    check(player.speedOverride == 1.0, "TOPP-RA printer accepts programmed feed");
+    var reason = player.speedOverrideUnavailableReason();
+    check(reason != null && reason.indexOf("needs J7 timing") >= 0,
+      "printer exposes the unavailable override reason to its panel");
+  }
+
+  /**
+   * The printer prints the small tab the project ships, on the shared MuJoCo simulation through the virtual device that
+   * runs its heaters: the hotend and bed heat up and the program waits for them, the print finishes with no stall, fault
+   * or failure, the extruder feeds the filament the program asks for, and unavailable feed changes are explicitly refused.
+   */
+  static function printSmallTab(session:ProjectDocumentSession,
+      simulation:ApplicationSimulation,
+      world:RobotWorld,
+      model:RobotModel):Void {
+    var player = PrintSessionProvider.player(simulation), job = session.printJob;
+    if (player == null || job == null) throw "the printer has no print player";
+    checkPrinterFeedOverride(player);
+    function joint(id:String):Int {
+      for (index in 0...model.joints.length) if (model.joints[index].id == id) return index;
+      throw 'the printer has no joint $id';
+    }
+    var e = joint("e");
+    // The material is measured by rays: half a tenth of a millimetre between them keeps a bead of 0.4 mm to eight.
+    player.stockSpacing = 0.00005;
+    var dt = simulation.timestep, every = 5;
+    function robot():robotkit.core.RobotSnapshot return world.snapshot().robots()[0];
+    var first = robot();
+    var e0 = first.positions.get(e);
+    var hotendAt = -1.0, bedAt = -1.0, ticks = 0, limit = Math.round(1500.0 / dt);
+    // The filament each whole layer takes: pressure advance runs the extruder ahead of the path while it speeds up and
+    // behind while it slows down, so filament per path holds over a layer, not sample by sample (and a path measured
+    // from samples cuts more of each corner the faster it is run). Layers 2 and 4 are solid with the same infill
+    // angle and programmed feed: the same path, so the same filament.
+    var fedByLayer:Array<Float> = [for (_ in 0...8) 0.0];
+    var lastE = e0, overrideRejected = false, detail = "";
+    var holdRequested = false, resumed = false, holdRequestedAt = -1;
+    var wall = Sys.time();
+    var slowestStep = 0.0, slowestAt = 0.0;
+    while (player.passes == 0 && player.failure == null && ticks++ < limit) {
+      var stepBegan = Sys.time();
+      simulation.step();
+      var stepTook = Sys.time() - stepBegan;
+      if (stepTook > slowestStep) {
+        slowestStep = stepTook;
+        slowestAt = ticks * dt;
+      }
+      if (ticks % every != 0) continue;
+      var seen = robot();
+      var now = ticks * dt;
+      var hotend = player.heaterReading("hotend"), bed = player.heaterReading("bed");
+      if (hotendAt < 0 && hotend != null && hotend.atTarget) hotendAt = now;
+      if (bedAt < 0 && bed != null && bed.atTarget) bedAt = now;
+      // An unavailable override during printing must leave the programmed feed and filament intact.
+      if (detail == "" && player.layer == 2) detail = player.statusDetail();
+      if (!overrideRejected && player.layer >= 3) {
+        checkPrinterFeedOverride(player);
+        overrideRejected = true;
+      }
+      if (!holdRequested && player.layer == 1) {
+        player.hold();
+        holdRequested = true;
+        holdRequestedAt = ticks;
+      }
+      if (holdRequested && !resumed && ticks > holdRequestedAt + 25 && player.held()) {
+        player.resume();
+        resumed = true;
+      }
+      var fed = (seen.positions.get(e) - lastE) * job.gearRadius;
+      if (player.layer >= 0 && player.layer < 8) fedByLayer[player.layer] += fed;
+      lastE = seen.positions.get(e);
+    }
+    var wallSeconds = Sys.time() - wall;
+    check(player.failure == null, "the printer prints its tab: " + player.failure);
+    check(player.passes == 1, 'the print finishes in ${ticks * dt} s (limit ${limit * dt} s)');
+    check(hotendAt > 0 && bedAt > 0, "both heaters reached their targets before the print");
+    var end = robot();
+    var fedMillimetres = (end.positions.get(e) - e0) * job.gearRadius * 1000.0;
+    var asked = programFilament(job.source);
+    check(Math.abs(fedMillimetres - asked) <= 0.01 * asked,
+      'the extruder feeds ${fedMillimetres} mm of filament, the program asks for ${asked} mm');
+    check(overrideRejected, "printer refused feed override during an actual print");
+    check(holdRequested && resumed, "TOPP-RA printer completes ordinary executor hold/resume during printing");
+    var slow = fedByLayer[4], fast = fedByLayer[2];
+    check(fast > 0.001, 'layer 2 takes filament: ${fast * 1000.0} mm');
+    check(Math.abs(slow - fast) <= 0.02 * fast,
+      'layer 4 takes ${slow * 1000.0} mm of filament, matching layer 2 at programmed feed ${fast * 1000.0} mm');
+    // The panel shows the print: its layer and temperatures in the status, and the controls a CNC program has.
+    check(detail.indexOf('layer 2/${player.layerCount}') >= 0
+      && detail.indexOf("hotend 2") >= 0 && detail.indexOf("bed 6") >= 0,
+      'the print status names the layer and the temperatures: $detail');
+    var fonts = FontCollection.create();
+    fonts.add(tests.TestPaths.font());
+    var theme = Theme.dark();
+    var ui = new UiContext(null, fonts, theme);
+    var printPanel = new app.editor.CncPanel();
+    printPanel.update(simulation);
+    var shown = ui.submit(printPanel.build(simulation, theme.tokens), new LayoutFrame(480.0, 720.0));
+    var speedControl = tests.UiQuery.find(shown, "Speed override", AccessibilityRole.Slider);
+    check(tests.UiQuery.find(shown, "Hold", AccessibilityRole.Button) != null && speedControl != null
+      && speedControl.semantics != null
+      && speedControl.semantics.states.contains(haxeon.ui.semantics.Semantics.AccessibilityState.Disabled),
+      "printer panel retains hold and disables the unavailable feed slider");
+    var speedReason = tests.UiQuery.first(shown,
+      node -> node.semantics != null && node.semantics.label != null
+      && node.semantics.label.indexOf("needs J7 timing") >= 0);
+    check(speedReason != null,
+      "printer panel explains why feed override is unavailable");
+    // What the nozzle laid, measured on the printed material: the tab's volume, its box, and nothing beyond its footprint
+    // and a bead (the skirt and the purge line are away from it).
+    var laid = player.stock;
+    if (laid == null) throw "the print laid no material";
+    var tab = measurePrinted(laid.stock, 0.105, 0.115, 0.105, 0.115, 0.0005, laid.center);
+    var cad = 10.0 * 10.0 * 1.2 * 1e-9;
+    check(Math.abs(tab.volume - cad) <= 0.03 * cad,
+      'the tab holds ${tab.volume * 1e9} mm^3 of material, its CAD volume is ${cad * 1e9}');
+    for (axis in 0...3) {
+      var wanted = [[0.105, 0.115], [0.105, 0.115], [0.0, 0.0012]][axis];
+      check(Math.abs(tab.low[axis] - wanted[0]) <= 0.0002 && Math.abs(tab.high[axis] - wanted[1]) <= 0.0002,
+        'the tab spans ${tab.low[axis] * 1000}..${tab.high[axis] * 1000} mm on axis $axis, CAD ${wanted[0] * 1000}..${wanted[1] * 1000}');
+    }
+    check(tab.outside <= 1e-12, 'nothing is laid next to the tab but the skirt: ${tab.outside * 1e9} mm^3');
+    var skirt = laid.deposited - tab.volume;
+    check(skirt > 0 && laid.beads > 100,
+      'the skirt and the purge line were laid too ($skirt m^3 in ${laid.beads} beads)');
+    var checks = player.planChecks();
+    check(checks.count(PlanDiagnosticKind.StepperStall) == 0,
+      'no plan of the print stalls a stepper (${checks.count(PlanDiagnosticKind.StepperStall)} findings)');
+    check(end.safety == 0 && end.faultCode == 0, "the print ends with the runtime ready and no fault");
+    Sys.println('printer: SmallTab printed in ${Math.round(ticks * dt * 10) / 10} s (heat-up: hotend ${Math.round(hotendAt * 10) / 10} s, bed ${Math.round(bedAt * 10) / 10} s), '
+      + '${player.layerCount} layers, filament ${Math.round(fedMillimetres * 100) / 100} of ${Math.round(asked * 100) / 100} mm, '
+      + 'a layer takes ${Math.round(fast * 1e5) / 100} mm of filament at programmed feed and ${Math.round(slow * 1e5) / 100} mm after ordinary hold/resume; '
+      + 'plan checks: ${checks.plans} plans, ${checks.flagged} flagged, worst torque ${Math.round(checks.worstTorqueRatio * 100)} % (${checks.worstMotor}), '
+      + 'worst deviation ${Math.round(checks.worstDeviation * 1e6)} um (${checks.worstAxis}); '
+      + 'motion cost ${Math.round(player.motionSeconds * 10) / 10} s of ${Math.round(wallSeconds * 10) / 10} s wall, slowest tick ${Math.round(player.slowestUpdate * 1000)} ms, '
+      + 'the program started in ${Math.round(player.runSeconds * 1000)} ms; the slowest simulated tick took ${Math.round(slowestStep * 1000)} ms, at ${Math.round(slowestAt * 10) / 10} s');
+    Sys.println('printer: the print laid ${Math.round(laid.deposited * 1e10) / 10} mm^3 in ${laid.beads} beads for ${Math.round(asked * 2.405 * 10) / 10} mm^3 of filament; the tab holds '
+      + '${Math.round(tab.volume * 1e10) / 10} mm^3 of its CAD ${Math.round(cad * 1e10) / 10} (${Math.round((tab.volume / cad - 1.0) * 1000) / 10} %), spans '
+      + '${Math.round(tab.low[0] * 1e4) / 10}..${Math.round(tab.high[0] * 1e4) / 10} x ${Math.round(tab.low[1] * 1e4) / 10}..${Math.round(tab.high[1] * 1e4) / 10} x '
+      + '${Math.round(tab.low[2] * 1e4) / 10}..${Math.round(tab.high[2] * 1e4) / 10} mm, ${Math.round(tab.outside * 1e12) / 1000} mm^3 beside it; '
+      + 'laying ${Math.round(player.depositSeconds * 10) / 10} s, meshing ${Math.round(player.meshingSeconds * 10) / 10} s');
+  }
+
+  public static function checkCoreXyPlotter(root:String):Void {
+    var manifest =
+      std.fs.Files.canonical(root + "/machinekit/examples/corexy/materia.project.json").unwrap().toString();
+    var generated = MateriaProjectRunner.loadProject(manifest);
+    var session = new ProjectDocumentSession(null, false);
+    session.openGeneratedProject(generated, manifest);
+    var definition = session.projectAssemblyDefinition, physical = session.projectPhysical;
+    if (definition == null || physical == null) throw "the plotter has no assembly to build a robot from";
+    var model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
+    check(model.couplings.length == 16 && model.actuators.length == 2,
+      'the plotter has 16 belt couplings and two motors, got ${model.couplings.length} and ${model.actuators.length}');
+    var leaders = new Map<String, Int>();
+    for (coupling in model.couplings) leaders.set(coupling.follower,
+      (leaders.exists(coupling.follower) ? leaders.get(coupling.follower) : 0) + 1);
+    check(leaders.get("pulleyA-turn") == 2 && leaders.get("pulleyB-turn") == 2 && leaders.get("idlerAStart-turn") == 1,
+      "each motor's pulley follows two axes, a gantry idler one");
+    var compiled = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    check(compiled.couplings.length == 16, "the runtime blueprint carries a coupling for each term");
+    var xLimits = model.coupledLimits("x"), yLimits = model.coupledLimits("y");
+    check(Math.abs(xLimits.requireVelocity() - 0.6496) < 1e-3
+      && Math.abs(xLimits.requireVelocity() - yLimits.requireVelocity()) < 1e-12,
+      'both axes get 650 mm/s from the two motors, got ${xLimits.requireVelocity()} and ${yLimits.requireVelocity()}');
+    check(xLimits.requireAcceleration() > yLimits.requireAcceleration() && yLimits.requireAcceleration() > 20,
+      'the carriage accelerates harder than the gantry it rides: ${xLimits.requireAcceleration()} against ${yLimits.requireAcceleration()}');
+    Sys.println('corexy plotter: axes to ${Math.round(xLimits.requireVelocity() * 1e4) / 10} mm/s and ${Math.round(xLimits.requireAcceleration() * 1e3) / 1e3} m/s²');
+    var world = new RobotWorld();
+    var simulation = new ApplicationSimulation(world);
+    simulation.setBackend(ApplicationSimulation.MUJOCO);
+    check(simulation.rebuild(session.sensors, session.scene, session),
+      "the plotter builds in the shared simulation: " + simulation.error);
+    var player = machinekit.process.program.MachineProgramSessionProvider.player(simulation);
+    if (player == null) throw "the generated plotter has no app program player";
+    check(generated.machineMotion != null
+      && generated.machineMotion.virtualDevice == true && generated.machineMotion.belts.length == 2,
+      "the plotter artifact carries its two physical belt routes");
+    simulation.capturePresentationSnapshot();
+    var initialDisplays = simulation.beltDisplayUpdates();
+    var moving = false;
+    var tick = 0;
+    while (player.passes == 0 && player.failure == null && tick++ < 1000) {
+      simulation.step();
+      var seen = world.snapshot().robots()[0];
+      for (joint in 0...model.joints.length) if (model.joints[joint].id == "x"
+        && Math.abs(seen.positions.get(joint)) > 0.01) moving = true;
+      if (tick % 40 == 0) simulation.capturePresentationSnapshot();
+    }
+    check(player.failure == null && player.passes > 0 && moving,
+      'the plotter plays its square and diagonals in the app (${player.failure}, $tick ticks)');
+    check(simulation.beltDisplayUpdates() > initialDisplays, "belt geometry follows the presented moving pose");
+    check(simulation.reset(), "the plotter simulation resets");
+    check(player.passes == 0, "reset clears the program's pass count");
+    var observed = world.snapshot().robots();
+    check(observed.length == 1, "the plotter is the one robot in the world");
+    var worst = 0.0;
+    for (joint in 0...model.joints.length) worst = Math.max(worst, Math.abs(observed[0].positions.get(joint)));
+    check(worst < 1e-3, 'reset restores the plotter to home, its joints at most $worst from home');
+    for (_ in 0...25) simulation.step();
+    check(player.motion.running && player.failure == null, "the plotter's program restarts after reset");
+    simulation.dispose();
+    session.dispose();
+  }
+}

@@ -9,13 +9,12 @@ import std.Int64;
 /** Closed/cutting protection and partially open recovery use distinct collision states. */
 @:access(app.ApplicationSimulation)
 @:access(robotkit.simulation.Simulation)
-@:access(app.ProjectSourceTests)
 @:access(processkit.session.MissionPlayer)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class TendingZonePlanningTests {
   public static function run(root:String):Void {
-    var cell = ProjectSourceTests.openTendingCell(root);
+    var cell = MachineTendingProjectTests.openTendingCell(root);
     try {
       var mission = processkit.session.MissionSessionProvider.player(cell.simulation),
         cnc = CncSessionProvider.player(cell.simulation);
@@ -24,19 +23,19 @@ class TendingZonePlanningTests {
         cnc.robot.runtime.writeOutput(RobotInterfaceChannels.DOOR_OPEN, ProcessEventValue.Digital(open));
         cnc.robot.runtime.writeOutput(RobotInterfaceChannels.DOOR_CLOSED, ProcessEventValue.Digital(closed));
         cnc.robot.runtime.writeOutput(RobotInterfaceChannels.IN_CYCLE, ProcessEventValue.Digital(cutting));
-        var snapshot = ProjectSourceTests.heldSnapshot(mission.cellCollisionSnapshot([]));
+        var snapshot = ProjectSourceTestSupport.heldSnapshot(mission.cellCollisionSnapshot([]));
         var zones = [for (hull in snapshot.hulls) if (StringTools.startsWith(hull.id, "robot-zone/")) hull].length;
         return {zones: zones, other: snapshot.hulls.length - zones};
       }
       var closed = state(false, true, false), partial = state(false, false, false), open = state(true, false, false);
       var cutting = state(true, false, true);
-      ProjectSourceTests.check(closed.zones > 0, "Closed mill contributes its protected robot-zone geometry");
-      ProjectSourceTests.check(partial.zones == 0,
+      ProjectSourceTestSupport.check(closed.zones > 0, "Closed mill contributes its protected robot-zone geometry");
+      ProjectSourceTestSupport.check(partial.zones == 0,
         "A partially open door permits collision-checked recovery retreat");
-      ProjectSourceTests.check(open.zones == 0, "Open idle mill permits handling access");
-      ProjectSourceTests.check(cutting.zones == closed.zones,
+      ProjectSourceTestSupport.check(open.zones == 0, "Open idle mill permits handling access");
+      ProjectSourceTestSupport.check(cutting.zones == closed.zones,
         "Cutting retains protected-zone geometry independently of door feedback");
-      ProjectSourceTests.check(closed.other > 0 && partial.other == closed.other && open.other == closed.other
+      ProjectSourceTestSupport.check(closed.other > 0 && partial.other == closed.other && open.other == closed.other
         && cutting.other == closed.other,
         "Door, machine, robot and workpiece collision geometry remain in every planning state");
     } catch (error:Dynamic) {
@@ -51,7 +50,7 @@ class TendingZonePlanningTests {
 
   /** Inject the scanner's occupied field image, then observe the real pneumatic door, not only PLC coils. */
   static function checkPhysicalDoorReversal(root:String):Void {
-    var cell = ProjectSourceTests.openTendingCell(root);
+    var cell = MachineTendingProjectTests.openTendingCell(root);
     try {
       var app = cell.simulation,
         mission = processkit.session.MissionSessionProvider.player(app),
@@ -59,7 +58,8 @@ class TendingZonePlanningTests {
         active = app.activeSession();
       if (mission == null || cnc == null || active == null) throw "Door reversal fixture lost its controller";
       // Freeze the production mission: this fixture scripts cabinet requests without camera work or CNC cutting.
-      ProjectSourceTests.check(app.members.remove(mission), "The scripted door test freezes the production mission");
+      ProjectSourceTestSupport.check(app.members.remove(mission),
+        "The scripted door test freezes the production mission");
       var runtime = cnc.robot.runtime;
       var door = cnc.robot.robot.description().joints.indexOf("mill/door");
       if (door < 0 || cnc.interfaceSensorIds == null) throw "Door reversal fixture lost its door or scanner";
@@ -69,7 +69,7 @@ class TendingZonePlanningTests {
       function wait(label:String, condition:Void->Bool, seconds:Float):Void {
         var deadline = active.simulationTime() + seconds;
         while (!condition() && active.simulationTime() < deadline) app.step();
-        ProjectSourceTests.check(condition(),
+        ProjectSourceTestSupport.check(condition(),
           '$label within $seconds s (door ${position() * 1000} mm, alarm ${cnc.interfaceAlarm})');
       }
       for (_ in 0...20) app.step();
@@ -79,7 +79,7 @@ class TendingZonePlanningTests {
         5);
       request(RobotInterfaceChannels.REQUEST_DOOR_OPEN, false);
       for (_ in 0...3) app.step();
-      ProjectSourceTests.check(!cnc.robotInZone, "The scanner sees a clear zone before closing");
+      ProjectSourceTestSupport.check(!cnc.robotInZone, "The scanner sees a clear zone before closing");
       var opened = position();
       request(RobotInterfaceChannels.REQUEST_DOOR_CLOSE, true);
       wait("The physical door starts closing", () -> position() < opened - 0.03, 2);
@@ -98,15 +98,15 @@ class TendingZonePlanningTests {
         app.step();
         least = Math.min(least, position());
       }
-      ProjectSourceTests.check(cnc.interfaceAlarm == cnckit.controller.RobotInterfaceAlarm.RobotInZone,
+      ProjectSourceTestSupport.check(cnc.interfaceAlarm == cnckit.controller.RobotInterfaceAlarm.RobotInZone,
         "A scanner intrusion raises the typed closing-door alarm");
       var velocity = cnc.robot.robot.snapshot().velocities.get(door);
-      ProjectSourceTests.check(velocity > 0.0 && position() > least,
+      ProjectSourceTestSupport.check(velocity > 0.0 && position() > least,
         'The latched pneumatic door reverses within 0.1 s of intrusion (velocity $velocity m/s)');
       wait("The physical door reopens while the zone remains occupied",
         () -> cnc.lastInterfaceOutputs != null && cnc.lastInterfaceOutputs.doorOpen,
         5);
-      ProjectSourceTests.check(cnc.interfaceAlarm == cnckit.controller.RobotInterfaceAlarm.RobotInZone,
+      ProjectSourceTestSupport.check(cnc.interfaceAlarm == cnckit.controller.RobotInterfaceAlarm.RobotInZone,
         "Reopening does not clear the intrusion alarm or restart closing");
       Sys.println('tending door intrusion: reversed in <=0.1 s, additional closure ${(entered - least) * 1000} mm, reopened with alarm latched');
     } catch (error:Dynamic) {

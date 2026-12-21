@@ -4,13 +4,12 @@ import materia.assembly.AssemblyFrames;
 import robotkit.execution.ProcessEventValue;
 
 /** Isolates the real cell's pneumatic door and cushion from CNC/handling sequencing. */
-@:access(app.ProjectSourceTests)
 @:access(app.ApplicationSimulation)
 @:access(toolpathkit.motion.ToolpathPlayer)
 @:access(toolpathkit.motion.CncProgramPlayer)
 class TendingDoorStopTests {
   public static function run(root:String):Void {
-    var cell = ProjectSourceTests.openTendingCell(root);
+    var cell = MachineTendingProjectTests.openTendingCell(root);
     var simulation = cell.simulation, session = cell.session;
     var phase = "setup";
     var originalMembers = simulation.members.copy();
@@ -56,7 +55,7 @@ class TendingDoorStopTests {
         var q = position();
         low = Math.min(low, q);
         high = Math.max(high, q);
-        ProjectSourceTests.check(q >= limits.lowerLimit - limits.overtravel
+        ProjectSourceTestSupport.check(q >= limits.lowerLimit - limits.overtravel
           && q <= limits.upperLimit + limits.overtravel,
           'Door stays inside its declared cushion in $phase at ${now()} s: $q m, velocity ${simulation.simulation.jointSample(cnc.machineRobotIndex, joint).get_velocity()} m/s');
       }
@@ -69,7 +68,7 @@ class TendingDoorStopTests {
         command(open);
         var target = open ? limits.upperLimit : limits.lowerLimit, deadline = now() + 8;
         while (Math.abs(position() - target) > 0.0005 && now() < deadline) step();
-        ProjectSourceTests.check(Math.abs(position() - target) <= 0.0005, 'Door reaches its $phase switch');
+        ProjectSourceTestSupport.check(Math.abs(position() - target) <= 0.0005, 'Door reaches its $phase switch');
         hold(1);
       }
       for (cycle in 0...3) {
@@ -86,7 +85,7 @@ class TendingDoorStopTests {
         phase = "closing against the rail obstruction";
         command(false);
         hold(1);
-        ProjectSourceTests.check(position() > limits.lowerLimit + 0.01,
+        ProjectSourceTestSupport.check(position() > limits.lowerLimit + 0.01,
           "The physical rail obstruction prevents closure");
         phase = "releasing the obstruction and reversing to the open stop";
         // Withdraw vertically at 0.1 m/s before parking a body that no longer touches the rail.

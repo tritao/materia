@@ -8,7 +8,7 @@ import processkit.session.MissionPlayer;
 import robotkit.world.RobotWorld;
 import spatialkit.Transform3;
 
-@:access(app.ProjectSourceTests) @:access(processkit.session.MissionPlayer) @:access(processkit.session
+@:access(processkit.session.MissionPlayer) @:access(processkit.session
   .MissionHandling) class OverheadArmTests {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
@@ -29,8 +29,8 @@ import spatialkit.Transform3;
         check(simulation.rebuild(session.sensors, session.scene, session), "Overhead arm builds: " + simulation.error);
         var mission = processkit.session.MissionSessionProvider.player(simulation);
         if (mission == null) throw "Overhead arm has no mission";
-        var channel = ProjectSourceTests.singleHandlingChannel(mission);
-        var runner = ProjectSourceTests.handlingRunner(mission, channel);
+        var channel = ProjectSourceTestSupport.singleHandlingChannel(mission);
+        var runner = ProjectSourceTestSupport.handlingRunner(mission, channel);
         var solver:ManipulatorKinematics = cast runner.motion.compiler.solver;
         var indices = runner.motion.jointIndices;
         check(indices.length == 9, "XYZ gantry and six-axis arm share one logical motion group");
