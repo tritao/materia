@@ -1,8 +1,33 @@
 package materia.casting;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.json.Json;
+import std.json.JsonValue;
 
 class CastingRecordCodec {
+  /** Parse JSON text into plain Haxe values using `std.json.Json`. */
+  public static function parseJson(text:String):Dynamic return fromJson(Json.parse(text).unwrap());
+
+  /** Project a `JsonValue` tree into plain Haxe values for record validators. */
+  public static function fromJson(value:JsonValue):Dynamic return switch value {
+    case Null:
+      null;
+    case Bool(b):
+      b;
+    case Integer(v):
+      v >= -2147483648 && v <= 2147483647 ? v.toInt() : v.toFloat();
+    case Number(v):
+      v;
+    case Text(s):
+      s;
+    case List(items):
+      [for (item in items) fromJson(item)];
+    case Object(obj):
+      var result:Dynamic = {};
+      for (entry in obj) Reflect.setField(result, entry.name, fromJson(entry.value));
+      result;
+  };
+
   /** Assembly instance paths qualify local IDs without allowing empty or parent segments. */
   public static function referencePath(value:String):Void {
     if (value == null || value.length == 0) throw "Invalid casting reference path";

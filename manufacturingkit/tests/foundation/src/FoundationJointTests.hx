@@ -39,8 +39,8 @@ class FoundationJointTests {
     cureBeforeTorque: true
   };
   public static function run():Void {
-    var source = example(), saved = haxe.Json.stringify(J.snapshot(source));
-    check(haxe.Json.stringify(J.snapshot(haxe.Json.parse(saved))) == saved,
+    var source = example(), saved = materia.project.CanonicalJson.write(J.snapshot(source));
+    check(materia.project.CanonicalJson.write(J.snapshot(materia.casting.CastingRecordCodec.parseJson(saved))) == saved,
       "joint records round trip without physical evidence placeholders");
     var copy = J.snapshot(source);
     copy.seats[0].lower.member = "changed";
@@ -61,11 +61,11 @@ class FoundationJointTests {
     other.jacks[0].id = "rear";
     other.jacks[0].screw = "rear-jack";
     ordered.jacks.push(other.jacks[0]);
-    var canonical = haxe.Json.stringify(J.snapshot(ordered));
+    var canonical = materia.project.CanonicalJson.write(J.snapshot(ordered));
     ordered.jacks.reverse();
-    check(haxe.Json.stringify(J.snapshot(ordered)) == canonical,
+    check(materia.project.CanonicalJson.write(J.snapshot(ordered)) == canonical,
       "jack array order does not change the source encoding");
-    var value:Dynamic = haxe.Json.parse(saved);
+    var value:Dynamic = materia.casting.CastingRecordCodec.parseJson(saved);
     Reflect.setField(value, "gapMm", null);
     rejects(() -> J.snapshot(value), "gapMm");
     source = example();
@@ -83,7 +83,7 @@ class FoundationJointTests {
     source = example();
     source.cureBeforeTorque = false;
     rejects(() -> J.snapshot(source), "cure before final torque");
-    value = haxe.Json.parse(saved);
+    value = materia.casting.CastingRecordCodec.parseJson(saved);
     Reflect.setField(value, "cureBeforeTorque", "true");
     rejects(() -> J.snapshot(value), "cure before final torque");
     source = example();
@@ -101,10 +101,10 @@ class FoundationJointTests {
     source = example();
     source.jacks[0].receiver.member = "../block";
     rejects(() -> J.snapshot(source), "reference path");
-    value = haxe.Json.parse(saved);
+    value = materia.casting.CastingRecordCodec.parseJson(saved);
     Reflect.setField(value, "route", "bonded-ish");
     rejects(() -> J.snapshot(value), "Unknown foundation joint route");
-    value = haxe.Json.parse(saved);
+    value = materia.casting.CastingRecordCodec.parseJson(saved);
     Reflect.setField(value, "jackingReference", "free-text");
     rejects(() -> J.snapshot(value), "Unexpected casting record fields");
     source = example();

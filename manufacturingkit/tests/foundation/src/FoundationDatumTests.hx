@@ -23,8 +23,10 @@ class FoundationDatumTests {
     tertiary: {id: "a-tertiary", reference: DatumReference.InsertInterface("seat", "edge"), frame: F.identity()}
   };
   public static function run():Void {
-    var s = scheme(), saved = haxe.Json.stringify(FoundationDatums.record(s));
-    check(haxe.Json.stringify(FoundationDatums.record(FoundationDatums.snapshot(haxe.Json.parse(saved)))) == saved,
+    var s = scheme(), saved = materia.project.CanonicalJson.write(FoundationDatums.record(s));
+    check(materia.project.CanonicalJson
+      .write(FoundationDatums.record(FoundationDatums.snapshot(materia.casting.CastingRecordCodec.parseJson(saved))))
+      == saved,
       "datum scheme round trip");
     check(FoundationDatums.ordered(s)[0].id == "z-primary" && FoundationDatums.ordered(s)[2].id == "a-tertiary",
       "datum precedence remains semantic rather than alphabetical");
@@ -67,7 +69,7 @@ class FoundationDatumTests {
     s = scheme();
     s.primary.frame.qw = 0;
     rejects(() -> FoundationDatums.copy(s), "unit rotation");
-    var bad:Dynamic = haxe.Json.parse(saved);
+    var bad:Dynamic = materia.casting.CastingRecordCodec.parseJson(saved);
     Reflect.setField(bad, "oldDatum", true);
     rejects(() -> FoundationDatums.snapshot(bad), "Unexpected casting record fields");
     var envelope = materia.casting.CastingEnvelope.build(100, 80, 60);

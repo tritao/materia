@@ -757,7 +757,7 @@ class CastingMoldTests {
     p = CastingMoldPlanner.plan(d, o);
     p.openings.pop();
     rejects(() -> CastingMoldPlanner.validate(p), "unclassified opening rejected");
-    var legacyOptions:Dynamic = haxe.Json.parse(ToolingCodec.canonical(o));
+    var legacyOptions:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(o));
     Reflect.setField(legacyOptions, "anchorage", new Array<Dynamic>());
     rejects(() -> MoldOptions.read(legacyOptions), "obsolete duplicate process anchorage rejected");
     var raw:Dynamic = MoldOptions.record(o);
@@ -772,10 +772,11 @@ class CastingMoldTests {
       pieces: [{x: 0.0, y: 0.0, z: 0.0, width: 10.0, depth: 20.0, height: 30.0}]
     };
     var encoded = ToolingCodec.canonical(MoldVolumeRecords.record(volume));
-    check(ToolingCodec.canonical(MoldVolumeRecords.record(MoldVolumeRecords.snapshot(haxe.Json.parse(encoded))))
+    check(ToolingCodec.canonical(MoldVolumeRecords.record(MoldVolumeRecords.snapshot(materia.casting.CastingRecordCodec
+      .parseJson(encoded))))
       == encoded,
       "delivered fixture geometry records are canonical");
-    raw = haxe.Json.parse(encoded);
+    raw = materia.casting.CastingRecordCodec.parseJson(encoded);
     Reflect.deleteField(raw, "regions");
     rejects(() -> MoldVolumeRecords.snapshot(raw), "region collection is required");
     var shaped = MoldVolumeRecords.copy(volume);
@@ -786,7 +787,8 @@ class CastingMoldTests {
       60,
       2)];
     var shapedText = ToolingCodec.canonical(MoldVolumeRecords.record(shaped));
-    check(ToolingCodec.canonical(MoldVolumeRecords.record(MoldVolumeRecords.snapshot(haxe.Json.parse(shapedText))))
+    check(ToolingCodec.canonical(MoldVolumeRecords.record(MoldVolumeRecords.snapshot(materia.casting.CastingRecordCodec
+      .parseJson(shapedText))))
       == shapedText,
       "region-only tooling volume round-trips without box stand-ins");
     var stock = materia.tooling.casting.MoldVolumeBounds.pieces(shaped);
@@ -794,7 +796,7 @@ class CastingMoldTests {
       && Math.abs(stock[0].depth - 30) < 1e-7 && Math.abs(stock[0].height - 60) < 1e-7,
       "draft bounds describe stock only, not displaced material");
 
-    raw = haxe.Json.parse(encoded);
+    raw = materia.casting.CastingRecordCodec.parseJson(encoded);
     Reflect.setField(raw, "material", "mystery");
     rejects(() -> MoldVolumeRecords.snapshot(raw), "unknown material rejected");
     var a = {x: 0.0, y: 0.0, z: 0.0, width: 10.0, depth: 10.0, height: 10.0},
@@ -908,7 +910,7 @@ class CastingMoldTests {
     check(CastingMoldPlanner.plan(machiningSource,
       machining).changeRequests.filter(c -> c.id == "allowance-" + d.input.inserts[0].id).length == 1,
       "source machining requires an allowance decision");
-    var oldPrecision:Dynamic = haxe.Json.parse(ToolingCodec.canonical(machining));
+    var oldPrecision:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(machining));
     var oldPrecisionRows:Array<Dynamic> = cast Reflect.field(oldPrecision, "precision");
     Reflect.setField(oldPrecisionRows[0], "allowance", 1);
     rejects(() -> MoldOptions.read(oldPrecision), "mold options cannot carry source finishing allowances");

@@ -40,7 +40,7 @@ class ReviewContractTests {
     missing.fabrication = ToolingReadiness.evaluate(missing.validation);
     rejects(() -> CastingMoldPlanner.validate(missing),
       "Replication requirement differs from source interfaces and process choices");
-    var oldOptions:Dynamic = haxe.Json.parse(ToolingCodec.canonical(o));
+    var oldOptions:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(o));
     var oldPrecision:Array<Dynamic> = cast Reflect.field(oldOptions, "precision");
     Reflect.setField(oldPrecision[0], "allowance", null);
     rejects(() -> MoldOptions.read(oldOptions), "Invalid mold process record");

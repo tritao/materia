@@ -1,9 +1,14 @@
 package materia.sheet;
 
-import haxe.Json;
+import materia.casting.CastingRecordCodec;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import materia.units.LengthUnit;
+import std.Int64;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Versioned JSON codec for authored sheet plans and separate physical inventory history. */
 class SheetProjectCodec {
@@ -21,12 +26,33 @@ class SheetProjectCodec {
 
   public static function encode(record:SheetProjectRecord):String {
     validate(record);
-    return Json.stringify({format: FORMAT, version: VERSION, project: record}, null, "\t") + "\n";
+    return Json.print(JsonValue.Object(JsonObject.of([
+      new JsonField("format", JsonValue.Text(FORMAT)),
+      new JsonField("version", JsonValue.Integer(Int64.ofInt(VERSION))),
+      new JsonField("project", toJsonValue(record))
+    ])), "\t") + "\n";
+  }
+
+  static function toJsonValue(value:Dynamic):JsonValue {
+    if (value == null) return JsonValue.Null;
+    if (Std.isOfType(value, JsonValue)) return cast value;
+    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
+    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if (Std.isOfType(value, Float)) return JsonValue.Number(cast value);
+    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
+    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+      toJsonValue(item)]);
+    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
+      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
   }
 
   public static function decode(text:String):SheetProjectRecord {
-    var root:Dynamic;
-    try root = Json.parse(text) catch (error:Dynamic) throw "Could not parse sheet project: " + Std.string(error);
+    var root:Dynamic = switch Json.parse(text) {
+      case Ok(parsed):
+        CastingRecordCodec.fromJson(parsed);
+      case Err(error):
+        throw "Could not parse sheet project: " + Std.string(error);
+    };
     if (textField(root,
       "format") != FORMAT || intField(root, "version") != VERSION) throw "Unsupported sheet project format or version";
     var raw = field(root, "project");

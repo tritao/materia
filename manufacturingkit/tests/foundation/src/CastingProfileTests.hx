@@ -63,10 +63,11 @@ class CastingProfileTests {
     // Keep the loop endpoints intact; only the arc description is inconsistent.
     broken[1].sweep += 0.1;
     rejects(() -> G.validate(broken), "Invalid profile arc");
-    var raw:Array<Dynamic> = cast haxe.Json.parse(haxe.Json.stringify(profile));
+    var raw:Array<Dynamic> =
+      cast materia.casting.CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(profile));
     raw[0].center = {x: 0, y: 0};
     rejects(() -> CastingProfileCodec.snapshot(raw), "Invalid profile line");
-    raw = cast haxe.Json.parse(haxe.Json.stringify(profile));
+    raw = cast materia.casting.CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(profile));
     raw[0].extra = 1;
     rejects(() -> CastingProfileCodec.snapshot(raw), "Unexpected casting record fields");
     var cut = CastingPatterns.box("profile-port",
@@ -101,9 +102,10 @@ class CastingProfileTests {
       default:
         false;
     }, "box-to-profile openings retain the exact shared expression");
-    var previous:Dynamic = haxe.Json.parse(encoded);
+    var previous:Dynamic = materia.casting.CastingRecordCodec.parseJson(encoded);
     previous.version = 3;
-    rejects(() -> CastingFeatureCodec.decode(haxe.Json.stringify(previous)), "Unsupported casting feature schema");
+    rejects(() -> CastingFeatureCodec.decode(materia.project.CanonicalJson.write(previous)),
+      "Unsupported casting feature schema");
     cut.geometry.solid = Prism(profile, 0);
     rejects(() -> CastingFeatureCodec.encode([cut]), "height");
     cut.geometry.solid = Prism(profile, 20);

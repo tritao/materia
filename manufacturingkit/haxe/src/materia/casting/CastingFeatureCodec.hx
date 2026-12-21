@@ -6,6 +6,7 @@ import materia.casting.CastingFeature.CastingDimension;
 import materia.casting.CastingFeature.CastingDimensions;
 import materia.casting.CastingFeature.CastingFeatureKinds;
 import materia.casting.CastingFeature.CastingOpening;
+import materia.project.CanonicalJson;
 
 /** Strict source schema; no old box-list encoding is accepted. */
 class CastingFeatureCodec {
@@ -21,13 +22,13 @@ class CastingFeatureCodec {
 
   public static function copy(features:Array<CastingFeature>):Array<CastingFeature> return snapshot(records(features));
 
-  public static function encode(features:Array<CastingFeature>):String return haxe.Json.stringify({
+  public static function encode(features:Array<CastingFeature>):String return CanonicalJson.write({
     version: VERSION,
     features: records(copy(features))
   });
 
   public static function decode(text:String):Array<CastingFeature> {
-    var raw:Dynamic = haxe.Json.parse(text);
+    var raw:Dynamic = CastingRecordCodec.parseJson(text);
     fields(raw, ["version", "features"]);
     if (raw.version != VERSION) throw "Unsupported casting feature schema";
     return snapshot(Reflect.field(raw, "features"));

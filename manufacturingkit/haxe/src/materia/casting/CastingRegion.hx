@@ -97,17 +97,5 @@ class CastingRegionCodec {
     };
   }
   /** Records contain only plain objects, arrays and scalar values at this point. */
-  static function key(raw:Dynamic):String {
-    if (Std.isOfType(raw, Array)) {
-      var rows:Array<Dynamic> = cast raw;
-      return "[" + [for (row in rows) key(row)].join(",") + "]";
-    }
-    if (raw != null && Reflect.isObject(raw) && !Std.isOfType(raw, String)) {
-      var fields = Reflect.fields(raw);
-      fields.sort(Reflect.compare);
-      return "{" + [for (field in fields) haxe.Json.stringify(field) + ":" + key(Reflect.field(raw,
-        field))].join(",") + "}";
-    }
-    return haxe.Json.stringify(raw);
-  }
+  static function key(raw:Dynamic):String return materia.project.CanonicalJson.write(raw);
 }

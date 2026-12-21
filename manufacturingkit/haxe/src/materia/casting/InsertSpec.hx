@@ -61,8 +61,8 @@ enum InsertBody {
 class InsertBodyCodec {
   public static function copy(body:InsertBody):InsertBody return snapshot(record(body));
 
-  public static function encode(body:InsertBody):String return haxe.Json.stringify(record(body));
-  public static function decode(text:String):InsertBody return snapshot(haxe.Json.parse(text));
+  public static function encode(body:InsertBody):String return materia.project.CanonicalJson.write(record(body));
+  public static function decode(text:String):InsertBody return snapshot(CastingRecordCodec.parseJson(text));
   public static function snapshot(raw:Dynamic):InsertBody {
     var result = switch CastingRecordCodec.string(raw, "kind") {
       case "primitive":

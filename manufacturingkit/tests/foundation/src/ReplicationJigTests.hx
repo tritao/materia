@@ -269,7 +269,8 @@ class ReplicationJigTests {
 
   public static function run():Void {
     var source = input(), j = jig(), encoded = ToolingCodec.canonical(Codec.records([j]));
-    check(ToolingCodec.canonical(Codec.records(Codec.snapshot(haxe.Json.parse(encoded)))) == encoded,
+    check(ToolingCodec.canonical(Codec.records(Codec.snapshot(materia.casting.CastingRecordCodec.parseJson(encoded))))
+      == encoded,
       "strict jig records round trip");
     j.masters[0].members.reverse();
     j.masters[0].jacks.reverse();
@@ -278,7 +279,7 @@ class ReplicationJigTests {
     copy[0].masters[0].pose.z = 999;
     check(j.masters[0].pose.z == 20, "jig poses are defensive copies");
     rejects(() -> Codec.copy([j, j]), "Duplicate replication jig");
-    var raw:Array<Dynamic> = cast haxe.Json.parse(encoded),
+    var raw:Array<Dynamic> = cast materia.casting.CastingRecordCodec.parseJson(encoded),
       masters:Array<Dynamic> = cast Reflect.field(raw[0],
         "masters");
     Reflect.setField(masters[0], "kind", "invented-master");

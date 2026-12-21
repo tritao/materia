@@ -53,12 +53,13 @@ class ReleaseSystemTests {
     check(missing.length == 1 && missing[0].reason == reason && missing[0].blocks.length == 3,
       "One missing shop input reports every process step that it blocks");
     for (value in ReleaseSystems.safetyValues()) {
-      check(haxe.Json.stringify(ReleaseSystems.safetyRecord(ReleaseSystems.safety(ReleaseSystems.safetyRecord(value))))
-        == haxe.Json.stringify(ReleaseSystems.safetyRecord(value)),
+      check(materia.project.CanonicalJson
+        .write(ReleaseSystems.safetyRecord(ReleaseSystems.safety(ReleaseSystems.safetyRecord(value))))
+        == materia.project.CanonicalJson.write(ReleaseSystems.safetyRecord(value)),
         "Every EPS safety state round-trips through its checked decoder");
       source.epsSafety = value;
-      check(haxe.Json.stringify(ReleaseSystems.safetyRecord(ReleaseSystems.copy(source).epsSafety))
-        == haxe.Json.stringify(ReleaseSystems.safetyRecord(value)),
+      check(materia.project.CanonicalJson.write(ReleaseSystems.safetyRecord(ReleaseSystems.copy(source).epsSafety))
+        == materia.project.CanonicalJson.write(ReleaseSystems.safetyRecord(value)),
         "Every EPS safety state survives the complete raw codec");
     }
     for (value in ReleaseSystems.coveringValues()) {
@@ -73,7 +74,8 @@ class ReleaseSystemTests {
     var raw:Dynamic = ReleaseSystems.record(source);
     raw.agent.coats = 0;
     rejects(() -> ReleaseSystems.snapshot(raw), "Invalid release coat count");
-    raw = haxe.Json.parse(StringTools.replace(haxe.Json.stringify(ReleaseSystems.record(source)),
+    raw = materia.casting.CastingRecordCodec
+      .parseJson(StringTools.replace(materia.project.CanonicalJson.write(ReleaseSystems.record(source)),
       '"coats":5',
       '"coats":1.5'));
     rejects(() -> ReleaseSystems.snapshot(raw), "Invalid release coat count");

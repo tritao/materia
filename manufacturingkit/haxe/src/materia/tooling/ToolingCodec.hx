@@ -1,6 +1,6 @@
 package materia.tooling;
 
-import haxe.Json;
+import materia.casting.CastingRecordCodec;
 import materia.tooling.ToolingEnums.ToolingLengthUnit;
 import materia.tooling.ToolingEnums.CoatedFace;
 import materia.tooling.ToolingEnums.StockDirection;
@@ -38,7 +38,7 @@ class ToolingCodec {
 
   public static function decode(text:String):ToolingDocument {
     checkSize(text);
-    var raw:Dynamic = Json.parse(text);
+    var raw:Dynamic = CastingRecordCodec.parseJson(text);
     object(raw, ["format", "version", "document"], "tooling");
     if (string(raw,
       "format") != FORMAT || integer(raw, "version") != VERSION) throw "Unsupported tooling format or version";
@@ -54,7 +54,7 @@ class ToolingCodec {
 
   public static function decodeInput(text:String):CastingToolingInput {
     checkSize(text);
-    var raw:Dynamic = Json.parse(text);
+    var raw:Dynamic = CastingRecordCodec.parseJson(text);
     object(raw, ["format", "version", "input"], "tooling source");
     if (string(raw, "format") != FORMAT + "-source" || integer(raw,
       "version") != VERSION) throw "Unsupported tooling source format or version";
@@ -88,7 +88,7 @@ class ToolingCodec {
   public static function copyInput(input:CastingToolingInput):CastingToolingInput return readInput(inputRecord(input));
 
   public static function inputRecord(input:CastingToolingInput):Dynamic {
-    return Json.parse(canonical({
+    return CastingRecordCodec.parseJson(canonical({
       id: input.id,
       revision: input.revision,
       lengthUnit: input.lengthUnit,
@@ -131,7 +131,7 @@ class ToolingCodec {
     };
   }
 
-  public static function documentRecord(document:ToolingDocument):Dynamic return Json.parse(canonical({
+  public static function documentRecord(document:ToolingDocument):Dynamic return CastingRecordCodec.parseJson(canonical({
     input: inputRecord(document.input),
     setup: document.setup,
     recipe: recipeRecord(document.recipe)

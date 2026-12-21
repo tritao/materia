@@ -42,6 +42,13 @@ class SheetFreeLayout {
   public static function csv(plan:SheetCutPlan):String {
     function quote(value:Dynamic):String return '"' + StringTools.replace(Std.string(value), '"', '""') + '"';
     function row(values:Array<Dynamic>):String return [for (v in values) quote(v)].join(",");
+    function loopsJson(loops:materia.sheet.SheetPolygon.SheetShape):String return std.json.Json.print(std.json.JsonValue
+      .List([for (loop in loops)
+      std.json.JsonValue.List([for (point in loop) std.json.JsonValue.Object(std.json.JsonObject
+      .of([
+        new std.json.JsonField("x", std.json.JsonValue.Number(point.x)),
+        new std.json.JsonField("y", std.json.JsonValue.Number(point.y))
+      ]))])]));
     var rows = ["record_type,id,requirement_id,x_mm,y_mm,angle_deg,material_area_mm2,polygon_loops_json"];
     for (p in placements(plan)) rows.push(row([
       "part",
@@ -51,7 +58,7 @@ class SheetFreeLayout {
       p.y,
       p.angle,
       SheetPolygon.materialArea(p.loops),
-      haxe.Json.stringify(p.loops)
+      loopsJson(p.loops)
     ]));
     for (r in remnants(plan)) rows.push(row([
       "remnant",
@@ -61,7 +68,7 @@ class SheetFreeLayout {
       r.y,
       0,
       r.width * r.height,
-      haxe.Json.stringify(SheetPolygon.rectangle(r.x, r.y, r.width, r.height))
+      loopsJson(SheetPolygon.rectangle(r.x, r.y, r.width, r.height))
     ]));
     return rows.join("\n") + "\n";
   }

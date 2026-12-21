@@ -370,10 +370,10 @@ class CastabilityTests {
     sections.sourceFingerprint = source;
     rejects(() -> CastabilityAnalysis.analyze(d, s, fill, sections, source, "stale-process"),
       "Mismatched castability fill process");
-    var rawSpec:Dynamic = haxe.Json.parse(ToolingCodec.canonical(s));
+    var rawSpec:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(s));
     rawSpec.castability.maximumAggregateSizeMm = -1;
     rejects(() -> ProcessSpecs.fromRecord(rawSpec), "Invalid casting process number");
-    rawSpec = haxe.Json.parse(ToolingCodec.canonical(s));
+    rawSpec = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(s));
     Reflect.deleteField(rawSpec.castability, "minimumPassageAggregateRatio");
     rejects(() -> ProcessSpecs.fromRecord(rawSpec), "Unexpected casting record fields");
     s.recipeFingerprint = std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex();

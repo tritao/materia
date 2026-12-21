@@ -23,8 +23,9 @@ class InsertManufacturingTests {
     var material =
       materia.casting.InsertMaterial.InsertMaterials.specification(materia.casting.InsertMaterial.C45Bright);
     var draft = Codec.draft(material), body = Primitive(Box(40, 30, 20));
-    var encoded = haxe.Json.stringify(Codec.record(draft));
-    check(haxe.Json.stringify(Codec.record(Codec.snapshot(haxe.Json.parse(encoded)))) == encoded,
+    var encoded = materia.project.CanonicalJson.write(Codec.record(draft));
+    check(materia.project.CanonicalJson
+      .write(Codec.record(Codec.snapshot(materia.casting.CastingRecordCodec.parseJson(encoded)))) == encoded,
       "manufacturing choices round trip");
     check(draft.holeRoutes.length == 0 && draft.inspections.length == 0
       && !materia.casting.CastingInput.CastingInputs.textIsKnown(draft.processReference),

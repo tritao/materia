@@ -230,7 +230,7 @@ class MoldVolumeRecords {
   static function raw(volume:MoldVolume):Dynamic {
     var text = ToolingCodec.canonical(volume);
     if (std.bytes.Bytes.ofString(text).length > 524288) throw "Mold volume exceeds limit";
-    return haxe.Json.parse(text);
+    return materia.casting.CastingRecordCodec.parseJson(text);
   }
   public static function copy(volume:MoldVolume):MoldVolume return snapshot(raw(volume));
   public static function record(volume:MoldVolume):Dynamic return raw(copy(volume));

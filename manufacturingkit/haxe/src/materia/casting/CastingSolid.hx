@@ -13,9 +13,9 @@ enum CastingSolid {
 class CastingSolidCodec {
   public static function copy(body:CastingSolid):CastingSolid return snapshot(record(body));
 
-  public static function encode(body:CastingSolid):String return haxe.Json.stringify(record(body));
+  public static function encode(body:CastingSolid):String return materia.project.CanonicalJson.write(record(body));
 
-  public static function decode(text:String):CastingSolid return snapshot(haxe.Json.parse(text));
+  public static function decode(text:String):CastingSolid return snapshot(CastingRecordCodec.parseJson(text));
 
   /** Explicit box-only gate; never projects a round body onto a rectangular one. */
   public static function box(body:CastingSolid, id:String):{width:Float, depth:Float, height:Float} {

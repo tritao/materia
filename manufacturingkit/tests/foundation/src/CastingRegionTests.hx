@@ -24,17 +24,19 @@ class CastingRegionTests {
       pose: F.translation(1, 2, 3)
     });
     var one = CastingRegion.Union([a, b]), two = CastingRegion.Union([b, a]);
-    check(haxe.Json.stringify(C.record(one)) == haxe.Json.stringify(C.record(two)),
+    check(materia.project.CanonicalJson.write(C.record(one)) == materia.project.CanonicalJson.write(C.record(two)),
       "union encoding is independent of operand order");
-    check(haxe.Json.stringify(C.record(CastingRegion.Intersection([a,
-      b]))) == haxe.Json.stringify(C.record(CastingRegion.Intersection([
+    check(materia.project.CanonicalJson.write(C.record(CastingRegion.Intersection([a,
+      b]))) == materia.project.CanonicalJson.write(C.record(CastingRegion.Intersection([
         b,
         a
       ]))),
       "intersection encoding is independent of operand order");
     var difference = CastingRegion.Difference(a, [b]);
-    var restored = C.snapshot(haxe.Json.parse(haxe.Json.stringify(C.record(difference))));
-    check(haxe.Json.stringify(C.record(restored)) == haxe.Json.stringify(C.record(difference)),
+    var restored = C.snapshot(materia.casting.CastingRecordCodec
+      .parseJson(materia.project.CanonicalJson.write(C.record(difference))));
+    check(materia.project.CanonicalJson.write(C.record(restored))
+      == materia.project.CanonicalJson.write(C.record(difference)),
       "boolean expression round-trips through strict neutral records");
     var draft = CastingRegion.Drafted("former",
       materia.casting.CastingProfiles.rectangle(-20, -15, 40, 30),

@@ -3,9 +3,9 @@ package materia.tooling.panel;
 import materia.casting.CastingProfile.CastingCurveKind;
 import materia.casting.CastingProfileGeometry;
 
-import haxe.Json;
 import materia.casting.CastingPrism.CastingPoint2;
 import materia.casting.CastingProfile.CastingSegment;
+import materia.casting.CastingRecordCodec;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingEnums.CoatedFace;
 import materia.tooling.ToolingEnums.ContactFace;
@@ -29,7 +29,7 @@ class PanelCodec {
 
   public static function decode(text:String):PanelPlan {
     if (text == null || std.bytes.Bytes.ofString(text).length > 262144) throw "Panel record exceeds size limit";
-    var r:Dynamic = Json.parse(text);
+    var r:Dynamic = CastingRecordCodec.parseJson(text);
     obj(r, ["format", "version", "panel"]);
     if (s(r, "format") != "materia.tooling-panel" || n(r, "version") != 3) throw "Unsupported panel format/version";
     var panel = Reflect.field(r, "panel");

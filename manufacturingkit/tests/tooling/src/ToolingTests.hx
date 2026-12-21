@@ -1,9 +1,10 @@
-import haxe.Json;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingFeature.CastingDimension;
 import materia.casting.CastingFeature.CastingFeatureKind;
+import materia.casting.CastingRecordCodec;
 import materia.casting.InsertSpec.InsertFinish;
 import materia.casting.InsertSpec.InsertRole;
+import materia.project.CanonicalJson;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDocument;
 import materia.tooling.ToolingEnums.CoatedFace;
@@ -108,7 +109,7 @@ class ToolingTests {
     selected = materia.tooling.casting.CastingStrategies.resolve(document)[0];
     check(selected.strategy == ReusableFormer,
       "Changing declared stock thickness changes the rule, not source geometry");
-    var raw:Array<Dynamic> = cast haxe.Json.parse(haxe.Json.stringify(document.recipe.featureRules));
+    var raw:Array<Dynamic> = cast CastingRecordCodec.parseJson(CanonicalJson.write(document.recipe.featureRules));
     Reflect.setField(raw[0], "useEPSAboveBoardThickness", "yes");
     rejects(() -> materia.tooling.casting.CastingStrategies.snapshotRules(raw), "Invalid casting strategy board limit");
   }
@@ -725,7 +726,8 @@ class ToolingTests {
     }
     for (grade in materia.casting.InsertMaterial.InsertMaterials.values()) {
       var material = materia.casting.InsertMaterial.InsertMaterials.specification(grade);
-      check(materia.casting.InsertMaterial.InsertMaterials.snapshot(haxe.Json.parse(haxe.Json.stringify(material)))
+      check(materia.casting.InsertMaterial.InsertMaterials
+        .snapshot(CastingRecordCodec.parseJson(CanonicalJson.write(material)))
         .grade
         == grade,
         "Every stock token survives its codec");
@@ -904,11 +906,11 @@ class ToolingTests {
     var detachedSource = ToolingCodec.encodeInput(original.input);
     check(ToolingCodec.encodeInput(ToolingCodec.decodeInput(detachedSource)) == detachedSource,
       "detached casting source uses the same strict input records");
-    var sourceRecord:Dynamic = Json.parse(detachedSource);
+    var sourceRecord:Dynamic = CastingRecordCodec.parseJson(detachedSource);
     sourceRecord.version = ToolingCodec.VERSION - 1;
-    rejects(() -> ToolingCodec.decodeInput(Json.stringify(sourceRecord)),
+    rejects(() -> ToolingCodec.decodeInput(CanonicalJson.write(sourceRecord)),
       "Unsupported tooling source format or version");
-    var stored:Dynamic = Json.parse(encoded), storedInsert = items(stored.document.input.inserts)[0];
+    var stored:Dynamic = CastingRecordCodec.parseJson(encoded), storedInsert = items(stored.document.input.inserts)[0];
     check(storedInsert.body.kind == "primitive"
       && storedInsert.body.solid.kind == "box" && storedInsert.body.solid.width == 40 && !Reflect.hasField(storedInsert,
       "width") && !Reflect.hasField(storedInsert,
@@ -916,7 +918,7 @@ class ToolingTests {
       "height"),
       "one neutral body encoding without duplicate insert dimensions");
     storedInsert.width = 40;
-    rejects(() -> ToolingCodec.decode(Json.stringify(stored)), "Unknown insert field: width");
+    rejects(() -> ToolingCodec.decode(CanonicalJson.write(stored)), "Unknown insert field: width");
     var stock = fixture();
     stock.input.inserts[0].material = materia.casting.InsertMaterial.InsertMaterials.specification(C45Ground);
     rejects(() -> ToolingCodec.copyInput(stock.input), "Insert manufacturing grade differs from source stock");
@@ -978,9 +980,9 @@ class ToolingTests {
     check(ToolingCodec.encode(antipodal).length > 0, "antipodal quaternions describe the same insert pose");
 
     function corrupt(edit:Dynamic->Void, expected:String):Void {
-      var raw:Dynamic = Json.parse(encoded);
+      var raw:Dynamic = CastingRecordCodec.parseJson(encoded);
       edit(raw);
-      rejects(() -> ToolingCodec.decode(Json.stringify(raw)), expected);
+      rejects(() -> ToolingCodec.decode(CanonicalJson.write(raw)), expected);
     }
     corrupt(r -> {
       r.version = 7;

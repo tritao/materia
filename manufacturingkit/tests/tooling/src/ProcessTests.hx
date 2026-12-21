@@ -267,13 +267,14 @@ class ProcessTests {
       "overlapping core displacement counted once");
     var s = spec();
     s.recipeFingerprint = ToolingCodec.recipeFingerprint(p.document.recipe);
-    check(ToolingCodec.canonical(ProcessSpecs.fromRecord(haxe.Json.parse(ToolingCodec.canonical(s))))
+    check(ToolingCodec.canonical(ProcessSpecs.fromRecord(materia.casting.CastingRecordCodec
+      .parseJson(ToolingCodec.canonical(s))))
       == ToolingCodec.canonical(s),
       "delivered process shop records parse without an intermediate format");
     var tooMany = ProcessSpecs.copy(s);
     tooMany.castability.evidence = [for (_ in 0...513) "fixture"];
     rejects(() -> ProcessSpecs.copy(tooMany), "Casting process array exceeds limit");
-    var highRate:Dynamic = haxe.Json.parse(ToolingCodec.canonical(s));
+    var highRate:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(s));
     highRate.pourRateMm3PerSecond = 1e14;
     near(ProcessSpecs.fromRecord(highRate).pourRateMm3PerSecond,
       1e14,
@@ -363,7 +364,7 @@ class ProcessTests {
     s.mixer = null;
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "pending",
       "missing mixer leaves lift checks pending");
-    var raw:Dynamic = haxe.Json.parse(ToolingCodec.canonical(s));
+    var raw:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(s));
     Reflect.setField(raw, "solver", {});
     rejects(() -> ProcessSpecs.fromRecord(raw), "Unexpected casting record fields");
     s.recipeFingerprint = std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex();

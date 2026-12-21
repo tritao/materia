@@ -79,7 +79,8 @@ class InsertHoleCodec {
 
   public static function snapshot(raw:Dynamic):Array<InsertHole> {
     if (!Std.isOfType(raw, Array)) throw "Invalid insert hole list";
-    var normalized:Dynamic = haxe.Json.parse(haxe.Json.stringify(raw)), rows:Array<Dynamic> = cast normalized;
+    var normalized:Dynamic = CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(raw)),
+      rows:Array<Dynamic> = cast normalized;
     if (rows.length > 256) throw "Too many insert holes";
     var result:Array<InsertHole> = [], ids = new Map<String, Bool>();
     for (row in rows) {

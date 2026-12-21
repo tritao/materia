@@ -39,12 +39,12 @@ class FixtureConstraintTests {
     check(report.rank == 6 && report.freeMotions.length == 0,
       "three pads, round pin and correctly directed slot constrain six DOFs");
     check(report.redundantLocations.length == 0, "3-2-1 locating scheme has no redundant contacts");
-    var before = haxe.Json.stringify(contacts);
+    var before = materia.project.CanonicalJson.write(contacts);
     var reversed = contacts.copy();
     reversed.reverse();
-    check(haxe.Json.stringify(analyze(reversed)) == haxe.Json.stringify(report),
+    check(materia.project.CanonicalJson.write(analyze(reversed)) == materia.project.CanonicalJson.write(report),
       "contact order does not change the report");
-    check(haxe.Json.stringify(contacts) == before, "analysis does not mutate source contacts");
+    check(materia.project.CanonicalJson.write(contacts) == before, "analysis does not mutate source contacts");
     var missingSlot = contacts.filter(c -> c.id != "slot-y");
     var free = analyze(missingSlot);
     check(free.rank == 5 && free.freeMotions.length == 1, "absent slot releases one DOF");

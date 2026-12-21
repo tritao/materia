@@ -1,6 +1,7 @@
-import haxe.Json;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingRecordCodec;
 import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
+import materia.project.CanonicalJson;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDocument;
 import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
@@ -323,12 +324,12 @@ class BoxPlannerTests {
     p = CastingMoldPlanner.planSinglePocket(d);
     p.openings.pop();
     rejects(() -> CastingMoldPlanner.validate(p), "missing penetration classification");
-    var panel:Dynamic = Json.parse(PanelCodec.encode(p.panels.members[0].panel));
+    var panel:Dynamic = CastingRecordCodec.parseJson(PanelCodec.encode(p.panels.members[0].panel));
     Reflect.setField(panel, "version", 1);
-    rejects(() -> PanelCodec.decode(Json.stringify(panel)), "old panel encoding rejected");
-    panel = Json.parse(PanelCodec.encode(p.panels.members[0].panel));
+    rejects(() -> PanelCodec.decode(CanonicalJson.write(panel)), "old panel encoding rejected");
+    panel = CastingRecordCodec.parseJson(PanelCodec.encode(p.panels.members[0].panel));
     Reflect.setField(Reflect.field(panel, "panel"), "contactOpenings", null);
-    rejects(() -> PanelCodec.decode(Json.stringify(panel)), "null opening list rejected");
+    rejects(() -> PanelCodec.decode(CanonicalJson.write(panel)), "null opening list rejected");
     d.recipe.panel.measuredThickness = 18.2;
     check(CastingMoldPlanner.fingerprint(CastingMoldPlanner.planSinglePocket(d)) != initialFingerprint,
       "stock changes invalidate package");

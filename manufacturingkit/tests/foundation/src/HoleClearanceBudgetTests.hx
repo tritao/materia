@@ -156,7 +156,8 @@ class HoleClearanceBudgetTests {
     try InsertMountHoleRequirements.snapshot(InsertMountHoleRequirements.records([requirement,
       requirement])) catch (e:Dynamic) error = Std.string(e);
     check(error.indexOf("Duplicate mounting-hole") >= 0, "one requirement per source hole");
-    var changed:Dynamic = haxe.Json.parse(haxe.Json.stringify(InsertMountHoleRequirements.records([requirement])[0]));
+    var changed:Dynamic = materia.casting.CastingRecordCodec
+      .parseJson(materia.project.CanonicalJson.write(InsertMountHoleRequirements.records([requirement])[0]));
     Reflect.setField(changed, "future", true);
     error = "";
     try InsertMountHoleRequirements.snapshot([changed]) catch (e:Dynamic) error = Std.string(e);

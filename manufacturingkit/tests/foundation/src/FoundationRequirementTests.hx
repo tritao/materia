@@ -57,8 +57,10 @@ class FoundationRequirementTests {
     rejects(() -> InterfaceRequirements.copy([r]), "Invalid finishing process error allocation");
     r = requirement();
     var record = InterfaceRequirements.records([r]);
-    var encoded = haxe.Json.stringify(record);
-    check(haxe.Json.stringify(InterfaceRequirements.records(InterfaceRequirements.snapshot(haxe.Json.parse(encoded))))
+    var encoded = materia.project.CanonicalJson.write(record);
+    check(materia.project.CanonicalJson
+      .write(InterfaceRequirements.records(InterfaceRequirements.snapshot(materia.casting.CastingRecordCodec
+      .parseJson(encoded))))
       == encoded,
       "requirement round trip");
     var copy = InterfaceRequirements.copy([r])[0];
@@ -92,14 +94,17 @@ class FoundationRequirementTests {
     r.allowanceMm = 0;
     r.permittedFinishes = [PushScrews, TaperedGib, ReplicatedEdge];
     check(InterfaceRequirements.copy([r]).length == 1, "in-plane adjustment has an explicit permitted finish list");
-    var bad:Array<Dynamic> = cast haxe.Json.parse(encoded);
+    var bad:Array<Dynamic> = cast materia.casting.CastingRecordCodec.parseJson(encoded);
     Reflect.setField(bad[0], "compat", true);
     rejects(() -> InterfaceRequirements.snapshot(bad), "Unexpected casting record fields");
 
-    var rel = relationship(), first = haxe.Json.stringify(InterfaceRelationships.records([rel]));
+    var rel = relationship(), first = materia.project.CanonicalJson.write(InterfaceRelationships.records([rel]));
     rel.members.reverse();
-    check(haxe.Json.stringify(InterfaceRelationships.records([rel])) == first, "member order is canonical");
-    check(haxe.Json.stringify(InterfaceRelationships.records(InterfaceRelationships.snapshot(haxe.Json.parse(first))))
+    check(materia.project.CanonicalJson.write(InterfaceRelationships.records([rel])) == first,
+      "member order is canonical");
+    check(materia.project.CanonicalJson
+      .write(InterfaceRelationships.records(InterfaceRelationships.snapshot(materia.casting.CastingRecordCodec
+      .parseJson(first))))
       == first,
       "relationship round trip");
     var margin = InterfaceRelationships.uncertaintyMargin(rel);

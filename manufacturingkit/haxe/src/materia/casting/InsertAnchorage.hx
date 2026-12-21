@@ -897,7 +897,7 @@ class InsertAnchorSelection {
         if (admit(candidates[start])) return candidates[start];
       } else {
         var tied = [for (index in start...end) {
-          key: haxe.Json.stringify(candidates[index].points),
+          key: materia.project.CanonicalJson.write(candidates[index].points),
           candidate: candidates[index]
         }];
         tied.sort((a, b) -> a.key == b.key ? 0 : a.key < b.key ? -1 : 1);
