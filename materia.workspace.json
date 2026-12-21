@@ -136,6 +136,7 @@
 		{ "path": "machinekit/tests/mounting/haxeon.rack-mount.json", "name": "machinekit-mounting-rack-mount", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/power/haxeon.json", "name": "machinekit-power", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/tooling/haxeon.aggregate-wall.json", "name": "machinekit-tooling-aggregate-wall", "tags": ["cadkit"] },
-		{ "path": "machinekit/tests/tooling/haxeon.anchor-process.json", "name": "machinekit-tooling-anchor-process", "tags": ["cadkit"] }
+		{ "path": "machinekit/tests/tooling/haxeon.anchor-process.json", "name": "machinekit-tooling-anchor-process", "tags": ["cadkit"] },
+		{ "path": "machinekit/tests/actuator/haxeon.json", "name": "machinekit-actuator" }
 	]
 }

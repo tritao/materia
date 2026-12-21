@@ -2,8 +2,8 @@ package tests;
 
 import app.GeneratedAssemblyScene;
 import app.Main.ReferenceEditorApp;
-import app.ProjectVariants;
 import app.ProjectSourceLoader;
+import app.ProjectVariants;
 import app.SceneCodec;
 import app.editor.ExampleCatalog;
 import app.editor.MissionPanel;
