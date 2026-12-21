@@ -174,9 +174,25 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback {
       inhibit();
       latest = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: WeldFault.ArcLost, powerW: 0.0};
       mutex.release();
-      try device.safe() catch (_:Dynamic) {}
+      try device.safe() catch (safeError:Dynamic) {
+        var safeDetail = 'safe failed: ${Std.string(safeError)}';
+        Sys.stderr().writeString('WelderDeviceOwner: $safeDetail\n');
+        mutex.acquire();
+        failure = failure == null ? safeDetail : '$failure ($safeDetail)';
+        mutex.release();
+      }
     }
-    try device.close() catch (_:Dynamic) {}
+    try device.close() catch (closeError:Dynamic) {
+      var closeDetail = 'close failed: ${Std.string(closeError)}';
+      Sys.stderr().writeString('WelderDeviceOwner: $closeDetail\n');
+      mutex.acquire();
+      failure = failure == null ? closeDetail : '$failure ($closeDetail)';
+      inhibit();
+      if (latest.fault == WeldFault.None) {
+        latest = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: WeldFault.ArcLost, powerW: 0.0};
+      }
+      mutex.release();
+    }
     mutex.acquire();
     closed = true;
     mutex.release();

@@ -84,10 +84,22 @@ class RobotSessionIntegration {
       waitFor(controller,
         () -> safetyOf(controller) == RobotKitRuntimeConstants.RK_SAFETY_READY,
         "lease test controller could not reset safety");
+      // An unrefreshed remote velocity target must expire quickly (~100 ms) rather than running
+      // until the 3 s control lease timeout.
       controller.sendJointTarget(0, 2, 1.0);
       waitFor(controller,
         () -> velocityOf(controller) == 1.0,
         "lease test velocity command did not reach robotd");
+      waitFor(controller,
+        () -> Math.abs(velocityOf(controller)) < 1e-3,
+        "unrefreshed remote velocity target did not expire and brake to zero");
+
+      // Keep the normal event loop alive beyond one lease period to prove the
+      // client renews while its TCP connection is otherwise idle.
+      controller.sendJointTarget(0, 1, 0.25);
+      waitFor(controller,
+        () -> Math.abs(positionOf(controller) - 0.25) < 1e-3,
+        "lease test position command did not reach robotd");
       var activeStart = NativeKit.nk_time_now_ns();
       var activeDuration = Int64.fromFloat(timeoutMs * 1200000.0);
       while (Int64.compare(Int64.sub(NativeKit.nk_time_now_ns(), activeStart), activeDuration) < 0) {
@@ -95,7 +107,7 @@ class RobotSessionIntegration {
         if (!hadEvent) controller.wait(0.01);
       }
       if (!controller.hasControlLease()
-        || velocityOf(controller) != 1.0) throw "active RobotClient did not keep its control lease renewed";
+        || Math.abs(positionOf(controller) - 0.25) > 1e-3) throw "active RobotClient did not keep its control lease renewed";
 
       // A silent controller must also lose a plan that is still in flight.
       controller.stop("prepare lease plan", false);

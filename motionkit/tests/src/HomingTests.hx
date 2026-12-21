@@ -180,9 +180,27 @@ class HomingTests {
     cycle = driver.cycle();
     cycle.start();
     driver.failStop = true;
-    try cycle.cancel() catch (_:Dynamic) {}
-    check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0,
-      "Cancellation must close squaring even when stopping fails");
+    var cancelError:Null<String> = null;
+    try cycle.cancel() catch (error:Dynamic) cancelError = Std.string(error);
+    check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0
+      && cancelError != null && cancelError.indexOf("stop failed") >= 0
+      && cycle.fault != null && cycle.fault.indexOf("stop failed") >= 0,
+      "Cancellation must close squaring and surface stop failures");
+
+    // Stop failure during fault handling in update() must not be swallowed.
+    driver = new HomingFixture();
+    cycle = driver.cycle();
+    approach(driver, cycle);
+    driver.failStop = true;
+    driver.omitCapture = true;
+    driver.next(-0.002, true, true, 2, 1);
+    var updateError:Null<String> = null;
+    try cycle.update(0.01) catch (error:Dynamic) updateError = Std.string(error);
+    check(cycle.status() == "Fault" && driver.events.indexOf("end") >= 0
+      && updateError != null && updateError.indexOf("stop failed") >= 0
+      && cycle.fault != null && cycle.fault.indexOf("stop failed") >= 0,
+      "Fault cleanup stop failure in update() must be preserved in fault and thrown error");
+
     Sys.println("homing: side hold order, compensated capture, stale edge and cancellation cleanup");
   }
 }

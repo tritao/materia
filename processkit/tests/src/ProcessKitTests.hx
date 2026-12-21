@@ -38,6 +38,7 @@ class ProcessKitTests {
     WeldPassesTests.run();
     WeldBeadWorkTests.run();
     WeldPassPathTests.run();
+    WelderOwnerStopTests.run();
     Sys.println('ProcessKit tests passed ($assertions assertions)');
   }
 

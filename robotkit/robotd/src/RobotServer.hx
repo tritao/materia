@@ -1,4 +1,5 @@
 package robotd;
+import RobotKitRuntime;
 import nativekit.ffi.NativeKitTypes;
 import std.wire.WireFailure;
 
@@ -21,7 +22,6 @@ import robotkit.protocol.ControlHeartbeat;
 import robotkit.protocol.Fault;
 import robotkit.protocol.CameraFrame;
 import robotkit.protocol.Hello;
-import robotkit.protocol.JointTarget;
 import robotkit.protocol.JointTargetValue;
 import robotkit.protocol.JointTargets;
 import robotkit.protocol.RobotDescription;
@@ -57,6 +57,7 @@ private enum ControlOwner {
 /** Authoritative robot process boundary. RobotRuntime ownership stays off the network path. */
 class RobotServer {
   public static inline final CONTROL_LEASE_TIMEOUT_MS:Int = 3000;
+  public static inline final VELOCITY_TARGET_EXPIRY_MS:Int = 100;
 
   final robot:RobotModel;
   final blueprint:RobotRuntimeBlueprint;
@@ -65,6 +66,7 @@ class RobotServer {
   final nativeRuntime:Runtime;
   final listener:OwnedListenerHandle;
   final port:Int;
+  final velocityTargetExpiryNs:Int64;
   final authorization:robotkit.auth.RobotAuthorization;
   final principals:Map<Int, robotkit.auth.AuthPrincipal> = [];
   final deploymentSequences:Map<Int, Int64> = [];
@@ -116,8 +118,13 @@ class RobotServer {
       ?listenAddress:String = "127.0.0.1",
       ?bulkBudgetBytes:Int = 0,
       ?fixtureTick:Void->Void,
-      ?perceptionConfigs:Array<PerceptionPipelineConfig>) {
+      ?perceptionConfigs:Array<PerceptionPipelineConfig>,
+      ?velocityTargetExpiryMs:Int = VELOCITY_TARGET_EXPIRY_MS) {
     if (authorization == null) throw "RobotServer requires authorization configuration";
+    if (velocityTargetExpiryMs <= 0 || velocityTargetExpiryMs > CONTROL_LEASE_TIMEOUT_MS) {
+      throw "RobotServer velocity target expiry must be positive and within the control lease timeout";
+    }
+    this.velocityTargetExpiryNs = Int64.fromFloat(velocityTargetExpiryMs * 1000000.0);
     this.authorization = authorization;
     this.robot = robot;
     this.blueprint = blueprint;
@@ -150,11 +157,16 @@ class RobotServer {
       stream = new RobotFrameStream();
       subscription = nativeRuntime.events.listen(onEvent);
     } catch (error:Dynamic) {
+      var stopError:Null<Dynamic> = null;
       try {
         if (simulation != null) simulation.stop();
         else runtime.stop();
-      } catch (_:Dynamic) {}
+      } catch (cleanupError:Dynamic) {
+        stopError = cleanupError;
+        Sys.stderr().writeString('robotd: failed to stop runtime during startup cleanup: $cleanupError\n');
+      }
       nativeRuntime.dispose();
+      if (stopError != null) throw '${Std.string(error)} (cleanup stop failed: ${Std.string(stopError)})';
       throw error;
     }
   }
@@ -367,8 +379,6 @@ class RobotServer {
         try handleHello(RobotProtocol.decodeHello(frame)) catch (error:Dynamic) sendFault(400,
           'invalid Hello payload: $error',
           false);
-      case RobotMessageType.JointTarget:
-        handleLegacyJointTarget(frame, RobotProtocol.decodeJointTarget(frame));
       case RobotMessageType.JointTargets:
         handleJointTargets(frame, RobotProtocol.decodeJointTargets(frame));
       case RobotMessageType.PlanSubmission:
@@ -380,18 +390,7 @@ class RobotServer {
           'invalid path control payload: $error',
           false);
       case RobotMessageType.Stop:
-        var value:Stop = RobotProtocol.decodeStop(frame);
-        if (!remoteOwnsControl()
-          || !sameRobot(value.robotId) || !validSession(frame) || !validCommandSequence(frame.sequence)) {
-          sendFault(400, "invalid stop session", false);
-        } else {
-          try {
-            runtime.submitStop64(nextRuntimeSequence(), value.emergency);
-            lastRequestSequence = frame.sequence;
-          } catch (error:Dynamic) {
-            sendFault(422, 'stop rejected: $error', false);
-          }
-        }
+        if (client != null) handleStop(client, sessionId, frame);
       case RobotMessageType.SafetyReset:
         var value:SafetyReset = RobotProtocol.decodeSafetyReset(frame);
         if (!remoteOwnsControl()
@@ -418,6 +417,10 @@ class RobotServer {
     if (observerSession == null) return;
     if (frame.messageType == RobotMessageType.DeploymentChange) {
       handleDeploymentChange(transport, observerSession, frame);
+      return;
+    }
+    if (frame.messageType == RobotMessageType.Stop) {
+      handleStop(transport, observerSession, frame);
       return;
     }
     if (frame.messageType != RobotMessageType.Hello) {
@@ -643,12 +646,64 @@ class RobotServer {
     lastSentSnapshotSequence = Int64.ofInt(-1);
   }
 
-  function handleLegacyJointTarget(frame:RobotFrame, value:JointTarget):Void {
-    handleJointTargets(frame,
-      new JointTargets(value.robotId,
-      [new JointTargetValue(value.joint, value.mode, value.target)],
-      value.sequence,
-      value.expiryNs));
+  function handleStop(transport:TransportHandle, targetSession:Int64, frame:RobotFrame):Void {
+    if (!principals.exists(transport.rawValue)) {
+      sendTo(transport,
+        targetSession,
+        new RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(new Fault(Int64.ofInt(robotId), 401, "authentication required", false)),
+        0,
+        null,
+        targetSession));
+      return;
+    }
+    var value:Stop;
+    try value = RobotProtocol.decodeStop(frame) catch (error:Dynamic) {
+      sendTo(transport,
+        targetSession,
+        new RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(new Fault(Int64.ofInt(robotId), 400, 'invalid stop payload: $error', false)),
+        0,
+        null,
+        targetSession));
+      return;
+    }
+    if (!sameRobot(value.robotId)) {
+      sendTo(transport,
+        targetSession,
+        new RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(new Fault(Int64.ofInt(robotId), 400, "invalid stop robot", false)),
+        0,
+        null,
+        targetSession));
+      return;
+    }
+    try {
+      // Any authenticated stop is accepted idempotently regardless of lease ownership or sequence.
+      // A normal stop never downgrades an already latched emergency stop or fault.
+      var alreadyStopped = false;
+      if (!value.emergency) {
+        var safety = runtime.snapshot().safety;
+        alreadyStopped = safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP
+          || safety == RobotKitRuntimeConstants.RK_SAFETY_FAULT;
+      }
+      if (!alreadyStopped) {
+        runtime.submitStop64(nextRuntimeSequence(), value.emergency);
+      }
+      if (client != null && transport.rawValue == client.rawValue
+        && Int64.compare(frame.sequence, lastRequestSequence) > 0) {
+        lastRequestSequence = frame.sequence;
+      }
+      servedState = true;
+    } catch (error:Dynamic) {
+      sendTo(transport,
+        targetSession,
+        new RobotFrame(RobotMessageType.Fault,
+        MessagePack.encode(new Fault(Int64.ofInt(robotId), 422, 'stop rejected: $error', false)),
+        0,
+        null,
+        targetSession));
+    }
   }
 
   function handleJointTargets(frame:RobotFrame, value:JointTargets):Void {
@@ -675,6 +730,7 @@ class RobotServer {
     try {
       var targets:Array<robotkit.core.JointTarget> = [];
       var seen = new Map<Int, Bool>();
+      var hasVelocity = false;
       for (target in value.targets) {
         if (target == null || target.joint < 0
           || target.joint >= blueprint.jointCount || seen.exists(target.joint) || !Math.isFinite(target.target)) {
@@ -696,9 +752,13 @@ class RobotServer {
           sendFault(422, "joint target batch contains an unsupported mode", false);
           return;
         }
+        if (mode == robotkit.core.JointTargetMode.Velocity) hasVelocity = true;
         targets.push(new robotkit.core.JointTarget(target.joint, mode, target.target));
       }
-      runtime.submitTargets64(targets, nextRuntimeSequence());
+      var expiresAtNs:Null<Int64> = hasVelocity
+        ? Int64.add(runtime.snapshot().sourceTimestampNs, velocityTargetExpiryNs)
+        : null;
+      runtime.submitTargets64(targets, nextRuntimeSequence(), null, expiresAtNs);
       lastRequestSequence = value.sequence;
       servedState = true;
     } catch (error:Dynamic) {

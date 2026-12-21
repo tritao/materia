@@ -73,11 +73,8 @@ class HomingCycle {
   public function start():Void {
     if (phase != Idle) throw "Homing cycle has already started";
     try beginAxis() catch (error:Dynamic) {
-      fault = Std.string(error);
-      phase = Fault;
-      try driver.stop(axes[index].joint, axes[index].acceleration) catch (_:Dynamic) {}
-      try releaseSides() catch (_:Dynamic) {}
-      throw error;
+      var detail = failAndStop(axes[index], error);
+      throw detail != Std.string(error) ? detail : error;
     }
   }
 
@@ -205,24 +202,37 @@ class HomingCycle {
       }
       return isActive();
     } catch (error:Dynamic) {
-      fault = Std.string(error);
-      phase = Fault;
-      try driver.stop(axis.joint, axis.acceleration) catch (_:Dynamic) {}
-      try releaseSides() catch (_:Dynamic) {}
-      throw error;
+      var detail = failAndStop(axis, error);
+      throw detail != Std.string(error) ? detail : error;
     }
+  }
+
+  function failAndStop(axis:HomingAxis, error:Dynamic):String {
+    var message = Std.string(error);
+    var stopFailures:Array<String> = [];
+    phase = Fault;
+    try driver.stop(axis.joint, axis.acceleration) catch (stopError:Dynamic) {
+      stopFailures.push('stop failed: ${Std.string(stopError)}');
+    }
+    try releaseSides() catch (releaseError:Dynamic) {
+      stopFailures.push('releaseSides failed: ${Std.string(releaseError)}');
+    }
+    fault = stopFailures.length == 0 ? message : '$message (${stopFailures.join("; ")})';
+    return fault;
   }
 
   public function cancel():Void {
     if (!isActive()) return;
-    fault = "Homing cancelled";
     phase = Fault;
-    var failure:Null<String> = null;
-    try driver.stop(axes[index].joint, axes[index].acceleration) catch (error:Dynamic) failure = Std.string(error);
-    try releaseSides() catch (error:Dynamic) {
-      if (failure == null) failure = Std.string(error);
+    var failures:Array<String> = [];
+    try driver.stop(axes[index].joint, axes[index].acceleration) catch (error:Dynamic) {
+      failures.push('stop failed: ${Std.string(error)}');
     }
-    if (failure != null) throw failure;
+    try releaseSides() catch (error:Dynamic) {
+      failures.push('releaseSides failed: ${Std.string(error)}');
+    }
+    fault = failures.length == 0 ? "Homing cancelled" : 'Homing cancelled (${failures.join("; ")})';
+    if (failures.length > 0) throw fault;
   }
 
   function controlsReady():Bool {
