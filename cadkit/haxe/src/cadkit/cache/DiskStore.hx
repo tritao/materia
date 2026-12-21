@@ -96,50 +96,52 @@ class DiskStore {
 
   public function read(key:String):Null<Bytes> {
     var path = fileFor(key);
-    try {
-      var meta = switch std.fs.Files.metadata(path) {
-        case Ok(m): m;
-        case Err(_): null;
-      };
-      if (meta == null) return null;
-      var stored = std.fs.Files.read(path).unwrap();
-      if (stored.length < headerBytes || stored.getInt32(0) != magic
-        || stored.getInt32(4) != stored.length - headerBytes) return null;
-      if (Std.int(Sys.time()) - Std.int(meta.modified) > refreshSeconds) publish(path, stored);
-      return stored.sub(headerBytes, stored.length - headerBytes);
-    } catch (error:Dynamic) {
-      return null;
-    }
+    var meta = switch std.fs.Files.metadata(path) {
+      case Ok(m): m;
+      case Err(_): return null;
+    };
+    var stored = switch std.fs.Files.read(path) {
+      case Ok(bytes): bytes;
+      case Err(_): return null;
+    };
+    if (stored.length < headerBytes || stored.getInt32(0) != magic
+      || stored.getInt32(4) != stored.length - headerBytes) return null;
+    if (Std.int(Sys.time()) - Std.int(meta.modified) > refreshSeconds) publish(path, stored);
+    return stored.sub(headerBytes, stored.length - headerBytes);
   }
 
   /** Temp file, then rename over the destination: whole or absent to every reader. */
-  static function publish(path:String, content:Bytes):Void {
+  static function publish(path:String, content:Bytes):Bool {
     var temporary = path + "." + Std.random(1 << 30) + "." + Math.round(Sys.time() * 1000) + ".tmp";
-    try {
-      std.fs.Files.write(temporary, content).unwrap();
-      std.fs.Files.rename(temporary, path).unwrap();
-    } catch (error:Dynamic) {
-      deleteQuietly(temporary);
-      throw error;
+    switch std.fs.Files.write(temporary, content) {
+      case Ok(_):
+      case Err(_):
+        deleteQuietly(temporary);
+        return false;
+    }
+    switch std.fs.Files.rename(temporary, path) {
+      case Ok(_):
+        return true;
+      case Err(_):
+        deleteQuietly(temporary);
+        return false;
     }
   }
 
   public function write(key:String, bytes:Bytes):Void {
-    try {
-      ensureDirectory();
-      var framed = Bytes.alloc(headerBytes + bytes.length);
-      framed.setInt32(0, magic);
-      framed.setInt32(4, bytes.length);
-      framed.blit(headerBytes, bytes, 0, bytes.length);
-      publish(fileFor(key), framed);
-      written += bytes.length;
-      // Re-check the cap after about a tenth of it has been written since the last check, not on every write.
-      if (!checked || written > capBytes / 10) {
-        checked = true;
-        written = 0;
-        evict();
-      }
-    } catch (error:Dynamic) {}
+    if (!ensureDirectory()) return;
+    var framed = Bytes.alloc(headerBytes + bytes.length);
+    framed.setInt32(0, magic);
+    framed.setInt32(4, bytes.length);
+    framed.blit(headerBytes, bytes, 0, bytes.length);
+    if (!publish(fileFor(key), framed)) return;
+    written += bytes.length;
+    // Re-check the cap after about a tenth of it has been written since the last check, not on every write.
+    if (!checked || written > capBytes / 10) {
+      checked = true;
+      written = 0;
+      evict();
+    }
   }
 
   /** Drops one entry (a damaged one, for instance). */
@@ -190,24 +192,33 @@ class DiskStore {
   }
 
   function entries():Array<String> {
-    if (!std.fs.Files.metadata(directory).isOk()) return [];
-    var result = [];
-    for (name in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) if (StringTools.endsWith(name, ".memo"))
-      result.push(name);
-    return result;
+    return switch std.fs.Files.list(directory) {
+      case Ok(list): [for (entry in list) if (StringTools.endsWith(entry.name, ".memo")) entry.name];
+      case Err(_): [];
+    };
   }
 
-  function ensureDirectory():Void {
-    if (std.fs.Files.metadata(directory).isOk()) return;
+  function ensureDirectory():Bool {
+    if (std.fs.Files.metadata(directory).isOk()) return true;
     var parts = directory.split("/");
     var path = "";
     for (part in parts) {
       path = path == "" ? (part == "" ? "/" : part) : (path == "/" ? "/" + part : path + "/" + part);
-      if (part != "" && !std.fs.Files.metadata(path).isOk()) std.fs.Files.createDirectory(path).unwrap();
+      if (part != "" && !std.fs.Files.metadata(path).isOk()) {
+        switch std.fs.Files.createDirectory(path) {
+          case Ok(_):
+          case Err(_):
+            if (!std.fs.Files.metadata(path).isOk()) return false;
+        }
+      }
     }
+    return true;
   }
 
   static function deleteQuietly(path:String):Void {
-    try std.fs.Files.delete(path).unwrap() catch (error:Dynamic) {}
+    switch std.fs.Files.delete(path) {
+      case Ok(_):
+      case Err(_):
+    }
   }
 }

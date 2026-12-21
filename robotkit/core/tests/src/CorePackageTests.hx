@@ -1,4 +1,5 @@
 import RobotKitRuntime;
+import robotkit.core.RobotSnapshot;
 import robotkit.execution.ExecutionPlanSubmission;
 import robotkit.execution.PathClockPolicy;
 import robotkit.execution.TrajectorySegment;
@@ -11,6 +12,10 @@ import robotkit.model.RobotModelCodec;
 import robotkit.profile.RobotProfile;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.skill.Skill;
+import robotkit.skill.SkillResult;
+import robotkit.skill.SkillRunner;
+import robotkit.skill.SkillStatus;
 import std.Int64;
 
 /** This consumer deliberately depends only on robotkit-core. */
@@ -54,7 +59,21 @@ class CorePackageTests {
     var zeroJerkRuntime = RobotRuntime.create(blueprint);
     zeroJerkRuntime.dispose();
     testPublishedClock();
+    testSkillRunnerCancelDiagnostic();
     Sys.println("RobotKit core-only package test passed");
+  }
+
+  static function testSkillRunnerCancelDiagnostic():Void {
+    var runner = new SkillRunner();
+    var skill = new FailingCancelSkill();
+    var status = runner.start(skill);
+    if (runner.lastCancelError() != "cancel boom")
+      throw "SkillRunner did not record secondary cancel failure diagnostic";
+    switch status {
+      case Failed(msg) if (msg.indexOf("primary boom") >= 0 && msg.indexOf("cancel boom") >= 0):
+      case _:
+        throw 'SkillRunner did not preserve both primary and cancel failure diagnostics: $status';
+    }
   }
 
   static function testPublishedClock():Void {
@@ -108,4 +127,25 @@ class CorePackageTests {
     runtime.dispose();
     Sys.println("Published clock Haxe/native owner test passed");
   }
+}
+
+private class FailingCancelSkill implements Skill {
+  var state:SkillStatus = Idle;
+
+  public function new() {}
+
+  public function start():Void {
+    state = Running;
+    throw new Exception("primary boom");
+  }
+
+  public function update(snapshot:RobotSnapshot, durationSeconds:Float):SkillStatus return state;
+
+  public function cancel():Void {
+    throw new Exception("cancel boom");
+  }
+
+  public function status():SkillStatus return state;
+
+  public function result():Null<SkillResult> return null;
 }

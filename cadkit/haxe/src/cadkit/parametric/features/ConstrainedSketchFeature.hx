@@ -299,7 +299,9 @@ class ConstrainedSketchFeature extends Feature {
     if (x == null) {
       try
         x = workplane().xDirection
-      catch (_:Dynamic)
+      catch (_:ParametricError)
+        x = authored.plane.xDirection
+      catch (_:cadkit.CadKitError)
         x = authored.plane.xDirection;
     }
     var fingerprint = TopologyFingerprint.capture(face);

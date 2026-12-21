@@ -219,8 +219,10 @@ class GeometricConnectors {
   public static function reference(connector:AssemblyConnector):Null<GeometricConnector> {
     var text = connector.reference;
     if (text == null) return null;
-    var record:Dynamic = null;
-    try record = DocumentCodec.parseJson(text) catch (_:Dynamic) {}
+    var record:Dynamic = switch std.json.Json.parse(text) {
+      case Ok(value): DocumentCodec.fromJson(value);
+      case Err(_): null;
+    };
     if (record == null || Reflect.field(record, "format") != REFERENCE_FORMAT) return null;
     var kind = Reflect.field(record, "kind") == "edge" ? CadKit.ShapeKind.Edge : CadKit.ShapeKind.Face;
     var feature:String = Reflect.field(record, "feature");
@@ -443,7 +445,7 @@ class GeometricConnectors {
     }
   }
 
-  static function describe(subshape:Shape):GeometricFeature {
+  static function tryDescribe(subshape:Shape):Null<GeometricFeature> {
     if (subshape.kind() == CadKit.ShapeKind.Face) {
       var surface = subshape.surfaceKind();
       var center = vector(subshape.center());
@@ -478,7 +480,7 @@ class GeometricConnectors {
           axis.get_radius(),
           false);
       }
-      throw "A geometric connector needs a planar or axially symmetric face";
+      return null;
     }
     if (subshape.kind() == CadKit.ShapeKind.Edge) {
       var curve = subshape.curveKind();
@@ -497,8 +499,18 @@ class GeometricConnectors {
         null,
         0,
         false);
-      throw "A geometric connector needs a straight or circular edge";
+      return null;
     }
+    return null;
+  }
+
+  static function describe(subshape:Shape):GeometricFeature {
+    var feature = tryDescribe(subshape);
+    if (feature != null) return feature;
+    if (subshape.kind() == CadKit.ShapeKind.Face)
+      throw "A geometric connector needs a planar or axially symmetric face";
+    if (subshape.kind() == CadKit.ShapeKind.Edge)
+      throw "A geometric connector needs a straight or circular edge";
     throw "A geometric connector needs a face or an edge";
   }
 
@@ -525,8 +537,9 @@ class GeometricConnectors {
     for (index in 0...shape.subshapeCount(kind)) {
       var subshape = shape.subshape(kind, index);
       try {
-        result.push(new GeometricCandidate(index, describe(subshape), TopologyFingerprint.capture(subshape)));
-      } catch (_:Dynamic) {}
+        var feature = tryDescribe(subshape);
+        if (feature != null) result.push(new GeometricCandidate(index, feature, TopologyFingerprint.capture(subshape)));
+      } catch (_:cadkit.CadKitError) {}
       subshape.close();
     }
     return result;

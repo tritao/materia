@@ -186,11 +186,13 @@ class ConstrainedSketch {
   private function signatureOf(solved:SolvedSketch):Null<Map<String, Float>> {
     var coordinates = new Map<String, Array<Float>>();
     for (point in pointValues) {
-      try coordinates.set(point.id, solved.point(point.id)) catch (_:Dynamic) {}
+      var resolved = solved.tryPoint(point.id);
+      if (resolved != null) coordinates.set(point.id, resolved);
     }
     var radii = new Map<String, Float>();
     for (entity in entityValues) {
-      try radii.set(entity.id, solved.radius(entity.id)) catch (_:Dynamic) {}
+      var resolved = solved.tryRadius(entity.id);
+      if (resolved != null) radii.set(entity.id, resolved);
     }
     return SketchChirality.signature(this, coordinates, radii);
   }

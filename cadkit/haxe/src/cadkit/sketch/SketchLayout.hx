@@ -196,15 +196,15 @@ class SketchLayout {
   public function seededPose(seed:Null<SolvedSketch>):Array<Float> {
     var x:Array<Float> = [];
     for (point in sketch.points()) {
-      var value = [point.x, point.y];
-      if (seed != null) try value = seed.point(point.id) catch (_:Dynamic) {}
+      var seeded = seed == null ? null : seed.tryPoint(point.id);
+      var value = seeded == null ? [point.x, point.y] : seeded;
       x.push(value[0]);
       x.push(value[1]);
     }
     for (entity in sketch.entities())
       if (SketchEntity.hasRadius(entity.kind)) {
-        var radius = authoredRadius(entity);
-        if (seed != null) try radius = seed.radius(entity.id) catch (_:Dynamic) {}
+        var seeded = seed == null ? null : seed.tryRadius(entity.id);
+        var radius = seeded == null ? authoredRadius(entity) : seeded;
         x.push(radius);
       }
     return x;

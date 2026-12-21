@@ -7,6 +7,7 @@ class SkillRunner {
   var currentSkill:Null<Skill> = null;
   var currentStatus:SkillStatus = Idle;
   var currentResult:Null<SkillResult> = null;
+  var secondaryCancelError:Null<String> = null;
 
   public function new() {}
 
@@ -23,10 +24,13 @@ class SkillRunner {
 
     currentSkill = skill;
     currentResult = null;
+    secondaryCancelError = null;
     currentStatus = Running;
     try {
       skill.start();
       acceptStatus(skill, skill.status());
+    } catch (error:Exception) {
+      failAndStop(skill, error.message);
     } catch (error:Dynamic) {
       failAndStop(skill, Std.string(error));
     }
@@ -43,6 +47,8 @@ class SkillRunner {
     }
     try {
       acceptStatus(skill, skill.update(snapshot, durationSeconds));
+    } catch (error:Exception) {
+      failAndStop(skill, error.message);
     } catch (error:Dynamic) {
       failAndStop(skill, Std.string(error));
     }
@@ -62,6 +68,8 @@ class SkillRunner {
         case _:
           finish(skill, status);
       }
+    } catch (error:Exception) {
+      failAndStop(skill, error.message);
     } catch (error:Dynamic) {
       failAndStop(skill, Std.string(error));
     }
@@ -74,6 +82,9 @@ class SkillRunner {
 
   /** Terminal outcome of the most recently completed skill, if available. */
   public function result():Null<SkillResult> return currentResult;
+
+  /** Secondary diagnostic captured when `skill.cancel()` threw during failure cleanup, or null if none. */
+  public function lastCancelError():Null<String> return secondaryCancelError;
 
   function acceptStatus(skill:Skill, status:SkillStatus):Void {
     switch status {
@@ -94,6 +105,7 @@ class SkillRunner {
   }
 
   function failAndStop(skill:Skill, message:String):Void {
+    secondaryCancelError = null;
     try {
       if (switch skill.status() {
         case Running:
@@ -101,10 +113,16 @@ class SkillRunner {
         case _:
           false;
       }) skill.cancel();
-    } catch (_:Dynamic) {
-      // Preserve the original failure as the runner's result.
+    } catch (error:Exception) {
+      secondaryCancelError = error.message;
+    } catch (error:Dynamic) {
+      secondaryCancelError = Std.string(error);
     }
-    currentStatus = Failed(message == null || message.length == 0 ? "Skill failed" : message);
+    var primary = message == null || message.length == 0 ? "Skill failed" : message;
+    var detail = secondaryCancelError == null || secondaryCancelError.length == 0
+      ? primary
+      : '$primary (cancel cleanup failed: $secondaryCancelError)';
+    currentStatus = Failed(detail);
     currentResult = new SkillResult(currentStatus, messageFor(currentStatus));
     currentSkill = null;
   }

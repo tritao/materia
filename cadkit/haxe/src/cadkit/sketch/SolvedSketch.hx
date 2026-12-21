@@ -53,13 +53,21 @@ class SolvedSketch {
     return value;
   }
   public function point(id:String):Array<Float> {
-    var value = coordinates.get(id);
+    var value = tryPoint(id);
     if (value == null) throw "unknown solved point: " + id;
-    return value.copy();
+    return value;
   }
+
+  public function tryPoint(id:String):Null<Array<Float>> {
+    var value = coordinates.get(id);
+    return value == null ? null : value.copy();
+  }
+
   public function radius(id:String):Float {
-    var value = radii.get(id);
+    var value = tryRadius(id);
     if (value == null) throw "entity has no solved radius: " + id;
     return value;
   }
+
+  public function tryRadius(id:String):Null<Float> return radii.get(id);
 }

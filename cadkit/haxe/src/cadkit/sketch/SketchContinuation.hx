@@ -85,13 +85,9 @@ class SketchContinuation {
     return result;
   }
 
-  private static function pointOf(solved:SolvedSketch, id:String):Null<Array<Float>> {
-    try return solved.point(id) catch (_:Dynamic) return null;
-  }
+  private static function pointOf(solved:SolvedSketch, id:String):Null<Array<Float>> return solved.tryPoint(id);
 
-  private static function radiusOf(solved:SolvedSketch, id:String):Null<Float> {
-    try return solved.radius(id) catch (_:Dynamic) return null;
-  }
+  private static function radiusOf(solved:SolvedSketch, id:String):Null<Float> return solved.tryRadius(id);
 }
 
 /** The dimensions a walk moves and where they start. */

@@ -3,6 +3,7 @@ package cadkit.cache;
 import CadKit;
 import cadkit.Operation;
 import cadkit.Shape;
+import cadkit.Shape.ShapeBytesError;
 import cadkit.ShapeKey;
 import std.bytes.Bytes;
 /**
@@ -97,39 +98,46 @@ class OpCache {
         return result;
       }
       if (stored != null && !DiskStore.verifying()) {
-        var restored:Null<Shape> = null;
-        try restored = Shape.fromBytes(stored) catch (error:Dynamic) {}
-        if (restored != null) {
-          counts.hit(size);
-          restored.key = key;
-          restored.gap = null;
-          return restored;
+        switch Shape.tryFromBytes(stored) {
+          case Ok(restored):
+            counts.hit(size);
+            restored.key = key;
+            restored.gap = null;
+            return restored;
+          case Err(_):
+            stored = null;
         }
-        stored = null;
       }
     }
     var began = Sys.time();
     var built = compute();
-    var bytes:Bytes = null;
-    var canonical:Shape = null;
-    try {
-      if (simulateNoCanonicalForm) throw noCanonicalForm;
-      bytes = built.toBytes();
-      canonical = Shape.fromBytes(bytes);
-    } catch (error:Dynamic) {
-      if (Std.string(error).indexOf(noCanonicalForm) < 0) {
+    var bytesOutcome = simulateNoCanonicalForm
+      ? std.Result.Err(ShapeBytesError.NoCanonicalForm(noCanonicalForm))
+      : built.tryToBytes();
+    var bytes:Bytes;
+    switch bytesOutcome {
+      case Ok(value):
+        bytes = value;
+      case Err(NoCanonicalForm(_)):
+        // Some results (an imported supplier solid cut by a slab, say) never settle into a byte-stable form. They cannot be
+        // kept or restored exactly, so they are not cached: the built shape is returned unkeyed, which is what the
+        // history-keeping boolean gave. A marker spares later runs the 32 write-and-read passes that found it out.
+        counts.unkeyed(noCanonicalForm, Sys.time() - began, size);
+        if (diskKey != null && store != null && stored == null) store.write(diskKey, Bytes.ofString(markerText));
+        built.key = null;
+        built.gap = noCanonicalForm;
+        return built;
+      case Err(other):
         built.close();
-        throw error;
-      }
-      // Some results (an imported supplier solid cut by a slab, say) never settle into a byte-stable form. They cannot be
-      // kept or restored exactly, so they are not cached: the built shape is returned unkeyed, which is what the
-      // history-keeping boolean gave. A marker spares later runs the 32 write-and-read passes that found it out.
-      counts.unkeyed(noCanonicalForm, Sys.time() - began, size);
-      if (diskKey != null && store != null && stored == null) store.write(diskKey, Bytes.ofString(markerText));
-      built.key = null;
-      built.gap = noCanonicalForm;
-      return built;
+        throw new Exception(Shape.formatBytesError(other));
     }
+    var canonical = switch Shape.tryFromBytes(bytes) {
+      case Ok(value):
+        value;
+      case Err(other):
+        built.close();
+        throw new Exception(Shape.formatBytesError(other));
+    };
     built.close();
     counts.miss(Sys.time() - began, size);
     if (diskKey != null && store != null) {

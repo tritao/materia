@@ -101,28 +101,37 @@ class DifferentialIk {
       xi,
       dt);
     var relaxed:Array<AvoidancePair> = [];
-    try {
-      var solved = avoidRows == null || avoidRows.count() == 0 ? qp.solve(jacobian,
-        residual,
-        lower,
-        upper,
-        damping,
-        1e-9,
-        maxIterations) : qp.solveRows(jacobian,
-        residual,
-        lower,
-        upper,
-        avoidRows.matrix,
-        avoidRows.lower,
-        avoidRows.upper,
-        damping,
-        1e-9,
-        maxIterations);
-      status = solved.status;
-      iterations = solved.iterations;
-      if (solved.solved()) delta = solved.step;
-      if (avoidRows != null) relaxed = [for (row in solved.relaxed) avoidRows.pairs[row]];
-    } catch (_:Dynamic) {}
+    var outcome = avoidRows == null || avoidRows.count() == 0 ? qp.solve(jacobian,
+      residual,
+      lower,
+      upper,
+      damping,
+      1e-9,
+      maxIterations) : qp.solveRows(jacobian,
+      residual,
+      lower,
+      upper,
+      avoidRows.matrix,
+      avoidRows.lower,
+      avoidRows.upper,
+      damping,
+      1e-9,
+      maxIterations);
+    switch outcome {
+      case Ok(solved):
+        status = solved.status;
+        iterations = solved.iterations;
+        delta = solved.step;
+        if (avoidRows != null) relaxed = [for (row in solved.relaxed) avoidRows.pairs[row]];
+      case Err(MaxIterations(partial) | Infeasible(partial)):
+        status = partial.status;
+        iterations = partial.iterations;
+        if (avoidRows != null) relaxed = [for (row in partial.relaxed) avoidRows.pairs[row]];
+      case Err(SolverFailed(code, iters, partial)):
+        status = code;
+        iterations = iters;
+        if (partial != null && avoidRows != null) relaxed = [for (row in partial.relaxed) avoidRows.pairs[row]];
+    }
     var fallback = delta == null;
     var result:Array<Float> = delta == null ? [] : delta;
     if (fallback && avoidRows != null && avoidRows.count() > 0) {

@@ -716,7 +716,26 @@ class Shape {
    * are the canonical form (see `canonical`), so they read back to a shape that writes exactly them again.
    */
   public function toBytes():std.bytes.Bytes {
-    var nativeBytes = CadKit.shapeWriteBytesChecked(native.borrow());
+    return switch tryToBytes() {
+      case Ok(bytes): bytes;
+      case Err(err): throw new Exception(formatBytesError(err));
+    };
+  }
+
+  /**
+   * Non-throwing serialization to canonical bytes. Distinguishes a shape that never settles
+   * into a canonical form (`NoCanonicalForm`) from other native serialization failures.
+   */
+  public function tryToBytes():std.Result<std.bytes.Bytes, ShapeBytesError> {
+    var nativeBytes:std.bytes.Bytes;
+    try {
+      nativeBytes = CadKit.shapeWriteBytesChecked(native.borrow());
+    } catch (error:CadKitError) {
+      var diagnostic = error.diagnostic;
+      if (diagnostic != null && diagnostic.indexOf(noCanonicalFormDiagnostic) >= 0)
+        return Err(NoCanonicalForm(error.toString()));
+      return Err(NativeFailure(error.toString()));
+    }
     var attributes = cadkit.threads.FaceAttributeCodec.encode(threadAttributes);
     var out = new std.bytes.BytesBuffer();
     out.addInt32(shapeBytesVersion);
@@ -725,7 +744,7 @@ class Shape {
     out.addInt32(attributes.length);
     out.add(attributes);
     out.addInt32(adler(attributes));
-    return out.getBytes();
+    return Ok(out.getBytes());
   }
 
   /**
@@ -752,30 +771,61 @@ class Shape {
 
   /** A shape from `toBytes`; damaged, truncated or foreign bytes throw. */
   public static function fromBytes(bytes:std.bytes.Bytes):Shape {
+    return switch tryFromBytes(bytes) {
+      case Ok(shape): shape;
+      case Err(err): throw new Exception(formatBytesError(err));
+    };
+  }
+
+  /** Non-throwing shape deserialization returning typed `ShapeBytesError` on damaged or incompatible bytes. */
+  public static function tryFromBytes(bytes:std.bytes.Bytes):std.Result<Shape, ShapeBytesError> {
     var pos = 0;
-    function readInt32():Int {
-      if (pos + 4 > bytes.length) throw "Damaged shape bytes";
+    function readInt32():Null<Int> {
+      if (pos + 4 > bytes.length) return null;
       var value = bytes.getInt32(pos);
       pos += 4;
       return value;
     }
-    if (readInt32() != shapeBytesVersion) throw "Unsupported shape bytes";
+    var version = readInt32();
+    if (version == null) return Err(Damaged("Damaged shape bytes"));
+    if (version != shapeBytesVersion) return Err(UnsupportedVersion(version));
     var nativeLength = readInt32();
-    if (nativeLength < 0 || nativeLength > bytes.length - pos) throw "Damaged shape bytes";
+    if (nativeLength == null || nativeLength < 0 || nativeLength > bytes.length - pos)
+      return Err(Damaged("Damaged shape bytes"));
     var nativeBytes = bytes.sub(pos, nativeLength);
     pos += nativeLength;
     var attributeLength = readInt32();
-    if (attributeLength < 0 || attributeLength > bytes.length - pos) throw "Damaged shape bytes";
+    if (attributeLength == null || attributeLength < 0 || attributeLength > bytes.length - pos)
+      return Err(Damaged("Damaged shape bytes"));
     var attributeBytes = bytes.sub(pos, attributeLength);
     pos += attributeLength;
-    if (readInt32() != adler(attributeBytes)) throw "Damaged shape bytes (attribute checksum)";
-    var attributes = cadkit.threads.FaceAttributeCodec.decode(attributeBytes);
-    if (pos != bytes.length) throw "Damaged shape bytes";
-    var shape = new Shape(CadKit.shapeReadBytesChecked(nativeBytes));
+    var checksum = readInt32();
+    if (checksum == null || checksum != adler(attributeBytes))
+      return Err(Damaged("Damaged shape bytes (attribute checksum)"));
+    var attributes = switch cadkit.threads.FaceAttributeCodec.tryDecode(attributeBytes) {
+      case Ok(decoded): decoded;
+      case Err(reason): return Err(Damaged(reason));
+    };
+    if (pos != bytes.length) return Err(Damaged("Damaged shape bytes"));
+    var handle:OwnedShapeHandle;
+    try {
+      handle = CadKit.shapeReadBytesChecked(nativeBytes);
+    } catch (error:CadKitError) {
+      return Err(Damaged(error.toString()));
+    }
+    var shape = new Shape(handle);
     shape.setThreadedFaces(attributes);
-    return shape;
+    return Ok(shape);
   }
 
+  public static function formatBytesError(error:ShapeBytesError):String return switch error {
+    case UnsupportedVersion(_):
+      "Unsupported shape bytes";
+    case Damaged(reason) | NoCanonicalForm(reason) | NativeFailure(reason):
+      reason;
+  };
+
+  static final noCanonicalFormDiagnostic = "did not reach a canonical form";
   static final shapeBytesVersion = 1;
 
   /** Adler-32 of the attribute section (the native section carries its own checksum). */
@@ -899,4 +949,12 @@ class Shape {
     }
     return refs;
   }
+}
+
+/** Typed failure returned by `Shape.tryToBytes` and `Shape.tryFromBytes`. */
+enum ShapeBytesError {
+  UnsupportedVersion(version:Int);
+  Damaged(reason:String);
+  NoCanonicalForm(reason:String);
+  NativeFailure(reason:String);
 }

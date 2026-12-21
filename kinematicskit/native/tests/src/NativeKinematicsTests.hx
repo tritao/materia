@@ -162,7 +162,7 @@ class NativeKinematicsTests {
     for (_ in 0...20) {
       var system = randomSystem(rng, 6, 7);
       var free = [for (_ in 0...7) Math.POSITIVE_INFINITY];
-      var result = qp.solve(system.jacobian, system.residual, [for (v in free) -v], free, 0.05);
+      var result = qp.solve(system.jacobian, system.residual, [for (v in free) -v], free, 0.05).unwrap();
       check(result.solved(), "an unbounded QP step solves");
       var expected = LinearAlgebra.dampedStep(system.jacobian, 6, 7, [for (i in 0...7) i], system.residual, 0.05);
       for (i in 0...7) worst = Math.max(worst, Math.abs(result.step[i] - expected[i]));
@@ -182,7 +182,7 @@ class NativeKinematicsTests {
       var system = randomSystem(rng, 6, 7);
       var lower = [for (_ in 0...7) -0.2 - 0.3 * (rng.signed() + 1.0)];
       var upper = [for (_ in 0...7) 0.2 + 0.3 * (rng.signed() + 1.0)];
-      var result = qp.solve(system.jacobian, system.residual, lower, upper, damping);
+      var result = qp.solve(system.jacobian, system.residual, lower, upper, damping).unwrap();
       check(result.solved(), "a bounded QP step solves");
       var x = result.step;
       // Gradient of ½xᵀ(JᵀJ + λ²I)x − (Jᵀe)ᵀx.
@@ -214,9 +214,22 @@ class NativeKinematicsTests {
     var system = randomSystem(rng, 6, 7);
     var lower = [for (_ in 0...7) -0.3], upper = [for (_ in 0...7) 0.3];
     var qp = new NativeQpStep(7);
-    var first = qp.solve(system.jacobian, system.residual, lower, upper, 0.05);
-    var again = qp.solve(system.jacobian, system.residual, lower, upper, 0.05);
+    var first = qp.solve(system.jacobian, system.residual, lower, upper, 0.05).unwrap();
+    var again = qp.solve(system.jacobian, system.residual, lower, upper, 0.05).unwrap();
+    // An insufficient iteration budget returns Err(MaxIterations(_)); disposed handle throws Exception.
+    var limitedQp = new NativeQpStep(7);
+    var budgetExhausted = limitedQp.solve(system.jacobian, system.residual, lower, upper, 0.05, 1e-12, 1);
+    limitedQp.dispose();
+    check(switch budgetExhausted {
+      case Err(MaxIterations(partial)):
+        partial.status == KinematicsKitNativeConstants.KK_QP_MAX_ITERATIONS;
+      case _:
+        false;
+    }, "iteration budget exhaustion returns typed QpSolveError.MaxIterations");
     qp.dispose();
+    var threwDisposed = false;
+    try _ = qp.solve(system.jacobian, system.residual, lower, upper, 0.05) catch (_:Exception) threwDisposed = true;
+    check(threwDisposed, "solving on a disposed NativeQpStep throws Exception");
     check(first.solved() && again.solved() && again.iterations <= first.iterations,
       'a repeated solve warm-starts (${first.iterations} then ${again.iterations} iterations)');
   }

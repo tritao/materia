@@ -2,6 +2,16 @@ package kinematicskit.native;
 
 import KinematicsKitNative;
 
+/** Expected solver-level outcome when `NativeQpStep.solve` or `solveRows` does not converge. */
+enum QpSolveError {
+  /** The solver hit its iteration limit; `result` carries its last iterate. */
+  MaxIterations(result:QpStepResult);
+  /** The bounds or general rows admitted no feasible step; `result` carries its last iterate. */
+  Infeasible(result:QpStepResult);
+  /** The solver stopped with a solver failure (`KK_QP_FAILED` or `KK_ERROR_SOLVER`). */
+  SolverFailed(status:Int, iterations:Int, ?result:QpStepResult);
+}
+
 /** Outcome of one `NativeQpStep.solve`. */
 class QpStepResult {
   /** The step, one entry per variable (the solver's last iterate when it did not solve). */
@@ -34,23 +44,32 @@ class NativeQpStep {
   var disposed = false;
 
   public function new(width:Int) {
-    if (width <= 0) throw "Native QP step needs at least one variable";
+    if (width <= 0) throw new Exception("Native QP step needs at least one variable");
     this.width = width;
     var created = KinematicsKitNative.kk_qp_create(width);
-    if (created.status
-      != KinematicsKitNativeConstants.KK_OK) throw 'Native QP step creation failed with error ${created.status}';
+    if (created.status != KinematicsKitNativeConstants.KK_OK)
+      throw new Exception('Native QP step creation failed with error ${created.status}');
     owner = created.out_qp;
   }
 
-  /** `jacobian` is `residual.length` x `width`, row-major; infinite bounds mean unbounded. */
+  /**
+   * `jacobian` is `residual.length` x `width`, row-major; infinite bounds mean unbounded.
+   *
+   * Returns `Ok(result)` when the QP solved, `Err(QpSolveError)` for expected solver-level
+   * outcomes (infeasible, max iterations, solver failure), and throws `Exception` on
+   * programming or ABI errors (disposed handle, mismatched dimensions, invalid arguments).
+   */
   public function solve(jacobian:Array<Float>,
       residual:Array<Float>,
       lower:Array<Float>,
       upper:Array<Float>,
       damping:Float,
       ?tolerance:Float = 1e-9,
-      ?maxIterations:Int = 1000):QpStepResult {
-    if (disposed) throw "Native QP step has been disposed";
+      ?maxIterations:Int = 1000):Result<QpStepResult, QpSolveError> {
+    if (disposed) throw new Exception("Native QP step has been disposed");
+    if (maxIterations == 0)
+      return Err(MaxIterations(new QpStepResult([for (_ in 0...width) 0.0],
+        KinematicsKitNativeConstants.KK_QP_MAX_ITERATIONS, 0)));
     var result = KinematicsKitNative.kk_qp_solve(owner.borrow(),
       jacobian,
       residual,
@@ -60,8 +79,11 @@ class NativeQpStep {
       tolerance,
       maxIterations,
       width);
-    if (result.status != KinematicsKitNativeConstants.KK_OK) throw 'Native QP step failed with error ${result.status}';
-    return new QpStepResult(result.out_step, result.out_status, result.out_iterations);
+    if (result.status == KinematicsKitNativeConstants.KK_ERROR_SOLVER)
+      return Err(SolverFailed(-1, 0, null));
+    if (result.status != KinematicsKitNativeConstants.KK_OK)
+      throw new Exception('Native QP step failed with error ${result.status}');
+    return classify(new QpStepResult(result.out_step, result.out_status, result.out_iterations));
   }
 
   /**
@@ -78,10 +100,14 @@ class NativeQpStep {
       rowUpper:Array<Float>,
       damping:Float,
       ?tolerance:Float = 1e-9,
-      ?maxIterations:Int = 1000):QpStepResult {
-    if (disposed) throw "Native QP step has been disposed";
+      ?maxIterations:Int = 1000):Result<QpStepResult, QpSolveError> {
+    if (disposed) throw new Exception("Native QP step has been disposed");
+    if (maxIterations == 0)
+      return Err(MaxIterations(new QpStepResult([for (_ in 0...width) 0.0],
+        KinematicsKitNativeConstants.KK_QP_MAX_ITERATIONS, 0)));
     var set = KinematicsKitNative.kk_qp_set_rows(owner.borrow(), constraint, rowLower, rowUpper);
-    if (set != KinematicsKitNativeConstants.KK_OK) throw 'Native QP rows failed with error $set';
+    if (set != KinematicsKitNativeConstants.KK_OK)
+      throw new Exception('Native QP rows failed with error $set');
     try {
       var result = KinematicsKitNative.kk_qp_solve(owner.borrow(),
         jacobian,
@@ -92,21 +118,32 @@ class NativeQpStep {
         tolerance,
         maxIterations,
         width);
-      if (result.status
-        != KinematicsKitNativeConstants.KK_OK) throw 'Native QP step failed with error ${result.status}';
+      if (result.status == KinematicsKitNativeConstants.KK_ERROR_SOLVER) {
+        clearRows();
+        return Err(SolverFailed(-1, 0, null));
+      }
+      if (result.status != KinematicsKitNativeConstants.KK_OK)
+        throw new Exception('Native QP step failed with error ${result.status}');
       var flags = KinematicsKitNative.kk_qp_relaxed(owner.borrow(), rowLower.length);
-      if (flags.status
-        != KinematicsKitNativeConstants.KK_OK) throw 'Native QP relaxation flags failed with error ${flags.status}';
+      if (flags.status != KinematicsKitNativeConstants.KK_OK)
+        throw new Exception('Native QP relaxation flags failed with error ${flags.status}');
       clearRows();
       var relaxed = flags.out_relaxed;
-      return new QpStepResult(result.out_step,
+      return classify(new QpStepResult(result.out_step,
         result.out_status,
         result.out_iterations,
-        [for (row in 0...rowLower.length) if (relaxed[row] != 0) row]);
+        [for (row in 0...rowLower.length) if (relaxed[row] != 0) row]));
     } catch (error:Dynamic) {
       clearRows();
       throw error;
     }
+  }
+
+  static function classify(stepResult:QpStepResult):Result<QpStepResult, QpSolveError> {
+    if (stepResult.status == KinematicsKitNativeConstants.KK_QP_SOLVED) return Ok(stepResult);
+    if (stepResult.status == KinematicsKitNativeConstants.KK_QP_MAX_ITERATIONS) return Err(MaxIterations(stepResult));
+    if (stepResult.status == KinematicsKitNativeConstants.KK_QP_INFEASIBLE) return Err(Infeasible(stepResult));
+    return Err(SolverFailed(stepResult.status, stepResult.iterations, stepResult));
   }
 
   function clearRows():Void {
