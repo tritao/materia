@@ -90,7 +90,11 @@ class TimedMotionTransforms {
       return new TimedMotion(pending.trajectory, merged, pending.filteredShaped, []);
     }
     var owned:Array<Trajectory> = [];
-    function project(source:Trajectory):Trajectory return projection.trajectory(source);
+    function project(source:Trajectory):Trajectory {
+      var currentProjection = projection;
+      if (currentProjection == null) throw "Coupling projection is required";
+      return currentProjection.trajectory(source);
+    }
     var projected:Null<Trajectory> = null;
     var shaped:Null<Trajectory> = null;
     var merged:Null<Trajectory> = null;
@@ -105,7 +109,7 @@ class TimedMotionTransforms {
         settings.filters.pressureAdvanceWindow);
       mark("pressureAdvance");
       var timed = advanced == null ? pending.trajectory : advanced;
-      if (projection != null) projected = project(timed);
+      if (projection != null) projected = projection.trajectory(timed);
       else if (advanced != null) {
         projected = advanced;
         advanced = null;

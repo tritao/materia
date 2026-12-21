@@ -14,10 +14,12 @@ class EaikAnalyticIk implements AnalyticIk {
   final lifts:JointLifts;
   public function new(group:KinematicGroup) {
     chain = new EaikChain(group);
-    try configuration = new EaikConfiguration(chain) catch (error:Dynamic) {
+    var built:EaikConfiguration;
+    try built = new EaikConfiguration(chain) catch (error:Dynamic) {
       chain.dispose();
       throw error;
     }
+    configuration = built;
     lifts = new JointLifts(group, [for (i in 0...group.group.count()) !group.external[i]]);
   }
   public function family():String return "EAIK";

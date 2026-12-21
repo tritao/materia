@@ -352,8 +352,9 @@ class MotionSystem {
    * path before discarding it; an emergency stop acts immediately.
    */
   public function abort(?mode:StopMode = StopMode.Normal):Void {
-    if (homingCycle != null && homingCycle.isActive()) {
-      homingCycle.cancel();
+    var activeHoming = homingCycle;
+    if (activeHoming != null && activeHoming.isActive()) {
+      activeHoming.cancel();
       if (mode == StopMode.Emergency) robot.stop(mode);
       session.stop(Discard, []);
       return;
@@ -567,9 +568,10 @@ class MotionSystem {
 
     var continued = continueJog(axisValue, velocity, durationSeconds, acceleration);
     if (continued != null) return continued;
+    final jogAxis = axisValue;
     function planJog():Trajectory {
       var start = robot.snapshot().positions.toArray();
-      var plannedJog = axisPlanner.planJog(start, axisValue, velocity, durationSeconds, acceleration).trajectory;
+      var plannedJog = axisPlanner.planJog(start, jogAxis, velocity, durationSeconds, acceleration).trajectory;
       jogTrajectories.set(plannedJog, true);
       return plannedJog;
     }
@@ -742,7 +744,8 @@ class MotionSystem {
   function activateNextTrajectory():Void {
     if (session.isHolding()
       || session.isStopping() || activeTrajectory != null || queuedTrajectories.length == 0) return;
-    var next:Trajectory = queuedTrajectories.shift();
+    var next = queuedTrajectories.shift();
+    if (next == null) return;
     setActive(next);
     fillNativeWindow();
   }
@@ -762,8 +765,9 @@ class MotionSystem {
   /** Keep two seconds of motion queued so HOLD can slow along the path. */
   function fillNativeWindow():Void {
     filledAtUpdate = updateCount;
-    var trajectoryValue = activeTrajectory;
-    if (trajectoryValue == null) return;
+    var current = activeTrajectory;
+    if (current == null) return;
+    final trajectoryValue = current;
     var jerkUnchecked = pathJerkUnchecked.exists(trajectoryValue) && pathJerkUnchecked.get(trajectoryValue) == true;
     try {
       stream.fill(session,
@@ -794,10 +798,11 @@ class MotionSystem {
     && stream.finishedMotion(observation);
 
   function completeActiveTrajectory():Void {
-    if (activeTrajectory == null) return;
-    bufferedCompletedSeconds += activeTrajectory.durationSeconds();
-    pathJerkUnchecked.remove(activeTrajectory);
-    jogTrajectories.remove(activeTrajectory);
+    var current = activeTrajectory;
+    if (current == null) return;
+    bufferedCompletedSeconds += current.durationSeconds();
+    pathJerkUnchecked.remove(current);
+    jogTrajectories.remove(current);
     activeTrajectory = null;
     activeStationary = false;
     stream.clear();

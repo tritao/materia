@@ -248,25 +248,29 @@ class WeldPlanningTests {
     try {
       freeCurves = problem.select(fixture.arm, freeRequest, null, world, (from, to) -> {
         entryChecks++;
-        if (acceptedEntry != null) {
-          acceptedEntry.dispose();
+        var previousEntry = acceptedEntry;
+        if (previousEntry != null) {
+          previousEntry.dispose();
           acceptedEntry = null;
         }
-        acceptedEntry = motionkit.trajectory.Trajectory.generateStateToState(from,
+        var generated = motionkit.trajectory.Trajectory.generateStateToState(from,
           [for (_ in from) 0.0],
           [for (_ in from) 0.0],
           to,
           [for (_ in from) 3.0],
           [for (_ in from) 2.0],
           [for (_ in from) 20.0]);
+        acceptedEntry = generated;
         return motionkit.robot.TrajectoryClearance.violation(world,
-          acceptedEntry,
+          generated,
           false,
           0.01,
           q -> problem.contact(solver.forward(q)));
       });
-      check(entryChecks > 0 && acceptedEntry != null, "free weld start checks its actual generated entry motion");
-      var entered = acceptedEntry.evaluate(acceptedEntry.durationSeconds()).positions;
+      var finalEntry = acceptedEntry;
+      check(entryChecks > 0 && finalEntry != null, "free weld start checks its actual generated entry motion");
+      if (finalEntry == null) throw "expected accepted free-entry trajectory";
+      var entered = finalEntry.evaluate(finalEntry.durationSeconds()).positions;
       for (j in 0...measured.length) near(entered[j],
         freeCurves[0].q[0][j],
         1e-7,
@@ -519,14 +523,15 @@ class WeldPlanningTests {
         harness.step(std.Int64.ofInt(++tick));
         if (runner.completed() || runner.failure() != null) break;
       }
-      check(cast(runner.lastPlan(), processkit.WeldPathPlanner.PlannedWeld).selected,
-        "default runner uses global joint selection");
+      var selectedPlan = runner.lastPlan();
+      check(selectedPlan != null && selectedPlan.selected, "default runner uses global joint selection");
       check(runner.completed() && runner.failure() == null,
         'selected runner executes its retained compilation: ${runner.failure()}');
       check(runner.motion.planningMetrics().seconds == 0 && runner.motion.planningMetrics().numericIkSolves == 0,
         "selected runner launch performs no additional compilation");
       check(runner.restarts() == 0 && !arc, "selected runner completes burnback without a recovery or active arc");
-      check(cast(runner.current, processkit.ProcessRun).state == processkit.ProcessRunState.Completion,
+      var completedRun = runner.current;
+      check(completedRun != null && completedRun.state == processkit.ProcessRunState.Completion,
         "selected runner completes through the process lifecycle");
       runner.runSelected(executionProblem, freeCurves);
       var interrupted = false;
@@ -547,15 +552,16 @@ class WeldPlanningTests {
         if (runner.completed() || runner.failure() != null) break;
       }
       check(interrupted && runner.restarts() == 1, "selected runner handles one injected arc loss");
-      near(cast(runner.current,
-        processkit.ProcessRun).interruptedAt - cast(runner.current, processkit.ProcessRun).lastProgramStart,
+      var recoveredRun = runner.current;
+      if (recoveredRun == null) throw "expected active run after selected recovery";
+      near(recoveredRun.interruptedAt - recoveredRun.lastProgramStart,
         processkit.WeldingPlanRunner.BACKOFF,
         1e-12,
         "selected recovery activates the original-coordinate backoff boundary");
       check(runner.completed() && runner.failure() == null, 'selected recovery completes: ${runner.failure()}');
       check(runner.motion.planningMetrics().seconds == 0 && runner.planningIkSolves == 0,
         "selected recovery submits retained compilation with no worker or numeric solve");
-      check(!arc && cast(runner.current, processkit.ProcessRun).state == processkit.ProcessRunState.Completion,
+      check(!arc && recoveredRun.state == processkit.ProcessRunState.Completion,
         "selected recovery completes through process lifecycle with arc off");
 
     } catch (error:Dynamic) {

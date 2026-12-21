@@ -39,6 +39,7 @@ class RevoluteReachBoundTests {
       Transform3.from(new Vec3(0.04, 0.03, 0.02), Quat.fromRollPitchYaw(0.2, -0.1, 0.4)));
     var bound = RevoluteReachBound.of(group);
     check(bound != null, "revolute chain has a bound");
+    if (bound == null) throw "expected revolute chain reach bound";
     for (i in 0...41) for (j in 0...41) {
       var pose = group.tcpPose([-Math.PI + i * Math.PI / 20, -Math.PI + j * Math.PI / 20]);
       check(!bound.excludes(pose, 0, 0, true), "fixed spans and rotated joint frames preserve full reach");
@@ -69,6 +70,7 @@ class RevoluteReachBoundTests {
     tool.position = [0.4, 0, 0];
     var simpleGroup = new KinematicGroup(simple, base.id, tool.id);
     var simpleBound = RevoluteReachBound.of(simpleGroup);
+    if (simpleBound == null) throw "expected simple revolute reach bound";
     var reversed = Transform3.from(new Vec3(1, 0, 0), Quat.fromRollPitchYaw(0, 0, Math.PI));
     check(simpleBound.excludes(reversed, 0, 0, true), "orientation places wrist outside reach");
     check(!simpleBound.excludes(reversed, 0, 0, false), "free orientation retains reachable TCP");
@@ -79,6 +81,7 @@ class RevoluteReachBoundTests {
     var axialTool = simple.addFrame(new Frame("axial-tool", tip));
     axialTool.position = [0, 0, 0.4];
     var axial = RevoluteReachBound.of(new KinematicGroup(simple, base.id, axialTool.id));
+    if (axial == null) throw "expected axial revolute reach bound";
     var axisAway = Transform3.from(new Vec3(0.8, 0, 0), Quat.fromRollPitchYaw(0, -Math.PI / 2, 0));
     check(!axial.excludes(axisAway, 0, 0, false), "unrestricted orientation retains TCP sphere");
     check(axial.excludes(axisAway, 0, 0, false, true), "fixed tool axis excludes unreachable wrist");
@@ -122,6 +125,7 @@ class RevoluteReachBoundTests {
       frame.position = [0, 0.08, 0];
       var group = new KinematicGroup(model, links[0].id, frame.id);
       var bound = RevoluteReachBound.of(group);
+      if (bound == null) throw 'expected projected prefix reach bound ($variant)';
       for (sample in 0...2000) {
         var q = [for (joint in 0...6) Math.sin((sample + 1) * (joint + 2) * 0.617) * Math.PI];
         var actual = group.tcpPose(q);

@@ -55,7 +55,10 @@ class AnalyticPathRefiner {
     this.preferences = preferences;
     freeCentre = group.tcpPose(selection.candidates[0].q).rotation();
     sampler = isCartesian || isNumeric ? null : new SerialCandidateSampler(group);
-    numeric = isNumeric ? new NumericBranchIk(group, problem.diagnostic, problem.request.tolerance) : null;
+    var problemDiagnostic = problem.diagnostic;
+    numeric = isNumeric ? new NumericBranchIk(group,
+      problemDiagnostic == null ? "unsupported analytic family" : problemDiagnostic,
+      problem.request.tolerance) : null;
     diagnostic = problem.diagnostic;
     cartesian = isCartesian ? new CartesianCandidateSampler(group) : null;
     branch = selection.candidates[0].branch;
@@ -193,19 +196,22 @@ class AnalyticPathRefiner {
       route = [for (row in fullRoute)[for (i in controls) row[i]]];
       n = controls.length;
       bands = quantization(controls, route);
-      if (drives == null) return;
+      var currentDrives = drives;
+      if (currentDrives == null) return;
       // A knot carries the fastest feed of the samples it stands for.
       var controlFeed:Array<Float> = [], controlGradient:Array<Float> = [];
       for (i in 0...n) {
         var last = i + 1 < n ? controls[i + 1] : controls[i] + 1, v = 0.0, g = 0.0;
         for (k in controls[i]...last) {
-          v = Math.max(v, drives.feed[k]);
-          g = Math.max(g, drives.feedGradient[k]);
+          v = Math.max(v, currentDrives.feed[k]);
+          g = Math.max(g, currentDrives.feedGradient[k]);
         }
         controlFeed.push(v);
         controlGradient.push(g);
       }
-      controlDrives = new motionkit.kinematics.PathDriveLimits(drives.acceleration, controlFeed, controlGradient);
+      controlDrives = new motionkit.kinematics.PathDriveLimits(currentDrives.acceleration,
+        controlFeed,
+        controlGradient);
     }
     useControls();
     function install(curves:Array<RedundancyCurve>):Void {
@@ -680,15 +686,20 @@ class AnalyticPathRefiner {
         c.branch,
         0,
         false)];
-    } else candidates = cartesian != null ? cartesian.sample(refined,
-      q, OrientationPolicy.Fixed, 1, 1, 1) : sampler.sample(refined,
-      q,
-      OrientationPolicy.Fixed,
-      ranges,
-      1,
-      1,
-      1,
-      allowRelocation ? null : problem.request.maxJump);
+    } else if (cartesian != null) {
+      candidates = cartesian.sample(refined, q, OrientationPolicy.Fixed, 1, 1, 1);
+    } else if (sampler != null) {
+      candidates = sampler.sample(refined,
+        q,
+        OrientationPolicy.Fixed,
+        ranges,
+        1,
+        1,
+        1,
+        allowRelocation ? null : problem.request.maxJump);
+    } else {
+      throw "Analytic path refiner has no candidate sampler";
+    }
     var configuration = problem.configuration;
     for (c in candidates) if ((numeric != null || c.branch == branch) && (configuration == null || cast(configuration,
       SixAxisConfiguration).accepts(c.configuration))) {

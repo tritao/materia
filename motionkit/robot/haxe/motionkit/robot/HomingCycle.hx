@@ -95,7 +95,7 @@ class HomingCycle {
         && axis.switches[i].repeatability == 0) throw "Zero-repeatability homing requires captured switch edges";
     }
     approachSpeed = captured ? axis.capturedApproachSpeed : axis.latchSpeed;
-    if (axis.switches.length > 1) sides.beginSquaring([for (contact in axis.switches) contact.id]);
+    if (axis.switches.length > 1) requireSides().beginSquaring([for (contact in axis.switches) contact.id]);
     if (!controlsReady()) enter(AwaitScope, observation);
     else startSeeking(axis, observation);
   }
@@ -178,7 +178,7 @@ class HomingCycle {
               if (signal.edgePosition == null
                 && dt > axis.timestep * (1 + 1e-9)) throw "Homing sampling interval exceeds its repeatability budget";
               captures[i] = signal.edgePosition == null ? observation.position : signal.edgePosition;
-              if (axis.switches.length > 1) sides.hold(axis.switches[i].id);
+              if (axis.switches.length > 1) requireSides().hold(axis.switches[i].id);
             }
             if (captures[i] == null) all = false;
           }
@@ -217,8 +217,9 @@ class HomingCycle {
     try releaseSides() catch (releaseError:Dynamic) {
       stopFailures.push('releaseSides failed: ${Std.string(releaseError)}');
     }
-    fault = stopFailures.length == 0 ? message : '$message (${stopFailures.join("; ")})';
-    return fault;
+    var detail = stopFailures.length == 0 ? message : '$message (${stopFailures.join("; ")})';
+    fault = detail;
+    return detail;
   }
 
   public function cancel():Void {
@@ -231,8 +232,15 @@ class HomingCycle {
     try releaseSides() catch (error:Dynamic) {
       failures.push('releaseSides failed: ${Std.string(error)}');
     }
-    fault = failures.length == 0 ? "Homing cancelled" : 'Homing cancelled (${failures.join("; ")})';
-    if (failures.length > 0) throw fault;
+    var detail = failures.length == 0 ? "Homing cancelled" : 'Homing cancelled (${failures.join("; ")})';
+    fault = detail;
+    if (failures.length > 0) throw detail;
+  }
+
+  function requireSides():robotkit.runtime.HomingSideControl {
+    var control = sides;
+    if (control == null) throw "Multi-switch homing requires side control";
+    return control;
   }
 
   function controlsReady():Bool {
@@ -249,17 +257,17 @@ class HomingCycle {
     for (i in 0...axis.switches.length) {
       var capture = captures[i];
       if (capture == null) throw "Homing has no captured latch position";
-      var leaderCapture:Null<Float> = axis.switches.length > 1 ? sides.leaderCapture(axis.switches[i].id,
+      var leaderCapture:Null<Float> = axis.switches.length > 1 ? requireSides().leaderCapture(axis.switches[i].id,
         capture) : null;
       driver.latch(axis.switches[i].id, capture, leaderCapture);
     }
-    if (axis.switches.length > 1) sides.calibrate([for (contact in axis.switches) contact.id]);
+    if (axis.switches.length > 1) requireSides().calibrate([for (contact in axis.switches) contact.id]);
     if (!controlsReady()) enter(AwaitCalibration, driver.observe(axis.joint));
     else finishCalibration(axis);
   }
 
   function finishCalibration(axis:HomingAxis):Void {
-    if (axis.switches.length > 1) sides.endSquaring();
+    if (axis.switches.length > 1) requireSides().endSquaring();
     var observation = driver.observe(axis.joint);
     if (!controlsReady()) enter(AwaitScopeEnd, observation);
     else enter(Return, observation);

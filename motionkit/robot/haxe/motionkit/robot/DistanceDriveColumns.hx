@@ -16,12 +16,13 @@ class DistanceDriveColumns {
       start:Array<Float>,
       solver:KinematicsSolver,
       projection:Null<CouplingProjection>):Null<DistanceDriveColumns> {
-    if (path.drive == null) return null;
+    var drive = path.drive;
+    if (drive == null) return null;
     if (Std.isOfType(solver, AxisKinematics)) {
       var axis:AxisKinematics = cast solver;
       projection = axis.derivedProjection();
     }
-    return new DistanceDriveColumns(path.drive, start, projection);
+    return new DistanceDriveColumns(drive, start, projection);
   }
 
   public function new(drive:DistanceDrive, start:Array<Float>, projection:Null<CouplingProjection>) {

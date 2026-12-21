@@ -23,13 +23,14 @@ class NumericBranchIk implements AnalyticIk {
     this.group = group;
     diagnostic = "Unsupported analytic family: " + reason + "; using multi-seed numeric IK";
     this.tolerance = tolerance == null ? new IkTolerance() : tolerance;
-    var centre = [for (i in 0...jointCount()) {
+    var n = group.group.count();
+    var centre = [for (i in 0...n) {
       var limits = group.group.limitsOf(i);
       Math.isFinite(limits.lower)
         && Math.isFinite(limits.upper) && limits.lower < limits.upper ? (limits.lower + limits.upper) * 0.5 : 0.0;
     }];
     fixedSeeds = [centre];
-    for (i in 0...jointCount()) if (!group.external[i]) for (fraction in [0.2, 0.8]) {
+    for (i in 0...n) if (!group.external[i]) for (fraction in [0.2, 0.8]) {
       var q = centre.copy(), limits = group.group.limitsOf(i);
       q[i] = Math.isFinite(limits.lower) && Math.isFinite(limits.upper) && limits.lower < limits.upper
         ? limits.lower + fraction * (limits.upper - limits.lower) : (fraction < 0.5 ? -Math.PI : Math.PI);

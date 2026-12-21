@@ -20,30 +20,30 @@ class EaikConfiguration {
   public function new(chain:EaikChain) {
     path = chain.chain.pathJoints();
     reference = [for (_ in 0...6) 0.0];
-    var g = geometry(reference);
+    var g = geometryOf(path, reference);
     spherical = Math.abs(g.axes[1].dot(g.axes[3])) < 1e-6;
     var z = g.axes[0], y = spherical ? g.axes[1] : g.axes[1].scale(-1);
     var x = y.cross(z).normalized();
     if (spherical) {
       reference[1] = align(g.origins[2].sub(g.origins[1]), z, g.axes[1]);
-      g = geometry(reference);
+      g = geometryOf(path, reference);
       reference[2] = align(g.axes[3], z, g.axes[2]);
-      g = geometry(reference);
+      g = geometryOf(path, reference);
       reference[3] = align(g.axes[4], y, g.axes[3]);
-      g = geometry(reference);
+      g = geometryOf(path, reference);
       reference[4] = align(g.axes[5], z, g.axes[4]);
-      g = geometry(reference);
+      g = geometryOf(path, reference);
     } else {
       if (Math.abs(Math.abs(g.axes[1].dot(g.axes[2])) - 1) > 1e-6 || Math.abs(Math.abs(g.axes[1].dot(g.axes[3])) - 1)
         > 1e-6) throw "EAIK configuration labels require spherical-wrist or three-parallel-axis geometry";
       reference[1] = align(g.origins[2].sub(g.origins[1]), x.scale(-1), g.axes[1]);
-      g = geometry(reference);
+      g = geometryOf(path, reference);
       reference[2] = align(g.origins[3].sub(g.origins[2]), x.scale(-1), g.axes[2]);
-      g = geometry(reference);
+      g = geometryOf(path, reference);
       reference[3] = align(g.axes[4], z.scale(-1), g.axes[3]);
-      g = geometry(reference);
+      g = geometryOf(path, reference);
       reference[4] = align(g.axes[5], y.scale(-1), g.axes[4]);
-      g = geometry(reference);
+      g = geometryOf(path, reference);
     }
     y = z.cross(x).normalized();
     base = Transform3.from(g.origins[0], Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]));
@@ -73,7 +73,7 @@ class EaikConfiguration {
     if (a.norm() < 1e-12 || b.norm() < 1e-12) throw "Degenerate six-axis configuration reference";
     return Math.atan2(axis.dot(a.cross(b)), a.dot(b));
   }
-  function geometry(q:Array<Float>):{origins:Array<Vec3>, axes:Array<Vec3>} {
+  static function geometryOf(path:Array<Joint>, q:Array<Float>):{origins:Array<Vec3>, axes:Array<Vec3>} {
     var at = Transform3.identity(), origins:Array<Vec3> = [], axes:Array<Vec3> = [], i = 0;
     for (joint in path) {
       var frame = at.compose(Transform3.fromArrays(joint.parentFramePosition, joint.parentFrameRotation));
@@ -87,6 +87,7 @@ class EaikConfiguration {
     }
     return {origins: origins, axes: axes};
   }
+  function geometry(q:Array<Float>):{origins:Array<Vec3>, axes:Array<Vec3>} return geometryOf(path, q);
   public function branch(q:Array<Float>):Int {
     var t = [for (i in 0...6)(q[i] - reference[i]) * signs[i]], g = geometry(q);
     var center = spherical

@@ -17,12 +17,12 @@ class StructuredLadder {
     if (problem == null || count < 1) throw "Alternative starts require a problem and positive count";
     var routes:Array<LadderSelection> = [];
     var excluded = new Map<LatticeCandidate, Bool>();
+    var baseCost:(Int, LatticeCandidate) -> Float = stateCost == null ? (_, _) -> 0.0 : stateCost;
     for (_ in 0...count) {
       var route = search(problem,
         weights,
         rollWeight,
-        (sample, candidate) -> sample == 0
-        && excluded.exists(candidate) ? Math.POSITIVE_INFINITY : stateCost == null ? 0.0 : stateCost(sample,
+        (sample, candidate) -> sample == 0 && excluded.exists(candidate) ? Math.POSITIVE_INFINITY : baseCost(sample,
         candidate),
         coarse,
         blockedEdges);
@@ -143,7 +143,9 @@ class StructuredLadder {
           }
           if (replace) best = result;
         }
-        return best == null ? failure : best;
+        if (best != null) return best;
+        if (failure != null) return failure;
+        throw "Connected ladder split produced neither a route nor a diagnostic";
       }
       throw "Connected ladder exceeds the FFI packet limit; native streaming candidate search is required";
     }

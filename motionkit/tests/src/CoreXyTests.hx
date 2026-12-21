@@ -90,7 +90,8 @@ class CoreXyTests extends MotionKitTestSupport {
       1e-7);
     for (value in a.normals) check(Math.isFinite(value), "belt display normals remain finite");
     var scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
-    var machine:materia.project.SceneArtifact.SceneArtifactMachineMotion = scene.machineMotion;
+    var machine = scene.machineMotion;
+    if (machine == null) throw "CoreXY preview scene lost its machineMotion";
     check(machine.belts.length == 2 && machine.belts[0].driverJoint == "pulleyA-turn",
       "the artifact retains the physical wrap attachments and driving joint of both belts");
     check(machine.program != null && machine.program.axes.join(",") == "x,y",
@@ -262,7 +263,9 @@ class CoreXyTests extends MotionKitTestSupport {
     model.addCoupling(new robotkit.model.JointCoupling("yb", "y", "b", -1, 0));
     near(axisStiffness(), 3000, "unequal CoreXY belts combine through the full stiffness matrix", 1e-9);
     var shared = robotkit.model.DriveLoads.of(model);
-    var displaced = shared[0].elastic.deflections([1.0, 0.0]);
+    var elastic = shared[0].elastic;
+    if (elastic == null) throw "CoreXY shared drive has no elastic matrix";
+    var displaced = elastic.deflections([1.0, 0.0]);
     near(displaced[0], 1.0 / 3000, "unequal belts deflect under X load", 1e-9);
     near(displaced[1], 1.0 / 6000, "unequal belts produce the derived cross-axis deflection", 1e-9);
     a.backlash = 0.002;
@@ -283,7 +286,9 @@ class CoreXyTests extends MotionKitTestSupport {
 
   function plotterTrial(virtual:Bool):Void {
     var scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
-    var model = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "CoreXY plotter scene has no assembly definition";
+    var model = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
     var steady = new PlanCheckOptions().steady;
@@ -465,7 +470,9 @@ class CoreXyTests extends MotionKitTestSupport {
    */
   public function testDerivedPulleysFollowBothAxes():Void {
     var scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
-    var model = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "CoreXY plotter scene has no assembly definition";
+    var model = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
     model.materializeLimits(true);
@@ -516,7 +523,9 @@ class CoreXyTests extends MotionKitTestSupport {
    */
   public function testPlanCheckAddsTheAxesOnASharedMotor():Void {
     var scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
-    var model = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "CoreXY plotter scene has no assembly definition";
+    var model = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
     model = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));

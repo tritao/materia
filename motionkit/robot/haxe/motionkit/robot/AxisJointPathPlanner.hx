@@ -64,14 +64,16 @@ class AxisJointPathPlanner implements JointPathPlanner {
         q,
         request.tolerance,
         motionkit.path.OrientationPolicy.Interpolated);
+      if (exact == null) throw 'Axis path start violates joint mapping at sample $i';
       for (axis in [solver.x, solver.y, solver.z]) for (slot in 0...axis.jointIndices.length) {
         var joint = axis.jointIndices[slot];
         if (Math.abs(q[joint] - exact[joint]) / Math.abs(axis.jointScale(slot))
           > request.tolerance.position) throw 'Axis path start violates joint mapping at sample $i';
       }
       // The map is exact and affine: one solution per pose, nothing to jump between, however far the samples are.
+      final jointState = q;
       function map(values:Array<Float>):Array<Float> {
-        var mapped = solver.solveDifferential(q,
+        var mapped = solver.solveDifferential(jointState,
           new Twist6(values[0], values[1], values[2], values[3], values[4], values[5]),
           null,
           task.freedom);

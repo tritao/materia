@@ -87,7 +87,9 @@ class PathTimingStreamTests extends MotionKitTestSupport {
             var joined = Trajectory.concatenate([left, right]);
             left.dispose();
             right.dispose();
-            near(joined.controlAcceleration[0],
+            var joinedControl = joined.controlAcceleration;
+            if (joinedControl == null) throw "concatenated trajectory lost controlAcceleration";
+            near(joinedControl[0],
               0.4,
               "native concatenation preserves the strictest explicit stop policy",
               1e-12);
@@ -128,13 +130,12 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     var referenceStream = backend.prepareStream(augmented,
       new PathTimingLimits([2.0, 2.0, 1.0, 1.0], [1.0, 1.0, 1e12, 1e12]),
       4);
-    var reference:motionkit.planner.TimedPath = null;
-    switch referenceStream.step() {
+    var reference:motionkit.planner.TimedPath = switch referenceStream.step() {
       case Ready(candidate):
-        reference = candidate.commitTiming();
+        candidate.commitTiming();
       case _:
         throw "Expected augmented motor reference";
-    }
+    };
     referenceStream.dispose();
     var stream = motors.prepareStream(backend, path, limits, 4);
     switch stream.step() {
@@ -422,7 +423,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       0.1,
       0.1)]);
     var program = new motionkit.program.MotionProgram([motionkit.program.MotionOp.FollowPath(path, "work", 0.1, [])]);
-    function compiler(timing:motionkit.planner.PathTimingBackend) {
+    function compiler(timing:Null<motionkit.planner.PathTimingBackend>) {
       var result = new motionkit.robot.ProgramCompiler(new DeclaredAffinePlanarSolver(),
         limits,
         "work",
@@ -508,7 +509,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     }
     check(plans.length > 1, "compiler emits bounded continuous windows");
     var elapsed = 0.0, events = 0;
-    var previous:motionkit.trajectory.TrajectoryState = null;
+    var previous:Null<motionkit.trajectory.TrajectoryState> = null;
     for (plan in plans) {
       check(plan.durationSeconds <= 0.1 + 1e-9, "publication obeys the owning planner's duration budget");
       var initial = plan.evaluate(0.0);

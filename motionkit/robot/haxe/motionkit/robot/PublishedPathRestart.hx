@@ -32,13 +32,20 @@ class PublishedPathRestart {
       for (value in contexts) value.dispose();
       for (value in geometry) value.dispose();
       for (value in distances) value.dispose();
-      if (joined != null) joined.dispose();
-      if (map != null) map.dispose();
-      if (clockMotion != null) clockMotion.dispose();
-      if (clock != null) clock.dispose();
-      if (motion != null) motion.dispose();
-      if (progress != null) progress.dispose();
-      if (resultContext != null) resultContext.dispose();
+      var j = joined;
+      if (j != null) j.dispose();
+      var m = map;
+      if (m != null) m.dispose();
+      var cm = clockMotion;
+      if (cm != null) cm.dispose();
+      var c = clock;
+      if (c != null) c.dispose();
+      var mo = motion;
+      if (mo != null) mo.dispose();
+      var p = progress;
+      if (p != null) p.dispose();
+      var rc = resultContext;
+      if (rc != null) rc.dispose();
     }
     try {
       var sourceEvents:Array<{at:Float, event:TimedEvent}> = [];

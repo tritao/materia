@@ -192,7 +192,9 @@ class PlanCheckTests extends MotionKitTestSupport {
     check(refused, "future gear events are absent before the source clock");
     var during = eventHistory.at(eventPlan, Int64.ofInt(10000000));
     during.gears.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.engage", 0));
-    near(during.gears.active.get(0)[0].ratio, 2, "same-tick staged gear events restore in stable order", 1e-12);
+    var duringTerms = during.gears.active.get(0);
+    if (duringTerms == null) throw "expected active staged gear terms";
+    near(duringTerms[0].ratio, 2, "same-tick staged gear events restore in stable order", 1e-12);
     var after = eventHistory.at(eventPlan, Int64.ofInt(30000000));
     refused = false;
     try after.gears.observe("motion.gear/0",
@@ -207,10 +209,13 @@ class PlanCheckTests extends MotionKitTestSupport {
     gears.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.quantum", 0.125));
     gears.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.engage", 0));
     snapshot.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.engage", 0));
-    near(gears.active.get(0)[0].quantum, 0.125, "source staged encoder term changed", 1e-12);
-    near(snapshot.active.get(0)[0].quantum, 0, "checkpoint staged terms are independent", 1e-12);
+    var gearsTerms = gears.active.get(0);
+    var snapshotTerms = snapshot.active.get(0);
+    if (gearsTerms == null || snapshotTerms == null) throw "expected active gear terms";
+    near(gearsTerms[0].quantum, 0.125, "source staged encoder term changed", 1e-12);
+    near(snapshotTerms[0].quantum, 0, "checkpoint staged terms are independent", 1e-12);
     var active = snapshot.copy();
-    snapshot.active.get(0).push(new robotkit.execution.GearTerm(1, 3, 0, 0));
+    snapshotTerms.push(new robotkit.execution.GearTerm(1, 3, 0, 0));
     var terms = active.active.get(0);
     check(terms != null && terms.length == 1, "active checkpoint term arrays are independent");
     snapshot.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.release", 0));
@@ -239,7 +244,8 @@ class PlanCheckTests extends MotionKitTestSupport {
       [for (joint in blueprint.model.joints) joint.name]);
     var recording = new robotkit.recording.RobotRecording();
     var machine = new motionkit.robot.MotionSystem(new robotkit.recording.RecordingRobot(robot, recording), blueprint);
-    var directCheck:PlanCheck = machine.planCheck;
+    var directCheck = machine.planCheck;
+    if (directCheck == null) throw "direct machine has no planCheck";
     directCheck.options.rejects = true;
     var rejected = false;
     try machine.moveAxes([new motionkit.AxisTarget("x", 0.07)],
@@ -295,7 +301,8 @@ class PlanCheckTests extends MotionKitTestSupport {
       1e-4,
       new motionkit.robot.ServoPlan.ServoPlanOptions(Int64.ofInt(blueprint.revision),
       Int64.ofInt(blueprint.calibrationRevision)));
-    var servoCheck:PlanCheck = session.planCheck;
+    var servoCheck = session.planCheck;
+    if (servoCheck == null) throw "servo session has no planCheck";
     servoCheck.options.rejects = true;
     check(session.command(new motionkit.kinematics.Twist6(0.0, 0.0, 0.0, 0.0, 0.0, 0.1),
       1,
@@ -678,8 +685,9 @@ class PlanCheckTests extends MotionKitTestSupport {
     partial.joints.unshift(unrelated);
     partial.addActuator(new Actuator("first-motor", 1.0, 1.0, Transmission.SimpleTransmission("first", 1.0, 0.0)));
     var one = new PlanCheck(partial, ["slide"]);
+    var oneElastic = one.axisLoads().length > 0 ? one.axisLoads()[0].elastic : null;
     this.check(one.axisLoads().length == 1 && one.axisLoads()[0].axis == "slide"
-      && one.axisLoads()[0].elastic != null && one.axisLoads()[0].elastic.deflections([10.0]).length == 1,
+      && oneElastic != null && oneElastic.deflections([10.0]).length == 1,
       "a partial plan uses its own driven axis even when another comes first in the model");
     var options = new PlanCheckOptions();
     options.steady = new SteadyLoads(5.0);

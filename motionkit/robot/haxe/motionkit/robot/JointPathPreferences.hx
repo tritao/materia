@@ -40,15 +40,17 @@ class JointPathPreferences {
     }
     if (clearance.length != source.jointCount()) throw "Limit clearance must match compiled joints";
     var group = source.manipulator.group;
-    clearedLower = [];
-    clearedUpper = [];
+    var lower:Array<Float> = [];
+    var upper:Array<Float> = [];
     for (joint in 0...clearance.length) {
       var value = clearance[joint], limit = group.limitsOf(joint);
       if (!Math.isFinite(value) || value < 0) throw "Limit clearance must be finite and nonnegative";
       var cleared = !external[joint] && value > 0 && limit.lower < limit.upper;
-      clearedLower.push(cleared ? limit.lower + value : Math.NEGATIVE_INFINITY);
-      clearedUpper.push(cleared ? limit.upper - value : Math.POSITIVE_INFINITY);
+      lower.push(cleared ? limit.lower + value : Math.NEGATIVE_INFINITY);
+      upper.push(cleared ? limit.upper - value : Math.POSITIVE_INFINITY);
     }
+    clearedLower = lower;
+    clearedUpper = upper;
   }
 
   /** The preferred position of an arm joint; null for an external axis or without a posture. */
@@ -56,9 +58,11 @@ class JointPathPreferences {
     return posture == null || external[joint] ? null : posture[joint];
 
   /** Where an arm joint's limit clearance starts to fall short, below and above; null without clearance. */
-  public function armClearance(joint:Int):Null<{lower:Float, upper:Float}>
-    return clearedLower == null || !Math.isFinite(clearedLower[joint]) ? null
-      : {lower: clearedLower[joint], upper: clearedUpper[joint]};
+  public function armClearance(joint:Int):Null<{lower:Float, upper:Float}> {
+    var lower = clearedLower, upper = clearedUpper;
+    return lower == null || upper == null || !Math.isFinite(lower[joint]) ? null
+      : {lower: lower[joint], upper: upper[joint]};
+  }
 
   /** The preferred tool orientation at a task target, if any. */
   public function orientationAt(target:Transform3):Null<Transform3>
@@ -74,9 +78,10 @@ class JointPathPreferences {
       var delta = q[joint] - posture[joint];
       value += delta * delta;
     }
-    if (clearedLower != null) for (joint in 0...q.length) {
-      var below = Math.max(0.0, clearedLower[joint] - q[joint]),
-        above = Math.max(0.0, q[joint] - clearedUpper[joint]);
+    var lower = clearedLower, upper = clearedUpper;
+    if (lower != null && upper != null) for (joint in 0...q.length) {
+      var below = Math.max(0.0, lower[joint] - q[joint]),
+        above = Math.max(0.0, q[joint] - upper[joint]);
       value += CLEARANCE * (below * below + above * above);
     }
     return value;

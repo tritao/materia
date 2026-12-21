@@ -266,7 +266,8 @@ class ProcessTests extends MotionKitTestSupport {
       "jog clamps its endpoint to the authored upper limit");
     runMotion(machine, simulationHarness);
     near(robot.snapshot().positions.get(0), 0.08, "clamped jog stops at the axis limit", 1e-5);
-    throws(() -> machine.jog("x", jogging.maxVelocity * 1.001, 1.0),
+    final jogAxis = jogging;
+    throws(() -> machine.jog("x", jogAxis.maxVelocity * 1.001, 1.0),
       "jog rejects a velocity above the axis rate limit");
     throws(() -> machine.jog("x", 0.0, 1.0), "jog rejects a zero velocity");
     simulationHarness.dispose();

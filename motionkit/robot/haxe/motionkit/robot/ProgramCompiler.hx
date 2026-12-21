@@ -789,12 +789,14 @@ class ProgramCompiler {
     var exitTrajectory:Null<Trajectory> = null;
     var retreat = last && jointPathPlanner != null ? jointPathPlanner.retreatTarget() : null;
     function releaseTransitions():Void {
-      if (entryTrajectory != null) {
-        entryTrajectory.dispose();
+      var entry = entryTrajectory;
+      if (entry != null) {
+        entry.dispose();
         entryTrajectory = null;
       }
-      if (exitTrajectory != null) {
-        exitTrajectory.dispose();
+      var exit = exitTrajectory;
+      if (exit != null) {
+        exit.dispose();
         exitTrajectory = null;
       }
     }
@@ -823,7 +825,7 @@ class ProgramCompiler {
         }
         PathSampler.requireBudget(distances.length - 1, false, c.currentIndex);
         var destination = structured.retreatTarget();
-        c.sectionCurves = structured.planSections([for (part in c.sections) part.path], new PathRequest(distances,
+        var sectionCurves = structured.planSections([for (part in c.sections) part.path], new PathRequest(distances,
           poses,
           c.q,
           ikTolerance,
@@ -832,14 +834,17 @@ class ProgramCompiler {
           48,
           freedoms), !structured.allowsFreeStart(), (from,
           to) -> {
-            if (entryTrajectory != null) {
-              entryTrajectory.dispose();
+            var oldEntry = entryTrajectory;
+            if (oldEntry != null) {
+              oldEntry.dispose();
               entryTrajectory = null;
             }
-            entryTrajectory = generateEntry(from, to);
-            return structured.checkMotion(entryTrajectory);
-          }, destination == null ? null : from -> {
-          var generated = generateEntry(from, destination);
+            var generated = generateEntry(from, to);
+            entryTrajectory = generated;
+            return structured.checkMotion(generated);
+          }, destination == null ? null : {final exitDestination = destination;
+        from -> {
+          var generated = generateEntry(from, exitDestination);
           try {
             var failure = structured.checkMotion(generated);
             generated.dispose();
@@ -848,22 +853,24 @@ class ProgramCompiler {
             generated.dispose();
             throw error;
           }
+        };
         });
         // Subtracting a global prefix can change a local distance by an ulp.
         // Retain the compiler's original local grid for exact timing alignment.
         for (part in 0...c.sections.length) {
-          var curve = c.sectionCurves[part],
+          var partCurve = sectionCurves[part],
             local = [for (sample in pathSamples(c.sections[part].path)) sample.distance];
-          if (local.length != curve.s.length) throw "Global section refinement changed its sample count";
-          for (sample in 0...local.length) if (Math.abs(local[sample] - curve.s[sample])
+          if (local.length != partCurve.s.length) throw "Global section refinement changed its sample count";
+          for (sample in 0...local.length) if (Math.abs(local[sample] - partCurve.s[sample])
             > 1e-12) throw "Global section refinement changed its local sample grid";
-          c.sectionCurves[part] = new JointPathSamples(local,
-            curve.q,
-            curve.qPrime,
-            curve.qDoublePrime,
-            curve.qDoublePrimeBefore);
-          c.sectionCurves[part].clearanceProof = curve.clearanceProof;
+          sectionCurves[part] = new JointPathSamples(local,
+            partCurve.q,
+            partCurve.qPrime,
+            partCurve.qDoublePrime,
+            partCurve.qDoublePrimeBefore);
+          sectionCurves[part].clearanceProof = partCurve.clearanceProof;
         }
+        c.sectionCurves = sectionCurves;
       }
       if (c.sectionCurves != null) {
         curve = c.sectionCurves[k];
@@ -872,12 +879,26 @@ class ProgramCompiler {
         if (k > 0) for (joint in 0...c.q.length) if (Math.abs(pathStart[joint] - c.q[joint])
           > 1e-7) throw "Globally selected timing sections disagree at their shared configuration";
       }
+      var planner = jointPathPlanner;
       if (c.sectionCurves == null
-        && jointPathPlanner != null && (k == 0 && jointPathPlanner.allowsFreeStart() || retreat != null)) {
-        var freeStart = k == 0 && jointPathPlanner.allowsFreeStart();
+        && planner != null && (k == 0 && planner.allowsFreeStart() || retreat != null)) {
+        final activePlanner = planner;
+        var freeStart = k == 0 && activePlanner.allowsFreeStart();
         var samples = pathSamples(section.path);
         PathSampler.requireBudget(samples.length - 1, false, c.currentIndex);
-        curve = jointPathPlanner.plan(section.path, new PathRequest([for (sample in samples) sample.distance],
+        var exitCheck = retreat == null ? null : {final exitTarget = retreat;
+        (from:Array<Float>) -> {
+          var oldExit = exitTrajectory;
+          if (oldExit != null) {
+            oldExit.dispose();
+            exitTrajectory = null;
+          }
+          var generated = generateEntry(from, exitTarget);
+          exitTrajectory = generated;
+          return activePlanner.checkMotion(generated);
+        };
+        };
+        curve = activePlanner.plan(section.path, new PathRequest([for (sample in samples) sample.distance],
           [for (sample in samples) sample.primitive.waypointAt(sample.local).pose],
           c.q,
           ikTolerance,
@@ -886,20 +907,15 @@ class ProgramCompiler {
           48,
           [for (sample in samples) sample.primitive.orientationPolicy()]), !freeStart, (from,
           to) -> {
-            if (entryTrajectory != null) {
-              entryTrajectory.dispose();
+            var oldEntry = entryTrajectory;
+            if (oldEntry != null) {
+              oldEntry.dispose();
               entryTrajectory = null;
             }
-            entryTrajectory = generateEntry(from, to);
-            return jointPathPlanner.checkMotion(entryTrajectory);
-          }, retreat == null ? null : from -> {
-          if (exitTrajectory != null) {
-            exitTrajectory.dispose();
-            exitTrajectory = null;
-          }
-          exitTrajectory = generateEntry(from, retreat);
-          return jointPathPlanner.checkMotion(exitTrajectory);
-        });
+            var generated = generateEntry(from, to);
+            entryTrajectory = generated;
+            return activePlanner.checkMotion(generated);
+          }, exitCheck);
         if (distanceColumns != null) distanceColumns.applyOwned(curve);
         pathStart = curve.q[0];
       }
@@ -928,29 +944,32 @@ class ProgramCompiler {
           publicationClock);
         // The immutable sample budget bounds the queue without duplicating native grid-window constants.
         var capacity = prepared.jointPath.s.length - 1;
-        stream = motorSpace == null ? native.prepareStream(prepared.jointPath,
+        var preparedStream = motorSpace == null ? native.prepareStream(prepared.jointPath,
           prepared.limits, capacity) : motorSpace.prepareStream(native,
           prepared.jointPath,
           prepared.limits,
           capacity);
+        stream = preparedStream;
         var lead = 0.0;
         for (event in authoredEvents) lead = Math.max(lead, event.leadSeconds);
-        context = new TimedMotionBuffer(filterSettings(prepared.jointPath),
+        var preparedContext = new TimedMotionBuffer(filterSettings(prepared.jointPath),
           projection,
           section.path.drive == null ? null : section.path.drive.joint,
           maximumPathPlanSeconds,
           lead);
+        context = preparedContext;
         // Every publication shares this immutable section's geometry proof.
         // A custom factory may depend on the individual chunk, so keep calling it there.
-        var mergeProof = mergeSegmentsSeconds > 0 && mergeBudgetForMotion == null && Std.isOfType(solver,
-          AxisKinematics) ? new PathMergeBudget(cast solver,
-          timing,
+        var currentTiming = timing;
+        var mergeProof = currentTiming != null && mergeSegmentsSeconds > 0 && mergeBudgetForMotion == null
+          && Std.isOfType(solver, AxisKinematics) ? new PathMergeBudget(cast solver,
+          currentTiming,
           section.path,
           prepared.jointPath,
           mergeSegmentsSeconds,
           projection) : null;
-        work = new StreamingPathMotion(stream,
-          context,
+        work = new StreamingPathMotion(preparedStream,
+          preparedContext,
           section.path,
           new motionkit.robot.StreamingPathMotion.StreamingPathGeometry(prepared.jointPath,
           prepared.distances,
@@ -1238,10 +1257,14 @@ class ProgramCompiler {
       var filters = filterSettings(pending.filtered ? null : pending.geometryCurve);
       var filterTail = 0.0;
       if (filters.shaping != null) for (joint in filters.shaping) filterTail = Math.max(filterTail, joint.tail());
-      var transforms = TimedMotionTransforms.apply({
-        filters: filters,
-        mergeSeconds: budget == null ? 0.0 : budget.seconds,
-        mergeRuns: (trajectory, share) -> mergeRuns(trajectory, share, budget)
+      final activeBudget = budget;
+      var transforms = TimedMotionTransforms.apply({filters: filters,
+        mergeSeconds: activeBudget == null ? 0.0 : activeBudget.seconds,
+        mergeRuns: (trajectory, share) -> {
+          var currentBudget = activeBudget;
+          if (currentBudget == null) throw "Segment merge requires a merge budget";
+          return mergeRuns(trajectory, share, currentBudget);
+        }
       },
         projection,
         pending,
@@ -1650,7 +1673,8 @@ class ProgramCompiler {
     var releaseSource = () -> {
       if (released) return;
       released = true;
-      if (retainedTiming != null) retainedTiming.dispose();
+      var retained = retainedTiming;
+      if (retained != null) retained.dispose();
     };
     try {
       var events:Array<TimedEvent> = [];
@@ -1747,14 +1771,16 @@ class ProgramCompiler {
       made.geometryCurve = jointPath;
       made.geometryRefined = prepared.refined;
       made.feed = feed;
-      if (retainedTiming != null) {
+      var capturedTiming = retainedTiming;
+      if (capturedTiming != null) {
+        final timingSnapshot = capturedTiming;
         var filters = filterSettings(jointPath);
         var rawEnd = timed.trajectory.durationNanoseconds();
         var lag = Trajectory.nanoseconds(filters.shaping == null ? 0.0 : filters.shapingDelay);
         var reservedRetiming = retimingBudget();
         made.retainContext = executed -> {
           if (released) throw "Whole-path source context was retired";
-          return PathExecutionContext.capture(retainedTiming,
+          return PathExecutionContext.capture(timingSnapshot,
             Int64.ofInt(0),
             executed.durationNanoseconds(),
             lag,

@@ -53,6 +53,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
       "XYZ+C cannot follow spin beyond its C travel");
     var free = solver.solvePose(target, seed, tolerance, OrientationPolicy.FreeAboutTool);
     check(free != null, "The same XYZ+C target is reachable with free spin");
+    if (free == null) throw "expected free-spin solution";
     near(free[3], 0, "Free spin does not consume C travel", 1e-12);
     near(ToolFreedom.orientationError(solver.forward(free), target, OrientationPolicy.FreeAboutTool),
       0,
@@ -61,6 +62,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
     var twist = new Twist6(1, 0, 0, 0, 0, 8);
     var rate = solver.solveDifferential(seed, twist, null, OrientationPolicy.FreeAboutTool);
     check(rate != null, "Differential IK drops the free spin row");
+    if (rate == null) throw "expected free-spin differential rate";
     near(rate[0], 1, "Differential IK retains the position row", 1e-8);
     near(rate[3], 0, "Differential IK leaves unneeded C still", 1e-12);
     solver.preferredOrientation = target;
@@ -69,6 +71,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
       tolerance,
       OrientationPolicy.FreeAboutTool);
     check(preferred != null, "An unreachable full orientation preference falls back to hard tool-axis rows");
+    if (preferred == null) throw "expected preferred orientation fallback";
     near(preferred[3], 0.2, "Soft orientation preference reaches the closest permitted C orientation", 1e-5);
     var forked:ManipulatorKinematics = cast solver.fork();
     check(forked.preferredOrientation == solver.preferredOrientation,
@@ -77,6 +80,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
     solver.preferTargetOrientation = true;
     var authored = solver.solvePose(target, seed, tolerance, OrientationPolicy.FreeAboutTool);
     check(authored != null, "A target orientation preference leaves unreachable spin free");
+    if (authored == null) throw "expected target-orientation preference solution";
     near(authored[3], 0.2, "An explicit target preference selects the closest permitted spin", 1e-5);
     var targetFork:ManipulatorKinematics = cast solver.fork();
     check(targetFork.preferTargetOrientation, "Worker retains the target orientation preference");
@@ -200,7 +204,8 @@ class ToolFreedomTests extends MotionKitTestSupport {
       'Unreachable fixed tilt names both hard residuals: $diagnostic');
     check(solver.solveDifferential(seed, new Twist6(1, 0, 0, 0.4, 0, 0), null, OrientationPolicy.Fixed) == null,
       "XYZ rejects an impossible hard angular rate");
-    check(solver.lastFailure.indexOf("orientation velocity residual") >= 0,
+    var lastFailure = solver.lastFailure;
+    check(lastFailure != null && lastFailure.indexOf("orientation velocity residual") >= 0,
       "Impossible differential IK names its angular residual");
     check(solver.solvePose(target, seed, new IkTolerance(), OrientationPolicy.Free) != null,
       "Position-only XYZ ignores the same tilt");
@@ -243,12 +248,14 @@ class ToolFreedomTests extends MotionKitTestSupport {
     for (i in 0...poses.length) {
       var q = result.configurations[i];
       check(q != null, "External-axis lattice and refinement solve the reduced tool task");
+      if (q == null) throw 'missing configuration at $i';
       near(ToolFreedom.orientationError(solver.forward(q), poses[i], policies[i]),
         0,
         "External-axis route leaves impossible spin free",
         1e-12);
     }
     var last = result.configurations[result.configurations.length - 1];
+    if (last == null) throw "missing final configuration";
     near(last[4], 0.2, "External-axis lattice and refinement retain the soft orientation preference", 1e-5);
   }
 
@@ -263,11 +270,13 @@ class ToolFreedomTests extends MotionKitTestSupport {
       new Quat(target.qx, target.qy, target.qz, target.qw)),
       seed,
       new IkOptions(tolerance.position, tolerance.orientation, tolerance.maxIterations, tolerance.damping));
-    check(legacy.converged, "The G0 full-task solve reaches the comparison target");
+    check(legacy.converged && original != null, "The G0 full-task solve reaches the comparison target");
+    if (original == null) throw "expected G0 full-task solution";
     for (i in 0...6) check(original[i] == legacy.q[i], "Full pose IK retains G0 solver bits");
     var fixed = solver.solvePose(target, seed, tolerance, OrientationPolicy.Fixed);
     var interpolated = solver.solvePose(target, seed, tolerance, OrientationPolicy.Interpolated);
-    check(original != null && fixed != null && interpolated != null, "Full 6R variants solve the same target");
+    check(fixed != null && interpolated != null, "Full 6R variants solve the same target");
+    if (fixed == null || interpolated == null) throw "expected fixed and interpolated full 6R solutions";
     for (i in 0...6) check(original[i] == fixed[i] && original[i] == interpolated[i],
       "Fixed and Interpolated preserve the original full IK bits");
     var twist = new Twist6(0.02, -0.01, 0.03, 0.01, 0.02, -0.03);
@@ -278,9 +287,11 @@ class ToolFreedomTests extends MotionKitTestSupport {
       [0, 1, 2, 3, 4, 5],
       twist.toArray(),
       solver.differentialDamping);
+    if (rates == null || legacyRates == null) throw "expected full differential IK rates";
     for (i in 0...6) check(rates[i] == legacyRates[i], "Full differential IK retains G0 solver bits");
     var fixedRates = solver.solveDifferential(seed, twist, null, OrientationPolicy.Fixed);
     var interpolatedRates = solver.solveDifferential(seed, twist, null, OrientationPolicy.Interpolated);
+    if (fixedRates == null || interpolatedRates == null) throw "expected fixed and interpolated differential rates";
     for (i in 0...6) check(rates[i] == fixedRates[i] && rates[i] == interpolatedRates[i],
       "Fixed and Interpolated preserve the original full differential IK bits");
     var redundant = buildSevenAxisArmFixture();
@@ -296,6 +307,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
       false));
     var newSeven = seven.solvePose(sevenTarget, sevenSeed, tolerance, OrientationPolicy.Interpolated);
     check(oldSeven.converged && newSeven != null, "The G0 swivel-preserving solve reaches the comparison target");
+    if (newSeven == null) throw "expected redundant pose IK solution";
     for (i in 0...7) check(newSeven[i] == oldSeven.q[i], "Full redundant pose IK retains G0 solver bits");
   }
 
@@ -372,6 +384,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
     for (i in 0...poses.length) {
       var q = route.configurations[i];
       check(q != null, "The fully constrained CA path stays on its entry branch");
+      if (q == null) throw 'missing CA configuration at $i';
       check(PoseMath.distance(solver.forward(q), poses[i]) <= tolerance.position,
         "CA path follows the authored tip positions");
       near(ToolFreedom.orientationError(solver.forward(q), poses[i], policies[i]),

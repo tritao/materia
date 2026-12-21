@@ -215,10 +215,12 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     var world = clearance;
     if (world == null) return null;
     var guard = contactGuard;
-    var neighbourhood:Null<(Array<Float>,
-      Float) -> Bool> = guard == null ? null : (q:Array<Float>, reach:Float) -> {
+    var neighbourhood:Null<(Array<Float>, Float) -> Bool> = null;
+    if (guard != null) {
+      final activeGuard = guard;
+      neighbourhood = (q:Array<Float>, reach:Float) -> {
         var fk = group.tcpPose(q);
-        return guard(new spatialkit.Transform3(fk.translation().x,
+        return activeGuard(new spatialkit.Transform3(fk.translation().x,
           fk.translation().y,
           fk.translation().z,
           fk.rotation().x,
@@ -227,6 +229,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
           fk.rotation().w),
           reach);
       };
+    }
     return TrajectoryClearanceProof.run(world,
       trajectory,
       velocity,
@@ -371,12 +374,17 @@ class StructuredJointPathPlanner implements JointPathPlanner {
     var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
     var buildStarted = profile ? Sys.time() : 0.0;
     var preferences = preferenceSource == null ? null : new JointPathPreferences(preferenceSource);
+    var orientationAtTarget:Null<spatialkit.Transform3->Null<spatialkit.Transform3>> = null;
+    if (preferences != null) {
+      final activePreferences = preferences;
+      orientationAtTarget = target -> activePreferences.orientationAt(target);
+    }
     var problem = new CandidateProblem(group,
       request,
       settings,
       true,
       weights,
-      preferences == null ? null : target -> preferences.orientationAt(target));
+      orientationAtTarget);
     problem.pruneUnreachableBounds();
     var buildSeconds = profile ? Sys.time() - buildStarted : 0.0;
     var refinementSeconds = 0.0, refinementAttempts = 0;
@@ -392,119 +400,121 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = preferences == null ? (sample,
       candidate) -> 0.0 : preferences.forProblem(group,
       problem);
-    var cost = preferences == null ? stateCost : (sample:Int,
-      candidate:motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> (stateCost == null
-      ? 0.0 : stateCost(sample,
-      candidate)) + preferenceCost(sample,
-      candidate);
+    var baseCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = stateCost == null
+      ? (_, _) -> 0.0 : stateCost;
+    var cost:Null<(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float> = preferences == null
+      ? stateCost : (sample:Int,
+      candidate:motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> baseCost(sample,
+      candidate) + preferenceCost(sample, candidate);
     if (exitCheck != null && retreat != null) {
       var destination:Array<Float> = retreat.copy();
-      var precedingCost = cost;
+      var precedingCost:(Int, motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> Float = cost == null
+        ? (_, _) -> 0.0 : cost;
       cost = (sample:Int,
         candidate:motionkit.robot.CartesianCandidateSampler.LatticeCandidate) -> {
-          var value = precedingCost
-            == null ? 0.0 : precedingCost(sample,
-            candidate);
+          var value = precedingCost(sample, candidate);
           if (sample == problem.samples.length - 1) for (joint in 0...destination.length) value += (weights
             == null ? 1.0 : weights[joint]) * Math.abs(destination[joint] - candidate.q[joint])
             / request.velocity[joint];
           return value;
         };
     }
-    var entry:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>> = problem.pinnedStart ? null
-      : entryCheck != null ? entryCheck : (from, to) -> world.sweep(from,
-      to,
-      contact,
-      0.02,
-      null,
-      contactPose == null ? null : contactAt);
     function moved(a:Array<Float>, b:Array<Float>):Bool {
       for (j in 0...a.length) if (Math.abs(a[j] - b[j]) > 1e-7) return true;
       return false;
     }
     var continuousClearance = contactPose == null || contactGuard != null;
-    // The continuous certificate rejects the actual refined path and feeds
-    // its failed span back to lazy edge blocking. Checking the discarded
-    // sampled ladder path first duplicates work and can reject a safe fit.
-    var candidateCheck:Array<Float>->Null<ClearanceViolation> = continuousClearance
-      ? q -> null : q -> world.violation(q,
-      contactAt(q));
-    var candidateSweep:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>> = continuousClearance
-      ? null : (from,
-      to) -> world.sweep(from,
-      to,
-      contact,
-      0.02,
-      null,
-      contactAt,
-      true);
     var searchStarted = profile ? Sys.time() : 0.0;
-    var selected = world == null ? StructuredLadder.search(problem,
-      weights, rollWeight, cost, coarse) : LazyCollisionLadder.selectWithChecks(problem, candidateCheck,
-      collisionRounds, candidateSweep, coarse, route -> {
-        var refinementStarted = profile ? Sys.time() : 0.0;
-        var curves = refine(route);
-        if (profile) {
-          refinementSeconds += Sys.time() - refinementStarted;
-          refinementAttempts++;
-        }
-        for (section in 0...curves.length) {
-          var curve = curves[section], base = sections[section].first;
-          if (continuousClearance) {
-            var proofBegan = Sys.time(),
-              proof = new JointCurveClearance(world,
-                curve,
-                [for (_ in 0...curve.jointCount) 1e-6],
-                contact,
-                contactPose,
-                contactGuard);
-            if (!proof.check())
-              return new motionkit.robot.LazyCollisionLadder.RefinedCollision(base + proof.failedSpan + 1,
-                true,
-                cast proof.failure);
-            curve.clearanceProof = proof;
-            if (profile) Sys.println("PROCESS_PATH_GEOMETRY_CLEARANCE "
-              + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
-                new std.json.JsonField("section", std.json.JsonValue.Integer(std.Int64.ofInt(section))),
-                new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - proofBegan)),
-                new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(curve.s.length - 1))),
-                new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
-                new std.json.JsonField("loweringTolerance", std.json.JsonValue.Number(1e-6)),
-                new std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
-              ]))));
-          } else for (i in 0...curve.q.length) {
-            var sample = base + i, failure = world.violation(curve.q[i], contactAt(curve.q[i]));
-            if (failure != null) return new motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, false,
-              failure);
-            if (i > 0) {
-              failure = world.sweep(curve.q[i - 1], curve.q[i], contact, 0.02, null, contactAt);
-              if (failure != null) return new motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, true,
+    var selected:motionkit.robot.StructuredLadder.LadderSelection;
+    if (world == null) {
+      selected = StructuredLadder.search(problem, weights, rollWeight, cost, coarse);
+    } else {
+      final activeWorld = world;
+      var entry:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>> = problem.pinnedStart ? null
+        : entryCheck != null ? entryCheck : (from, to) -> activeWorld.sweep(from,
+        to,
+        contact,
+        0.02,
+        null,
+        contactPose == null ? null : contactAt);
+      // The continuous certificate rejects the actual refined path and feeds
+      // its failed span back to lazy edge blocking. Checking the discarded
+      // sampled ladder path first duplicates work and can reject a safe fit.
+      var candidateCheck:Array<Float>->Null<ClearanceViolation> = continuousClearance
+        ? q -> null : q -> activeWorld.violation(q, contactAt(q));
+      var candidateSweep:Null<(Array<Float>, Array<Float>) -> Null<ClearanceViolation>> = continuousClearance
+        ? null : (from, to) -> activeWorld.sweep(from, to, contact, 0.02, null, contactAt, true);
+      final activeEntry = entry;
+      final activeExitCheck = exitCheck;
+      selected = LazyCollisionLadder.selectWithChecks(problem, candidateCheck, collisionRounds, candidateSweep, coarse,
+        route -> {
+          var refinementStarted = profile ? Sys.time() : 0.0;
+          var curves = refine(route);
+          if (profile) {
+            refinementSeconds += Sys.time() - refinementStarted;
+            refinementAttempts++;
+          }
+          for (section in 0...curves.length) {
+            var curve = curves[section], base = sections[section].first;
+            if (continuousClearance) {
+              var proofBegan = Sys.time(),
+                proof = new JointCurveClearance(activeWorld,
+                  curve,
+                  [for (_ in 0...curve.jointCount) 1e-6],
+                  contact,
+                  contactPose,
+                  contactGuard);
+              if (!proof.check())
+                return new motionkit.robot.LazyCollisionLadder.RefinedCollision(base + proof.failedSpan + 1,
+                  true,
+                  cast proof.failure);
+              curve.clearanceProof = proof;
+              if (profile) Sys.println("PROCESS_PATH_GEOMETRY_CLEARANCE "
+                + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+                  new std.json.JsonField("section", std.json.JsonValue.Integer(std.Int64.ofInt(section))),
+                  new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - proofBegan)),
+                  new std.json.JsonField("spans", std.json.JsonValue.Integer(std.Int64.ofInt(curve.s.length - 1))),
+                  new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
+                  new std.json.JsonField("loweringTolerance", std.json.JsonValue.Number(1e-6)),
+                  new std.json.JsonField("maximumBodyDelta", std.json.JsonValue.Number(proof.maximumDelta))
+                ]))));
+            } else for (i in 0...curve.q.length) {
+              var sample = base + i, failure = activeWorld.violation(curve.q[i], contactAt(curve.q[i]));
+              if (failure != null) return new motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, false,
                 failure);
+              if (i > 0) {
+                failure = activeWorld.sweep(curve.q[i - 1], curve.q[i], contact, 0.02, null, contactAt);
+                if (failure != null) return new motionkit.robot.LazyCollisionLadder.RefinedCollision(sample, true,
+                  failure);
+              }
             }
           }
-        }
-        // Entry and exit motions were checked against the route's end
-        // states; refinement may move a free one. Check what is executed.
-        var first = curves[0].q[0], lastCurve = curves[curves.length - 1], end = lastCurve.q[lastCurve.q.length - 1];
-        if (entry != null && moved(first, route.candidates[0].q)) {
-          var failure = entry(request.startQ, first);
-          if (failure != null) return new motionkit.robot.LazyCollisionLadder.RefinedCollision(0, false, failure);
-        }
-        if (exitCheck != null && moved(end, route.candidates[route.candidates.length - 1].q)) {
-          var failure = exitCheck(end);
-          if (failure != null)
-            return new motionkit.robot.LazyCollisionLadder.RefinedCollision(route.candidates.length - 1, false,
-              failure);
-        }
-        refined = curves;
-        return null;
-      }, cost, entry, exitCheck, weights, rollWeight);
+          // Entry and exit motions were checked against the route's end
+          // states; refinement may move a free one. Check what is executed.
+          var first = curves[0].q[0], lastCurve = curves[curves.length - 1], end = lastCurve.q[lastCurve.q.length - 1];
+          var entryFn = activeEntry;
+          if (entryFn != null && moved(first, route.candidates[0].q)) {
+            var failure = entryFn(request.startQ, first);
+            if (failure != null) return new motionkit.robot.LazyCollisionLadder.RefinedCollision(0, false, failure);
+          }
+          var exitFn = activeExitCheck;
+          if (exitFn != null && moved(end, route.candidates[route.candidates.length - 1].q)) {
+            var failure = exitFn(end);
+            if (failure != null)
+              return new motionkit.robot.LazyCollisionLadder.RefinedCollision(route.candidates.length - 1, false,
+                failure);
+          }
+          refined = curves;
+          return null;
+        }, cost, entry, exitCheck, weights, rollWeight);
+    }
     if (selected.diagnostic != null)
       throw 'Joint path selection failed at sample ${selected.failedSample}, distance ${selected.failedDistance}: ${selected.diagnostic}';
     var searchAndChecksSeconds = profile ? Sys.time() - searchStarted - refinementSeconds : 0.0;
-    if (refined == null) {
+    var finalCurves = refined;
+    if (finalCurves == null) {
       var refinementStarted = profile ? Sys.time() : 0.0;
-      refined = refine(selected);
+      finalCurves = refine(selected);
       if (profile) {
         refinementSeconds += Sys.time() - refinementStarted;
         refinementAttempts++;
@@ -524,6 +534,6 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       ]))));
     }
     selectionCost = selected.cost;
-    return refined;
+    return finalCurves;
   }
 }

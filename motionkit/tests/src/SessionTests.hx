@@ -109,11 +109,12 @@ class SessionTests extends MotionKitTestSupport {
     machine.update();
     var replacement = machine.trajectory();
     check(replacement != null, "deferred replacement starts after the stop settles");
-    near(cast(replacement, Trajectory).evaluate(0.0).positions[0],
+    if (replacement == null) throw "deferred replacement trajectory was null";
+    near(replacement.evaluate(0.0).positions[0],
       settledPosition,
       "replacement starts from the position where the stop settled",
       1e-5);
-    near(cast(replacement, Trajectory).evaluate(cast(replacement, Trajectory).durationSeconds()).positions[0],
+    near(replacement.evaluate(replacement.durationSeconds()).positions[0],
       0.01,
       "deferred replacement uses targets captured before caller mutation",
       1e-5);
@@ -410,7 +411,9 @@ class SessionTests extends MotionKitTestSupport {
       == TrajectoryCoreConstants.MK_CHECK_UNCHECKED,
       "TOPP-RA reports jerk as unchecked");
     var invalidPathRejected = false;
-    try squareMachine.queuePath(null) catch (_:Dynamic) invalidPathRejected = true;
+    try squareMachine.queuePath(new GeometricPath([
+      new LineSegment(new PathPoint(0.0, 0.0, 0.0), new PathPoint(10.0, 0.0, 0.0))
+    ])) catch (_:Dynamic) invalidPathRejected = true;
     check(invalidPathRejected
       && squareMachine.lastPathValidationReport == null && squareMachine.lastPathPlanningDiagnostics.length == 0,
       "failed path planning clears the prior validation report and diagnostics");
@@ -582,6 +585,7 @@ class SessionTests extends MotionKitTestSupport {
     // Exercise the same transaction with a certified source and a non-Trajectory
     // candidate. The callback needs the exact law clock, not an inverted joint q.
     var source = @:privateAccess machine.activeTrajectory;
+    if (source == null) throw "expected active trajectory for replacement test";
     var stream = @:privateAccess machine.stream;
     var initial = source.evaluate(0.0);
     var limits = new ValidationLimits(source.jointCount(), Int64.ofInt(1), Int64.ofInt(0));

@@ -441,9 +441,10 @@ class WristBranchSolver implements KinematicsSolver {
     return q;
   }
   public function sampleCandidates(target:Transform3,
-      maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> return [solvePose(target,
-    [for (_ in 0...6) 0.0],
-    tolerance)];
+      maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
+    var q = solvePose(target, [for (_ in 0...6) 0.0], tolerance);
+    return q == null ? [] : [q];
+  }
   public function solvePath(request:motionkit.kinematics
     .PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
   public function solveDifferential(q:Array<Float>,
@@ -474,9 +475,10 @@ class PlanarSolver implements KinematicsSolver {
     return q;
   }
   public function sampleCandidates(target:Transform3,
-      maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> return [solvePose(target,
-    [for (_ in 0...6) 0.0],
-    tolerance)];
+      maxCount:Int, tolerance:IkTolerance, ?freedom:OrientationPolicy):Array<Array<Float>> {
+    var q = solvePose(target, [for (_ in 0...6) 0.0], tolerance);
+    return q == null ? [] : [q];
+  }
   public function solvePath(request:motionkit.kinematics
     .PathRequest):Array<Null<Array<Float>>> return request.followPointByPoint(this);
   public function solveDifferential(q:Array<Float>,

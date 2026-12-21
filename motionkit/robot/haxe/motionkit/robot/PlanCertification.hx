@@ -61,10 +61,11 @@ class PlanCertification {
         }
       }
       // With changes to the cell in this op, the conservative check below replays them instead.
-      if (context.jointPathPlanner != null && (!pending.geometryClearance
+      var planner = context.jointPathPlanner;
+      if (planner != null && (!pending.geometryClearance
         || Sys.getEnv("PROCESS_PATH_VERIFY_CLEARANCE") == "1") && !hasClearanceEvents(pending.opIndex)) {
         // What is checked is what is executed: the shaped motion, when there is shaping.
-        var failure = context.jointPathPlanner.checkMotion(timedMotion);
+        var failure = planner.checkMotion(timedMotion);
         if (failure
           != null)
           throw 'compiled trajectory clearance (${failure.a}, ${failure.b}): ${failure.distance} < ${failure.required}';
@@ -387,9 +388,10 @@ class PlanCertification {
         != null ? blendTolerance : path.authoredGeometry != null ? path.blendTolerance : desired.positionTolerance);
       var angle = ToolFreedom.orientationError(actual, desired.pose, path.orientationPolicyAt(distance));
       worstOrientation = Math.max(worstOrientation, angle);
-      if (certificate != null && (error > certificate.positionBound + 1e-9 || angle > certificate.orientationBound
+      var cert = certificate;
+      if (cert != null && (error > cert.positionBound + 1e-9 || angle > cert.orientationBound
         + 1e-9))
-        throw 'Task certificate audit exceeded its continuous bound at op $index: $error / ${certificate.positionBound}, $angle / ${certificate.orientationBound}';
+        throw 'Task certificate audit exceeded its continuous bound at op $index: $error / ${cert.positionBound}, $angle / ${cert.orientationBound}';
       if (error > worst) {
         worst = error;
         worstTime = time;

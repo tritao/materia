@@ -216,7 +216,8 @@ class CandidateProblem {
     if (profile) Sys.println("PROCESS_PATH_BUILD_START "
       + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("family", std.json.JsonValue.Text(family)),
-        new std.json.JsonField("diagnostic", std.json.JsonValue.Text(diagnostic)),
+        new std.json.JsonField("diagnostic",
+          diagnostic == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(diagnostic)),
         new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(request.poses.length))),
         new std.json.JsonField("externalAxes", std.json.JsonValue.Integer(std.Int64.ofInt(externalJoints.length))),
         new std.json.JsonField("pinnedStart", std.json.JsonValue.Bool(pinnedStart)),
@@ -328,7 +329,7 @@ class CandidateProblem {
           settings.azimuthCount,
           pinnedJump,
           bounds);
-      } else {
+      } else if (fallback != null) {
         candidates = [];
         // Reduced tasks use the same explicit orientation lattice as analytic
         // families. A reduced numeric solve per neighbour would invent new free
@@ -352,6 +353,8 @@ class CandidateProblem {
           branch.branch,
           0,
           false));
+      } else {
+        throw "Candidate problem has no backend sampler";
       }
       var configurationPin = settings.configuration;
       if (configurationPin != null) {

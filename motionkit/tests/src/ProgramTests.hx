@@ -618,7 +618,9 @@ class ProgramTests extends MotionKitTestSupport {
               new JsonField("inertiaTensor", PublishedSourceExport.floats(link.inertiaTensor))
             ])])),
             new JsonField("ownerPeriodNs", JsonValue.Text(Int64.toStr(blueprint.runtime.ownerPeriodNs))),
-            new JsonField("maximumPathPlanSeconds", JsonValue.Number(compiler.maximumPathPlanSeconds)),
+            new JsonField("maximumPathPlanSeconds",
+              compiler.maximumPathPlanSeconds == null
+              ? JsonValue.Null : JsonValue.Number(compiler.maximumPathPlanSeconds)),
             new JsonField("sourceCycleSeconds", JsonValue.Number(sourceCycleSeconds)),
             new JsonField("binding", JsonValue.Text(binding == null
               ? "Native host Cartesian executor; no actuator/device binding claimed"
@@ -866,7 +868,9 @@ class ProgramTests extends MotionKitTestSupport {
           new JsonField("resumeFeedOverride", JsonValue.Number(resumeFeed)),
           new JsonField("starvation", JsonValue.Bool(starvation)),
           new JsonField("hostUpdateSeconds", JsonValue.Number(hostTicks * 0.001)),
-          new JsonField("publicationSeconds", JsonValue.Number(compiler.maximumPathPlanSeconds)),
+          new JsonField("publicationSeconds",
+            compiler.maximumPathPlanSeconds == null
+            ? JsonValue.Null : JsonValue.Number(compiler.maximumPathPlanSeconds)),
           new JsonField("overrideRequestWallSeconds", JsonValue.Number(overrideRequestWallSeconds)),
           new JsonField("holdRequestWallSeconds", JsonValue.Number(holdRequestWallSeconds)),
           new JsonField("timeToHeldSeconds",
@@ -1026,6 +1030,7 @@ class ProgramTests extends MotionKitTestSupport {
     var twist = new motionkit.kinematics.Twist6(0.05, 0.0, -0.02, 0.0, 0.1, 0.0);
     var rate = solver.solveDifferential(start, twist, [askedSwivelRate], null);
     check(rate != null, "a 7-axis arm has a joint rate for a tool twist");
+    if (rate == null) throw "expected joint rate for tool twist";
     var tool = arm.tcpJacobian(start), wanted = twist.toArray();
     for (row in 0...6) {
       var made = 0.0;
@@ -1033,6 +1038,7 @@ class ProgramTests extends MotionKitTestSupport {
       near(made, wanted[row], 'the rate makes the twist (row $row)', 1e-9);
     }
     var gradient = arm.swivelJacobian(start);
+    if (gradient == null) throw "expected swivel Jacobian";
     var swivelRate = 0.0;
     for (j in 0...7) swivelRate += gradient[j] * rate[j];
     near(swivelRate, askedSwivelRate, "the swivel moves at the asked rate", 1e-9);
@@ -1055,6 +1061,7 @@ class ProgramTests extends MotionKitTestSupport {
         startPose.qw);
       var solved = solver.solvePose(target, q, tolerance, null);
       check(solved != null, 'point IK reaches step $i');
+      if (solved == null) throw 'point IK returned null at step $i';
       q = solved;
       drift = Math.max(drift, Math.abs(arm.swivelAngle(q) - swivel));
     }
@@ -1082,6 +1089,7 @@ class ProgramTests extends MotionKitTestSupport {
           startPose.qw);
         var solved = solver.solvePose(target, chain, tolerance, null);
         check(solved != null, 'the line solves point by point at $f');
+        if (solved == null) throw 'point-by-point IK returned null at $f';
         for (j in 0...7) pointTravel += Math.abs(solved[j] - chain[j]);
         chain = solved;
       }
@@ -1114,7 +1122,9 @@ class ProgramTests extends MotionKitTestSupport {
         var worstRate = 0.0, scale = 0.0;
         // Away from the ends: the first sample is pinned to the start, which the smoothed curve is not.
         for (i in 4...32) {
-          var turn = arm.swivelAngle(solved.configurations[i + 1]) - arm.swivelAngle(solved.configurations[i - 1]);
+          var nextConfig = solved.configurations[i + 1], prevConfig = solved.configurations[i - 1];
+          if (nextConfig == null || prevConfig == null) throw 'missing solved configuration around $i';
+          var turn = arm.swivelAngle(nextConfig) - arm.swivelAngle(prevConfig);
           while (turn > Math.PI) turn -= 2.0 * Math.PI;
           while (turn < -Math.PI) turn += 2.0 * Math.PI;
           worstRate = Math.max(worstRate, Math.abs(exact[i][0] - turn / (distances[i + 1] - distances[i - 1])));
@@ -1146,7 +1156,7 @@ class ProgramTests extends MotionKitTestSupport {
     var samples = 200;
     var angles:Array<Float> = [];
     var worstJump = 0.0, planTravel = 0.0;
-    var previous:Array<Float> = null;
+    var previous:Null<Array<Float>> = null;
     for (k in 0...(samples + 1)) {
       var joints = plan.evaluate(plan.durationSeconds * k / samples).positions;
       angles.push(arm.swivelAngle(joints));

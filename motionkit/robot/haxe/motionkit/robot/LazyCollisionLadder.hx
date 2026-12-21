@@ -48,14 +48,12 @@ class LazyCollisionLadder {
     var blocked = [for (_ in problem.samples) new Map<LatticeCandidate, Bool>()];
     var edges:Array<BlockedLadderEdge> = [];
     var last:Null<ClearanceViolation> = null, lastSample = -1;
+    var baseCost:(Int, LatticeCandidate) -> Float = stateCost == null ? (_, _) -> 0.0 : stateCost;
     for (round in 0...rounds) {
       var route = StructuredLadder.search(problem,
         weights,
         rollWeight,
-        (sample,
-        candidate) -> blocked[sample].exists(candidate) ? Math.POSITIVE_INFINITY : stateCost == null
-        ? 0.0 : stateCost(sample,
-        candidate),
+        (sample, candidate) -> blocked[sample].exists(candidate) ? Math.POSITIVE_INFINITY : baseCost(sample, candidate),
         coarse,
         edges);
       if (route.diagnostic != null) {

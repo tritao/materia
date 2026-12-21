@@ -631,7 +631,9 @@ class PlannerTests extends MotionKitTestSupport {
     exported[0].rate = 999.0;
     exported.reverse();
     near(drive.intervals[0].end, 0.05, "distance-drive interval snapshots own their records", 1e-15);
-    near(drive.slice(0.0, 0.03).total(), 0.04, "snapshot edits cannot change indexed slicing", 1e-12);
+    var sliced = drive.slice(0.0, 0.03);
+    if (sliced == null) throw "expected non-empty distance-drive slice";
+    near(sliced.total(), 0.04, "snapshot edits cannot change indexed slicing", 1e-12);
     // A cut path: each piece starts and ends at rest and keeps its own share of the feed.
     var left = drive.slice(0.0, 0.03), right = drive.slice(0.03, 0.1);
     if (left == null || right == null) throw "a cut of the drive lost a piece";
@@ -1621,9 +1623,11 @@ class PlannerTests extends MotionKitTestSupport {
         }
       }
       var timedEnd = timed.evaluate(timed.durationSeconds()).positions;
-      near(rig.machine.axis("x").logicalPosition(timedEnd), circular.end.x, 'helical $plane reaches X', 1e-5);
-      near(rig.machine.axis("y").logicalPosition(timedEnd), circular.end.y, 'helical $plane reaches Y', 1e-5);
-      near(rig.machine.axis("z").logicalPosition(timedEnd), circular.end.z, 'helical $plane reaches Z', 1e-5);
+      var xAxis = rig.machine.axis("x"), yAxis = rig.machine.axis("y"), zAxis = rig.machine.axis("z");
+      if (xAxis == null || yAxis == null || zAxis == null) throw "helical rig lost XYZ axes";
+      near(xAxis.logicalPosition(timedEnd), circular.end.x, 'helical $plane reaches X', 1e-5);
+      near(yAxis.logicalPosition(timedEnd), circular.end.y, 'helical $plane reaches Y', 1e-5);
+      near(zAxis.logicalPosition(timedEnd), circular.end.z, 'helical $plane reaches Z', 1e-5);
       rig.harness.dispose();
       var blended = CornerBlender.blend(new GeometricPath([
         circular,

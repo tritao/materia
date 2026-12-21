@@ -21,9 +21,9 @@ class ServoTick {
   public final braking:Bool;
   /** True once braking has brought every joint to rest. */
   public final atRest:Bool;
-  public final step:ServoStep;
+  public final step:Null<ServoStep>;
 
-  public function new(velocity:Array<Float>, braking:Bool, atRest:Bool, step:ServoStep) {
+  public function new(velocity:Array<Float>, braking:Bool, atRest:Bool, step:Null<ServoStep>) {
     this.velocity = velocity;
     this.braking = braking;
     this.atRest = atRest;
@@ -240,7 +240,8 @@ class ServoSession {
   }
 
   function updatePlan(snapshot:robotkit.core.RobotSnapshot):ServoTick {
-    var plan:ServoPlan = this.plan;
+    var plan = this.plan;
+    if (plan == null) throw "Servo session has no active plan";
     var active = snapshot.trajectoryActive;
     // The stream drained: it ended at rest, or ran dry and the robot braked it.
     if (plan.streaming && !active) plan.clear();

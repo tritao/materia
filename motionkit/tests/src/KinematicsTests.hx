@@ -153,12 +153,13 @@ class KinematicsTests extends MotionKitTestSupport {
       null,
       null);
     check(qdot != null, "differential IK solves a reachable tool twist");
+    if (qdot == null) throw "differential IK returned null";
     var epsilon = 1e-6;
     var plus = q.copy();
     var minus = q.copy();
     for (joint in 0...6) {
-      plus[joint] += cast(qdot, Array<Float>)[joint] * epsilon;
-      minus[joint] -= cast(qdot, Array<Float>)[joint] * epsilon;
+      plus[joint] += qdot[joint] * epsilon;
+      minus[joint] -= qdot[joint] * epsilon;
     }
     var posePlus = solver.forward(plus);
     var poseMinus = solver.forward(minus);
@@ -1769,8 +1770,11 @@ class KinematicsTests extends MotionKitTestSupport {
     }
     retreated.dispose();
     var copiedRetreat = retreatPlanner.retreatTarget();
+    if (copiedRetreat == null) throw "retreat target was lost";
     copiedRetreat[0] += 0.1;
-    near(retreatPlanner.retreatTarget()[0], current[0], "retreat target is protected from caller mutation");
+    var retainedRetreat = retreatPlanner.retreatTarget();
+    if (retainedRetreat == null) throw "retreat target was lost";
+    near(retainedRetreat[0], current[0], "retreat target is protected from caller mutation");
     var coneStartPose = solver.forward(start), coneEndPose = solver.forward(end);
     var coneAxis = fixture.arm.tcpPose(start).transformVectorVec(new Vec3(0, 0, 1)).toArray();
     var authoredCone = new motionkit.path.PosePath("task",
@@ -3446,7 +3450,8 @@ class KinematicsTests extends MotionKitTestSupport {
     var counted = motionkit.kinematics.SixAxisConfiguration.of("EAIK",
       0,
       [-2 * Math.PI - 0.1, -Math.PI, Math.PI, 2 * Math.PI + 0.1, 0, 4 * Math.PI + 0.2]);
-    check("[" + counted.turns.join(",") + "]" == "[-1,0,1,1,0,2]",
+    var countedTurns = counted.turns;
+    check(countedTurns != null && "[" + countedTurns.join(",") + "]" == "[-1,0,1,1,0,2]",
       "physical turn counts use the half-open principal interval");
     check(new motionkit.kinematics.SixAxisConfiguration("front", "up", "no-flip").accepts(counted),
       "geometric pins leave physical turns free");
@@ -3532,7 +3537,8 @@ class KinematicsTests extends MotionKitTestSupport {
       new IkTolerance(),
       [for (_ in 0...6) 0.5],
       [for (_ in 0...6) 1.0]));
-    var second:Array<Float> = chosen[1];
+    var second = chosen[1];
+    if (second == null) throw "structured ladder returned no second sample";
     near(second[0], next[0], "structured ladder selects OPW branches natively across a path", 1e-6);
     var disconnected = "";
     try solver.solvePath(new PathRequest([0.0, 0.04],
@@ -3828,6 +3834,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (value in twist.toArray()) value * 0.01],
       1e-3);
     check(!free.fallback && free.limited.length == 0, "an unconstrained servo tick solves on the QP");
+    if (expected == null) throw "expected damped least-squares step is null";
     for (joint in 0...6) near(free.velocity[joint],
       expected[joint] / 0.01,
       "an unconstrained servo tick is the damped least-squares step",
@@ -4566,6 +4573,7 @@ class KinematicsTests extends MotionKitTestSupport {
       ]);
     var distances = [0.0, joined.primitives[0].length(), joined.length()];
     var start = solver.solvePose(joined.poseAt(0.0), q, new IkTolerance(), OrientationPolicy.Fixed);
+    if (start == null) throw "joined axis path start pose is unreachable";
     var joinedCurve = planner.plan(joined,
       new PathRequest(distances,
       [for (s in distances) joined.poseAt(s)],

@@ -64,8 +64,8 @@ class ProgramPlanner {
   }
 
   /** Starts planning; an invalid program or start position throws here, on the caller's thread. */
-  public function new(compiler:ProgramCompiler,
-      program:MotionProgram,
+  public function new(compiler:Null<ProgramCompiler>,
+      program:Null<MotionProgram>,
       initialQ:Array<Float>,
       firstPlanId:Int64,
       firstOp:Int,
@@ -105,6 +105,7 @@ class ProgramPlanner {
       }
       return;
     }
+    if (compiler == null || program == null) throw "Program planner requires a compiler and program";
     // The worker plans on kinematics of its own: the caller keeps evaluating the arm meanwhile.
     var workerCompiler = compiler.forWorker();
     if (workerCompiler.maximumPathPlanSeconds == null || workerCompiler.maximumPathPlanSeconds

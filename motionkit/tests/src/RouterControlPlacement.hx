@@ -35,7 +35,7 @@ class RouterControlPlacement {
       xSign = finite(raw.field("xSign"));
       ySign = finite(raw.field("ySign"));
       var value = raw.string("entry");
-      if (value != "none" && value != "rapid-x") throw "Router placement needs an explicit entry";
+      if (value == null || (value != "none" && value != "rapid-x")) throw "Router placement needs an explicit entry";
       entry = value;
       sourceSha256 = Sha256.digest(Bytes.ofString(text)).toHex();
       if ((xSign != 1 && xSign != -1) || (ySign != 1 && ySign != -1)) throw "Router placement signs must be +/-1";

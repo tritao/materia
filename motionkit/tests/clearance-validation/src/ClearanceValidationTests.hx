@@ -30,10 +30,17 @@ import std.Int64;
   static inline var D6 = 0.0823;
   static final START = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
   static var assertions = 0;
-  static var arm:Manipulator;
+  static var armValue:Null<Manipulator> = null;
+  static var arm(get, never):Manipulator;
+
+  static function get_arm():Manipulator {
+    var value = armValue;
+    if (value == null) throw "ClearanceValidationTests arm is not initialized";
+    return value;
+  }
 
   public static function main():Void {
-    arm = WeldPlanningTests.arm().arm;
+    armValue = WeldPlanningTests.arm().arm;
     testPassingAndFailingCells();
     testBoundCatchesWhatSamplesMiss();
     testDepthLimitIsSampled();
