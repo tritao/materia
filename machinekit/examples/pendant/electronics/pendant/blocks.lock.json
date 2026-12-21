@@ -2,8 +2,8 @@
   "schema": 1,
   "blocks": {
     "din_type3": {
-      "version": 8,
-      "sha256": "741c1a6416cdab9dec2c5322e98709937ba649a4490d05a7074d29ee9e325820"
+      "version": 9,
+      "sha256": "08cf1f699c9310b96e5714da2d48371f43b210aa327daa5397c0045782489417"
     }
   }
 }

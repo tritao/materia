@@ -1,7 +1,7 @@
 (export 
   (version "D")
   (design
-    (source "circuit.py")
+    (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
     (tool "SKiDL (3.0.0)")
     (sheet
       (number 1)
@@ -12,7 +12,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -49,7 +49,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -86,7 +86,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -123,7 +123,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "pcbkit/pcbkit/blocks/io/din_type3/block.py")
         (comment
           (number "1")
           (value ""))
@@ -160,7 +160,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -197,7 +197,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -234,7 +234,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -271,7 +271,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -308,7 +308,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -345,7 +345,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -382,7 +382,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -419,7 +419,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -456,7 +456,7 @@
         (company)
         (rev)
         (date)
-        (source "../../../../../circuit.py")
+        (source "machinekit/examples/pendant/electronics/pendant/circuit.py")
         (comment
           (number "1")
           (value ""))
@@ -1377,14 +1377,14 @@
       (ref "F1")
       (value "1812L050/60GR")
       (description "Resettable fuse, polymeric positive temperature coefficient")
-      (footprint "pcbkit_trial:Fuse_1812_4532Metric_LUTE_050_60")
+      (footprint "pcbkit_blocks:Fuse_1812_4532Metric_LUTE_050_60")
       (fields
         (field
           (name "LCSC") "C19078719")
         (field
           (name "Description") "Resettable fuse, polymeric positive temperature coefficient")
         (field
-          (name "Footprint") "pcbkit_trial:Fuse_1812_4532Metric_LUTE_050_60")
+          (name "Footprint") "pcbkit_blocks:Fuse_1812_4532Metric_LUTE_050_60")
         (field
           (name "Datasheet"))
         (field
@@ -2985,14 +2985,14 @@
       (ref "U5")
       (value "LTV-817S-TA1-C")
       (description "DC Optocoupler, Vce 35V, CTR 50%, SMDIP-4")
-      (footprint "pcbkit_trial:SMDIP-4_LiteOn_LTV-817S_W9.0mm_P2.54mm")
+      (footprint "pcbkit_blocks:SMDIP-4_LiteOn_LTV-817S_W9.0mm_P2.54mm")
       (fields
         (field
           (name "LCSC") "C109227")
         (field
           (name "Description") "DC Optocoupler, Vce 35V, CTR 50%, SMDIP-4")
         (field
-          (name "Footprint") "pcbkit_trial:SMDIP-4_LiteOn_LTV-817S_W9.0mm_P2.54mm")
+          (name "Footprint") "pcbkit_blocks:SMDIP-4_LiteOn_LTV-817S_W9.0mm_P2.54mm")
         (field
           (name "Datasheet") "http://www.us.liteon.com/downloads/LTV-817-827-847.PDF")
         (field

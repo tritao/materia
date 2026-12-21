@@ -552,7 +552,7 @@
       }
     }
   },
-  "netlist_hash": "sha256:b534723ab97141fb0236b6a6fafaa8cd95f0eba87083784e229f9bb5837015af",
+  "netlist_hash": "sha256:96edc538d04e9e4345efc8d0b34de43b52884d58866e7c07666b1f7d9304bcd3",
   "placement": {
     "anchors": {
       "cable/j_cable": {
@@ -2389,7 +2389,85 @@
   },
   "schema": 1,
   "traceability": [],
-  "waivers": [],
+  "waivers": [
+    {
+      "check": "power",
+      "decision": "DEC-PENDANT-PARTS",
+      "finding": "[resistor-terminals] selectors/rn1: multi-terminal resistor lacks four sourced force/sense pins",
+      "reason": {
+        "source": {
+          "placeholder": "pendant draft: multi-element resistor pack waiver; review pending"
+        },
+        "value": "4x10k 0603x4 pull-up array (C29718) on 3.3 V logic lines (<= 1.1 mW/element vs 62.5 mW rated); pcbkit power check models only 2-pin resistors and 4-pin Kelvin shunts"
+      }
+    },
+    {
+      "check": "power",
+      "decision": "DEC-PENDANT-PARTS",
+      "finding": "[resistor-terminals] selectors/rn2: multi-terminal resistor lacks four sourced force/sense pins",
+      "reason": {
+        "source": {
+          "placeholder": "pendant draft: multi-element resistor pack waiver; review pending"
+        },
+        "value": "4x10k 0603x4 pull-up array (C29718) on 3.3 V logic lines (<= 1.1 mW/element vs 62.5 mW rated); pcbkit power check models only 2-pin resistors and 4-pin Kelvin shunts"
+      }
+    },
+    {
+      "check": "power",
+      "decision": "DEC-PENDANT-PARTS",
+      "finding": "[resistor-terminals] selectors/rn3: multi-terminal resistor lacks four sourced force/sense pins",
+      "reason": {
+        "source": {
+          "placeholder": "pendant draft: multi-element resistor pack waiver; review pending"
+        },
+        "value": "4x10k 0603x4 pull-up array (C29718) on 3.3 V logic lines (<= 1.1 mW/element vs 62.5 mW rated); pcbkit power check models only 2-pin resistors and 4-pin Kelvin shunts"
+      }
+    },
+    {
+      "check": "power",
+      "decision": "DEC-PENDANT-PARTS",
+      "finding": "[resistor-terminals] selectors/rn4: multi-terminal resistor lacks four sourced force/sense pins",
+      "reason": {
+        "source": {
+          "placeholder": "pendant draft: multi-element resistor pack waiver; review pending"
+        },
+        "value": "4x10k 0603x4 pull-up array (C29718) on 3.3 V logic lines (<= 1.1 mW/element vs 62.5 mW rated); pcbkit power check models only 2-pin resistors and 4-pin Kelvin shunts"
+      }
+    },
+    {
+      "check": "power",
+      "decision": "DEC-PENDANT-PARTS",
+      "finding": "[resistor-terminals] keys/rn1: multi-terminal resistor lacks four sourced force/sense pins",
+      "reason": {
+        "source": {
+          "placeholder": "pendant draft: multi-element resistor pack waiver; review pending"
+        },
+        "value": "4x10k 0603x4 pull-up array (C29718) on 3.3 V logic lines (<= 1.1 mW/element vs 62.5 mW rated); pcbkit power check models only 2-pin resistors and 4-pin Kelvin shunts"
+      }
+    },
+    {
+      "check": "power",
+      "decision": "DEC-PENDANT-PARTS",
+      "finding": "[resistor-terminals] keys/rn2: multi-terminal resistor lacks four sourced force/sense pins",
+      "reason": {
+        "source": {
+          "placeholder": "pendant draft: multi-element resistor pack waiver; review pending"
+        },
+        "value": "4x10k 0603x4 pull-up array (C29718) on 3.3 V logic lines (<= 1.1 mW/element vs 62.5 mW rated); pcbkit power check models only 2-pin resistors and 4-pin Kelvin shunts"
+      }
+    },
+    {
+      "check": "power",
+      "decision": "DEC-PENDANT-PARTS",
+      "finding": "[resistor-terminals] reserved/rn_enable: multi-terminal resistor lacks four sourced force/sense pins",
+      "reason": {
+        "source": {
+          "placeholder": "pendant draft: multi-element resistor pack waiver; review pending"
+        },
+        "value": "4x10k 0603x4 pull-up array (C29718) on 3.3 V logic lines (<= 1.1 mW/element vs 62.5 mW rated); pcbkit power check models only 2-pin resistors and 4-pin Kelvin shunts"
+      }
+    }
+  ],
   "workflow": {
     "decisions": "machinekit/examples/pendant/electronics/pendant/decisions.json",
     "netlist": "machinekit/examples/pendant/electronics/pendant/pendant.net",

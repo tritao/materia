@@ -3,7 +3,7 @@
 	(generator "pcbkit")
 	(layer "F.Cu")
 	(descr "Lite-On LTV-817S optocoupler, 4-pin SMD, recommended pads 1.5x1.3 mm, rows 9.0 mm apart, pins 1 anode 2 cathode 3 emitter 4 collector")
-	(tags "SMD DIP optocoupler LTV-817S pcbkit_trial")
+	(tags "SMD DIP optocoupler LTV-817S pcbkit_blocks")
 	(property "Reference" "REF**"
 		(at 0 -3.8 0)
 		(layer "F.SilkS")
@@ -154,7 +154,7 @@
 		(layer "F.CrtYd")
 	)
 	(embedded_fonts no)
-	(model "${KIPRJMOD}/footprints/pcbkit_trial.3dshapes/SMDIP-4_LiteOn_LTV-817S_W9.0mm_P2.54mm.step"
+	(model "${KIPRJMOD}/footprints/pcbkit_blocks.3dshapes/SMDIP-4_LiteOn_LTV-817S_W9.0mm_P2.54mm.step"
 		(offset (xyz 0 0 0))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 0))

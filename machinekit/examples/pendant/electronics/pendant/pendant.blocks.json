@@ -26,14 +26,14 @@
         "OUT": "ESTOP_SENSE",
         "VLOGIC": "+3V3"
       },
-      "sha256": "741c1a6416cdab9dec2c5322e98709937ba649a4490d05a7074d29ee9e325820",
+      "sha256": "08cf1f699c9310b96e5714da2d48371f43b210aa327daa5397c0045782489417",
       "sheets": {
         "main": "estop"
       },
-      "version": 8
+      "version": 9
     }
   ],
   "board": "pendant",
-  "netlist_hash": "sha256:b534723ab97141fb0236b6a6fafaa8cd95f0eba87083784e229f9bb5837015af",
+  "netlist_hash": "sha256:96edc538d04e9e4345efc8d0b34de43b52884d58866e7c07666b1f7d9304bcd3",
   "schema": 1
 }

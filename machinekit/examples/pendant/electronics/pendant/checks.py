@@ -7,8 +7,9 @@
 import functools
 from pathlib import Path
 
-from pcbkit import defaults, status
-from pcbkit.project_checks import Context
+from pcbkit import defaults
+from pcbkit.project import status, waivers
+from pcbkit.project.project_checks import Context
 
 HERE = Path(__file__).resolve().parent
 
@@ -54,20 +55,26 @@ GATES = {
 }
 
 
+def all_checks(ctx):
+    rows = [("circuit", status.Observation(errors=circuit(ctx)))]
+    for name in ("parts", "lint", "erc", "blocks", "gates", "power", "part_interfaces"):
+        rows.append((name, getattr(ctx, name)()))
+    return waivers.apply(ctx.doc.get("waivers", []), rows)
+
+
 def check_board(nl, doc, pcb):
     ctx = context(nl=nl, doc=doc, pcb=pcb)
-    errors = circuit(ctx)
-    for name in ("parts", "lint", "erc", "blocks", "gates", "power", "part_interfaces"):
-        errors += getattr(ctx, name)().errors
-    return errors
+    return [error for _, obs in all_checks(ctx) for error in obs.errors]
 
 
 if __name__ == "__main__":
     ctx = context()
-    failures = circuit(ctx)
-    for name in ("parts", "lint", "erc", "blocks", "gates", "power"):
-        observation = getattr(ctx, name)()
+    failures = []
+    for name, observation in all_checks(ctx):
         print(f"{name}: {len(observation.errors)} failure(s), {len(observation.unknowns)} unexamined")
+        for note in observation.notes:
+            if note.startswith("accepted ("):
+                print("NOTE " + note)
         failures += observation.errors
     for error in failures:
         print("FAIL " + error)

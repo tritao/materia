@@ -1,7 +1,7 @@
 {
   "generator_sha256": "8833b38beec398775cc16c0d1300799e7175ddb24d7a7581944da2be48382c7b",
   "models": {
-    "pcbkit_trial:Fuse_1812_4532Metric_LUTE_050_60": {
+    "pcbkit_blocks:Fuse_1812_4532Metric_LUTE_050_60": {
       "assumptions": [
         "Maximum body envelope; termination length 0.30 mm is the drawing's minimum. No internal construction modelled."
       ],
@@ -23,7 +23,7 @@
           0
         ]
       },
-      "file": "footprints/pcbkit_trial.3dshapes/Fuse_1812_4532Metric_LUTE_050_60.step",
+      "file": "footprints/pcbkit_blocks.3dshapes/Fuse_1812_4532Metric_LUTE_050_60.step",
       "kind": "original-simplified",
       "pin1": null,
       "sha256": "b1069614647010b1dd0f6850316624b49ac39b6e0263b22689d49568bdd4038b",
@@ -40,13 +40,13 @@
         1.5
       ]
     },
-    "pcbkit_trial:MountingHole_3.2mm_M3_NylonSupport": {
+    "pcbkit_blocks:MountingHole_3.2mm_M3_NylonSupport": {
       "assumptions": [
         "Assembly approximation: 5.5 mm hex flats, 3.2 mm bore, no thread geometry; generic steel screw lengths are illustrative.",
         "Carrier thickness 1.6 mm; Nucleo slab thickness 1.6 mm is illustrative. Hardware is not added to the assembly BOM."
       ],
       "contacts_mm": {},
-      "file": "footprints/pcbkit_trial.3dshapes/MountingHole_3.2mm_M3_NylonSupport.step",
+      "file": "footprints/pcbkit_blocks.3dshapes/MountingHole_3.2mm_M3_NylonSupport.step",
       "hardware_axis_mm": [
         0,
         0
@@ -67,13 +67,13 @@
         1.7
       ]
     },
-    "pcbkit_trial:MountingHole_3.2mm_M3_Spacer": {
+    "pcbkit_blocks:MountingHole_3.2mm_M3_Spacer": {
       "assumptions": [
         "Assembly approximation: 5.5 mm hex flats, 3.2 mm bore, no thread geometry; generic steel screw lengths are illustrative.",
         "Carrier thickness 1.6 mm; Nucleo slab thickness 1.6 mm is illustrative. Hardware is not added to the assembly BOM."
       ],
       "contacts_mm": {},
-      "file": "footprints/pcbkit_trial.3dshapes/MountingHole_3.2mm_M3_Spacer.step",
+      "file": "footprints/pcbkit_blocks.3dshapes/MountingHole_3.2mm_M3_Spacer.step",
       "hardware_axis_mm": [
         0,
         0
@@ -94,13 +94,13 @@
         13.1
       ]
     },
-    "pcbkit_trial:MountingHole_3.2mm_M3_SteelSupport": {
+    "pcbkit_blocks:MountingHole_3.2mm_M3_SteelSupport": {
       "assumptions": [
         "Assembly approximation: 5.5 mm hex flats, 3.2 mm bore, no thread geometry; generic steel screw lengths are illustrative.",
         "Carrier thickness 1.6 mm; Nucleo slab thickness 1.6 mm is illustrative. Hardware is not added to the assembly BOM."
       ],
       "contacts_mm": {},
-      "file": "footprints/pcbkit_trial.3dshapes/MountingHole_3.2mm_M3_SteelSupport.step",
+      "file": "footprints/pcbkit_blocks.3dshapes/MountingHole_3.2mm_M3_SteelSupport.step",
       "hardware_axis_mm": [
         0,
         0
@@ -121,7 +121,7 @@
         3.0
       ]
     },
-    "pcbkit_trial:SIP-4_Evisun_B0512S-1WR3_L11.68mm_W6.0mm_P2.54mm_TopView": {
+    "pcbkit_blocks:SIP-4_Evisun_B0512S-1WR3_L11.68mm_W6.0mm_P2.54mm_TopView": {
       "assumptions": [
         "Rectangular body; markings, mould draft and solder fillets omitted. Pin section 0.5 x 0.3 mm."
       ],
@@ -151,7 +151,7 @@
           0
         ]
       },
-      "file": "footprints/pcbkit_trial.3dshapes/SIP-4_Evisun_B0512S-1WR3_L11.68mm_W6.0mm_P2.54mm_TopView.step",
+      "file": "footprints/pcbkit_blocks.3dshapes/SIP-4_Evisun_B0512S-1WR3_L11.68mm_W6.0mm_P2.54mm_TopView.step",
       "kind": "original-simplified",
       "pin1": [
         0,
@@ -171,7 +171,7 @@
         10.2
       ]
     },
-    "pcbkit_trial:SIP-7_Evisun_F0505S-1WR3_L19.65mm_W6.0mm_P2.54mm_single": {
+    "pcbkit_blocks:SIP-7_Evisun_F0505S-1WR3_L19.65mm_W6.0mm_P2.54mm_single": {
       "assumptions": [
         "Rectangular body; markings, mould draft and solder fillets omitted. Pin section 0.5 x 0.3 mm."
       ],
@@ -201,7 +201,7 @@
           0
         ]
       },
-      "file": "footprints/pcbkit_trial.3dshapes/SIP-7_Evisun_F0505S-1WR3_L19.65mm_W6.0mm_P2.54mm_single.step",
+      "file": "footprints/pcbkit_blocks.3dshapes/SIP-7_Evisun_F0505S-1WR3_L19.65mm_W6.0mm_P2.54mm_single.step",
       "kind": "original-simplified",
       "pin1": [
         0,
@@ -221,7 +221,7 @@
         10.16
       ]
     },
-    "pcbkit_trial:SMDIP-4_LiteOn_LTV-817S_W9.0mm_P2.54mm": {
+    "pcbkit_blocks:SMDIP-4_LiteOn_LTV-817S_W9.0mm_P2.54mm": {
       "assumptions": [
         "Maximum 4.0 mm top envelope from existing sourced part data; gull-wing bends and mould draft simplified."
       ],
@@ -251,7 +251,7 @@
           -1.27
         ]
       },
-      "file": "footprints/pcbkit_trial.3dshapes/SMDIP-4_LiteOn_LTV-817S_W9.0mm_P2.54mm.step",
+      "file": "footprints/pcbkit_blocks.3dshapes/SMDIP-4_LiteOn_LTV-817S_W9.0mm_P2.54mm.step",
       "kind": "original-simplified",
       "pin1": [
         -4.58,
@@ -271,7 +271,7 @@
         4.0
       ]
     },
-    "pcbkit_trial:TerminalBlock_Kangnex_WJ15EDGRC-3.81_1x02_P3.81mm_Horizontal": {
+    "pcbkit_blocks:TerminalBlock_Kangnex_WJ15EDGRC-3.81_1x02_P3.81mm_Horizontal": {
       "assumptions": [
         "Cavity walls, mating contacts and lip are illustrative; the overall envelope and PCB contact row are dimensioned.",
         "No detachable screw plug or cable is modelled. Confirm the exact mating header/plug before ordering."
@@ -294,7 +294,7 @@
           0
         ]
       },
-      "file": "footprints/pcbkit_trial.3dshapes/TerminalBlock_Kangnex_WJ15EDGRC-3.81_1x02_P3.81mm_Horizontal.step",
+      "file": "footprints/pcbkit_blocks.3dshapes/TerminalBlock_Kangnex_WJ15EDGRC-3.81_1x02_P3.81mm_Horizontal.step",
       "kind": "original-simplified",
       "pin1": [
         0,
@@ -314,7 +314,7 @@
         9.2
       ]
     },
-    "pcbkit_trial:TerminalBlock_Kangnex_WJ15EDGRC-3.81_1x04_P3.81mm_Horizontal": {
+    "pcbkit_blocks:TerminalBlock_Kangnex_WJ15EDGRC-3.81_1x04_P3.81mm_Horizontal": {
       "assumptions": [
         "Cavity walls, mating contacts and lip are illustrative; the overall envelope and PCB contact row are dimensioned.",
         "No detachable screw plug or cable is modelled. Confirm the exact mating header/plug before ordering."
@@ -345,7 +345,7 @@
           0
         ]
       },
-      "file": "footprints/pcbkit_trial.3dshapes/TerminalBlock_Kangnex_WJ15EDGRC-3.81_1x04_P3.81mm_Horizontal.step",
+      "file": "footprints/pcbkit_blocks.3dshapes/TerminalBlock_Kangnex_WJ15EDGRC-3.81_1x04_P3.81mm_Horizontal.step",
       "kind": "original-simplified",
       "pin1": [
         0,
@@ -365,7 +365,7 @@
         9.2
       ]
     },
-    "pcbkit_trial:TerminalBlock_Kefa_KF2EDGR-5.08_1x02_P5.08mm_Horizontal": {
+    "pcbkit_blocks:TerminalBlock_Kefa_KF2EDGR-5.08_1x02_P5.08mm_Horizontal": {
       "assumptions": [
         "Cavity walls, mating contacts and lip are illustrative; the overall envelope and PCB contact row are dimensioned.",
         "No detachable screw plug or cable is modelled. Confirm the exact mating header/plug before ordering."
@@ -388,7 +388,7 @@
           0
         ]
       },
-      "file": "footprints/pcbkit_trial.3dshapes/TerminalBlock_Kefa_KF2EDGR-5.08_1x02_P5.08mm_Horizontal.step",
+      "file": "footprints/pcbkit_blocks.3dshapes/TerminalBlock_Kefa_KF2EDGR-5.08_1x02_P5.08mm_Horizontal.step",
       "kind": "original-simplified",
       "pin1": [
         0,
@@ -408,7 +408,7 @@
         12.2
       ]
     },
-    "pcbkit_trial:TerminalBlock_Kefa_KF2EDGR-5.08_1x04_P5.08mm_Horizontal": {
+    "pcbkit_blocks:TerminalBlock_Kefa_KF2EDGR-5.08_1x04_P5.08mm_Horizontal": {
       "assumptions": [
         "Cavity walls, mating contacts and lip are illustrative; the overall envelope and PCB contact row are dimensioned.",
         "No detachable screw plug or cable is modelled. Confirm the exact mating header/plug before ordering."
@@ -439,7 +439,7 @@
           0
         ]
       },
-      "file": "footprints/pcbkit_trial.3dshapes/TerminalBlock_Kefa_KF2EDGR-5.08_1x04_P5.08mm_Horizontal.step",
+      "file": "footprints/pcbkit_blocks.3dshapes/TerminalBlock_Kefa_KF2EDGR-5.08_1x04_P5.08mm_Horizontal.step",
       "kind": "original-simplified",
       "pin1": [
         0,

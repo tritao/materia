@@ -98,7 +98,7 @@
 		(roundrect_rratio 0.222222)
 	)
 	(embedded_fonts no)
-	(model "${KIPRJMOD}/footprints/pcbkit_trial.3dshapes/Fuse_1812_4532Metric_LUTE_050_60.step"
+	(model "${KIPRJMOD}/footprints/pcbkit_blocks.3dshapes/Fuse_1812_4532Metric_LUTE_050_60.step"
 		(offset (xyz 0 0 0))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 0))

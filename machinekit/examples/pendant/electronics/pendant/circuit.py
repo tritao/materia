@@ -13,7 +13,7 @@ from pathlib import Path
 import sys
 
 from skidl import POWER
-from pcbkit import assets, blocks, enclosure, netlist, part_interfaces, pinassign
+from pcbkit import assets, blocks, netlist
 from pcbkit.blocks.parts import (
     C0603,
     C0805,
@@ -31,8 +31,11 @@ from pcbkit.blocks.parts import (
 )
 from pcbkit.board import Board
 from pcbkit.circuit_run import domains_from_ports, run_erc
-from pcbkit.intent import Intent
-from pcbkit import quote
+from pcbkit.partdata import pinassign
+from pcbkit.physical import enclosure
+from pcbkit.project import part_interfaces
+from pcbkit.project.intent import Intent
+from pcbkit.release import quote
 from pcbkit.sourced import sourced
 
 HERE = Path(__file__).resolve().parent
@@ -561,6 +564,25 @@ def build(out_dir=HERE, refs_path=None):
         },
     )
     i.page("A4", revision="pendant v1 draft", comment="every review pending; outline and zones from the case's envelope")
+    for tag in (
+        "selectors/rn1",
+        "selectors/rn2",
+        "selectors/rn3",
+        "selectors/rn4",
+        "keys/rn1",
+        "keys/rn2",
+        "reserved/rn_enable",
+    ):
+        i.waive(
+            "power",
+            f"[resistor-terminals] {tag}: multi-terminal resistor lacks four sourced force/sense pins",
+            "DEC-PENDANT-PARTS",
+            proposed(
+                "4x10k 0603x4 pull-up array (C29718) on 3.3 V logic lines (<= 1.1 mW/element vs 62.5 mW rated); "
+                "pcbkit power check models only 2-pin resistors and 4-pin Kelvin shunts",
+                "multi-element resistor pack waiver",
+            ),
+        )
     for sheet in sorted({p.sheet for p in nl.parts}):
         i.group(sheet)
     b.gates(i)

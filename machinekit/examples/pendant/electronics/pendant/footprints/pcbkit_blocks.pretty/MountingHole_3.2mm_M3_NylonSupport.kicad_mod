@@ -74,7 +74,7 @@
 		(layers "*.Cu" "*.Mask")
 	)
 	(embedded_fonts no)
-	(model "${KIPRJMOD}/footprints/pcbkit_trial.3dshapes/MountingHole_3.2mm_M3_NylonSupport.step"
+	(model "${KIPRJMOD}/footprints/pcbkit_blocks.3dshapes/MountingHole_3.2mm_M3_NylonSupport.step"
 		(offset (xyz 0 0 0))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 0))
