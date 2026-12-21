@@ -1,9 +1,9 @@
 package cnckit;
 
+import spatialkit.Vec3;
 import toolpathkit.geometry.ArcPlane;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.TravelEnvelope;
@@ -166,7 +166,7 @@ class CncWriter {
     return lines.join("\n") + "\n";
   }
 
-  public static function xyz(point:Point3):String return 'X${millimetres(point.x)} Y${millimetres(point.y)} Z${millimetres(point.z)}';
+  public static function xyz(point:Vec3):String return 'X${millimetres(point.x)} Y${millimetres(point.y)} Z${millimetres(point.z)}';
 
   public static function millimetres(metres:Float):String return number(metres * 1000.0);
 

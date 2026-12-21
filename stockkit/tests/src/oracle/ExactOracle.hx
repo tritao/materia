@@ -8,9 +8,9 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import spatialkit.Vec3;
 import stockkit.CutMove;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;
@@ -24,7 +24,7 @@ import toolpathkit.tool.Tool;
 **/
 class ExactOracle {
   /** The tool as a solid with its tip at `tip`. */
-  public static function toolSolid(profile:CutterProfile, tip:Point3):Part {
+  public static function toolSolid(profile:CutterProfile, tip:Vec3):Part {
     var section = sectionFace(profile, new Vector(tip.x, tip.y, tip.z), Vector.X(), 0.0, true);
     try {
       var result = section.revolve(new Axis(new Vector(tip.x, tip.y, tip.z), Vector.Z()));
@@ -177,7 +177,7 @@ class ExactOracle {
     }
   }
 
-  static function horizontalLine(profile:CutterProfile, start:Point3, end:Point3):Part {
+  static function horizontalLine(profile:CutterProfile, start:Vec3, end:Vec3):Part {
     var a = new Vector(start.x, start.y, start.z);
     var b = new Vector(end.x, end.y, end.z);
     var along = b.subtract(a);
@@ -226,7 +226,7 @@ class ExactOracle {
     the one from the lowest tip position; above that tool's top, the top radius
     continues to the highest position's top.
   **/
-  static function verticalLine(profile:CutterProfile, lower:Point3, rise:Float):Part {
+  static function verticalLine(profile:CutterProfile, lower:Vec3, rise:Float):Part {
     var parts:Array<Part> = [];
     try {
       parts.push(toolSolid(profile, lower));
@@ -239,7 +239,7 @@ class ExactOracle {
     }
   }
 
-  static function arc(profile:CutterProfile, center:Point3, radius:Float, startAngle:Float, sweep:Float):Part {
+  static function arc(profile:CutterProfile, center:Vec3, radius:Float, startAngle:Float, sweep:Float):Part {
     var maxRadius = 0.0;
     for (segment in profile.segments) maxRadius = Math.max(maxRadius, CutterProfile.endOf(segment).r);
     if (radius < maxRadius - 1e-12) throw "exact oracle needs an arc radius at least the tool radius";

@@ -21,8 +21,8 @@ in machine space.
   - `path` holds the program and its operations (`ToolpathProgram`, `ToolpathOp`, `Provenance`,
     `ToolpathFrame`, `MoveKind`), `ArcFitting`, and the printing helpers (`PrinterOps`, `PrintFeature`,
     `BeadSection`).
-  - `geometry` holds path geometry (`PathGeometry`, `Point3`, `ArcPlane`, `GeometryTools`,
-    `GeometryOffset`); it depends on nothing else in the format.
+  - `geometry` holds path geometry (`PathGeometry`, `ArcPlane`, `GeometryTools`,
+    `GeometryOffset`) over `spatialkit.Vec3`; it depends on nothing else in the format.
   - `setup` holds `Setup`, `SetupStock`, `Fixture` and `TravelEnvelope`.
   - `tool` holds cutter shapes (`CutterProfile`), `Tool` and `ToolLibrary`.
   - `router` holds the router planning helpers (`RouterBit`, `RouterCut`).

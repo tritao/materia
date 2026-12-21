@@ -2,9 +2,9 @@ package cnckit.printer;
 
 import cnckit.CncController;
 import cnckit.CncWriter;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.PrintFeature;
 import toolpathkit.path.ToolpathOp;
@@ -60,7 +60,7 @@ class PrinterWriter {
       return ' F$text';
     }
     function extrusion(length:Float):String return ' E${CncWriter.number(area * length / filamentArea * 1000.0)}';
-    function line3(kind:String, end:Point3, speed:Float, length:Float, extrude:Bool):String {
+    function line3(kind:String, end:Vec3, speed:Float, length:Float, extrude:Bool):String {
       var text = kind + axis(0, end.x, "X") + axis(1, end.y, "Y") + axis(2, end.z, "Z");
       if (extrude) text += extrusion(length);
       return text + feedWord(speed);

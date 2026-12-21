@@ -3,7 +3,7 @@ import materia.tooling.ToolingRecipe;
 import materia.tooling.export.FabricationSpec;
 import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelPlan;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 import toolpathkit.setup.TravelEnvelope;
 import toolpathkit.tool.Tool;
 
@@ -240,9 +240,9 @@ class CastingShopRecipe {
         0.03,
         diameters[i] * 0.001)],
       fixtures: [],
-      travel: new TravelEnvelope(new Point3(-0.1, -0.1, -0.1),
-        new Point3(3, 3, 0.3)),
-      workOrigin: new Point3(0,
+      travel: new TravelEnvelope(new Vec3(-0.1, -0.1, -0.1),
+        new Vec3(3, 3, 0.3)),
+      workOrigin: new Vec3(0,
         0,
         0),
       workholdingReference: null

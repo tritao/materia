@@ -1,19 +1,19 @@
 package toolpathkit.setup;
 
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathFrame;
 import toolpathkit.path.ToolpathProgram;
 
 /** Checks the controlled point in machine space: setup origin plus G43 length. */
 class TravelEnvelope {
-  public final lower:Point3;
-  public final upper:Point3;
+  public final lower:Vec3;
+  public final upper:Vec3;
 
-  public function new(lower:Point3, upper:Point3) {
+  public function new(lower:Vec3, upper:Vec3) {
     if (lower == null || upper == null || !Math.isFinite(lower.x) || !Math.isFinite(lower.y) || !Math.isFinite(lower.z)
       || !Math.isFinite(upper.x) || !Math.isFinite(upper.y) || !Math.isFinite(upper.z) || lower.x >= upper.x
       || lower.y >= upper.y || lower.z >= upper.z) throw "machine travel envelope needs finite ordered bounds";

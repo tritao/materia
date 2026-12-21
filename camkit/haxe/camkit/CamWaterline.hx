@@ -2,9 +2,9 @@ package camkit;
 
 import cadkit.PlanarRegion;
 import cadkit.Shape;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 
 /**
 	A tool-centre path at one level: a closed loop, or a run of one that stops where the cutter may not go. `linked` means
@@ -12,7 +12,7 @@ import toolpathkit.geometry.Point3;
 	is one (a lead-in, clear of the wall) and feeds from there to the path's start. With `guarded` nothing above the start is
 	known to be clear, and the tool comes down at the plunge feed all the way.
 **/
-typedef CamLevelLoop = {path:Array<PathGeometry>, linked:Bool, ?entry:Point3, ?guarded:Bool};
+typedef CamLevelLoop = {path:Array<PathGeometry>, linked:Bool, ?entry:Vec3, ?guarded:Bool};
 
 /** One waterline level, metres: its height, the height cut before it (or the stock top), and its paths in cutting order. */
 typedef CamLevel = {z:Float, prior:Float, loops:Array<CamLevelLoop>};
@@ -72,7 +72,7 @@ class CamWaterline {
         if (++k >= 2000)
           throw 'Waterline rings at level $level do not close: areas ${areas.slice(0, 3)} … ${areas.slice(-3)}';
       }
-      var paths:Array<CamLevelLoop> = [], at:Null<Point3> = null, here = polygons(region.loops());
+      var paths:Array<CamLevelLoop> = [], at:Null<Vec3> = null, here = polygons(region.loops());
       for (i in 0...rings.length) {
         var ring = rings[rings.length - 1 - i].copy();
         while (ring.length > 0) {
@@ -146,7 +146,7 @@ class CamWaterline {
             ahead = GeometryTools.pointAt(path[0], Math.min(1e-5, GeometryTools.length(path[0])));
           var tx = ahead.x - start.x, ty = ahead.y - start.y, length = Math.sqrt(tx * tx + ty * ty);
           if (length > 0) {
-            var entry = new Point3(start.x - ty / length * leadIn * 0.001, start.y + tx / length * leadIn * 0.001,
+            var entry = new Vec3(start.x - ty / length * leadIn * 0.001, start.y + tx / length * leadIn * 0.001,
               start.z);
             var at = {x: entry.x * 1000, y: entry.y * 1000};
             if (inside(fence, at) && !inside(part, at)) return {path: path, linked: false, entry: entry};
@@ -296,7 +296,7 @@ class CamWaterline {
   }
 
   /** `loop` at `level` (mm) in metres, starting at its point nearest `from` (metres), with that distance. */
-  static function closedPath(loop:cadkit.PlanarRegion.PlanarLoop, level:Float, from:Null<Point3>):{
+  static function closedPath(loop:cadkit.PlanarRegion.PlanarLoop, level:Float, from:Null<Vec3>):{
     loop:Array<PathGeometry>,
     distance:Float
   } {
@@ -347,11 +347,11 @@ class CamWaterline {
   static function cut(segment:cadkit.PlanarRegion.PlanarSegment, from:Float, to:Float, level:Float):PathGeometry {
     var s = 0.001, z = level * s;
     if (segment.arc)
-      return Arc(new Point3(segment.cx * s, segment.cy * s, z), segment.radius * s,
+      return Arc(new Vec3(segment.cx * s, segment.cy * s, z), segment.radius * s,
         segment.startAngle + segment.sweep * from,
         segment.sweep * (to - from));
     var a = segment.pointAt(from), b = segment.pointAt(to);
-    return Line(new Point3(a.x * s, a.y * s, z), new Point3(b.x * s, b.y * s, z));
+    return Line(new Vec3(a.x * s, a.y * s, z), new Vec3(b.x * s, b.y * s, z));
   }
 
   /** Every loop as a polygon, arcs within about 0.01 of their radius, for point tests. */
@@ -359,14 +359,14 @@ class CamWaterline {
   static function beside(path:Array<PathGeometry>, above:Array<Array<{x:Float, y:Float}>>, here:Array<Array<{
     x:Float,
     y:Float
-  }>>):Null<Point3> {
+  }>>):Null<Vec3> {
     var start = GeometryTools.pointAt(path[0], 0),
       ahead = GeometryTools.pointAt(path[0], Math.min(1e-5, GeometryTools.length(path[0])));
     var tx = ahead.x - start.x, ty = ahead.y - start.y, length = Math.sqrt(tx * tx + ty * ty);
     if (!(length > 0)) return null;
     var step = 2 * ENTRY_MARGIN * 0.001;
     for (side in [1.0, -1.0]) {
-      var entry = new Point3(start.x - side * ty / length * step, start.y + side * tx / length * step, start.z);
+      var entry = new Vec3(start.x - side * ty / length * step, start.y + side * tx / length * step, start.z);
       var at = {x: entry.x * 1000, y: entry.y * 1000};
       if (inside(above, at) && inside(here, at)) return entry;
     }

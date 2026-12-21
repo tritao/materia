@@ -1,8 +1,8 @@
-import camkit.*;
 import SheetRouterVacuum.RouterVacuumReport;
+import camkit.*;
 import camkit.CamSheetOrder.CamSheetOperation;
+import spatialkit.Vec3;
 import stockkit.*;
-import toolpathkit.geometry.Point3;
 import toolpathkit.tool.Tool;
 
 /** Both-bed cabinet retention check using generated CAM, native cuts and the SR8 component/pressure model. */
@@ -13,10 +13,10 @@ class SheetRouterSheetChecks {
     if (!ok) throw label;
   }
   static function rectangle(x:Float, y:Float, w:Float, h:Float):CamContour return new CamContour([
-    new Point3(x, y, 0.018),
-    new Point3(x + w, y, 0.018),
-    new Point3(x + w, y + h, 0.018),
-    new Point3(x, y + h, 0.018)
+    new Vec3(x, y, 0.018),
+    new Vec3(x + w, y, 0.018),
+    new Vec3(x + w, y + h, 0.018),
+    new Vec3(x, y + h, 0.018)
   ]);
   static function main():Void {
     var reports:Array<Dynamic> = [];
@@ -39,7 +39,7 @@ class SheetRouterSheetChecks {
       var refused = false;
       try CamSheetOrder.order([unsafe],
         op -> {
-          var program = new CamJob(0.025, 12000, new Point3(0, 0, 0.025)).sheetProfile(small,
+          var program = new CamJob(0.025, 12000, new Vec3(0, 0, 0.025)).sheetProfile(small,
             tool,
             -0.001,
             0.05,
@@ -81,8 +81,8 @@ class SheetRouterSheetChecks {
       var ordered = CamSheetOrder.order(operations,
         op -> {
           var checkpoint = stock.snapshot(), contour = contours.get(op.part);
-          var job = new CamJob(0.025, 12000, new Point3(0, 0, 0.025));
-          if (op.kind == "drill") job.drill([new Point3(1.555, 0.075, 0.018)], tool, 0.010, 0.020, 0.005, op.id, 0.003);
+          var job = new CamJob(0.025, 12000, new Vec3(0, 0, 0.025));
+          if (op.kind == "drill") job.drill([new Vec3(1.555, 0.075, 0.018)], tool, 0.010, 0.020, 0.005, op.id, 0.003);
           else job.sheetProfile(contour,
             tool,
             -0.001,

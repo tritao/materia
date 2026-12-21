@@ -1,6 +1,6 @@
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ArcFitting;
 import toolpathkit.path.PrinterOps;
 import toolpathkit.path.Provenance;
@@ -34,10 +34,10 @@ class PrinterOpCoverage {
 
   static function program(ops:Array<ToolpathOp>):ToolpathProgram return new ToolpathProgram(ops,
     new ToolLibrary(),
-    [new Setup("1", new Point3(0, 0, 0))]);
+    [new Setup("1", new Vec3(0, 0, 0))]);
 
   static function line(x0:Float, x1:Float, ?z:Float = 0.0):ToolpathOp return ToolpathOp.Move(Cut,
-    PathGeometry.Line(new Point3(x0, 0, z), new Point3(x1, 0, z)),
+    PathGeometry.Line(new Vec3(x0, 0, z), new Vec3(x1, 0, z)),
     0.05,
     0.0,
     span);
@@ -152,7 +152,7 @@ class PrinterOpCoverage {
     var frame = ToolpathFrame.of(all);
     for (op in all.ops) frame.advance(op);
     check(frame.toolNumber == -1 && frame.toolLength == 0.0, "the frame ignores printer operations");
-    var envelope = new TravelEnvelope(new Point3(-0.1, -0.1, -0.1), new Point3(0.1, 0.1, 0.1));
+    var envelope = new TravelEnvelope(new Vec3(-0.1, -0.1, -0.1), new Vec3(0.1, 0.1, 0.1));
     check(envelope.check(all).length == 0, "the travel envelope ignores printer operations");
     check(program([line(0, 0.5)]).ops.length == 1 && envelope.check(program([line(0, 0.5)])).length == 1,
       "and still checks moves");
@@ -160,8 +160,8 @@ class PrinterOpCoverage {
 
   static function volumes():Void {
     var wide = 0.00000008, narrow = 0.00000004;
-    var travel = ToolpathOp.Move(Rapid, PathGeometry.Line(new Point3(0, 0, 0), new Point3(0.5, 0, 0)), 1.0, 0.0, span);
-    var arc = ToolpathOp.Move(Cut, PathGeometry.Arc(new Point3(0, 0, 0.0004), 0.01, 0.0, Math.PI), 0.05, 0.0, span);
+    var travel = ToolpathOp.Move(Rapid, PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.5, 0, 0)), 1.0, 0.0, span);
+    var arc = ToolpathOp.Move(Cut, PathGeometry.Arc(new Vec3(0, 0, 0.0004), 0.01, 0.0, Math.PI), 0.05, 0.0, span);
     var layers = program([
       ToolpathOp.Deposit(narrow, 0.0004, 0.0002, span),
       line(0, 0.01), // before any layer: a prime
@@ -225,7 +225,7 @@ class PrinterOpCoverage {
     var summed = 0.0;
     for (layer in perLayer) summed += layer.volume;
     near(summed, layers.depositedVolume(), "layers add up to the total", 1e-18);
-    near(GeometryTools.length(PathGeometry.Arc(new Point3(0, 0, 0), 0.01, 0.0, Math.PI)),
+    near(GeometryTools.length(PathGeometry.Arc(new Vec3(0, 0, 0), 0.01, 0.0, Math.PI)),
       arcLength,
       "the arc length is the fixture's");
   }

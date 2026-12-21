@@ -1,9 +1,9 @@
 package toolpathkit.setup;
 
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathFrame;
 import toolpathkit.path.ToolpathOp;
@@ -14,10 +14,10 @@ import toolpathkit.tool.ToolLibrary;
 class Setup {
   public final id:String;
   /** Translation from work coordinates to machine coordinates, in metres. */
-  public final workOrigin:Point3;
+  public final workOrigin:Vec3;
   public final stock:Null<SetupStock>;
 
-  public function new(id:String, workOrigin:Point3, ?stock:SetupStock) {
+  public function new(id:String, workOrigin:Vec3, ?stock:SetupStock) {
     if (id == null || id.length == 0) throw "setup needs an ID";
     if (workOrigin == null || !Math.isFinite(workOrigin.x)
       || !Math.isFinite(workOrigin.y) || !Math.isFinite(workOrigin.z)) throw "setup needs a finite work origin";
@@ -106,8 +106,8 @@ class Setup {
     }
   }
 
-  static function intersectsFixture(a:Point3,
-      b:Point3,
+  static function intersectsFixture(a:Vec3,
+      b:Vec3,
       radius:Float,
       fixture:Fixture,
       lowZ:Float = 0,

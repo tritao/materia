@@ -1,8 +1,8 @@
+import spatialkit.Vec3;
 import stockkit.*;
 import stockkit.StockPreviewUpdate;
-import toolpathkit.tool.Tool;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
+import toolpathkit.tool.Tool;
 
 class SheetPreviewChecks {
   static var assertions = 0;
@@ -35,7 +35,7 @@ class SheetPreviewChecks {
     var tool = new Tool(3, 0.06, 0.006, null, 0.04, 0.06);
     var saved = stock.snapshot();
     stock.cut([new CutMove(tool,
-      Path(Line(new Point3(0.01, 0.01, 0.002), new Point3(0.025, 0.01, 0.002))),
+      Path(Line(new Vec3(0.01, 0.01, 0.002), new Vec3(0.025, 0.01, 0.002))),
       Cut,
       0,
       new Provenance(1, 1, 1))]);

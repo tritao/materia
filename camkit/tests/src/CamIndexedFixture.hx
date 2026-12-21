@@ -4,8 +4,8 @@ import camkit.CamWaterline;
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncWriter;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.setup.Setup;
 import toolpathkit.tool.Tool;
@@ -98,10 +98,10 @@ class CamIndexedFixture {
     var mill = new Tool(2, 0.08, 0.006, null, null, 0.02),
       tap = new Tool(3, 0.09, 0.003),
       boring = new Tool(4, 0.1, 0.02);
-    var holes = [new Point3(0.0, 0.0, 0.0)];
-    var job = new CamJob(0.03, 10000, new Point3(0, 0, 0.2)).index("A", Math.PI / 2).waterline(levels, mill, 0.05)
+    var holes = [new Vec3(0.0, 0.0, 0.0)];
+    var job = new CamJob(0.03, 10000, new Vec3(0, 0, 0.2)).index("A", Math.PI / 2).waterline(levels, mill, 0.05)
       .index("A", Math.PI / 2).tap(holes, tap, -0.006, 0.002, 0.0005, 2000).bore(holes, boring, -0.008, 0.002, 0.003);
-    var program = job.finish(new Setup("2", new Point3(0.1, 0.2, -0.3)));
+    var program = job.finish(new Setup("2", new Vec3(0.1, 0.2, -0.3)));
     var indexes = 0;
     for (op in program.ops) switch op {
       case PositionJoint(_, _, _): indexes++;
@@ -115,7 +115,7 @@ class CamIndexedFixture {
     var source = CncWriter.write(program, controller);
     check(source.indexOf("G55") >= 0 && source.indexOf("G0 A90") >= 0, "indexed job writes G55 and the A word");
     check(source.indexOf("S2000 M4") >= 0, "tapping reverses the spindle at the bottom");
-    var compiled = CncCompiler.compileDetailed(source, controller, new Point3(0.1, 0.2, -0.1));
+    var compiled = CncCompiler.compileDetailed(source, controller, new Vec3(0.1, 0.2, -0.1));
     check(compiled.diagnostics.length == 0, 'indexed job compiles back: ${compiled.diagnostics}');
     var written = [for (op in program.ops) switch op {
       case Move(_, _, _, _, _), PositionJoint(_, _, _): op;

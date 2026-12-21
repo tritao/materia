@@ -1,10 +1,11 @@
 import camkit.*;
-import camkit.CamSheetProfile.CamSheetProfileSettings;
 import camkit.CamSheetOrder.CamSheetOperation;
+import camkit.CamSheetProfile.CamSheetProfileSettings;
+import spatialkit.Vec3;
 import stockkit.*;
-import toolpathkit.tool.Tool;
-import toolpathkit.path.*;
 import toolpathkit.geometry.*;
+import toolpathkit.path.*;
+import toolpathkit.tool.Tool;
 
 class SheetOperationsChecks {
   static var assertions = 0;
@@ -20,10 +21,10 @@ class SheetOperationsChecks {
     check(failed, label);
   }
   public static function rectangle(x:Float, y:Float, w:Float, h:Float):CamContour return new CamContour([
-    new Point3(x, y, 0.018),
-    new Point3(x + w, y, 0.018),
-    new Point3(x + w, y + h, 0.018),
-    new Point3(x, y + h, 0.018)
+    new Vec3(x, y, 0.018),
+    new Vec3(x + w, y, 0.018),
+    new Vec3(x + w, y + h, 0.018),
+    new Vec3(x, y + h, 0.018)
   ]);
   static function settings():CamSheetProfileSettings return {
     autoTabs: 4,
@@ -36,7 +37,7 @@ class SheetOperationsChecks {
     rampLength: 0.025,
     leadRadius: 0.002
   };
-  static function pointAt(path:Array<PathGeometry>, distance:Float):Point3 {
+  static function pointAt(path:Array<PathGeometry>, distance:Float):Vec3 {
     for (g in path) {
       var length = GeometryTools.length(g);
       if (distance <= length) return GeometryTools.pointAt(g, distance);
@@ -95,7 +96,7 @@ class SheetOperationsChecks {
       "DXF circle retains exact semicircles and accepts four tabs");
     near(circlePlan.length, 2 * Math.PI * 0.033, "DXF-to-CAM units and circular compensation");
     var job = new CamJob(0.025,
-      12000, new Point3(0, 0, 0.025)).sheetProfile(contour, tool, 0, 0.05, options).finish(),
+      12000, new Vec3(0, 0, 0.025)).sheetProfile(contour, tool, 0, 0.05, options).finish(),
       ramps = 0;
     for (op in job.ops) switch (op) {
       case Move(Ramp, g, _, _, _):
@@ -123,13 +124,13 @@ class SheetOperationsChecks {
     rough.setThreads(1);
     finished.setThreads(1);
     options.skinPass = false;
-    rough.cut(CutMoves.fromProgram(new CamJob(0.025, 12000, new Point3(0, 0, 0.025)).sheetProfile(contour,
+    rough.cut(CutMoves.fromProgram(new CamJob(0.025, 12000, new Vec3(0, 0, 0.025)).sheetProfile(contour,
       tool,
       0,
       0.05,
       options).finish()));
     options.skinPass = true;
-    finished.cut(CutMoves.fromProgram(new CamJob(0.025, 12000, new Point3(0, 0, 0.025)).sheetProfile(contour,
+    finished.cut(CutMoves.fromProgram(new CamJob(0.025, 12000, new Vec3(0, 0, 0.025)).sheetProfile(contour,
       tool,
       0,
       0.05,
@@ -180,8 +181,8 @@ class SheetOperationsChecks {
         0.08,
         0.096,
         0.016);
-    var job = new CamJob(0.025, 12000, new Point3(0, 0, 0.025)).surface(new Point3(0, 0, 0.018),
-      new Point3(0.08, 0.096, 0.018),
+    var job = new CamJob(0.025, 12000, new Vec3(0, 0, 0.025)).surface(new Vec3(0, 0, 0.018),
+      new Vec3(0.08, 0.096, 0.018),
       tool,
       0.016,
       0.05,
@@ -199,9 +200,9 @@ class SheetOperationsChecks {
   }
   static function drillingAndOrder():Void {
     var tool = new Tool(3, 0, 0.006, null, 0.04, 0.06);
-    var job = new CamJob(0.025, 12000, new Point3(0, 0, 0.025));
-    job.drill([new Point3(0.01, 0.01, 0.018)], tool, 0.012, 0.020, 0.005, "pecks", 0.002);
-    job.withSpindleSpeed(18000).drill([new Point3(0.02, 0.02, 0.018)], tool, 0.016, 0.020, 0.005, "speed");
+    var job = new CamJob(0.025, 12000, new Vec3(0, 0, 0.025));
+    job.drill([new Vec3(0.01, 0.01, 0.018)], tool, 0.012, 0.020, 0.005, "pecks", 0.002);
+    job.withSpindleSpeed(18000).drill([new Vec3(0.02, 0.02, 0.018)], tool, 0.016, 0.020, 0.005, "speed");
     var pecks = 0, changes = 0, rpm:Array<Float> = [];
     for (op in job.finish().ops) switch (op) {
       case Move(Plunge, _, _, _, span):

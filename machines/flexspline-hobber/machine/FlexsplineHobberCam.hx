@@ -1,7 +1,7 @@
 import camkit.HobbingJob;
 import camkit.HobbingLimits;
 import camkit.HobbingSettings;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 
 /** HB8 adapter: CAM dimensions/limits come from the assembled HB6 reference machine. */
 class FlexsplineHobberCam {
@@ -16,8 +16,8 @@ class FlexsplineHobberCam {
     if (tilt.lower == null || tilt.upper == null) throw "Hobber needs installed swivel limits";
     var low = tilt.lower, high = tilt.upper;
     if (low == null || high == null) throw "Hobber needs installed swivel limits";
-    var limits = new HobbingLimits(new Point3(x.lower, y.lower, z.lower),
-      new Point3(x.upper, y.upper, z.upper),
+    var limits = new HobbingLimits(new Vec3(x.lower, y.lower, z.lower),
+      new Vec3(x.upper, y.upper, z.upper),
       low,
       high,
       machine.spindle.maxSpeed() * 60 / (2 * Math.PI),

@@ -37,8 +37,8 @@ import robotkit.model.SteadyLoads;
 import robotkit.runtime.EncoderMonitor;
 import robotkit.simulation.Simulation;
 import spatialkit.Transform3;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.Point3;
 import toolpathkit.motion.CncJob.CncJobStock;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
@@ -415,14 +415,14 @@ class CncProgramPlayer extends ToolpathPlayer {
     solver = binding.solver;
     axisJoints = planning.indices;
     // Compiling from the starting pose now reports a bad program before the simulation starts.
-    var compiled = compileFrom(new Point3(start[0], start[1], start[2]));
+    var compiled = compileFrom(new Vec3(start[0], start[1], start[2]));
     parkingComplete = !interfaceManaged;
     if (interfaceManaged) {
       var parkSource = 'G21 G90 G53 G0 X${machineMillimetres(loadPosition[0])} '
         + 'Y${machineMillimetres(loadPosition[1])} Z${machineMillimetres(loadPosition[2])}\nM2';
       var parked = CncCompiler.compileDetailed(parkSource,
         controller,
-        new Point3(start[0], start[1], start[2]),
+        new Vec3(start[0], start[1], start[2]),
         machine.travel);
       var parkErrors = [for (diagnostic in parked.diagnostics) if (diagnostic.severity
         == CncSeverity.Error) diagnostic.toString()];

@@ -1,31 +1,31 @@
 package toolpathkit.motion;
 
-import toolpathkit.motion.MachineBinding;
-import motionkit.path.PoseGeometry;
-import toolpathkit.motion.ToolpathSourceMap;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.path.Provenance;
+import motionkit.MotionOptions;
 import motionkit.event.EventValue;
 import motionkit.event.PathEvent;
 import motionkit.path.ArcSegment;
 import motionkit.path.CircularPlane;
 import motionkit.path.CircularSegment;
-import motionkit.MotionOptions;
 import motionkit.path.CornerBlender;
-import motionkit.path.DistanceDrive;
 import motionkit.path.DistanceDrive.DriveInterval;
+import motionkit.path.DistanceDrive;
 import motionkit.path.GeometricPath;
 import motionkit.path.LineSegment;
 import motionkit.path.PathPoint;
 import motionkit.path.PathPrimitive;
-import motionkit.path.PosePrimitive;
+import motionkit.path.PoseGeometry;
 import motionkit.path.PosePath;
+import motionkit.path.PosePrimitive;
+import motionkit.program.Blend;
 import motionkit.program.InputPredicate;
 import motionkit.program.MotionOp;
-import motionkit.program.Blend;
 import motionkit.program.MotionProgram;
 import motionkit.program.MoveTarget;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.motion.MachineBinding;
+import toolpathkit.motion.ToolpathSourceMap;
+import toolpathkit.path.Provenance;
+import toolpathkit.path.ToolpathOp;
 
 private typedef PendingOutputEvent = {
   var boundary:Int;
@@ -455,5 +455,5 @@ class ToolpathLowering {
       }, rise);
   };
 
-  static function point(value:toolpathkit.geometry.Point3):PathPoint return new PathPoint(value.x, value.y, value.z);
+  static function point(value:spatialkit.Vec3):PathPoint return new PathPoint(value.x, value.y, value.z);
 }

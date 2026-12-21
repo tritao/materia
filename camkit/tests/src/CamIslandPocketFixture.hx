@@ -5,11 +5,11 @@ import cadkit.modeling.Vector;
 import camkit.CamCastingContours;
 import camkit.CamJob;
 import materia.casting.CastingProfiles;
+import spatialkit.Vec3;
 import stockkit.CutMoves;
 import stockkit.Stock;
 import stockkit.StockLattice;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.tool.Tool;
 
@@ -87,7 +87,7 @@ class CamIslandPocketFixture {
       case _:
     }
     for (ix in 0...40) for (iy in 0...30) {
-      var point = new Point3((ix + 0.5) * 0.001, (iy + 0.5) * 0.001, -0.002);
+      var point = new Vec3((ix + 0.5) * 0.001, (iy + 0.5) * 0.001, -0.002);
       if (!outsideBoss(point)) continue;
       var best = Math.POSITIVE_INFINITY;
       for (op in program.ops) switch op {
@@ -172,7 +172,7 @@ class CamIslandPocketFixture {
     boss.close();
   }
 
-  static function verticesJson(groups:Array<Array<Point3>>):String {
+  static function verticesJson(groups:Array<Array<Vec3>>):String {
     return std.json.Json.print(std.json.JsonValue.List([for (group in groups) std.json.JsonValue.List([
       for (p in group) std.json.JsonValue.Object(std.json.JsonObject.of([
         new std.json.JsonField("x", std.json.JsonValue.Number(p.x)),
@@ -336,16 +336,16 @@ class CamIslandPocketFixture {
   ],
     true);
 
-  static function outsideBoss(point:Point3):Bool return point.x <= 0.015
+  static function outsideBoss(point:Vec3):Bool return point.x <= 0.015
     || point.x >= 0.025 || point.y <= 0.011 || point.y >= 0.019;
 
-  static function bossDistance(point:Point3):Float {
+  static function bossDistance(point:Vec3):Float {
     var x = Math.max(0.015, Math.min(0.025, point.x));
     var y = Math.max(0.011, Math.min(0.019, point.y));
     return Math.sqrt(Math.pow(point.x - x, 2) + Math.pow(point.y - y, 2));
   }
 
-  static function segmentDistance(point:Point3, a:Point3, b:Point3):Float {
+  static function segmentDistance(point:Vec3, a:Vec3, b:Vec3):Float {
     var dx = b.x - a.x, dy = b.y - a.y;
     var t = Math.max(0.0, Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy)));
     return Math.sqrt(Math.pow(point.x - a.x - t * dx, 2) + Math.pow(point.y - a.y - t * dy, 2));

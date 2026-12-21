@@ -1,11 +1,11 @@
 package cnckit.interp;
 
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 import toolpathkit.path.Provenance;
 
 /** Modal state. A block is committed only after its interpretation succeeds. */
 class CncState {
-  public final start:Point3;
+  public final start:Vec3;
   public var metric:Bool = true;
   public var absolute:Bool = true;
   public var wcs:Int = 54;
@@ -34,7 +34,7 @@ class CncState {
   public var rotary:Float = 0.0;
   public var ended:Bool = false;
 
-  public function new(start:Point3) {
+  public function new(start:Vec3) {
     this.start = start;
     position = [start.x, start.y, start.z];
   }

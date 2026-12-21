@@ -18,8 +18,8 @@ import robotkit.simulation.VirtualHeaters.HeaterSetup;
 import robotkit.simulation.VirtualHeaters;
 import robotkit.tool.HeaterSensor.HeaterReading;
 import robotkit.tool.HeaterSensor;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.PrintFeature;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
@@ -230,7 +230,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
     axisJoints = [for (index in 0...joints) index];
     for (_ in axisJoints) axisTrackingPeak.push(0.0);
     // Compiling from the starting pose now reports a bad program before the simulation starts.
-    var compiled = compileFrom(new Point3(start[0], start[1], start[2]));
+    var compiled = compileFrom(new Vec3(start[0], start[1], start[2]));
     var lines:Array<Int> = [];
     for (op in compiled.ops) switch op {
       case Layer(_, _, provenance):
@@ -436,7 +436,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
           + [for (axis in job.axes) Math.round(snapshot.velocities.get(indexOfJoint(axis)) * 1e3) + " mm/s"].join(" ");
       }
     }
-    stock.follow(new Point3(pose.x, pose.y, pose.z),
+    stock.follow(new Vec3(pose.x, pose.y, pose.z),
       fed,
       heightAt(currentLine),
       session.fixedTimestep(),
@@ -481,7 +481,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
     heights = [];
     featureLines = [];
     features = [];
-    function include(point:Point3):Void {
+    function include(point:Vec3):Void {
       low[0] = Math.min(low[0], point.x - width / 2.0);
       high[0] = Math.max(high[0], point.x + width / 2.0);
       low[1] = Math.min(low[1], point.y - width / 2.0);

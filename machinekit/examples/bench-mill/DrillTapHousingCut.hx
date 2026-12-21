@@ -3,12 +3,12 @@ import cadkit.modeling.Vector;
 import machinekit.assembly.PosedParts;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames as F;
+import spatialkit.Vec3;
 import stockkit.CutFrame;
 import stockkit.CutMoves;
 import stockkit.Stock;
 import stockkit.StockAxis;
 import stockkit.StockLattice;
-import toolpathkit.geometry.Point3;
 
 /** A precision bore as measured on the cut stock: its size and centre at each measured depth (part frame, mm). */
 typedef BoreMeasure = {
@@ -55,12 +55,12 @@ class DrillTapHousingCut {
   static function turn(l:DrillTapLayout, setup:String, position:Float):CutFrame {
     var degrees = (360 - position * 180 / Math.PI) % 360;
     var toPart = F.inverse(DrillTapHousingProgram.workFrame(l, setup, degrees));
-    function axis(x:Float, y:Float, z:Float):Point3 {
+    function axis(x:Float, y:Float, z:Float):Vec3 {
       var v = F.transformVector(toPart, x, y, z);
-      return new Point3(v.x, v.y, v.z);
+      return new Vec3(v.x, v.y, v.z);
     }
     var o = F.transformPoint(toPart, 0, 0, 0);
-    return new CutFrame(new Point3(o.x / 1000, o.y / 1000, o.z / 1000), axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, 1));
+    return new CutFrame(new Vec3(o.x / 1000, o.y / 1000, o.z / 1000), axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, 1));
   }
 
   /** The bar ends past the parting planes, held by the chuck and the tailstock (part frame). */
@@ -86,10 +86,10 @@ class DrillTapHousingCut {
     var span = toolpathkit.path.Provenance.cam(0, "transfer");
     var moves = [for (side in [1.0, -1.0]) {
       // The cutter's axis along the end, outwards: frame x = y × z.
-      var frame = new CutFrame(new Point3(side * reach, c.y / 1000, c.z / 1000), new Point3(0, side, 0),
-        new Point3(0, 0, 1),
-        new Point3(side, 0, 0));
-      new stockkit.CutMove(wide, Framed(Line(new Point3(0, 0, 0), new Point3(0, 0, 0.001)), frame), Cut, 0, span);
+      var frame = new CutFrame(new Vec3(side * reach, c.y / 1000, c.z / 1000), new Vec3(0, side, 0),
+        new Vec3(0, 0, 1),
+        new Vec3(side, 0, 0));
+      new stockkit.CutMove(wide, Framed(Line(new Vec3(0, 0, 0), new Vec3(0, 0, 0.001)), frame), Cut, 0, span);
     }];
     return stock.cut(moves).removedVolume();
   }
@@ -173,7 +173,7 @@ class DrillTapHousingCut {
         var away = transfer(stock);
         Sys.println('Transfer: the bar ends leave with ${round(away * 1e6, 1)} cm³');
       }
-      var origin = new Point3(p.workOffset[0] / 1000, p.workOffset[1] / 1000, p.workOffset[2] / 1000);
+      var origin = new Vec3(p.workOffset[0] / 1000, p.workOffset[1] / 1000, p.workOffset[2] / 1000);
       var moves = CutMoves.fromProgram(p.program, origin, (joint, position) -> {
         check(joint == DrillTapHousingProgram.A_JOINT, '${p.setup} indexes only the A axis');
         return turn(l, p.setup, position);
@@ -188,7 +188,7 @@ class DrillTapHousingCut {
         var from = "", to = "";
         switch p.program.ops[o.move.opIndex] {
           case Move(_, g, _, _, _):
-            function mm(q:Point3):String return '(${round(q.x * 1000, 2)}, ${round(q.y * 1000, 2)}, ${round(q.z * 1000, 2)})';
+            function mm(q:Vec3):String return '(${round(q.x * 1000, 2)}, ${round(q.y * 1000, 2)}, ${round(q.z * 1000, 2)})';
             from = mm(toolpathkit.geometry.GeometryTools.pointAt(g, 0));
             to = mm(toolpathkit.geometry.GeometryTools.pointAt(g, toolpathkit.geometry.GeometryTools.length(g)));
           case _:

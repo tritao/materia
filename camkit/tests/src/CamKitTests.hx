@@ -8,9 +8,9 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import camkit.CamJob;
 import camkit.CamSheetProfiles;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
@@ -97,7 +97,7 @@ class CamKitTests {
     var job = new CamJob(0.005, 12000.0);
     job.profile(contour, tool, -0.002, 0.01);
     job.pocket(contour, tool, -0.001, 0.01, 0.001);
-    job.drill([new Point3(0.015, 0.015, 0.0), new Point3(0.025, 0.015, 0.0)], tool, -0.003, 0.001, 0.005);
+    job.drill([new Vec3(0.015, 0.015, 0.0), new Vec3(0.025, 0.015, 0.0)], tool, -0.003, 0.001, 0.005);
     var program = job.finish();
     var moveKinds = new Map<String, Bool>();
     for (op in program.ops) switch op {
@@ -130,7 +130,7 @@ class CamKitTests {
     near(levels[1], -0.004, "second profile depth");
     near(levels[2], -0.005, "final profile depth");
     for (x in 11...30) for (y in 11...20) {
-      var sample = new Point3(x * 0.001, y * 0.001, -0.001);
+      var sample = new Vec3(x * 0.001, y * 0.001, -0.001);
       var best = Math.POSITIVE_INFINITY;
       for (op in program.ops) switch op {
         case ToolpathOp.Move(Cut, PathGeometry.Line(a, b), _, _, span):
@@ -141,11 +141,11 @@ class CamKitTests {
       check(best <= tool.diameter * 0.5 + 1e-8, 'pocket clears grid point $x,$y within cutter radius');
     }
     var concave = new CamContour([
-      new Point3(0, 0, 0),
-      new Point3(0.02, 0, 0),
-      new Point3(0.02, 0.01, 0),
-      new Point3(0.01, 0.005, 0),
-      new Point3(0, 0.01, 0)
+      new Vec3(0, 0, 0),
+      new Vec3(0.02, 0, 0),
+      new Vec3(0.02, 0.01, 0),
+      new Vec3(0.01, 0.005, 0),
+      new Vec3(0, 0.01, 0)
     ]);
     check(new CamJob(0.005, 12000.0).pocket(concave, tool, -0.001, 0.01, 0.001).finish().ops.length > 0,
       "concave pocket clearing generates cutter passes");
@@ -169,10 +169,10 @@ class CamKitTests {
     check(hasProfileSpan && hasPocketSpan && hasDrillSpan, "CAM source map identifies each authored operation");
     // A fitted open arc must retain the authored endpoint even when samples only
     // approximately lie on a circle. Otherwise the next arc's relative I/J is wrong.
-    var samples = [for (index in 0...13) new Point3(0.04 + 0.002 * Math.cos(index * Math.PI / 24),
+    var samples = [for (index in 0...13) new Vec3(0.04 + 0.002 * Math.cos(index * Math.PI / 24),
       0.02 + 0.002 * Math.sin(index * Math.PI / 24),
       -0.001)];
-    samples[12] = new Point3(samples[12].x + 0.000005, samples[12].y, samples[12].z);
+    samples[12] = new Vec3(samples[12].x + 0.000005, samples[12].y, samples[12].z);
     var sampleSpan = Provenance.cam(99);
     var sampled:Array<ToolpathOp> = [for (index in 1...samples.length) ToolpathOp.Move(Cut,
       PathGeometry.Line(samples[index - 1], samples[index]),
@@ -212,22 +212,22 @@ class CamKitTests {
     var switchedProgram = new ToolpathProgram([
       ToolpathOp.SetSetup("1", source),
       ToolpathOp.Move(Rapid,
-        PathGeometry.Line(new Point3(0.0, 0.0, 0.01), new Point3(0.01, 0.0, 0.01)),
+        PathGeometry.Line(new Vec3(0.0, 0.0, 0.01), new Vec3(0.01, 0.0, 0.01)),
         0.0,
         0.0,
         source),
       ToolpathOp.SetSetup("2", source),
       ToolpathOp.Move(Rapid,
-        PathGeometry.Line(new Point3(-0.09, 0.0, 0.01), new Point3(0.01, 0.0, 0.01)),
+        PathGeometry.Line(new Vec3(-0.09, 0.0, 0.01), new Vec3(0.01, 0.0, 0.01)),
         0.0,
         0.0,
         source),
       ToolpathOp.End(source)
     ],
       new ToolLibrary(),
-      [new Setup("1", new Point3(0.1, 0, 0)), new Setup("2", new Point3(0.2, 0, 0))]);
+      [new Setup("1", new Vec3(0.1, 0, 0)), new Setup("2", new Vec3(0.2, 0, 0))]);
     var switchCode = switchMachine.export(switchedProgram,
-      new Setup("1", new Point3(0.1, 0, 0), new SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005)));
+      new Setup("1", new Vec3(0.1, 0, 0), new SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005)));
     check(switchCode.indexOf("G54") >= 0 && switchCode.indexOf("G55") >= 0, "setup switches write G54 and G55");
     var switchedBack = switchMachine.compileDetailed(switchCode);
     check(switchedBack.diagnostics.length == 0, 'G54/G55 round trip recompiles: ${switchedBack.diagnostics}');
@@ -287,11 +287,11 @@ class CamKitTests {
     }
   }
 
-  static function distanceToLine(point:Point3, a:Point3, b:Point3):Float {
+  static function distanceToLine(point:Vec3, a:Vec3, b:Vec3):Float {
     var dx = b.x - a.x, dy = b.y - a.y;
     var denominator = dx * dx + dy * dy;
     var fraction = denominator == 0.0 ? 0.0 : Math.max(0.0,
       Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / denominator));
-    return point.distanceTo(new Point3(a.x + fraction * dx, a.y + fraction * dy, point.z));
+    return point.distanceTo(new Vec3(a.x + fraction * dx, a.y + fraction * dy, point.z));
   }
 }

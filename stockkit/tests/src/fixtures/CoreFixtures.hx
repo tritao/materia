@@ -4,6 +4,7 @@ import cadkit.modeling.Part;
 import camkit.CamContour;
 import camkit.CamJob;
 import oracle.ExactOracle;
+import spatialkit.Vec3;
 import stockkit.CutMove;
 import stockkit.CutMoves;
 import stockkit.Stock;
@@ -14,7 +15,6 @@ import stockkit.StockPreviewUpdate;
 import stockkit.StockPreviewWorker;
 import stockkit.StockTimeline;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;
@@ -46,14 +46,14 @@ class CoreFixtures {
   /** Scrubbing a CamKit pocket matches cutting afresh, and the preview follows it. */
   static function timelineAndPreview():Void {
     var contour = new CamContour([
-      new Point3(0.01, 0.005, 0),
-      new Point3(0.03, 0.005, 0),
-      new Point3(0.03, 0.015, 0),
-      new Point3(0.01, 0.015, 0)
+      new Vec3(0.01, 0.005, 0),
+      new Vec3(0.03, 0.005, 0),
+      new Vec3(0.03, 0.015, 0),
+      new Vec3(0.01, 0.015, 0)
     ]);
     var tool = Tool.shaped(2, 0.0, CutterProfile.flat(0.002, 0.02));
     var program = new CamJob(0.005,
-      12000, new Point3(0, 0, 0.005)).pocket(contour, tool, -0.004, 0.01, 0.0015, 0.002).finish();
+      12000, new Vec3(0, 0, 0.005)).pocket(contour, tool, -0.004, 0.01, 0.0015, 0.002).finish();
     var moves = CutMoves.fromProgram(program);
     Assert.check(moves.length > 20, "pocket has enough moves to scrub");
     var lattice = new StockLattice(0, 0, -STOCK_Z + 0.0002, 0.0004, 101, 51, 25);
@@ -153,16 +153,16 @@ class CoreFixtures {
   /** A pocket deeper than the flutes: the shank rubs, and the holder too once it is low enough. */
   static function collisions():Void {
     var contour = new CamContour([
-      new Point3(0.01, 0.005, 0),
-      new Point3(0.03, 0.005, 0),
-      new Point3(0.03, 0.015, 0),
-      new Point3(0.01, 0.015, 0)
+      new Vec3(0.01, 0.005, 0),
+      new Vec3(0.03, 0.005, 0),
+      new Vec3(0.03, 0.015, 0),
+      new Vec3(0.01, 0.015, 0)
     ]);
     // 3 mm of flutes on a 6 mm shank, then a 20 mm holder 10 mm above the tip.
     var profile = CutterProfile.flat(0.004, 0.003).withShank(0.004, 0.007).withHolder(0.02, 0.03);
     var tool = Tool.shaped(3, 0.0, profile);
     var program = new CamJob(0.02,
-      12000, new Point3(0, 0, 0.02)).pocket(contour, tool, -0.008, 0.01, 0.003, 0.004).finish();
+      12000, new Vec3(0, 0, 0.02)).pocket(contour, tool, -0.008, 0.01, 0.003, 0.004).finish();
     var moves = CutMoves.fromProgram(program);
     var lattice = StockLattice.covering(0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0, 0.0005);
     var stock = Stock.box(lattice, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0);
@@ -186,7 +186,7 @@ class CoreFixtures {
     Assert.check(rubbed > 0, "operation totals carry the shank contact");
     // Cut 2 mm deeper with a short holder reach: now the holder hits.
     var short = Tool.shaped(4, 0.0, CutterProfile.flat(0.004, 0.003).withHolder(0.02, 0.03));
-    var deeper = [for (move in CutMoves.fromProgram(new CamJob(0.02, 12000, new Point3(0, 0, 0.02)).pocket(contour,
+    var deeper = [for (move in CutMoves.fromProgram(new CamJob(0.02, 12000, new Vec3(0, 0, 0.02)).pocket(contour,
       short,
       -0.006,
       0.01,
@@ -202,14 +202,14 @@ class CoreFixtures {
   /** A CamKit pocket compared with the finished part, then with a deliberate dip below the floor. */
   static function targetComparison():Void {
     var contour = new CamContour([
-      new Point3(0.01, 0.005, 0),
-      new Point3(0.03, 0.005, 0),
-      new Point3(0.03, 0.015, 0),
-      new Point3(0.01, 0.015, 0)
+      new Vec3(0.01, 0.005, 0),
+      new Vec3(0.03, 0.005, 0),
+      new Vec3(0.03, 0.015, 0),
+      new Vec3(0.01, 0.015, 0)
     ]);
     var tool = Tool.shaped(2, 0.0, CutterProfile.flat(0.002, 0.02));
     var program = new CamJob(0.005,
-      12000, new Point3(0, 0, 0.005)).pocket(contour, tool, -0.002, 0.01, 0.0015, 0.002).finish();
+      12000, new Vec3(0, 0, 0.005)).pocket(contour, tool, -0.002, 0.01, 0.0015, 0.002).finish();
     var moves = CutMoves.fromProgram(program);
     var blank = Part.box(STOCK_X, STOCK_Y, STOCK_Z, Min, Min, Max);
     var pocketTool = Part.box(0.02, 0.01, 0.003, Min, Min, Min);
@@ -234,7 +234,7 @@ class CoreFixtures {
     // A stray move 0.1 mm below the floor gouges, and is named.
     var span = new Provenance(99, 1, 0);
     var stray = new CutMove(tool,
-      Path(Line(new Point3(0.015, 0.008, -0.0021), new Point3(0.025, 0.008, -0.0021))),
+      Path(Line(new Vec3(0.015, 0.008, -0.0021), new Vec3(0.025, 0.008, -0.0021))),
       Cut,
       99,
       span);
@@ -247,7 +247,7 @@ class CoreFixtures {
     // A pass 0.1 mm into the pocket's -y wall, between Z rays: only the Y
     // grid sees it, and a contoured mesh coloured by deviation marks the wall.
     var sideways = new CutMove(tool,
-      Path(Line(new Point3(0.015, 0.0059, -0.001), new Point3(0.025, 0.0059, -0.001))),
+      Path(Line(new Vec3(0.015, 0.0059, -0.001), new Vec3(0.025, 0.0059, -0.001))),
       Cut,
       100,
       span);
@@ -291,7 +291,7 @@ class CoreFixtures {
 
   static function ramps():Void {
     var r = 0.003;
-    var ramp:PathGeometry = Line(new Point3(0.008, 0.007, 0.001), new Point3(0.032, 0.013, -0.004));
+    var ramp:PathGeometry = Line(new Vec3(0.008, 0.007, 0.001), new Vec3(0.032, 0.013, -0.004));
     for (tool in [
       {name: "flat", profile: CutterProfile.flat(2 * r, 0.02)},
       {name: "ball", profile: CutterProfile.ball(2 * r, 0.02)},
@@ -303,13 +303,13 @@ class CoreFixtures {
       '${tool.name} ramp');
     // A ramp whose floor rises: the tool climbs out of the stock.
     sampled(CutterProfile.ball(2 * r, 0.02),
-      [Line(new Point3(0.03, 0.012, -0.005), new Point3(0.012, 0.008, 0.002))],
+      [Line(new Vec3(0.03, 0.012, -0.005), new Vec3(0.012, 0.008, 0.002))],
       "ball climbing ramp");
   }
 
   static function helices():Void {
     var r = 0.003;
-    function helix(radius:Float, turns:Float):PathGeometry return Circular(new Point3(0.02, 0.01, 0.001),
+    function helix(radius:Float, turns:Float):PathGeometry return Circular(new Vec3(0.02, 0.01, 0.001),
       radius,
       0.3,
       -2 * Math.PI * turns,
@@ -326,14 +326,14 @@ class CoreFixtures {
   **/
   static function rampedPocket():Void {
     var contour = new CamContour([
-      new Point3(0.01, 0.005, 0),
-      new Point3(0.03, 0.005, 0),
-      new Point3(0.03, 0.015, 0),
-      new Point3(0.01, 0.015, 0)
+      new Vec3(0.01, 0.005, 0),
+      new Vec3(0.03, 0.005, 0),
+      new Vec3(0.03, 0.015, 0),
+      new Vec3(0.01, 0.015, 0)
     ]);
     var tool = Tool.shaped(2, 0.0, CutterProfile.flat(0.002, 0.02));
     var program = new CamJob(0.005,
-      12000, new Point3(0, 0, 0.005)).pocket(contour, tool, -0.001, 0.01, 0.0015, 0.002).finish();
+      12000, new Vec3(0, 0, 0.005)).pocket(contour, tool, -0.001, 0.01, 0.0015, 0.002).finish();
     var moves = CutMoves.fromProgram(program);
     var ramped = false;
     for (move in moves) switch move.motion {
@@ -390,8 +390,8 @@ class CoreFixtures {
     var tool = Tool.shaped(1, 0.0, CutterProfile.flat(0.006, 0.02));
     var span = new Provenance(1, 1, 0);
     var moves = [
-      new CutMove(tool, Path(Line(new Point3(0.01, 0.01, -0.002), new Point3(0.03, 0.01, -0.002))), Cut, 0, span),
-      new CutMove(tool, Path(Line(new Point3(0.02, 0.002, -0.001), new Point3(0.02, 0.018, -0.001))), Rapid, 1, span)
+      new CutMove(tool, Path(Line(new Vec3(0.01, 0.01, -0.002), new Vec3(0.03, 0.01, -0.002))), Cut, 0, span),
+      new CutMove(tool, Path(Line(new Vec3(0.02, 0.002, -0.001), new Vec3(0.02, 0.018, -0.001))), Rapid, 1, span)
     ];
     var lattice = new StockLattice(0, 0, -STOCK_Z + 0.00025, 0.0005, 81, 41, 20);
     var stock = Stock.box(lattice, 0, 0, -STOCK_Z, STOCK_X, STOCK_Y, 0);
@@ -456,10 +456,10 @@ class CoreFixtures {
   static function horizontalLevel():Void {
     var r = 0.003;
     var moves:Array<PathGeometry> = [
-      Line(new Point3(0.008, 0.006, -0.004), new Point3(0.033, 0.013, -0.004)),
-      Circular(new Point3(0.02, 0.01, -0.003), 0.006, 0.4, 3.9, XY, 0),
-      Circular(new Point3(0.02, 0.01, -0.003), 0.002, -1.0, -2 * Math.PI, XY, 0),
-      Line(new Point3(0.02, 0.011, 0.001), new Point3(0.02, 0.011, -0.006))
+      Line(new Vec3(0.008, 0.006, -0.004), new Vec3(0.033, 0.013, -0.004)),
+      Circular(new Vec3(0.02, 0.01, -0.003), 0.006, 0.4, 3.9, XY, 0),
+      Circular(new Vec3(0.02, 0.01, -0.003), 0.002, -1.0, -2 * Math.PI, XY, 0),
+      Line(new Vec3(0.02, 0.011, 0.001), new Vec3(0.02, 0.011, -0.006))
     ];
     for (tool in [
       {name: "flat", profile: CutterProfile.flat(2 * r, 0.02)},

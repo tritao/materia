@@ -2,10 +2,10 @@ package cnckit;
 
 import cnckit.CncDiagnostic.CncSeverity;
 import cnckit.interp.CncInterpOp;
+import spatialkit.Vec3;
 import toolpathkit.geometry.ArcPlane;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
 
@@ -118,9 +118,12 @@ class CncCompensator {
             "cutter compensation has an ambiguous tangent junction");
           if (handed * turn > 0.0) {
             var meeting = intersection(current, next, corner, plane);
-            if (meeting == null) fail(opSpan(contours[cursor + 1]), "cutter compensation gouge at inside corner");
-            shifted[cursor] = clip(current, false, meeting, plane, opSpan(contours[cursor]));
-            shifted[cursor + 1] = clip(next, true, meeting, plane, opSpan(contours[cursor + 1]));
+            if (meeting == null) {
+              fail(opSpan(contours[cursor + 1]), "cutter compensation gouge at inside corner");
+            } else {
+              shifted[cursor] = clip(current, false, meeting, plane, opSpan(contours[cursor]));
+              shifted[cursor + 1] = clip(next, true, meeting, plane, opSpan(contours[cursor + 1]));
+            }
           } else {
             var join = roundJoin(corner, endPoint, nextStart, plane, turn < 0.0 ? -1 : 1, radius);
             output.push(replaceGeometry(contours[cursor], shifted[cursor]));
@@ -173,8 +176,8 @@ class CncCompensator {
     };
   }
 
-  static function intersection(a:PathGeometry, b:PathGeometry, corner:Point3, plane:ArcPlane):Null<Point3> {
-    var candidates:Array<Point3> = [];
+  static function intersection(a:PathGeometry, b:PathGeometry, corner:Vec3, plane:ArcPlane):Null<Vec3> {
+    var candidates:Array<Vec3> = [];
     var aLine = isLine(a), bLine = isLine(b);
     if (aLine && bLine) {
       var p = coords(GeometryTools.pointAt(a, 0.0), plane);
@@ -209,7 +212,7 @@ class CncCompensator {
         candidates.push(point(mx + height * dy / d, my - height * dx / d, ca[2], plane));
       }
     }
-    var best:Null<Point3> = null, score = Math.POSITIVE_INFINITY;
+    var best:Null<Vec3> = null, score = Math.POSITIVE_INFINITY;
     for (candidate in candidates) {
       if (!contains(a, candidate, plane) || !contains(b, candidate, plane)) continue;
       var distance = candidate.distanceTo(corner);
@@ -221,7 +224,7 @@ class CncCompensator {
     return best;
   }
 
-  static function contains(g:PathGeometry, p:Point3, plane:ArcPlane):Bool {
+  static function contains(g:PathGeometry, p:Vec3, plane:ArcPlane):Bool {
     if (isLine(g)) {
       var start = coords(GeometryTools.pointAt(g, 0.0), plane);
       var end = coords(GeometryTools.pointAt(g, GeometryTools.length(g)), plane);
@@ -240,7 +243,7 @@ class CncCompensator {
     return false;
   }
 
-  static function clip(g:PathGeometry, atStart:Bool, p:Point3, plane:ArcPlane, span:Provenance):PathGeometry {
+  static function clip(g:PathGeometry, atStart:Bool, p:Vec3, plane:ArcPlane, span:Provenance):PathGeometry {
     if (isLine(g)) {
       var start = GeometryTools.pointAt(g, 0.0);
       var end = GeometryTools.pointAt(g, GeometryTools.length(g));
@@ -270,8 +273,8 @@ class CncCompensator {
     };
   }
 
-  static function roundJoin(corner:Point3,
-      from:Point3, to:Point3, plane:ArcPlane, direction:Int, radius:Float):PathGeometry {
+  static function roundJoin(corner:Vec3,
+      from:Vec3, to:Vec3, plane:ArcPlane, direction:Int, radius:Float):PathGeometry {
     var c = coords(corner, plane), a = coords(from, plane), b = coords(to, plane);
     var start = Math.atan2(a[1] - c[1], a[0] - c[0]);
     var end = Math.atan2(b[1] - c[1], b[0] - c[0]);
@@ -360,7 +363,7 @@ class CncCompensator {
     case _:
       throw "cutter compensation needs motion";
   };
-  static function coords(p:Point3, plane:ArcPlane):Array<Float> return switch plane {
+  static function coords(p:Vec3, plane:ArcPlane):Array<Float> return switch plane {
     case XY:
       [p.x, p.y, p.z];
     case XZ:
@@ -368,13 +371,13 @@ class CncCompensator {
     case YZ:
       [p.y, p.z, p.x];
   };
-  static function point(u:Float, v:Float, axial:Float, plane:ArcPlane):Point3 return switch plane {
+  static function point(u:Float, v:Float, axial:Float, plane:ArcPlane):Vec3 return switch plane {
     case XY:
-      new Point3(u, v, axial);
+      new Vec3(u, v, axial);
     case XZ:
-      new Point3(u, axial, v);
+      new Vec3(u, axial, v);
     case YZ:
-      new Point3(axial, u, v);
+      new Vec3(axial, u, v);
   };
   static function cross(a:Array<Float>, b:Array<Float>):Float return a[0] * b[1] - a[1] * b[0];
   static function fail(span:Provenance, message:String):Void throw new CncDiagnostic(Error, "CNC_COMP", span, message);

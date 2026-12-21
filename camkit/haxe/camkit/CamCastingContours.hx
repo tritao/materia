@@ -3,7 +3,7 @@ package camkit;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfileGeometry;
 import materia.casting.CastingProfiles;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 
 /** Neutral finished line/arc profiles -> CAM contours, without compensation.
  * Profile coordinates and XY normalization are mm; tolerance, margin and Z are m.
@@ -22,7 +22,7 @@ class CamCastingContours {
     if (!Math.isFinite(tolerance) || tolerance <= 0) throw context + " needs positive chord tolerance";
     if (!Math.isFinite(z)) throw context + " needs a finite work plane";
     try CastingProfileGeometry.validate(profile) catch (error:Dynamic) throw context + ": " + Std.string(error);
-    var points:Array<Point3> = [];
+    var points:Array<Vec3> = [];
     var exact:Array<cadkit.sheetmetal.Segment> = [];
     function map(p:materia.casting.CastingPrism.CastingPoint2):cadkit.sheetmetal.Point2 {
       var x = p.x - minX;
@@ -48,7 +48,7 @@ class CamCastingContours {
       if (count > 10000 || points.length + count > 50000) throw context + " contour exceeds sampling limit";
       for (i in 0...count) {
         var p = map(CastingProfiles.point(s, i / count));
-        points.push(new Point3(p.x, p.y, z));
+        points.push(new Vec3(p.x, p.y, z));
       }
     }
     var result = new CamContour(points);

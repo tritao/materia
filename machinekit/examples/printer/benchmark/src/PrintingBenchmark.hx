@@ -8,17 +8,17 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.printer.PrinterFlavour;
 import cnckit.printer.PrinterWriter;
-import std.Int64;
 import machinekit.transmission.SpurGear;
 import materia.project.SceneArtifact;
-import motionkit.robot.ProgramBlocks;
-import motionkit.trajectory.InputShaper;
-import motionkit.robot.ProgramSink;
 import motionkit.robot.MotionSystemBlueprint;
 import motionkit.robot.ProgramBarrier;
+import motionkit.robot.ProgramBlocks;
+import motionkit.robot.ProgramSink;
 import motionkit.trajectory.ExecutionPlan;
+import motionkit.trajectory.InputShaper;
 import robotkit.device.DeviceBinding;
 import robotkit.model.SteadyLoads;
+import std.Int64;
 import toolpathkit.motion.PrinterBinding;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.ToolpathMotionBinding;
@@ -456,16 +456,16 @@ class PrintingBenchmark {
     var source = new ToolpathProgram([
       ToolpathOp.SetSetup("offset", tag),
       ToolpathOp.Move(Cut,
-        toolpathkit.geometry.PathGeometry.Line(new toolpathkit.geometry.Point3(0.01, 0.01, 0.01),
-        new toolpathkit.geometry.Point3(0.02, 0.01, 0.01)),
+        toolpathkit.geometry.PathGeometry.Line(new spatialkit.Vec3(0.01, 0.01, 0.01),
+        new spatialkit.Vec3(0.02, 0.01, 0.01)),
         0.02,
         0,
         tag)
     ],
       new toolpathkit.tool.ToolLibrary(),
       [
-        new toolpathkit.setup.Setup("1", new toolpathkit.geometry.Point3(0, 0, 0)),
-        new toolpathkit.setup.Setup("offset", new toolpathkit.geometry.Point3(0.1, 0.1, 0))
+        new toolpathkit.setup.Setup("1", new spatialkit.Vec3(0, 0, 0)),
+        new toolpathkit.setup.Setup("offset", new spatialkit.Vec3(0.1, 0.1, 0))
       ]);
     var lowered = ToolpathMotion.lower(motionOnly(source), machine.binding.machine);
     var motion = lowered.program;
@@ -487,7 +487,7 @@ class PrintingBenchmark {
     machine.binding.compiler.planCheck = new motionkit.robot.PlanCheck(model, ids, options);
     var motors = ["pulleyA-turn", "pulleyB-turn"];
     var rates = [for (id in motors) model.coupledLimits(id, null, true).requireVelocity()];
-    var origin = new toolpathkit.geometry.Point3(0, 0, 0);
+    var origin = new spatialkit.Vec3(0, 0, 0);
     var report:Array<String> = [];
     var seconds = new Map<String, Float>();
     for (move in [
@@ -497,8 +497,8 @@ class PrintingBenchmark {
       {name: "135", dx: -1.0, dy: 1.0}
     ]) {
       var length = Math.sqrt(move.dx * move.dx + move.dy * move.dy);
-      var from = new toolpathkit.geometry.Point3(0.11 - 0.05 * move.dx / length, 0.11 - 0.05 * move.dy / length, 0.01);
-      var to = new toolpathkit.geometry.Point3(0.11 + 0.05 * move.dx / length, 0.11 + 0.05 * move.dy / length, 0.01);
+      var from = new spatialkit.Vec3(0.11 - 0.05 * move.dx / length, 0.11 - 0.05 * move.dy / length, 0.01);
+      var to = new spatialkit.Vec3(0.11 + 0.05 * move.dx / length, 0.11 + 0.05 * move.dy / length, 0.01);
       var program = new ToolpathProgram([ToolpathOp.Move(Cut,
         toolpathkit.geometry.PathGeometry.Line(from, to),
         1.0,
@@ -584,7 +584,7 @@ class PrintingBenchmark {
    */
   static function shapingChecks(machine:PrinterAxes, settings:SlicerSettings, profile:PrinterProfile):Void {
     var shaped = new PrinterAxes(0.0, true);
-    var origin = new toolpathkit.geometry.Point3(0, 0, 0);
+    var origin = new spatialkit.Vec3(0, 0, 0);
     var ids = [for (joint in machine.planning.joints) joint.id];
     var resonances = new Map<String, {mass:Float, stiffness:Float, frequency:Float}>();
     var tails = new Map<String, Float>();
@@ -605,9 +605,9 @@ class PrintingBenchmark {
     var report:Array<String> = [];
     for (move in [{name: "x", dx: 1.0, dy: 0.0}, {name: "y", dx: 0.0, dy: 1.0}, {name: "45", dx: 1.0, dy: 1.0}]) {
       var length = Math.sqrt(move.dx * move.dx + move.dy * move.dy);
-      var from = new toolpathkit.geometry.Point3(0.11 - 0.025 * move.dx / length,
+      var from = new spatialkit.Vec3(0.11 - 0.025 * move.dx / length,
         0.11 - 0.025 * move.dy / length, 0.01);
-      var to = new toolpathkit.geometry.Point3(0.11 + 0.025 * move.dx / length, 0.11 + 0.025 * move.dy / length, 0.01);
+      var to = new spatialkit.Vec3(0.11 + 0.025 * move.dx / length, 0.11 + 0.025 * move.dy / length, 0.01);
       function plans(axes:PrinterAxes):ExecutionPlan {
         var program = new ToolpathProgram([ToolpathOp.Move(Cut,
           toolpathkit.geometry.PathGeometry.Line(from, to),
@@ -1085,7 +1085,7 @@ class PrintingBenchmark {
       var began = Sys.time();
       var read = CncCompiler.compileDetailed(std.fs.Files.readText(file).unwrap(),
         machine.controller,
-        new toolpathkit.geometry.Point3(0.0, 0.0, 0.01));
+        new spatialkit.Vec3(0.0, 0.0, 0.01));
       for (item in read.diagnostics) if (item.severity
         == cnckit.CncDiagnostic.CncSeverity.Error) throw "G-code: " + item.message;
       report(file, machine, read.program, Sys.time() - began);
@@ -1104,7 +1104,7 @@ class PrintingBenchmark {
       var controller = machine.controller;
       var text = PrinterWriter.write(sliced.program, controller, PrinterFlavour.Klipper);
       var began = Sys.time();
-      var read = CncCompiler.compileDetailed(text, machine.controller, new toolpathkit.geometry.Point3(0.0, 0.0, 0.01));
+      var read = CncCompiler.compileDetailed(text, machine.controller, new spatialkit.Vec3(0.0, 0.0, 0.01));
       for (item in read.diagnostics) if (item.severity
         == cnckit.CncDiagnostic.CncSeverity.Error) throw "G-code round trip: " + item.message;
       Sys.println('  G-code: ${text.split("\n").length} lines, read back in ${Math.round((Sys.time() - began) * 1000)} ms');

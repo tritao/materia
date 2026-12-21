@@ -4,8 +4,8 @@ import cadkit.modeling.Curve;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import spatialkit.Vec3;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 
 /** Exact compensation belongs to CamKit. Native geometry uses mm for its tolerance.
  * Offset edges stay exact lines/arcs in metres; chord samples only check area.
@@ -38,13 +38,13 @@ class CamExactBoundary {
 	 * Supply separate vertical entries within the SAME operation/provenance, after
 	 * proving that the complete cutter disc fits the source's removable region.
 	 */
-  public static function reliefCenters(contour:CamContour, radius:Float, outside:Bool):Array<Point3> {
-    var result:Array<Point3> = [], source = contour.exactBoundary;
+  public static function reliefCenters(contour:CamContour, radius:Float, outside:Bool):Array<Vec3> {
+    var result:Array<Vec3> = [], source = contour.exactBoundary;
     if (source == null) return result;
     var orientation = contour.signedArea > 0 ? 1 : -1;
     for (s in source) if (s.center != null
       && Math.abs(s.radius - radius) < 1e-10 && (outside ? s.sweep * orientation < 0 : s.sweep * orientation > 0)) {
-      var p = new Point3(s.center.x, s.center.y, 0);
+      var p = new Vec3(s.center.x, s.center.y, 0);
       if (result.filter(q -> q.distanceTo(p) < 1e-10).length == 0) result.push(p);
     }
     if (result.length == 0) return result;
@@ -107,8 +107,8 @@ class CamExactBoundary {
           if (Math.abs(a.get_z()) > 1e-7
             || Math.abs(b.get_z()) > 1e-7) throw "CAM exact offset is outside its work plane";
           if (kind == CadKit.CurveKind.Line) {
-            result.push(Line(new Point3(a.get_x() * 0.001, a.get_y() * 0.001, depth),
-              new Point3(b.get_x() * 0.001, b.get_y() * 0.001, depth)));
+            result.push(Line(new Vec3(a.get_x() * 0.001, a.get_y() * 0.001, depth),
+              new Vec3(b.get_x() * 0.001, b.get_y() * 0.001, depth)));
           } else if (kind == CadKit.CurveKind.Circle) {
             var axis = shape.edgeAxis(), center = axis.get_origin(), radius = axis.get_radius();
             if (Math.abs(axis.get_direction().get_z()) < 1 - 1e-9
@@ -116,7 +116,7 @@ class CamExactBoundary {
             // positionAt follows increasing curve parameters; edge topology
             // can reverse tangentAt, so the axis determines the arc sign.
             var sign = axis.get_direction().get_z() > 0 ? 1.0 : -1.0;
-            result.push(Arc(new Point3(center.get_x() * 0.001, center.get_y() * 0.001, depth),
+            result.push(Arc(new Vec3(center.get_x() * 0.001, center.get_y() * 0.001, depth),
               radius * 0.001,
               Math.atan2(a.get_y() - center.get_y(), a.get_x() - center.get_x()),
               sign * shape.edgeLength() / radius));
@@ -150,7 +150,7 @@ class CamExactBoundary {
     var remaining = edges.copy(), first = remaining.shift();
     if (first == null) throw "CAM exact offset has no edges";
     var result:Array<PathGeometry> = [first];
-    function point(edge:PathGeometry, end:Bool):Point3 return toolpathkit.geometry.GeometryTools.pointAt(edge,
+    function point(edge:PathGeometry, end:Bool):Vec3 return toolpathkit.geometry.GeometryTools.pointAt(edge,
       end ? toolpathkit.geometry.GeometryTools.length(edge) : 0);
     while (remaining.length > 0) {
       var end = point(result[result.length - 1], true), match = -1, reverse = false;

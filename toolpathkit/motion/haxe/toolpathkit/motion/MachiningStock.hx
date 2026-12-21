@@ -2,6 +2,7 @@ package toolpathkit.motion;
 
 import nativekit.scene.GeometryData;
 import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
+import spatialkit.Vec3;
 import stockkit.CutFrame;
 import stockkit.CutMotion;
 import stockkit.CutMove;
@@ -9,7 +10,6 @@ import stockkit.Stock;
 import stockkit.StockColoring;
 import stockkit.StockLattice;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
 import toolpathkit.tool.Tool;
@@ -58,7 +58,7 @@ class MachiningStock {
   final stockPart:SimulationAssemblyPart;
   final spindlePart:SimulationAssemblyPart;
   final center:Array<Float>;
-  var last:Null<Point3> = null;
+  var last:Null<Vec3> = null;
   /** Volume removed so far, in cubic metres. */
   public var removed(default, null):Float = 0.0;
   /** Segments that rapid moves cut, and segments whose shank or holder met the stock. */
@@ -173,29 +173,29 @@ class MachiningStock {
   public function geometry():GeometryData return meshes.geometry();
 
   /** The tip of `loaded`, its length below the gauge line, in the stock's frame. */
-  function toolTip(loaded:Tool):Point3 {
+  function toolTip(loaded:Tool):Vec3 {
     var stockPose = stockPart.pose(), spindlePose = spindlePart.pose();
     var down = rotate(spindlePose.rotation, [0.0, 0.0, -loaded.length]);
     var local = inverseRotate(stockPose.rotation,
       [for (axis in 0...3) spindlePose.position[axis] + down[axis] - stockPose.position[axis]]);
-    return new Point3(local[0] - center[0], local[1] - center[1], local[2] - center[2]);
+    return new Vec3(local[0] - center[0], local[1] - center[1], local[2] - center[2]);
   }
 
   /**
    * The straight cut from `start` to `tip` (stock frame): as it is while the spindle stands along the stock's +Z,
    * else in the spindle's axes as the stock sees them now, about the stock frame's origin.
    */
-  function motion(start:Point3, tip:Point3):CutMotion {
+  function motion(start:Vec3, tip:Vec3):CutMotion {
     var stockPose = stockPart.pose(), spindlePose = spindlePart.pose();
-    function axis(v:Array<Float>):Point3 {
+    function axis(v:Array<Float>):Vec3 {
       var local = inverseRotate(stockPose.rotation, rotate(spindlePose.rotation, v));
-      return new Point3(local[0], local[1], local[2]);
+      return new Vec3(local[0], local[1], local[2]);
     }
     var z = axis([0.0, 0.0, 1.0]);
     if (z.z > 1 - 1e-9) return CutMotion.Path(PathGeometry.Line(start, tip));
-    var frame = new CutFrame(new Point3(0, 0, 0), axis([1.0, 0.0, 0.0]), axis([0.0, 1.0, 0.0]), z);
-    function inFrame(p:Point3):Point3
-      return new Point3(p.x * frame.x.x + p.y * frame.x.y + p.z * frame.x.z,
+    var frame = new CutFrame(new Vec3(0, 0, 0), axis([1.0, 0.0, 0.0]), axis([0.0, 1.0, 0.0]), z);
+    function inFrame(p:Vec3):Vec3
+      return new Vec3(p.x * frame.x.x + p.y * frame.x.y + p.z * frame.x.z,
         p.x * frame.y.x + p.y * frame.y.y + p.z * frame.y.z,
         p.x * frame.z.x + p.y * frame.z.y + p.z * frame.z.z);
     return CutMotion.Framed(PathGeometry.Line(inFrame(start), inFrame(tip)), frame);

@@ -2,11 +2,11 @@ import camkit.CamCastingContours;
 import camkit.CamJob;
 import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfiles;
+import spatialkit.Vec3;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
-import toolpathkit.geometry.Point3;
 import toolpathkit.tool.Tool;
 
 /** Neutral contours reach CAM without panel-shaped placeholder operations. */
@@ -89,7 +89,7 @@ class CamCastingContourTests {
         "every chord respects the declared sagitta tolerance");
     }
     var tool = new Tool(9, 0, 0.006);
-    var program = new CamJob(0.005, 10000, new Point3(0.05, 0.05, 0.02), 0, tolerance).profile(fine,
+    var program = new CamJob(0.005, 10000, new Vec3(0.05, 0.05, 0.02), 0, tolerance).profile(fine,
       tool,
       -0.002,
       0.005,

@@ -1,7 +1,7 @@
 package toolpathkit.motion;
 
+import spatialkit.Vec3;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathFrame;
@@ -110,7 +110,7 @@ class RapidClearance {
     return new ToolpathProgram(result, program.tools, program.setups);
   }
 
-  static function at(start:Point3, end:Point3, t:Float):Point3 return new Point3(start.x + (end.x - start.x) * t,
+  static function at(start:Vec3, end:Vec3, t:Float):Vec3 return new Vec3(start.x + (end.x - start.x) * t,
     start.y + (end.y - start.y) * t,
     start.z + (end.z - start.z) * t);
 
@@ -132,7 +132,7 @@ class RapidClearance {
   }
 
   /** Closed segment/box intersection, including a tangent: rapid space is the outside of the expanded envelope. */
-  static function clip(start:Point3, end:Point3, low:Array<Float>, high:Array<Float>):Null<Array<Float>> {
+  static function clip(start:Vec3, end:Vec3, low:Array<Float>, high:Array<Float>):Null<Array<Float>> {
     var a = [start.x, start.y, start.z], b = [end.x, end.y, end.z], from = 0.0, to = 1.0;
     for (axis in 0...3) {
       var delta = b[axis] - a[axis];

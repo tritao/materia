@@ -7,8 +7,8 @@ import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelPlan;
 import materia.tooling.panel.PanelStockSpec;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.Point3;
 import toolpathkit.setup.Fixture;
 import toolpathkit.setup.TravelEnvelope;
 import toolpathkit.tool.Tool;
@@ -55,8 +55,8 @@ class CamToolingPanelTests {
     blankMargin: 0.01,
     tools: [new Tool(1, 0.05, 0.002, null, 0.025, 0.03), new Tool(2, 0.06, 0.004, null, 0.025, 0.03)],
     fixtures: [],
-    travel: new TravelEnvelope(new Point3(-0.1, -0.1, -0.1), new Point3(1, 1, 0.1)),
-    workOrigin: new Point3(0, 0, 0),
+    travel: new TravelEnvelope(new Vec3(-0.1, -0.1, -0.1), new Vec3(1, 1, 0.1)),
+    workOrigin: new Vec3(0, 0, 0),
     workholdingReference: null
   };
 
@@ -230,10 +230,10 @@ class CamToolingPanelTests {
       case _:
     }
     for (corner in [
-      new Point3(0.01, 0.01, 0),
-      new Point3(0.11, 0.01, 0),
-      new Point3(0.01, 0.015, 0),
-      new Point3(0.11, 0.015, 0)
+      new Vec3(0.01, 0.01, 0),
+      new Vec3(0.11, 0.01, 0),
+      new Vec3(0.01, 0.015, 0),
+      new Vec3(0.11, 0.015, 0)
     ]) {
       var closest = Math.POSITIVE_INFINITY;
       for (op in setups[1].program.ops) switch (op) {
@@ -268,7 +268,7 @@ class CamToolingPanelTests {
     measured.tools = [new Tool(1, 0.05, 0.0022, null, 0.025, 0.03), new Tool(2, 0.06, 0.004, null, 0.025, 0.03)];
     rejects(() -> CamToolingPanels.build(measuredBlank, measured), "matching tolerance");
     var machineTravel = settings();
-    machineTravel.workOrigin = new Point3(1, 0, 0);
+    machineTravel.workOrigin = new Vec3(1, 0, 0);
     rejects(() -> CamToolingPanels.build(p, machineTravel), "travel");
     var outsideRelief = PanelJoints.blank("outside-relief", 100, 80, p.stock, 2, 2);
     outsideRelief.operations[0].contour = PanelContours.relievedPolygon([
@@ -299,7 +299,7 @@ class CamToolingPanelTests {
     for (index in 0...negative.length) switch (negative[index]) {
       case Move(Cut, _, feed, tolerance, span):
         negative[index] = Move(Cut,
-          Line(new Point3(0.02, 0.02, -0.014), new Point3(0.03, 0.02, -0.014)),
+          Line(new Vec3(0.02, 0.02, -0.014), new Vec3(0.03, 0.02, -0.014)),
           feed,
           tolerance,
           span);
@@ -363,12 +363,12 @@ class CamToolingPanelTests {
     hold.areaMm2 = 0;
     rejects(() -> CamToolingPanels.build(p, invalidVacuum), "Invalid vacuum capacity");
     var l = new camkit.CamContour([
-      new Point3(0, 0, 0),
-      new Point3(0.03, 0, 0),
-      new Point3(0.03, 0.01, 0),
-      new Point3(0.01, 0.01, 0),
-      new Point3(0.01, 0.03, 0),
-      new Point3(0, 0.03, 0)
+      new Vec3(0, 0, 0),
+      new Vec3(0.03, 0, 0),
+      new Vec3(0.03, 0.01, 0),
+      new Vec3(0.01, 0.01, 0),
+      new Vec3(0.01, 0.03, 0),
+      new Vec3(0, 0.03, 0)
     ]);
     for (direction in [camkit.CamCutDirection.Climb, camkit.CamCutDirection.Conventional]) {
       var raster = new camkit.CamJob(0.01, 12000, null, 0, 0, 0, false, direction, 0.0005).pocket(l,
@@ -446,7 +446,7 @@ class CamToolingPanelTests {
     s.fixtures = [new Fixture("blocked-pocket", 0.02, 0.05, 0.03, 0.06, -0.012, 0.005)];
     rejects(() -> CamToolingPanels.build(p, s), "fixture");
     s = settings();
-    s.travel = new TravelEnvelope(new Point3(-0.1, -0.1, -0.1), new Point3(0.03, 0.03, 0.1));
+    s.travel = new TravelEnvelope(new Vec3(-0.1, -0.1, -0.1), new Vec3(0.03, 0.03, 0.1));
     rejects(() -> CamToolingPanels.build(p, s), "travel");
     s = settings();
     var bad = panel();

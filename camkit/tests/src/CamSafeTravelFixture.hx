@@ -1,7 +1,7 @@
 import camkit.CamContour;
 import camkit.CamJob;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.tool.Tool;
 
@@ -9,17 +9,17 @@ import toolpathkit.tool.Tool;
 class CamSafeTravelFixture {
   public static function run(check:Bool->String->Void):Void {
     var contour = new CamContour([
-      new Point3(0.01, 0.01, 0),
-      new Point3(0.03, 0.01, 0),
-      new Point3(0.03, 0.02, 0),
-      new Point3(0.01, 0.02, 0)
+      new Vec3(0.01, 0.01, 0),
+      new Vec3(0.03, 0.01, 0),
+      new Vec3(0.03, 0.02, 0),
+      new Vec3(0.01, 0.02, 0)
     ]);
     var profileTool = new Tool(21, 0, 0.002);
     var drillTool = new Tool(22, 0, 0.001);
-    var job = new CamJob(0.005, 10000, new Point3(0.002, 0.002, -0.001));
+    var job = new CamJob(0.005, 10000, new Vec3(0.002, 0.002, -0.001));
     var program = job.profile(contour, profileTool, -0.003, 0.005, "outside", 0.002, 0.001).drill([
-      new Point3(0.018, 0.015, 0),
-      new Point3(0.024, 0.015, 0)
+      new Vec3(0.018, 0.015, 0),
+      new Vec3(0.024, 0.015, 0)
     ],
       drillTool,
       -0.004,
@@ -32,7 +32,7 @@ class CamSafeTravelFixture {
       0.002,
       0.001).finish();
 
-    var current = new Point3(0.002, 0.002, -0.001);
+    var current = new Vec3(0.002, 0.002, -0.001);
     var firstRapid = false, toolChanges = 0;
     var profilePlunges = 0, drillFeeds = 0, xyRapids = 0;
     for (op in program.ops) switch op {
@@ -78,7 +78,7 @@ class CamSafeTravelFixture {
     var source = machine.export(program, CamTestSetup.standard());
     check(source.split("\n").filter(line -> StringTools.startsWith(line, "G0 "))[0] == "G0 Z5",
       "nonzero initial XY is retained by a Z-only first retract");
-    var imported = machine.compileDetailed(source, new Point3(0.002, 0.002, -0.001));
+    var imported = machine.compileDetailed(source, new Vec3(0.002, 0.002, -0.001));
     check(imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
       "mixed tool G-code round trip keeps operation order");
     for (index in 0...program.ops.length) switch [program.ops[index], imported.program.ops[index]] {
@@ -105,8 +105,8 @@ class CamSafeTravelFixture {
     check(rejected, "invalid profile feed leaves no partial CAM operation");
     var badDrill = new CamJob(0.005, 10000);
     rejected = false;
-    try badDrill.drill([new Point3(0.018,
-      0.015, 0), new Point3(0.024, 0.015, 0.01)], drillTool, -0.004, 0.001, 0.0008) catch (_:Dynamic) rejected = true;
+    try badDrill.drill([new Vec3(0.018,
+      0.015, 0), new Vec3(0.024, 0.015, 0.01)], drillTool, -0.004, 0.001, 0.0008) catch (_:Dynamic) rejected = true;
     check(rejected, "drill validates all hole positions before cutting");
     rejected = false;
     try badDrill.finish() catch (_:Dynamic) rejected = true;

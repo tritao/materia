@@ -1,8 +1,8 @@
+import spatialkit.Vec3;
 import stockkit.*;
 import stockkit.StockComponent;
-import toolpathkit.tool.Tool;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
+import toolpathkit.tool.Tool;
 
 class StockComponentsChecks {
   static var assertions = 0;
@@ -51,7 +51,7 @@ class StockComponentsChecks {
     var xy = [[0.047, 0.047], [0.103, 0.047], [0.103, 0.103], [0.047, 0.103], [0.047, 0.047]];
     var moves:Array<CutMove> = [];
     for (i in 0...4) moves.push(new CutMove(tool,
-      Path(Line(new Point3(xy[i][0], xy[i][1], bottom), new Point3(xy[i + 1][0], xy[i + 1][1], bottom))),
+      Path(Line(new Vec3(xy[i][0], xy[i][1], bottom), new Vec3(xy[i + 1][0], xy[i + 1][1], bottom))),
       Cut,
       i,
       new Provenance(40 + i, 1, 1)));

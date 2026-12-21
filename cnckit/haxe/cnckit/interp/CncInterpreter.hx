@@ -1,29 +1,29 @@
 package cnckit.interp;
 
-import toolpathkit.path.MoveKind;
-import cnckit.interp.CncInterpOp;
-import cnckit.CncDiagnostic;
-import cnckit.CncDiagnostic.CncSeverity;
 import cnckit.CncController;
-import toolpathkit.tool.Tool;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.path.ToolpathOp;
-import toolpathkit.geometry.ArcPlane;
-import toolpathkit.geometry.Point3;
+import cnckit.CncDiagnostic.CncSeverity;
+import cnckit.CncDiagnostic;
+import cnckit.interp.CncInterpOp;
 import cnckit.parse.CncBlock;
+import cnckit.parse.CncWord;
+import spatialkit.Vec3;
+import toolpathkit.geometry.ArcPlane;
+import toolpathkit.geometry.PathGeometry;
+import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.SpindleDirection;
-import cnckit.parse.CncWord;
+import toolpathkit.path.ToolpathOp;
+import toolpathkit.tool.Tool;
 
 /** Interprets LinuxCNC blocks into plain metre geometry and ordered CNC ops. */
 class CncInterpreter {
   public final controller:CncController;
-  public final start:Point3;
+  public final start:Vec3;
   public var state(default, null):CncState;
   public var ops(default, null):Array<CncInterpOp> = [];
   public var diagnostics(default, null):Array<CncDiagnostic> = [];
 
-  public function new(controller:CncController, start:Point3) {
+  public function new(controller:CncController, start:Vec3) {
     this.controller = controller;
     this.start = start;
     state = new CncState(start);
@@ -391,7 +391,7 @@ class CncInterpreter {
       r:Null<CncWord>,
       machineCoordinates:Bool,
       span:Provenance):Void {
-    var start = new Point3(state.position[0], state.position[1], state.position[2]);
+    var start = new Vec3(state.position[0], state.position[1], state.position[2]);
     var offset = controller.workOffset(state.wcs);
     var words = [x, y, z];
     var target = state.position.copy();
@@ -402,7 +402,7 @@ class CncInterpreter {
       target[axis] = machineCoordinates
         ? value : state.absolute ? value + offset[axis] + (axis == 2 ? state.toolLength : 0.0) : target[axis] + value;
     }
-    var end = new Point3(target[0], target[1], target[2]);
+    var end = new Vec3(target[0], target[1], target[2]);
     if (mode < 2) {
       if (machineCoordinates && !state.absolute) fail(line, span.column, "G53 requires G90 absolute mode");
       if (i != null || j != null || k != null || r != null) fail(line,
@@ -565,8 +565,8 @@ class CncInterpreter {
   }
 
   function rapidTo(target:Array<Float>, span:Provenance, kind:MoveKind = Rapid, machineCoordinates:Bool = false):Void {
-    var start = new Point3(state.position[0], state.position[1], state.position[2]);
-    var end = new Point3(target[0], target[1], target[2]);
+    var start = new Vec3(state.position[0], state.position[1], state.position[2]);
+    var end = new Vec3(target[0], target[1], target[2]);
     if (start.distanceTo(end) > 1e-12) emit(machineCoordinates ? ToolpathOp.MachineMove(kind,
       PathGeometry.Line(start, end),
       0.0,
@@ -580,14 +580,14 @@ class CncInterpreter {
   }
 
   function feedTo(target:Array<Float>, speed:Float, span:Provenance, kind:MoveKind = Cut):Void {
-    var start = new Point3(state.position[0], state.position[1], state.position[2]);
-    var end = new Point3(target[0], target[1], target[2]);
+    var start = new Vec3(state.position[0], state.position[1], state.position[2]);
+    var end = new Vec3(target[0], target[1], target[2]);
     if (start.distanceTo(end) > 1e-12) emit(ToolpathOp.Move(kind, PathGeometry.Line(start, end), speed, 0.0, span));
     state.position = target.copy();
   }
 
-  public static function radiusCenter(start:Point3,
-      end:Point3, radius:Float, mode:Int, plane:Int, line:Int, column:Int):Point3 {
+  public static function radiusCenter(start:Vec3,
+      end:Vec3, radius:Float, mode:Int, plane:Int, line:Int, column:Int):Vec3 {
     var a = coordinates(start, plane), b = coordinates(end, plane);
     var dx = b[0] - a[0], dy = b[1] - a[1];
     var chord = Math.sqrt(dx * dx + dy * dy), magnitude = Math.abs(radius);
@@ -604,7 +604,7 @@ class CncInterpreter {
     return radius >= 0.0 ? (firstSweep <= secondSweep ? first : second) : (firstSweep >= secondSweep ? first : second);
   }
 
-  public static function arcSweep(start:Point3, end:Point3, center:Point3, mode:Int, plane:Int):Float {
+  public static function arcSweep(start:Vec3, end:Vec3, center:Vec3, mode:Int, plane:Int):Float {
     var a = coordinates(start, plane), b = coordinates(end, plane);
     var c = coordinates(center, plane);
     var begin = Math.atan2(a[1] - c[1], a[0] - c[0]);
@@ -615,12 +615,12 @@ class CncInterpreter {
     return sweep;
   }
 
-  public static function centerFromOffsets(start:Point3, plane:Int, first:Float, second:Float):Point3 {
+  public static function centerFromOffsets(start:Vec3, plane:Int, first:Float, second:Float):Vec3 {
     var origin = coordinates(start, plane);
     return fromCoordinates(origin[0] + first, origin[1] + second, origin[2], plane);
   }
 
-  public static function coordinates(point:Point3, plane:Int):Array<Float> return plane == 17 ? [
+  public static function coordinates(point:Vec3, plane:Int):Array<Float> return plane == 17 ? [
     point.x,
     point.y,
     point.z
@@ -635,11 +635,11 @@ class CncInterpreter {
   ];
 
   public static function fromCoordinates(u:Float,
-      v:Float, axial:Float, plane:Int):Point3 return plane == 17 ? new Point3(u,
+      v:Float, axial:Float, plane:Int):Vec3 return plane == 17 ? new Vec3(u,
     v,
-    axial) : plane == 18 ? new Point3(u,
+    axial) : plane == 18 ? new Vec3(u,
     axial,
-    v) : new Point3(axial,
+    v) : new Vec3(axial,
     u,
     v);
 

@@ -1,8 +1,8 @@
 import camkit.CamContour;
 
 import camkit.CamJob;
+import spatialkit.Vec3;
 import stockkit.CutMoves;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
@@ -29,9 +29,9 @@ class CutMoveTests {
     var mill = new Tool(1, 0.05, 0.006);
     var source = Provenance.cam(1);
     var angle = 0.7, c = Math.cos(angle), s = Math.sin(angle);
-    var about = new stockkit.CutFrame(new Point3(0.001, -0.0005, 0.0), new Point3(c, s, 0), new Point3(-s, c, 0),
-      new Point3(0, 0, 1));
-    var start = new Point3(-0.006, 0.001, 0.007), end = new Point3(0.005, 0.003, 0.007);
+    var about = new stockkit.CutFrame(new Vec3(0.001, -0.0005, 0.0), new Vec3(c, s, 0), new Vec3(-s, c, 0),
+      new Vec3(0, 0, 1));
+    var start = new Vec3(-0.006, 0.001, 0.007), end = new Vec3(0.005, 0.003, 0.007);
     var turned = stockkit.Stock.box(lattice, -0.008, -0.008, -0.008, 0.008, 0.008, 0.008);
     var written = stockkit.Stock.box(lattice, -0.008, -0.008, -0.008, 0.008, 0.008, 0.008);
     var a = turned.cut([new stockkit.CutMove(mill, Framed(Line(start, end), about), Cut, 0, source)]).removedVolume();
@@ -48,10 +48,10 @@ class CutMoveTests {
     written.dispose();
     // A plunge 4 mm into the stock's +X face with the tool along +X: a 6 mm hole 4 mm deep.
     var side = stockkit.Stock.box(lattice, -0.008, -0.008, -0.008, 0.008, 0.008, 0.008);
-    var onto = new stockkit.CutFrame(new Point3(0.008, 0.0004, -0.0006), new Point3(0, 0, -1), new Point3(0, 1, 0),
-      new Point3(1, 0, 0));
+    var onto = new stockkit.CutFrame(new Vec3(0.008, 0.0004, -0.0006), new Vec3(0, 0, -1), new Vec3(0, 1, 0),
+      new Vec3(1, 0, 0));
     var drilled = side.cut([new stockkit.CutMove(mill,
-      Framed(Line(new Point3(0, 0, 0.002), new Point3(0, 0, -0.004)), onto), Cut, 0,
+      Framed(Line(new Vec3(0, 0, 0.002), new Vec3(0, 0, -0.004)), onto), Cut, 0,
       source)]).removedVolume();
     var hole = Math.PI * 0.003 * 0.003 * 0.004;
     Assert.check(Math.abs(drilled - hole) < 0.03 * hole,
@@ -67,11 +67,11 @@ class CutMoveTests {
     var program = new ToolpathProgram([
       ToolpathOp.SetSetup("1", span),
       ToolpathOp.ToolChange(1, span),
-      ToolpathOp.Move(Rapid, Line(new Point3(0, 0, 0.02), new Point3(0, 0, 0.01)), 0, 0, span),
+      ToolpathOp.Move(Rapid, Line(new Vec3(0, 0, 0.02), new Vec3(0, 0, 0.01)), 0, 0, span),
       ToolpathOp.PositionJoint("A", Math.PI / 2, span),
-      ToolpathOp.Move(Cut, Line(new Point3(0, 0, 0.01), new Point3(0.001, 0, 0.01)), 0.01, 0, span)
+      ToolpathOp.Move(Cut, Line(new Vec3(0, 0, 0.01), new Vec3(0.001, 0, 0.01)), 0.01, 0, span)
     ], tools,
-      [new Setup("1", new Point3(0, 0, 0))]);
+      [new Setup("1", new Vec3(0, 0, 0))]);
     var frames = 0;
     var moves = CutMoves.fromProgram(program, null, (joint, position) -> {
       frames++;
@@ -107,7 +107,7 @@ class CutMoveTests {
       ]));
     var source = Provenance.cam(1);
     function laid(z:Float, from:Float, to:Float):stockkit.CutMove return new stockkit.CutMove(bead,
-      Path(Line(new Point3(from, 0.0, z), new Point3(to, 0.0, z))),
+      Path(Line(new Vec3(from, 0.0, z), new Vec3(to, 0.0, z))),
       Cut,
       0,
       source);
@@ -131,8 +131,8 @@ class CutMoveTests {
     var library = new ToolLibrary();
     library.set(tool);
     var source = Provenance.cam(7, "face:3");
-    var start = new Point3(0.01, 0.01, 0.002);
-    var end = new Point3(0.02, 0.01, -0.001);
+    var start = new Vec3(0.01, 0.01, 0.002);
+    var end = new Vec3(0.02, 0.01, -0.001);
     var program = new ToolpathProgram([
       Move(Rapid, Line(start, end), 0, 0, source),
       ToolChange(8, source),
@@ -142,7 +142,7 @@ class CutMoveTests {
       MachineMove(Rapid, Line(start, end), 0, 0, source)
     ],
       library,
-      [new Setup("1", new Point3(0, 0, 0))]);
+      [new Setup("1", new Vec3(0, 0, 0))]);
     var moves = CutMoves.fromProgram(program);
     Assert.check(moves.length == 2 && moves[0].kind == Ramp && moves[1].kind == Retract && moves[1].rapid,
       "shared move kinds reach stock simulation");
@@ -167,7 +167,7 @@ class CutMoveTests {
       Move(Ramp, Line(start, end), 0.001, 0, source)
     ],
       measured,
-      [new Setup("1", new Point3(0, 0, 0))]));
+      [new Setup("1", new Vec3(0, 0, 0))]));
     switch [matched[0].motion, matched[1].motion] {
       case [Path(Line(a, _)), Path(Line(b, _))]:
         Assert.near(a.z, start.z, "with G43 H matching the tool, the tip is the programmed point", 1e-12);
@@ -177,12 +177,12 @@ class CutMoveTests {
     }
     var placed = new ToolpathProgram([
       ToolChange(8, source),
-      Move(Cut, Line(new Point3(0, 0, 0), new Point3(0.01, 0, 0)), 0.01, 0, source),
+      Move(Cut, Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0, source),
       SetSetup("2", source),
-      Move(Cut, Line(new Point3(0, 0, 0), new Point3(0.01, 0, 0)), 0.01, 0, source)
+      Move(Cut, Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0, source)
     ],
       library,
-      [new Setup("1", new Point3(0, 0, 0)), new Setup("2", new Point3(0.1, 0, 0))]);
+      [new Setup("1", new Vec3(0, 0, 0)), new Setup("2", new Vec3(0.1, 0, 0))]);
     var placedMoves = CutMoves.fromProgram(placed);
     switch [placedMoves[0].motion, placedMoves[1].motion] {
       case [Path(Line(_, first)), Path(Line(_, second))]:
@@ -220,10 +220,10 @@ class CutMoveTests {
 
   static function camProgram():Void {
     var contour = new CamContour([
-      new Point3(0.01, 0.005, 0),
-      new Point3(0.03, 0.005, 0),
-      new Point3(0.03, 0.015, 0),
-      new Point3(0.01, 0.015, 0)
+      new Vec3(0.01, 0.005, 0),
+      new Vec3(0.03, 0.005, 0),
+      new Vec3(0.03, 0.015, 0),
+      new Vec3(0.01, 0.015, 0)
     ]);
     var small = new Tool(2, 0.0, 0.002);
     var large = Tool.shaped(3, 0.0, CutterProfile.bullNose(0.006, 0.001, 0.02));

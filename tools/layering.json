@@ -13,7 +13,7 @@
     "projectkit": ["spatialkit"],
     "kinematicskit": ["spatialkit"],
     "gearkit": ["spatialkit"],
-    "toolpathkit": [],
+    "toolpathkit": ["spatialkit"],
     "trajectorykit": [],
     "visionkit": ["spatialkit"],
     "scenekit": ["spatialkit"],
@@ -32,7 +32,7 @@
     "stockkit": ["gearkit", "spatialkit", "toolpathkit"],
     "stockkit-cad": ["cadkit", "stockkit"],
     "camkit": ["cadkit", "gearkit", "manufacturingkit", "spatialkit", "toolpathkit"],
-    "cnckit": ["toolpathkit"],
+    "cnckit": ["spatialkit", "toolpathkit"],
     "machinekit": ["bimkit", "cadkit", "collisionkit", "gearkit", "kinematicskit", "manufacturingkit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "simkit", "spatialkit"],
     "processkit-session": ["cnckit", "collisionkit", "kinematicskit", "motionkit", "processkit", "projectkit", "robotkit", "scenekit", "simkit", "spatialkit"],
     "toolpathkit-motion": ["cnckit", "motionkit", "processkit", "processkit-session", "projectkit", "robotkit", "scenekit", "simkit", "spatialkit", "stockkit", "toolpathkit"]

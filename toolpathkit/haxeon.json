@@ -5,6 +5,8 @@
   "package": { "name": "toolpathkit" },
   "sourceRoots": ["haxe"],
   "scopeSourceRoots": false,
-  "dependencies": {},
+  "dependencies": {
+    "spatialkit": { "path": "../spatialkit" }
+  },
   "target": "host"
 }

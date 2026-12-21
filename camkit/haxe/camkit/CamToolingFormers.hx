@@ -7,7 +7,7 @@ import materia.casting.CastingSection.CastingSectionContour;
 import materia.tooling.casting.FormerConstruction;
 import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelPlan.PanelOperationKind;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.SetupStock;
@@ -60,7 +60,7 @@ class CamToolingFormers {
       new SetupStock(0, width, 0, depth, top, base, safe, settings.fixtures, base, breakthrough));
     function job():CamJob return new CamJob(safe,
       settings.spindleRpm,
-      new Point3(0, 0, safe),
+      new Vec3(0, 0, safe),
       Math.min(settings.blendTolerance, contourTolerance),
       Math.min(settings.arcTolerance, contourTolerance),
       settings.spindleSpinUpSeconds,
@@ -68,8 +68,8 @@ class CamToolingFormers {
       settings.cutDirection,
       settings.approachClearance);
     var roughing = job();
-    if (top > height + 1e-10) roughing.surface(new Point3(0, 0, top),
-      new Point3(width, depth, top),
+    if (top > height + 1e-10) roughing.surface(new Vec3(0, 0, top),
+      new Vec3(width, depth, top),
       rough,
       height,
       settings.feed,

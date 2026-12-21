@@ -1,19 +1,19 @@
 import camkit.CamContour;
 import camkit.CamJob;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.Point3;
 import toolpathkit.tool.Tool;
 
 /** A pocket in a polygonized circle is cut as arcs, as the circle was drawn. */
 class CamArcFixture {
   public static function run(check:Bool->String->Void):Void {
     // A 20 mm circle as CAD edges sample it: vertices on the circle, chords within 20 µm.
-    var circle = new CamContour([for (k in 0...128) new Point3(0.03 + 0.01 * Math.cos(2 * Math.PI * k / 128),
+    var circle = new CamContour([for (k in 0...128) new Vec3(0.03 + 0.01 * Math.cos(2 * Math.PI * k / 128),
       0.03 + 0.01 * Math.sin(2 * Math.PI * k / 128),
       0.0)]);
     var tool = new Tool(4, 0.0, 0.006);
     function pocket(arcTolerance:Float) return new CamJob(0.005,
-      10000, new Point3(0.03, 0.03, 0.02), 0.0, arcTolerance).pocket(circle,
+      10000, new Vec3(0.03, 0.03, 0.02), 0.0, arcTolerance).pocket(circle,
       tool,
       -0.002,
       0.005,
@@ -26,7 +26,7 @@ class CamArcFixture {
       case Move(Cut, Arc(center, radius, _, sweep), _, _, _):
         arcMoves++;
         radii.push(Math.round(radius * 1e6) / 1e3);
-        check(center.distanceTo(new Point3(0.03, 0.03, center.z)) < 1e-9, "each pocket ring is centred on the circle");
+        check(center.distanceTo(new Vec3(0.03, 0.03, center.z)) < 1e-9, "each pocket ring is centred on the circle");
         check(Math.abs(Math.abs(sweep) - 2 * Math.PI) < 1e-9, "each pocket ring is one full arc");
       case _:
     }
@@ -36,7 +36,7 @@ class CamArcFixture {
     machine.toolLibrary.set(tool);
     var gcode = machine.export(arcs, CamTestSetup.standard());
     check(gcode.indexOf("G2 ") >= 0 || gcode.indexOf("G3 ") >= 0, "arcs reach the G-code as G2/G3");
-    var imported = machine.compileDetailed(gcode, new Point3(0.03, 0.03, 0.02));
+    var imported = machine.compileDetailed(gcode, new Vec3(0.03, 0.03, 0.02));
     check(imported.diagnostics.length == 0 && imported.program.ops.length == arcs.ops.length,
       'arc G-code round trips: ${imported.diagnostics}');
     for (index in 0...arcs.ops.length) switch [arcs.ops[index], imported.program.ops[index]] {

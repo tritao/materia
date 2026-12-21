@@ -5,7 +5,7 @@ import camkit.CamContour;
 import camkit.CamJob;
 import cnckit.CncController;
 import cnckit.CncWriter;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.SetupStock;
 
@@ -57,20 +57,20 @@ class BearingBlockJob {
     if (outlines.length == 0) throw "The bearing block's top face has no recesses";
     var tools = binding.tools, mill = tools[0];
     var setup = new Setup("1",
-      new Point3(0, 0, 0),
+      new Vec3(0, 0, 0),
       new SetupStock(0.0, width / 1000, 0.0, depth / 1000, 0.0, -height / 1000, 0.02, binding.fixtures));
     // The machine starts at its initial pose, which in work coordinates is above the stock's middle.
     var offset = binding.workOffset;
     var start = binding.start;
     var job = new CamJob(0.02,
       8000,
-      new Point3((start[0] - offset[0]) / 1000, (start[1] - offset[1]) / 1000, (start[2] - offset[2]) / 1000),
+      new Vec3((start[0] - offset[0]) / 1000, (start[1] - offset[1]) / 1000, (start[2] - offset[2]) / 1000),
       BLEND,
       CHORD);
     for (outline in outlines) {
       var floor = floorBelow(upward, outline, top);
       // The outline in work coordinates, and its depth to the floor found in the part.
-      var shifted = new CamContour([for (point in outline.vertices) new Point3(point.x + shiftX / 1000,
+      var shifted = new CamContour([for (point in outline.vertices) new Vec3(point.x + shiftX / 1000,
         point.y + shiftY / 1000,
         0.0)]);
       job.pocket(shifted, mill, (floor - top) / 1000, 0.02, 0.003, 0.002, 0.005);
@@ -80,7 +80,7 @@ class BearingBlockJob {
     var program = job.finish(setup);
     if (loadPosition != null) {
       var frame = toolpathkit.path.ToolpathFrame.of(program);
-      var last = new Point3(start[0] / 1000, start[1] / 1000, start[2] / 1000);
+      var last = new Vec3(start[0] / 1000, start[1] / 1000, start[2] / 1000);
       for (op in program.ops) {
         frame.advance(op);
         switch op {
@@ -89,15 +89,15 @@ class BearingBlockJob {
               toolpathkit.geometry.GeometryTools.length(geometry));
             var shift = frame.toMachine();
             // Scene G54 is external to the CAM setup's work-coordinate origin.
-            last = new Point3(p.x + shift[0] + offset[0] / 1000,
+            last = new Vec3(p.x + shift[0] + offset[0] / 1000,
               p.y + shift[1] + offset[1] / 1000,
               p.z + shift[2] + offset[2] / 1000);
           case _:
         }
       }
       var end = program.ops.pop();
-      var raised = new Point3(last.x, last.y, loadPosition[2] / 1000);
-      var load = new Point3(loadPosition[0] / 1000, loadPosition[1] / 1000, loadPosition[2] / 1000);
+      var raised = new Vec3(last.x, last.y, loadPosition[2] / 1000);
+      var load = new Vec3(loadPosition[0] / 1000, loadPosition[1] / 1000, loadPosition[2] / 1000);
       var span = toolpathkit.path.Provenance.cam(program.ops.length + 1, "vise-load-position");
       program.ops.push(toolpathkit.path.ToolpathOp.MachineMove(Rapid, Line(last, raised), 0, 0, span));
       program.ops.push(toolpathkit.path.ToolpathOp.MachineMove(Rapid, Line(raised, load), 0, 0, span));

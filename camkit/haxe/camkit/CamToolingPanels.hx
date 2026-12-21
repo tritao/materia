@@ -7,7 +7,7 @@ import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelPlan;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Fixture;
 import toolpathkit.setup.Setup;
@@ -50,7 +50,7 @@ typedef PanelCamSettings = {
   var tools:Array<Tool>;
   var fixtures:Array<Fixture>;
   var travel:TravelEnvelope;
-  var workOrigin:Point3;
+  var workOrigin:Vec3;
   var workholdingReference:Null<String>;
 }
 
@@ -245,7 +245,7 @@ class CamToolingPanels {
         for (tool in selected) longest = Math.max(longest, tool.length);
         var job = new CamJob(settings.safeZ,
           settings.spindleRpm,
-          new Point3(0, 0, settings.safeZ + longest),
+          new Vec3(0, 0, settings.safeZ + longest),
           settings.blendTolerance,
           settings.arcTolerance,
           settings.spindleSpinUpSeconds,
@@ -303,7 +303,7 @@ class CamToolingPanels {
             case Drill:
               var b = CastingProfileGeometry.bounds(PanelContours.operation(op));
               var x = b.x + b.width / 2 - bounds.x;
-              job.drill([new Point3((mirrored ? bounds.width - x : x) * 0.001 + settings.blankMargin,
+              job.drill([new Vec3((mirrored ? bounds.width - x : x) * 0.001 + settings.blankMargin,
                 (b.y + b.height / 2 - bounds.y) * 0.001 + settings.blankMargin,
                 0)],
                 tool,

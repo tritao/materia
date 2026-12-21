@@ -6,9 +6,9 @@ import cnckit.CncWriter;
 import cnckit.PrinterSettings;
 import cnckit.printer.PrinterFlavour;
 import cnckit.printer.PrinterWriter;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.PrintFeature;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
@@ -81,7 +81,7 @@ class PrinterGcodeTests {
 
   static function tags(ops:Array<ToolpathOp>):Array<String> return [for (op in ops) tag(op)];
 
-  static function endOf(op:ToolpathOp):Null<Point3> return switch op {
+  static function endOf(op:ToolpathOp):Null<Vec3> return switch op {
     case Move(_, geometry, _, _, _):
       GeometryTools.pointAt(geometry, GeometryTools.length(geometry));
     case _:
@@ -300,7 +300,7 @@ class PrinterGcodeTests {
       "G10 and G11 use the firmware retract: " + list);
     check(list.indexOf("filament -250") >= 0, "the wipe's retract is a filament move: " + list);
     var last = other.program.ops[other.program.ops.length - 1];
-    var tip:Point3 = cast endOf(last);
+    var tip:Vec3 = cast endOf(last);
     near(tip.x, 0.0254, "G20 reads inches", 1e-12);
     // Moves need a feed rate, G92 on an axis is refused, an unknown code is refused with its line.
     check(errors(compile("G1 X10\n")).length == 1, "a move before any F is refused");
@@ -325,7 +325,7 @@ class PrinterGcodeTests {
     var span = Provenance.cam(1);
     var cncOnly = new ToolpathProgram([ToolpathOp.Spindle(Clockwise, 1000, span)],
       new ToolLibrary(),
-      [new Setup("1", new Point3(0, 0, 0))]);
+      [new Setup("1", new Vec3(0, 0, 0))]);
     var message = "";
     try PrinterWriter.write(cncOnly, controller()) catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf("no spindle") >= 0, "the printer writer refuses a spindle: " + message);
@@ -335,7 +335,7 @@ class PrinterGcodeTests {
     message = "";
     var heater = new ToolpathProgram([ToolpathOp.Heat("tank", 40, false, span)],
       new ToolLibrary(),
-      [new Setup("1", new Point3(0, 0, 0))]);
+      [new Setup("1", new Vec3(0, 0, 0))]);
     try PrinterWriter.write(heater, controller(), Marlin) catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf("no heater") >= 0, "Marlin has no generic heater: " + message);
     check(PrinterWriter.write(heater, controller(), Klipper).indexOf("SET_HEATER_TEMPERATURE HEATER=tank TARGET=40")
@@ -348,8 +348,8 @@ class PrinterGcodeTests {
     var span = Provenance.cam(3);
     var bead = 0.00000008, width = 0.00045, height = 0.0002;
     var z = 0.0002;
-    function p(x:Float, y:Float):Point3 return new Point3(x * 0.001, y * 0.001, z);
-    function line(a:Point3, b:Point3, kind:toolpathkit.path.MoveKind = Cut):ToolpathOp return ToolpathOp.Move(kind,
+    function p(x:Float, y:Float):Vec3 return new Vec3(x * 0.001, y * 0.001, z);
+    function line(a:Vec3, b:Vec3, kind:toolpathkit.path.MoveKind = Cut):ToolpathOp return ToolpathOp.Move(kind,
       PathGeometry.Line(a, b),
       kind == Cut ? 0.04 : 0.15,
       0.0001,
@@ -365,7 +365,7 @@ class PrinterGcodeTests {
       ToolpathOp.Deposit(bead, width, height, span),
       line(p(60, 50), p(70, 50)),
       line(p(70, 50), p(70, 60)),
-      ToolpathOp.Move(Cut, PathGeometry.Arc(new Point3(0.065, 0.06, z), 0.005, 0.0, Math.PI), 0.04, 0.0001, span),
+      ToolpathOp.Move(Cut, PathGeometry.Arc(new Vec3(0.065, 0.06, z), 0.005, 0.0, Math.PI), 0.04, 0.0001, span),
       ToolpathOp.Feature(Infill, span),
       line(p(60, 60), p(60, 52)),
       ToolpathOp.DepositOff(span),
@@ -382,7 +382,7 @@ class PrinterGcodeTests {
       ToolpathOp.Heat("bed", 0, false, span),
       ToolpathOp.End(span)
     ];
-    return new ToolpathProgram(ops, new ToolLibrary(), [new Setup("1", new Point3(0, 0, 0))]);
+    return new ToolpathProgram(ops, new ToolLibrary(), [new Setup("1", new Vec3(0, 0, 0))]);
   }
 
   static function roundTrips():Void {
@@ -404,7 +404,7 @@ class PrinterGcodeTests {
         after = [for (op in back.program.ops) if (endOf(op) != null) op];
       check(before.length == after.length, '$label: same moves');
       for (index in 0...before.length) {
-        var a:Point3 = cast endOf(before[index]), b:Point3 = cast endOf(after[index]);
+        var a:Vec3 = cast endOf(before[index]), b:Vec3 = cast endOf(after[index]);
         check(a.distanceTo(b) < 1e-6, '$label: move $index ends within 1 um (${a.distanceTo(b)})');
         check(tag(before[index]) == tag(after[index]), '$label: move $index keeps its kind');
       }

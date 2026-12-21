@@ -475,7 +475,7 @@ class Stock {
   }
 
   static function arc(native:sk_move,
-      center:toolpathkit.geometry.Point3,
+      center:spatialkit.Vec3,
       radius:Float,
       startAngle:Float,
       sweepAngle:Float,

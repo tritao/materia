@@ -3,7 +3,7 @@ package camkit;
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetPartPlacement;
 import spatialkit.LengthUnit;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 
 /** Rectangular MachineKit sheet blanks as CNC profile inputs. */
 class CamSheetProfiles {
@@ -17,7 +17,7 @@ class CamSheetProfiles {
     if (part == null || !Math.isFinite(surfaceZMetres) || !Math.isFinite(chordToleranceMetres)
       || chordToleranceMetres <= 0) throw "DXF CAM needs a part, finite surface and positive chord tolerance";
     function contour(loop:Array<cadkit.sheetmetal.Segment>):CamContour {
-      var boundary:Array<cadkit.sheetmetal.Segment> = [], points:Array<Point3> = [];
+      var boundary:Array<cadkit.sheetmetal.Segment> = [], points:Array<Vec3> = [];
       for (s in loop) {
         var count = s.isLine() ? 1 : Std.int(Math.max(1, Math.ceil(Math.abs(s.sweep) / Math.PI)));
         for (i in 0...count) {
@@ -37,7 +37,7 @@ class CamSheetProfiles {
           if (steps > 1000000 || points.length + steps > 1000000) throw "DXF CAM contour exceeds sampling limit";
           for (j in 0...steps) {
             var p = segment.point(j / steps);
-            points.push(new Point3(p.x, p.y, surfaceZMetres));
+            points.push(new Vec3(p.x, p.y, surfaceZMetres));
           }
         }
       }
@@ -59,7 +59,7 @@ class CamSheetProfiles {
     for (p in plan.freePlacements) if (p.id == placementId) {
       var contours:Array<CamContour> = [];
       for (loop in p.loops) {
-        var points = [for (v in loop) new Point3(v.x * 0.001,
+        var points = [for (v in loop) new Vec3(v.x * 0.001,
           v.y * 0.001, surfaceZMetres)],
           contour = new CamContour(points);
         contour.exactBoundary = [for (i in 0...loop.length)
@@ -88,10 +88,10 @@ class CamSheetProfiles {
     var x = value.x * scale, y = value.y * scale;
     var width = value.width * scale, height = value.height * scale;
     return new CamContour([
-      new Point3(x, y, surfaceZMetres),
-      new Point3(x + width, y, surfaceZMetres),
-      new Point3(x + width, y + height, surfaceZMetres),
-      new Point3(x, y + height, surfaceZMetres)
+      new Vec3(x, y, surfaceZMetres),
+      new Vec3(x + width, y, surfaceZMetres),
+      new Vec3(x + width, y + height, surfaceZMetres),
+      new Vec3(x, y + height, surfaceZMetres)
     ]);
   }
 }

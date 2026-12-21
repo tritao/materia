@@ -1,11 +1,11 @@
 import camkit.CamContour;
 import camkit.CamJob;
 import motionkit.program.MotionOp;
+import spatialkit.Vec3;
 import stockkit.CutMoves;
-import toolpathkit.tool.Tool;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.path.ToolpathOp;
-import toolpathkit.geometry.Point3;
+import toolpathkit.tool.Tool;
 
 /**
   Measured tools are programmed at their tips through G43, while the machine
@@ -14,18 +14,18 @@ import toolpathkit.geometry.Point3;
 class CamMeasuredToolFixture {
   public static function run(check:Bool->String->Void):Void {
     var contour = new CamContour([
-      new Point3(0.01, 0.01, 0),
-      new Point3(0.03, 0.01, 0),
-      new Point3(0.03, 0.02, 0),
-      new Point3(0.01, 0.02, 0)
+      new Vec3(0.01, 0.01, 0),
+      new Vec3(0.03, 0.01, 0),
+      new Vec3(0.03, 0.02, 0),
+      new Vec3(0.01, 0.02, 0)
     ]);
     var mill = new Tool(31, 0.04, 0.002);
     var drill = new Tool(32, 0.06, 0.001);
     var unmeasured = new Tool(33, 0.0, 0.002);
     // The spindle starts 50 mm up with no offset active.
-    var job = new CamJob(0.005, 10000, new Point3(0.002, 0.002, 0.05));
+    var job = new CamJob(0.005, 10000, new Vec3(0.002, 0.002, 0.05));
     var program = job.profile(contour, mill, -0.003, 0.005, "outside", 0.002,
-      0.001).drill([new Point3(0.018, 0.015, 0)],
+      0.001).drill([new Vec3(0.018, 0.015, 0)],
       drill,
       -0.004,
       0.001,
@@ -38,7 +38,7 @@ class CamMeasuredToolFixture {
       0.001).finish();
 
     var offsets:Array<String> = [], lowest = 1e9;
-    var afterOffset:Null<Point3> = null;
+    var afterOffset:Null<Vec3> = null;
     for (op in program.ops) switch op {
       case ToolLengthOffset(number, length, _):
         offsets.push('$number:$length');
@@ -104,7 +104,7 @@ class CamMeasuredToolFixture {
       "the machine drives the gauge line one tool length above each tip");
 
     var imported = machine.compileDetailed(machine.export(program, CamTestSetup.standard()),
-      new Point3(0.002, 0.002, 0.05));
+      new Vec3(0.002, 0.002, 0.05));
     check(imported.diagnostics.length == 0 && imported.program.ops.length == program.ops.length,
       'measured-tool G-code round trip keeps operation order: ${imported.diagnostics}');
     for (index in 0...program.ops.length) switch [program.ops[index], imported.program.ops[index]] {
@@ -120,7 +120,7 @@ class CamMeasuredToolFixture {
     // Blending lets a contour's cutting moves run on instead of stopping at every vertex: the
     // machine stops only at the sharp corners left in its paths.
     function paths(blend:Float):{count:Int, gcode:String} {
-      var blended = new CamJob(0.005, 10000, new Point3(0.002, 0.002, 0.05), blend).pocket(contour,
+      var blended = new CamJob(0.005, 10000, new Vec3(0.002, 0.002, 0.05), blend).pocket(contour,
         mill,
         -0.002,
         0.005,

@@ -1,7 +1,7 @@
 package toolpathkit.path;
 
+import spatialkit.Vec3;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 
 /**
   Replaces runs of short cutting lines that lie on one circle with arcs, so a
@@ -19,7 +19,7 @@ class ArcFitting {
       || !Math.isFinite(tolerance) || tolerance < 0.0) throw "arc fitting needs operations and a finite tolerance";
     if (tolerance == 0.0) return ops.copy();
     var result:Array<ToolpathOp> = [];
-    var run:Array<Point3> = [];
+    var run:Array<Vec3> = [];
     var runFeed = 0.0, runBlend = 0.0, runSpan:Null<Provenance> = null;
     function flush():Void {
       if (run.length >= 2) emitRun(run, runFeed, runBlend, runSpan, tolerance, result);
@@ -47,7 +47,7 @@ class ArcFitting {
   }
 
   /** The lines through `points`, with every long enough stretch on a circle as one arc. */
-  static function emitRun(points:Array<Point3>,
+  static function emitRun(points:Array<Vec3>,
       feed:Float,
       blend:Float,
       span:Provenance,
@@ -75,7 +75,7 @@ class ArcFitting {
   }
 
   /** The arc through points `from` to `to`, if it stays within `tolerance` of their lines. */
-  static function circleThrough(points:Array<Point3>, from:Int, to:Int, tolerance:Float):Null<PathGeometry> {
+  static function circleThrough(points:Array<Vec3>, from:Int, to:Int, tolerance:Float):Null<PathGeometry> {
     // Open arcs must interpolate both ends: adjoining moves and G-code's modal start
     // refer to those exact points. Closed runs have coincident ends, so use thirds.
     var a = points[from], end = points[to];
@@ -106,6 +106,6 @@ class ArcFitting {
       sweep += turn;
     }
     if (Math.abs(sweep) > 2.0 * Math.PI + 1e-9) return null;
-    return Arc(new Point3(cx, cy, a.z), radius, Math.atan2(a.y - cy, a.x - cx), sweep);
+    return Arc(new Vec3(cx, cy, a.z), radius, Math.atan2(a.y - cy, a.x - cx), sweep);
   }
 }

@@ -8,10 +8,10 @@ import motionkit.path.PosePrimitive;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import spatialkit.Transform3;
+import spatialkit.Vec3;
 import toolpathkit.geometry.ArcPlane;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
@@ -646,22 +646,22 @@ class CncKitTests {
       ToolpathOp.ToolChange(1, p),
       ToolpathOp.Spindle(Clockwise, 12000, p),
       ToolpathOp.Coolant(true, false, p),
-      ToolpathOp.Move(Rapid, PathGeometry.Line(new Point3(-0.1, 0.0, 0.01), new Point3(0.01, 0.0, 0.01)), 0.0, 0.0, p),
+      ToolpathOp.Move(Rapid, PathGeometry.Line(new Vec3(-0.1, 0.0, 0.01), new Vec3(0.01, 0.0, 0.01)), 0.0, 0.0, p),
       ToolpathOp.Move(Cut,
-        PathGeometry.Line(new Point3(0.01, 0.0, 0.01), new Point3(0.02, 0.0, 0.01)), 0.01, 0.0002, p),
+        PathGeometry.Line(new Vec3(0.01, 0.0, 0.01), new Vec3(0.02, 0.0, 0.01)), 0.01, 0.0002, p),
       ToolpathOp.Move(Cut,
-        PathGeometry.Arc(new Point3(0.02, 0.005, 0.01), 0.005, -Math.PI / 2, Math.PI / 2),
+        PathGeometry.Arc(new Vec3(0.02, 0.005, 0.01), 0.005, -Math.PI / 2, Math.PI / 2),
         0.01,
         0.0002,
         p),
       ToolpathOp.Move(Cut,
-        PathGeometry.Line(new Point3(0.025, 0.005, 0.01), new Point3(0.03, 0.005, 0.01)),
+        PathGeometry.Line(new Vec3(0.025, 0.005, 0.01), new Vec3(0.03, 0.005, 0.01)),
         0.01,
         0.0,
         p),
       ToolpathOp.SetSetup("2", p),
       ToolpathOp.Move(Rapid,
-        PathGeometry.Line(new Point3(-0.07, 0.005, 0.01), new Point3(0.01, 0.005, 0.01)),
+        PathGeometry.Line(new Vec3(-0.07, 0.005, 0.01), new Vec3(0.01, 0.005, 0.01)),
         0.0,
         0.0,
         p),
@@ -669,8 +669,8 @@ class CncKitTests {
       ToolpathOp.Spindle(Off, 0.0, p),
       ToolpathOp.End(p)
     ];
-    var setup = new Setup("1", new Point3(0.1, 0, 0), new SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005));
-    var secondSetup = new Setup("2", new Point3(0.2, 0, 0));
+    var setup = new Setup("1", new Vec3(0.1, 0, 0), new SetupStock(-0.2, 0.2, -0.1, 0.1, 0.0, -0.01, 0.005));
+    var secondSetup = new Setup("2", new Vec3(0.2, 0, 0));
     var gcode = CncWriter.write(new ToolpathProgram(authored, machine.toolLibrary, [setup, secondSetup]),
       machine.controller);
     check(gcode.indexOf("G54") >= 0
@@ -734,12 +734,12 @@ class CncKitTests {
     var rejected = false;
     try CncWriter.write(new ToolpathProgram([ToolpathOp.SetSetup("fixture-only", p)],
       machine.toolLibrary,
-      [new Setup("fixture-only", new Point3(0, 0, 0))]),
+      [new Setup("fixture-only", new Vec3(0, 0, 0))]),
       machine.controller) catch (error:Dynamic) rejected = Std.string(error).indexOf("cannot map setup") >= 0;
     check(rejected, "writer rejects setups without a controller mapping");
     rejected = false;
     try CncWriter.write(new ToolpathProgram([ToolpathOp.MachineMove(Cut,
-      PathGeometry.Arc(new Point3(0.02, 0.005, 0.01), 0.005, -Math.PI / 2, Math.PI / 2),
+      PathGeometry.Arc(new Vec3(0.02, 0.005, 0.01), 0.005, -Math.PI / 2, Math.PI / 2),
       0.01,
       0.0,
       p)],

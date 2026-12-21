@@ -1,15 +1,15 @@
 package camkit.additive;
 
-import cadkit.PlanarRegion;
-import camkit.CamContour;
-import camkit.CamPocketPlanner;
+import cadkit.Geometry;
 import cadkit.PlanarRegion.PlanarLoop;
 import cadkit.PlanarRegion.PlanarSegment;
-import cadkit.Geometry;
+import cadkit.PlanarRegion;
 import cadkit.modeling.Part;
-import toolpathkit.path.MoveKind;
+import camkit.CamContour;
+import camkit.CamPocketPlanner;
+import spatialkit.Vec3;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
+import toolpathkit.path.MoveKind;
 import toolpathkit.path.PrintFeature;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
@@ -151,7 +151,7 @@ private class SliceRun {
     for (layer in 0...layers) printLayer(layer, sections, cores);
     ops.push(ToolpathOp.PrintObject(objectName, false, Provenance.cam(layers, "object")));
     endSequence();
-    var program = new ToolpathProgram(ops, new ToolLibrary(), [new Setup("1", new Point3(0, 0, 0))]);
+    var program = new ToolpathProgram(ops, new ToolLibrary(), [new Setup("1", new Vec3(0, 0, 0))]);
     report.depositedVolume = program.depositedVolume();
     return program;
   }
@@ -198,10 +198,10 @@ private class SliceRun {
     ops.push(ToolpathOp.Fan("part", 0.0, end));
     ops.push(ToolpathOp.Heat("hotend", 0.0, false, end));
     ops.push(ToolpathOp.Heat("bed", 0.0, false, end));
-    var lifted = new Point3(x, y, z + profile.parkLift);
-    ops.push(ToolpathOp.Move(Rapid, PathGeometry.Line(new Point3(x, y, z), lifted), settings.travelSpeed, 0.0, end));
+    var lifted = new Vec3(x, y, z + profile.parkLift);
+    ops.push(ToolpathOp.Move(Rapid, PathGeometry.Line(new Vec3(x, y, z), lifted), settings.travelSpeed, 0.0, end));
     ops.push(ToolpathOp.Move(Rapid,
-      PathGeometry.Line(lifted, new Point3(profile.home.x, profile.home.y, lifted.z)),
+      PathGeometry.Line(lifted, new Vec3(profile.home.x, profile.home.y, lifted.z)),
       settings.travelSpeed,
       0.0,
       end));
@@ -399,7 +399,7 @@ private class SliceRun {
       var outer:Null<CamContour> = null, holes:Array<CamContour> = [];
       for (loop in faces.get(face)) {
         // Rotate so the scanlines run along x: x' = x cos + y sin, y' = -x sin + y cos.
-        var points = [for (point in sample(loop, 0.00001)) new Point3(point[0] * cosine + point[1] * sine,
+        var points = [for (point in sample(loop, 0.00001)) new Vec3(point[0] * cosine + point[1] * sine,
           -point[0] * sine + point[1] * cosine,
           0.0)];
         var contour = new CamContour(points, true);
@@ -479,19 +479,19 @@ private class SliceRun {
     var length = Math.sqrt((tx - x) * (tx - x) + (ty - y) * (ty - y));
     if (length < 1e-9 && Math.abs(tz - z) < 1e-9) return;
     if (!retracted && length > settings.retractMinTravel && leavesPart(tx, ty)) retract(tag);
-    var from = new Point3(x, y, z);
+    var from = new Vec3(x, y, z);
     var lift = retracted ? settings.zHop : 0.0;
     if (lift > 0.0) {
-      var up = new Point3(x, y, z + lift), across = new Point3(tx, ty, tz + lift);
+      var up = new Vec3(x, y, z + lift), across = new Vec3(tx, ty, tz + lift);
       ops.push(ToolpathOp.Move(Rapid, PathGeometry.Line(from, up), settings.travelSpeed, 0.0, tag));
       ops.push(ToolpathOp.Move(Rapid,
         PathGeometry.Line(up, across), settings.travelSpeed, settings.pathTolerance, tag));
       ops.push(ToolpathOp.Move(Rapid,
-        PathGeometry.Line(across, new Point3(tx, ty, tz)), settings.travelSpeed, 0.0, tag));
+        PathGeometry.Line(across, new Vec3(tx, ty, tz)), settings.travelSpeed, 0.0, tag));
       report.moves += 3;
     } else {
       ops.push(ToolpathOp.Move(Rapid,
-        PathGeometry.Line(from, new Point3(tx, ty, tz)),
+        PathGeometry.Line(from, new Vec3(tx, ty, tz)),
         settings.travelSpeed,
         settings.pathTolerance,
         tag));
@@ -539,9 +539,9 @@ private class SliceRun {
       beadHeight = thickness;
     }
     for (segment in segments) {
-      var a = new Point3(segment.x0 * scale, segment.y0 * scale, top);
-      var b = new Point3(segment.x1 * scale, segment.y1 * scale, top);
-      var geometry = segment.arc ? PathGeometry.Arc(new Point3(segment.cx * scale, segment.cy * scale, top),
+      var a = new Vec3(segment.x0 * scale, segment.y0 * scale, top);
+      var b = new Vec3(segment.x1 * scale, segment.y1 * scale, top);
+      var geometry = segment.arc ? PathGeometry.Arc(new Vec3(segment.cx * scale, segment.cy * scale, top),
         segment.radius * scale,
         segment.startAngle,
         segment.sweep) : PathGeometry.Line(a,

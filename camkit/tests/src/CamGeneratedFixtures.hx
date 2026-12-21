@@ -19,22 +19,22 @@ class CamGeneratedFixtures {
 
   static function concavePockets(check:Bool->String->Void):Void {
     var l = new CamContour([
-      new toolpathkit.geometry.Point3(0, 0, 0),
-      new toolpathkit.geometry.Point3(0.03, 0, 0),
-      new toolpathkit.geometry.Point3(0.03, 0.01, 0),
-      new toolpathkit.geometry.Point3(0.01, 0.01, 0),
-      new toolpathkit.geometry.Point3(0.01, 0.03, 0),
-      new toolpathkit.geometry.Point3(0, 0.03, 0)
+      new spatialkit.Vec3(0, 0, 0),
+      new spatialkit.Vec3(0.03, 0, 0),
+      new spatialkit.Vec3(0.03, 0.01, 0),
+      new spatialkit.Vec3(0.01, 0.01, 0),
+      new spatialkit.Vec3(0.01, 0.03, 0),
+      new spatialkit.Vec3(0, 0.03, 0)
     ]);
     var u = new CamContour([
-      new toolpathkit.geometry.Point3(0, 0, 0),
-      new toolpathkit.geometry.Point3(0.03, 0, 0),
-      new toolpathkit.geometry.Point3(0.03, 0.03, 0),
-      new toolpathkit.geometry.Point3(0.02, 0.03, 0),
-      new toolpathkit.geometry.Point3(0.02, 0.01, 0),
-      new toolpathkit.geometry.Point3(0.01, 0.01, 0),
-      new toolpathkit.geometry.Point3(0.01, 0.03, 0),
-      new toolpathkit.geometry.Point3(0, 0.03, 0)
+      new spatialkit.Vec3(0, 0, 0),
+      new spatialkit.Vec3(0.03, 0, 0),
+      new spatialkit.Vec3(0.03, 0.03, 0),
+      new spatialkit.Vec3(0.02, 0.03, 0),
+      new spatialkit.Vec3(0.02, 0.01, 0),
+      new spatialkit.Vec3(0.01, 0.01, 0),
+      new spatialkit.Vec3(0.01, 0.03, 0),
+      new spatialkit.Vec3(0, 0.03, 0)
     ]);
     var tool = new Tool(8, 0, 0.002);
     var lProgram = new CamJob(0.005, 10000).pocket(l, tool, -0.003, 0.005, 0.001, 0.001).finish();
@@ -97,7 +97,7 @@ class CamGeneratedFixtures {
     for (op in program.ops) switch op {
       case Move(Cut, Line(a, b), _, _, _) if (Math.abs(a.z - depth) < 1e-9 && Math.abs(b.z - depth) < 1e-9):
         for (fraction in [0.0, 0.5, 1.0]) {
-          var point = new toolpathkit.geometry.Point3(a.x + (b.x - a.x) * fraction,
+          var point = new spatialkit.Vec3(a.x + (b.x - a.x) * fraction,
             a.y + (b.y - a.y) * fraction, depth);
           var clearance = Math.POSITIVE_INFINITY;
           for (i in 0...contour.vertices.length) clearance = Math.min(clearance,
@@ -108,7 +108,7 @@ class CamGeneratedFixtures {
       case _:
     }
     for (ix in 0...30) for (iy in 0...30) {
-      var point = new toolpathkit.geometry.Point3((ix + 0.5) * 0.001, (iy + 0.5) * 0.001, depth);
+      var point = new spatialkit.Vec3((ix + 0.5) * 0.001, (iy + 0.5) * 0.001, depth);
       if (!inside(point, contour.vertices)) continue;
       var best = Math.POSITIVE_INFINITY;
       for (op in program.ops) switch op {
@@ -132,7 +132,7 @@ class CamGeneratedFixtures {
     }
   }
 
-  static function inside(point:toolpathkit.geometry.Point3, polygon:Array<toolpathkit.geometry.Point3>):Bool {
+  static function inside(point:spatialkit.Vec3, polygon:Array<spatialkit.Vec3>):Bool {
     var hit = false;
     for (i in 0...polygon.length) {
       var a = polygon[i], b = polygon[(i + 1) % polygon.length];
@@ -143,12 +143,12 @@ class CamGeneratedFixtures {
 
   static function concavePlate(check:Bool->String->Void):Void {
     var contour = new CamContour([
-      new toolpathkit.geometry.Point3(0, 0, 0),
-      new toolpathkit.geometry.Point3(0.03, 0, 0),
-      new toolpathkit.geometry.Point3(0.03, 0.01, 0),
-      new toolpathkit.geometry.Point3(0.01, 0.01, 0),
-      new toolpathkit.geometry.Point3(0.01, 0.03, 0),
-      new toolpathkit.geometry.Point3(0, 0.03, 0)
+      new spatialkit.Vec3(0, 0, 0),
+      new spatialkit.Vec3(0.03, 0, 0),
+      new spatialkit.Vec3(0.03, 0.01, 0),
+      new spatialkit.Vec3(0.01, 0.01, 0),
+      new spatialkit.Vec3(0.01, 0.03, 0),
+      new spatialkit.Vec3(0, 0.03, 0)
     ]);
     var tool = new Tool(5, 0, 0.002);
     var program = new CamJob(0.005, 10000).profile(contour, tool, -0.002, 0.005, "outside").finish();
@@ -233,14 +233,14 @@ class CamGeneratedFixtures {
       10000).profile(contour, new Tool(6, 0, 0.05), -0.002, 0.005, "outside") catch (_:Dynamic) rejected = true;
     check(rejected, "oversized cutter is rejected at the narrow concave feature");
     var narrowNotch = new CamContour([
-      new toolpathkit.geometry.Point3(0, 0, 0),
-      new toolpathkit.geometry.Point3(0.03, 0, 0),
-      new toolpathkit.geometry.Point3(0.03, 0.03, 0),
-      new toolpathkit.geometry.Point3(0.02, 0.03, 0),
-      new toolpathkit.geometry.Point3(0.02, 0.01, 0),
-      new toolpathkit.geometry.Point3(0.01, 0.01, 0),
-      new toolpathkit.geometry.Point3(0.01, 0.03, 0),
-      new toolpathkit.geometry.Point3(0, 0.03, 0)
+      new spatialkit.Vec3(0, 0, 0),
+      new spatialkit.Vec3(0.03, 0, 0),
+      new spatialkit.Vec3(0.03, 0.03, 0),
+      new spatialkit.Vec3(0.02, 0.03, 0),
+      new spatialkit.Vec3(0.02, 0.01, 0),
+      new spatialkit.Vec3(0.01, 0.01, 0),
+      new spatialkit.Vec3(0.01, 0.03, 0),
+      new spatialkit.Vec3(0, 0.03, 0)
     ]);
     rejected = false;
     try new CamJob(0.005,
@@ -248,9 +248,9 @@ class CamGeneratedFixtures {
     check(rejected, "outside cutter wider than a U notch is rejected");
   }
 
-  static function segmentDistance(point:toolpathkit.geometry.Point3,
-      a:toolpathkit.geometry.Point3,
-      b:toolpathkit.geometry.Point3):Float {
+  static function segmentDistance(point:spatialkit.Vec3,
+      a:spatialkit.Vec3,
+      b:spatialkit.Vec3):Float {
     var dx = b.x - a.x, dy = b.y - a.y;
     var t = Math.max(0.0, Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy)));
     return Math.sqrt(Math.pow(point.x - a.x - t * dx, 2) + Math.pow(point.y - a.y - t * dy, 2));

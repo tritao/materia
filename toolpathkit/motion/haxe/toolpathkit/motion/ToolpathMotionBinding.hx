@@ -6,8 +6,8 @@ import motionkit.robot.MotionSystemBlueprint;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
 import motionkit.trajectory.ValidationLimits;
+import spatialkit.Vec3;
 import std.Int64;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.TravelEnvelope;
 
@@ -80,8 +80,8 @@ class ToolpathMotionBinding {
       envelopeLower[axis] = Math.max(envelopeLower[axis], lower[axis]);
       envelopeUpper[axis] = Math.min(envelopeUpper[axis], upper[axis]);
     }
-    machine.setTravel(new TravelEnvelope(new Point3(envelopeLower[0], envelopeLower[1], envelopeLower[2]),
-      new Point3(envelopeUpper[0], envelopeUpper[1], envelopeUpper[2])));
+    machine.setTravel(new TravelEnvelope(new Vec3(envelopeLower[0], envelopeLower[1], envelopeLower[2]),
+      new Vec3(envelopeUpper[0], envelopeUpper[1], envelopeUpper[2])));
     // A corner is taken in the XY plane, where the weaker of the two axes bounds the acceleration along any direction.
     machine.setCornerAcceleration(Math.min(solver.x.maxAcceleration, solver.y.maxAcceleration));
     var limits = new ValidationLimits(count,

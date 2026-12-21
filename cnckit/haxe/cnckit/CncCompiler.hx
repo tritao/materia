@@ -4,8 +4,8 @@ import cnckit.CncDiagnostic.CncSeverity;
 import cnckit.interp.CncInterpreter;
 import cnckit.parse.CncLexer;
 import cnckit.printer.PrinterInterpreter;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryOffset;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
@@ -16,9 +16,9 @@ import toolpathkit.setup.TravelEnvelope;
 class CncCompiler {
   /** Returns diagnostics and the surviving toolpath operations. */
   public static function compileDetailed(source:String,
-      controller:CncController, ?start:Point3, ?travel:TravelEnvelope):CncCompileResult {
+      controller:CncController, ?start:Vec3, ?travel:TravelEnvelope):CncCompileResult {
     if (controller == null) throw "CNC compiler needs a controller";
-    var initial = start == null ? new Point3(0.0, 0.0, 0.0) : start;
+    var initial = start == null ? new Vec3(0.0, 0.0, 0.0) : start;
     if (!Math.isFinite(initial.x)
       || !Math.isFinite(initial.y) || !Math.isFinite(initial.z)) throw "CNC start needs finite XYZ";
     if (controller.dialect == Printer) return compilePrinter(source, controller, initial, travel);
@@ -82,8 +82,8 @@ class CncCompiler {
 
   /** Printer G-code: one setup at the machine origin, markers and comments kept. */
   static function compilePrinter(source:String,
-      controller:CncController, start:Point3, travel:Null<TravelEnvelope>):CncCompileResult {
-    var setups = [new Setup("1", new Point3(0.0, 0.0, 0.0))];
+      controller:CncController, start:Vec3, travel:Null<TravelEnvelope>):CncCompileResult {
+    var setups = [new Setup("1", new Vec3(0.0, 0.0, 0.0))];
     if (source == null) {
       var error = new CncDiagnostic(Error, "CNC_NULL_SOURCE", new Provenance(1, 1, 0), "CNC source must not be null");
       return new CncCompileResult(new ToolpathProgram([], controller.toolLibrary, setups), [error]);
@@ -110,6 +110,6 @@ class CncCompiler {
 
   static function setupFor(controller:CncController, id:String):Setup {
     var offset = controller.workOffset(controller.gCodeForSetup(id));
-    return new Setup(id, new Point3(offset[0], offset[1], offset[2]));
+    return new Setup(id, new Vec3(offset[0], offset[1], offset[2]));
   }
 }

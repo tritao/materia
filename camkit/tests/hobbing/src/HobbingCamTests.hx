@@ -1,11 +1,11 @@
 import camkit.*;
 import gearkit.*;
-import toolpathkit.path.*;
-import toolpathkit.geometry.*;
-import toolpathkit.geometry.Point3;
-import toolpathkit.motion.*;
-import motionkit.trajectory.Trajectory;
 import motionkit.program.MotionOp;
+import motionkit.trajectory.Trajectory;
+import spatialkit.Vec3;
+import toolpathkit.geometry.*;
+import toolpathkit.motion.*;
+import toolpathkit.path.*;
 
 class HobbingCamTests {
   static var assertions = 0;
@@ -129,8 +129,8 @@ class HobbingCamTests {
     rejects(() -> {
       new HobbingJob(spec, hob, 40, bad);
     }, "full tooth depth");
-    var limits = new HobbingLimits(new Point3(30, -10, -10),
-      new Point3(100, 10, 60),
+    var limits = new HobbingLimits(new Vec3(30, -10, -10),
+      new Vec3(100, 10, 60),
       -Math.PI / 12,
       Math.PI / 12,
       8000,
@@ -138,10 +138,10 @@ class HobbingCamTests {
     limits.check(job);
     check(true, "reference job fits HB6 travel and spindle limits");
     rejects(() -> {
-      new HobbingLimits(new Point3(30, -10, 0), new Point3(100, 10, 60), -1, 1, 8000, 120).check(job);
+      new HobbingLimits(new Vec3(30, -10, 0), new Vec3(100, 10, 60), -1, 1, 8000, 120).check(job);
     }, "Z position");
     rejects(() -> {
-      new HobbingLimits(new Point3(0, -20, -20), new Point3(100, 20, 60), -1, 1, 2000, 120).check(job);
+      new HobbingLimits(new Vec3(0, -20, -20), new Vec3(100, 20, 60), -1, 1, 2000, 120).check(job);
     }, "Hob spindle overspeed");
     var binding = new MachineBinding("hobber-axes", "X", "Y", "Z", 0.02, new ToolpathChannels("", "hob"));
     binding.spindleJointId = "spindle/B";
@@ -235,7 +235,7 @@ class HobbingCamTests {
     rejects(() -> {
       new ToolpathLowering(wrong).lower([
         FeedPerRevolution("C", "Z", 0.001, Provenance.cam(0)),
-        Move(Cut, Line(new Point3(0, 0, 0), new Point3(0, 0, 0.01)), 0.001, 0, Provenance.cam(0))
+        Move(Cut, Line(new Vec3(0, 0, 0), new Vec3(0, 0, 0.01)), 0.001, 0, Provenance.cam(0))
       ]);
     }, "active spindle");
     Sys.println('Hobbing CAM: $assertions assertions passed; overrun ${pass.engagement.overrun} mm per end, ${pass.revolutions} work turns, ${pass.seconds} s nominal, $plannedSeconds s S-curve');

@@ -1,6 +1,6 @@
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ArcFitting;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
@@ -19,12 +19,12 @@ class ToolpathKitTests {
   static function main():Void {
     // This non-quadrant arc makes length * samples / samples exceed length
     // by one floating-point step. The terminal sample is the exact endpoint.
-    var endpointArc = PathGeometry.Arc(new Point3(0, 0, 0), 0.0035, 0, -0.8410686705678702);
+    var endpointArc = PathGeometry.Arc(new Vec3(0, 0, 0), 0.0035, 0, -0.8410686705678702);
     toolpathkit.geometry.GeometryOffset.validateProfile([
-      new Point3(1, 1, 0),
-      new Point3(2, 1, 0),
-      new Point3(2, 2, 0),
-      new Point3(1, 2, 0)
+      new Vec3(1, 1, 0),
+      new Vec3(2, 1, 0),
+      new Vec3(2, 2, 0),
+      new Vec3(1, 2, 0)
     ],
       [endpointArc],
       0,
@@ -33,7 +33,7 @@ class ToolpathKitTests {
     try GeometryTools.pointAt(endpointArc, GeometryTools.length(endpointArc)
       + 1e-10) catch (error:Dynamic) outsideRejected = Std.string(error).indexOf("outside its length") >= 0;
     if (!outsideRejected) throw "genuinely out-of-range geometry queries remain invalid";
-    var line = PathGeometry.Line(new Point3(0, 0, 0), new Point3(3, 4, 0));
+    var line = PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(3, 4, 0));
     if (GeometryTools.length(line) != 5) throw "line length";
     if (GeometryTools.pointAt(line, 2.5).x != 1.5) throw "line midpoint";
     if (new Provenance(2, 3, 1).kind != ProvenanceKind.GCode) throw "G-code provenance";
@@ -58,15 +58,15 @@ class ToolpathKitTests {
         throw "coolant state";
     }
     var halfArc = ToolpathOp.Move(Cut,
-      PathGeometry.Arc(new Point3(0, 0, 0), 1, 0, Math.PI), 0.01, 0, Provenance.cam(5));
-    var violations = new TravelEnvelope(new Point3(-2, -2, -1),
-      new Point3(2, 0.5, 1)).check(new ToolpathProgram([halfArc],
+      PathGeometry.Arc(new Vec3(0, 0, 0), 1, 0, Math.PI), 0.01, 0, Provenance.cam(5));
+    var violations = new TravelEnvelope(new Vec3(-2, -2, -1),
+      new Vec3(2, 0.5, 1)).check(new ToolpathProgram([halfArc],
       new ToolLibrary(),
-      [new Setup("1", new Point3(0, 0, 0))]));
+      [new Setup("1", new Vec3(0, 0, 0))]));
     if (violations.length != 1
       || violations[0].axis != 1 || violations[0].provenance.operationIndex != 5) throw "arc extreme travel violation";
     var library = new ToolLibrary();
-    var first = new Setup("1", new Point3(0, 0, 0));
+    var first = new Setup("1", new Vec3(0, 0, 0));
     var rejected = false;
     try new ToolpathProgram([], library, []) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "empty setup list accepted";
@@ -81,10 +81,10 @@ class ToolpathKitTests {
     try first.validate([], library) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "stock validation accepted an unstocked setup";
     var placed = new ToolpathProgram([ToolpathOp.Move(Cut,
-      PathGeometry.Line(new Point3(0, 0, 0), new Point3(0.01, 0, 0)), 0.01, 0, Provenance.cam(7))],
+      PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0, Provenance.cam(7))],
       library,
-      [new Setup("1", new Point3(0.1, 0, 0))]);
-    var placedViolations = new TravelEnvelope(new Point3(-0.05, -1, -1), new Point3(0.05, 1, 1)).check(placed);
+      [new Setup("1", new Vec3(0.1, 0, 0))]);
+    var placedViolations = new TravelEnvelope(new Vec3(-0.05, -1, -1), new Vec3(0.05, 1, 1)).check(placed);
     if (placedViolations.length != 1 || placedViolations[0].axis != 0 || placedViolations[0].provenance.operationIndex
       != 7) throw "travel check must place work geometry and preserve provenance";
     // Travel is checked at the controlled point: G43 lifts it by the active length.
@@ -94,15 +94,15 @@ class ToolpathKitTests {
       ToolpathOp.ToolChange(3, Provenance.cam(8)),
       ToolpathOp.ToolLengthOffset(3, 0.04, Provenance.cam(8)),
       ToolpathOp.Move(Cut,
-        PathGeometry.Line(new Point3(0, 0, 0), new Point3(0, 0, -0.03)),
+        PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0, 0, -0.03)),
         0.01,
         0,
         Provenance.cam(8))
     ],
       measured,
-      [new Setup("1", new Point3(0, 0, 0))]);
-    if (new TravelEnvelope(new Point3(-1, -1,
-      0), new Point3(1, 1, 1)).check(lifted).length != 0) throw "travel check must lift G43 moves to the gauge line";
+      [new Setup("1", new Vec3(0, 0, 0))]);
+    if (new TravelEnvelope(new Vec3(-1, -1,
+      0), new Vec3(1, 1, 1)).check(lifted).length != 0) throw "travel check must lift G43 moves to the gauge line";
     var frame = ToolpathFrame.of(lifted);
     for (op in lifted.ops) frame.advance(op);
     if (frame.toMachine()[2] != 0.04
@@ -112,15 +112,15 @@ class ToolpathKitTests {
       ToolpathOp.ToolChange(3, Provenance.cam(9)),
       ToolpathOp.ToolLengthOffset(3, 0.035, Provenance.cam(9)),
       ToolpathOp.Move(Cut,
-        PathGeometry.Line(new Point3(0, 0, 0), new Point3(0, 0, -0.018)),
+        PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0, 0, -0.018)),
         0.01,
         0,
         Provenance.cam(9))
     ],
       measured,
-      [new Setup("1", new Point3(0, 0, 0))]);
+      [new Setup("1", new Vec3(0, 0, 0))]);
     rejected = false;
-    try new Setup("1", new Point3(0, 0, 0),
+    try new Setup("1", new Vec3(0, 0, 0),
       new SetupStock(-1, 1, -1, 1, 0, -0.02, 0.01)).validate(shortH.ops, measured) catch (_:Dynamic) rejected = true;
     if (!rejected) throw "validation must cut at the physical tip under a wrong H length";
     var profile = CutterProfile.bullNose(0.006, 0.001, 0.02).withShank(0.005, 0.01).withHolder(0.02, 0.015);
@@ -132,11 +132,11 @@ class ToolpathKitTests {
     // Arc fitting: a polygonized circle becomes one arc, a hexagon stays lines,
     // and an S-curve becomes two arcs turning opposite ways.
     function polygon(sides:Int, radius:Float, ?centerX:Float = 0.0,
-        ?from:Float = 0.0, ?sweep:Float = 6.283185307179586):Array<Point3> return [for (k in 0...(sides + 1))
-      new Point3(centerX + radius * Math.cos(from + sweep * k / sides),
+        ?from:Float = 0.0, ?sweep:Float = 6.283185307179586):Array<Vec3> return [for (k in 0...(sides + 1))
+      new Vec3(centerX + radius * Math.cos(from + sweep * k / sides),
       radius * Math.sin(from + sweep * k / sides),
       -0.002)];
-    function cuts(points:Array<Point3>,
+    function cuts(points:Array<Vec3>,
         span:Provenance):Array<ToolpathOp> return [for (k in 1...points.length) ToolpathOp.Move(Cut,
       PathGeometry.Line(points[k - 1], points[k]),
       0.01,
@@ -147,7 +147,7 @@ class ToolpathKitTests {
     switch circle {
       case [Move(Cut, Arc(center, radius, _, sweep), _, _, _)]:
         if (Math.abs(radius - 0.005) > 1e-12
-          || Math.abs(Math.abs(sweep) - 2 * Math.PI) > 1e-9 || center.distanceTo(new Point3(0,
+          || Math.abs(Math.abs(sweep) - 2 * Math.PI) > 1e-9 || center.distanceTo(new Vec3(0,
           0,
           -0.002)) > 1e-12) throw "a polygonized circle fits its own circle";
       case _:

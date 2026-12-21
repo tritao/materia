@@ -1,13 +1,13 @@
 package toolpathkit.motion;
 
 import nativekit.scene.GeometryData;
+import spatialkit.Vec3;
 import stockkit.CutMotion;
 import stockkit.CutMove;
 import stockkit.Stock;
 import stockkit.StockColoring;
 import stockkit.StockLattice;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.PrintFeature;
 import toolpathkit.path.Provenance;
@@ -54,7 +54,7 @@ class PrintingStock {
   final featureOfLine:Int->Null<PrintFeature>;
   final tools = new Map<String, Tool>();
   var nextTool = 1;
-  var last:Null<Point3> = null;
+  var last:Null<Vec3> = null;
   var lastFed = Math.NaN;
   /** The melt's lag behind the filament, seconds, and the filament pushed and not yet out of the nozzle, metres (negative after a retraction). */
   final meltLag:Float;
@@ -150,7 +150,7 @@ class PrintingStock {
 	 * travel, and what has been fed and not yet laid waits, so the volume laid is what was fed. Filament pushed while
 	 * the tip stands still (a prime) piles up there as a blob when the tip moves off.
 	 */
-  public function follow(tip:Point3, fed:Float, height:Float, seconds:Float, opIndex:Int, provenance:Provenance):Void {
+  public function follow(tip:Vec3, fed:Float, height:Float, seconds:Float, opIndex:Int, provenance:Provenance):Void {
     if (Math.isNaN(lastFed)) lastFed = fed;
     var pushed = fed - lastFed;
     lastFed = fed;
@@ -210,11 +210,11 @@ class PrintingStock {
   }
 
   /** Filament pushed while the tip stood: a disc of the layer's height that holds its volume, laid at `at`. */
-  function blob(at:Point3, volume:Float, height:Float, opIndex:Int, provenance:Provenance):Void {
+  function blob(at:Vec3, volume:Float, height:Float, opIndex:Int, provenance:Provenance):Void {
     if (volume < 1e-15) return;
     var radius = Math.sqrt(volume / (Math.PI * height));
     var added = lay(at,
-      new Point3(at.x + STILL / 2.0, at.y, at.z),
+      new Vec3(at.x + STILL / 2.0, at.y, at.z),
       Math.max(2.0 * radius, height + 2.0 * QUANTUM),
       height,
       opIndex,
@@ -222,11 +222,11 @@ class PrintingStock {
     shortfall = Math.max(-LIMIT, Math.min(LIMIT, shortfall + volume - added));
   }
 
-  function lay(from:Point3, to:Point3, width:Float, height:Float, opIndex:Int, provenance:Provenance):Float {
+  function lay(from:Vec3, to:Vec3, width:Float, height:Float, opIndex:Int, provenance:Provenance):Float {
     var tool = toolFor(width, height);
     // The bead lies below the tip: the tip is the top of the layer it is laying.
-    var start = new Point3(from.x - center[0], from.y - center[1], from.z - height - center[2]);
-    var end = new Point3(to.x - center[0], to.y - center[1], to.z - height - center[2]);
+    var start = new Vec3(from.x - center[0], from.y - center[1], from.z - height - center[2]);
+    var end = new Vec3(to.x - center[0], to.y - center[1], to.z - height - center[2]);
     var added = stock.add([new CutMove(tool,
       CutMotion.Path(PathGeometry.Line(start, end)),
       MoveKind.Cut,

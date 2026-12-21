@@ -1,9 +1,9 @@
 package camkit;
 
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 
 typedef CamSheetProfileSettings = {
   @:optional var side:String;
@@ -50,11 +50,11 @@ class CamSheetProfile {
         Math.min(length, to));
     return switch (g) {
       case Line(_, _):
-        Line(new Point3(a.x, a.y, z0), new Point3(b.x, b.y, z1));
+        Line(new Vec3(a.x, a.y, z0), new Vec3(b.x, b.y, z1));
       case Arc(c, r, start, sweep):
         var angle = start + sweep * from / length, turn = sweep * (to - from) / length;
-        if (Math.abs(z0 - z1) < 1e-12) Arc(new Point3(c.x, c.y, z0), r, angle,
-          turn) else Circular(new Point3(c.x, c.y, z0),
+        if (Math.abs(z0 - z1) < 1e-12) Arc(new Vec3(c.x, c.y, z0), r, angle,
+          turn) else Circular(new Vec3(c.x, c.y, z0),
           r,
           angle,
           turn,
@@ -91,7 +91,7 @@ class CamSheetProfile {
     if (Math.abs(Math.abs(sweep) - 2 * Math.PI) > 1e-8) return null;
     var compensated = first.radius + (outside ? radius : -radius);
     if (compensated <= 1e-10) throw "Circular profile is cutter-sized or smaller; use a drill operation";
-    return [Arc(new Point3(centre.x, centre.y, contour.z), compensated, first.startAngle, sweep)];
+    return [Arc(new Vec3(centre.x, centre.y, contour.z), compensated, first.startAngle, sweep)];
   }
   public static function plan(contour:CamContour,
       tool:toolpathkit.tool.Tool, settings:CamSheetProfileSettings):CamSheetProfilePlan {
@@ -224,7 +224,7 @@ class CamSheetProfile {
         bottom + tab.thickness);
       return z;
     }
-    var output:Array<PathGeometry> = [], piece = 0, start = 0.0, previous:Null<Point3> = null;
+    var output:Array<PathGeometry> = [], piece = 0, start = 0.0, previous:Null<Vec3> = null;
     for (i in 0...breaks.length - 1) {
       var a = breaks[i], b = breaks[i + 1];
       if (b - a < 1e-11) continue;
@@ -249,7 +249,7 @@ class CamSheetProfile {
   public static function lead(plan:CamSheetProfilePlan, z:Float, direction:CamCutDirection, out:Bool):PathGeometry {
     var g = plan.path[0], p = GeometryTools.pointAt(g, 0), t = GeometryTools.tangentAt(g, 0);
     var left = direction == Climb, sign = left ? 1.0 : -1.0, r = plan.leadRadius;
-    var c = new Point3(p.x - sign * t.y * r,
+    var c = new Vec3(p.x - sign * t.y * r,
       p.y + sign * t.x * r, z),
       angle = Math.atan2(p.y - c.y, p.x - c.x),
       sweep = sign * Math.PI / 2;

@@ -1,6 +1,6 @@
 package camkit;
 
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 
 typedef CamPocketPass = {y:Float, left:Float, right:Float};
 
@@ -83,14 +83,14 @@ class CamPocketPlanner {
   }
 
   /** Exact segment/edge clearance proof for a local link above a cleared layer. */
-  public static function canLink(contour:CamContour, islands:Array<CamContour>, radius:Float, a:Point3, b:Point3):Bool {
+  public static function canLink(contour:CamContour, islands:Array<CamContour>, radius:Float, a:Vec3, b:Vec3):Bool {
     var x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
     function inside(c:CamContour):Bool {
       return interiorIntervals(c, y).filter(v -> x >= v.left - 1e-10 && x <= v.right + 1e-10).length > 0;
     }
     if (!inside(contour)) return false;
     for (island in islands) if (inside(island)) return false;
-    function pointDistance(p:Point3, u:Point3, v:Point3):Float {
+    function pointDistance(p:Vec3, u:Vec3, v:Vec3):Float {
       var dx = v.x - u.x, dy = v.y - u.y, square = dx * dx + dy * dy;
       var t = square == 0 ? 0 : Math.max(0, Math.min(1, ((p.x - u.x) * dx + (p.y - u.y) * dy) / square));
       return Math.sqrt(Math.pow(p.x - u.x - t * dx, 2) + Math.pow(p.y - u.y - t * dy, 2));
@@ -155,7 +155,7 @@ class CamPocketPlanner {
   }
 
   /** A segment's radius-r neighbourhood has one interval on a horizontal row. */
-  static function capsuleSlice(a:Point3, b:Point3, y:Float, radius:Float):Null<{left:Float, right:Float}> {
+  static function capsuleSlice(a:Vec3, b:Vec3, y:Float, radius:Float):Null<{left:Float, right:Float}> {
     if (y < Math.min(a.y, b.y) - radius || y > Math.max(a.y, b.y) + radius) return null;
     var closestX:Float;
     if (Math.abs(b.y - a.y) < 1e-14) closestX = (a.x + b.x) * 0.5;
@@ -179,7 +179,7 @@ class CamPocketPlanner {
     return {left: left, right: low};
   }
 
-  static function distance(x:Float, y:Float, a:Point3, b:Point3):Float {
+  static function distance(x:Float, y:Float, a:Vec3, b:Vec3):Float {
     var dx = b.x - a.x, dy = b.y - a.y;
     var t = Math.max(0.0, Math.min(1.0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy)));
     var px = x - a.x - t * dx, py = y - a.y - t * dy;

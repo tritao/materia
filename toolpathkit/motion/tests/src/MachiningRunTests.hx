@@ -1,24 +1,24 @@
 import camkit.CamContour;
 import camkit.CamJob;
-import std.Int64;
+import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.event.EventValue;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
-import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.ManipulatorMotion;
 import motionkit.robot.PublishedPathClockSettings;
 import motionkit.robot.SessionState;
-import robotkit.simulation.SimulationHarness;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
 import robotkit.simulation.SimulatedRobot;
+import robotkit.simulation.SimulationHarness;
+import spatialkit.Vec3;
+import std.Int64;
+import toolpathkit.geometry.PathGeometry;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.motion.MachiningRecipe;
 import toolpathkit.motion.MachiningRun;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.ToolpathMotionBinding;
-import toolpathkit.geometry.Point3;
-import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
@@ -57,12 +57,12 @@ class MachiningRunTests {
       revisions.modelRevision,
       revisions.calibrationRevision);
     var contour = new CamContour([
-      new Point3(0.004, 0.004, 0.01),
-      new Point3(0.012, 0.004, 0.01),
-      new Point3(0.012, 0.012, 0.01),
-      new Point3(0.004, 0.012, 0.01)
+      new Vec3(0.004, 0.004, 0.01),
+      new Vec3(0.012, 0.004, 0.01),
+      new Vec3(0.012, 0.012, 0.01),
+      new Vec3(0.004, 0.012, 0.01)
     ]);
-    var setup = new Setup("1", new Point3(0, 0, 0), new SetupStock(0.0, 0.02, 0.0, 0.02, 0.01, 0.008, 0.014));
+    var setup = new Setup("1", new Vec3(0, 0, 0), new SetupStock(0.0, 0.02, 0.0, 0.02, 0.01, 0.008, 0.014));
     var cam = new CamJob(0.014, 12000).pocket(contour, new Tool(3, 0.0, 0.002), 0.009, 0.01, 0.001).finish(setup);
     var baseline = ToolpathMotion.lower(cam, binding);
     var controlledOps = cam.ops.copy();
@@ -183,8 +183,8 @@ class MachiningRunTests {
     }
     if (!motion.completed || motion.failure != null) throw 'restarted CAM pocket failed: ${motion.failure}';
     var position = robot.snapshot().positions;
-    var start = new Point3(position.get(0), position.get(1), position.get(2));
-    var finish = new Point3(start.x + 0.01, start.y, start.z);
+    var start = new Vec3(position.get(0), position.get(1), position.get(2));
+    var finish = new Vec3(start.x + 0.01, start.y, start.z);
     var faultPath = ToolpathMotion.lower(new ToolpathProgram([
       ToolpathOp.Spindle(Clockwise, 12000, Provenance.cam(91)),
       ToolpathOp.Coolant(true, false, Provenance.cam(91)),
@@ -275,14 +275,14 @@ class MachiningRunTests {
     homeFixture(robot, blueprint, runtime, harness);
     var binding = new MachineBinding("work", "x", "y", "z", 0.02, new toolpathkit.motion.ToolpathChannels(""));
     var contour = new CamContour([
-      new Point3(0.004, 0.004, 0.01),
-      new Point3(0.012, 0.004, 0.01),
-      new Point3(0.012, 0.012, 0.01),
-      new Point3(0.004, 0.012, 0.01)
+      new Vec3(0.004, 0.004, 0.01),
+      new Vec3(0.012, 0.004, 0.01),
+      new Vec3(0.012, 0.012, 0.01),
+      new Vec3(0.004, 0.012, 0.01)
     ]);
     var cam = new CamJob(0.014, 12000).pocket(contour, new Tool(3, 0.0, 0.002), 0.009, 0.01,
       0.001).finish(new Setup("1",
-      new Point3(0, 0, 0)));
+      new Vec3(0, 0, 0)));
     var program:MotionProgram = cast ToolpathMotion.lower(cam, binding).program;
     var motion = new ManipulatorMotion(robot,
       new ToolpathMotionBinding(binding,

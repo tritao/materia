@@ -1,8 +1,8 @@
+import spatialkit.Vec3;
 import stockkit.*;
-import toolpathkit.tool.Tool;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
+import toolpathkit.tool.Tool;
 class SheetRouterVacuumChecks {
   static var assertions = 0;
   static function check(ok:Bool, label:String):Void {
@@ -18,17 +18,17 @@ class SheetRouterVacuumChecks {
         // Retract over the omitted interval: a 12 mm full-height tab
         // remains after allowing for the 6 mm cutter diameter.
         moves.push(new CutMove(tool,
-          Path(Line(new Point3(0.047, 0.103, bottom), new Point3(0.047, 0.084, bottom))),
+          Path(Line(new Vec3(0.047, 0.103, bottom), new Vec3(0.047, 0.084, bottom))),
           Cut,
           3,
           new Provenance(43, 1, 1)));
         moves.push(new CutMove(tool,
-          Path(Line(new Point3(0.047, 0.066, bottom), new Point3(0.047, 0.047, bottom))),
+          Path(Line(new Vec3(0.047, 0.066, bottom), new Vec3(0.047, 0.047, bottom))),
           Cut,
           4,
           new Provenance(43, 1, 1)));
       } else moves.push(new CutMove(tool,
-        Path(Line(new Point3(xy[i][0], xy[i][1], bottom), new Point3(xy[i + 1][0], xy[i + 1][1], bottom))),
+        Path(Line(new Vec3(xy[i][0], xy[i][1], bottom), new Vec3(xy[i + 1][0], xy[i + 1][1], bottom))),
         Cut,
         i,
         new Provenance(40 + i, 1, 1)));

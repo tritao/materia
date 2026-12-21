@@ -2,7 +2,7 @@ import cnckit.CncCompileResult;
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncWriter;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
@@ -22,11 +22,11 @@ class CamTestRig {
   function get_toolLibrary():ToolLibrary return controller.toolLibrary;
 
   public function setTravelEnvelope(lower:Array<Float>,
-      upper:Array<Float>):Void binding.setTravel(new TravelEnvelope(new Point3(lower[0], lower[1], lower[2]),
-    new Point3(upper[0], upper[1], upper[2])));
+      upper:Array<Float>):Void binding.setTravel(new TravelEnvelope(new Vec3(lower[0], lower[1], lower[2]),
+    new Vec3(upper[0], upper[1], upper[2])));
 
   public function compileDetailed(source:String,
-      ?start:Point3):CncCompileResult return CncCompiler.compileDetailed(source,
+      ?start:Vec3):CncCompileResult return CncCompiler.compileDetailed(source,
     controller,
     start,
     binding.travel);
@@ -39,7 +39,7 @@ class CamTestRig {
       case SetSetup(id, _):
         if (!ids.exists(id)) {
           var offset = controller.workOffset(controller.gCodeForSetup(id));
-          setups.push(new Setup(id, new Point3(offset[0], offset[1], offset[2])));
+          setups.push(new Setup(id, new Vec3(offset[0], offset[1], offset[2])));
           ids.set(id, true);
         }
       case _:

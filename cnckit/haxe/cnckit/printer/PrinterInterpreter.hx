@@ -1,17 +1,17 @@
 package cnckit.printer;
 
 import cnckit.CncController;
-import cnckit.CncDiagnostic;
 import cnckit.CncDiagnostic.CncSeverity;
+import cnckit.CncDiagnostic;
 import cnckit.PrinterSettings;
 import cnckit.interp.CncInterpreter;
 import cnckit.parse.CncBlock;
 import cnckit.parse.CncComment;
 import cnckit.parse.CncWord;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.path.MoveKind;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
+import toolpathkit.path.MoveKind;
 import toolpathkit.path.PrintFeature;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
@@ -33,7 +33,7 @@ private enum PendingMarker {
 **/
 class PrinterInterpreter {
   public final controller:CncController;
-  public final start:Point3;
+  public final start:Vec3;
   public var ops(default, null):Array<ToolpathOp> = [];
   public var diagnostics(default, null):Array<CncDiagnostic> = [];
   /** Did the program ask to home? */
@@ -66,7 +66,7 @@ class PrinterInterpreter {
   var unplaced:Array<{op:Int, index:Int, span:Provenance}> = [];
   var warned:Map<String, Bool> = new Map();
 
-  public function new(controller:CncController, start:Point3) {
+  public function new(controller:CncController, start:Vec3) {
     if (controller.printer == null) throw "the printer interpreter needs a printer controller";
     this.controller = controller;
     this.start = start;
@@ -272,7 +272,7 @@ class PrinterInterpreter {
       delta = relativeE ? amount : amount - e;
       nextE = relativeE ? e + amount : amount;
     }
-    var from = new Point3(x, y, z), to = new Point3(target[0], target[1], target[2]);
+    var from = new Vec3(x, y, z), to = new Vec3(target[0], target[1], target[2]);
     var speed = f != null ? f.value * scale / 60.0 : feed;
     var effective = speed * speedFactor;
     var filament = delta * flowFactor;
@@ -317,7 +317,7 @@ class PrinterInterpreter {
   }
 
   /** The XY arc of G2/G3 from the current point, with its centre from I/J or its radius from R. */
-  function arc(mode:Int, from:Point3, to:Point3, values:Map<String, CncWord>, line:Int, block:CncBlock):PathGeometry {
+  function arc(mode:Int, from:Vec3, to:Vec3, values:Map<String, CncWord>, line:Int, block:CncBlock):PathGeometry {
     var i = values.get("I"), j = values.get("J"), r = values.get("R");
     if (values.exists("K")) fail(line, columnOf(values.get("K"), 1), "G2/G3 arcs are in the XY plane: use I and J");
     if (r != null && (i != null || j != null)) fail(line, columnOf(r, 1), "R and arc-centre offsets conflict");

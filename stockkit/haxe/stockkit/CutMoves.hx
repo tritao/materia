@@ -1,7 +1,7 @@
 package stockkit;
 
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryOffset;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathFrame;
 import toolpathkit.path.ToolpathProgram;
 
@@ -20,9 +20,9 @@ class CutMoves {
     rotary axis presents them. Before any such position they are not turned.
   **/
   public static function fromProgram(program:ToolpathProgram,
-      ?workOrigin:Point3,
+      ?workOrigin:Vec3,
       ?turn:(joint:String, position:Float) -> CutFrame):Array<CutMove> {
-    var stockOrigin = workOrigin == null ? new Point3(0, 0, 0) : workOrigin;
+    var stockOrigin = workOrigin == null ? new Vec3(0, 0, 0) : workOrigin;
     var frame = ToolpathFrame.of(program);
     var moves:Array<CutMove> = [];
     var ops = program.ops;

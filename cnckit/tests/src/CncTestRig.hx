@@ -2,7 +2,7 @@ import cnckit.CncCompileResult;
 import cnckit.CncCompiler;
 import cnckit.CncController;
 import cnckit.CncDialect;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.setup.TravelEnvelope;
 import toolpathkit.tool.ToolLibrary;
@@ -11,7 +11,7 @@ import toolpathkit.tool.ToolLibrary;
 class CncTestRig {
   public final controller:CncController;
   public final binding:MachineBinding;
-  public final start:Point3;
+  public final start:Vec3;
   public var toolLibrary(get, never):ToolLibrary;
 
   public function new(frameId:String,
@@ -36,14 +36,14 @@ class CncTestRig {
       maxBlendTurnAngleRadians);
     var initial = initialPosition == null ? [0.0, 0.0, 0.0] : initialPosition;
     if (initial.length != 3) throw "CNC test start needs three coordinates";
-    start = new Point3(initial[0], initial[1], initial[2]);
+    start = new Vec3(initial[0], initial[1], initial[2]);
   }
 
   function get_toolLibrary():ToolLibrary return controller.toolLibrary;
 
   public function setTravelEnvelope(lower:Array<Float>,
-      upper:Array<Float>):Void binding.setTravel(new TravelEnvelope(new Point3(lower[0], lower[1], lower[2]),
-    new Point3(upper[0], upper[1], upper[2])));
+      upper:Array<Float>):Void binding.setTravel(new TravelEnvelope(new Vec3(lower[0], lower[1], lower[2]),
+    new Vec3(upper[0], upper[1], upper[2])));
 
   public function compileDetailed(source:String):CncCompileResult return CncCompiler.compileDetailed(source,
     controller,

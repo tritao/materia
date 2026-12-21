@@ -1,26 +1,25 @@
-import toolpathkit.motion.ToolpathMotion;
+import motionkit.path.CornerBlender;
+import motionkit.path.GeometricPath;
+import motionkit.path.PathPoint;
+import motionkit.program.MotionOp;
+import spatialkit.Vec3;
+import std.Int64;
+import toolpathkit.geometry.PathGeometry;
 import toolpathkit.motion.MachineBinding;
+import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.ToolpathMotionBinding;
 import toolpathkit.path.MoveKind;
-import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.TravelEnvelope;
 import toolpathkit.tool.ToolLibrary;
-import motionkit.program.MotionOp;
-import motionkit.path.CornerBlender;
-import motionkit.path.GeometricPath;
-import motionkit.path.PathPoint;
-import std.Int64;
-import std.Int64;
 class ToolpathMotionTests {
   static function acceptsBinding(binding:ToolpathMotionBinding):Void {}
   static function pathProgram(ops:Array<ToolpathOp>):ToolpathProgram return new ToolpathProgram(ops,
     new ToolLibrary(),
-    [new Setup("1", new Point3(0, 0, 0))]);
+    [new Setup("1", new Vec3(0, 0, 0))]);
 
   /**
     A printer's travels run at their feed and round their corners; moves of different speeds join in one rounded path
@@ -29,7 +28,7 @@ class ToolpathMotionTests {
   static function printerLowering(origin:Provenance):Void {
     function line(from:Array<Float>,
         to:Array<Float>, kind:MoveKind, speed:Float, tolerance:Float):ToolpathOp return ToolpathOp.Move(kind,
-      PathGeometry.Line(new Point3(from[0], from[1], 0), new Point3(to[0], to[1], 0)),
+      PathGeometry.Line(new Vec3(from[0], from[1], 0), new Vec3(to[0], to[1], 0)),
       speed,
       tolerance,
       origin);
@@ -95,7 +94,7 @@ class ToolpathMotionTests {
     var area = 8.0e-8;
     function line(from:Array<Float>, to:Array<Float>, kind:MoveKind,
         speed:Float):ToolpathOp return ToolpathOp.Move(kind,
-      PathGeometry.Line(new Point3(from[0], from[1], 0), new Point3(to[0], to[1], 0)),
+      PathGeometry.Line(new Vec3(from[0], from[1], 0), new Vec3(to[0], to[1], 0)),
       speed,
       0.0001,
       origin);
@@ -171,7 +170,7 @@ class ToolpathMotionTests {
     var machine = new MachineBinding("work", "x", "y", "z", 0.2, new toolpathkit.motion.ToolpathChannels(""));
     var result = ToolpathMotion.lower(pathProgram([
       ToolpathOp.Spindle(Clockwise, 12000, origin),
-      ToolpathOp.Move(Cut, PathGeometry.Line(new Point3(0, 0, 0), new Point3(0.01, 0, 0)), 0.01, 0, origin),
+      ToolpathOp.Move(Cut, PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0, origin),
       ToolpathOp.Coolant(false, false, origin),
       ToolpathOp.End(origin)
     ]),
@@ -185,10 +184,10 @@ class ToolpathMotionTests {
     }
     if (pathIndex < 0 || result.sourceMap.provenanceAt(pathIndex,
       0.005) != origin || result.sourceMap.entriesFor(origin).length < 3) throw "path provenance lost";
-    machine.setTravel(new TravelEnvelope(new Point3(-0.01, -0.01, -0.01), new Point3(0.005, 0.01, 0.01)));
+    machine.setTravel(new TravelEnvelope(new Vec3(-0.01, -0.01, -0.01), new Vec3(0.005, 0.01, 0.01)));
     var rejected = false;
     try ToolpathMotion.lower(pathProgram([ToolpathOp.Move(Cut,
-      PathGeometry.Line(new Point3(0, 0, 0), new Point3(0.01, 0, 0)), 0.01, 0, origin)]),
+      PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0, origin)]),
       machine) catch (error:Dynamic) {
       rejected = Std.string(error).indexOf("X travel") >= 0;
     }
@@ -199,7 +198,7 @@ class ToolpathMotionTests {
       ToolpathOp.Layer(0, 0.0002, origin),
       ToolpathOp.Feature(Perimeter, origin),
       ToolpathOp.PrintObject("a", true, origin),
-      ToolpathOp.Move(Cut, PathGeometry.Line(new Point3(0, 0, 0), new Point3(0.01, 0, 0)), 0.01, 0, origin)
+      ToolpathOp.Move(Cut, PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0, origin)
     ]),
       machine);
     if (markers.program == null || markers.diagnostics.length != 0) throw "printing markers must not change lowering";
@@ -216,11 +215,11 @@ class ToolpathMotionTests {
       if (!rejected) throw "printing operations must be refused until a printer binding lowers them";
     }
     var probeOps = [ToolpathOp.Move(Cut,
-      PathGeometry.Line(new Point3(0, 0, 0), new Point3(0.01, 0, 0)),
+      PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)),
       0.01,
       0.0,
       origin)];
-    function endX(workOrigin:Point3):Float {
+    function endX(workOrigin:Vec3):Float {
       var placed = new ToolpathProgram(probeOps, new ToolLibrary(), [new Setup("1", workOrigin)]);
       var lowered = ToolpathMotion.lower(placed, machine);
       var motion:motionkit.program.MotionProgram = cast lowered.program;
@@ -232,13 +231,13 @@ class ToolpathMotionTests {
       }
       throw "probed setup produced no path";
     }
-    if (Math.abs(endX(new Point3(0.003, 0, 0)) - endX(new Point3(0,
+    if (Math.abs(endX(new Vec3(0.003, 0, 0)) - endX(new Vec3(0,
       0, 0)) - 0.003) > 1e-9) throw "probed origin must move the lowered path by the probe difference";
     var robotBinding = PathMergeBudgetChecks.fixture();
     var blueprint = robotBinding.blueprint;
     PathMergeBudgetChecks.run(robotBinding);
     var compiled = robotBinding.compile(pathProgram([ToolpathOp.Move(Cut,
-      PathGeometry.Line(new Point3(0, 0, 0), new Point3(0.01, 0, 0)),
+      PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)),
       0.01,
       0,
       Provenance.cam(8))]),
@@ -250,17 +249,17 @@ class ToolpathMotionTests {
     // corner after it is where the machine stops.
     var entryOps = [
       ToolpathOp.Move(Rapid,
-        PathGeometry.Line(new Point3(0, 0, 0.012), new Point3(0, 0, 0.006)),
+        PathGeometry.Line(new Vec3(0, 0, 0.012), new Vec3(0, 0, 0.006)),
         0.0,
         0.0,
         Provenance.cam(9)),
       ToolpathOp.Move(Cut,
-        PathGeometry.Line(new Point3(0, 0, 0.006), new Point3(0, 0, 0.002)),
+        PathGeometry.Line(new Vec3(0, 0, 0.006), new Vec3(0, 0, 0.002)),
         0.002,
         0.0,
         Provenance.cam(10)),
       ToolpathOp.Move(Cut,
-        PathGeometry.Line(new Point3(0, 0, 0.002), new Point3(0.01, 0, 0.002)),
+        PathGeometry.Line(new Vec3(0, 0, 0.002), new Vec3(0.01, 0, 0.002)),
         0.01,
         0.0,
         Provenance.cam(11))
@@ -300,9 +299,9 @@ class ToolpathMotionTests {
       * 0.5))) throw "smaller corner tolerance must create a tighter G2 blend";
     for (tolerance in [0.0, 0.0001]) {
       var tangentResult = ToolpathMotion.lower(pathProgram([
-        ToolpathOp.Move(Cut, PathGeometry.Line(new Point3(0, 0, 0), new Point3(0.05, 0, 0)), 0.01, tolerance, origin),
+        ToolpathOp.Move(Cut, PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.05, 0, 0)), 0.01, tolerance, origin),
         ToolpathOp.Move(Cut,
-          PathGeometry.Arc(new Point3(0.05, 0.02, 0), 0.02, -Math.PI * 0.5, Math.PI * 0.5),
+          PathGeometry.Arc(new Vec3(0.05, 0.02, 0), 0.02, -Math.PI * 0.5, Math.PI * 0.5),
           0.01,
           tolerance,
           origin)
@@ -320,9 +319,9 @@ class ToolpathMotionTests {
       }
     }
     var eventResult = ToolpathMotion.lower(pathProgram([
-      ToolpathOp.Move(Cut, PathGeometry.Line(new Point3(0, 0, 0), new Point3(0.01, 0, 0)), 0.01, 0.0002, origin),
+      ToolpathOp.Move(Cut, PathGeometry.Line(new Vec3(0, 0, 0), new Vec3(0.01, 0, 0)), 0.01, 0.0002, origin),
       ToolpathOp.Coolant(true, false, origin),
-      ToolpathOp.Move(Cut, PathGeometry.Line(new Point3(0.01, 0, 0), new Point3(0.01, 0.01, 0)), 0.01, 0.0004, origin)
+      ToolpathOp.Move(Cut, PathGeometry.Line(new Vec3(0.01, 0, 0), new Vec3(0.01, 0.01, 0)), 0.01, 0.0004, origin)
     ]),
       new MachineBinding("work", "x", "y", "z", 0.2, new toolpathkit.motion.ToolpathChannels("")));
     var eventProgram:motionkit.program.MotionProgram = cast eventResult.program;

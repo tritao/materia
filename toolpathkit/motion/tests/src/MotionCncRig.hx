@@ -1,12 +1,12 @@
 import cnckit.CncController;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 import toolpathkit.motion.MachineBinding;
 
 /** CNC controller and physical binding for integration tests pending relocation. */
 class MotionCncRig {
   public final controller:CncController = new CncController();
   public final binding:MachineBinding;
-  public final start:Point3;
+  public final start:Vec3;
 
   public function new(frameId:String,
       xAxisId:String,
@@ -23,6 +23,6 @@ class MotionCncRig {
       new toolpathkit.motion.ToolpathChannels(""),
       positionTolerance);
     var initial = initialPosition == null ? [0.0, 0.0, 0.0] : initialPosition;
-    start = new Point3(initial[0], initial[1], initial[2]);
+    start = new Vec3(initial[0], initial[1], initial[2]);
   }
 }

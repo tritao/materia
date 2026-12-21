@@ -1,5 +1,7 @@
 package toolpathkit.geometry;
 
+
+import spatialkit.Vec3;
 /** Translates paths and offsets planar closed contours without CAM dependencies. */
 class GeometryOffset {
   public static function translate(geometry:PathGeometry, offset:Array<Float>):PathGeometry {
@@ -16,11 +18,11 @@ class GeometryOffset {
     };
   }
 
-  static function point(value:Point3, offset:Array<Float>):Point3 return new Point3(value.x + offset[0],
+  static function point(value:Vec3, offset:Array<Float>):Vec3 return new Vec3(value.x + offset[0],
     value.y + offset[1],
     value.z + offset[2]);
   /** Round corners that open toward the cutter and trim the other joins. */
-  public static function profile(vertices:Array<Point3>, radius:Float, depth:Float, outside:Bool):Array<PathGeometry> {
+  public static function profile(vertices:Array<Vec3>, radius:Float, depth:Float, outside:Bool):Array<PathGeometry> {
     if (vertices == null || vertices.length < 3 || !Math.isFinite(radius) || radius <= 0.0
       || !Math.isFinite(depth)) throw "profile offset needs a contour, positive radius and finite depth";
     var count = vertices.length;
@@ -35,7 +37,7 @@ class GeometryOffset {
     signedArea *= 0.5;
     if (Math.abs(signedArea) < 1e-14) throw "profile offset needs a nonzero contour area";
     var orientation = signedArea > 0.0 ? 1.0 : -1.0;
-    var shiftedStarts:Array<Point3> = [], shiftedEnds:Array<Point3> = [];
+    var shiftedStarts:Array<Vec3> = [], shiftedEnds:Array<Vec3> = [];
     var convex:Array<Bool> = [];
     for (i in 0...count) {
       var a = vertices[i], b = vertices[(i + 1) % count];
@@ -44,8 +46,8 @@ class GeometryOffset {
       var direction = outside ? 1.0 : -1.0;
       var nx = direction * orientation * dy * radius / length;
       var ny = -direction * orientation * dx * radius / length;
-      shiftedStarts.push(new Point3(a.x + nx, a.y + ny, depth));
-      shiftedEnds.push(new Point3(b.x + nx, b.y + ny, depth));
+      shiftedStarts.push(new Vec3(a.x + nx, a.y + ny, depth));
+      shiftedEnds.push(new Vec3(b.x + nx, b.y + ny, depth));
     }
     for (i in 0...count) {
       var previous = (i + count - 1) % count;
@@ -74,7 +76,7 @@ class GeometryOffset {
       var u = ((q.x - p.x) * ry - (q.y - p.y) * rx) / denominator;
       if (t < -1e-9
         || t > 1.0 + 1e-9 || u < -1e-9 || u > 1.0 + 1e-9) throw "CAM profile offset exceeds a narrow feature";
-      var meeting = new Point3(p.x + t * rx, p.y + t * ry, depth);
+      var meeting = new Vec3(p.x + t * rx, p.y + t * ry, depth);
       shiftedEnds[previous] = meeting;
       shiftedStarts[i] = meeting;
     }
@@ -95,13 +97,13 @@ class GeometryOffset {
       var arcDirection = outside ? orientation : -orientation;
       if (arcDirection > 0.0) while (sweep <= 0.0) sweep += 2.0 * Math.PI;
       else while (sweep >= 0.0) sweep -= 2.0 * Math.PI;
-      result.push(PathGeometry.Arc(new Point3(vertex.x, vertex.y, depth), radius, startAngle, sweep));
+      result.push(PathGeometry.Arc(new Vec3(vertex.x, vertex.y, depth), radius, startAngle, sweep));
     }
     validateProfile(vertices, result, radius, !outside);
     return result;
   }
 
-  public static function validateProfile(vertices:Array<Point3>,
+  public static function validateProfile(vertices:Array<Vec3>,
       path:Array<PathGeometry>,
       radius:Float,
       expectedInside:Bool):Void {
@@ -128,7 +130,7 @@ class GeometryOffset {
     }
   }
 
-  static function insidePolygon(point:Point3, polygon:Array<Point3>):Bool {
+  static function insidePolygon(point:Vec3, polygon:Array<Vec3>):Bool {
     var inside = false;
     for (i in 0...polygon.length) {
       var a = polygon[i], b = polygon[(i + 1) % polygon.length];
@@ -138,7 +140,7 @@ class GeometryOffset {
     return inside;
   }
 
-  static function segmentDistance(a:Point3, b:Point3, c:Point3, d:Point3):Float {
+  static function segmentDistance(a:Vec3, b:Vec3, c:Vec3, d:Vec3):Float {
     var ax = b.x - a.x, ay = b.y - a.y;
     var cx = d.x - c.x, cy = d.y - c.y;
     var denominator = ax * cy - ay * cx;
@@ -151,7 +153,7 @@ class GeometryOffset {
       Math.min(pointSegmentDistance(c, a, b), pointSegmentDistance(d, a, b)));
   }
 
-  static function pointSegmentDistance(point:Point3, a:Point3, b:Point3):Float {
+  static function pointSegmentDistance(point:Vec3, a:Vec3, b:Vec3):Float {
     var dx = b.x - a.x, dy = b.y - a.y;
     var t = Math.max(0.0, Math.min(1.0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy)));
     var x = point.x - a.x - t * dx, y = point.y - a.y - t * dy;

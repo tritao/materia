@@ -370,7 +370,7 @@ class BenchMillChecks {
     controller.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
     var compiled = cnckit.CncCompiler.compileDetailed(job.program,
       controller,
-      new toolpathkit.geometry.Point3(mill.specs[0].initial / 1000,
+      new spatialkit.Vec3(mill.specs[0].initial / 1000,
       mill.specs[1].initial / 1000,
       mill.specs[2].initial / 1000));
     if (compiled.diagnostics.length != 0) throw 'Mill exported G-code does not recompile: ${compiled.diagnostics}';
@@ -603,9 +603,9 @@ class EnclosedMillChecks {
     probeController.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
     var probe = cnckit.CncCompiler.compileDetailed("G21 G90 G54\nG0 X0 Y0 Z0\nM2",
       probeController,
-      new toolpathkit.geometry.Point3(0, 0, 0));
+      new spatialkit.Vec3(0, 0, 0));
     if (probe.diagnostics.length != 0) throw "G54 datum probe does not compile";
-    var commanded:Null<toolpathkit.geometry.Point3> = null;
+    var commanded:Null<spatialkit.Vec3> = null;
     var probeFrame = toolpathkit.path.ToolpathFrame.of(probe.program);
     for (op in probe.program.ops) {
       probeFrame.advance(op);
@@ -638,7 +638,7 @@ class EnclosedMillChecks {
     controller.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
     var compiled = cnckit.CncCompiler.compileDetailed(job.program,
       controller,
-      new toolpathkit.geometry.Point3(cell.mill.specs[0].initial / 1000,
+      new spatialkit.Vec3(cell.mill.specs[0].initial / 1000,
       cell.mill.specs[1].initial / 1000,
       cell.mill.specs[2].initial / 1000));
     if (compiled.diagnostics.length != 0) throw "Enclosed CNC program does not compile";
@@ -648,7 +648,7 @@ class EnclosedMillChecks {
       case _:
         null;
     }];
-    var end:Null<toolpathkit.geometry.Point3> = null;
+    var end:Null<spatialkit.Vec3> = null;
     for (geometry in machineMoves) if (geometry != null) end = toolpathkit.geometry.GeometryTools.pointAt(geometry,
       toolpathkit.geometry.GeometryTools.length(geometry));
     if (end == null || Math.abs(end.x - cell.loadPosition[0] / 1000) > 1e-9

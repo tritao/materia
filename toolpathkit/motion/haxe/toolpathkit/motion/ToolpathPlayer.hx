@@ -13,7 +13,7 @@ import processkit.session.AssemblyRobot;
 import processkit.session.SessionCapabilities.SessionPlanAhead;
 import processkit.session.SessionMember;
 import robotkit.runtime.EncoderMonitor;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 import toolpathkit.motion.ToolpathSourceMap;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathProgram;
@@ -32,7 +32,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   final source:String;
   final loop:Bool;
   /** Compiles the program from the machine's position into `program` and `sourceMap`, and returns the compiled toolpath. */
-  var compileFrom:Point3->ToolpathProgram;
+  var compileFrom:Vec3->ToolpathProgram;
   /** Machine coordinates from the axis joints' positions, and those joints' indices on the robot. */
   var solver:AxisKinematics;
   var axisJoints:Array<Int>;
@@ -146,7 +146,7 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
   function compileFromRobot():Void {
     var positions = robot.robot.snapshot().positions;
     var pose = solver.forward([for (index in axisJoints) positions.get(index)]);
-    compileFrom(new Point3(pose.x, pose.y, pose.z));
+    compileFrom(new Vec3(pose.x, pose.y, pose.z));
   }
 
   /**
@@ -155,14 +155,14 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
 	 * micrometres while still satisfying the motion completion tolerance. Where the robot stands when
 	 * nothing has been commanded.
 	 */
-  function machinePositionAtMotionEnd():Point3 {
+  function machinePositionAtMotionEnd():Vec3 {
     var joints = motion.commandedPositions();
     if (joints == null) {
       var actual = robot.robot.snapshot().positions;
       joints = [for (index in axisJoints) actual.get(index)];
     }
     var pose = solver.forward(joints);
-    return new Point3(pose.x, pose.y, pose.z);
+    return new Vec3(pose.x, pose.y, pose.z);
   }
 
   // ---- the machine ---------------------------------------------------------------------------------------------------

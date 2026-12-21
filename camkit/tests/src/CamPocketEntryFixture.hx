@@ -1,6 +1,6 @@
 import camkit.CamContour;
 import camkit.CamJob;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.tool.Tool;
 
@@ -65,9 +65,9 @@ class CamPocketEntryFixture {
   }
 
   static function rectangle(width:Float, height:Float):CamContour return new CamContour([
-    new Point3(0, 0, 0),
-    new Point3(width, 0, 0),
-    new Point3(width, height, 0),
-    new Point3(0, height, 0)
+    new Vec3(0, 0, 0),
+    new Vec3(width, 0, 0),
+    new Vec3(width, height, 0),
+    new Vec3(0, height, 0)
   ]);
 }

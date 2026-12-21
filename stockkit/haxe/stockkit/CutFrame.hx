@@ -1,18 +1,18 @@
 package stockkit;
 
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 
 /**
   A rigid frame in the workpiece: its origin and its unit, right-handed axes, in workpiece coordinates (metres). A
   point given in the frame sits at origin + x px + y py + z pz.
 **/
 class CutFrame {
-  public final origin:Point3;
-  public final x:Point3;
-  public final y:Point3;
-  public final z:Point3;
+  public final origin:Vec3;
+  public final x:Vec3;
+  public final y:Vec3;
+  public final z:Vec3;
 
-  public function new(origin:Point3, x:Point3, y:Point3, z:Point3) {
+  public function new(origin:Vec3, x:Vec3, y:Vec3, z:Vec3) {
     for (p in [origin, x, y, z]) if (p == null || !Math.isFinite(p.x) || !Math.isFinite(p.y) || !Math.isFinite(p.z))
       throw "cut frame needs a finite origin and axes";
     var axes = [x, y, z];
@@ -29,12 +29,12 @@ class CutFrame {
   }
 
   /** The workpiece's own frame moved by `origin`. */
-  public static function translation(origin:Point3):CutFrame
-    return new CutFrame(origin, new Point3(1, 0, 0), new Point3(0, 1, 0), new Point3(0, 0, 1));
+  public static function translation(origin:Vec3):CutFrame
+    return new CutFrame(origin, new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
 
   /** A point given in this frame, in the workpiece. */
-  public function place(p:Point3):Point3
-    return new Point3(origin.x + x.x * p.x + y.x * p.y + z.x * p.z,
+  public function place(p:Vec3):Vec3
+    return new Vec3(origin.x + x.x * p.x + y.x * p.y + z.x * p.z,
       origin.y + x.y * p.x + y.y * p.y + z.y * p.z,
       origin.z + x.z * p.x + y.z * p.y + z.z * p.z);
 

@@ -5,10 +5,10 @@ import cadkit.modeling.Vector;
 import camkit.CamContour;
 import camkit.CamJob;
 import oracle.ExactOracle;
+import spatialkit.Vec3;
 import stockkit.CutMove;
 import stockkit.CutMoves;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;
 
@@ -26,8 +26,8 @@ class OracleFixtures {
 
   public static function run():Void {
     var r = 0.003, length = 0.02;
-    var a = new Point3(0.01, 0.01, 0), b = new Point3(0.03, 0.01, 0);
-    function slot(depth:Float):PathGeometry return Line(new Point3(a.x, a.y, -depth), new Point3(b.x, b.y, -depth));
+    var a = new Vec3(0.01, 0.01, 0), b = new Vec3(0.03, 0.01, 0);
+    function slot(depth:Float):PathGeometry return Line(new Vec3(a.x, a.y, -depth), new Vec3(b.x, b.y, -depth));
 
     // Flat end mill slot: stadium footprint times depth.
     var d = 0.002;
@@ -82,7 +82,7 @@ class OracleFixtures {
 
     // Plunge from above the stock: only the part below the top is removed.
     var plunge = removal(CutterProfile.flat(2 * r, 0.02),
-      [Line(new Point3(0.02, 0.01, 0.001), new Point3(0.02, 0.01, -0.003))],
+      [Line(new Vec3(0.02, 0.01, 0.001), new Vec3(0.02, 0.01, -0.003))],
       "plunge");
     relative(plunge.removed, Math.PI * r * r * 0.003, "plunge removes a cylinder");
     plunge.stock.close();
@@ -91,7 +91,7 @@ class OracleFixtures {
     d = 0.004;
     var rho = 0.005;
     var arc = removal(CutterProfile.ball(2 * r, 0.02),
-      [Arc(new Point3(0.02, 0.01, -d), rho, 0, Math.PI)],
+      [Arc(new Vec3(0.02, 0.01, -d), rho, 0, Math.PI)],
       "ball half arc");
     relative(arc.removed,
       ballSection * rho * Math.PI + ballTool, "ball arc removes its section revolved plus the tool");
@@ -105,7 +105,7 @@ class OracleFixtures {
 
     // Full circle: the section revolved all the way round, with no caps.
     var circle = removal(CutterProfile.ball(2 * r, 0.02),
-      [Arc(new Point3(0.02, 0.01, -d), rho, Math.PI / 2, -2 * Math.PI)],
+      [Arc(new Vec3(0.02, 0.01, -d), rho, Math.PI / 2, -2 * Math.PI)],
       "ball full circle");
     Assert.near(circle.removed / (ballSection * rho * 2 * Math.PI),
       1.0,
@@ -116,7 +116,7 @@ class OracleFixtures {
     // Caps reaching round into the sweep are refused, not mis-checked.
     var refused = false;
     try ExactOracle.sweptSolid(CutterProfile.ball(2 * r,
-      0.02), Arc(new Point3(0.02, 0.01, -d), rho, 0, 1.9 * Math.PI)).close() catch (_:Dynamic) refused = true;
+      0.02), Arc(new Vec3(0.02, 0.01, -d), rho, 0, 1.9 * Math.PI)).close() catch (_:Dynamic) refused = true;
     Assert.check(refused, "an arc whose caps overlap its sweep is refused");
 
     camProgram();
@@ -128,17 +128,17 @@ class OracleFixtures {
   **/
   static function camProgram():Void {
     var contour = new CamContour([
-      new Point3(0.01, 0.005, 0),
-      new Point3(0.03, 0.005, 0),
-      new Point3(0.03, 0.015, 0),
-      new Point3(0.01, 0.015, 0)
+      new Vec3(0.01, 0.005, 0),
+      new Vec3(0.03, 0.005, 0),
+      new Vec3(0.03, 0.015, 0),
+      new Vec3(0.01, 0.015, 0)
     ]);
     var tool = Tool.shaped(2, 0.0, CutterProfile.flat(0.002, 0.02));
     // One 2 mm level: a 10% ramp would need 20 mm, longer than the first
     // 18 mm pass, so CamKit plunges vertically. The oracle cannot build the
     // swept solid of a ramp (XY and Z together) and would refuse it.
     var program = new CamJob(0.005,
-      12000, new Point3(0, 0, 0.005)).pocket(contour, tool, -0.002, 0.01, 0.0015, 0.002).finish();
+      12000, new Vec3(0, 0, 0.005)).pocket(contour, tool, -0.002, 0.01, 0.0015, 0.002).finish();
     // Moves wholly above the stock cannot cut it; skipping them saves booleans.
     var moves = [for (move in CutMoves.fromProgram(program)) if (switch move.motion {
       case Path(geometry):

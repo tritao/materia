@@ -1,14 +1,14 @@
 package camkit;
 
 import cadkit.Shape;
-import toolpathkit.geometry.Point3;
+import spatialkit.Vec3;
 
 /** A point of a guide curve in work XY, millimetres. */
 typedef CamGuidePoint = {x:Float, y:Float};
 
 /** A path's tip positions, metres, and how far above its start the tool may come down rapid (the stock there along the
  * tool axis), metres. */
-typedef CamSurfacePath = {points:Array<Point3>, above:Float};
+typedef CamSurfacePath = {points:Array<Vec3>, above:Float};
 
 /** The cutting end dropped onto the part: a ball, or a flat end mill whose bottom rests on what is under it. */
 enum CamSurfaceCutter {
@@ -249,9 +249,9 @@ class CamSurface {
   }
 
   function drops(guide:Array<CamGuidePoint>, step:Float, floor:Float, closed:Bool,
-      tolerance:Float):Array<Array<Point3>> {
+      tolerance:Float):Array<Array<Vec3>> {
     if (guide.length < 2 || !(step > 0)) throw "CAM surface guide needs two points and a positive step";
-    var points = closed ? guide.concat([guide[0]]) : guide, runs:Array<Array<Point3>> = [], run:Array<Point3> = [];
+    var points = closed ? guide.concat([guide[0]]) : guide, runs:Array<Array<Vec3>> = [], run:Array<Vec3> = [];
     function close():Void {
       if (run.length >= 2) runs.push(simplify(run, tolerance));
       run = [];
@@ -268,7 +268,7 @@ class CamSurface {
           continue;
         }
         if (run.length > 0) refine(run, run[run.length - 1], x, y, z, 0);
-        run.push(new Point3(x / 1000, y / 1000, z / 1000));
+        run.push(new Vec3(x / 1000, y / 1000, z / 1000));
       }
     }
     close();
@@ -290,19 +290,19 @@ class CamSurface {
 
   /** Adds to `run` the drops between its last point `a` and (`x`, `y`, `z`) where the part stands above the straight move:
 	 * the rest height can rise faster than a step resolves (a cutter coming onto a round's flank). */
-  function refine(run:Array<Point3>, a:Point3, x:Float, y:Float, z:Float, depth:Int):Void {
+  function refine(run:Array<Vec3>, a:Vec3, x:Float, y:Float, z:Float, depth:Int):Void {
     if (depth >= REFINEMENTS) return;
     var mx = (a.x * 1000 + x) / 2, my = (a.y * 1000 + y) / 2, mz = tip(mx, my);
     if (mz - (a.z * 1000 + z) / 2 <= CHORD) return;
     refine(run, a, mx, my, mz, depth + 1);
-    var m = new Point3(mx / 1000, my / 1000, mz / 1000);
+    var m = new Vec3(mx / 1000, my / 1000, mz / 1000);
     run.push(m);
     refine(run, m, x, y, z, depth + 1);
   }
 
   /** The points of `points` that keep every dropped one within `tolerance` (mm) of the straight move replacing it
 	 * (Douglas–Peucker). */
-  static function simplify(points:Array<Point3>, tolerance:Float):Array<Point3> {
+  static function simplify(points:Array<Vec3>, tolerance:Float):Array<Vec3> {
     var keep = [for (_ in points) false];
     keep[0] = keep[points.length - 1] = true;
     var spans = [{from: 0, to: points.length - 1}];
@@ -325,7 +325,7 @@ class CamSurface {
   }
 
   /** Distance from `b` to segment ac. */
-  static function offLine(b:Point3, a:Point3, c:Point3):Float {
+  static function offLine(b:Vec3, a:Vec3, c:Vec3):Float {
     var ux = c.x - a.x, uy = c.y - a.y, uz = c.z - a.z, l2 = ux * ux + uy * uy + uz * uz;
     var t = l2 == 0 ? 0 : Math.max(0, Math.min(1, ((b.x - a.x) * ux + (b.y - a.y) * uy + (b.z - a.z) * uz) / l2));
     var dx = b.x - a.x - t * ux, dy = b.y - a.y - t * uy, dz = b.z - a.z - t * uz;

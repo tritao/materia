@@ -12,13 +12,13 @@ import cnckit.CncController;
 import cnckit.CncDialect;
 import cnckit.CncWriter;
 import nativekit.scene.GeometryData;
+import spatialkit.Vec3;
 import stockkit.CutMove;
 import stockkit.CutMoves;
 import stockkit.Stock;
 import stockkit.StockColoring;
 import stockkit.StockLattice;
 import stockkit.StockTimeline;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
@@ -71,7 +71,7 @@ class StockSimulationSession {
     this.depth = depth;
     var program = demoProgram();
     var controller = new CncController(LinuxCnc, program.program.tools);
-    var setup = new Setup("1", new Point3(0, 0, 0), new SetupStock(0, width, 0, height, 0, -depth, program.safeZ));
+    var setup = new Setup("1", new Vec3(0, 0, 0), new SetupStock(0, width, 0, height, 0, -depth, program.safeZ));
     var authored = new ToolpathProgram(program.program.ops, program.program.tools, [setup]);
     var text = CncWriter.write(authored, controller);
     gcode = text.split("\n");
@@ -86,7 +86,7 @@ class StockSimulationSession {
     }];
     // Work coordinates put the block's top corner at the origin; the object centres the
     // block, so object = work - (width / 2, height / 2, -depth / 2).
-    moves = CutMoves.fromProgram(compiled.program, new Point3(width / 2, height / 2, -depth / 2));
+    moves = CutMoves.fromProgram(compiled.program, new Vec3(width / 2, height / 2, -depth / 2));
     // Rays at cell centres, so none lies exactly on the program's millimetre-round walls,
     // where cut stock and the finished part's mesh could disagree about which side it is on.
     var lattice = StockLattice.covering(-width / 2, -height / 2, -depth / 2, width / 2, height / 2, depth / 2, SPACING);
@@ -241,7 +241,7 @@ class StockSimulationSession {
     outer:Array<Float>,
     boss:Array<Float>,
     pocketDepth:Float,
-    holes:Array<Point3>,
+    holes:Array<Vec3>,
     holeDiameter:Float,
     holeDepth:Float
   } {
@@ -258,10 +258,10 @@ class StockSimulationSession {
     var holeDepth = Math.min(0.8 * depth, 0.008);
     var inset = margin / 2;
     var holes = [
-      new Point3(inset, inset, 0),
-      new Point3(width - inset, inset, 0),
-      new Point3(width - inset, height - inset, 0),
-      new Point3(inset, height - inset, 0)
+      new Vec3(inset, inset, 0),
+      new Vec3(width - inset, inset, 0),
+      new Vec3(width - inset, height - inset, 0),
+      new Vec3(inset, height - inset, 0)
     ];
     var mm = 1000.0;
     function rectangle(r:Array<Float>):Curve return Curve.polyline([
@@ -316,7 +316,7 @@ class StockSimulationSession {
     outer:Array<Float>,
     boss:Array<Float>,
     pocketDepth:Float,
-    holes:Array<Point3>,
+    holes:Array<Vec3>,
     holeDiameter:Float,
     holeDepth:Float
   }):Part {

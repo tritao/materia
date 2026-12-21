@@ -68,7 +68,7 @@ Example:
 ```haxe
 var tool = new Tool(2, 0.0, 0.002);
 var contour = CamSheetProfiles.fromPlan(sheetPlan, "gantry-bracket");
-var setup = new Setup("1", new Point3(0, 0, 0),
+var setup = new Setup("1", new Vec3(0, 0, 0),
   new SetupStock(0.0, 0.05, 0.0, 0.05, 0.0, -0.003, 0.005));
 var program = new CamJob(0.005, 12000)
   .profile(contour, tool, -0.002, 0.01)

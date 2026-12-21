@@ -1,4 +1,8 @@
 import CadKit;
+import DrillTapProcessPlan.PlannedOperation;
+import DrillTapTooling.DrillTapCutter;
+import DrillTapTooling.DrillTapTool;
+import ReferenceHousing.HousingFeature;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Part;
@@ -14,20 +18,16 @@ import machinekit.assembly.PosedParts;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import spatialkit.Vec3;
+import toolpathkit.geometry.GeometryTools;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.motion.ToolpathChannels;
 import toolpathkit.motion.ToolpathMotion;
-import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathOp;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
 import toolpathkit.setup.TravelEnvelope;
 import toolpathkit.tool.Tool;
-import DrillTapTooling.DrillTapCutter;
-import DrillTapTooling.DrillTapTool;
-import DrillTapProcessPlan.PlannedOperation;
-import ReferenceHousing.HousingFeature;
 
 /** One operation's program: its work offset (machine millimetres), the toolpath and the G-code written from it. */
 typedef HousingProgram = {setup:String, code:Int, workOffset:Array<Float>, program:ToolpathProgram, source:String};
@@ -224,7 +224,7 @@ class DrillTapHousingProgram {
     var safe = (setup == "op1" ? l.op1Swing : l.op2Swing) + DrillTapLayout.CLEARANCE;
     // The spindle starts at the top stop over the table centre (machine zero), here in work coordinates.
     var job = new CamJob(safe / 1000, speed("T02"),
-      new Point3(-offset[0] / 1000, -offset[1] / 1000, -offset[2] / 1000));
+      new Vec3(-offset[0] / 1000, -offset[1] / 1000, -offset[2] / 1000));
     var roughFeed = roughingCm3PerMin * 1000 / (ROUGH_DOWN * ROUGH_OVER);
     var reaches = l.reaches();
     for (op in ops) if (op.setup == setup) {
@@ -239,9 +239,9 @@ class DrillTapHousingProgram {
       job.index(A_JOINT, aFor(op.index), '$setup@${op.index}');
       job.withSpindleSpeed(speed(op.tool));
       var ref = '${op.tool}:${op.features.join(",")}';
-      function entry(f:HousingFeature):Point3 {
+      function entry(f:HousingFeature):Vec3 {
         var e = F.transformPoint(frame, f.entry.x, f.entry.y, f.entry.z);
-        return new Point3(e.x / 1000, e.y / 1000, e.z / 1000);
+        return new Vec3(e.x / 1000, e.y / 1000, e.z / 1000);
       }
       function hole(f:HousingFeature, depth:Float):Void
         tips.push({feature: f.id, tool: op.tool, degrees: op.index, tip: f.entry.subtract(f.approach.scale(depth))});
@@ -340,7 +340,7 @@ class DrillTapHousingProgram {
         case "T04":
           for (f in features) {
             var e = entry(f), r = f.diameter() / 2000, sides = 72;
-            var circle = new CamContour([for (i in 0...sides) new Point3(e.x + r * Math.cos(2 * Math.PI * i / sides),
+            var circle = new CamContour([for (i in 0...sides) new Vec3(e.x + r * Math.cos(2 * Math.PI * i / sides),
               e.y + r * Math.sin(2 * Math.PI * i / sides), e.z)]);
             job.pocket(circle, tool, e.z - f.depth() / 1000, DrillTapProcessPlan.FINISH_FEED / 60000,
               0.4 * tool.diameter, 0.002,
@@ -382,7 +382,7 @@ class DrillTapHousingProgram {
       }
     }
     var program = job.finish(new Setup(Std.string(code - 53),
-      new Point3(offset[0] / 1000, offset[1] / 1000, offset[2] / 1000)));
+      new Vec3(offset[0] / 1000, offset[1] / 1000, offset[2] / 1000)));
     var controller = controllerFor(l, library);
     return {
       setup: setup,
@@ -407,8 +407,8 @@ class DrillTapHousingProgram {
   /** The machine's travel, metres: X and Y about the table centre, Z from the top stop down the whole stroke. */
   public static function travel(l:DrillTapLayout):TravelEnvelope {
     var c = l.capacity, stroke = c.zTravel + l.toolChangeHeight;
-    return new TravelEnvelope(new Point3(-c.xTravel / 2000, -c.yTravel / 2000, -stroke / 1000),
-      new Point3(c.xTravel / 2000, c.yTravel / 2000, 0));
+    return new TravelEnvelope(new Vec3(-c.xTravel / 2000, -c.yTravel / 2000, -stroke / 1000),
+      new Vec3(c.xTravel / 2000, c.yTravel / 2000, 0));
   }
 
   public static function main():Void {
@@ -430,7 +430,7 @@ class DrillTapHousingProgram {
     for (p in programs) {
       std.fs.Files.writeText('$dir/housing-${p.setup}.ngc', p.source).unwrap();
       // The G-code reads back to the same moves and indexes.
-      var start = new Point3(0, 0, 0);
+      var start = new Vec3(0, 0, 0);
       var compiled = CncCompiler.compileDetailed(p.source, controller, start, travel(l));
       check(compiled.diagnostics.length == 0, '${p.setup} G-code compiles back: ${compiled.diagnostics}');
       var written = motions(p.program.ops), read = motions(compiled.program.ops);
@@ -490,7 +490,7 @@ class DrillTapHousingProgram {
     return out;
   }
 
-  static function end(g:toolpathkit.geometry.PathGeometry):Point3
+  static function end(g:toolpathkit.geometry.PathGeometry):Vec3
     return GeometryTools.pointAt(g, GeometryTools.length(g));
 
   /**

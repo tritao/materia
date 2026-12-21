@@ -3,8 +3,8 @@ import cnckit.CncCompiler;
 import cnckit.CncController;
 import materia.assembly.AssemblyFrames as F;
 import materia.project.SceneArtifact;
+import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
-import toolpathkit.geometry.Point3;
 import toolpathkit.path.ToolpathFrame;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.Tool;
@@ -134,7 +134,7 @@ class MillMachiningChecks {
         tool.length,
         CutterProfile.decode(tool.profile)));
       controller.setWorkOffset(54, job.workOffset[0], job.workOffset[1], job.workOffset[2]);
-      var compiled = CncCompiler.compileDetailed(job.program, controller, new Point3(0, 0, 0));
+      var compiled = CncCompiler.compileDetailed(job.program, controller, new Vec3(0, 0, 0));
       check(compiled.diagnostics.length == 0, id + " G-code compiles: " + compiled.diagnostics);
       var frame = ToolpathFrame.of(compiled.program), moves = 0;
       for (op in compiled.program.ops) {

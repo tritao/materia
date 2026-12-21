@@ -3,9 +3,9 @@ package fixtures;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import oracle.ExactOracle;
+import spatialkit.Vec3;
 import std.test.Shards.TestGroup;
 import toolpathkit.geometry.PathGeometry;
-import toolpathkit.geometry.Point3;
 import toolpathkit.tool.CutterProfile;
 
 typedef ChainTool = {
@@ -93,7 +93,7 @@ class ChainFixtures {
   static function ballArcRefused():Void {
     var refused = false;
     try ExactOracle.sweptSolid(CutterProfile.ball(2 * RADIUS,
-      0.02), Arc(new Point3(0, 0, 0), RADIUS, 0, Math.PI / 2)).close() catch (_:Dynamic) refused = true;
+      0.02), Arc(new Vec3(0, 0, 0), RADIUS, 0, Math.PI / 2)).close() catch (_:Dynamic) refused = true;
     Assert.check(refused, "a ball-mill arc of the ball's own radius is refused");
   }
 
@@ -101,7 +101,7 @@ class ChainFixtures {
   static function roundedRectangle(profile:CutterProfile, depth:Float, corner:Float, origin:Vector, label:String):Void {
     var a = 0.012, b = 0.007, z = origin.z - depth;
     var x0 = origin.x + 0.005, y0 = origin.y + 0.005;
-    function p(x:Float, y:Float):Point3 return new Point3(x0 + x, y0 + y, z);
+    function p(x:Float, y:Float):Vec3 return new Vec3(x0 + x, y0 + y, z);
     var moves:Array<PathGeometry> = [
       Line(p(corner, 0), p(corner + a, 0)),
       Arc(p(corner + a, corner), corner, -Math.PI / 2, Math.PI / 2),
@@ -121,7 +121,7 @@ class ChainFixtures {
   static function sCurve(profile:CutterProfile, depth:Float, corner:Float, origin:Vector, label:String):Void {
     var a = 0.008, z = origin.z - depth;
     var x0 = origin.x + 0.005, y0 = origin.y + 0.005;
-    function p(x:Float, y:Float):Point3 return new Point3(x0 + x, y0 + y, z);
+    function p(x:Float, y:Float):Vec3 return new Vec3(x0 + x, y0 + y, z);
     var moves:Array<PathGeometry> = [
       Line(p(0, 0), p(a, 0)),
       Arc(p(a, corner), corner, -Math.PI / 2, Math.PI / 2),
