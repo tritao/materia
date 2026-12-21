@@ -42,8 +42,12 @@ class RobotHost {
       Sys.println("       robotd identify DEVICE_PATH BAUD   print the connected board's controller id");
       return null;
     }
-    var authorization = args.indexOf("--server")
-      >= 0 ? new robotkit.auth.RobotAuthorization(optionValue("--auth=")) : null;
+    var authorization:Null<robotkit.auth.RobotAuthorization> = null;
+    if (args.indexOf("--server") >= 0) {
+      var authPath = optionValue("--auth=");
+      if (authPath == null || authPath.length == 0) throw "robotd requires --auth=FILE";
+      authorization = new robotkit.auth.RobotAuthorization(authPath);
+    }
     var requestedDeployment:Null<String> = null;
     var port = parsePort();
     var listenAddress = parseListenAddress();
@@ -52,13 +56,6 @@ class RobotHost {
     var deploymentPath = optionValue("--deployment=");
     var perceptionFixtureModel = optionValue("--perception-fixture-model=");
     var deployment = deploymentPath == null ? null : new RobotDeployment(deploymentPath);
-    var serialPath = deployment == null ? null : deployment.serialPath;
-    var baud = deployment == null ? 115200 : deployment.baud;
-    var controller = deployment == null ? null : deployment.controller;
-    var binding = deployment == null ? null : deployment.binding;
-    var targetError = deployment == null ? 0.0 : deployment.targetError;
-    var linkLossTimeoutNs = deployment == null ? std.Int64.ofInt(500000000) : deployment.linkLossTimeoutNs;
-    var clockSyncBoundNs = deployment == null ? std.Int64.ofInt(30000000) : deployment.clockSyncBoundNs;
     if (optionValue("--serial=") != null || optionValue("--controller=") != null || optionValue("--target-error=")
       != null || optionValue("--baud=") != null) throw "robotd: serial settings belong in --deployment";
     if (deployment != null
@@ -153,17 +150,18 @@ class RobotHost {
       for (channel in deployment.channels) blueprint.channels.push(channel);
     }
     if (args.indexOf("--server") >= 0) {
+      if (authorization == null) throw "robotd requires --auth=FILE";
       var serverSimulation:Null<SimulationHarness> = null;
       var serverRuntime:Null<RobotRuntime> = null;
       try {
-        if (serialPath != null) serverRuntime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
-          serialPath,
-          controller,
-          binding,
-          targetError,
-          baud,
-          linkLossTimeoutNs,
-          clockSyncBoundNs);
+        if (deployment != null) serverRuntime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
+          deployment.serialPath,
+          deployment.controller,
+          deployment.binding,
+          deployment.targetError,
+          deployment.baud,
+          deployment.linkLossTimeoutNs,
+          deployment.clockSyncBoundNs);
         else {
           var newServerSimulation = new SimulationHarness();
           serverSimulation = newServerSimulation;
@@ -179,7 +177,7 @@ class RobotHost {
           var pixels = std.bytes.Bytes.alloc(fixtureWidth * fixtureHeight * 3);
           for (index in 0...pixels.length) pixels.set(index, perceptionFixtureModel == null ? index % 251 : 51);
           var image = new robotkit.streams.CameraImage(fixtureWidth, fixtureHeight, "rgb8", pixels);
-          var oversizeImage = perceptionFixtureModel == null ? new robotkit.streams.CameraImage(1920,
+          final oversizeImage = perceptionFixtureModel == null ? new robotkit.streams.CameraImage(1920,
             1080,
             "rgb8",
             std.bytes.Bytes.alloc(1920 * 1080 * 3)) : null;
@@ -189,9 +187,10 @@ class RobotHost {
             var now = nativekit.ffi.NativeKit.nk_time_now_ns();
             if (std.Int64.compare(now, nextFixtureNs) < 0) return;
             fixtureSequence = std.Int64.add(fixtureSequence, std.Int64.ofInt(1));
-            if (oversizeImage != null && std.Int64.compare(fixtureSequence,
+            var oversize = oversizeImage;
+            if (oversize != null && std.Int64.compare(fixtureSequence,
               std.Int64.ofInt(1)) == 0) hostedRuntime.publishCameraFrame("demo/camera-oversize",
-              oversizeImage,
+              oversize,
               fixtureSequence,
               now,
               "camera.fixture");
@@ -252,14 +251,14 @@ class RobotHost {
     var inMemory = args.indexOf("--in-memory") >= 0;
     var simulation:Null<SimulationHarness> = null;
     var runtime:RobotRuntime;
-    if (serialPath != null) runtime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
-      serialPath,
-      controller,
-      binding,
-      targetError,
-      baud,
-      linkLossTimeoutNs,
-      clockSyncBoundNs);
+    if (deployment != null) runtime = robotkit.serial.SerialRuntimeEndpoint.createRuntime(blueprint,
+      deployment.serialPath,
+      deployment.controller,
+      deployment.binding,
+      deployment.targetError,
+      deployment.baud,
+      deployment.linkLossTimeoutNs,
+      deployment.clockSyncBoundNs);
     else if (inMemory) runtime = RobotRuntime.create(blueprint);
     else {
       var newSimulation = new SimulationHarness();
@@ -275,7 +274,7 @@ class RobotHost {
       simulation.step(std.Int64.ofInt(1));
     }
     var snapshot = runtime.snapshot();
-    var endpoint = serialPath != null ? "serial" : inMemory ? "in-memory" : "simkit";
+    var endpoint = deployment != null ? "serial" : inMemory ? "in-memory" : "simkit";
     Sys.println('robotd: compiled ${robot.name} with ${blueprint.jointCount} joints via $endpoint; '
       + 'native position=${snapshot.q.get(0)}');
     runtime.dispose();

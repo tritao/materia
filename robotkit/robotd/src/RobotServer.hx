@@ -72,7 +72,7 @@ class RobotServer {
   public var nextDeployment(default, null):Null<String> = null;
   final listenAddress:String;
   final robotId:Int;
-  final subscription:EventSubscription;
+  var subscription:Null<EventSubscription> = null;
   final behaviorRunner:Null<RobotBehaviorRunner>;
   var client:Null<TransportHandle>;
   final observers:Array<TransportHandle> = [];
@@ -88,7 +88,7 @@ class RobotServer {
   final inferenceSequences:Map<String, robotkit.protocol.StreamSequenceMsg> = [];
   final producedEvents = new RobotEventRing();
   final hostedRobot:RuntimeRobotAdapter;
-  var stream:RobotFrameStream;
+  var stream:RobotFrameStream = new RobotFrameStream();
   final snapshots = new RobotSnapshotMailbox();
   var sessionId:Int64 = std.Int64.ofInt(0);
   var nextSessionId:Int64 = std.Int64.ofInt(1);
@@ -149,13 +149,27 @@ class RobotServer {
     behaviorRunner = behavior == null ? null : new RobotBehaviorRunner(behavior);
     if (behaviorRunner != null) controlOwner = LocalBehavior;
     nativeRuntime = Runtime.start();
-    try {
+    listener = try {
       if (simulation != null) simulation.start();
       else runtime.start();
-      listener = TransportInterop.listen(port, listenAddress);
-      stream = new RobotFrameStream();
+      TransportInterop.listen(port, listenAddress);
+    } catch (error:Dynamic) {
+      var stopError:Null<Dynamic> = null;
+      try {
+        if (simulation != null) simulation.stop();
+        else runtime.stop();
+      } catch (cleanupError:Dynamic) {
+        stopError = cleanupError;
+        Sys.stderr().writeString('robotd: failed to stop runtime during startup cleanup: $cleanupError\n');
+      }
+      nativeRuntime.dispose();
+      if (stopError != null) throw '${Std.string(error)} (cleanup stop failed: ${Std.string(stopError)})';
+      throw error;
+    };
+    try {
       subscription = nativeRuntime.events.listen(onEvent);
     } catch (error:Dynamic) {
+      listener.close();
       var stopError:Null<Dynamic> = null;
       try {
         if (simulation != null) simulation.stop();
@@ -258,7 +272,11 @@ class RobotServer {
     if (disposed) return;
     hostedRobot.close();
     disposed = true;
-    subscription.dispose();
+    var activeSubscription = subscription;
+    if (activeSubscription != null) {
+      activeSubscription.dispose();
+      subscription = null;
+    }
     var currentClient = client;
     releaseRemoteOwner();
     client = null;
@@ -465,7 +483,9 @@ class RobotServer {
       return;
     }
     try {
-      outbound.get(transport.rawValue).configure(value.subscriptions);
+      var scheduler = outbound.get(transport.rawValue);
+      if (scheduler == null) throw "missing outbound scheduler";
+      scheduler.configure(value.subscriptions);
     } catch (_:Dynamic) {
       sendTo(transport,
         observerSession,
@@ -476,6 +496,7 @@ class RobotServer {
         observerSession));
       return;
     }
+    var principal = principalFor(transport);
     sendTo(transport,
       observerSession,
       RobotProtocol.welcome(new robotkit.protocol.Welcome(RobotFrame.VERSION,
@@ -486,8 +507,8 @@ class RobotServer {
       Int64.ofInt(0),
       0,
       OutboundPolicy.capabilities(),
-      principalFor(transport).identity,
-      grants(principals.get(transport.rawValue))),
+      principal.identity,
+      grants(principal)),
       observerSession));
     sendTo(transport,
       observerSession,
@@ -689,7 +710,8 @@ class RobotServer {
       if (!alreadyStopped) {
         runtime.submitStop64(nextRuntimeSequence(), value.emergency);
       }
-      if (client != null && transport.rawValue == client.rawValue
+      var activeClient = client;
+      if (activeClient != null && transport.rawValue == activeClient.rawValue
         && Int64.compare(frame.sequence, lastRequestSequence) > 0) {
         lastRequestSequence = frame.sequence;
       }

@@ -37,10 +37,14 @@ class Main {
         var port = Std.parseInt(remoteAddress.substr(separator + 1));
         if (port == null || port <= 0 || port > 65535) throw "worldd: --remote port is invalid";
         runtime = Runtime.start();
+        var identity = Sys.getEnv("ROBOTKIT_IDENTITY");
+        var token = Sys.getEnv("ROBOTKIT_TOKEN");
+        if (identity == null || token == null)
+          throw "Robot credentials require an identity and a token of at least 16 characters";
         var remote = host.addRemoteRobot("remote",
           false,
           new SerialDeployment(deploymentPath),
-          new robotkit.auth.ClientCredentials(Sys.getEnv("ROBOTKIT_IDENTITY"), Sys.getEnv("ROBOTKIT_TOKEN")));
+          new robotkit.auth.ClientCredentials(identity, token));
         remote.connect(remoteAddress.substr(0, separator), port, runtime.events);
       }
       var snapshot:Null<WorldSnapshot> = null;
