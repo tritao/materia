@@ -13,7 +13,6 @@ import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.SpindleDirection;
 import toolpathkit.path.ToolpathOp;
-import toolpathkit.tool.Tool;
 
 /** Interprets LinuxCNC blocks into plain metre geometry and ordered CNC ops. */
 class CncInterpreter {
@@ -274,11 +273,8 @@ class CncInterpreter {
       if (state.plane == 19) fail(line, gWords[0].column, "G41/G42 cutter compensation is unsupported in G19 YZ plane");
       var number = d == null ? state.activeTool : integer(d, line);
       if (number < 0) fail(line, gWords[0].column, "G41/G42 requires a loaded tool or D number");
-      var tool:Tool = null;
-      try tool = d
-        == null ? controller.toolLibrary.tool(number) : controller.toolForD(number) catch (error:Dynamic) fail(line,
-        d == null ? gWords[0].column : d.column,
-        Std.string(error));
+      var tool = try d == null ? controller.toolLibrary.tool(number) : controller.toolForD(number) catch (error:Dynamic)
+        throw diagnostic(line, d == null ? gWords[0].column : d.column, Std.string(error));
       if (tool.diameter <= 0.0) fail(line,
         d == null ? gWords[0].column : d.column,
         "G41/G42 requires a positive tool diameter");
@@ -677,8 +673,10 @@ class CncInterpreter {
 
   static function column(word:Null<CncWord>, fallback:Int):Int return word == null ? fallback : word.column;
 
-  static function fail(line:Int, column:Int, message:String):Void throw new CncDiagnostic(Error,
+  static function diagnostic(line:Int, column:Int, message:String):CncDiagnostic return new CncDiagnostic(Error,
     "CNC_INTERPRET",
     new Provenance(line, column, 1),
     message);
+
+  static function fail(line:Int, column:Int, message:String):Void throw diagnostic(line, column, message);
 }

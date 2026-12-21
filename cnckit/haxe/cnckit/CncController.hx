@@ -60,7 +60,9 @@ class CncController {
 
   public function workOffset(code:Int):Array<Float> {
     setupId(code);
-    return offsets.get(code).copy();
+    var offset = offsets.get(code);
+    if (offset == null) throw 'Unknown CNC work offset G$code';
+    return offset.copy();
   }
 
   public function setHomePosition(code:Int, x:Float, y:Float, z:Float):Void {
@@ -85,14 +87,19 @@ class CncController {
     dTools.set(number, toolId);
   }
 
-  public function toolForH(number:Int):Tool return toolLibrary.tool(hTools.exists(number)
-    ? hTools.get(number) : number);
+  public function toolForH(number:Int):Tool {
+    var mapped = hTools.get(number);
+    return toolLibrary.tool(mapped != null ? mapped : number);
+  }
 
-  public function toolForD(number:Int):Tool return toolLibrary.tool(dTools.exists(number)
-    ? dTools.get(number) : number);
+  public function toolForD(number:Int):Tool {
+    var mapped = dTools.get(number);
+    return toolLibrary.tool(mapped != null ? mapped : number);
+  }
 
   public function setToolLength(h:Int, length:Float):Void {
-    var toolId = hTools.exists(h) ? hTools.get(h) : h;
+    var mapped = hTools.get(h);
+    var toolId = mapped != null ? mapped : h;
     var old:Null<Tool> = try toolLibrary.tool(toolId) catch (_:Dynamic) null;
     toolLibrary.set(old == null ? new Tool(toolId, length, 0.0) : old.withLength(length));
   }

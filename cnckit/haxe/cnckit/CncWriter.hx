@@ -23,20 +23,28 @@ class CncWriter {
     var activeTool:Null<ToolpathOp> = null, activeLength:Null<ToolpathOp> = null;
     var bySetup = new Map<String, Array<ToolpathOp>>();
     for (setup in program.setups) bySetup.set(setup.id, []);
+    function setupOps(id:String):Array<ToolpathOp> {
+      var list = bySetup.get(id);
+      if (list == null) {
+        list = [];
+        bySetup.set(id, list);
+      }
+      return list;
+    }
     for (op in ops) switch op {
       case SetSetup(id, _):
         for (setup in program.setups) if (setup.id == id) activeSetup = setup;
-        for (state in [activeTool, activeLength]) if (state != null) bySetup.get(activeSetup.id).push(state);
+        for (state in [activeTool, activeLength]) if (state != null) setupOps(activeSetup.id).push(state);
       case ToolChange(_, _):
         activeTool = op;
-        bySetup.get(activeSetup.id).push(op);
+        setupOps(activeSetup.id).push(op);
       case ToolLengthOffset(_, _, _):
         activeLength = op;
-        bySetup.get(activeSetup.id).push(op);
+        setupOps(activeSetup.id).push(op);
       case _:
-        bySetup.get(activeSetup.id).push(op);
+        setupOps(activeSetup.id).push(op);
     }
-    for (setup in program.setups) if (setup.stock != null) setup.validate(bySetup.get(setup.id), program.tools);
+    for (setup in program.setups) if (setup.stock != null) setup.validate(setupOps(setup.id), program.tools);
     if (travel != null) {
       var violations = travel.check(program);
       if (violations.length > 0) throw 'CNC export line ${violations[0].provenance.line}: ${violations[0].message()}';

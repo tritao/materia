@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nullSafety": "warn",
+  "nullSafety": "strict",
   "package": { "name": "cnckit-tests" },
   "entry": "CncKitTests",
   "sourceRoots": ["src"],

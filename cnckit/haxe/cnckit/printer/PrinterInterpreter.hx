@@ -488,10 +488,12 @@ class PrinterInterpreter {
   // ---- extended commands --------------------------------------------------------------------
 
   function extended(block:CncBlock):Void {
-    var name = block.command, args = block.arguments, line = block.span.line;
+    var name = block.command;
+    if (name == null) return;
+    var args = block.arguments, line = block.span.line;
     function required(key:String):String {
       var value = args.get(key);
-      if (value == null) fail(line, 1, '$name needs $key=');
+      if (value == null) throw diagnostic(line, 1, '$name needs $key=');
       return value;
     }
     switch name {
@@ -563,8 +565,10 @@ class PrinterInterpreter {
     return Std.int(word.value);
   }
 
-  static function fail(line:Int, column:Int, message:String):Void throw new CncDiagnostic(Error,
+  static function diagnostic(line:Int, column:Int, message:String):CncDiagnostic return new CncDiagnostic(Error,
     "CNC_INTERPRET",
     new Provenance(line, column, 1),
     message);
+
+  static function fail(line:Int, column:Int, message:String):Void throw diagnostic(line, column, message);
 }

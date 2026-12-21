@@ -21,18 +21,18 @@ class SimWorld {
 
   public function new(scene:Scene, ?options:SimWorldOptions, ?nativeOwner:Ownednksim_world) {
     this.scene = scene;
-    if (nativeOwner != null) {
-      owner = nativeOwner;
-      return;
-    }
-    var desc = makeDescription(scene, options);
-    var result = NativeKitSim.nksim_world_create(desc);
-    check(result.status, "world.create");
-    owner = result.out_world;
+    this.owner = if (nativeOwner != null) {
+      nativeOwner;
+    } else {
+      var desc = makeDescription(scene, options);
+      var result = NativeKitSim.nksim_world_create(desc);
+      check(result.status, "world.create");
+      result.out_world;
+    };
   }
 
   @:allow(nativekit.sim.MujocoSimWorld) static function makeDescription(scene:Scene,
-      options:SimWorldOptions):nksim_world_desc {
+      ?options:SimWorldOptions):nksim_world_desc {
     var desc = new nksim_world_desc();
     desc.set_struct_size(nksim_world_desc.byteSize());
     desc.set_scene(scene.nativeHandle());
