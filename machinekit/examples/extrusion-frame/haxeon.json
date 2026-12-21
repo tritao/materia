@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {"name": "machinekit-extrusion-frame-example"},
+  "entry": "ExtrusionFramePreview",
+  "sourceRoots": ["."],
+  "dependencies": {
+    "machinekit": {"path": "../.."},
+    "cadkit": {"path": "../../../cadkit"},
+    "projectkit": {"path": "../../../projectkit"}
+  },
+  "target": "host",
+  "outputDir": "build"
+}

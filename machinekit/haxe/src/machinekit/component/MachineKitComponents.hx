@@ -32,6 +32,10 @@ class MachineKitComponents {
     registry.register(machinekit.power.Contactor.recipeType());
     registry.register(machinekit.power.CircuitBreaker.recipeType());
     registry.register(machinekit.structural.RectTubeMember.recipeType());
+    registry.register(machinekit.extrusion.ExtrusionMember.recipeType());
+    registry.register(machinekit.extrusion.ExtrusionAccessory.nutType());
+    registry.register(machinekit.extrusion.ExtrusionAccessory.bracketType());
+    registry.register(machinekit.extrusion.ExtrusionAccessory.capType());
     registry.register(machinekit.structural.BlockBracket.recipeType());
     registry.register(machinekit.structural.ProfileMember.tslotRecipeType());
     registry.register(machinekit.structural.ProfileMember.drawingRecipeType());

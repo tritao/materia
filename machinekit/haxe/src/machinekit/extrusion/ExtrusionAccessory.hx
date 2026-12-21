@@ -1,0 +1,209 @@
+package machinekit.extrusion;
+
+import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import machinekit.component.ComponentDetail;
+import machinekit.component.ComponentRecipeSupport;
+import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
+import machinekit.component.Solids;
+import machinekit.extrusion.ExtrusionCatalog.ExtrusionSeries;
+import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyFrames;
+
+typedef ExtrusionAccessoryNominal = {
+  var designation:String;
+  var description:String;
+  var mount:materia.assembly.AssemblyRecord.AssemblyFrame;
+  var crossMount:materia.assembly.AssemblyRecord.AssemblyFrame;
+  var screwSeat:materia.assembly.AssemblyRecord.AssemblyFrame;
+  var crossScrewSeat:materia.assembly.AssemblyRecord.AssemblyFrame;
+  var wall:Float;
+  var minimum:Float;
+  var maximum:Float;
+  var penetration:Float;
+}
+
+/** Generic constructors produce functional approximations. Their nut/bracket mount is the identity:
+ * +Y points away from the profile face, +Z follows its length, origin at the screw centre.
+ * Caps cover the start end at z=0. Threads are tap-drill holes, not helical geometry.
+ */
+class ExtrusionAccessory extends MachineComponent {
+  public final kind:String;
+  public final series:ExtrusionSeries;
+  public final thread:String;
+  public final units:Int;
+  public final profile:String;
+  final nominal:Null<ExtrusionAccessoryNominal>;
+  static final nutRecipe = new machinekit.cache.Once<ComponentType>();
+  static final bracketRecipe = new machinekit.cache.Once<ComponentType>();
+  static final capRecipe = new machinekit.cache.Once<ComponentType>();
+
+  function new(kind:String,
+      seriesId:String,
+      thread:String,
+      units:Int,
+      profile:String,
+      ?nominal:ExtrusionAccessoryNominal) {
+    var series = ExtrusionCatalog.series(seriesId);
+    if (kind == "nut" && series.threads.indexOf(thread) < 0)
+      throw 'Thread "$thread" does not fit series "$seriesId"';
+    if (kind == "bracket" && units != 1 && units != 2) throw "Extrusion brackets span one or two grid units";
+    var partNumber = switch kind {
+      case "nut": 'EXTRUSION-NUT-$seriesId-$thread';
+      case "bracket": 'EXTRUSION-BRACKET-$seriesId-$units';
+      default: 'EXTRUSION-CAP-$profile';
+    };
+    super(nominal == null ? partNumber : nominal.designation,
+      nominal == null ? 'Extrusion $kind ($seriesId)' : nominal.description,
+      kind == "nut" ? "steel" : kind == "cap" ? "plastic" : "aluminium 6061");
+    this.nominal = nominal;
+    this.kind = kind;
+    this.series = series;
+    this.thread = thread;
+    this.units = units;
+    this.profile = profile;
+    addConnector("mount", Mount,
+      nominal != null ? nominal.mount : kind == "cap" ? AssemblyFrames.axial(0, 0, 0) : AssemblyFrames.identity());
+    if (kind == "bracket") {
+      addConnector("cross-mount", Mount,
+        nominal != null ? nominal.crossMount : AssemblyFrames.fromRotationMatrix(0, series.grid * 0.55,
+        -series.grid * 0.55 - thickness(), [-1, 0, 0, 0, 0, 1, 0, 1, 0]));
+      var middle = series.grid * 0.55;
+      for (i in 0...units) {
+        var x = (i - (units - 1) / 2) * series.grid;
+        addConnector('screw-$i', Mount,
+          nominal != null ? nominal.screwSeat : AssemblyFrames.translation(x, thickness(), 0));
+        addConnector('cross-screw-$i', Mount,
+          nominal != null ? nominal.crossScrewSeat : AssemblyFrames.alongY(x, middle, -middle - thickness(), 0, 0, 1));
+      }
+    }
+  }
+
+  public static function nut(series:String = "I5", thread:String = "M4"):ExtrusionAccessory
+    return new ExtrusionAccessory("nut", series, thread, 1, "");
+
+  public static function bracket(series:String = "I5", units:Int = 1):ExtrusionAccessory
+    return new ExtrusionAccessory("bracket", series, ExtrusionCatalog.series(series).bracketThread, units, "");
+
+  public static function cap(profile:String = "I5-1x1"):ExtrusionAccessory {
+    var section = new ExtrusionProfile(profile);
+    return new ExtrusionAccessory("cap", section.spec.series, "", 1, profile);
+  }
+
+  public function thickness():Float return nominal == null ? Math.max(2, series.grid * 0.12) : nominal.wall;
+
+  public function longitudinalLimits():{minimum:Float, maximum:Float} return nominal != null ? {
+    minimum: nominal.minimum,
+    maximum: nominal.maximum
+  } : {
+    minimum: kind == "nut" ? -series.undercut / 2 : -series.grid * 0.55 - thickness() - series.lip * 0.7,
+    maximum: kind == "nut" ? series.undercut / 2 : series.grid * 0.45
+  };
+
+  public function endPenetration():Float return nominal == null ? 4 : nominal.penetration;
+
+  /** Compatible screw; caller chooses length to suit the real joint stack. */
+  public function screw(length:Float):SocketHeadCapScrew {
+    if (kind == "cap") throw "End caps have no mounting screw";
+    return SocketHeadCapScrew.metric(thread, length);
+  }
+
+  override public function hasGeometry():Bool return true;
+
+  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([], owned -> {
+    var parts:Array<Part> = [];
+    function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Part {
+      var p = Part.prism([new Vector(x0, y0), new Vector(x1, y0), new Vector(x1, y1), new Vector(x0, y1)], z0, z1);
+      owned.push(p);
+      return p;
+    }
+    if (kind == "nut") {
+      var halfWidth = series.undercut * 0.375, halfLength = series.undercut / 2;
+      parts.push(box(-halfWidth, halfWidth, -series.depth * 0.6, -series.lip - 0.5, -halfLength, halfLength));
+      var neck = (series.opening - 0.6) / 2;
+      parts.push(box(-neck, neck, -series.lip - 0.6, -0.3, -halfLength, halfLength));
+      var body = Solids.union(parts);
+      owned.push(body);
+      var hole = Part.cylinderAlongY(SocketHeadCapScrew.catalog().get(thread).tapDrill / 2, -series.depth - 1, 1);
+      owned.push(hole);
+      return Solids.cut(body, [hole]);
+    }
+    if (kind == "cap") {
+      var section = new ExtrusionProfile(profile);
+      parts.push(box(-section.width / 2, section.width / 2, -section.height / 2, section.height / 2, -2, 0));
+      // Bore pegs also work with closed-face profiles. Radial clearance is 0.2 mm.
+      for (x in 0...section.spec.columns) for (y in 0...section.spec.rows) {
+        var peg = Part.cylinderSpan(series.bore / 2 - 0.2, -0.1, 4,
+          (x + 0.5) * series.grid - section.width / 2, (y + 0.5) * series.grid - section.height / 2);
+        owned.push(peg);
+        parts.push(peg);
+      }
+      return Solids.union(parts);
+    }
+    var t = thickness(), halfSpan = (units * series.grid - 2) / 2, leg = series.grid;
+    var middle = leg * 0.55;
+    parts.push(box(-halfSpan, halfSpan, 0, t, -middle, leg - middle));
+    parts.push(box(-halfSpan, halfSpan, 0, leg, -middle - t, -middle + 0.1));
+    var keyHalf = (series.opening - 0.4) / 2;
+    for (i in 0...units) {
+      var x = (i - (units - 1) / 2) * series.grid;
+      // Leave space for the nut's neck at each screw centre.
+      var relief = series.undercut / 2 + 0.3;
+      for (span in [[-middle + 1, -relief], [relief, leg - middle - 1]])
+        parts.push(box(x - keyHalf, x + keyHalf, -series.lip * 0.7, 0.1, span[0], span[1]));
+      for (span in [[1.0, middle - relief], [middle + relief, leg - 1]])
+        parts.push(box(x - keyHalf, x + keyHalf, span[0], span[1], -middle - t - series.lip * 0.7, -middle - t + 0.1));
+    }
+    var body = Solids.union(parts);
+    owned.push(body);
+    var holes:Array<Part> = [];
+    var radius = SocketHeadCapScrew.catalog().get(thread).clearanceMedium / 2;
+    for (i in 0...units) {
+      var x = (i - (units - 1) / 2) * series.grid;
+      var first = Part.cylinderAlongY(radius, -series.lip - 1, t + 1, x, 0);
+      var second = Part.cylinderSpan(radius, -middle - t - 1, -middle + 1, x, middle);
+      owned.push(first);
+      owned.push(second);
+      holes.push(first);
+      holes.push(second);
+    }
+    return Solids.cut(body, holes);
+  });
+
+  public static function nutType():ComponentType {
+    return nutRecipe.get(() -> new ComponentType("machinekit.extrusion.slot-nut", [
+      ComponentRecipeSupport.choice("series", ExtrusionCatalog.seriesIds(), "I5"),
+      ComponentRecipeSupport.choice("thread", ["M3", "M4", "M5", "M6", "M8"], "M4")
+    ], v -> nut(v.token("series"), v.token("thread")), true));
+  }
+
+  public static function bracketType():ComponentType {
+    return bracketRecipe.get(() -> new ComponentType("machinekit.extrusion.angle-bracket", [
+      ComponentRecipeSupport.choice("series", ExtrusionCatalog.seriesIds(), "I5"),
+      ComponentRecipeSupport.choice("width", ["1", "2"], "1")
+    ], v -> bracket(v.token("series"), Std.parseInt(v.token("width")) ?? 0), true));
+  }
+
+  public static function capType():ComponentType {
+    return capRecipe.get(() -> new ComponentType("machinekit.extrusion.end-cap", [
+      ComponentRecipeSupport.catalog("profile", ExtrusionCatalog.catalog(), "I5-1x1")
+    ], v -> cap(v.token("profile")), true));
+  }
+
+  override public function componentType():Null<ComponentType> return switch kind {
+    case "nut": nutType();
+    case "bracket": bracketType();
+    default: capType();
+  };
+
+  override public function values():ComponentValues {
+    var values = new ComponentValues().setToken("material", materialSpec());
+    return switch kind {
+      case "nut": values.setToken("series", series.id).setToken("thread", thread);
+      case "bracket": values.setToken("series", series.id).setToken("width", Std.string(units));
+      default: values.setToken("profile", profile);
+    };
+  }
+}

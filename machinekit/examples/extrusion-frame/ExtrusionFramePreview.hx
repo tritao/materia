@@ -1,0 +1,51 @@
+import cadkit.parametric.Document;
+import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.TypedProperty;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.document.MachineKitDocuments;
+import machinekit.document.MachineKitRecipes;
+import materia.project.SceneArtifact;
+import std.bytes.Bytes;
+
+/** Editable recipe instances use Materia's existing Inspector and undo history. */
+class ExtrusionFramePreview {
+  public static function preview(?savedDocument:String):Bytes {
+    var frame = new ExtrusionFrame();
+    var doc = new Document();
+    try {
+      for (entry in frame.components()) {
+        var definition = MachineKitDocuments.define(doc, entry.component.type, entry.component.values());
+        var instance = doc.createInstance(entry.id, definition);
+        instance.restoreProperty("machinekit.occurrence", TypedProperty.text("machinekit.occurrence", entry.id));
+      }
+      var diagnostics = [
+        "Extrusion interfaces await drawing verification. Internal sections, mass and stiffness are approximate."
+      ];
+      if (savedDocument != null) MachineKitRecipes.reconcileDocument(doc, savedDocument, diagnostics);
+      var overrides = new Map<String, machinekit.component.MachineComponent>();
+      for (element in doc.allElements()) if (element.kind == "instance") {
+        var instance:cadkit.parametric.InstanceElement = cast element;
+        overrides.set(instance.name, MachineKitRecipes.component(instance));
+      }
+      frame = new ExtrusionFrame(overrides);
+      var scene = AssemblyPreview.scene(frame, "extrusion-frame");
+      scene.recipeDocument = DocumentCodec.encode(doc);
+      scene.recipeDiagnostics = diagnostics;
+      var result = SceneArtifact.encode(scene);
+      MachineKitRecipes.forget(doc);
+      doc.close();
+      return result;
+    } catch (error:Dynamic) {
+      MachineKitRecipes.forget(doc);
+      doc.close();
+      throw error;
+    }
+  }
+
+  static function main():Void {
+    var scene = SceneArtifact.decode(preview());
+    if (scene.assemblyDefinition == null || scene.assemblyDefinition.occurrences.length != 15)
+      throw "Extrusion frame has missing parts";
+    Sys.println("Extrusion frame: 15 parts with editable recipes");
+  }
+}

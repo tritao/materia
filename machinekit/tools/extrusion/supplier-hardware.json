@@ -1,0 +1,162 @@
+{
+  "hardware": [
+    {
+      "id": "motedis:732",
+      "articleNumber": "S5IBR2020",
+      "productUrl": "https://www.motedis.com/en/Bracket-20x20-I-type-Slot-5",
+      "cadUrl": "https://www.motedis.com/shop/products_files/Motedis_S5IBR2020_1.zip",
+      "drawingUrl": "https://www.motedis.com/shop/products_files/Motedis_S5IBR2020-Drawing.pdf",
+      "zipSha256": "5b7aa6a30200b18e775ed1db05d2e793ad57aac792538e7fcb507c3813d411b6",
+      "stepFile": "Motedis_S5IBR2020.stp",
+      "stepSha256": "c3020c4395d235707ed16d4b2d232a699621daaeb112f10cb4839ba4859a26be",
+      "drawingSha256": "4d1fdcc73f4766563c561149aedf302d1600e02db94da7bd3165f046ce11da97",
+      "cacheName": "bracket-I5-20",
+      "checkedDate": "2026-10-16",
+      "dimensionsMm": {
+        "legs": 18,
+        "width": 18,
+        "wall": 3,
+        "holeWindowWidth": 5.2,
+        "holeWindowLength": 7,
+        "holeWindowTopFromCorner": 14,
+        "holeStation": 10.5,
+        "locatingLugDepth": 1.9
+      },
+      "mountFrame": {
+        "origin": [
+          0,
+          10.5,
+          0
+        ],
+        "xDirection": [
+          0,
+          0,
+          -1
+        ],
+        "yDirection": [
+          -1,
+          0,
+          0
+        ],
+        "zDirection": [
+          0,
+          1,
+          0
+        ]
+      },
+      "crossMountFrame": {
+        "origin": [
+          -10.5,
+          0,
+          0
+        ],
+        "xDirection": [
+          0,
+          0,
+          1
+        ],
+        "yDirection": [
+          0,
+          1,
+          0
+        ],
+        "zDirection": [
+          -1,
+          0,
+          0
+        ]
+      },
+      "scope": "Nominal source solid, slot centering, seating planes and screw windows. Not material, manufacturing tolerances, thread engagement or load capacity.",
+      "nominalLugInterferenceMm3": 0.021111843315,
+      "longitudinalLimitsMm": [
+        -12.970475,
+        7.500001
+      ]
+    },
+    {
+      "id": "motedis:4225",
+      "articleNumber": "S5ISMONM4G",
+      "productUrl": "https://www.motedis.com/en/T-nut-with-spring-ball-with-guidance-I-Type-slot-5-M4",
+      "cadUrl": "https://www.motedis.com/shop/products_files/Motedis_S5ISMONM4G_1.zip",
+      "zipSha256": "02837cfe84cc9560cffd106811f8a95bc6e4177af3704e6ec36776cbe3d847a6",
+      "stepFile": "Motedis_S5ISMONM4G.stp",
+      "stepSha256": "ab7969a637dfef5e0a44a60cd9af8b4e5a8fe82505e45daac593d174f2da7507",
+      "cacheName": "nut-I5-M4",
+      "checkedDate": "2026-10-16",
+      "scope": "Nominal source solid and mounting references. Press-fit and spring features are undeformed; physical fit, material, tolerances and load capacity unverified.",
+      "drawingUrl": "https://www.motedis.com/shop/products_files/Motedis_S5ISMONM4G-Drawing_1.pdf",
+      "drawingSha256": "d5426af6ae540a7ca442b177b310bfef03ec052ba8ca2ff296cda9dd2f145b47",
+      "mountFrame": {
+        "origin": [
+          0,
+          0,
+          1.2
+        ],
+        "xDirection": [
+          0,
+          1,
+          0
+        ],
+        "yDirection": [
+          0,
+          0,
+          1
+        ],
+        "zDirection": [
+          1,
+          0,
+          0
+        ]
+      },
+      "longitudinalLimitsMm": [
+        -3.000001,
+        9.000001
+      ],
+      "shoulderSourceZ": -0.6,
+      "profileLipDepthMm": 1.8,
+      "sourceThreadPilotDiameterMm": 3.2995,
+      "nominalInterferenceMm3": 0.858832891675,
+      "sourceVolumeMm3": 279.067827841599
+    },
+    {
+      "id": "motedis:155",
+      "articleNumber": "PTS5I20x20",
+      "productUrl": "https://www.motedis.com/en/Cover-Cap-20-I-Type-slot-5",
+      "cadUrl": "https://www.motedis.com/shop/products_files/Motedis_PTS5I20x20.zip",
+      "zipSha256": "dff4c158de11197fb6eb958e4074c53bc7d36619370cd28050ebc7761e575717",
+      "stepFile": "Motedis_PTS5I20x20.stp",
+      "stepSha256": "c75f10b74a917a88a11e2bda67abd8a0f501de5e76b118e00ef45cfd2130b040",
+      "cacheName": "cap-I5-20",
+      "checkedDate": "2026-10-16",
+      "scope": "Nominal source solid and mounting references. Press-fit and spring features are undeformed; physical fit, material, tolerances and load capacity unverified.",
+      "sourceSeatingPlaneZ": 2.5,
+      "sourceCentreX": 0,
+      "normalizationRotationDegrees": 0,
+      "insertionDepthMm": 5,
+      "nominalPinDiameterMm": 4.5,
+      "nominalProfileBoreDiameterMm": 4.3,
+      "nominalInterferenceMm3": 2.68911723745,
+      "sourceVolumeMm3": 822.873446777195
+    },
+    {
+      "id": "motedis:568",
+      "articleNumber": "PTS5I20x40",
+      "productUrl": "https://www.motedis.com/en/Cover-Cap-20x40-I-Type-slot-5",
+      "cadUrl": "https://www.motedis.com/shop/products_files/Motedis_PTS5I20x40.zip",
+      "zipSha256": "84543130080b1ef0f1ceb4f8f51b79d08ff344829036753c901e0a941d7b8703",
+      "stepFile": "Motedis_PTS5I20x40.stp",
+      "stepSha256": "d3670a0edc0efe4d7c638ad927d05d28b0224c1405b6a4921daf53bf5a85a312",
+      "cacheName": "cap-I5-2040",
+      "checkedDate": "2026-10-16",
+      "scope": "Nominal source solid and mounting references. Press-fit and spring features are undeformed; physical fit, material, tolerances and load capacity unverified.",
+      "sourceSeatingPlaneZ": 2.5,
+      "sourceCentreX": 10,
+      "normalizationRotationDegrees": 90,
+      "insertionDepthMm": 6,
+      "nominalPinDiameterMm": 4.5,
+      "nominalProfileBoreDiameterMm": 4.3,
+      "nominalInterferenceMm3": 7.21112047382,
+      "sourceVolumeMm3": 1637.715780835747
+    }
+  ]
+}

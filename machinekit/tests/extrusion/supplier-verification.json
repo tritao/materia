@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "compat": ["haxe"],
+  "nullSafety": "warn",
+  "package": {"name": "extrusion-supplier-cad-verification"},
+  "entry": "SupplierCadVerification",
+  "sourceRoots": ["src"],
+  "dependencies": {
+    "machinekit": {"path": "../.."},
+    "cadkit": {"path": "../../../cadkit"}
+  },
+  "target": "host",
+  "outputDir": "build/supplier-verification"
+}

@@ -124,6 +124,7 @@
 		{ "path": "machinekit/tests/casting/haxeon.json", "name": "machinekit-casting", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/enclosure/haxeon.geometry.json", "name": "machinekit-enclosure-geometry", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/enclosure/haxeon.json", "name": "machinekit-enclosure" },
+		{ "path": "machinekit/tests/extrusion/haxeon.json", "name": "machinekit-extrusion", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/feet/haxeon.json", "name": "machinekit-feet", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/haxeon.belt-pose.json", "name": "machinekit-belt-pose", "tags": ["cadkit"] },
 		{ "path": "machinekit/tests/haxeon.design-interfaces.json", "name": "machinekit-design-interfaces", "tags": ["cadkit"] },

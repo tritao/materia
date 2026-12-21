@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "nullSafety": "warn",
+  "package": {"name": "machinekit-extrusion-tests"},
+  "entry": "ExtrusionTests",
+  "sourceRoots": ["src", "../../examples/extrusion-frame"],
+  "dependencies": {
+    "machinekit": {"path": "../.."},
+    "cadkit": {"path": "../../../cadkit"},
+    "projectkit": {"path": "../../../projectkit"}
+  },
+  "target": "host",
+  "outputDir": "build"
+}

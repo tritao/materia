@@ -1,0 +1,59 @@
+package machinekit.extrusion;
+
+import cadkit.modeling.Curve;
+import cadkit.modeling.Part;
+import cadkit.modeling.Sketch;
+import cadkit.modeling.Vector;
+import machinekit.catalog.CatalogMetadata;
+
+/** Nominal manufacturer CAD sections. This verifies section geometry, not tolerances,
+ * alloy, load ratings, accessory fit certification or a supplier purchasing specification.
+ */
+class SupplierExtrusions {
+  public static function has(id:String):Bool return SupplierSectionData.ids().indexOf(id) >= 0;
+
+  public static function metadata(id:String):CatalogMetadata {
+    var info = SupplierSectionData.info(id);
+    return {
+      source: info.cadUrl,
+      sources: [info.productUrl],
+      standard: null,
+      standardEdition: null,
+      dimensionKind: Nominal,
+      conformance: ExactInterface,
+      verifiedFields: ["width", "height", "slotPitch", "sectionBoundary", "bores", "crossSectionArea"]
+    };
+  }
+
+  public static function geometry(id:String, length:Float):Part {
+    if (!Math.isFinite(length) || length <= 0) throw "Extrusion length must be finite and positive";
+    var curves:Array<Curve> = [], wires:Array<Curve> = [], sketch:Null<Sketch> = null;
+    function close():Void {
+      var currentSketch = sketch;
+      if (currentSketch != null) currentSketch.close();
+      for (wire in wires) wire.close();
+      for (curve in curves) curve.close();
+    }
+    try {
+      for (loop in SupplierSectionData.loops(id)) {
+        var segments:Array<Curve> = [];
+        for (segment in loop) {
+          var start = new Vector(segment[0], segment[1]);
+          var curve = segment.length == 4
+            ? Curve.line(start, new Vector(segment[2], segment[3]))
+            : Curve.arc(start, new Vector(segment[2], segment[3]), new Vector(segment[4], segment[5]));
+          curves.push(curve);
+          segments.push(curve);
+        }
+        wires.push(Curve.wire(segments));
+      }
+      sketch = Sketch.face(wires[0], wires.slice(1));
+      var result = sketch.extrude(length);
+      close();
+      return result;
+    } catch (failure:Dynamic) {
+      close();
+      throw failure;
+    }
+  }
+}

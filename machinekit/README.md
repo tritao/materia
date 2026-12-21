@@ -227,6 +227,58 @@ designation. The cut treatments currently describe trimmed profile envelopes;
 mitres are clipped with a profile-aware sloped plane and copes remove a curved
 notch sized from the profile envelope.
 
+## Aluminium extrusion library
+
+`machinekit.extrusion` adds six Type-I/Type-B series, multi-slot rectangular
+profiles, closed-face variants, slot nuts, angle brackets and end caps. Its four
+component recipes are registered with `MachineKitComponents` and support saved
+assemblies and editable document instances. `ExtrusionLibrary` supplies searchable
+catalog entries, insertion, repeat and undoable length edits for hosts and scripts.
+Generic functional dimension rows remain explicitly unverified, and their internal
+sections and computed mass are approximate. Two distinct Motedis nominal CAD
+sections preserve analytic source geometry and carry per-row verification and
+pinned provenance; material and physical performance remain unverified. The legacy `TSlotExtrusion`
+API remains separate. See the [editable frame example](examples/extrusion-frame/README.md)
+for usage, connector conventions, accuracy limits and focused tests. Materia’s **Add → CAD → Extrusion library…**
+browser supplies filters, a geometry preview, insertion and repeat; inserted
+profiles expose cut length in the Inspector and retain their recipes when saved.
+Nuts and brackets can be mounted to picked profile slots with a fit preview;
+confirmed fixed mates follow their parent and expose slot distance and detach
+controls in the Inspector. `ExtrusionMount` supplies the shared fit checks and
+standard assembly-joint creation. Matching end caps mount to either picked cut
+end with an inward-facing peg preview; finish caps follow length changes and
+retain their selected end when saved.
+
+The browser’s rectangular frame builder generates a 100-part fixed-joint frame
+from outside width, depth and post height, including compatible corner hardware.
+`ExtrusionFrameBuilder` exposes the same assembly and scene-artifact generation
+to scripts. Whole-frame dimensions and profile changes are saved in the recipe
+document, with attachment validation, regeneration and shared undo/redo.
+`ExtrusionSchedule` groups live profile cuts and hardware quantities
+and exports cut-list and BOM CSV; the browser reports objects excluded because
+they have no component recipe.
+
+`machinekit.catalog.MotedisCatalog` adds real supplier identities, categories,
+factual product attributes and technical download links. Materia's **Motedis
+product catalog…** command supports browsing and STEP import with persistent
+supplier metadata; project BOM CSV exposes the purchasing identifiers. See the
+[catalog importer](tools/motedis/README.md) for snapshot coverage and refresh.
+
+The extrusion **Cut list & BOM** panel also plans stock cutting with configurable
+bar lengths, saw kerf and matching offcut inventory. `ExtrusionStockPlan` returns
+a deterministic greedy layout, purchasing quantities, scrap and reusable tails;
+it accounts for material and validates fit without claiming a global optimum. See the
+[frame example](examples/extrusion-frame/README.md#stock-cutting-and-purchasing)
+for the input format and CSV export.
+
+Four real Motedis hardware products—an I5 bracket, guided M4 slot nut, and
+20×20/20×40 end caps—also support checksum-verified STEP import and source-specific
+slot/end mounting. The source solid, named mounting frames,
+known nominal lug interference and independent verification gates are documented
+in the [frame example](examples/extrusion-frame/README.md#verified-supplier-hardware).
+Imported source geometry is retained in saved projects; other supplier hardware
+continues to use ordinary, explicitly unverified STEP import.
+
 ## Transmission
 
 `machinekit.transmission` has `SpurGear` (full-depth involute teeth with explicit

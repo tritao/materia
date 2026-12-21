@@ -36,6 +36,11 @@ class ComponentClassification {
     file(registry, "machinekit.enclosure.panel", "Panels", ComponentKind.Generic);
     file(registry, "machinekit.enclosure.cut-panel", "Panels", ComponentKind.Generic);
     file(registry, "machinekit.enclosure.tray-toe-clamp", "Fixings", ComponentKind.Generic);
+    // extrusion
+    file(registry, "machinekit.extrusion.member", "Profiles and frames", ComponentKind.Generic);
+    file(registry, "machinekit.extrusion.slot-nut", "Brackets and fixings", ComponentKind.Generic);
+    file(registry, "machinekit.extrusion.angle-bracket", "Brackets and fixings", ComponentKind.Generic);
+    file(registry, "machinekit.extrusion.end-cap", "Covers and caps", ComponentKind.Generic);
     // pendant
     file(registry, "machinekit.pendant.plate", "Panels", ComponentKind.Generic);
     // hobbing

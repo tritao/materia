@@ -1,0 +1,168 @@
+import CadKit;
+import cadkit.modeling.Part;
+import machinekit.extrusion.ExtrusionMember;
+import machinekit.extrusion.ExtrusionMount;
+import machinekit.extrusion.SupplierHardware;
+import materia.assembly.AssemblyFrames;
+import std.fs.Files;
+
+/** Independent fit checks against pinned supplier profile sections and original hardware CAD. */
+class SupplierHardwareVerification {
+  static function additional(report:Array<Dynamic>):Void {
+    for (id in [SupplierHardware.NUT, SupplierHardware.CAP20, SupplierHardware.CAP2040]) {
+      var info = SupplierHardware.info(id);
+      var hardware = new SupplierHardware(id,
+        Files.readText("build/extrusion-supplier-research/" + info.cacheName + ".stp").unwrap());
+      var raw = hardware.geometry();
+      if (raw.solidCount() != 1) throw "Supplier hardware source must contain one solid";
+      var sourceVolume = id == SupplierHardware.NUT ? 279.067827841599 : id == SupplierHardware.CAP20
+        ? 822.873446777195 : 1637.715780835747;
+      if (Math.abs(raw.volume() - sourceVolume) > 1e-6) throw "Source hardware volume changed";
+      if (hardware.kind == "nut") {
+        var drill = Part.cylinderSpan(1.64, -5, 1), common = raw.intersect(drill);
+        if (common.volume() > 1e-6) throw "Nut pilot bore is not on the declared screw axis";
+        common.close();
+        drill.close();
+        var normalized = raw.placed(ExtrusionMount.location(AssemblyFrames.inverse(hardware.connector("mount").frame)));
+        var extent = normalized.shape.bounds(), limits = hardware.longitudinalLimits();
+        if (extent.get_min().get_z() < limits.minimum - 1e-7 || extent.get_max().get_z() > limits.maximum + 1e-7)
+          throw "Nut end clearance understates source geometry";
+        normalized.close();
+      }
+      if (CadKit.shapeValidChecked(raw.shape.borrowHandle()) == 0) throw "Invalid supplier source solid";
+      var profiles = hardware.kind == "cap" ? [info.profile] : ["MOTEDIS-20x20-I5", "MOTEDIS-20x40-I5"];
+      for (profile in profiles) {
+        var member = new ExtrusionMember(profile, 200), stock = member.geometry();
+        var specs:Array<machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate> = [];
+        if (hardware.kind == "cap") for (end in 0...2) specs.push({
+          parent: "rail",
+          face: 0,
+          slot: 0,
+          distance: 0,
+          end: end
+        });
+        else for (face in 0...4) for (slot in 0...member.section.slotCount(face)) specs.push({
+          parent: "rail",
+          face: face,
+          slot: slot,
+          distance: 100
+        });
+        for (spec in specs) {
+          var pose = ExtrusionMount.placement(member, hardware, spec);
+          var placed = raw.placed(ExtrusionMount.location(pose)), common = stock.intersect(placed);
+          var overlap = common.volume();
+          var expected = id == SupplierHardware.NUT ? 0.858832891675 : id == SupplierHardware.CAP20
+            ? 2.68911723745 : 7.21112047382;
+          if (Math.abs(overlap - expected) > 1e-6) throw "Nominal press/spring overlap changed";
+          if (hardware.kind == "nut") {
+            var localContact = common.placed(ExtrusionMount.location(AssemblyFrames.inverse(pose)));
+            // The entire stock overlap must be below the nut body, confined to the undeformed spring ball.
+            if (localContact.shape.bounds().get_max().get_z() > -4.6 + 1e-6) throw "Nut body intersects the slot";
+            localContact.close();
+          } else {
+            var b = placed.shape.bounds(), low = b.get_min(), high = b.get_max(), section = member.section;
+            if (Math.abs((low.get_x() + high.get_x()) / 2) > 1e-6 || Math.abs((low.get_y() + high.get_y()) / 2) > 1e-6
+              || Math.abs(high.get_x() - low.get_x() - section.width) > 1e-6
+              || Math.abs(high.get_y() - low.get_y() - section.height) > 1e-6)
+              throw "Source cap does not center on the intended profile section";
+            if (spec.end == 0 && Math.abs(low.get_z() + 2.5) > 1e-6
+              || spec.end == 1 && Math.abs(high.get_z() - 202.5) > 1e-6)
+              throw "Source cap seating rim is not on the cut end";
+          }
+          common.close();
+          placed.close();
+          report.push({
+            product: id,
+            profile: profile,
+            face: spec.face,
+            slot: spec.slot,
+            end: spec.end,
+            collisionVolume: overlap,
+            sourceVolume: raw.volume()
+          });
+        }
+        stock.close();
+      }
+      raw.close();
+    }
+  }
+
+  static function main():Void {
+    var text = Files.readText("build/extrusion-supplier-research/bracket-I5-20.stp").unwrap();
+    var hardware = new SupplierHardware(SupplierHardware.BRACKET, text), raw = hardware.geometry();
+    var report:Array<Dynamic> = [];
+    additional(report);
+    // M4 shank envelopes through both 3 mm walls must pass through the source screw windows.
+    var first = Part.cylinderAlongY(2, -1, 4);
+    var window = first.placed(ExtrusionMount.location(hardware.connector("mount").frame));
+    first.close();
+    var collision = raw.intersect(window);
+    if (collision.volume() > 1e-6) throw "M4 screw does not clear the source mounting window";
+    collision.close();
+    window.close();
+    first = Part.cylinderAlongY(2, -1, 4);
+    window = first.placed(ExtrusionMount.location(hardware.connector("cross-mount").frame));
+    first.close();
+    collision = raw.intersect(window);
+    if (collision.volume() > 1e-6) throw "M4 screw does not clear the perpendicular mounting window";
+    collision.close();
+    window.close();
+    if (raw.solidCount() != 1 || CadKit.shapeValidChecked(raw.shape.borrowHandle()) == 0)
+      throw "Invalid hardware source solid";
+    for (profile in ["MOTEDIS-20x20-I5", "MOTEDIS-20x40-I5"]) {
+      var member = new ExtrusionMember(profile, 200), stock = member.geometry();
+      for (face in 0...4) for (slot in 0...member.section.slotCount(face)) {
+        var spec:machinekit.extrusion.ExtrusionMount.ExtrusionSlotMate = {
+          parent: "rail",
+          face: face,
+          slot: slot,
+          distance: 100
+        };
+        var pose = ExtrusionMount.placement(member, hardware, spec);
+        var mounted = raw.placed(ExtrusionMount.location(pose)), common = stock.intersect(mounted);
+        var collision = common.volume(), contact = common.shape.bounds();
+        var contactMin = contact.get_min(), contactMax = contact.get_max();
+        common.close();
+        mounted.close();
+        var station = member.section.slotFrame(face, slot, 100);
+        var seated = AssemblyFrames.compose(pose, hardware.connector("mount").frame);
+        if (Math.abs(seated.x - station.x) + Math.abs(seated.y - station.y) + Math.abs(seated.z - station.z) > 1e-7)
+          throw "Source mounting frame did not seat on the slot station";
+        if (Math.abs(collision - 0.021111843315) > 1e-6)
+          throw 'Hardware intersects $profile face $face slot $slot by $collision mm3';
+        report.push({
+          product: hardware.productId,
+          profile: profile,
+          face: face,
+          slot: slot,
+          collisionVolume: collision,
+          contactBounds: [
+            contactMin.get_x(),
+            contactMin.get_y(),
+            contactMin.get_z(),
+            contactMax.get_x(),
+            contactMax.get_y(),
+            contactMax.get_z()
+          ],
+          sourceVolume: raw.volume()
+        });
+      }
+      stock.close();
+    }
+    var bounds = raw.shape.bounds(), min = bounds.get_min(), max = bounds.get_max();
+    report.push({
+      sourceBounds: [min.get_x(), min.get_y(), min.get_z(), max.get_x(), max.get_y(), max.get_z()],
+      sha256: SupplierHardware.SHA256
+    });
+    var inMount = raw.placed(ExtrusionMount.location(AssemblyFrames.inverse(hardware.connector("mount").frame)));
+    var extent = inMount.shape.bounds(), low = extent.get_min(), high = extent.get_max();
+    var limits = hardware.longitudinalLimits();
+    if (low.get_z() < limits.minimum - 1e-7 || high.get_z() > limits.maximum + 1e-7)
+      throw "Mount clearance limits understate the actual solid extent";
+    inMount.close();
+    raw.close();
+    Files.writeText("build/extrusion-supplier-research/hardware-verification.json",
+      haxe.Json.stringify(report, null, "  ")).unwrap();
+    Sys.println("Supplier hardware: four pinned solids, screw references, slot stations, cap ends and nominal interference verified");
+  }
+}

@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Extract analytic XY end-face curves from the pinned Motedis STEP files.
+
+No CAD dependency. Only planar constant-Z faces with LINE/CIRCLE boundaries are
+accepted. Every arc is retained as an exact three-point arc, never tessellated.
+Inputs stay in the ignored build directory. Run from the repository root.
+"""
+import argparse
+import hashlib
+import json
+import math
+import pathlib
+import re
+import urllib.request
+import zipfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+MANIFEST = ROOT / 'machinekit/tools/extrusion/supplier-sections.json'
+OUTPUT = ROOT / 'machinekit/haxe/src/machinekit/extrusion/SupplierSectionData.hx'
+
+
+def split(text):
+    result, start, depth, quoted = [], 0, 0, False
+    for i, c in enumerate(text):
+        if c == "'": quoted = not quoted
+        if quoted: continue
+        if c == '(': depth += 1
+        if c == ')': depth -= 1
+        if c == ',' and depth == 0:
+            result.append(text[start:i].strip()); start = i + 1
+    result.append(text[start:].strip())
+    return result
+
+
+def extract(text):
+    entities = {}
+    for key, value in re.findall(r'#(\d+)\s*=\s*(.*?);', text, re.S):
+        match = re.fullmatch(r'(\w+)\((.*)\)', value.strip(), re.S)
+        if match: entities['#' + key] = (match[1], split(match[2]))
+    def args(ref, kind=None):
+        name, values = entities[ref]
+        if kind and name != kind: raise ValueError((ref, name, kind))
+        return values
+    def refs(value): return re.findall(r'#\d+', value)
+    def vector(ref): return [float(v) for v in split(args(ref)[1][1:-1])]
+    def vertex(ref): return vector(args(ref, 'VERTEX_POINT')[1])
+    candidates = []
+    for ref, (name, values) in entities.items():
+        if name != 'ADVANCED_FACE' or entities[values[2]][0] != 'PLANE': continue
+        axis = args(args(values[2], 'PLANE')[1], 'AXIS2_PLACEMENT_3D')
+        origin, normal = vector(axis[1]), vector(axis[2])
+        if abs(origin[2]) > 1e-7 or abs(abs(normal[2]) - 1) > 1e-7: continue
+        loops = []
+        for bound in refs(values[1]):
+            boundary = args(bound); loop = args(boundary[1], 'EDGE_LOOP')
+            curves = []
+            for oriented in refs(loop[1]):
+                oriented_args = args(oriented, 'ORIENTED_EDGE')
+                edge = args(oriented_args[3], 'EDGE_CURVE')
+                forward = oriented_args[4] == '.T.'
+                p, q = vertex(edge[1]), vertex(edge[2])
+                if not forward: p, q = q, p
+                if abs(p[2]) > 1e-7 or abs(q[2]) > 1e-7: raise ValueError('Non-planar boundary')
+                kind, curve = entities[edge[3]]
+                if kind == 'LINE': curves.append([p[0], p[1], q[0], q[1]])
+                elif kind == 'CIRCLE':
+                    placement = args(curve[1], 'AXIS2_PLACEMENT_3D')
+                    c, n, x = vector(placement[1]), vector(placement[2]), vector(placement[3])
+                    y = [n[1]*x[2]-n[2]*x[1], n[2]*x[0]-n[0]*x[2], n[0]*x[1]-n[1]*x[0]]
+                    def angle(v):
+                        d = [v[i]-c[i] for i in range(3)]
+                        return math.atan2(sum(d[i]*y[i] for i in range(3)), sum(d[i]*x[i] for i in range(3)))
+                    a, b = angle(p), angle(q)
+                    sense = (edge[4] == '.T.') == forward
+                    sweep = (b-a) % (2*math.pi) if sense else -((a-b) % (2*math.pi))
+                    if math.dist(p, q) < 1e-7: sweep = 2*math.pi if sense else -2*math.pi
+                    radius = float(curve[2])
+                    def point(theta): return [c[i]+radius*(math.cos(theta)*x[i]+math.sin(theta)*y[i]) for i in range(2)]
+                    pieces = 2 if abs(sweep) > math.pi * 1.99 else 1
+                    for j in range(pieces):
+                        a0, a1 = a+sweep*j/pieces, a+sweep*(j+1)/pieces
+                        curves.append(point(a0)+point((a0+a1)/2)+point(a1))
+                else: raise ValueError('Unsupported boundary curve: ' + kind)
+            # STEP end-face boundaries must be in traversal order and closed.
+            for i, curve in enumerate(curves):
+                if math.dist(curve[-2:], curves[(i+1) % len(curves)][:2]) > 1e-5: raise ValueError('Disconnected boundary')
+            loops.append((entities[bound][0] == 'FACE_OUTER_BOUND', curves))
+        loops.sort(key=lambda loop: not loop[0])
+        if sum(outer for outer, _ in loops) != 1: raise ValueError('Expected one outside wire')
+        candidates.append([curves for _, curves in loops])
+    if len(candidates) != 1: raise ValueError(f'Expected one start face, got {len(candidates)}')
+    loops = candidates[0]
+    points = [c[i:i+2] for c in loops[0] for i in range(0, len(c), 2)]
+    bounds = [min(p[i] for p in points) for i in range(2)] + [max(p[i] for p in points) for i in range(2)]
+    center = [(bounds[i] + bounds[i+2])/2 for i in range(2)]
+    return [[[round(v-center[i % 2], 7) for i, v in enumerate(c)] for c in loop] for loop in loops]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--download', action='store_true')
+    parser.add_argument('--check', action='store_true')
+    options = parser.parse_args()
+    manifest = json.loads(MANIFEST.read_text())
+    cache = ROOT / 'build/extrusion-supplier-research'; cache.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for row in manifest['profiles']:
+        path = cache / (row['id'] + '.zip')
+        if options.download and not path.exists(): path.write_bytes(urllib.request.urlopen(row['cadUrl'], timeout=30).read())
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != row['zipSha256']: raise ValueError('Source ZIP checksum mismatch: ' + row['id'])
+        with zipfile.ZipFile(path) as archive: step = archive.read(row['stepFile'])
+        if hashlib.sha256(step).hexdigest() != row['stepSha256']: raise ValueError('Source STEP checksum mismatch: ' + row['id'])
+        (cache / (row['id'] + '.stp')).write_bytes(step)
+        loops = extract(step.decode('latin1'))
+        if row.get("rotate90"):
+            loops = [[[v for i in range(0, len(curve), 2) for v in [-curve[i+1], curve[i]]] for curve in loop] for loop in loops]
+        loop_text = ',\n'.join('      [\n' + ',\n'.join('        ' + json.dumps(curve, separators=(',', ':')) for curve in loop) + '\n      ]' for loop in loops)
+        rows.append('    case ' + json.dumps(row['id']) + ': [\n' + loop_text + '\n    ];')
+        print(row['id'], 'wires:', len(loops), 'curves:', sum(map(len, loops)))
+    info_rows = []
+    for row in manifest['profiles']:
+        info_rows.append('    case ' + json.dumps(row['id']) + ': {cadUrl:' + json.dumps(row['cadUrl']) + ', productUrl:' + json.dumps(row['productUrl']) + ', sha256:' + json.dumps(row['stepSha256']) + ', checkedDate:' + json.dumps(row['checkedDate']) + ', columns:' + str(row['columns']) + ', rows:' + str(row['rows']) + ', area:' + str(row['sectionAreaMm2']) + '};')
+    generated = '''package machinekit.extrusion;
+
+/** Analytic end-face dimensions extracted from pinned supplier CAD.
+ * Generated by machinekit/tools/extrusion/extract_supplier_sections.py.
+ * Source URLs, hashes and verification scope: supplier-sections.json in that directory.
+ * Each segment is [startXY,endXY] or [startXY,midXY,endXY] for a circular arc.
+ */
+class SupplierSectionData {
+  public static function loops(id:String):Array<Array<Array<Float>>> return switch id {
+''' + '\n'.join(rows) + '\n    default: throw "Unknown supplier section: " + id;\n  };\n}\n'
+    generated = generated[:-2] + '\n  public static function ids():Array<String> return ' + json.dumps([row['id'] for row in manifest['profiles']]) + ';\n\n  public static function info(id:String):{cadUrl:String, productUrl:String, sha256:String, checkedDate:String, columns:Int, rows:Int, area:Float} return switch id {\n' + '\n'.join(info_rows) + '\n    default: throw "Unknown supplier section: " + id;\n  };\n}\n'
+    if options.check:
+        if OUTPUT.read_text() != generated: raise ValueError('Generated section data differs')
+    else: OUTPUT.write_text(generated)
+
+
+if __name__ == '__main__': main()

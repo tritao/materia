@@ -1,0 +1,31 @@
+{
+  "profiles": [
+    {
+      "id": "MOTEDIS-20x20-I5",
+      "series": "I5",
+      "columns": 1,
+      "rows": 1,
+      "productUrl": "https://www.motedis.com/en/Aluminium-Profile-20x20-I-Typ-slot-5",
+      "cadUrl": "https://www.motedis.com/shop/products_files/Motedis_Profile%2020x20%20I-Type%20slot%205.zip",
+      "zipSha256": "e69653fb11820616c4a5345ae22f6517d44a9002807a706ba5844d6c49383719",
+      "stepFile": "Motedis_Profile 20x20 I-Type slot 5.stp",
+      "stepSha256": "d85366df8686884d452fcc6bfde7fb134e1bc7203f6d74531dc6febcabfbf33c",
+      "checkedDate": "2026-10-16",
+      "sectionAreaMm2": 181.9361801720268
+    },
+    {
+      "id": "MOTEDIS-20x40-I5",
+      "series": "I5",
+      "columns": 1,
+      "rows": 2,
+      "productUrl": "https://www.motedis.com/en/Profile-20x40-I-Type-slot-5",
+      "cadUrl": "https://www.motedis.com/shop/products_files/Motedis_Profile%2020x40%20I-Type%20slot%205.zip",
+      "zipSha256": "1695d93a91af95d1122ccdfced7d8c9bc1b08aa0eb8ef474b25e3c2b13fc0932",
+      "stepFile": "Motedis_Profile 20x40 I-Type slot 5.stp",
+      "stepSha256": "5fecddd931244624b5d3234b70287f2cb20c5c8644ca4bde6cfcfb90731b2a88",
+      "checkedDate": "2026-10-16",
+      "rotate90": true,
+      "sectionAreaMm2": 328.8253369759033
+    }
+  ]
+}
