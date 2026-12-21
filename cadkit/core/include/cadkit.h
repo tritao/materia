@@ -114,6 +114,7 @@ typedef struct cad_physical_properties {
 typedef uint32_t cad_shape CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_shape_destroy);
 typedef uint32_t cad_mesh CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_mesh_destroy);
 typedef uint32_t cad_operation CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_operation_destroy);
+typedef uint32_t cad_sketch CADKIT_HXI_HANDLE CADKIT_HXI_HANDLE_DESTROY(cad_sketch_destroy);
 
 /* Haxeon projects counted input arrays of fixed-layout structures. Keeping
  * the handle in a one-field record preserves a bulk edge-list ABI while
@@ -193,6 +194,20 @@ CADKIT_API cad_result cad_line(cad_vec3 start, cad_vec3 end,
 CADKIT_API cad_result cad_arc(cad_vec3 start, cad_vec3 middle, cad_vec3 end,
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 CADKIT_API cad_result cad_circle(cad_vec3 center, cad_vec3 normal, double radius,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+/* An ellipse (or, with full = 0, the part of it from start_angle to end_angle counterclockwise about the normal) with its
+ * major semi-axis along major_direction (perpendicular to the normal); angles are eccentric: the point at t is
+ * center + major cos(t) u + minor sin(t) v, where u is major_direction and v the normal crossed with it. major >= minor. */
+CADKIT_API cad_result cad_ellipse(cad_vec3 center, cad_vec3 normal, cad_vec3 major_direction, double major_radius,
+    double minor_radius, double start_angle, double end_angle, uint8_t full,
+    cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+/* A clamped uniform B-spline (unit weights, parameter 0..1) with the given control points, or the part of it between parameters
+ * start and end (start < end, within 0..1). */
+CADKIT_API cad_result cad_bspline(const cad_vec3* poles CADKIT_HXI_IN_ARRAY(pole_count), uint32_t pole_count,
+    uint32_t degree, double start, double end, cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+/* The rational quadratic Bezier from start to end whose control point is apex with weight `weight` (a conic arc: a circular arc for the
+ * right weight), or the part of it between parameters t0 < t1 in 0..1. */
+CADKIT_API cad_result cad_conic(cad_vec3 start, cad_vec3 apex, cad_vec3 end, double weight, double t0, double t1,
     cad_shape* out_shape CADKIT_HXI_OUT CADKIT_HXI_OWNED);
 CADKIT_API cad_result cad_spline(
     const cad_vec3* points CADKIT_HXI_IN_ARRAY(point_count), uint32_t point_count,
@@ -830,11 +845,188 @@ CADKIT_API cad_result cad_mesh_copy_edge_ids_bytes(
     uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
     uint32_t* byte_capacity CADKIT_HXI_INOUT);
 
+/* Sketch geometry: the solved two-dimensional curves of one sketch, in sketch
+ * units, uploaded once and queried in bulk. Curves are numbered in upload order
+ * and every answer names curves by that index. The handle is immutable: a
+ * changed sketch is uploaded again. Parameters t run from 0 at a curve's start
+ * to 1 at its end (a circle starts at angle 0 and runs counterclockwise). */
+typedef enum cad_sketch_curve_kind {
+    CAD_SKETCH_LINE = 1,
+    CAD_SKETCH_CIRCLE,
+    CAD_SKETCH_ARC,
+    CAD_SKETCH_ELLIPSE,
+    CAD_SKETCH_ELLIPSE_ARC,
+    CAD_SKETCH_SPLINE,
+    CAD_SKETCH_CONIC
+} cad_sketch_curve_kind;
+
+/* Flag bits of cad_sketch_curve.flags. */
+#define CAD_SKETCH_CONSTRUCTION 1u /* construction geometry: queried like any other, marked for the caller */
+#define CAD_SKETCH_CLOCKWISE 2u    /* arcs: runs from start to end clockwise instead of counterclockwise */
+
+/* line:   a,b = start x,y; c,d = end x,y.
+ * circle: a,b = center x,y; c = radius.
+ * arc:    a,b = center x,y; c = radius; d = start angle; e = end angle (radians).
+ * ellipse: a,b = center x,y; c = semi-axis along the direction e (radians from +x), d = the semi-axis across it. Either may be the longer.
+ * ellipse arc: as an ellipse, and f = start, g = end, as eccentric angles t of the point (c cos t, d sin t) in that frame (radians).
+ * spline: a clamped uniform B-spline with unit weights (parameter 0..1, as in the sketch's own evaluation): a = index of its first control
+ * point in the `poles` of cad_sketch_create_with_splines, b = how many control points, c = degree (at least 1, and fewer than b). */
+typedef struct cad_sketch_curve {
+    uint32_t kind;
+    uint32_t flags;
+    double a;
+    double b;
+    double c;
+    double d;
+    double e;
+    double f;
+    double g;
+} cad_sketch_curve;
+
+typedef struct cad_vec2 {
+    double x;
+    double y;
+} cad_vec2;
+
+/* Where curve `first` meets curve `second` (first < second). Curves that
+ * overlap along a stretch give the stretch's two ends with overlap set; two
+ * identical circles give one hit with overlap set. */
+typedef struct cad_sketch_hit {
+    uint32_t first;
+    uint32_t second;
+    double x;
+    double y;
+    double first_t;
+    double second_t;
+    uint32_t overlap;
+    uint32_t reserved;
+} cad_sketch_hit;
+
+/* The point of a curve nearest a query point. found is 0 when no curve is within max_distance. */
+typedef struct cad_sketch_nearest {
+    uint32_t found;
+    uint32_t curve;
+    double x;
+    double y;
+    double t;
+    double distance;
+} cad_sketch_nearest;
+
+/* Points first_point .. first_point + point_count of a polyline buffer. */
+typedef struct cad_sketch_polyline_range {
+    uint32_t first_point;
+    uint32_t point_count;
+} cad_sketch_polyline_range;
+
+/* One piece of a region's boundary: part of a sketch curve between two meeting points (or a whole circle).
+ * Pieces of a loop are in walking order, and the walk keeps the region on its left for the outer boundary (counterclockwise)
+ * and on its right for a hole (clockwise). */
+typedef struct cad_sketch_region_piece {
+    uint32_t curve;    /* upload index of the curve the piece lies on */
+    uint32_t kind;     /* cad_sketch_curve_kind: a line, an arc, or a whole circle; likewise for an ellipse; a spline */
+    uint32_t loop;     /* 0 for the outer boundary, 1 and up for holes */
+    uint32_t reserved;
+    double start_x;
+    double start_y;
+    double mid_x;      /* a point halfway along the piece */
+    double mid_y;
+    double end_x;
+    double end_y;
+    double t;          /* where the piece's middle lies along its curve, 0..1 */
+    double t_start;    /* where the piece starts and ends along its curve (the curve's parameter; start > end when the walk runs against the curve) */
+    double t_end;
+} cad_sketch_region_piece;
+
+/* A bounded region of the plane enclosed by the sketch's curves (construction curves are left out), with its
+ * boundary in `piece_count` pieces from `first_piece`. `crossings` is how many curves a ray from `inside` to
+ * infinity crosses: odd for the regions an even-odd fill would fill. */
+typedef struct cad_sketch_region {
+    uint32_t first_piece;
+    uint32_t piece_count;
+    uint32_t crossings;
+    uint32_t reserved;
+    double area;
+    double inside_x; /* a point strictly inside the region */
+    double inside_y;
+} cad_sketch_region;
+
+/* tolerance is the length below which points count as coincident; zero or
+ * less picks 1e-9 times the sketch's extent. Lines must have length, circles
+ * and arcs a positive radius and arcs a sweep. */
+CADKIT_API cad_result cad_sketch_create(
+    const cad_sketch_curve* curves CADKIT_HXI_IN_ARRAY(curve_count), uint32_t curve_count,
+    double tolerance, cad_sketch* out_sketch CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
+/* As cad_sketch_create, with the control points of the spline curves (see cad_sketch_curve). */
+CADKIT_API cad_result cad_sketch_create_with_splines(
+    const cad_sketch_curve* curves CADKIT_HXI_IN_ARRAY(curve_count), uint32_t curve_count,
+    const cad_vec2* poles CADKIT_HXI_IN_ARRAY(pole_count), uint32_t pole_count,
+    double tolerance, cad_sketch* out_sketch CADKIT_HXI_OUT CADKIT_HXI_OWNED);
+
+CADKIT_API cad_result cad_sketch_intersection_count(cad_sketch sketch,
+    uint32_t* out_count CADKIT_HXI_OUT);
+
+/* Hits ordered by (first, second). Capacity is in elements. */
+CADKIT_API cad_result cad_sketch_copy_intersections(cad_sketch sketch,
+    cad_sketch_hit* output, uint32_t capacity);
+
+CADKIT_API cad_result cad_sketch_nearest_curve(cad_sketch sketch, double x, double y,
+    double max_distance, cad_sketch_nearest* out_nearest CADKIT_HXI_OUT);
+
+/* Polylines that keep within deflection of every curve. A circle's polyline
+ * is closed (its last point repeats its first). */
+CADKIT_API cad_result cad_sketch_polyline_point_count(cad_sketch sketch, double deflection,
+    uint32_t* out_count CADKIT_HXI_OUT);
+
+CADKIT_API cad_result cad_sketch_copy_polylines(cad_sketch sketch, double deflection,
+    cad_sketch_polyline_range* ranges, uint32_t range_capacity,
+    cad_vec2* points, uint32_t point_capacity);
+
+/* The regions the curves enclose, found once and kept with the handle. Curves that overlap or cross split
+ * each other; curves that enclose nothing are ignored. */
+CADKIT_API cad_result cad_sketch_region_count(cad_sketch sketch,
+    uint32_t* out_regions CADKIT_HXI_OUT, uint32_t* out_pieces CADKIT_HXI_OUT);
+
+CADKIT_API cad_result cad_sketch_copy_regions_bytes(cad_sketch sketch,
+    uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
+    uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
+CADKIT_API cad_result cad_sketch_copy_region_pieces_bytes(cad_sketch sketch,
+    uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
+    uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
+/* Offsets the chain of curves `curves` (upload indices) by |distance| on the side of the point (side_x, side_y), as OCCT's
+ * wire offset does: the offset curves are joined with arcs and trimmed where they cross. The result, lines, circles and arcs
+ * in cad_sketch_curve form, is kept with the handle (until the next offset) and copied out with cad_sketch_copy_offset_bytes. */
+CADKIT_API cad_result cad_sketch_offset(cad_sketch sketch,
+    const uint32_t* curves CADKIT_HXI_IN_ARRAY(curve_count), uint32_t curve_count,
+    double distance, double side_x, double side_y, uint32_t* out_count CADKIT_HXI_OUT);
+
+CADKIT_API cad_result cad_sketch_copy_offset_bytes(cad_sketch sketch,
+    uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
+    uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
+/* Byte-buffer forms of the copies above, for bindings (as cad_mesh_copy_*_bytes):
+ * byte_capacity is the buffer's size on input and the size needed on output. */
+CADKIT_API cad_result cad_sketch_copy_intersections_bytes(cad_sketch sketch,
+    uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
+    uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
+CADKIT_API cad_result cad_sketch_copy_polyline_ranges_bytes(cad_sketch sketch, double deflection,
+    uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
+    uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
+CADKIT_API cad_result cad_sketch_copy_polyline_points_bytes(cad_sketch sketch, double deflection,
+    uint8_t* output CADKIT_HXI_OUT_BUFFER(byte_capacity),
+    uint32_t* byte_capacity CADKIT_HXI_INOUT);
+
 CADKIT_API void cad_shape_destroy(cad_shape shape);
 
 CADKIT_API void cad_mesh_destroy(cad_mesh mesh);
 
 CADKIT_API void cad_operation_destroy(cad_operation operation);
+
+CADKIT_API void cad_sketch_destroy(cad_sketch sketch);
 
 CADKIT_API const char* cad_last_error(void) CADKIT_HXI_RETURNS_BORROWED_UTF8;
 

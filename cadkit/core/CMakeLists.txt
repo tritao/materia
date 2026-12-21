@@ -7,6 +7,9 @@ endif()
 add_library(cadkit-core ${CADKIT_CORE_LIBRARY_TYPE}
     src/cadkit.cpp
     src/naming.cpp
+    src/sketch2d.cpp
+    src/sketch_offset.cpp
+    src/sketch_regions.cpp
 )
 
 if(CADKIT_BUILD_SHARED)

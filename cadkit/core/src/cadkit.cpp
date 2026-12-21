@@ -135,6 +135,7 @@
 #include <string>
 #include <vector>
 
+#include "handle.hpp"
 #include "naming.hpp"
 #include "naming_adapters.hpp"
 
@@ -199,16 +200,12 @@ std::vector<OperationEntry> g_operations;
 std::vector<std::uint16_t> g_free_operation_slots;
 thread_local std::string g_last_error;
 
-enum class HandleKind : std::uint32_t {
-    Shape = 1,
-    Mesh = 2,
-    Operation = 3
-};
-
-constexpr std::uint32_t kSlotMask = 0xffffu;
-constexpr std::uint32_t kGenerationShift = 16u;
-constexpr std::uint32_t kGenerationMask = 0x3fffu;
-constexpr std::uint32_t kHandleKindShift = 30u;
+using cadkit_handles::HandleKind;
+using cadkit_handles::decode_handle;
+using cadkit_handles::encode_handle;
+using cadkit_handles::advance_generation;
+using cadkit_handles::kGenerationMask;
+using cadkit_handles::kSlotMask;
 
 void clear_error() {
     g_last_error.clear();
@@ -230,30 +227,6 @@ cad_result fail_occt(cad_result result, const Standard_Failure& error) {
         g_last_error = "OCCT operation failed";
     }
     return result;
-}
-
-std::uint32_t encode_handle(HandleKind kind, std::uint16_t slot, std::uint16_t generation) {
-    return (static_cast<std::uint32_t>(kind) << kHandleKindShift) |
-        (static_cast<std::uint32_t>(generation) << kGenerationShift) | slot;
-}
-
-bool decode_handle(
-    std::uint32_t handle,
-    HandleKind expected_kind,
-    std::uint16_t& slot,
-    std::uint16_t& generation) {
-    slot = static_cast<std::uint16_t>(handle & kSlotMask);
-    generation = static_cast<std::uint16_t>((handle >> kGenerationShift) & kGenerationMask);
-    const auto kind = handle >> kHandleKindShift;
-    return kind == static_cast<std::uint32_t>(expected_kind) && slot != 0 && generation != 0;
-}
-
-bool advance_generation(std::uint16_t& generation) {
-    if (generation >= kGenerationMask) {
-        return false;
-    }
-    ++generation;
-    return true;
 }
 
 ShapeEntry* lookup_locked(cad_shape handle) {
@@ -1921,6 +1894,10 @@ cad_result mesh_value_count(
 }
 
 } // namespace
+
+void cadkit_handles::set_last_error(const std::string& message) {
+    g_last_error = message;
+}
 
 extern "C" CADKIT_API cad_result cad_box(
     double width,
@@ -4614,6 +4591,64 @@ extern "C" CADKIT_API cad_result cad_circle(cad_vec3 center, cad_vec3 normal, do
     return model_output(output, [&]() -> TopoDS_Shape {
         require_model(std::isfinite(radius) && radius > 1e-7, "circle radius must be positive");
         return BRepBuilderAPI_MakeEdge(gp_Circ(gp_Ax2(model_point(center), model_direction(normal)), radius)).Shape();
+    });
+}
+extern "C" CADKIT_API cad_result cad_ellipse(cad_vec3 center, cad_vec3 normal, cad_vec3 major_direction, double major_radius, double minor_radius,
+    double start_angle, double end_angle, uint8_t full, cad_shape* output) {
+    return model_output(output, [&]() -> TopoDS_Shape {
+        require_model(std::isfinite(major_radius) && std::isfinite(minor_radius) && minor_radius > 1e-7 && major_radius >= minor_radius,
+            "ellipse radii must be positive, the major one the longer");
+        require_model(std::isfinite(start_angle) && std::isfinite(end_angle), "ellipse angles must be finite");
+        const gp_Elips ellipse(gp_Ax2(model_point(center), model_direction(normal), model_direction(major_direction)), major_radius, minor_radius);
+        if (full)
+            return BRepBuilderAPI_MakeEdge(ellipse).Shape();
+        require_model(std::abs(end_angle - start_angle) > 1e-9, "an elliptic arc needs a sweep");
+        return BRepBuilderAPI_MakeEdge(ellipse, start_angle, end_angle).Shape();
+    });
+}
+extern "C" CADKIT_API cad_result cad_bspline(const cad_vec3* poles, uint32_t count, uint32_t degree, double start, double end, cad_shape* output) {
+    return model_output(output, [&]() -> TopoDS_Shape {
+        require_model(poles && count >= 2 && count <= INT32_MAX, "a B-spline needs at least two control points");
+        require_model(degree >= 1 && degree < count, "a B-spline's degree must be at least 1 and less than its control point count");
+        require_model(std::isfinite(start) && std::isfinite(end) && start >= 0 && end <= 1 && start < end, "a B-spline's parameter range must lie in 0..1 and have length");
+        NCollection_Array1<gp_Pnt> points(1, static_cast<int>(count));
+        for (uint32_t i = 0; i < count; ++i) points(static_cast<int>(i) + 1) = model_point(poles[i]);
+        // Clamped uniform knots on 0..1.
+        const int interior = static_cast<int>(count) - static_cast<int>(degree) - 1;
+        NCollection_Array1<double> knots(1, interior + 2);
+        NCollection_Array1<int> mults(1, interior + 2);
+        for (int i = 0; i < interior + 2; ++i) {
+            knots(i + 1) = static_cast<double>(i) / (interior + 1);
+            mults(i + 1) = (i == 0 || i == interior + 1) ? static_cast<int>(degree) + 1 : 1;
+        }
+        occ::handle<Geom_BSplineCurve> curve = new Geom_BSplineCurve(points, knots, mults, static_cast<int>(degree));
+        if (start <= 0 && end >= 1)
+            return BRepBuilderAPI_MakeEdge(curve).Shape();
+        return BRepBuilderAPI_MakeEdge(curve, start, end).Shape();
+    });
+}
+extern "C" CADKIT_API cad_result cad_conic(cad_vec3 start, cad_vec3 apex, cad_vec3 end, double weight, double t0, double t1, cad_shape* output) {
+    return model_output(output, [&]() -> TopoDS_Shape {
+        require_model(std::isfinite(weight) && weight > 0, "a conic's weight must be positive");
+        require_model(std::isfinite(t0) && std::isfinite(t1) && t0 >= 0 && t1 <= 1 && t0 < t1, "a conic's parameter range must lie in 0..1 and have length");
+        NCollection_Array1<gp_Pnt> poles(1, 3);
+        poles(1) = model_point(start);
+        poles(2) = model_point(apex);
+        poles(3) = model_point(end);
+        NCollection_Array1<double> weights(1, 3);
+        weights(1) = 1;
+        weights(2) = weight;
+        weights(3) = 1;
+        NCollection_Array1<double> knots(1, 2);
+        knots(1) = 0;
+        knots(2) = 1;
+        NCollection_Array1<int> mults(1, 2);
+        mults(1) = 3;
+        mults(2) = 3;
+        occ::handle<Geom_BSplineCurve> curve = new Geom_BSplineCurve(poles, weights, knots, mults, 2);
+        if (t0 <= 0 && t1 >= 1)
+            return BRepBuilderAPI_MakeEdge(curve).Shape();
+        return BRepBuilderAPI_MakeEdge(curve, t0, t1).Shape();
     });
 }
 extern "C" CADKIT_API cad_result cad_spline(const cad_vec3* points, uint32_t count, cad_shape* output) {

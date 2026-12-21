@@ -29,6 +29,10 @@ add_executable(cadkit-modeling-smoke modeling_smoke.cpp)
 target_link_libraries(cadkit-modeling-smoke PRIVATE cadkit::core)
 add_test(NAME cadkit-modeling-smoke COMMAND cadkit-modeling-smoke)
 
+add_executable(cadkit-sketch-smoke sketch_smoke.cpp)
+target_link_libraries(cadkit-sketch-smoke PRIVATE cadkit::core)
+add_test(NAME cadkit-sketch-smoke COMMAND cadkit-sketch-smoke)
+
 add_executable(cadkit-planar-smoke planar_smoke.cpp)
 target_link_libraries(cadkit-planar-smoke PRIVATE cadkit::core)
 add_test(NAME cadkit-planar-smoke COMMAND cadkit-planar-smoke)

@@ -41,6 +41,15 @@ interface CadKit @target("portable") @library("cadkit-core") {
 		CAD_SHAPE_EDGE = 7;
 		CAD_SHAPE_VERTEX = 8;
 	}
+	enum cad_sketch_curve_kind : c_int {
+		CAD_SKETCH_LINE = 1;
+		CAD_SKETCH_CIRCLE = 2;
+		CAD_SKETCH_ARC = 3;
+		CAD_SKETCH_ELLIPSE = 4;
+		CAD_SKETCH_ELLIPSE_ARC = 5;
+		CAD_SKETCH_SPLINE = 6;
+		CAD_SKETCH_CONIC = 7;
+	}
 	enum cad_surface_kind : c_int {
 		CAD_SURFACE_UNKNOWN = 0;
 		CAD_SURFACE_PLANE = 1;
@@ -58,6 +67,14 @@ interface CadKit @target("portable") @library("cadkit-core") {
 		out_shape: ptr<cad_shape> @out @owned
 	) -> cad_result;
 	extern fn cad_box(width: f64, depth: f64, height: f64, out_shape: ptr<cad_shape> @out @owned) -> cad_result;
+	extern fn cad_bspline(
+		poles: ptr<const<cad_vec3>> @in_array("pole_count"),
+		pole_count: u32,
+		degree: u32,
+		start: f64,
+		end: f64,
+		out_shape: ptr<cad_shape> @out @owned
+	) -> cad_result;
 	extern fn cad_circle(
 		center: cad_vec3,
 		normal: cad_vec3,
@@ -73,6 +90,15 @@ interface CadKit @target("portable") @library("cadkit-core") {
 	extern fn cad_compound(
 		shapes: ptr<const<cad_shape_ref>> @in_array("shape_count"),
 		shape_count: u32,
+		out_shape: ptr<cad_shape> @out @owned
+	) -> cad_result;
+	extern fn cad_conic(
+		start: cad_vec3,
+		apex: cad_vec3,
+		end: cad_vec3,
+		weight: f64,
+		t0: f64,
+		t1: f64,
 		out_shape: ptr<cad_shape> @out @owned
 	) -> cad_result;
 	extern fn cad_cut(first: cad_shape, second: cad_shape, out_shape: ptr<cad_shape> @out @owned) -> cad_result;
@@ -108,6 +134,17 @@ interface CadKit @target("portable") @library("cadkit-core") {
 		name: utf8,
 		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
 		byte_capacity: ptr<u32> @inout
+	) -> cad_result;
+	extern fn cad_ellipse(
+		center: cad_vec3,
+		normal: cad_vec3,
+		major_direction: cad_vec3,
+		major_radius: f64,
+		minor_radius: f64,
+		start_angle: f64,
+		end_angle: f64,
+		full: u8,
+		out_shape: ptr<cad_shape> @out @owned
 	) -> cad_result;
 	extern fn cad_face_area(face: cad_shape, out_area: ptr<f64> @out) -> cad_result;
 	extern fn cad_face_axis(face: cad_shape, out_axis: ptr<cad_axis> @out) -> cad_result;
@@ -475,6 +512,93 @@ interface CadKit @target("portable") @library("cadkit-core") {
 		thickness: f64,
 		out_operation: ptr<cad_operation> @out @owned
 	) -> cad_result;
+	extern fn cad_sketch_copy_intersections(
+		sketch: cad_sketch,
+		output: ptr<cad_sketch_hit>,
+		capacity: u32
+	) -> cad_result;
+	extern fn cad_sketch_copy_intersections_bytes(
+		sketch: cad_sketch,
+		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
+		byte_capacity: ptr<u32> @inout
+	) -> cad_result;
+	extern fn cad_sketch_copy_offset_bytes(
+		sketch: cad_sketch,
+		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
+		byte_capacity: ptr<u32> @inout
+	) -> cad_result;
+	extern fn cad_sketch_copy_polyline_points_bytes(
+		sketch: cad_sketch,
+		deflection: f64,
+		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
+		byte_capacity: ptr<u32> @inout
+	) -> cad_result;
+	extern fn cad_sketch_copy_polyline_ranges_bytes(
+		sketch: cad_sketch,
+		deflection: f64,
+		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
+		byte_capacity: ptr<u32> @inout
+	) -> cad_result;
+	extern fn cad_sketch_copy_polylines(
+		sketch: cad_sketch,
+		deflection: f64,
+		ranges: ptr<cad_sketch_polyline_range>,
+		range_capacity: u32,
+		points: ptr<cad_vec2>,
+		point_capacity: u32
+	) -> cad_result;
+	extern fn cad_sketch_copy_region_pieces_bytes(
+		sketch: cad_sketch,
+		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
+		byte_capacity: ptr<u32> @inout
+	) -> cad_result;
+	extern fn cad_sketch_copy_regions_bytes(
+		sketch: cad_sketch,
+		output: nullable<ptr<u8>> @out_buffer("byte_capacity"),
+		byte_capacity: ptr<u32> @inout
+	) -> cad_result;
+	extern fn cad_sketch_create(
+		curves: ptr<const<cad_sketch_curve>> @in_array("curve_count"),
+		curve_count: u32,
+		tolerance: f64,
+		out_sketch: ptr<cad_sketch> @out @owned
+	) -> cad_result;
+	extern fn cad_sketch_create_with_splines(
+		curves: ptr<const<cad_sketch_curve>> @in_array("curve_count"),
+		curve_count: u32,
+		poles: ptr<const<cad_vec2>> @in_array("pole_count"),
+		pole_count: u32,
+		tolerance: f64,
+		out_sketch: ptr<cad_sketch> @out @owned
+	) -> cad_result;
+	extern fn cad_sketch_destroy(sketch: cad_sketch) -> void;
+	extern fn cad_sketch_intersection_count(sketch: cad_sketch, out_count: ptr<u32> @out) -> cad_result;
+	extern fn cad_sketch_nearest_curve(
+		sketch: cad_sketch,
+		x: f64,
+		y: f64,
+		max_distance: f64,
+		out_nearest: ptr<cad_sketch_nearest> @out
+	) -> cad_result;
+	extern fn cad_sketch_offset(
+		sketch: cad_sketch,
+		curves: ptr<const<u32>> @in_array("curve_count"),
+		curve_count: u32,
+		distance: f64,
+		side_x: f64,
+		side_y: f64,
+		out_count: ptr<u32> @out
+	) -> cad_result;
+	extern fn cad_sketch_polyline_point_count(
+		sketch: cad_sketch,
+		deflection: f64,
+		out_count: ptr<u32> @out
+	) -> cad_result;
+	extern fn cad_sketch_region_count(
+		sketch: cad_sketch,
+		out_regions: ptr<u32> @out,
+		out_pieces: ptr<u32> @out
+	) -> cad_result;
 	extern fn cad_sphere(radius: f64, out_shape: ptr<cad_shape> @out @owned) -> cad_result;
 	extern fn cad_spline(
 		points: ptr<const<cad_vec3>> @in_array("point_count"),
@@ -554,6 +678,67 @@ interface CadKit @target("portable") @library("cadkit-core") {
 	struct cad_shape_ref {
 		shape: cad_shape;
 	}
+	struct cad_sketch_curve {
+		kind: u32;
+		flags: u32;
+		a: f64;
+		b: f64;
+		c: f64;
+		d: f64;
+		e: f64;
+		f: f64;
+		g: f64;
+	}
+	struct cad_sketch_hit {
+		first: u32;
+		second: u32;
+		x: f64;
+		y: f64;
+		first_t: f64;
+		second_t: f64;
+		overlap: u32;
+		reserved: u32;
+	}
+	struct cad_sketch_nearest {
+		found: u32;
+		curve: u32;
+		x: f64;
+		y: f64;
+		t: f64;
+		distance: f64;
+	}
+	struct cad_sketch_polyline_range {
+		first_point: u32;
+		point_count: u32;
+	}
+	struct cad_sketch_region {
+		first_piece: u32;
+		piece_count: u32;
+		crossings: u32;
+		reserved: u32;
+		area: f64;
+		inside_x: f64;
+		inside_y: f64;
+	}
+	struct cad_sketch_region_piece {
+		curve: u32;
+		kind: u32;
+		loop: u32;
+		reserved: u32;
+		start_x: f64;
+		start_y: f64;
+		mid_x: f64;
+		mid_y: f64;
+		end_x: f64;
+		end_y: f64;
+		t: f64;
+		t_start: f64;
+		t_end: f64;
+	}
+	struct cad_vec2 {
+		x: f64;
+		y: f64;
+	}
 	struct cad_vec3 {
 		x: f64;
 		y: f64;
@@ -562,4 +747,5 @@ interface CadKit @target("portable") @library("cadkit-core") {
 	handle cad_mesh : u32 @destroy("cad_mesh_destroy");
 	handle cad_operation : u32 @destroy("cad_operation_destroy");
 	handle cad_shape : u32 @destroy("cad_shape_destroy");
+	handle cad_sketch : u32 @destroy("cad_sketch_destroy");
 }

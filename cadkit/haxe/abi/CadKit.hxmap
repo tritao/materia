@@ -25,7 +25,16 @@
     "cad_mesh_options": "MeshOptions",
     "cad_mesh_face_range": "MeshFaceRange",
     "cad_resource_counts": "ResourceCounts",
-    "cad_name_match_grade": "NameMatchGrade"
+    "cad_name_match_grade": "NameMatchGrade",
+    "cad_sketch": "SketchHandle",
+    "cad_vec2": "Vec2",
+    "cad_sketch_curve": "SketchCurve",
+    "cad_sketch_hit": "SketchHit",
+    "cad_sketch_nearest": "SketchNearest",
+    "cad_sketch_polyline_range": "SketchPolylineRange",
+    "cad_sketch_curve_kind": "SketchCurveKind",
+    "cad_sketch_region": "SketchRegionRecord",
+    "cad_sketch_region_piece": "SketchRegionPieceRecord"
   },
   "enumValueNames": {
     "cad_shape_kind": {
@@ -70,6 +79,11 @@
       "CAD_NAME_MATCH_RELATIVE": "Relative",
       "CAD_NAME_MATCH_WEAK": "Weak",
       "CAD_NAME_MATCH_EXACT": "Exact"
+    },
+    "cad_sketch_curve_kind": {
+      "CAD_SKETCH_LINE": "Line",
+      "CAD_SKETCH_CIRCLE": "Circle",
+      "CAD_SKETCH_ARC": "Arc"
     }
   },
   "resultPolicies": {
