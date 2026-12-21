@@ -1,7 +1,6 @@
 package robotkit.deployment;
 
 
-import haxe.Json;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceLayout;
 import robotkit.execution.ProcessChannelDeclaration;
@@ -10,6 +9,9 @@ import robotkit.model.RobotModel;
 import robotkit.model.RobotModelCodec;
 import robotkit.perception.PerceptionPipelineRegistry;
 import std.crypto.Sha256;
+import std.json.Json;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.text.StringBuilder;
 import visionkit.CameraCalibration;
 
@@ -58,17 +60,18 @@ class SerialDeployment {
     var directory = ({var _p = std.fs.Path.of(path).parent();
     _p == null ? "" : _p.toString();
     });
-    var config:Dynamic = Json.parse(std.fs.Files.readText(path).unwrap());
-    var version:Dynamic = Reflect.field(config, "schemaVersion");
-    if (version != 6) throw "Unsupported robot deployment schema version";
+    var config = Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
+    if (config == null || config.int("schemaVersion") != 6) throw "Unsupported robot deployment schema version";
     var modelPath = std.fs.Path.of(directory).join(requiredString(config, "model")).toString();
     robot = RobotModelCodec.decode(std.fs.Files.read(modelPath).unwrap());
-    profile = robotkit.profile.RobotProfileCodec.fromRecord(Reflect.field(config, "profile"));
+    profile = robotkit.profile.RobotProfileCodec.fromJson(config.field("profile"));
     cameras = new Map();
-    var cameraRows:Dynamic = Reflect.field(config, "cameras");
-    if (cameraRows != null) {
-      if (!Std.isOfType(cameraRows, Array)) throw "robotd: deployment cameras must be an array";
-      for (entry in (cast cameraRows:Array<Dynamic>)) {
+    var cameraField = config.field("cameras");
+    if (cameraField != null && cameraField != JsonValue.Null) {
+      var cameraRows = cameraField.asList();
+      if (cameraRows == null) throw "robotd: deployment cameras must be an array";
+      for (rawEntry in cameraRows) {
+        var entry = rawEntry.asObject();
         if (entry == null) throw "robotd: deployment camera cannot be null";
         exactKeys(entry, ["sensorId", "calibration", "sha256"], "camera");
         var sensorId = requiredString(entry, "sensorId");
@@ -104,11 +107,12 @@ class SerialDeployment {
       }
     }
     perception = [];
-    var configured:Dynamic = Reflect.field(config, "perception");
-    if (configured != null) {
-      if (!Std.isOfType(configured, Array)) throw "robotd: perception must be an array";
-      var rows:Array<Dynamic> = cast configured;
-      for (entry in rows) {
+    var configuredField = config.field("perception");
+    if (configuredField != null && configuredField != JsonValue.Null) {
+      var rows = configuredField.asList();
+      if (rows == null) throw "robotd: perception must be an array";
+      for (rawEntry in rows) {
+        var entry = rawEntry.asObject();
         if (entry == null) throw "robotd: perception entry cannot be null";
         exactKeys(entry,
           ["id", "input", "pipeline", "model", "modelSha256", "host", "consumers", "options"],
@@ -129,20 +133,23 @@ class SerialDeployment {
           != digest) throw 'robotd: perception model SHA-256 mismatch for $id';
         var host = requiredString(entry, "host");
         if (host != "robotd" && host != "worldd") throw 'robotd: unsupported perception host $host';
-        var consumersValue:Dynamic = Reflect.field(entry, "consumers");
-        if (!Std.isOfType(consumersValue, Array)) throw 'robotd: perception consumers for $id must be an array';
-        var consumerRows:Array<Dynamic> = cast consumersValue;
+        var consumerRows = entry.array("consumers");
+        if (consumerRows == null) throw 'robotd: perception consumers for $id must be an array';
         if (consumerRows.length == 0) throw 'robotd: perception $id needs consumers';
         var consumers:Array<String> = [];
-        for (consumer in consumerRows) {
-          if (consumer != "local" && consumer != "worldd") throw 'robotd: unsupported perception consumer $consumer';
+        for (rawConsumer in consumerRows) {
+          var consumer = rawConsumer.asText();
+          if (consumer == null || (consumer != "local" && consumer != "worldd"))
+            throw 'robotd: unsupported perception consumer $consumer';
           if (consumers.indexOf(consumer) >= 0) throw 'robotd: duplicate perception consumer $consumer';
           consumers.push(consumer);
         }
         if (host == "worldd" && consumers.indexOf("local")
           >= 0) throw 'robotd: worldd perception cannot serve a local consumer without a network round trip';
-        var options:Dynamic = Reflect.field(entry, "options");
-        if (options == null) options = {};
+        var optionsField = entry.field("options");
+        var options = optionsField == null || optionsField == JsonValue.Null ? JsonObject.of([])
+          : optionsField.asObject();
+        if (options == null) throw 'robotd: perception options for $id must be an object';
         exactKeys(options,
           ["scoreThreshold", "maxRateHz", "iouThreshold", "threads", "dynamicWidth", "dynamicHeight"],
           "perception options");
@@ -173,56 +180,61 @@ class SerialDeployment {
       }
     }
     channels = [];
-    var declared:Dynamic = Reflect.field(config, "channels");
-    if (declared != null) {
-      if (!Std.isOfType(declared, Array)) throw "robotd: deployment channels must be an array";
-      var channelRows:Array<Dynamic> = cast declared;
-      for (entry in channelRows) {
+    var declaredField = config.field("channels");
+    if (declaredField != null && declaredField != JsonValue.Null) {
+      var channelRows = declaredField.asList();
+      if (channelRows == null) throw "robotd: deployment channels must be an array";
+      for (rawEntry in channelRows) {
+        var entry = rawEntry.asObject();
         if (entry == null) throw "robotd: deployment channel cannot be null";
         var id = requiredString(entry, "id");
         for (existing in channels) if (existing.id == id) throw 'robotd: duplicate channel $id';
-        var safe:Dynamic = Reflect.field(entry, "safeValue");
+        var safe = entry.object("safeValue");
         if (safe == null) throw 'robotd: channel $id needs a safe value';
         var kind = requiredString(safe, "kind");
         var value:ProcessEventValue = switch kind {
           case "digital":
-            var digital:Dynamic = Reflect.field(safe, "digital");
-            if (!Std.isOfType(digital, Bool)) throw 'robotd: channel $id safe digital must be a bool';
+            var digital = safe.bool("digital");
+            if (digital == null) throw 'robotd: channel $id safe digital must be a bool';
             ProcessEventValue.Digital(digital);
           case "analog":
-            var analog:Dynamic = Reflect.field(safe, "analog");
-            if (!Std.isOfType(analog,
-              Int) && !Std.isOfType(analog, Float)) throw 'robotd: channel $id safe analog must be a number';
+            var analog = safe.number("analog");
+            if (analog == null) throw 'robotd: channel $id safe analog must be a number';
             ProcessEventValue.Analog(analog);
           case "process":
-            var argument:Dynamic = Reflect.field(safe, "argument");
-            if (!Std.isOfType(argument, Int) && !Std.isOfType(argument,
-              Float)) throw 'robotd: channel $id safe process argument must be a number';
+            var argument = safe.number("argument");
+            if (argument == null) throw 'robotd: channel $id safe process argument must be a number';
             ProcessEventValue.Process(requiredString(safe, "command"), argument);
           default:
             throw 'robotd: unsupported channel kind $kind';
         };
-        var keep:Dynamic = Reflect.field(entry, "keepOnStop");
-        if (keep != null && !Std.isOfType(keep, Bool)) throw 'robotd: channel $id keepOnStop must be a bool';
-        channels.push(new ProcessChannelDeclaration(id, value, keep == true));
+        var keepField = entry.field("keepOnStop");
+        var keep = false;
+        if (keepField != null && keepField != JsonValue.Null) {
+          var parsedKeep = keepField.asBool();
+          if (parsedKeep == null) throw 'robotd: channel $id keepOnStop must be a bool';
+          keep = parsedKeep;
+        }
+        channels.push(new ProcessChannelDeclaration(id, value, keep));
       }
     }
-    var device:Dynamic = Reflect.field(config, "device");
+    var device = config.object("device");
     if (device == null) throw "robotd: deployment requires device";
-    if (Reflect.field(device, "protocol") != null) throw "robotd: deployment must omit protocol (RKD6 is implied)";
-    if (Reflect.field(device, "fingerprint")
-      != null)
+    var protocolField = device.field("protocol");
+    if (protocolField != null
+      && protocolField != JsonValue.Null) throw "robotd: deployment must omit protocol (RKD6 is implied)";
+    var fingerprintField = device.field("fingerprint");
+    if (fingerprintField != null && fingerprintField != JsonValue.Null)
       throw "robotd: device.fingerprint is gone; name the board with device.controller (see `robotd identify`)";
     protocol = "rkd6";
-    var stepRate:Dynamic = Reflect.field(device, "step_tick_hz");
-    if (!Std.isOfType(stepRate,
-      Int) || stepRate <= 0) throw "robotd: deployment step_tick_hz must be a positive integer";
+    var stepRate = device.int("step_tick_hz");
+    if (stepRate == null || stepRate <= 0) throw "robotd: deployment step_tick_hz must be a positive integer";
     stepTickHz = stepRate;
     linkLossTimeoutNs = requiredNanoseconds(device, "link_loss_timeout_ns");
     clockSyncBoundNs = requiredNanoseconds(device, "clock_sync_bound_ns");
     serialPath = requiredString(device, "path");
-    var baudValue:Dynamic = Reflect.field(device, "baud");
-    if (!Std.isOfType(baudValue, Int)) throw "robotd: deployment baud must be an integer";
+    var baudValue = device.int("baud");
+    if (baudValue == null) throw "robotd: deployment baud must be an integer";
     baud = baudValue;
     if ([115200, 230400, 460800, 921600].indexOf(baud) < 0) throw "robotd: deployment baud is unsupported";
     var declaredController = requiredString(device, "controller");
@@ -230,9 +242,8 @@ class SerialDeployment {
       || declaredController.toLowerCase()
       == "00000000000000000000000000000000") throw "robotd: deployment requires a nonzero 32-digit controller id";
     controller = declaredController.toLowerCase();
-    var errorValue:Dynamic = Reflect.field(device, "target_error");
-    if (!Std.isOfType(errorValue,
-      Int) && !Std.isOfType(errorValue, Float)) throw "robotd: deployment target_error must be a number";
+    var errorValue = device.number("target_error");
+    if (errorValue == null) throw "robotd: deployment target_error must be a number";
     targetError = errorValue;
     if (!Math.isFinite(targetError)
       || targetError < 0) throw "robotd: deployment target_error must be finite and nonnegative";
@@ -244,10 +255,9 @@ class SerialDeployment {
     binding = DeviceBinding.bind(robot, layout, stepTickHz);
   }
 
-  static function requiredString(value:Dynamic, field:String):String {
-    var result:Dynamic = Reflect.field(value, field);
-    if (!Std.isOfType(result,
-      String) || StringTools.trim(result).length == 0) throw 'robotd: deployment requires $field';
+  static function requiredString(value:JsonObject, field:String):String {
+    var result = value.string(field);
+    if (result == null || StringTools.trim(result).length == 0) throw 'robotd: deployment requires $field';
     return result;
   }
 
@@ -258,22 +268,21 @@ class SerialDeployment {
     return result.toString();
   }
 
-  static function requiredNanoseconds(value:Dynamic, field:String):Int64 {
-    var source:Dynamic = Reflect.field(value, field);
-    if (!Std.isOfType(source,
-      Int) || source <= 0) throw 'robotd: deployment $field must be a positive integer nanosecond count';
+  static function requiredNanoseconds(value:JsonObject, field:String):Int64 {
+    var source = value.int(field);
+    if (source == null || source <= 0) throw 'robotd: deployment $field must be a positive integer nanosecond count';
     return std.Int64.ofInt(source);
   }
 
-  static function exactKeys(value:Dynamic, allowed:Array<String>, section:String):Void {
-    for (key in Reflect.fields(value)) if (allowed.indexOf(key) < 0) throw 'robotd: unknown $section key $key';
+  static function exactKeys(value:JsonObject, allowed:Array<String>, section:String):Void {
+    for (entry in value) if (allowed.indexOf(entry.name) < 0) throw 'robotd: unknown $section key ${entry.name}';
   }
 
-  static function optionalNumber(value:Dynamic, field:String, fallback:Float):Float {
-    var source:Dynamic = Reflect.field(value, field);
-    if (source == null) return fallback;
-    if ((!Std.isOfType(source, Int) && !Std.isOfType(source,
-      Float)) || !Math.isFinite(source)) throw 'robotd: perception $field must be a finite number';
+  static function optionalNumber(value:JsonObject, field:String, fallback:Float):Float {
+    var raw = value.field(field);
+    if (raw == null || raw == JsonValue.Null) return fallback;
+    var source = raw.asNumber();
+    if (source == null || !Math.isFinite(source)) throw 'robotd: perception $field must be a finite number';
     return source;
   }
 }

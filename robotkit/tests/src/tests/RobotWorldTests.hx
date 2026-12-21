@@ -178,18 +178,18 @@ import std.wire.MessagePack;
         case Err(_): false;
       })) regenerateFixtures(path);
       else if (StringTools.endsWith(name, ".json")) {
-        var value:Dynamic = haxe.Json.parse(std.fs.Files.readText(path).unwrap());
-        if (Reflect.field(value, "schemaVersion") == RobotModel.CURRENT_VERSION && Reflect.hasField(value, "links")) {
+        var value = std.json.Json.parse(std.fs.Files.readText(path).unwrap()).unwrap().asObject();
+        if (value == null) continue;
+        if (value.int("schemaVersion") == RobotModel.CURRENT_VERSION && value.has("links")) {
           var model = RobotModelCodec.decode(std.fs.Files.read(path).unwrap());
           std.fs.Files.write(path, RobotModelCodec.encode(model)).unwrap();
-        } else if (Reflect.field(value, "schemaVersion") == 6 && Reflect.hasField(value, "device")) {
-          var profile = robotkit.profile.RobotProfileCodec.fromRecord(Reflect.field(value, "profile"));
-          Reflect.setField(value, "profile", robotkit.profile.RobotProfileCodec.toRecord(profile));
-          std.fs.Files.writeText(path, haxe.Json.stringify(value)).unwrap();
-        } else if (Reflect.field(value,
-          "schemaVersion") == DeviceLayout.VERSION && Reflect.hasField(value, "channels") && !Reflect.hasField(value,
-          "device") && !Reflect.hasField(value,
-          "model")) {
+        } else if (value.int("schemaVersion") == 6 && value.has("device")) {
+          var profile = robotkit.profile.RobotProfileCodec.fromJson(value.field("profile"));
+          std.fs.Files.writeText(path,
+            std.json.Json.print(jsonSet(value, "profile", robotkit.profile.RobotProfileCodec.toJson(profile))))
+            .unwrap();
+        } else if (value.int("schemaVersion") == DeviceLayout.VERSION && value.has("channels")
+          && !value.has("device") && !value.has("model")) {
           var layout = DeviceLayout.decode(std.fs.Files.read(path).unwrap());
           std.fs.Files.write(path, DeviceLayout.encode(layout)).unwrap();
         }
@@ -197,6 +197,43 @@ import std.wire.MessagePack;
     }
   }
 
+
+  static function jsonObject(text:String):std.json.JsonObject {
+    var parsed = std.json.Json.parse(text).unwrap().asObject();
+    if (parsed == null) throw "expected JSON object";
+    return parsed;
+  }
+
+  static function jsonAsObject(value:std.json.JsonValue):std.json.JsonObject {
+    var obj = value.asObject();
+    if (obj == null) throw "expected JSON object";
+    return obj;
+  }
+
+  static function jsonArray(object:std.json.JsonObject, name:String):Array<std.json.JsonValue> {
+    var list = object.array(name);
+    if (list == null) throw 'expected JSON array $name';
+    return list;
+  }
+
+  static function jsonSet(object:std.json.JsonObject, name:String, value:std.json.JsonValue):std.json.JsonValue {
+    var fields:Array<std.json.JsonField> = [];
+    var replaced = false;
+    for (entry in object) {
+      if (entry.name == name) {
+        fields.push(new std.json.JsonField(name, value));
+        replaced = true;
+      } else fields.push(entry);
+    }
+    if (!replaced) fields.push(new std.json.JsonField(name, value));
+    return std.json.JsonValue.Object(std.json.JsonObject.of(fields));
+  }
+
+  static function jsonRemove(object:std.json.JsonObject, name:String):std.json.JsonValue {
+    var fields:Array<std.json.JsonField> = [];
+    for (entry in object) if (entry.name != name) fields.push(entry);
+    return std.json.JsonValue.Object(std.json.JsonObject.of(fields));
+  }
 
   public static function main():Void {
     assertions += SensorStreamTests.run();
@@ -1176,9 +1213,10 @@ import std.wire.MessagePack;
     var posed = restored.convexVertices();
     check(Math.abs(posed[0] - 0.3) < 1e-12 && Math.abs(posed[1] - 0.2) < 1e-12 && Math.abs(posed[2] - 0.3) < 1e-12,
       "convex points include their shape's rotated and translated pose");
-    var old = haxe.Json.parse(encoded.toString());
-    Reflect.setField(old, "schemaVersion", 12);
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(old))),
+    var old = jsonObject(encoded.toString());
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(old,
+      "schemaVersion",
+      std.json.JsonValue.Integer(Int64.ofInt(12)))))),
       "the previous collision schema is rejected without migration");
     for (geometry in [
       CollisionGeometry.Mesh(points, [0, 1, 2]),
@@ -1302,8 +1340,8 @@ import std.wire.MessagePack;
     equal(restored.sensors[0].startAngleRadians, -0.4, "RobotModel codec preserves LiDAR angular origin");
     check(restoredProfile.mobileBase != null && restoredProfile.forkMechanism != null,
       "RobotProfile codec preserves mobile and fork configurations");
-    var mechanicalRecord:Dynamic = haxe.Json.parse(encoded.toString());
-    check(!Reflect.hasField(mechanicalRecord, "mobileBase") && !Reflect.hasField(mechanicalRecord, "forkMechanism"),
+    var mechanicalRecord = jsonObject(encoded.toString());
+    check(!mechanicalRecord.has("mobileBase") && !mechanicalRecord.has("forkMechanism"),
       "the canonical mechanical model has no interpretation fields");
     var wrongVersion = robotkit.profile.RobotProfileCodec.toRecord(restoredProfile);
     Reflect.setField(wrongVersion, "schemaVersion", 0);
@@ -1333,8 +1371,9 @@ import std.wire.MessagePack;
       case _:
         false;
     }, "the profile's own record preserves all holonomic wheel IDs and geometry");
-    Reflect.setField(mechanicalRecord, "mobileBase", null);
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(mechanicalRecord))),
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(mechanicalRecord,
+      "mobileBase",
+      std.json.JsonValue.Null)))),
       "a current mechanical model rejects interpretation fields even when null");
 
     equal(RobotRuntimeCompiler.compile(restored, restoredProfile).jointCount,
@@ -1470,11 +1509,18 @@ import std.wire.MessagePack;
       "RK_COLLISION_SHAPE"),
       "compiler rejects a non-positive collision shape size");
     throws(() -> RobotModelCodec.encode(badShape), "codec rejects an invalid collision shape");
-    var unknownShape:Dynamic = haxe.Json.parse(encoded.toString());
-    var unknownLinks:Array<Dynamic> = cast Reflect.field(unknownShape, "links");
-    var unknownShapes:Array<Dynamic> = cast Reflect.field(unknownLinks[0], "collisionShapes");
-    Reflect.setField(unknownShapes[0], "kind", "cone");
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(unknownShape))),
+    var unknownShape = jsonObject(encoded.toString());
+    var unknownLinks = jsonArray(unknownShape, "links");
+    var firstLink = jsonAsObject(unknownLinks[0]);
+    var unknownShapes = jsonArray(firstLink, "collisionShapes");
+    var updatedFirstShape = jsonSet(jsonAsObject(unknownShapes[0]), "kind", std.json.JsonValue.Text("cone"));
+    var updatedShapes = unknownShapes.copy();
+    updatedShapes[0] = updatedFirstShape;
+    var updatedLinks = unknownLinks.copy();
+    updatedLinks[0] = jsonSet(firstLink, "collisionShapes", std.json.JsonValue.List(updatedShapes));
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(unknownShape,
+      "links",
+      std.json.JsonValue.List(updatedLinks))))),
       "codec rejects unknown collision shape kinds");
     var floatingDefinition = configuredForkliftModel();
     var floating = floatingDefinition.model;
@@ -1496,27 +1542,40 @@ import std.wire.MessagePack;
     wheeledFloating.floatingBase = true;
     check(hasDiagnostic(RobotRuntimeCompiler.validate(wheeledFloating, wheeledFloatingProfile), "RK_FLOATING_MOBILE"),
       "a floating base cannot also be a wheeled mobile base");
-    var missingFloating:Dynamic = haxe.Json.parse(encoded.toString());
-    Reflect.deleteField(missingFloating, "floatingBase");
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(missingFloating))),
+    var missingFloating = jsonObject(encoded.toString());
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonRemove(missingFloating,
+      "floatingBase")))),
       "v6 RobotModel requires the floatingBase field");
 
-    var oldVersion:Dynamic = haxe.Json.parse(encoded.toString());
-    Reflect.setField(oldVersion, "schemaVersion", 5);
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(oldVersion))),
+    var oldVersion = jsonObject(encoded.toString());
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(oldVersion,
+      "schemaVersion",
+      std.json.JsonValue.Integer(Int64.ofInt(5)))))),
       "v6-only RobotModel codec rejects old schemas");
-    var legacyDrive:Dynamic = haxe.Json.parse(encoded.toString());
-    var legacyJoints:Array<Dynamic> = cast Reflect.field(legacyDrive, "joints");
-    Reflect.setField(legacyJoints[0], "drive", {name: "old-drive"});
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(legacyDrive))),
+    var legacyDrive = jsonObject(encoded.toString());
+    var legacyJoints = jsonArray(legacyDrive, "joints");
+    var updatedLegacyJoints = legacyJoints.copy();
+    updatedLegacyJoints[0] = jsonSet(jsonAsObject(legacyJoints[0]),
+      "drive",
+      std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("name", std.json.JsonValue.Text("old-drive"))
+      ])));
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(legacyDrive,
+      "joints",
+      std.json.JsonValue.List(updatedLegacyJoints))))),
       "v5 codec rejects silently ignored joint-drive records");
 
     throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString('{"schemaVersion":99}')),
       "future RobotModel schema versions are rejected");
-    var brokenReference:Dynamic = haxe.Json.parse(encoded.toString());
-    var brokenJoints:Array<Dynamic> = cast Reflect.field(brokenReference, "joints");
-    Reflect.setField(brokenJoints[0], "parentLink", "link/missing");
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(brokenReference))),
+    var brokenReference = jsonObject(encoded.toString());
+    var brokenJoints = jsonArray(brokenReference, "joints");
+    var updatedBrokenJoints = brokenJoints.copy();
+    updatedBrokenJoints[0] = jsonSet(jsonAsObject(brokenJoints[0]),
+      "parentLink",
+      std.json.JsonValue.Text("link/missing"));
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(brokenReference,
+      "joints",
+      std.json.JsonValue.List(updatedBrokenJoints))))),
       "RobotModel codec rejects unresolved link references");
   }
 
@@ -6313,14 +6372,17 @@ import std.wire.MessagePack;
       "\"controller\"",
       "\"fingerprint\""));
     check(withFingerprint.indexOf("fingerprint is gone") >= 0, "a v5 file with a fingerprint is rejected");
-    var unwired = haxe.Json.parse(std.fs.Files.readText(fixture + "deployment.json").unwrap());
-    var unwiredLayout = haxe.Json.parse(std.fs.Files.readText(fixture + "layout.json").unwrap());
-    var unwiredChannels:Array<Dynamic> = Reflect.field(unwiredLayout, "channels");
+    var unwired = jsonObject(std.fs.Files.readText(fixture + "deployment.json").unwrap());
+    var unwiredLayout = jsonObject(std.fs.Files.readText(fixture + "layout.json").unwrap());
+    var unwiredChannels = jsonArray(unwiredLayout, "channels").copy();
     unwiredChannels.pop();
     std.fs.Files.writeText(fixture + "layout-unwired-${Sys.getPid()}.json",
-      haxe.Json.stringify(unwiredLayout)).unwrap();
-    Reflect.setField(Reflect.field(unwired, "device"), "layout", "layout-unwired-${Sys.getPid()}.json");
-    var unwiredMessage = loads(haxe.Json.stringify(unwired));
+      std.json.Json.print(jsonSet(unwiredLayout, "channels", std.json.JsonValue.List(unwiredChannels)))).unwrap();
+    var unwiredDevice = unwired.object("device");
+    if (unwiredDevice == null) throw "expected device object";
+    var unwiredMessage = loads(std.json.Json.print(jsonSet(unwired,
+      "device",
+      jsonSet(unwiredDevice, "layout", std.json.JsonValue.Text("layout-unwired-${Sys.getPid()}.json")))));
     std.fs.Files.delete(fixture + "layout-unwired-${Sys.getPid()}.json").unwrap();
     check(unwiredMessage.indexOf("has no channel") >= 0, "a stepper without a channel fails loudly: " + unwiredMessage);
     var bench = Sys.getCwd() + "/robotkit/deployment/bench-nucleo-g474re/deployment.json";
@@ -6708,9 +6770,10 @@ import std.wire.MessagePack;
       && restored.brakes[0].releaseTimeoutMs
       == 250 && RobotModelCodec.encode(restored).toString() == encoded.toString(),
       "current robot model preserves the complete brake binding canonically");
-    var old:Dynamic = haxe.Json.parse(encoded.toString());
-    Reflect.setField(old, "schemaVersion", 11);
-    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(haxe.Json.stringify(old))),
+    var old = jsonObject(encoded.toString());
+    throws(() -> RobotModelCodec.decode(std.bytes.Bytes.ofString(std.json.Json.print(jsonSet(old,
+      "schemaVersion",
+      std.json.JsonValue.Integer(Int64.ofInt(11)))))),
       "previous robot model schema is rejected rather than losing brake data");
     contact.joint = "absent";
     check(RobotRuntimeCompiler.validate(model, profile).length > 0,

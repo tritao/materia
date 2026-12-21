@@ -362,13 +362,14 @@ class WallFinishingScenarioTests {
         var compiled = planRunner.motion.compiler.compile(benchmarkProgram, benchmarkInitial, Int64.ofInt(300000));
         var cycle = 0.0;
         for (block in compiled.blocks) for (planned in block.plans) cycle += planned.durationSeconds;
-        Sys.println("PROCESS_PATH_RUN " + haxe.Json.stringify({
-          example: "wall-finishing",
-          backend: backend,
-          planningSeconds: Sys.time() - planningStarted,
-          cycleSeconds: cycle,
-          numericIkSolves: planRunner.manipulator.numericSolveCount() - solvesBefore
-        }));
+        Sys.println("PROCESS_PATH_RUN " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("example", std.json.JsonValue.Text("wall-finishing")),
+          new std.json.JsonField("backend", std.json.JsonValue.Integer(Int64.ofInt(backend))),
+          new std.json.JsonField("planningSeconds", std.json.JsonValue.Number(Sys.time() - planningStarted)),
+          new std.json.JsonField("cycleSeconds", std.json.JsonValue.Number(cycle)),
+          new std.json.JsonField("numericIkSolves",
+            std.json.JsonValue.Integer(Int64.ofInt(planRunner.manipulator.numericSolveCount() - solvesBefore)))
+        ]))));
         compiled.dispose();
       }
       planRunner.runPatch(patch, baseTWork, seed);
@@ -464,14 +465,16 @@ class WallFinishingScenarioTests {
       + 'trackingMax=$maxPositionTrackingError trackingRms=$rms '
       + 'registrationTranslation=${registration.translationCorrection} '
       + 'registrationRotation=${registration.rotationCorrectionRadians}';
-    if (Sys.getEnv("PROCESS_PATH_BENCHMARK") == "1") Sys.println("PROCESS_PATH_QUALITY " + haxe.Json.stringify({
-      example: "wall-finishing",
-      backend: backend,
-      coverage: coverageFraction,
-      exclusionCoverage: exclusionCoverageFraction,
-      trackingMaxMetres: maxPositionTrackingError,
-      trackingRmsMetres: rms
-    }));
+    if (Sys.getEnv("PROCESS_PATH_BENCHMARK")
+      == "1") Sys.println("PROCESS_PATH_QUALITY "
+      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("example", std.json.JsonValue.Text("wall-finishing")),
+        new std.json.JsonField("backend", std.json.JsonValue.Integer(Int64.ofInt(backend))),
+        new std.json.JsonField("coverage", std.json.JsonValue.Number(coverageFraction)),
+        new std.json.JsonField("exclusionCoverage", std.json.JsonValue.Number(exclusionCoverageFraction)),
+        new std.json.JsonField("trackingMaxMetres", std.json.JsonValue.Number(maxPositionTrackingError)),
+        new std.json.JsonField("trackingRmsMetres", std.json.JsonValue.Number(rms))
+      ]))));
     if (backend == 0) {
       lastDefaultBackendReport = report;
       Sys.println('M9 default-backend scenario: $report');

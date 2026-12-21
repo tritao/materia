@@ -1,7 +1,9 @@
 package robotkit.policy;
 
-import haxe.Json;
 import robotkit.policy.VelocityReference.VelocityCommand;
+import std.json.Json;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** One term of the observation vector, in the order the policy was trained on. */
 enum ObservationTerm {
@@ -154,49 +156,69 @@ class PolicySpec {
   public static function load(path:String):PolicySpec return parse(std.fs.Files.readText(path).unwrap());
 
   public static function parse(text:String):PolicySpec {
-    var root:Dynamic = Json.parse(text);
-    var version:Int = field(root, "version", -1);
+    var root = Json.parse(text).unwrap().asObject();
+    if (root == null) throw "policy spec: root must be an object";
+    var version = optionalInt(root, "version", -1);
     if (version != VERSION) throw 'policy spec version $version is not supported (expected $VERSION)';
     var source = new Map<String, String>();
-    var sourceFields:Dynamic = Reflect.field(root, "source");
-    if (sourceFields != null) for (key in Reflect.fields(sourceFields)) source.set(key,
-      Std.string(Reflect.field(sourceFields, key)));
-    var io:Dynamic = require(root, "io");
-    var observation:Array<Dynamic> = require(root, "observation");
-    var recurrent:Array<Dynamic> = Reflect.field(root, "recurrent");
-    var imu:Dynamic = require(root, "imu");
-    var hold:Dynamic = Reflect.field(root, "hold");
-    var command:Dynamic = require(root, "command");
-    return new PolicySpec({name: require(root,
-      "name"), source: source, model: require(root, "model"), controlPeriod: require(root,
-      "controlPeriod"), historyLength: field(root,
-      "historyLength",
-      1), joints: strings(require(root,
-      "joints")), defaultPose: floats(require(root,
-      "defaultPose")), kp: floats(require(root,
-      "kp")), kd: floats(require(root,
-      "kd")), actionScale: require(root,
-      "actionScale"), observation: [for (term in observation) parseTerm(term)], observationInput: require(io,
-      "observation"), actionOutput: require(io,
-      "action"), recurrent: recurrent == null ? [] : [for (item in recurrent) {
-        input: require(item, "input"), output: require(item, "output")
-      }], imu: {
-        id: require(imu, "id"),
-        link: require(imu, "link"),
-        position: floats(field(imu, "position", [0.0, 0.0, 0.0])),
-        rotation: floats(field(imu, "rotation", [0.0, 0.0, 0.0, 1.0]))
-      }, hold: hold == null ? null : {kp: require(hold,
-      "kp"), kd: require(hold,
-      "kd"), pose: {var pose = new Map<String, Float>();
-    var poseFields:Dynamic = Reflect.field(hold, "pose");
-    if (poseFields != null) for (key in Reflect.fields(poseFields)) pose.set(key, Reflect.field(poseFields, key));
+    var sourceFields = root.object("source");
+    if (sourceFields != null) for (entry in sourceFields) {
+      var str = entry.value.asText();
+      source.set(entry.name, str == null ? Json.print(entry.value) : str);
+    }
+    var io = requireObject(root, "io");
+    var observation = requireArray(root, "observation");
+    var recurrent = root.array("recurrent");
+    var imu = requireObject(root, "imu");
+    var hold = root.object("hold");
+    var command = requireObject(root, "command");
+    return new PolicySpec({name: requireString(root, "name"),
+      source: source,
+      model: requireString(root, "model"),
+      controlPeriod: requireNumber(root, "controlPeriod"),
+      historyLength: optionalInt(root, "historyLength", 1),
+      joints: strings(require(root, "joints")),
+      defaultPose: floats(require(root, "defaultPose")),
+      kp: floats(require(root, "kp")),
+      kd: floats(require(root, "kd")),
+      actionScale: requireNumber(root, "actionScale"),
+      observation: [for (term in observation) parseTerm(term)],
+      observationInput: requireString(io, "observation"),
+      actionOutput: requireString(io, "action"),
+      recurrent: recurrent == null ? [] : [for (item in recurrent) {
+        var entry = asObject(item, "recurrent item");
+        {
+          input:requireString(entry, "input"), output:requireString(entry, "output")
+        };
+      }],
+        imu: {
+          id: requireString(imu, "id"),
+          link: requireString(imu, "link"),
+          position: imu.has("position") ? floats(require(imu, "position")) : [0.0, 0.0, 0.0],
+          rotation: imu.has("rotation") ? floats(require(imu, "rotation")) : [0.0, 0.0, 0.0, 1.0]
+        },
+        hold: hold == null ? null : {kp: requireNumber(hold, "kp"),
+        kd: requireNumber(hold, "kd"),
+        pose: {var pose = new Map<String, Float>();
+    var poseFields = hold.object("pose");
+    if (poseFields != null) for (entry in poseFields) {
+      var num = entry.value.asNumber();
+      if (num == null) throw 'policy spec: hold pose "${entry.name}" must be a number';
+      pose.set(entry.name, num);
+    }
     pose;
-    }}, command: {limit: floats(require(command, "limit")), acceleration: floats(require(command, "acceleration"))}});
+    }},
+      command: {
+        limit: floats(require(command, "limit")),
+        acceleration: floats(require(command, "acceleration"))
+      }});
   }
 
-  static function parseTerm(term:Dynamic):ObservationTerm {
-    var kind:String = require(term, "term");
-    var scale = Reflect.hasField(term, "scale") ? floats(Reflect.field(term, "scale")) : [1.0];
+  static function parseTerm(raw:JsonValue):ObservationTerm {
+    var term = asObject(raw, "observation term");
+    var kind = requireString(term, "term");
+    var scaleField = term.field("scale");
+    var scale = scaleField != null ? floats(scaleField) : [1.0];
     return switch kind {
       case "angularVelocity":
         AngularVelocity(scale);
@@ -211,27 +233,75 @@ class PolicySpec {
       case "lastAction":
         LastAction(scale);
       case "gaitPhase":
-        GaitPhase(require(term, "period"));
+        GaitPhase(requireNumber(term, "period"));
       case _:
         throw 'unknown observation term "$kind"';
     };
   }
 
-  static function require(object:Dynamic, name:String):Dynamic {
-    if (object == null || !Reflect.hasField(object, name)) throw 'policy spec: missing "$name"';
-    return Reflect.field(object, name);
+  static function asObject(value:JsonValue, label:String):JsonObject {
+    var obj = value.asObject();
+    if (obj == null) throw 'policy spec: $label must be an object';
+    return obj;
   }
 
-  static function field(object:Dynamic,
-      name:String, fallback:Dynamic):Dynamic return object != null && Reflect.hasField(object,
-    name) ? Reflect.field(object,
-    name) : fallback;
+  static function require(object:JsonObject, name:String):JsonValue {
+    var value = object.field(name);
+    if (value == null) throw 'policy spec: missing "$name"';
+    return value;
+  }
+
+  static function requireObject(object:JsonObject, name:String):JsonObject {
+    var value = require(object, name).asObject();
+    if (value == null) throw 'policy spec: "$name" must be an object';
+    return value;
+  }
+
+  static function requireArray(object:JsonObject, name:String):Array<JsonValue> {
+    var value = require(object, name).asList();
+    if (value == null) throw 'policy spec: "$name" must be an array';
+    return value;
+  }
+
+  static function requireString(object:JsonObject, name:String):String {
+    var value = require(object, name).asText();
+    if (value == null) throw 'policy spec: "$name" must be a string';
+    return value;
+  }
+
+  static function requireNumber(object:JsonObject, name:String):Float {
+    var value = require(object, name).asNumber();
+    if (value == null) throw 'policy spec: "$name" must be a number';
+    return value;
+  }
+
+  static function optionalInt(object:JsonObject, name:String, fallback:Int):Int {
+    var value = object.field(name);
+    if (value == null) return fallback;
+    var result = object.int(name);
+    return result == null ? fallback : result;
+  }
 
   /** A JSON number or array of numbers. */
-  static function floats(value:Dynamic):Array<Float> {
-    if (Std.isOfType(value, Array)) return [for (item in (value:Array<Dynamic>))(item:Float)];
-    return [(value:Float)];
+  static function floats(value:JsonValue):Array<Float> {
+    var list = value.asList();
+    if (list != null) return [for (item in list) {
+      var n = item.asNumber();
+      if (n == null) throw "policy spec: expected number";
+      n;
+    }];
+    var n = value.asNumber();
+    if (n == null) throw "policy spec: expected number or array of numbers";
+    return [n];
   }
 
-  static function strings(value:Dynamic):Array<String> return [for (item in (value:Array<Dynamic>))(item:String)];
+  static function strings(value:JsonValue):Array<String> {
+    var list = value.asList();
+    if (list == null) throw "policy spec: expected array of strings";
+    return [for (item in list) {
+      var s = item.asText();
+      if (s == null) throw "policy spec: expected string";
+      s;
+    }];
+  }
 }
