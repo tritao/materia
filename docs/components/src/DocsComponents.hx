@@ -4,7 +4,6 @@ import cadkit.modeling.Vector;
 import cadkit.threads.ThreadSurface;
 import cadkit.threads.ThreadTexture;
 import cadkit.threads.Threads;
-import haxe.Json;
 import haxeon.editor.ViewportLook;
 import machinekit.catalog.CatalogMetadata;
 import machinekit.component.ComponentDetail;
@@ -19,6 +18,7 @@ import machinekit.component.MachineKitComponents;
 import materia.image.Png;
 import materia.project.MaterialLibrary;
 import std.bytes.Bytes;
+import std.json.Json;
 
 /**
  * Exports MachineKit's component library for the docs site's component catalogue: every registered recipe with its
@@ -77,8 +77,8 @@ class DocsComponents {
     // The viewers' display mapping, from the same look (docs/site/src/model-view.json has the rest).
     var exposure = look().exposure;
     var display = {exposure: exposure > 0 ? exposure : 1.0, toneMapping: exposure > 0 ? "neutral" : "none"};
-    var text = Json.stringify({display: display,
-      categories: registry.categoryNames(), components: entries}, null, " ") + "\n";
+    var text = Json.print(Glb.toJsonValue({display: display,
+      categories: registry.categoryNames(), components: entries}), " ") + "\n";
     var stale = 0;
     if (write) {
       if (!std.fs.Files.metadata("data").isOk()) std.fs.Files.createDirectory("data").unwrap();

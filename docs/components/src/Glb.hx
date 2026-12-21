@@ -1,5 +1,9 @@
-import haxe.Json;
+import std.Int64;
 import std.bytes.Bytes;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 /**
  * A minimal binary glTF 2.0 writer: one mesh whose primitives are PBR triangles (optionally with texture
  * coordinates and textures) and unlit lines. Positions, normals and coordinates are 32-bit floats and indices
@@ -90,7 +94,7 @@ class Glb {
       // Repeat in both directions with trilinear filtering: thread textures tile along their helix.
       gltf.samplers = [{magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497}];
     }
-    var text = Json.stringify(gltf);
+    var text = Json.print(toJsonValue(gltf));
     while (Bytes.ofString(text).length % 4 != 0) text += " ";
     var json = Bytes.ofString(text);
     var total = 12 + 8 + json.length + 8 + binaryLength;
@@ -162,5 +166,23 @@ class Glb {
       type: "VEC2"
     });
     return accessors.length - 1;
+  }
+
+  public static function toJsonValue(value:Dynamic):JsonValue {
+    if (value == null) return JsonValue.Null;
+    if (Std.isOfType(value, JsonValue)) return cast value;
+    if (Std.isOfType(value, Bool)) return JsonValue.Bool(cast value);
+    if (Std.isOfType(value, Int)) return JsonValue.Integer(Int64.ofInt(cast value));
+    if (Std.isOfType(value, Float)) {
+      var number:Float = cast value;
+      if (Math.isFinite(number) && number >= -2147483648.0 && number <= 2147483647.0 && number.truncate() == number)
+        return JsonValue.Integer(Int64.ofInt(number.toInt()));
+      return JsonValue.Number(number);
+    }
+    if (Std.isOfType(value, String)) return JsonValue.Text(cast value);
+    if (Std.isOfType(value, Array)) return JsonValue.List([for (item in (cast value:Array<Dynamic>))
+      toJsonValue(item)]);
+    return JsonValue.Object(JsonObject.of([for (key in Reflect.fields(value))
+      new JsonField(key, toJsonValue(Reflect.field(value, key)))]));
   }
 }
