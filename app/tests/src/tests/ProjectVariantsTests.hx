@@ -8,7 +8,6 @@ import app.SceneCodec;
 import app.editor.MissionPanel;
 import haxe.Json;
 import haxeon.ui.LayoutFrame;
-import haxeon.ui.core.RenderNode;
 import haxeon.ui.widgets.text.Text;
 import materia.project.SceneArtifact;
 
@@ -20,11 +19,6 @@ import materia.project.SceneArtifact;
     var rejected = false;
     try action() catch (_:Dynamic) rejected = true;
     check(rejected, label);
-  }
-  static function find(node:RenderNode, label:String):Bool {
-    if (node.semantics != null && node.semantics.label == label) return true;
-    for (child in node.children) if (find(child, label)) return true;
-    return false;
   }
   public static function main():Int {
     try {
@@ -105,12 +99,13 @@ import materia.project.SceneArtifact;
     var frame = new LayoutFrame(800, 600);
     var ui = editor.ui.submit(new ContextView(context -> editor.viewportWithControls(context, new Text("Scene"), 800)),
       frame);
-    check(find(ui, "Configuration") && find(ui, "Study") && !find(ui, "Demo"),
+    check(UiQuery.find(ui, "Configuration") != null && UiQuery.find(ui, "Study") != null
+      && UiQuery.find(ui, "Demo") == null,
       "project selector separates configurations and studies without a demo chooser");
-    check(!find(ui, "Mission job"), "configuration UI has no mission-job selector");
+    check(UiQuery.find(ui, "Mission job") == null, "configuration UI has no mission-job selector");
     var mission = editor.ui.submit(new MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
       frame);
-    check(!find(mission, "Configuration"), "mission panel does not manage project configurations");
+    check(UiQuery.find(mission, "Configuration") == null, "mission panel does not manage project configurations");
     check(editor.missionController.snapshot().mission == null, "plain machine does not have a synthetic mission");
     var link = editor.projectVariants.navigation("project:machine");
     if (link == null) throw "Missing generated scene navigation";
@@ -133,14 +128,14 @@ import materia.project.SceneArtifact;
       && editor.session.document == original && editor.session.projectVariant == "small",
       "preparation preserves installed scene and selection");
     var pending = editor.projectVariants.snapshot();
-    check(find(editor.submit(frame), "Opening large"),
+    check(UiQuery.find(editor.submit(frame), "Opening large") != null,
       "variant loading is visible in shared editor chrome without its chooser");
     check(!pending.switchAllowed && StringTools.startsWith(pending.status, "Opening large · "),
       "pending selection reports target and locks chooser");
     var loadingUi =
       editor.ui.submit(new ContextView(context -> editor.viewportWithControls(context, new Text("Scene"), 800)),
       frame);
-    check(find(loadingUi, "Loading project selection") && find(loadingUi, "Cancel"),
+    check(UiQuery.find(loadingUi, "Loading project selection") != null && UiQuery.find(loadingUi, "Cancel") != null,
       "chooser shows live progress and cancellation while preparing");
     var deadline = Sys.time() + 180;
     while (editor.projectVariants.isLoading() && Sys.time() < deadline) {

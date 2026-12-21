@@ -2961,6 +2961,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       sceneProperties = null;
       recentInspectors = [];
     }
+    if (projectVariants != null) projectVariants.update();
     scene.onSelectionChanged = updateCommandContext;
     updateCommandContext();
     paletteVisible = false;
