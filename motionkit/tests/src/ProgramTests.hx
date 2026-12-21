@@ -1,3 +1,4 @@
+import MotionKitTestSupport.SaggingArmRobot;
 import std.Equality;
 import std.Int64;
 import motionkit.MotionOptions;
@@ -1268,6 +1269,53 @@ class ProgramTests extends MotionKitTestSupport {
         false;
     }), "manipulator abort restores the safe process value");
     pathSimulationHarness.dispose();
+  }
+
+  /** An exact stop that a joint cannot reach inside its completion band faults after the in-position timeout. */
+  public function testSettleTimeout():Void {
+    for (sag in [0.0, 1e-3]) {
+      var fixture = buildContractArmFixture();
+      var harness = new SimulationHarness(0.01);
+      var runtime = harness.simulation.addRobot(RobotRuntimeCompiler.compile(fixture.model,
+        new robotkit.profile.RobotProfile()));
+      var robot = new SaggingArmRobot("sagging-arm",
+        runtime,
+        fixture.model.name,
+        [for (link in fixture.model.links) link.name],
+        [for (joint in fixture.model.joints) joint.name]);
+      robot.sag = sag;
+      var solver = new ManipulatorKinematics(fixture.arm, 1e-8);
+      var compiler = new ProgramCompiler(solver,
+        new ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0)),
+        "work",
+        [for (_ in 0...6) 2.0],
+        [for (_ in 0...6) 4.0],
+        [for (_ in 0...6) 20.0],
+        StartTolerances.uniform(6, 0.02, 0.02, 0.02));
+      var motion = new ManipulatorMotion(robot,
+        compiler,
+        _ -> null,
+        () -> runtime.pollEvents(),
+        null,
+        [for (_ in 0...6) 1e-4]);
+      var goal = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
+      goal[0] += 0.05;
+      var tick = 0;
+      for (_ in 0...300) harness.step(Int64.ofInt(++tick));
+      motion.run(new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),
+        new MotionOptions(), Blend.ExactStop)]));
+      while (motion.running && tick < 3000) {
+        motion.update(0.01);
+        harness.step(Int64.ofInt(++tick));
+      }
+      if (sag == 0.0) check(motion.completed, 'a joint inside its band completes the stop: ${motion.failure}');
+      else {
+        var failure = motion.failure == null ? "" : motion.failure;
+        check(!motion.completed && failure.indexOf("in-position band") >= 0,
+          'a joint held ${sag} off its end faults after the in-position timeout: $failure');
+      }
+      harness.dispose();
+    }
   }
 
   public function testProcessRunVirtualArmRecovery():Void {

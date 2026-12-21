@@ -606,6 +606,45 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     source.dispose();
     whole.dispose();
   }
+  /** A joint positioned on its own (an indexing axis) compiles on a machine without couplings. */
+  function uncoupledJointPosition():Void {
+    var velocity = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+      acceleration = [4.0, 4.0, 4.0, 4.0, 4.0, 4.0],
+      jerk = [20.0, 20.0, 20.0, 20.0, 20.0, 20.0];
+    var limits = new motionkit.trajectory.ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0));
+    for (i in 0...6) {
+      limits.velocity(i, velocity[i]);
+      limits.acceleration(i, acceleration[i]);
+      limits.jerk(i, jerk[i]);
+    }
+    var compiler = new motionkit.robot.ProgramCompiler(new MotionKitTestSupport.PlanarSolver(),
+      limits,
+      "work",
+      velocity,
+      acceleration,
+      jerk,
+      motionkit.robot.StartTolerances.uniform(6, 0.02, 0.02, 0.02),
+      null,
+      0.01,
+      0.5,
+      0.005,
+      0.02,
+      null,
+      null,
+      null,
+      ["x", "y", "a", "b", "c", "d"]);
+    var origin = [for (_ in 0...6) 0.0];
+    var program = new motionkit.program
+      .MotionProgram([motionkit.program.MotionOp.MoveJ(motionkit.program.MoveTarget.JointPosition(3, 0.5),
+      new motionkit.MotionOptions(),
+      motionkit.program.Blend.ExactStop)]);
+    var compiled = compiler.compile(program, origin, Int64.ofInt(200));
+    var planned = compiled.blocks[0].plans[0], end = planned.evaluate(planned.durationSeconds);
+    near(end.positions[3], 0.5, "the positioned joint reaches its target", 1e-8);
+    for (i in [0, 1, 2, 4, 5]) near(end.positions[i], 0.0, "the other joints stay put", 1e-8);
+    compiled.dispose();
+  }
+
   public static function run():Void {
     var test = new PathTimingStreamTests();
     test.exercise();
@@ -613,6 +652,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
     test.compilation();
     test.authoredGeometryBound();
     test.coupledJointEntry();
+    test.uncoupledJointPosition();
     test.execution();
     test.context();
     test.buffer();

@@ -748,6 +748,41 @@ class FaultingArmRobot extends SimulatedRobot {
   }
 }
 
+/** A simulated arm whose first joint reads `sag` away from where it stands: a load its drive cannot hold out. */
+class SaggingArmRobot extends SimulatedRobot {
+  public var sag:Float = 0.0;
+
+  override public function snapshot():RobotSnapshot {
+    var value = super.snapshot();
+    var positions = value.positions.toArray();
+    positions[0] += sag;
+    return new RobotSnapshot(value.id,
+      value.sourceSequence,
+      value.sourceTimestampNs,
+      positions,
+      value.velocities.toArray(),
+      value.efforts.toArray(),
+      value.mode,
+      value.faultCode,
+      value.receivedTimestampNs,
+      value.sensors.toArray(),
+      value.sourceClockId,
+      value.receivedClockId,
+      value.safety,
+      value.trajectoryQueueDepth,
+      value.trajectoryActive,
+      value.trajectoryTimeNs,
+      value.trajectoryDurationNs,
+      value.trajectoryTag,
+      value.trajectoryTagTimeNs,
+      value.sessionState,
+      value.activePlanId,
+      value.committedUntilNs,
+      value.queueEndTimeNs,
+      value.setpointPositions.toArray());
+  }
+}
+
 /** A simulated machine for sweep trials. */
 class TrialRig {
   public final machine:MotionSystem;

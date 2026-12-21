@@ -23,7 +23,7 @@ class PlanExecutor {
   final ownsSession:Bool;
   /** Optional measured endpoint allowance before advancing an exact-stop program. */
   final completionPositionTolerance:Null<Array<Float>>;
-  /** Each plan joint's spring frequency (rad/s) when it hangs on one, else 0; null for none: see `settled`. */
+  /** Each plan joint's spring frequency (rad/s) when it hangs on one, else 0; null for none: see `outsideBand`. */
   final springFrequencies:Null<Array<Float>>;
   var plan:Null<ExecutionPlan>;
   /** The active plan's segments, read in place over the robot's joints. */
@@ -34,6 +34,14 @@ class PlanExecutor {
   var endsAtRest:Bool = true;
   var jerkUnchecked:Bool = false;
   var deferredRefill:Bool = false;
+  /** Robot clock when the active plan's last segment ran out with a joint still outside its band; null while none has. */
+  var settlingSinceNs:Null<Int64> = null;
+  /**
+   * How long a plan that ends at rest may wait for its joints to come inside their completion bands after its
+   * trajectory has run out, s: a controller's in-position check timeout. A joint that cannot reach its end (a drive
+   * too soft for its load, an unmodelled force, a band finer than the drive holds) faults instead of waiting forever.
+   */
+  public static inline final SETTLE_TIMEOUT_SECONDS = 5.0;
 
   public function new(robot:Robot,
       ?jointIndices:Array<Int>,
@@ -85,6 +93,7 @@ class PlanExecutor {
     jerkUnchecked = plan.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
       == TrajectoryCoreConstants.MK_CHECK_UNCHECKED;
     completed = false;
+    settlingSinceNs = null;
     stream.beginSegments(new TrajectoryStream.NativeStreamSegments(arrays), plan.durationSeconds);
     deferredRefill = false;
     if ((switch (session.state) {
@@ -130,7 +139,19 @@ class PlanExecutor {
     })) return false;
     var active = plan;
     if (active == null) return !awaitingResume;
-    if (stream.finishedProgram(observation, endsAtRest) && (!endsAtRest || settled(active, observation))) {
+    var finished = stream.finishedProgram(observation, endsAtRest);
+    var outside = finished ? outsideBand(active, observation) : -1;
+    if (finished && outside >= 0) {
+      var since = settlingSinceNs;
+      if (since == null) settlingSinceNs = observation.sourceTimestampNs;
+      else if (Int64.toFloat(Int64.sub(observation.sourceTimestampNs, since)) * 1e-9 > SETTLE_TIMEOUT_SECONDS) {
+        var index = jointIndices[outside], tolerance = completionPositionTolerance;
+        var error = observation.positions.get(index) - active.evaluate(active.durationSeconds).positions[outside];
+        throw 'Joint "${robot.description().joints[index]}" stayed $error from the end of its plan, outside its '
+          + '${tolerance == null ? 0.0 : tolerance[outside]} in-position band, $SETTLE_TIMEOUT_SECONDS s after the plan ran out';
+      }
+    }
+    if (finished && outside < 0) {
       stream.markCompleted();
       completed = true;
       plan = null;
@@ -147,9 +168,10 @@ class PlanExecutor {
     return true;
   }
 
-  function settled(active:ExecutionPlan, observation:RobotSnapshot):Bool {
+  /** The first plan joint outside its completion band at rest, or -1 when all are inside (or the plan does not end at rest). */
+  function outsideBand(active:ExecutionPlan, observation:RobotSnapshot):Int {
     var tolerance = completionPositionTolerance;
-    if (!endsAtRest || tolerance == null) return true;
+    if (!endsAtRest || tolerance == null) return -1;
     var target = active.evaluate(active.durationSeconds).positions;
     for (joint in 0...jointIndices.length) {
       var index = jointIndices[joint];
@@ -160,9 +182,9 @@ class PlanExecutor {
       var amplitude = frequency > 0.0
         ? Math.sqrt(error * error + Math.pow(observation.velocities.get(index) / frequency,
         2)) : Math.abs(error);
-      if (amplitude > tolerance[joint]) return false;
+      if (amplitude > tolerance[joint]) return joint;
     }
-    return true;
+    return -1;
   }
 
   public function hold():Void {

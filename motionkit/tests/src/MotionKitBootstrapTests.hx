@@ -52,6 +52,11 @@ class MotionKitBootstrapTests {
       Sys.println('Arm session tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
+    if (Sys.getEnv("MOTIONKIT_SETTLE_ONLY") == "1") {
+      programTests.testSettleTimeout();
+      Sys.println('Settle timeout tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
     if (Sys.getEnv("MOTIONKIT_PROCESS_RECOVERY_ONLY") == "1") {
       programTests.testProcessRunVirtualArmRecovery();
       Sys.println('Process recovery tests passed (${MotionKitTestSupport.assertions} assertions)');
@@ -293,6 +298,7 @@ class MotionKitBootstrapTests {
         run: () -> programTests.testProcessRunVirtualArmRecovery(),
         weight: 0.1
       },
+      {name: "programTests.testSettleTimeout", run: () -> programTests.testSettleTimeout(), weight: 0.1},
       {
         name: "plannerTests.testSimplePathTimingContract",
         run: () -> plannerTests.testSimplePathTimingContract(),
