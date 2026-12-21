@@ -1,7 +1,6 @@
 package app;
 
 import app.EditorScene.EditorSceneObject;
-import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionBuild;
 import collisionkit.CollisionDescription;

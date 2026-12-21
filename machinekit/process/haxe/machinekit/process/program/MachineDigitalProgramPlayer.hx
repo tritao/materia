@@ -160,7 +160,7 @@ class MachineDigitalProgramPlayer implements SessionMember {
   }
 
   /** Retiring stops what runs, as before a reset. */
-  public function dispose(?releases:Array<Void -> Void>):Void beforeReset();
+  public function dispose(?releases:Array<Void->Void>):Void beforeReset();
 
   public function beforeReset():Void {
     if (started && !finished) robot.robot.stop(StopMode.Emergency);

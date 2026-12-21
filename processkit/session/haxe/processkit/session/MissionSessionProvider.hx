@@ -2,6 +2,7 @@ package processkit.session;
 
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactMobileEnergy;
+import processkit.session.MissionCellServices.MissionPower;
 import processkit.session.SessionClaim.SessionClaimKind;
 import processkit.session.SessionClaim.SessionClaims;
 import processkit.simulation.SimulatedWelder;

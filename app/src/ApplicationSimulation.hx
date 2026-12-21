@@ -51,8 +51,8 @@ import std.Int64;
 import std.Observable;
 import std.thread.Mutex;
 #if !wasm
-import std.thread.Thread;
 import std.thread.Semaphore;
+import std.thread.Thread;
 #end
 
 typedef SimulationRobotVisual = {
@@ -409,7 +409,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         control.throwIfCancelled();
         control.phase("Building environment");
       }
-      environmentRecords.sort(function(a, b) return Reflect.compare(a.id, b.id));
+      environmentRecords.sort((a, b) -> Reflect.compare(a.id, b.id));
       var hasPneumaticActuator = candidateAssembly != null && hasPneumaticCylinder(candidateAssembly.blueprint);
       if (!hasPneumaticActuator && session != null) for (control in session.controllers) {
         var built = candidateByController.get(control.id);
@@ -962,7 +962,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     playbackDone = new Semaphore();
     playbackActive = true;
     var done = playbackDone;
-    Thread.create(function() {
+    Thread.spawn("ApplicationSimulation", () -> {
       try {
         active.session.stop(); // Transfer the prepared world to the playback owner.
         var previous = -1;
@@ -1222,13 +1222,13 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     refreshMembers();
     // A mission's programs are planned on worker threads that finish the plan they are on after they are cancelled; the
     // world they plan for goes now, so wait for them (see ProgramPlanner).
-    if (!preparationOnly) release(function() motionkit.robot.ProgramPlanner.shutdown());
+    if (!preparationOnly) release(() -> motionkit.robot.ProgramPlanner.shutdown());
     if (detachedPreparedRobots != null) {
-      for (robot in detachedPreparedRobots) release(function() robot.close());
+      for (robot in detachedPreparedRobots) release(() -> robot.close());
       detachedPreparedRobots = null;
     } else for (id in simulatedIds) {
       var robot = world.detach(id);
-      if (robot != null) release(function() robot.close());
+      if (robot != null) release(() -> robot.close());
     }
     ownedRobots = [];
     simulatedIds.truncate(0);
@@ -1238,7 +1238,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     collisionWarnings = [];
     presentAssemblyPhysics = false;
     var retiredSpace = space, retiredSimulation = simulation;
-    release(function() releaseSpace(retiredSpace, retiredSimulation));
+    release(() -> releaseSpace(retiredSpace, retiredSimulation));
     simulation = null;
     space = null;
     retirementFrame = null;

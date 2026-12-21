@@ -1,7 +1,6 @@
 import RobotKitRuntime;
 import TendingSeatPolicy.TendingSeatOrientation;
 import cadbridge.AssemblyPhysicalPartView;
-import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

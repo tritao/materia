@@ -10,6 +10,8 @@ import processkit.simulation.SimulatedScrewdriver;
 import robotkit.execution.ProcessEventValue;
 import robotkit.model.*;
 import robotkit.runtime.*;
+import robotkit.simulation.SimulationHarness;
+import robotkit.simulation.SimulationSpace;
 import robotkit.spatial.*;
 import robotkit.tool.ScrewdriverContract;
 import std.Int64;

@@ -371,7 +371,7 @@ class CharacterPreview implements SessionParticipant {
     reachTask = null;
   }
 
-  public function dispose(?releases:Array<Void -> Void>):Void {
+  public function dispose(?releases:Array<Void->Void>):Void {
     releaseInstances();
     if (prop != null) prop.dispose();
     asset.dispose();

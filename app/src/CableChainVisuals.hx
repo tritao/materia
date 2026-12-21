@@ -3,7 +3,6 @@ package app;
 import NativeKitScene;
 import processkit.session.AssemblyRobot;
 
-import processkit.session.AssemblyRobot.AssemblyPart;
 import machinekit.component.ComponentValues;
 import machinekit.motion.CableChain;
 import machinekit.motion.PackedCableChainMesh;
@@ -12,6 +11,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactCableChainVisual;
 import materia.project.SceneArtifact.SceneArtifactChainEnd;
 import nativekit.scene.GeometryData;
+import processkit.session.AssemblyRobot.AssemblyPart;
 import robotkit.simulation.SimulationPresentationSnapshot;
 
 private class ChainAttachment {

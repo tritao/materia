@@ -8,7 +8,6 @@ import processkit.session.AssemblyRobot;
 import processkit.session.MissionCellServices.MissionPower;
 import processkit.session.MissionPlayer;
 import processkit.session.MissionSessionProvider.MissionPowerMember;
-import processkit.session.SessionMember;
 import processkit.simulation.SimulatedWelder;
 import robotkit.power.BatteryState;
 import robotkit.power.Power;

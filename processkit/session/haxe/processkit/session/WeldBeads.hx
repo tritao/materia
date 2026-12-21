@@ -254,7 +254,7 @@ class WeldBeads implements SessionMember {
   }
 
   /** Releases what the beads show. */
-  public function dispose(?releases:Array<Void -> Void>):Void {
+  public function dispose(?releases:Array<Void->Void>):Void {
     for (host in hosts) if (host.shown) scene.clearRuntimeGeometry(host.part.id);
   }
 

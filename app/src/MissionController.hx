@@ -2,9 +2,9 @@ package app;
 
 import std.Observable;
 
-import processkit.session.MissionPlayer.MissionProgress;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import processkit.session.MissionPlayer;
+import processkit.session.MissionPlayer.MissionProgress;
 
 typedef MissionViewState = {
   var generation:Int;
@@ -51,7 +51,8 @@ class MissionController implements Observable {
   public function currentPlayer():Null<MissionPlayer> {
     if (session.missions == null || session.missions.length == 0) return null;
     var chosen = selectedProgram();
-    return chosen == "" ? processkit.session.MissionSessionProvider.player(simulation) : processkit.session.MissionSessionProvider.player(simulation, chosen);
+    return chosen == "" ? processkit.session.MissionSessionProvider.player(simulation)
+      : processkit.session.MissionSessionProvider.player(simulation, chosen);
   }
 
   public function currentMission():Null<SceneArtifactMission> {

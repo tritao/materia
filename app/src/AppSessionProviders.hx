@@ -7,10 +7,10 @@ import machinekit.process.program.MachineDigitalProgramSessionProvider;
 import machinekit.process.program.MachineProgramSessionProvider;
 import processkit.session.MissionSessionProvider;
 import processkit.session.RobotMotionSessionProvider;
-import processkit.session.SimulatedToolsSessionProvider;
 import processkit.session.SessionBuild;
 import processkit.session.SessionKey;
 import processkit.session.SessionProvider;
+import processkit.session.SimulatedToolsSessionProvider;
 
 /** The session providers the application builds its simulations with, in the order each build phase asks them. */
 class AppSessionProviders {
@@ -24,15 +24,14 @@ class AppSessionProviders {
     build.put(SCENE, scene);
     if (document != null) build.put(DOCUMENT, document);
     build.put(MissionSessionProvider.SERVICES, MissionCellAdapters.services);
-    build.put(MissionSessionProvider.POWER, (energy, mobileBase, robot, robotIndex, welder) -> new SimulatedMobilePower(
-      energy,
+    build.put(MissionSessionProvider.POWER,
+      (energy, mobileBase, robot, robotIndex, welder) -> new SimulatedMobilePower(energy,
       mobileBase,
       robot,
       build.simulation,
       robotIndex,
       build.timestep,
-      welder
-    ));
+      welder));
   }
 
   public static function standard():Array<SessionProvider> return [

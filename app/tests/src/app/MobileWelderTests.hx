@@ -9,7 +9,7 @@ import robotkit.skill.SkillStatus;
 import robotkit.world.RobotWorld;
 
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
-@:access(app.ApplicationSimulation) @:access(app.MissionPlayer) @:access(processkit.skill
+@:access(app.ApplicationSimulation) @:access(processkit.session.MissionPlayer) @:access(processkit.skill
   .FindContactWork) @:access(processkit.ProbePosePlanner) @:access(processkit.ContactProbeRunner) @:access(processkit.perception
   .ContactRegistrationSequence) @:access(processkit.simulation.SimulatedWelder) @:access(machinekit.power
   .BatterySimulator) class MobileWelderTests {
@@ -96,7 +96,8 @@ import robotkit.world.RobotWorld;
       var wire = planner.wire;
       if (wire == null) throw "Wire-clearance replay lacks the described CAD wire";
       var tip = planner.arm.tcpPose(q).translation;
-      var welder:processkit.simulation.SimulatedWelder = cast processkit.session.SimulatedToolsSessionProvider.welder(simulation);
+      var welder:processkit.simulation.SimulatedWelder =
+        cast processkit.session.SimulatedToolsSessionProvider.welder(simulation);
       var tool = physics.linkPose(mission.robotIndex, welder.linkIndex);
       var actualWorld = new robotkit.spatial.Transform3(robotkit.spatial.Vec3.fromArray(tool.position),
         robotkit.spatial.Quat.fromArray(tool.rotation))
@@ -164,7 +165,8 @@ import robotkit.world.RobotWorld;
         var touchEpisodes = 0, touching = false;
         var probeProgress = "";
         var worstTipError = 0.0;
-        var welder:processkit.simulation.SimulatedWelder = cast processkit.session.SimulatedToolsSessionProvider.welder(simulation);
+        var welder:processkit.simulation.SimulatedWelder =
+          cast processkit.session.SimulatedToolsSessionProvider.welder(simulation);
         // Calibrated stopping can make near-singular probe branches slower than the requested recipe.
         while (!mission.finished && simulation.activeSession().simulationTime() < 1200
           && (!cutoffInjected || simulation.activeSession().simulationTime() < cutoffAt + 60)) {
@@ -445,7 +447,9 @@ import robotkit.world.RobotWorld;
       simulation.setBackend(backend);
       try {
         if (!simulation.rebuild(session.sensors, session.scene, session)) throw simulation.error;
-        var mission = processkit.session.MissionSessionProvider.player(simulation), beads = processkit.session.MissionSessionProvider.beads(simulation), welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
+        var mission = processkit.session.MissionSessionProvider.player(simulation),
+          beads = processkit.session.MissionSessionProvider.beads(simulation),
+          welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation);
         if (mission == null || beads == null || welder == null) throw "Mobile welding mission is incomplete";
         var power:SimulatedMobilePower = cast processkit.session.MissionSessionProvider.power(simulation);
         if (power == null) throw "Mobile welding mission has no CAD pack integration";

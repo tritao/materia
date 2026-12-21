@@ -2,6 +2,21 @@
 	"version": 1,
 	"buildDir": "build/workspace",
 	"format": { "indent": "spaces", "indentWidth": 2, "lineWidth": 120 },
+	"layering": {
+		"layers": [
+			["projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator"],
+			["collisionkit", "kinematicskit-native", "manufacturingkit", "motionkit", "cnckit", "stockkit", "simkit", "animkit"],
+			["collisionkit-native", "cadkit", "robotkit-core", "humankit"],
+			["bimkit", "camkit", "stockkit-cad", "robotkit-policy", "robotkit-remote", "robotkit-serial"],
+			["robotkit-recording", "robotkit-autonomy", "machinekit"],
+			["robotkit-sim", "materia-automation", "motionkit-robot", "machinekit-robot", "machinekit-pendant-native"],
+			["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
+			["processkit-session", "cadbridge-process", "machinekit-motion"],
+			["humankit-sim", "machinekit-process", "toolpathkit-motion"],
+			["flexspline-hobber-session"]
+		],
+		"applicationOnly": ["robotkit"]
+	},
 	"projects": [
 		{ "path": "animkit/tests/haxeon.json", "name": "animkit" },
 		{ "path": "automationkit/tests/haxeon.json", "name": "automationkit" },

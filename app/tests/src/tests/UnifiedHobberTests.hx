@@ -54,7 +54,8 @@ class UnifiedHobberTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
       check(simulation.rebuild(project.sensors, project.scene, project), "Build unified scene: " + simulation.error);
-      var player = hobber.session.HobbingSessionProvider.player(simulation), guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation);
+      var player = hobber.session.HobbingSessionProvider.player(simulation),
+        guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation);
       if (player == null || guard == null) throw "Missing shared process/guard";
       var robot = @:privateAccess player.robot;
       var hobJoint = (@:privateAccess player.indices)[4];

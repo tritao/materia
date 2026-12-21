@@ -34,6 +34,8 @@
       "path": "../../scenekit"
     },
     "robotkit-core": {"path": "../../robotkit/core"},
+    "robotkit-serial": {"path": "../../robotkit/serial"},
+    "robotkit-sim": {"path": "../../robotkit/sim"},
     "simkit": {"path": "../../simkit"},
     "stockkit": {"path": "../../stockkit"}
   },

@@ -1,7 +1,7 @@
 package tests;
 
-import app.WorkforceSessionProvider;
 import app.Main.ReferenceEditorApp;
+import app.WorkforceSessionProvider;
 import humankit.sim.HumanWorkerSignals;
 
 /** Runs the saved worker document in the application's shared SimKit session. */
@@ -144,7 +144,8 @@ class WorkerDemoTests {
     for (_ in 0...2) {
       if (!editor.simulation.rebuild(editor.sensors,
         editor.scene, editor.session)) throw "Unknown worker zone prevented simulation rebuild";
-      if (WorkforceSessionProvider.worker(editor.simulation, "worker-demo") == null) throw "Worker was lost with its missing zone";
+      if (WorkforceSessionProvider.worker(editor.simulation, "worker-demo") == null)
+        throw "Worker was lost with its missing zone";
       if (editor.simulation.collisionWarnings.join(" ").indexOf("missing-zone")
         < 0) throw "Missing zone has no warning";
       if (WorkforceSessionProvider.warnings(editor.simulation, "worker-demo").join(" ").indexOf("missing-zone")
@@ -302,7 +303,8 @@ class WorkerDemoTests {
       keys: [{time: 0.0, position: 0.0}, {time: 1.0, position: 0.6}, {time: 2.0, position: 0.0}]
     }]);
     if (tracks.length != 1 || Math.abs(tracks[0].sample(0.5) - 0.3) > 1e-9
-      || Math.abs(tracks[0].sample(2.5) - 0.3) > 1e-9 || processkit.session.RobotMotionTrack.decode([tracks[0].record()]).length
+      || Math.abs(tracks[0].sample(2.5) - 0.3) > 1e-9
+      || processkit.session.RobotMotionTrack.decode([tracks[0].record()]).length
       != 1) throw "Robot motion interpolation or codec failed";
     var rejected = false;
     try processkit.session.RobotMotionTrack.decode([{
@@ -318,7 +320,11 @@ class WorkerDemoTests {
   static function linkBounds():Void {
     var quarter = Math.sqrt(0.5);
     var center = humankit.sim.RobotLinkBounds.worldCenter([1.0,
-      2.0, 1.3], [0.0, 0.0, quarter, quarter], [0.45, 0.0, 0.0]);
+      2.0, 1.3], [0.0, 0.0, quarter, quarter], [
+        0.45,
+        0.0,
+        0.0
+      ]);
     if (Math.abs(center.x - 1.0) > 0.000000001
       || Math.abs(center.y - 2.45) > 0.000000001) throw "Link bound centre did not follow its rotation";
   }

@@ -133,7 +133,8 @@ class EnclosureRuntimeTests {
       check(simulation.rebuild(project.sensors, project.scene, project), "Runtime builds: " + simulation.error);
       Sys.println("Guarded native runtime built");
       Sys.stdout().flush();
-      var guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation), cut = hobber.session.HobbingSessionProvider.player(simulation);
+      var guard = machinekit.process.guard.EnclosureGuardSessionProvider.player(simulation),
+        cut = hobber.session.HobbingSessionProvider.player(simulation);
       if (guard == null || cut == null) throw "Guarded cutting player missing";
       check(guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused
         && !guard.status().feedbackSampled && !guard.status().initialized,
@@ -163,7 +164,8 @@ class EnclosureRuntimeTests {
         "Stepping while paused does not enable playback actions");
       simulation.start();
       var runningStatus = guard.status();
-      check(runningStatus.state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Ready && runningStatus.canOpen,
+      check(runningStatus.state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Ready
+        && runningStatus.canOpen,
         "Transport start publishes ready actions immediately");
       simulation.stop();
       check(guard.status().state == machinekit.process.guard.EnclosureGuardStatus.EnclosureRuntimeState.Paused

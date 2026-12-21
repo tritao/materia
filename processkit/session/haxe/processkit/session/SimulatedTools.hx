@@ -315,7 +315,8 @@ class SimulatedTools implements SessionMember implements SessionStopSafety imple
 
   public function welderRobot():Int return welders.length == 0 ? -1 : welders[0].robotIndex;
 
-  public function nutrunnerRobot():Int return screwdrivers.length == 0 ? -1 : @:privateAccess screwdrivers[0].robotIndex;
+  public function nutrunnerRobot():Int return screwdrivers.length == 0
+    ? -1 : @:privateAccess screwdrivers[0].robotIndex;
 
   public function safeFeeders():Void {
     for (feeder in screwFeeders) feeder.safe();

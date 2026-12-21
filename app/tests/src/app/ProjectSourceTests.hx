@@ -10,6 +10,7 @@ import app.ApplicationSimulation;
 import app.Main.ReferenceEditorApp;
 import app.MatePickTool;
 import app.MateriaProjectRunner;
+import app.MissionCellAdapters.CellCollisionSnapshotCapture;
 import app.ProjectDocumentSession;
 import app.ProjectSourceSuite.ProjectSourceCase;
 import cadbridge.AssemblySimulationBridge;
@@ -33,7 +34,6 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.pneumatic.AirSupply;
 import machinekit.printing.KlipperConfig;
 import machinekit.process.program.MachineDigitalProgramPlayer;
-import machinekit.process.program.MachineProgramPlayer;
 import machinekit.robot.RobotScene;
 import machinekit.robotics.ArmGripperTool;
 import machinekit.robotics.DualArmGripperTool;
@@ -109,9 +109,9 @@ typedef CubeRun = {
 }
 
 /** Save and reopen a generated project without persisting its mesh buffers. */
-@:access(app.MissionPlayer) @:access(motionkit.robot.ManipulatorMotion) @:access(motionkit.robot
+@:access(processkit.session.MissionPlayer) @:access(motionkit.robot.ManipulatorMotion) @:access(motionkit.robot
   .PlanExecutor) @:access(processkit.WeldingPlanRunner) @:access(app.ApplicationSimulation) @:access(app.Main
-  .ReferenceEditorApp) @:access(app.CellSignals) @:access(robotkit.runtime
+  .ReferenceEditorApp) @:access(processkit.session.CellSignals) @:access(robotkit.runtime
   .RuntimeRobotAdapter) @:access(toolpathkit.motion.ToolpathPlayer)
 class ProjectSourceTests {
   /** The CAD bridge snapshot behind a mission's collision capture. */
@@ -4660,8 +4660,8 @@ class ProjectSourceTests {
     simulation.setBackend(backend == null ? ApplicationSimulation.MUJOCO : backend);
     check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
     var mission = processkit.session.MissionSessionProvider.player(simulation),
-      welder = simulation.welder(),
-      beads = processkit.session.MissionSessionProvider.weldBeads(simulation);
+      welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation),
+      beads = processkit.session.MissionSessionProvider.beads(simulation);
     if (mission == null
       || welder == null || beads == null) throw "the welding cell has no mission, welder or weld metal";
     if (example == "gantry-welder") {
@@ -4871,8 +4871,8 @@ class ProjectSourceTests {
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(session.sensors, session.scene, session), "the welding cell builds: " + simulation.error);
     var mission = processkit.session.MissionSessionProvider.player(simulation),
-      welder = simulation.welder(),
-      beads = processkit.session.MissionSessionProvider.weldBeads(simulation);
+      welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation),
+      beads = processkit.session.MissionSessionProvider.beads(simulation);
     if (mission == null
       || welder == null || beads == null) throw "the welding cell has no mission, welder or weld metal";
     var faults = 0, previous = 0;
@@ -4910,8 +4910,8 @@ class ProjectSourceTests {
     check(simulation.rebuild(session.sensors, session.scene, session),
       "the welding cell builds in the simulation: " + simulation.error);
     var mission = processkit.session.MissionSessionProvider.player(simulation),
-      welder = simulation.welder(),
-      beads = processkit.session.MissionSessionProvider.weldBeads(simulation);
+      welder = processkit.session.SimulatedToolsSessionProvider.welder(simulation),
+      beads = processkit.session.MissionSessionProvider.beads(simulation);
     if (mission == null
       || welder == null || beads == null) throw "the welding cell has no mission, welder or weld metal";
     simulation.step();
@@ -9423,7 +9423,7 @@ class ProjectSourceTests {
       check(project != null && Reflect.field(project, "reference") != null, "saved scene keeps its project reference");
       check(saved.indexOf(base.meshSnapshot) < 0, "saved project excludes generated mesh buffers");
       var savedEdits:Array<Dynamic> = cast Reflect.field(project, "overrides");
-      check(Reflect.field(project, "version") == 1 && savedEdits.length > 0, "project saves typed sparse edits");
+      check(Reflect.field(project, "version") == 2 && savedEdits.length > 0, "project saves typed sparse edits");
       for (edit in savedEdits) check(Reflect.field(edit, "property") != "width"
         && Reflect.field(edit, "property") != "height" && Reflect.field(edit,
         "property") != "depth",

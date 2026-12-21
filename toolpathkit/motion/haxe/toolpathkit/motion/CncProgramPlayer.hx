@@ -39,6 +39,7 @@ import robotkit.runtime.EncoderMonitor;
 import robotkit.simulation.Simulation;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.Point3;
+import toolpathkit.motion.CncJob.CncJobStock;
 import toolpathkit.path.MoveKind;
 import toolpathkit.path.Provenance;
 import toolpathkit.path.ToolpathFrame;

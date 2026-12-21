@@ -129,7 +129,8 @@ class PendingReferenceChoice {
   }
 }
 
-class EditorScene implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim.WorkforceScene {
+class EditorScene implements Observable implements processkit.session.SessionRuntimeGeometry implements humankit.sim
+  .WorkforceScene {
   static function sameFinish(left:Null<Appearance>, right:Null<Appearance>):Bool {
     return Appearances.same(left, right);
   }
