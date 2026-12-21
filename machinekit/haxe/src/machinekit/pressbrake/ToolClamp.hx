@@ -24,12 +24,12 @@ class ToolClamp extends MachineComponent {
       "Reference press-brake tool clamp",
       "steel",
       true);
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.mode = mode;
     this.width = width;
     this.depth = depth;
     this.height = height;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, height));
     addConnector("tool", Face, AssemblyFrames.axial(0, 0, 0));
     switch mode {

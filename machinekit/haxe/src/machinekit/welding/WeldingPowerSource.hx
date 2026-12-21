@@ -39,6 +39,11 @@ class WeldingPowerSource extends MachineComponent {
       'MIG/MAG power source, ${Dimension.format(maxCurrentA)} A, 230 V single-phase',
       "painted steel",
       true);
+    this.maxCurrentA = maxCurrentA;
+    this.efficiency = efficiency;
+    this.width = width;
+    this.depth = depth;
+    this.height = height;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG/MAG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("weldingCurrent", "A", maxCurrentA),
@@ -46,11 +51,6 @@ class WeldingPowerSource extends MachineComponent {
       machinekit.component.Procurement.ProcurementCodec.choice("inputPhase", "single")
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.maxCurrentA = maxCurrentA;
-    this.efficiency = efficiency;
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "mains", kind: ElectricalPower, role: Consumer, iface: WeldingInterfaces.mains(), required: true});
     addPort({name: "gas", kind: Gas, role: Consumer, iface: WeldingInterfaces.gas(), required: true});

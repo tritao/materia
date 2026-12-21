@@ -22,12 +22,12 @@ class RectTubeMember extends MachineComponent {
       || !(length > 0)) throw "Tube member needs finite positive dimensions";
     var section = new RectTube(width, depth, wall);
     super('${section.designation}-L$length', "Cut rectangular structural tube", "steel");
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     profile = section;
     this.length = length;
     this.partId = partId == null ? "" : partId;
     drilling = holes == null ? [] : InsertHoles.records(InsertHoles.fromNeutral(holes));
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     for (hole in drilling) {
       var axis = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
       var normal = [axis.x, axis.y, axis.z], position = [hole.frame.x, hole.frame.y, hole.frame.z];

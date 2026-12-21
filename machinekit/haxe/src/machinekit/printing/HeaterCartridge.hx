@@ -54,8 +54,8 @@ class HeaterCartridge extends MachineComponent {
     super(designation,
       'Heater cartridge, ${Std.string(Math.round(row.volts))} V, ${Std.string(Math.round(row.watts))} W',
       "steel");
-    if (Std.isExactType(this, HeaterCartridge)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
+    if (Std.isExactType(this, HeaterCartridge)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "power", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});
   }

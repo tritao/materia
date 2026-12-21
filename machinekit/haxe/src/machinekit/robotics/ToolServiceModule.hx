@@ -22,12 +22,12 @@ class ToolServiceModule extends MachineComponent {
       outlets == 1 ? "Provisional wrist power/data socket" : "Provisional passive dual-gripper junction",
       "aluminium 6061",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.spec = spec;
     this.outlets = outlets;
     outletCurrent = outlets == 1 ? spec.totalCurrent : spec.branchCurrent;
     width = outlets == 1 ? 32 : 48;
     depth = outlets == 1 ? 28 : 44;
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addConnector("mount", Mount, AssemblyFrames.identity());
     addConnector("inlet", Mount, AssemblyFrames.fromRotationMatrix(-width / 2, 0, 10, [0, 0, -1, 1, 0, 0, 0, -1, 0]));
     addPort({
@@ -119,7 +119,7 @@ class ToolServiceModule extends MachineComponent {
       loads:Array<ToolServiceSpec.ToolServiceLoad>):Float {
     var upstream = assembly.upstream(instance, "powerIn");
     if (upstream.external) throw "Tool circuit has an unrated external power boundary";
-    var source:machinekit.motion.ElectricalSource = null;
+    var source:Null<machinekit.motion.ElectricalSource> = null;
     for (entry in assembly.components()) if (entry.id
       == upstream.port.instanceId) source = entry.component.electricalSource();
     if (source == null) throw "Tool circuit needs a rated electrical source";

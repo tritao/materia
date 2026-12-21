@@ -32,12 +32,12 @@ class FairinoDualToolAdapter extends MachineComponent {
     super(expert ? "ICACX1500GSCEXP" : "ICACX1500GSCSTA",
       'Fairino 2-to-1 end-effector adapter $variant (purchased complete; provisional CAD)',
       "rubber");
-    addFacet(new machinekit.component.ProcurementIntent(Buy("Fairino", designation, null)));
     this.variant = variant;
     externalPower = expert;
     manufacturerPartNumber = designation;
     supplierPartNumber = expert ? "FA2-860952" : "FA2-606082";
     sourceUrl = "https://www.welectron.com/Fairino-End-Effector-2-to-1-Adapter-" + variant;
+    addFacet(new machinekit.component.ProcurementIntent(Buy("Fairino", designation, null)));
     // Frame origin is estimated splitter centre, NOT a mounting hole or vendor datum.
     addConnector("layout", Mount, AssemblyFrames.identity());
     addConnector("robot",

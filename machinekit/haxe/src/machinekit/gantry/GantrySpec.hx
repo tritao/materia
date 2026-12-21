@@ -229,7 +229,6 @@ class GantrySpec {
     rackingBasis = ValueBasis.Assumed;
     this.supplyVoltage = supplyVoltage == null ? new machinekit.power.DcVoltage(24) : supplyVoltage;
     this.microsteps = microsteps;
-    for (axis in ["x", "y", "z"]) validateReduction(axis);
     assumedFields = [
       "travelX",
       "travelY",
@@ -269,6 +268,7 @@ class GantrySpec {
       "cableChainOffsetY",
       "supplyCurrent"
     ];
+    for (axis in ["x", "y", "z"]) validateReduction(axis);
   }
   function validateReduction(axis:String):Void {
     if (reducerFor(axis) == null) return;

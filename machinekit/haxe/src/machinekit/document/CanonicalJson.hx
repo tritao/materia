@@ -45,9 +45,10 @@ class CanonicalJson {
       case JObject(fields):
         var keys = [for (k in fields.keys()) k];
         keys.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
-        if (keys.length == 0) "{}" else "{\n" + [for (k in keys) inner + quote(k) + ": " + text(fields.get(k),
-          digits,
-          inner)].join(",\n") + "\n" + indent + "}";
+        if (keys.length == 0) "{}" else "{\n" + [for (k in keys) {
+          var fieldVal = fields.get(k);
+          inner + quote(k) + ": " + text(fieldVal == null ? JNull : fieldVal, digits, inner);
+        }].join(",\n") + "\n" + indent + "}";
     };
   }
 

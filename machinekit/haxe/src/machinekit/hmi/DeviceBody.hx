@@ -30,8 +30,9 @@ class DeviceBody extends MachineComponent {
     declareMass(massKg, centreOfMass);
     if (ports != null) for (port in ports) {
       // The body is built in the device's frame, so a port keeps the device's frame for its terminals.
-      if (port.connector != null && !Lambda.exists(connectors(), c -> c.name == port.connector)) {
-        var terminals = purchase.connector(port.connector);
+      var conn = port.connector;
+      if (conn != null && !Lambda.exists(connectors(), c -> c.name == conn)) {
+        var terminals = purchase.connector(conn);
         addConnector(terminals.name, terminals.role, terminals.frame);
       }
       addPort(port);

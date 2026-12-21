@@ -104,8 +104,9 @@ class BeltElasticity {
 
     if (stated != null) {
       var source:Null<String> = null;
-      for (coupling in mechanical.couplings) if (coupling.id == statedCoupling) source = coupling.source;
-      var at = joints.indexOf(source);
+      var couplings = mechanical.couplings;
+      if (couplings != null) for (coupling in couplings) if (coupling.id == statedCoupling) source = coupling.source;
+      var at = source == null ? -1 : joints.indexOf(source);
       if (at < 0) throw new TransmissionDesignError("Stated belt stiffness needs its rotary leader");
       var paths = posed.freePaths(indexes[0], indexes[1]);
       var derived = BeltStretch.energy(ea, paths, radii[at], radii[at]) / 1000;
@@ -115,6 +116,8 @@ class BeltElasticity {
     for (record in records) switch record.source {
       case BeltReduction(id, driver, driven) if (id == path.belt):
         var drivenJoint = rotaryJoint(definition, driven), driverJoint = rotaryJoint(definition, driver);
+        if (drivenJoint == null
+          || driverJoint == null) throw new TransmissionDesignError("Reduction needs two loaded pulley contacts");
         var drivenAt = joints.indexOf(drivenJoint), driverAt = joints.indexOf(driverJoint);
         if (drivenAt < 0
           || driverAt < 0) throw new TransmissionDesignError("Reduction needs two loaded pulley contacts");

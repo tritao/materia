@@ -22,9 +22,9 @@ class HydraulicCylinderRod extends MachineComponent {
       "Assumed press-brake hydraulic rod",
       "steel",
       true);
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.diameter = diameter;
     this.length = length;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function hasGeometry():Bool return true;

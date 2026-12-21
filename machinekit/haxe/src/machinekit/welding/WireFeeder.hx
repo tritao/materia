@@ -42,18 +42,18 @@ class WireFeeder extends MachineComponent {
       "Wire feeder for robot MIG torch, 4-roll drive",
       "painted steel",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
-      machinekit.component.Procurement.ProcurementCodec.requirement("wireDiameter", "mm", null, null, wireDiameterMm),
-      machinekit.component.Procurement.ProcurementCodec.requirement("wireSpeed", "m/min", maxSpeedMPerMin),
-      machinekit.component.Procurement.ProcurementCodec.requirement("driveRolls", "1", null, null, 4)
-    ]));
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.width = width;
     this.length = length;
     this.height = height;
     this.wireDiameterMm = wireDiameterMm;
     this.maxSpeedMPerMin = maxSpeedMPerMin;
     this.depositionEfficiency = depositionEfficiency;
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+      machinekit.component.Procurement.ProcurementCodec.requirement("wireDiameter", "mm", null, null, wireDiameterMm),
+      machinekit.component.Procurement.ProcurementCodec.requirement("wireSpeed", "m/min", maxSpeedMPerMin),
+      machinekit.component.Procurement.ProcurementCodec.requirement("driveRolls", "1", null, null, 4)
+    ]));
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "power",
       kind: ElectricalPower, role: Consumer, iface: WeldingInterfaces.weldCable(), required: true});

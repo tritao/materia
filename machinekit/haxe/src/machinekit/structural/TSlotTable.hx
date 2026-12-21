@@ -270,9 +270,14 @@ class TSlotTable extends MachineAssembly {
     paths.sort((a, b) -> a.split("/").length == b.split("/").length ? Reflect.compare(a,
       b) : b.split("/").length - a.split("/").length);
     for (path in paths) {
+      var group = groups.get(path);
+      if (group == null) continue;
       var slash = path.lastIndexOf("/");
-      if (slash < 0) include(path, groups.get(path));
-      else groups.get(path.substr(0, slash)).include(path.substr(slash + 1), groups.get(path));
+      if (slash < 0) include(path, group);
+      else {
+        var parentGroup = groups.get(path.substr(0, slash));
+        if (parentGroup != null) parentGroup.include(path.substr(slash + 1), group);
+      }
     }
   }
 

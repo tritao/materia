@@ -451,8 +451,9 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
 	 * `RELIEF_MARGIN`. The catalogue gives no relief dimension, so this is assumed from the screw.
 	 */
   public static function reliefDiameter(flange:MotorFlange):Null<Float> {
-    var spec = flange.screw == null ? machinekit.standard.SocketHeadCapScrew.takenByHole(flange.holeDiameter)
-      : machinekit.standard.SocketHeadCapScrew.catalog().get(flange.screw);
+    var screw = flange.screw;
+    var spec = screw == null ? machinekit.standard.SocketHeadCapScrew.takenByHole(flange.holeDiameter)
+      : machinekit.standard.SocketHeadCapScrew.catalog().get(screw);
     return spec == null ? null : spec.headDiameter + RELIEF_MARGIN;
   }
 

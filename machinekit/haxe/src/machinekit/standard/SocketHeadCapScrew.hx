@@ -257,10 +257,6 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
       'Socket head cap screw $name$materialSuffix',
       material,
       codeOnly);
-    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
-      .setToken("source", codeOnly ? "" : "ISO 4762")));
     this.spec = spec;
     this.length = length;
     this.propertyClass = propertyClass;
@@ -271,6 +267,10 @@ class SocketHeadCapScrew extends MachineComponent implements ScrewFastener {
     }) : null;
     drive = HexSocket(spec.socketSize);
     thread = FastenerThreads.metric(spec.diameter, spec.pitch);
+    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
+      .setToken("source", codeOnly ? "" : "ISO 4762")));
     addConnector("head", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("tip", Face, AssemblyFrames.axial(0, 0, -length));
     var floor = driveFrame().z;

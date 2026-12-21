@@ -24,12 +24,12 @@ class CameraBracket extends MachineComponent {
       || !Math.isFinite(reachMm + widthMm + thicknessMm + standOffMm))
       throw "Camera bracket needs a reach beyond its own width";
     super('CAMERA-BRACKET-${reachMm}MM', "Camera bracket", "aluminium 6061");
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.reachMm = reachMm;
     this.widthMm = widthMm;
     this.thicknessMm = thicknessMm;
     this.standOffMm = standOffMm;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("camera", Mount, AssemblyFrames.axial(0, reachMm, standOffMm + thicknessMm));
   }

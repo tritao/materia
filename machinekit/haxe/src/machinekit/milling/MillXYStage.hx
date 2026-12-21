@@ -19,8 +19,8 @@ class MillXYStage extends MillGuidedXYStage {
 
   public function new(layout:MillXYStageLayout) {
     super(requireGuides(layout));
-    group("Y axis/Drive");
     this.layout = layout;
+    group("Y axis/Drive");
     var l = layout;
     var y = machinekit.assembly.AxisBuilder.orient(0, l.yScrewStart, l.yScrewZ, [0, 0, 1], [0, -1, 0]);
     if (l.supplierY) supplierYDrive(y);
@@ -210,7 +210,8 @@ class MillXYStage extends MillGuidedXYStage {
       F.translation(x, l.yFloatingY, l.yScrewZ + (d.floatingBoltSeat - support.spec.shaftHeight)),
       "floatingBearingY");
     i = 0;
-    var mounting:machinekit.motion.MotorFlange = l.yMotor.mounting();
+    var mounting = l.yMotor.mounting();
+    if (mounting == null) throw "Y motor has no mounting flange";
     for (hole in mounting.holes) attach('motorYBolt${++i}',
       SocketHeadCapScrew.metric("M5", 12),
       F.compose(motorPose,

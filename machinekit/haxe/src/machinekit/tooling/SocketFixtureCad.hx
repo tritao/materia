@@ -29,7 +29,9 @@ class SocketFixtureCad {
 
   static function add(assembly:MachineAssembly,
       root:String, id:String, part:MachineComponent, pose:AssemblyFrame):Void {
-    var local = F.compose(F.inverse(assembly.solvedPoses().get(root)), pose);
+    var rootPose = assembly.solvedPoses().get(root);
+    if (rootPose == null) throw 'Missing solved pose for "$root"';
+    var local = F.compose(F.inverse(rootPose), pose);
     assembly.addComponent(id, part, pose);
     assembly.addMemberConnector(root, id + "-seat", local);
     assembly.addMemberConnector(id, "fixture-seat", F.identity());

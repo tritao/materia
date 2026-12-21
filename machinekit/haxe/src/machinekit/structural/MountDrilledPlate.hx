@@ -21,11 +21,11 @@ class MountDrilledPlate extends GantryPlate {
   public function new(?overrides:ComponentValues) {
     var v = P.resolve(inputs(), overrides, false);
     super(null, "clearance-drilled host pad", v.number("width"), v.number("depth"), v.number("height"));
+    partId = v.token("partId");
+    drilling = InsertHoles.records(v.token("holes"));
     addFacet(new EngineeringMetadata(new ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     setMaterial(v.token("hostMaterial"));
-    partId = v.token("partId");
-    drilling = InsertHoles.records(v.token("holes"));
     for (h in drilling) {
       if (h.thread != null) MountHostThreads.validate(h, v.token("hostMaterial"), height);
       materia.casting.InsertStages.validateServiceHole(h,

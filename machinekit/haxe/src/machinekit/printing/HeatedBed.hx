@@ -66,8 +66,8 @@ class HeatedBed extends MachineComponent {
     super(designation,
       'Heated bed, ${Std.string(Math.round(row.width))} mm, ${Std.string(Math.round(row.volts))} V, ${Std.string(Math.round(row.watts))} W',
       "aluminium 6061");
-    if (Std.isExactType(this, HeatedBed)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
+    if (Std.isExactType(this, HeatedBed)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("surface", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, -row.plateThickness - row.padThickness));
     addPort({name: "heater", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});

@@ -27,12 +27,12 @@ class FiducialMarker extends MachineComponent {
     if (dictionary < 1 || dictionary > 3 || markerId < 0 || !(markerMm > 0) || !(thicknessMm > 0))
       throw "Fiducial marker needs a VisionKit dictionary, an id and a positive size";
     super('FIDUCIAL-$dictionary-$markerId-${markerMm}MM', "Fiducial marker label", "plastic");
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.dictionary = dictionary;
     this.markerId = markerId;
     this.markerMm = markerMm;
     this.thicknessMm = thicknessMm;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 

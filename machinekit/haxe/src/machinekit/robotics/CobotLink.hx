@@ -45,15 +45,12 @@ class CobotLink extends MachineComponent {
       "Offset cobot tube link",
       "aluminium 6061",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
     this.seat = seat;
     this.radius = radius;
     this.wall = wall;
     this.cap = cap;
     inputPadRadius = previous.diameter * 0.35;
     outputPadRadius = nextRadius * 0.7;
-    addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
-    addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
     var axis = AssemblyFrames.transformVector(seat, 0, 0, 1);
     var end = new Vector(seat.x - axis.x * (cap + radius),
       seat.y - axis.y * (cap + radius),
@@ -73,6 +70,9 @@ class CobotLink extends MachineComponent {
       // alongside it; a diagonal would cut through the housing rim.
       route = [start, new Vector(end.x, end.y, start.z), end];
     } else route = [start, end];
+    addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
+    addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
+    addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
   }
 
   override public function hasGeometry():Bool return true;

@@ -236,7 +236,9 @@ class MillCrossSaddle extends MachineComponent {
     cut(alongY(parameterNumber("bore") / 2, -d / 2 - 1, d / 2 + 1, 0, parameterNumber("boreZ")),
       "nut tunnel through boss");
     if (service) {
-      var drilling = machinekit.design.DesignInterfaces.of(this).recordDrilling(b);
+      var interfaces = machinekit.design.DesignInterfaces.of(this);
+      if (interfaces == null) throw "Missing design interfaces on MillCrossSaddle";
+      var drilling = interfaces.recordDrilling(b);
       for (i in 0...drilling.tools.length) cut(drilling.tools[i], drilling.labels[i]);
     } else for (p in MillYNutMount.anchors()) cut(alongY(2.5, -d / 2 - 1, -d / 2 + 22, p.x, p.y),
       'nut anchor ${sided(p.x)} ${p.y < 30 ? "low" : "high"}');

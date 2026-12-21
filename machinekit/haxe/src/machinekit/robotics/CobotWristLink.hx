@@ -36,6 +36,19 @@ class CobotWristLink extends MachineComponent {
       "Hollow wrist elbow with relieved saddle and locating hubs",
       "aluminium 6061",
       true);
+    this.input = input;
+    this.output = output;
+    radius = Math.min(input.diameter, output.diameter) * 0.42;
+    seat = {x: 0, y: 0, z: length, qx: Math.sin(alpha / 2), qy: 0, qz: 0, qw: Math.cos(alpha / 2)};
+    // The constructor accepts only quarter turns. Use exact CAD axes rather
+    // than a residual cos(pi/2) at coincident mounting planes.
+    axis = new Vector(0, alpha > 0 ? -1 : 1, 0);
+    var reach = HUB_DEPTH + radius / 2;
+    route = [
+      new Vector(0, 0, reach),
+      new Vector(-axis.x * reach, -axis.y * reach, reach),
+      new Vector(-axis.x * reach, -axis.y * reach, length)
+    ];
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining"), [
       machinekit.component.Procurement.ProcurementCodec.requirement("offset", "mm", null, null, d),
@@ -44,13 +57,6 @@ class CobotWristLink extends MachineComponent {
       machinekit.component.Procurement.ProcurementCodec.requirement("outputModuleSize", "1", null, null, output.size)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.input = input;
-    this.output = output;
-    radius = Math.min(input.diameter, output.diameter) * 0.42;
-    seat = {x: 0, y: 0, z: length, qx: Math.sin(alpha / 2), qy: 0, qz: 0, qw: Math.cos(alpha / 2)};
-    // The constructor accepts only quarter turns. Use exact CAD axes rather
-    // than a residual cos(pi/2) at coincident mounting planes.
-    axis = new Vector(0, alpha > 0 ? -1 : 1, 0);
     addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
     var index = 1;
@@ -61,12 +67,6 @@ class CobotWristLink extends MachineComponent {
     for (point in CobotWristMount.points(output)) addConnector('outputBolt${index++}',
       Mount,
       AssemblyFrames.compose(seat, AssemblyFrames.alongY(point.x, point.y, -HUB_DEPTH, 0, 0, -1)));
-    var reach = HUB_DEPTH + radius / 2;
-    route = [
-      new Vector(0, 0, reach),
-      new Vector(-axis.x * reach, -axis.y * reach, reach),
-      new Vector(-axis.x * reach, -axis.y * reach, length)
-    ];
   }
 
   override public function revisionFingerprint():Null<String> {

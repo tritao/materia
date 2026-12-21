@@ -55,13 +55,13 @@ class LinearRailBlock extends MachineComponent {
       '${spec.family} ${spec.designation} carriage block',
       "steel",
       codeOnly);
+    this.spec = spec;
+    this.drawing = drawing;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     if (spec.ratings[0].source != null && StringTools.trim(spec.ratings[0].source).length > 0)
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", spec.ratings[0].source)));
-    this.spec = spec;
-    this.drawing = drawing;
     addConnector("rail", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     // The face a carriage bolts to: +Y (a connector's axis) up out of the block, +Z along the rail.

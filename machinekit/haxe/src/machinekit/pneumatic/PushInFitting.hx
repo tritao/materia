@@ -57,11 +57,11 @@ class PushInFitting extends MachineComponent {
   public function new(designation:String) {
     var row = catalog().get(designation);
     super(row.designation, '${row.maker} ${row.label} vacuum fitting', "brass");
+    this.spec = row;
     if (Std.isExactType(this, PushInFitting))
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", catalog().metadata(designation).source)));
-    this.spec = row;
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "hose", kind: Vacuum, role: Consumer, iface: PushIn(row.tubeOdMm), required: true});
     addPort({name: "thread", kind: Vacuum, role: Supply, iface: Thread(row.thread), required: false});

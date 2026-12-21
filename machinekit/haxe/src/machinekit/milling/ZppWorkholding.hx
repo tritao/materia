@@ -116,7 +116,9 @@ class ZppWorkholding extends MachineAssembly {
     addComponent(id, c, p);
     zero.set(id, p);
     if (parent == null) return;
-    addMemberConnector(parent, "to-" + id, F.compose(F.inverse(zero.get(parent)), p));
+    var parentPose = zero.get(parent);
+    if (parentPose == null) throw 'Missing zero pose for "$parent"';
+    addMemberConnector(parent, "to-" + id, F.compose(F.inverse(parentPose), p));
     addMemberConnector(id, "seat", F.identity());
     addMate("mount-" + id, "fixed", parent, "to-" + id, id, "seat");
   }

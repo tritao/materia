@@ -105,6 +105,7 @@ class ScrewSupportCatalog {
     var hzmotion = hzmotionSource(model);
     if (model == "EF12") {
       var s = HzMotionCatalog.get(model), holes = s.baseHoles;
+      if (hzmotion == null) throw 'Missing HZMotion source for "$model"';
       return {
         model: model,
         bore: s.shaftBore,
@@ -116,7 +117,7 @@ class ScrewSupportCatalog {
         pitch: Math.abs(holes[0].x - holes[1].x),
         longitudinalPitch: 0,
         counterbore: holes[0].diameter,
-        bearing: s.bearing,
+        bearing: s.bearing != null ? s.bearing : bearing(false, s.shaftBore),
         sources: [hzmotion]
       };
     }
@@ -134,6 +135,7 @@ class ScrewSupportCatalog {
       holeDiameter: v.clearance
     }];
     if (hzmotion != null) sources.push(hzmotion);
+    var hzBearing = hzmotion != null ? HzMotionCatalog.get(model).bearing : null;
     return {
       model: model,
       bore: v.bore,
@@ -145,7 +147,7 @@ class ScrewSupportCatalog {
       pitch: v.pitch,
       longitudinalPitch: v.longitudinalPitch,
       counterbore: v.counterbore,
-      bearing: hzmotion != null ? HzMotionCatalog.get(model).bearing : bearing(fixed, v.bore),
+      bearing: hzBearing != null ? hzBearing : bearing(fixed, v.bore),
       sources: sources
     };
   }

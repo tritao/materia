@@ -184,7 +184,9 @@ class HandWheel extends HmiPart {
    */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var parts:Array<Feature> = [];
-    for (spec in bodies()) parts.push(switch spec.id {
+    var specs = bodies();
+    if (specs == null) return null;
+    for (spec in specs) parts.push(switch spec.id {
       case "studs": studs(b, false);
       case "nuts": nuts(b, false);
       case "wheel" if (detail == Envelope || textured()): plainWheel(b);

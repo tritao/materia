@@ -93,7 +93,9 @@ class MillXYStageIntegrity {
     var poses:Map<String, AssemblyFrame> = frame.solvedPoses();
     var frameParts:Array<{id:String, part:Part}> = [];
     for (member in frame.components()) {
-      var part = cache.posed(member.component, poses.get(member.id));
+      var pose = poses.get(member.id);
+      if (pose == null) throw 'Missing solved pose for "${member.id}"';
+      var part = cache.posed(member.component, pose);
       owned.push(part);
       frameParts.push({id: member.id, part: part});
     }

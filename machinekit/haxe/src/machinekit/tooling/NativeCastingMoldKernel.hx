@@ -69,7 +69,10 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       throw error;
     }
     part.close();
-    if (regionKeys.length >= CACHE_LIMIT) regionCache.remove(regionKeys.shift());
+    if (regionKeys.length >= CACHE_LIMIT) {
+      var oldest = regionKeys.shift();
+      if (oldest != null) regionCache.remove(oldest);
+    }
     regionKeys.push(key);
     regionCache.set(key, copy(result));
     return result;
@@ -250,7 +253,10 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
       massKg: total.mass,
       centerOfMassMoldMm: {x: total.x / total.mass, y: total.y / total.mass, z: total.z / total.mass}
     };
-    if (massKeys.length >= CACHE_LIMIT) massCache.remove(massKeys.shift());
+    if (massKeys.length >= CACHE_LIMIT) {
+      var oldest = massKeys.shift();
+      if (oldest != null) massCache.remove(oldest);
+    }
     massKeys.push(key);
     massCache.set(key, copyMass(result));
     return result;

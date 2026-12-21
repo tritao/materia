@@ -19,6 +19,7 @@ class InsertFixtureCad {
   static function add(assembly:MachineAssembly,
       root:String, id:String, part:MachineComponent, pose:AssemblyFrame):Void {
     var rootPose = assembly.solvedPoses().get(root);
+    if (rootPose == null) throw 'Missing solved pose for "$root"';
     assembly.addComponent(id, part, pose);
     assembly.addMemberConnector(root, ToolingIds.derive("", id, "-seat"), F.compose(F.inverse(rootPose), pose));
     assembly.addMemberConnector(id, "fixture-seat", F.identity());
@@ -89,9 +90,10 @@ class InsertFixtureCad {
       var direction = new cadkit.modeling.Vector(axis.x, axis.y, axis.z);
       directions.set(mask.protection.hardwareId, direction);
       release.push(mask.protection.hardwareId);
-      if (mask.protection.farEndId != null) {
-        directions.set(mask.protection.farEndId, direction.scale(-1));
-        release.push(mask.protection.farEndId);
+      var farEndId = mask.protection.farEndId;
+      if (farEndId != null) {
+        directions.set(farEndId, direction.scale(-1));
+        release.push(farEndId);
       }
     }
     for (row in additional) {
@@ -105,7 +107,9 @@ class InsertFixtureCad {
     try {
       var min = new cadkit.modeling.Vector(1e30, 1e30, 1e30), max = new cadkit.modeling.Vector(-1e30, -1e30, -1e30);
       for (row in assembly.components()) {
-        var part = cache.posed(row.component, poses.get(row.id));
+        var rowPose = poses.get(row.id);
+        if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
+        var part = cache.posed(row.component, rowPose);
         owned.push(part);
         // Derived removal volumes carry geometry, not threaded-face manufacturing annotations.
         // This is an owned posed copy; source shapes and their attributes are unchanged.
@@ -226,11 +230,12 @@ class InsertFixtureCad {
       var entry = F.compose(plan.document.setup.sourceToMold, F.compose(insert.pose, hole.frame));
       var near = ToolingPin.boreMask(hole, mask.protection.plugLength);
       add(assembly, root, mask.protection.hardwareId, near, F.compose(entry, ToolingPin.boreSeat(near)));
-      if (mask.protection.farEndId != null) {
+      var farEndId = mask.protection.farEndId;
+      if (farEndId != null) {
         var far = ToolingPin.boreMask(hole, mask.protection.plugLength);
         add(assembly,
           root,
-          mask.protection.farEndId,
+          farEndId,
           far,
           F.compose(F.compose(entry, F.translation(0, 0, hole.depth - (cast mask.protection.plugLength:Float))),
           ToolingPin.boreSeat(far)));
@@ -244,14 +249,17 @@ class InsertFixtureCad {
       plan.document.setup.sourceToMold);
     // Standard hardware helpers place world occurrences; bind them in the same reference frame.
     var poses = assembly.solvedPoses(), rootPose = poses.get(root);
+    if (rootPose == null) throw 'Missing solved pose for "$root"';
     for (row in assembly.components()) {
       if (!StringTools.startsWith(row.id,
         "fixture-clamp-") && plan.sites.filter(site -> row.id == site.id || row.id == ToolingIds.derive("",
         site.id,
         "-washer")).length == 0) continue;
+      var rowPose = poses.get(row.id);
+      if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
       assembly.addMemberConnector(root,
         ToolingIds.derive("", row.id, "-seat"),
-        F.compose(F.inverse(rootPose), poses.get(row.id)));
+        F.compose(F.inverse(rootPose), rowPose));
       assembly.addMemberConnector(row.id, "fixture-seat", F.identity());
       assembly.addMate(ToolingIds.derive("", row.id, "-position"),
         "fixed",

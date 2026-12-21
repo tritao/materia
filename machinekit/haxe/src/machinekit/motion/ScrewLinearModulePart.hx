@@ -280,7 +280,9 @@ class ScrewLinearModulePart extends MachineComponent {
     for (h in s.drive.seatHoles(s.axis(), s.screwLength)) if (h.support == support && h.kind == "tapped") {
       lo = Math.min(lo, h.position.x);
       hi = Math.max(hi, h.position.x);
-      var bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(h.thread);
+      var thread = h.thread;
+      if (thread == null) throw 'Tapped support hole missing thread size on "$support"';
+      var bolt = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
       width = Math.max(width,
         2 * (Math.abs(h.position.y) + machinekit.assembly.JointFasteners.EDGE_DIAMETERS * bolt.diameter));
     }
@@ -325,16 +327,18 @@ class ScrewLinearModulePart extends MachineComponent {
       // Drilled from the base it sits on, up through the packing.
       var holes:Array<HoleSpec>=
         [for (k => h in [for (h in s.drive.seatHoles(s.axis(), s.screwLength)) if (h.support == support) h])
-        {
-          frame: F.translation(0, 0, s.baseThickness),
-          x: h.position.x,
-          y: h.position.y,
-          diameter: h.kind == "dowel" ? h.diameter : catalog.get(h.thread).clearanceMedium,
+        {frame: F.translation(0, 0, s.baseThickness),
+        x: h.position.x,
+        y: h.position.y,
+        diameter: if (h.kind == "dowel") h.diameter else {
+          var thread = h.thread;
+          if (thread == null) throw 'Support bolt hole missing thread size on "$support"';
+          catalog.get(thread).clearanceMedium;
+        },
           depth: s.supportLift,
           through: true,
           kind: h.kind == "dowel" ? Dowel : Clearance({}),
-          name: (h.kind == "dowel" ? "dowel" : "bolt") + (k + 1)
-        }];
+          name: (h.kind == "dowel" ? "dowel" : "bolt") + (k + 1)}];
       return b.label(b.holes(b.boxBetween(p.minX, p.maxX, p.minY, p.maxY, s.baseThickness,
         s.baseThickness + s.supportLift), holes), "Support pad");
     }

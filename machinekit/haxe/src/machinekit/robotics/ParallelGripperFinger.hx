@@ -19,9 +19,9 @@ class ParallelGripperFinger extends MachineComponent {
     super('GRIPPER-${spec.size}-PAD-${spec.fingerWidth}x${spec.fingerDepth}x${spec.fingerLength}-SIDE-${side}',
       "Assumed soft parallel-gripper contact finger",
       "rubber");
-    addFacet(new machinekit.component.ProcurementIntent(Make("moulding")));
     this.spec = spec;
     this.side = side;
+    addFacet(new machinekit.component.ProcurementIntent(Make("moulding")));
     // Part.box starts at local z=0, so the mount is the wrist-side end and
     // +Z reaches the finger tip at the gripper TCP plane.
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));

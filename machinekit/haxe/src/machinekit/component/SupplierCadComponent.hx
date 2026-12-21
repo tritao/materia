@@ -20,9 +20,9 @@ class SupplierCadComponent extends MachineComponent {
       description:String,
       material:String = "unspecified") {
     super(partNumber, description, material, true);
-    addFacet(new ProcurementIntent(Buy(null, null, null)));
     sha256 = expectedSha256;
     source = imported(path, expectedSha256);
+    addFacet(new ProcurementIntent(Buy(null, null, null)));
   }
 
   /**

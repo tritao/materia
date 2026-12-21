@@ -174,7 +174,10 @@ class ControlCatalogs {
     var result = inputs == null ? new ComponentValues() : inputs.copy();
     var model = result.get("model") == null ? defaultModel : result.token("model");
     var row = catalog.get(model);
-    for (name in row.values.names()) result.set(name, row.values.get(name));
+    for (name in row.values.names()) {
+      var val = row.values.get(name);
+      if (val != null) result.set(name, val);
+    }
     return result.setToken("model", model);
   }
 }

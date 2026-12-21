@@ -47,14 +47,6 @@ class CobotArmLink extends MachineComponent {
       "Tapered hollow arm link with removable service cover",
       "aluminium 6061",
       true);
-    declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining"), [
-      machinekit.component.Procurement.ProcurementCodec.requirement("axisOffsetA", "mm", null, null, a),
-      machinekit.component.Procurement.ProcurementCodec.requirement("axisOffsetD", "mm", null, null, d),
-      machinekit.component.Procurement.ProcurementCodec.requirement("inputModuleSize", "1", null, null, previous.size),
-      machinekit.component.Procurement.ProcurementCodec.requirement("outputModuleSize", "1", null, null, next.size)
-    ]));
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     span = -a;
     input = previous;
     output = next;
@@ -94,6 +86,14 @@ class CobotArmLink extends MachineComponent {
         plane.yDirection.z,
         plane.normal.z
       ]);
+    declareDrawingNumber(drawing);
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining"), [
+      machinekit.component.Procurement.ProcurementCodec.requirement("axisOffsetA", "mm", null, null, a),
+      machinekit.component.Procurement.ProcurementCodec.requirement("axisOffsetD", "mm", null, null, d),
+      machinekit.component.Procurement.ProcurementCodec.requirement("inputModuleSize", "1", null, null, previous.size),
+      machinekit.component.Procurement.ProcurementCodec.requirement("outputModuleSize", "1", null, null, next.size)
+    ]));
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.compose(seat, AssemblyFrames.axial(0, 0, 0)));
     addConnector("service", Mount, AssemblyFrames.compose(serviceFrame, AssemblyFrames.axial(0, 0, 0)));
@@ -202,16 +202,18 @@ class CobotArmLink extends MachineComponent {
    * compound reports valid topology.
    */
   static function joined(parts:Array<Part>):Part {
-    var result:Part = null;
+    var result:Null<Part> = null;
     try {
-      result = parts[0];
+      var acc = parts[0];
+      result = acc;
       for (i in 1...parts.length) {
-        var next = result.combine(parts[i]);
-        result.close();
+        var next = acc.combine(parts[i]);
+        acc.close();
         parts[i].close();
-        result = next;
+        acc = next;
+        result = acc;
       }
-      return result;
+      return acc;
     } catch (error:Dynamic) {
       if (result != null && !result.shape.isClosed()) result.close();
       for (part in parts) if (!part.shape.isClosed()) part.close();

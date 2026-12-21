@@ -17,8 +17,8 @@ class PneumaticManifold extends MachineComponent {
   public function new(outlets:Int) {
     if (outlets < 1) throw "Pneumatic manifold needs at least one outlet";
     super('MANIFOLD-$outlets', 'Generic $outlets-outlet pneumatic manifold', "aluminium 6061", true);
-    if (Std.isExactType(this, PneumaticManifold)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.outlets = outlets;
+    if (Std.isExactType(this, PneumaticManifold)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "input", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
     for (i in 1...outlets + 1) {

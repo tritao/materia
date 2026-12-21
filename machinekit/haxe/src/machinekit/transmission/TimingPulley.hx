@@ -54,8 +54,6 @@ class TimingPulley extends MachineComponent {
     super('PULLEY-${dimensions.name}-${teeth}T',
       '${dimensions.name} timing pulley, $pitchText mm pitch, ${teeth} teeth',
       "aluminium 6061");
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.beltProfile = beltProfile;
     this.pitch = pitch;
     this.pitchLineDifferential = pld;
@@ -65,6 +63,8 @@ class TimingPulley extends MachineComponent {
     pitchDiameter = pitchDia;
     outsideDiameter = outsideDia;
     grooveDiameter = grooveDia;
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, thickness / 2));
     addConnector("back", Face, AssemblyFrames.axial(0, 0, thickness));

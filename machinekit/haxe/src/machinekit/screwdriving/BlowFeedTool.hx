@@ -73,9 +73,9 @@ private class ReceivingNose extends MachineComponent {
   final outer:Float;
   public function new(screw:SocketHeadCapScrew, inner:Float, outer:Float) {
     super("CUSTOM-BLOW-FEED-NOSE-" + screw.designation, "Receiving nosepiece", "steel", true);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.inner = inner;
     this.outer = outer;
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addConnector("mount", Mount, AssemblyFrames.translation(0, 0, 0));
     addConnector("receipt", Mount, AssemblyFrames.translation(0, 0, 20));
     addConnector("inlet", Mount, AssemblyFrames.translation(50, 0, 10));

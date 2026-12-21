@@ -78,12 +78,12 @@ class HexNut extends MachineComponent {
         tolerance: thread.toleranceClass
       }
     }) : designation, 'Hex nut ${spec.size}', "steel 8", codeOnly);
+    this.spec = spec;
+    this.thread = thread == null ? FastenerThreads.coarse(spec.diameter).mating() : cast thread;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 4032")));
-    this.spec = spec;
-    this.thread = thread == null ? FastenerThreads.coarse(spec.diameter).mating() : cast thread;
     if (!this.thread.internal || Math.abs(this.thread.majorDiameter - spec.diameter)
       > 1e-6) throw "Nut thread must be internal and match its nominal bore";
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));

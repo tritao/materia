@@ -60,8 +60,8 @@ class ProximitySwitch extends MachineComponent implements SwitchPart {
   public function new(designation:String = "GENERIC-INDUCTIVE-M8") {
     var row = catalog().get(designation);
     super(designation, "Assumed generic inductive proximity switch", "steel");
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("face", Face, AssemblyFrames.axial(0, 0, row.length));
     addConnector("trip", Face, AssemblyFrames.axial(0, 0, row.length + row.sensingDistance));

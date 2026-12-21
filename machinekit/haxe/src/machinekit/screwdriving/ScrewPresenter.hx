@@ -48,12 +48,12 @@ private class PresenterNest extends MachineComponent {
       "Hand-loaded screw presenter nest",
       "aluminium 6061",
       true);
+    this.screw = screw;
+    height = screw.length + 15;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.screw = screw;
-    height = screw.length + 15;
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("gate", Mount, AssemblyFrames.translation(20, 0, 10));
     addConnector("seat", Mount, AssemblyFrames.axial(0, 0, screw.length + 15));

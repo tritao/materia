@@ -149,15 +149,15 @@ class SuctionCup extends MachineComponent {
       row == null ? "Generic suction cup" : '${row.maker} ${row.label} suction cup',
       "rubber",
       row == null);
-    if (Std.isExactType(this, SuctionCup))
-      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-        .setToken("ratingsBasis", row == null ? "Assumed" : "Catalog").setToken("errorsBasis", "Assumed")
-        .setToken("source", row == null ? "" : catalog().metadata(row.designation).source)));
     this.row = row;
     this.diameter = diameter;
     this.height = height;
     this.effectiveAreaMm2 = effectiveAreaMm2;
     this.ratedMomentNm = ratedMomentNm;
+    if (Std.isExactType(this, SuctionCup))
+      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+        .setToken("ratingsBasis", row == null ? "Assumed" : "Catalog").setToken("errorsBasis", "Assumed")
+        .setToken("source", row == null ? "" : catalog().metadata(row.designation).source)));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("contact", Face, AssemblyFrames.axial(0, 0, height));
     addPort({

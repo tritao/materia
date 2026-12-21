@@ -29,11 +29,11 @@ class GearedArmJoint extends ArmJoint {
       flange,
       servo,
       {diameter: pocketDiameter, length: pocketLength});
+    this.pocketDiameter = pocketDiameter;
+    this.pocketLength = pocketLength;
     if (Std.isExactType(this, GearedArmJoint))
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.pocketDiameter = pocketDiameter;
-    this.pocketLength = pocketLength;
     addConnector("gearbox", Mount, AssemblyFrames.axial(0, 0, 0.5));
   }
 
@@ -68,7 +68,10 @@ class GearedArmJoint extends ArmJoint {
     pocketDiameter).setNumber("pocketLength",
     pocketLength);
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature>
-    return b.label(b.cutAll(super.record(b, detail), [b.cylinderZ(pocketDiameter / 2, -1, pocketLength)], ["Pocket"]),
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
+    var base = super.record(b, detail);
+    if (base == null) return null;
+    return b.label(b.cutAll(base, [b.cylinderZ(pocketDiameter / 2, -1, pocketLength)], ["Pocket"]),
       "Gearbox pocket");
+  }
 }

@@ -77,9 +77,6 @@ class ScrewSupportUnit extends MachineComponent {
     super(model,
       '${fixed ? "Fixed" : "Floating"} screw support $model, ${machinekit.component.Dimension.format(s.bore)} mm journal, ${s.bearing}',
       "steel");
-    if (s.sources.length > 0) addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
-      .setToken("source", s.sources[0].reference)));
     spec = s;
     this.drawing = drawing;
     boreDiameter = s.bore;
@@ -88,12 +85,16 @@ class ScrewSupportUnit extends MachineComponent {
     height = s.height;
     length = s.length;
     bearing = s.bearing;
+    if (s.sources.length > 0) addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
+      .setToken("source", s.sources[0].reference)));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaft", Axis, AssemblyFrames.axial(0, 0, 0));
     var vallder = sourceOf("Vallder");
-    if (vallder != null) for (datum in VallderSupportSeats.datums(model, vallder.cadSha256)) addConnector(datum.name,
-      Axis,
-      AssemblyFrames.axial(0, 0, datum.z));
+    if (vallder != null && vallder.cadSha256 != null)
+      for (datum in VallderSupportSeats.datums(model, vallder.cadSha256)) addConnector(datum.name,
+        Axis,
+        AssemblyFrames.axial(0, 0, datum.z));
     if (s.base) {
       addConnector("base", Mount, AssemblyFrames.translation(0, -s.shaftHeight, 0));
       // The face it bolts down by: +Y (a connector's axis) down out of the foot.
@@ -186,14 +187,17 @@ class ScrewSupportUnit extends MachineComponent {
   public function axialStiffness():Null<Float> return fixed ? LeadScrew.SUPPORT_BEARING_STIFFNESS : null;
 
   /** The seat a footed support's bolts tap into: its base plane, a shaft height below the support's axis. */
-  override public function mountingFace():Null<machinekit.component.MountingFace> return spec.base
-    ? machinekit.component.MountingFace
-    .tappedFoot([for (p in mountingPositions()) {
+  override public function mountingFace():Null<machinekit.component.MountingFace> {
+    if (!spec.base) return null;
+    var size = screwSize;
+    var diameter = size == null
+      ? drawingSource().holeDiameter : machinekit.standard.SocketHeadCapScrew.catalog().get(size).clearanceMedium;
+    return machinekit.component.MountingFace.tappedFoot([for (p in mountingPositions()) {
       x: p.x,
       z: p.z,
-      diameter: screwSize == null
-        ? drawingSource().holeDiameter : machinekit.standard.SocketHeadCapScrew.catalog().get(screwSize).clearanceMedium
-    }], -spec.shaftHeight) : null;
+      diameter: diameter
+    }], -spec.shaftHeight);
+  }
 
   /**
 	 * Whether the foot is bolted down by derivation (`fasteningFaces`). A machine that stands a support on something it cannot tap
@@ -218,8 +222,9 @@ class ScrewSupportUnit extends MachineComponent {
   override public function fasteningFaces():Array<machinekit.component.BoltedFace> {
     if (!spec.base || !footBolted) return [];
     var hole = drawingSource().holeDiameter;
-    var screw = screwSize == null ? machinekit.standard.SocketHeadCapScrew.takenByHole(hole)
-      : machinekit.standard.SocketHeadCapScrew.catalog().get(screwSize);
+    var size = screwSize;
+    var screw = size == null ? machinekit.standard.SocketHeadCapScrew.takenByHole(hole)
+      : machinekit.standard.SocketHeadCapScrew.catalog().get(size);
     if (screw == null) throw 'No catalogue screw passes the ${hole} mm foot holes of $designation';
     return [machinekit.component.BoltedFace.clamped(
       "foot",

@@ -366,15 +366,20 @@ class CastingMoldCad {
       {x: 0, y: 0, z: b.height * (0.5 + i * 0.15)});
     for (i in 0...p.cores.length) for (id in MoldCores.assemblyMembers(p.cores[i])) offsets.set(id,
       {x: 0, y: 0, z: b.height * (0.8 + i * 0.12)});
-    for (seal in p.seals) offsets.set(seal.volume.id, offsets.get(seal.panelId));
+    for (seal in p.seals) {
+      var panelOffset = offsets.get(seal.panelId);
+      if (panelOffset != null) offsets.set(seal.volume.id, panelOffset);
+    }
     for (f in p.formers) offsets.set(f.volume.id,
       {x: f.withdrawal.x * b.width * 0.7, y: f.withdrawal.y * b.depth * 0.4, z: f.withdrawal.z * b.height * 0.7});
     for (f in p.fixtures) for (volume in MoldFixtures.volumes(f)) offsets.set(volume.id,
       {x: MoldFixtures.withdrawal(f).x * b.width, y: 0, z: MoldFixtures.withdrawal(f).z * b.height * 1.4});
     for (i in p.document.input.inserts) offsets.set(materia.tooling.ToolingIds.derive("insert-", i.id),
       {x: b.width * 1.8, y: 0, z: 0});
-    for (hardware in anchorComponents(p)) offsets.set(hardware.id,
-      offsets.get(materia.tooling.ToolingIds.derive("insert-", hardware.insertId)));
+    for (hardware in anchorComponents(p)) {
+      var insertOffset = offsets.get(materia.tooling.ToolingIds.derive("insert-", hardware.insertId));
+      if (insertOffset != null) offsets.set(hardware.id, insertOffset);
+    }
     return ToolingExplode.presentation(definition, "casting-mold", offsets);
   }
 
@@ -446,9 +451,11 @@ class CastingMoldCad {
         var source = p.document.input.inserts.filter(i -> i.id == protections[0].insertId)[0];
         var hole = materia.tooling.casting.InsertFixturePlanner.holes(source).filter(hole -> hole.id
           == protections[0].holeId)[0];
+        var holeThread = hole.thread;
+        if (holeThread == null) throw "Resin-side plug source hole has no thread: " + h.id;
         a.addComponent(h.id,
           machinekit.standard.SocketSetScrew
-          .forThread(machinekit.structural.InsertHoles.threadSpec(hole.thread).mating(),
+          .forThread(machinekit.structural.InsertHoles.threadSpec(holeThread).mating(),
           h.length),
           F.compose(h.pose, machinekit.standard.SocketSetScrew.boreSeat()));
       } else if (h.kind == SupportHardwareKind.LocatingPin
@@ -474,10 +481,14 @@ class CastingMoldCad {
         ToolingHardwareCad.throughBolt(a, h.id, h.diameter, h.length, h.pose);
       }
     }
-    var poses = a.solvedPoses(), inverse = F.inverse(poses.get("bed"));
+    var poses = a.solvedPoses(), bedPose = poses.get("bed");
+    if (bedPose == null) throw 'Missing solved pose for "bed"';
+    var inverse = F.inverse(bedPose);
     a.addMemberConnector("bed", "tooling-origin", F.identity());
     for (row in a.components()) if (p.panels.members.filter(m -> m.panel.id == row.id).length == 0) {
-      a.addMemberConnector(row.id, "tooling-datum", F.inverse(F.compose(inverse, poses.get(row.id))));
+      var rowPose = poses.get(row.id);
+      if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
+      a.addMemberConnector(row.id, "tooling-datum", F.inverse(F.compose(inverse, rowPose)));
       a.addMate(materia.tooling.ToolingIds.derive("", row.id, "-positioned"),
         "fixed",
         "bed",

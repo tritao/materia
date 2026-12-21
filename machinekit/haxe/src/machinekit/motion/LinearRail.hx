@@ -63,16 +63,16 @@ class LinearRail extends MachineComponent {
       '${spec.family} ${spec.rail} profile rail, $lengthText mm long',
       "steel",
       codeOnly);
+    this.spec = spec;
+    this.length = length;
+    this.drawing = drawing;
+    holePositions = [];
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     if (spec.ratings.length > 0 && spec.ratings[0].source != null
       && StringTools.trim(spec.ratings[0].source).length > 0)
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
         .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed")
         .setToken("source", spec.ratings[0].source)));
-    this.spec = spec;
-    this.length = length;
-    this.drawing = drawing;
-    holePositions = [];
     var position = spec.railEndMargin;
     while (position <= length - spec.railEndMargin + 1e-9) {
       holePositions.push(position);

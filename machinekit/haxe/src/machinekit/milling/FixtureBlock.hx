@@ -23,11 +23,11 @@ class FixtureBlock extends MachineComponent {
     if (!(width > 0) || !(depth > 0) || !(height > 0)
       || !Math.isFinite(width + depth + height)) throw "Fixture block needs finite positive dimensions";
     super('FIXTURE-BLOCK-${width}x${depth}x${height}-$material', "Hardened fixture block", material);
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.width = width;
     this.depth = depth;
     this.height = height;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes([[
       -width / 2,
       -depth / 2,

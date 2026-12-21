@@ -18,12 +18,12 @@ class ControllerCabinet extends MachineComponent {
     super("CONTROLLER-" + kind.toUpperCase() + '-$axes-$inputs-$outputs-$valves',
       '$kind controller cabinet',
       "device housing");
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.kind = kind;
     this.axes = axes;
     this.inputs = inputs;
     this.outputs = outputs;
     this.valves = valves;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     for (i in 0...axes) addPort({name: 'axis${i + 1}',
       kind: Signal, role: Supply, iface: Unspecified, required: false});

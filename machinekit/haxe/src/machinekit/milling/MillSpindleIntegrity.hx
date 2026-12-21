@@ -43,15 +43,19 @@ class MillSpindleIntegrity {
     var out = new Diagnostics(), cache = new PosedParts(), poses = assembly.solvedPoses();
     var motor = cast(assembly.components().filter(m -> m.id == "spindle/motor")[0].component,
       machinekit.motion.ServoMotor);
+    var motorPose = poses.get("spindle/motor");
+    if (motorPose == null) throw 'Missing solved pose for "spindle/motor"';
     var local = motor.axialEnvelope(-50, 0, true);
-    var envelope = PosedParts.moved(local, poses.get("spindle/motor"));
+    var envelope = PosedParts.moved(local, motorPose);
     local.close();
     var sweep:SpindleAuditSolid = {id: "motor removal", part: envelope, bounds: PosedParts.boxOf(envelope)};
     try {
       for (member in assembly.components()) {
         var id = member.id;
         if (StringTools.startsWith(id, "spindle/") && removedMember(id.substr(8), removed)) continue;
-        var part = cache.posed(member.component, poses.get(id));
+        var pose = poses.get(id);
+        if (pose == null) throw 'Missing solved pose for "$id"';
+        var part = cache.posed(member.component, pose);
         try noOverlap(out,
           sweep, {id: id, part: part, bounds: PosedParts.boxOf(part)}, 'motor withdrawal/$id') catch (e:Dynamic) {
           part.close();
@@ -98,15 +102,17 @@ class MillSpindleIntegrity {
     // Build and pose each solid once. Most pairs separate at their cached boxes.
     for (member in assembly.components()) {
       var id = member.id;
+      var pose = poses.get(id);
+      if (pose == null) throw 'Missing solved pose for "$id"';
       if (StringTools.startsWith(id, "spindle/")) payload.push(keep(id.substr(8),
-        cache.posed(member.component, poses.get(id))));
-      else if (StringTools.startsWith(id, "frame/")) fixed.push(keep(id, cache.posed(member.component, poses.get(id))));
+        cache.posed(member.component, pose)));
+      else if (StringTools.startsWith(id, "frame/")) fixed.push(keep(id, cache.posed(member.component, pose)));
       else if (StringTools.startsWith(id, "zAxis/")) {
-        var row = keep(id, cache.posed(member.component, poses.get(id)));
+        var row = keep(id, cache.posed(member.component, pose));
         if (MillZAxis.isTranslating(id.substr(6))) head.push(row);
         else fixed.push(row);
       } else if (xyEnvelope.member(id)) {
-        var b = cache.box(member.component, poses.get(id)), localId = id.substr(8);
+        var b = cache.box(member.component, pose), localId = id.substr(8);
         var dx = xyEnvelope.table(id) ? 2 * xyEnvelope.xHalfTravel : 0.0;
         var dy = xyEnvelope.fixed(id) ? 0.0 : 2 * xyEnvelope.yHalfTravel;
         xy.push(keep(id,
@@ -133,8 +139,10 @@ class MillSpindleIntegrity {
       if (member.id == "motor") for (m in assembly.components()) if (m.id == "spindle/motor") actualMotor = m.component;
       if (actualMotor != null) {
         var motor = cast(actualMotor, machinekit.motion.ServoMotor);
+        var motorPose = poses.get("spindle/motor");
+        if (motorPose == null) throw 'Missing solved pose for "spindle/motor"';
         var local = motor.axialEnvelope(0, -l.lower);
-        swept = PosedParts.moved(local, poses.get("spindle/motor"));
+        swept = PosedParts.moved(local, motorPose);
         local.close();
       } else swept = Part.box(b.maxX - b.minX, b.maxY - b.minY,
         b.maxZ - b.minZ - l.lower).translated(new Vector((b.minX + b.maxX) / 2,

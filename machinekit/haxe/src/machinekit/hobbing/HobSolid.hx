@@ -86,7 +86,11 @@ class HobSolid {
     }
     trace("profile points=" + indices.length + " sections=" + (steps + 1) + " teeth=" + (last - first + 1));
     var sections:Array<Curve> = [];
-    var parts:Array<Part> = [], base:Part = null, blank:Part = null, result:Part = null, tools:Array<Part> = [];
+    var parts:Array<Part> = [],
+      base:Null<Part> = null,
+      blank:Null<Part> = null,
+      result:Null<Part> = null,
+      tools:Array<Part> = [];
     try {
       for (i in 0...steps + 1) {
         var profile:Array<Vector> = [];
@@ -100,11 +104,13 @@ class HobSolid {
         sections.push(Curve.polyline(profile, true));
       }
       // Only the clipped copies of this loft are used, never its operation history, so the cached constructor serves.
-      base = unnamed(Part.loftKept(sections, false));
+      var basePart = unnamed(Part.loftKept(sections, false));
+      base = basePart;
       trace("loft complete");
       for (section in sections) section.close();
       sections = [];
-      blank = unnamed(Part.cylinderSpan(radius, 0, length));
+      var blankPart = unnamed(Part.cylinderSpan(radius, 0, length));
+      blank = blankPart;
       // The bore and keyway lie inside the core: cut them from it now instead of from the fused hob, a boolean on every tooth.
       if (bore > 0) tools.push(unnamed(Part.cylinderSpan(bore / 2, -0.1, length + 0.1)));
       var width = hob.parameterNumber("keywayWidth"), depth = hob.parameterNumber("keywayDepth");
@@ -123,14 +129,14 @@ class HobSolid {
       if (inside) tools = [];
       for (g in 0...d.gashes) {
         var phase = 2 * Math.PI * g / d.gashes;
-        var moved = PosedParts.moved(base,
+        var moved = PosedParts.moved(basePart,
           F.fromRotationMatrix(0,
           0,
           d.lead * g / d.gashes,
           [Math.cos(phase), -Math.sin(phase), 0.0, Math.sin(phase), Math.cos(phase), 0.0, 0, 0, 1]));
         try {
           // The clipped land only feeds the fuse below, so its history is not needed and the cached boolean serves.
-          var clipped = moved.combineKept(blank, cadkit.modeling.Mode.Intersect);
+          var clipped = moved.combineKept(blankPart, cadkit.modeling.Mode.Intersect);
           parts.push(clipped);
           trace("gash " + g + " clipped");
         } catch (e:Dynamic) {
@@ -139,14 +145,15 @@ class HobSolid {
         }
         moved.close();
       }
-      base.close();
+      basePart.close();
       base = null;
-      blank.close();
+      blankPart.close();
       blank = null;
-      result = Solids.union(parts);
+      var fused = Solids.union(parts);
+      result = fused;
       parts = [];
       trace("lands fused");
-      var cut = Solids.cut(result, tools);
+      var cut = Solids.cut(fused, tools);
       result = null;
       tools = [];
       return cut;

@@ -54,11 +54,12 @@ class Solids {
 
   /** Fuse all parts and close each input. */
   public static function union(parts:Array<Part>):Part {
-    var result:Part = null;
+    var result:Null<Part> = null;
     try {
-      result = Part.fuseAll(parts);
+      var fused = Part.fuseAll(parts);
+      result = fused;
       for (part in parts) part.close();
-      return result;
+      return fused;
     } catch (error:Dynamic) {
       if (result != null) result.close();
       for (part in parts) if (part != null) part.close();
@@ -69,12 +70,13 @@ class Solids {
   /** Subtract all tools and close the base and tools. */
   public static function cut(base:Part, tools:Array<Part>):Part {
     if (tools.length == 0) return base;
-    var result:Part = null;
+    var result:Null<Part> = null;
     try {
-      result = base.subtractAll(tools);
+      var cutPart = base.subtractAll(tools);
+      result = cutPart;
       base.close();
       for (tool in tools) tool.close();
-      return result;
+      return cutPart;
     } catch (error:Dynamic) {
       if (result != null) result.close();
       base.close();

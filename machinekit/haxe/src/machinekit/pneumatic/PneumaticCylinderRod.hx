@@ -18,10 +18,10 @@ class PneumaticCylinderRod extends MachineComponent {
   public function new(diameter:Float, length:Float, purchasedWith:String = "") {
     if (!(diameter > 0) || !(length > 0) || !Math.isFinite(diameter + length)) throw "Invalid cylinder rod dimensions";
     super('CYLINDER-ROD-${diameter}x$length', "Reference pneumatic cylinder rod", "steel");
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.diameter = diameter;
     this.length = length;
     this.purchasedWith = purchasedWith;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     if (purchasedWith != "") includedInPurchase(purchasedWith);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }

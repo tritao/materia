@@ -15,7 +15,9 @@ class BeltPoseContext {
   public function new(mechanical:AssemblyDefinition) {
     // Only the fields set below are changed, so only they are copied: the record, its joints and their limits. Everything else is
     // shared read-only with `mechanical`, and the state below takes its own full snapshot of this definition.
-    definition = Reflect.copy(mechanical);
+    var copied = Reflect.copy(mechanical);
+    if (copied == null) throw "Failed to copy mechanical definition";
+    definition = copied;
     definition.joints = [for (joint in mechanical.joints) probeJoint(joint)];
     definition.couplings = [];
     definition.actuators = [];
@@ -26,8 +28,12 @@ class BeltPoseContext {
 
   /** `joint` without limits and without a mechanical stop (stops require bounded travel and belong to the source machine). */
   static function probeJoint(joint:KinematicJoint):KinematicJoint {
-    var copy:KinematicJoint = Reflect.copy(joint);
-    var limits:AssemblyJointLimits = Reflect.copy(joint.limits);
+    var copy = Reflect.copy(joint);
+    if (copy == null) throw "Failed to copy kinematic joint";
+    var copiedLimits = Reflect.copy(joint.limits);
+    var limits:AssemblyJointLimits = copiedLimits == null ? {
+      lower: null, upper: null, velocity: null, effort: null
+    } : copiedLimits;
     limits.lower = null;
     limits.upper = null;
     copy.limits = limits;

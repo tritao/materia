@@ -168,9 +168,10 @@ class BoxMoldCad {
       var hole = materia.tooling.casting.InsertFixturePlanner.holes(i).filter(h -> h.id == mask.sourceHoleId)[0];
       var near = ToolingPin.boreMask(hole, mask.plugLength);
       a.addComponent(mask.hardwareId, near, F.compose(F.compose(pose, hole.frame), ToolingPin.boreSeat(near)));
-      if (mask.farEndId != null) {
+      var farEndId = mask.farEndId;
+      if (farEndId != null) {
         var far = ToolingPin.boreMask(hole, mask.plugLength);
-        a.addComponent(mask.farEndId,
+        a.addComponent(farEndId,
           far,
           F.compose(F.compose(F.compose(pose, hole.frame),
           F.translation(0, 0, hole.depth - (cast mask.plugLength:Float))),
@@ -178,8 +179,11 @@ class BoxMoldCad {
       }
     }
     var poses = a.solvedPoses(), bedPose = poses.get("bed");
+    if (bedPose == null) throw 'Missing solved pose for "bed"';
     for (row in a.components()) if (p.panels.members.filter(m -> m.panel.id == row.id).length == 0) {
-      var local = F.compose(F.inverse(bedPose), poses.get(row.id));
+      var rowPose = poses.get(row.id);
+      if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
+      var local = F.compose(F.inverse(bedPose), rowPose);
       a.addMemberConnector("bed", materia.tooling.ToolingIds.derive("", row.id, "-datum"), local);
       a.addMemberConnector(row.id, "tooling-datum", F.identity());
       a.addMate(materia.tooling.ToolingIds.derive("", row.id, "-positioned"),

@@ -39,6 +39,11 @@ class CobotToolLink extends MachineComponent {
       "Tapered rotating tool-flange housing",
       "aluminium 6061",
       true);
+    this.length = length;
+    this.module = module;
+    this.flange = flange;
+    inputRadius = CobotWristMount.hubRadius(module);
+    outputRadius = flange.flangeDiameter / 2;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining"), [
       machinekit.component.Procurement.ProcurementCodec.requirement("offset", "mm", null, null, d),
@@ -47,11 +52,6 @@ class CobotToolLink extends MachineComponent {
         flange.boltCircleDiameter)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.length = length;
-    this.module = module;
-    this.flange = flange;
-    inputRadius = CobotWristMount.hubRadius(module);
-    outputRadius = flange.flangeDiameter / 2;
     if (Math.min(inputRadius, outputRadius) <= WALL + 2) throw "Tool housing has no room for a structural shell";
     addConnector("start", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));

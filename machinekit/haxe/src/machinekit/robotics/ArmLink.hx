@@ -46,8 +46,6 @@ class ArmLink extends MachineComponent {
       || !(diameter > 2 * wall)) throw "Arm link needs a wall thinner than its radius and length";
     var text = '${Dimension.format(diameter)}x${Dimension.format(length)}';
     super('ARM-LINK-D$text-W${Dimension.format(wall)}', 'Arm link tube, $text mm', "aluminium 6061", true);
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.length = length;
     this.diameter = diameter;
     this.wall = wall;
@@ -55,6 +53,8 @@ class ArmLink extends MachineComponent {
     this.startAxis = startAxis;
     this.endAxis = endAxis;
     this.endJointLength = endJointLength;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     var start = direction(startAxis);
     addConnector("start", Mount, AssemblyFrames.alongY(0, 0, 0, start.x, start.y, start.z));
     var end = direction(endAxis);

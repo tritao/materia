@@ -46,8 +46,8 @@ class Nozzle extends MachineComponent {
   public function new(designation:String = "BRASS-M6-0.4") {
     var row = catalog().get(designation);
     super(designation, 'Nozzle, ${Std.string(row.orifice)} mm', "brass");
-    if (Std.isExactType(this, Nozzle)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
+    if (Std.isExactType(this, Nozzle)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("tip", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, row.coneHeight + row.hexHeight));
   }

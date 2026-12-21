@@ -47,10 +47,10 @@ class OffsetGripperFinger extends MachineComponent {
     super('OFFSET-FINGER-${left ? "L" : "R"}-$variantId',
       "Offset gripper finger, " + definition.process,
       definition.material);
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     spec = new OffsetFingerSpec(left);
     variant = definition;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.translation(spec.mountX, OffsetFingerSpec.MOUNT_Y, spec.mountZ));
     addConnector("contact",
       Mount,

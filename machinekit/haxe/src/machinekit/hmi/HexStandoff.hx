@@ -36,7 +36,6 @@ class HexStandoff extends MachineComponent {
       studLength:Float,
       boreDepth:Float) {
     super('STANDOFF-MF-$name-$length-$studLength', 'hex standoff $name x $length, male $studLength', "brass");
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.name = name;
     this.diameter = diameter;
     this.thread = FastenerThreads.metric(diameter, pitch);
@@ -44,6 +43,7 @@ class HexStandoff extends MachineComponent {
     this.length = length;
     this.studLength = studLength;
     this.boreDepth = boreDepth;
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
   }
 
   /** M2.5 with a 5 mm hex, a 4 mm stud and a 5 mm tapped end: the standard stock shortened to the stud the pendant's bosses take. */

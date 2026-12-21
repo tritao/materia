@@ -33,11 +33,11 @@ class LinearScale extends MachineComponent implements EncoderPart {
       'Linear scale, ${Dimension.format(countsPerMillimetre)} counts per mm, ${Dimension.format(length)} mm, ${absolute ? "absolute" : "incremental"}'
       + (hasIndex ? " with reference mark" : ""),
       "aluminium 6061");
-    if (Std.isExactType(this, LinearScale)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.length = length;
     this.countsPerMillimetre = countsPerMillimetre;
     this.absolute = absolute;
     this.hasIndex = hasIndex;
+    if (Std.isExactType(this, LinearScale)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }

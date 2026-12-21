@@ -422,15 +422,20 @@ class AssemblyPreview {
     return result;
   }
 
+  static function copyPart(value:SceneArtifactPart):SceneArtifactPart {
+    var copy = Reflect.copy(value);
+    return copy == null ? value : copy;
+  }
+
   static final componentParts:machinekit.cache.Memo<SceneArtifactPart> =
     new machinekit.cache.Memo<SceneArtifactPart>("scene-component-part",
     256,
-    value -> Reflect.copy(value));
+    copyPart);
 
   static final parts:machinekit.cache.Memo<SceneArtifactPart> =
     new machinekit.cache.Memo<SceneArtifactPart>("scene-part",
     256,
-    value -> Reflect.copy(value));
+    copyPart);
 
   static function buildPart(id:String,
       name:String,

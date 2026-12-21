@@ -264,6 +264,9 @@ class NemaStepper extends MachineComponent implements MotorDrive {
       '${variant.designation} NEMA ${spec.frame} stepper motor',
       null,
       codeOnly);
+    this.spec = spec;
+    this.variant = variant;
+    bodyLength = variant.bodyLength;
     if (codeOnly) {
       addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
       addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
@@ -275,9 +278,6 @@ class NemaStepper extends MachineComponent implements MotorDrive {
     } else {
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     }
-    this.spec = spec;
-    this.variant = variant;
-    bodyLength = variant.bodyLength;
     addConnector("mountFace", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaftAxis", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaftTip", Shaft, AssemblyFrames.axial(0, 0, variant.shaftLength));
@@ -537,9 +537,16 @@ class NemaStepper extends MachineComponent implements MotorDrive {
         ComponentRecipeSupport.choice("frame", ["17", "23", "34"], "17"),
         ComponentRecipeSupport.length("bodyLength", 48)
       ],
-      v -> NemaStepper.frame(Std.parseInt(v.token("frame")), v.number("bodyLength")))
-      .numbered(v -> 'STEPPER-ASSUMED-NEMA${v.token("frame")}-L${Dimension.format(v.number("bodyLength"))}')
-      .procured(_ -> Buy(null, null, null)).requiringInputs(["frame", "bodyLength"]));
+      v -> {
+        var frameSize = Std.parseInt(v.token("frame"));
+        if (frameSize == null) throw 'Invalid NEMA frame "${v.token("frame")}"';
+        NemaStepper.frame(frameSize, v.number("bodyLength"));
+      })
+        .numbered(v -> 'STEPPER-ASSUMED-NEMA${v.token("frame")}-L${Dimension.format(v.number("bodyLength"))}')
+        .procured(_ -> Buy(null, null, null)).requiringInputs([
+          "frame",
+          "bodyLength"
+        ]));
   }
 
   override public function componentType():Null<ComponentType> return codeOnly

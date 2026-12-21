@@ -40,12 +40,12 @@ class ToolSegment extends MachineComponent {
       == null ? "" : '-${horn.end}-${Dimension.format(horn.reliefLength)}x${Dimension.format(horn.remainingHeight)}';
     super('TOOL-$profileId-${Dimension.format(length)}$hornId', "Reference press-brake tooling segment", "steel", true);
     catalogueProfile = ToolProfiles.catalogueId(profile);
-    if (catalogueProfile == null) addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.profile = profile;
     this.length = length;
     this.horn = horn;
+    if (catalogueProfile == null) addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     // Reuse the planner's conservative sections so physics retains the die groove
     // and punch relief. Coordinates stay in the component's local CAD frame.
     var hulls:Array<Array<Float>> = [];

@@ -24,12 +24,12 @@ class WeldingTorchNeck extends MachineComponent {
       'Robot MIG torch swan neck, ${Dimension.format(bendDegrees)} degrees',
       "brass",
       true);
+    this.bendDegrees = bendDegrees;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("neckBend", "deg", null, null, bendDegrees)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.bendDegrees = bendDegrees;
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("nozzle", Mount, AssemblyFrames.axial(0, 0, WeldingTorch.NECK_LENGTH));
     declareMass(WeldingTorch.NECK_MASS, new Vector(0, 0, 0.5 * WeldingTorch.NECK_LENGTH));

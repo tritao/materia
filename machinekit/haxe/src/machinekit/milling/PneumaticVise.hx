@@ -63,8 +63,18 @@ class PneumaticVise extends MachineAssembly {
     // replaceable gripper fingers. Its 6 mm square contact is assumed.
     var stopWidth = 6.0;
     endStop = new FixtureBlock(stopWidth, stopWidth, 15);
-    addComponent("body", body);
     var fixedPose = AssemblyFrames.translation(0, -blankWidth / 2 - fixedJaw.depth / 2, body.height);
+    var parallelPose = AssemblyFrames.translation(0, -(blankWidth / 2 - 1.5 * parallels.depth), body.height);
+    var stopPose = AssemblyFrames.translation(
+      -blankLength / 2 - endStop.width / 2,
+      -(blankWidth - endStop.depth) / 2,
+      body.height);
+    datum = AssemblyFrames.translation(stopPose.x + endStop.width / 2,
+      fixedPose.y + fixedJaw.depth / 2,
+      parallelPose.z + parallels.height);
+    seat = AssemblyFrames.compose(datum, AssemblyFrames.translation(blankLength / 2, blankWidth / 2, 0));
+    load = seat;
+    addComponent("body", body);
     fixed(FIXED_JAW, fixedJaw, fixedPose);
     var jawPose = AssemblyFrames.translation(0, -blankWidth / 2 + openGap + movingJaw.depth / 2, body.height);
     addComponent(MOVING_JAW, movingJaw, jawPose);
@@ -98,23 +108,13 @@ class PneumaticVise extends MachineAssembly {
     fixed("cylinder", cylinder, cylinderPose);
     exposePort("airA", "cylinder", "A");
     exposePort("airB", "cylinder", "B");
-    var parallelPose = AssemblyFrames.translation(0, -(blankWidth / 2 - 1.5 * parallels.depth), body.height);
     fixed(PARALLEL_FIRST, parallels, parallelPose);
     fixed(PARALLEL_SECOND, parallels, AssemblyFrames.translation(0, -parallelPose.y, parallelPose.z));
-    var stopPose = AssemblyFrames.translation(
-      -blankLength / 2 - endStop.width / 2,
-      -(blankWidth - endStop.depth) / 2,
-      body.height);
     fixed(END_STOP, endStop, stopPose);
-    datum = AssemblyFrames.translation(stopPose.x + endStop.width / 2,
-      fixedPose.y + fixedJaw.depth / 2,
-      parallelPose.z + parallels.height);
     addMemberConnector("body", "datum", datum);
     exposeConnector("datum", "body", "datum");
-    seat = AssemblyFrames.compose(datum, AssemblyFrames.translation(blankLength / 2, blankWidth / 2, 0));
     addMemberConnector("body", "seat", seat);
     exposeConnector("seat", "body", "seat");
-    load = seat;
     addMemberConnector("body", "load", load);
     exposeConnector("load", "body", "load");
     exposeConnector("mount", "body", "mount");

@@ -63,17 +63,17 @@ class WayCoverMount extends MachineComponent {
       "Way cover mounting plate", "steel", true);
     if (!(halfWidth > 0) || !(height > 0)
       || !(thickness >= 8)) throw "A cover mount needs a width, a height and at least 8 mm of steel to tap";
-    declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make(attachment == null
-      ? "laser cutting and tapping" : "CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.halfWidth = halfWidth;
     this.height = height;
     this.below = below;
     this.thickness = thickness;
     this.bores = bores == null ? [] : bores.copy();
     this.cuts = cuts == null ? [] : cuts.copy();
+    declareDrawingNumber(drawing);
+    addFacet(new machinekit.component.ProcurementIntent(machinekit.component.Procurement.Make(attachment == null
+      ? "laser cutting and tapping" : "CNC machining")));
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     if (attachment != null) {
       if (attachment.stock.length == 0
         || attachment.bolted.length == 0) throw "A mounting foot needs stock and clamping faces";
@@ -122,7 +122,8 @@ class WayCoverMount extends MachineComponent {
   }
   override public function componentType():Null<machinekit.component.ComponentType> return recipeType();
   override public function values():ComponentValues return new ComponentValues()
-    .setToken("drawing", drawingNumber).setNumber("halfWidth", halfWidth).setNumber("height", height)
+    .setToken("drawing", drawingNumber == null ? "" : drawingNumber).setNumber("halfWidth",
+    halfWidth).setNumber("height", height)
     .setNumber("thickness", thickness).setNumber("below", below).setToken("bores",
     materia.project.CanonicalJson.write(bores))
     .setToken("cuts", materia.project.CanonicalJson.write(cuts)).setToken("attachment", writeAttachment(attachment))

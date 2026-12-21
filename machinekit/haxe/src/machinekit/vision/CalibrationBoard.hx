@@ -34,14 +34,14 @@ class CalibrationBoard extends MachineComponent {
       || dictionary > 3 || !(thicknessMm > 0))
       throw "Calibration board needs 3 or more squares a side and markers smaller than its squares";
     super('CHARUCO-${columns}x$rows-${squareMm}MM', "ChArUco calibration board", "aluminium 6061");
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.columns = columns;
     this.rows = rows;
     this.squareMm = squareMm;
     this.markerMm = markerMm;
     this.dictionary = dictionary;
     this.thicknessMm = thicknessMm;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 

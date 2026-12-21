@@ -62,7 +62,9 @@ class PendantScene {
         assembly = root;
       }
       var scene = AssemblyPreview.scene(assembly, root == null ? "pendant" : "machine-with-pendant");
-      scene.presentation = PendantPresentation.build(scene.assemblyDefinition, prefix);
+      var definition = scene.assemblyDefinition;
+      if (definition == null) throw "Pendant scene did not build an assembly definition";
+      scene.presentation = PendantPresentation.build(definition, prefix);
       scene.recipeDocument = DocumentCodec.encode(recipe);
       scene.recipeDiagnostics = diagnostics;
       MachineKitRecipes.forget(recipe);

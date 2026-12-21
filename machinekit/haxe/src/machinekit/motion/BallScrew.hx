@@ -29,10 +29,10 @@ class BallScrew extends LeadScrew {
   public function new(length:Float, inputJournalLength:Float = INPUT_JOURNAL_LENGTH, ground:Bool = false,
       outputJournalLength:Float = JOURNAL_LENGTH) {
     super(race(), length);
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.inputJournalLength = inputJournalLength;
     this.ground = ground;
     this.outputJournalLength = outputJournalLength;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     if (!Math.isFinite(inputJournalLength)
       || inputJournalLength < JOURNAL_LENGTH) throw "Input journal must accommodate its bearing seat";
     if (!Math.isFinite(outputJournalLength) || outputJournalLength <= 0) throw "Floating journal must have a length";

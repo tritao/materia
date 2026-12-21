@@ -249,8 +249,10 @@ class KlipperConfig {
       if (line.charAt(0) == "[") {
         if (line.charAt(line.length - 1) != "]") throw 'Config section header "$line" is not closed';
         var name = line.substr(1, line.length - 2);
-        current = result.exists(name) ? result.get(name) : new Map<String, String>();
-        result.set(name, current);
+        var existing = result.get(name);
+        var sectionMap = existing != null ? existing : new Map<String, String>();
+        current = sectionMap;
+        result.set(name, sectionMap);
         continue;
       }
       var section = current;

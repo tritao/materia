@@ -20,12 +20,12 @@ class FrameBar extends MachineComponent {
       "Generic end-effector frame bar",
       "aluminium 6061",
       true);
-    if (Std.isExactType(this, FrameBar))
-      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-        .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.width = width;
     this.depth = depth;
     this.length = length;
+    if (Std.isExactType(this, FrameBar))
+      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+        .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }

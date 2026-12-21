@@ -234,8 +234,9 @@ class CastingWallReview {
     // (Q \ body) union (Q intersect each obstacle). Query only overlapping
     // obstacle bounds; the exact primitives remain authoritative.
     function outsideParts(query:Model, local:Scope):Array<Model> {
-      if (body == null) return [local.own(new Model(query.shape.cut(source.shape)))];
-      var result = [local.own(new Model(query.shape.cut(body.shape)))], box = bounds(query);
+      var b = body;
+      if (b == null) return [local.own(new Model(query.shape.cut(source.shape)))];
+      var result = [local.own(new Model(query.shape.cut(b.shape)))], box = bounds(query);
       for (obstacle in obstacles) if (separation(box,
         obstacle.box) <= EPS) result.push(local.own(new Model(query.shape.common(obstacle.part.shape))));
       return result;
@@ -276,8 +277,9 @@ class CastingWallReview {
                   + ToolingCodec.canonical(region) + ". " + Std.string(error)
                   + ". Exact closest-segment checks continue; no bound or sampled replacement is credited.",
                   []);
-                if (coverage == null) throw check.message;
-                if (coverage.filter(row -> row.rule == check.rule).length == 0) coverage.push(check);
+                var coverageList = coverage;
+                if (coverageList == null) throw check.message;
+                if (coverageList.filter(row -> row.rule == check.rule).length == 0) coverageList.push(check);
                 local.close();
                 return false;
               }

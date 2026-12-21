@@ -228,7 +228,9 @@ class ComponentType {
     ? [] : requirementsFor(resolve(values));
 
   public function label():String {
-    var words = id.split(".").pop().split("-").join(" ");
+    var parts = id.split(".");
+    var last = parts.length == 0 ? id : parts[parts.length - 1];
+    var words = last.split("-").join(" ");
     return words.substr(0, 1).toUpperCase() + words.substr(1);
   }
 
@@ -312,7 +314,10 @@ class ComponentType {
   function naturalMaterial(component:MachineComponent):String {
     if (component.materialSpec() == defaultMaterial) return defaultMaterial;
     var values = valuesOf(component), inputs = new ComponentValues();
-    for (name in values.names()) if (name != "material") inputs.set(name, values.get(name));
+    for (name in values.names()) if (name != "material") {
+      var val = values.get(name);
+      if (val != null) inputs.set(name, val);
+    }
     return naturalBuild(resolve(inputs)).materialSpec();
   }
 

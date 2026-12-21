@@ -125,7 +125,8 @@ class ZeroErrReferenceArm extends MachineAssembly {
       for (asset in layout.assets) for (index in 0...asset.solidCount) {
         var key = asset.id + '-solid$index';
         if (!shapes.exists(key)) {
-          var source:Shape = sourceShapes.get(asset.id);
+          var source = sourceShapes.get(asset.id);
+          if (source == null) throw 'Missing source shape for "${asset.id}"';
           shapes.set(key, source.subshape(CadKit.ShapeKind.Solid, index));
         }
       }
@@ -157,17 +158,20 @@ class ZeroErrReferenceArm extends MachineAssembly {
         if (occurrence.statorSolid != null) {
           if (shapes.exists(occurrence.asset + "-spigot")) fixed(occurrence.id + "-rotor",
             occurrence.id + "-outputSpigot");
+          var rotorDetails = occurrence.rotorDetails;
           for (index in 0...count) if (index != occurrence.statorSolid && index != occurrence.rotorSolid)
-            fixed(occurrence.id + (occurrence.rotorDetails.indexOf(index) >= 0 ? "-rotor" : "-stator"),
+            fixed(occurrence.id + (rotorDetails != null && rotorDetails.indexOf(index) >= 0 ? "-rotor" : "-stator"),
             occurrence.id + '-detail$index');
         } else {
-          if (occurrence.parent != "") fixed(occurrence.parent, occurrence.id);
+          var occParent = occurrence.parent;
+          if (occParent != null && occParent != "") fixed(occParent, occurrence.id);
           for (index in 1...count) fixed(occurrence.id, occurrence.id + '-detail$index');
         }
       }
       for (mount in layout.fixedModuleMounts) fixed(mount.parent, mount.child);
       for (joint in layout.joints) {
-        var pose:AssemblyFrame = modulePoses.get(joint.module);
+        var pose = modulePoses.get(joint.module);
+        if (pose == null) throw 'Missing module pose for "${joint.module}"';
         var direction = AssemblyFrames.transformVector(pose, 0, 0, 1);
         var world = AssemblyFrames.alongY(pose.x, pose.y, pose.z, direction.x, direction.y, direction.z);
         jointFrames.set(joint.id, world);
@@ -242,20 +246,28 @@ class ZeroErrReferenceArm extends MachineAssembly {
   }
 
   function addSourceSolid(id:String, key:String, pose:AssemblyFrame):Void {
-    var component:ZeroErrCadSolid = solidComponents.get(key);
+    var component = solidComponents.get(key);
     if (component == null) {
-      component = new ZeroErrCadSolid(key, shapes.get(key));
+      var shape = shapes.get(key);
+      if (shape == null) throw 'Missing prepared shape "$key"';
+      component = new ZeroErrCadSolid(key, shape);
       solidComponents.set(key, component);
     }
     addComponent(id, component, pose);
     referencePoses.set(id, pose);
   }
 
+  function requirePose(id:String):AssemblyFrame {
+    var pose = referencePoses.get(id);
+    if (pose == null) throw 'Missing reference pose for "$id"';
+    return pose;
+  }
+
   function fixed(parent:String, child:String):Void connectAt("mount-" + child,
     "fixed",
     parent,
     child,
-    referencePoses.get(child));
+    requirePose(child));
 
   function connectAt(id:String,
       kind:materia.assembly.AssemblyDefinition.AssemblyJointType,
@@ -264,10 +276,10 @@ class ZeroErrReferenceArm extends MachineAssembly {
       world:AssemblyFrame):Void {
     addMemberConnector(parent,
       id + "-parent",
-      AssemblyFrames.compose(AssemblyFrames.inverse(referencePoses.get(parent)), world));
+      AssemblyFrames.compose(AssemblyFrames.inverse(requirePose(parent)), world));
     addMemberConnector(child,
       id + "-child",
-      AssemblyFrames.compose(AssemblyFrames.inverse(referencePoses.get(child)), world));
+      AssemblyFrames.compose(AssemblyFrames.inverse(requirePose(child)), world));
     // No hardware joint limits are known from these exterior reference files.
     addMateOnAxis(id, kind, parent, id + "-parent", child, id + "-child", {x: 0, y: 1, z: 0}, 0);
   }
@@ -293,8 +305,8 @@ private class ZeroErrCadSolid extends MachineComponent {
   final source:Shape;
   public function new(id:String, source:Shape) {
     super("ZEROERR-REFERENCE-" + id, "Supplier reference CAD; exterior-only mass estimate", "aluminium 6061", true);
-    addFacet(new machinekit.component.ProcurementIntent(Buy("ZeroErr", null, null)));
     this.source = source;
+    addFacet(new machinekit.component.ProcurementIntent(Buy("ZeroErr", null, null)));
   }
   override public function hasGeometry():Bool return true;
   override public function geometry(detail:ComponentDetail = Preview):Part return new Part(source.cloneShape());

@@ -19,14 +19,9 @@ class MillZAxis extends AxisBuilder {
 
   public function new(layout:MillZAxisLayout) {
     super();
-    group("Z axis");
     if (layout == null) throw "Z assembly needs a layout";
     this.layout = layout;
     var l = layout, f = l.frame;
-    l.drive.install(this);
-
-    var railPose = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, -1, 0, 0, 0, 1]);
-    for (placed in MillRailPlacement.z(l)) attach(placed.memberId, placed.rail, placed.pose, "fixedMount");
     carriage = new MillZCarriage(new ComponentValues().setNumber("width", l.carriageWidth).setNumber("height",
       l.carriageHeight).setToken("nutModel",
       MillZCarriage.nutModel(l.nut)).setNumber("thickness",
@@ -39,6 +34,12 @@ class MillZAxis extends AxisBuilder {
       f.zRailSpacing).setNumber("blockSpan",
       l.blockSpan).setToken("profile",
       l.profile));
+    head = new MillZHead(l.headValues);
+    group("Z axis");
+    l.drive.install(this);
+
+    var railPose = F.fromRotationMatrix(0, 0, 0, [-1, 0, 0, 0, -1, 0, 0, 0, 1]);
+    for (placed in MillRailPlacement.z(l)) attach(placed.memberId, placed.rail, placed.pose, "fixedMount");
     var blockPoses:Array<AssemblyFrame> = [];
     for (side in [-1, 1]) for (span in [-l.blockSpan, l.blockSpan]) blockPoses.push(F.compose(F.translation(side
       * f.zRailSpacing / 2, f.columnFront - l.block.spec.railHeight, l.headCentre + span),
@@ -58,7 +59,6 @@ class MillZAxis extends AxisBuilder {
     var names = ["blockLeftLower", "blockLeftUpper", "blockRightLower", "blockRightUpper"];
     for (i in 1...names.length) attach(names[i], l.block, blockPoses[i], "carriage");
     attach("nut", l.nut, down(0, l.screwY, l.headCentre + l.nut.bodyLength / 2), "carriage");
-    head = new MillZHead(l.headValues);
     attach("head", head, F.translation(0, l.headBack, l.headBottom), "carriage");
     for (side in [-1, 1]) for (row in [-1, 1]) attach('headBolt$side$row',
       SocketHeadCapScrew.metric("M6", l.headBoltLength),

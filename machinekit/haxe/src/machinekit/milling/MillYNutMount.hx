@@ -135,7 +135,9 @@ class MillYNutMount extends MachineComponent {
       labels.push("service slot root");
       tools.push(b.boxBetween(-SERVICE_WIDTH / 2, SERVICE_WIDTH / 2, root, root + 40, -2, THICKNESS + 1));
       labels.push("service slot");
-      var drilling = machinekit.design.DesignInterfaces.of(this).recordDrilling(b);
+      var interfaces = machinekit.design.DesignInterfaces.of(this);
+      if (interfaces == null) throw "Missing design interfaces on MillYNutMount";
+      var drilling = interfaces.recordDrilling(b);
       tools = tools.concat(drilling.tools);
       labels = labels.concat(drilling.labels);
     } else {

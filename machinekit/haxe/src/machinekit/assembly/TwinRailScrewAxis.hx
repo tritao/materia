@@ -271,15 +271,20 @@ class TwinRailScrewAxis extends MachineAssembly {
       for (travel in [0.0, layout.travel / 2, layout.travel]) {
         setTravel(state, travel);
         var poses = solvedPoses(state);
-        for (pair in pairs) result.push({
-          travel: travel,
-          a: pair[0],
-          b: pair[1],
-          intersectionMm3: cache.overlap(entries.get(pair[0]),
-            poses.get(pair[0]),
-            entries.get(pair[1]),
-            poses.get(pair[1]))
-        });
+        for (pair in pairs) {
+          var a = entries.get(pair[0]),
+            poseA = poses.get(pair[0]),
+            b = entries.get(pair[1]),
+            poseB = poses.get(pair[1]);
+          if (a == null || poseA == null || b == null || poseB == null)
+            throw 'Missing clearance entry for ${pair[0]}/${pair[1]}';
+          result.push({
+            travel: travel,
+            a: pair[0],
+            b: pair[1],
+            intersectionMm3: cache.overlap(a, poseA, b, poseB)
+          });
+        }
       }
       cache.close();
       return result;

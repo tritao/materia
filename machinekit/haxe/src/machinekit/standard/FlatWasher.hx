@@ -62,11 +62,11 @@ class FlatWasher extends MachineComponent {
     var designation = 'ISO7089-${spec.size}';
     super(codeOnly ? machinekit.component.MachineComponent.customDesignation("WASHER-" + spec.size, spec) : designation,
       'Flat washer ${spec.size}', "steel", codeOnly);
+    this.spec = spec;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 7089")));
-    this.spec = spec;
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, spec.thickness / 2));
     addConnector("back", Face, AssemblyFrames.axial(0, 0, spec.thickness));

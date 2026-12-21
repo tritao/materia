@@ -419,6 +419,7 @@ class LinearRackMount {
       "RACK-" + host)));
     for (name in members) {
       var parent = parents.get(name);
+      if (parent == null) throw 'Missing rack mount parent for "$name"';
       builder.connect(parent, name);
       builder.addMate(name + "-mount", "fixed", parent, "to-" + name, name, "attach-" + name);
     }

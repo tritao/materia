@@ -22,11 +22,11 @@ class ScrewAxisPart extends MachineComponent {
     super(numberFor(kind, revision, layout),
       "Twin rail screw axis " + kind,
       "aluminium 6061");
-    addFacet(new EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.kind = kind;
     this.revision = revision;
     this.layout = layout;
+    addFacet(new EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("base", Mount, F.identity());
     switch kind {
       case "base":
@@ -59,7 +59,7 @@ class ScrewAxisPart extends MachineComponent {
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
     function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
-    var body:cadkit.parametric.Feature = null,
+    var body:cadkit.parametric.Feature,
       tools:Array<cadkit.parametric.Feature> = [],
       labels:Array<String> = [],
       holes:Array<cadkit.parametric.HoleSpec> = [];

@@ -9,12 +9,18 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
  * parent at that pose, so the solved assembly reproduces the layout exactly.
  */
 class MillSpindlePayload extends MachineAssembly {
+  function requirePose(positions:Map<String, AssemblyFrame>, parent:String):AssemblyFrame {
+    var pose = positions.get(parent);
+    if (pose == null) throw 'Missing solved pose for "$parent"';
+    return pose;
+  }
+
   /** A member turning about its local Z on `parent`. */
   function rotating(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String, joint:String,
       maximumSpeed:Float):Void {
     addComponent(id, part, pose);
     var positions = solvedPoses(), frame = F.translation(pose.x, pose.y, pose.z);
-    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(positions.get(parent)), frame));
+    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(requirePose(positions, parent)), frame));
     addMemberConnector(id, "seat", F.compose(F.inverse(pose), frame));
     addMateOnAxis(joint, "continuous", parent, 'to-$id', id, "seat", {x: 0, y: 0, z: 1}, 0,
       {lower: null, upper: null, velocity: maximumSpeed, effort: null});
@@ -23,7 +29,7 @@ class MillSpindlePayload extends MachineAssembly {
   function fixed(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
     addComponent(id, part, pose);
     var positions = solvedPoses();
-    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(positions.get(parent)), pose));
+    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(requirePose(positions, parent)), pose));
     addMemberConnector(id, "seat", F.identity());
     addMate('attach-$id', "fixed", parent, 'to-$id', id, "seat");
   }
@@ -32,7 +38,7 @@ class MillSpindlePayload extends MachineAssembly {
   function moving(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String, stroke:Float):Void {
     addComponent(id, part, pose);
     var positions = solvedPoses();
-    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(positions.get(parent)), pose));
+    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(requirePose(positions, parent)), pose));
     addMemberConnector(id, "seat", F.identity());
     addMateOnAxis('$id-release', "prismatic", parent, 'to-$id', id, "seat", {x: 0, y: 0, z: -1}, 0,
       {lower: 0, upper: stroke, velocity: null, effort: null});

@@ -111,7 +111,6 @@ class RobotFlange extends MachineComponent {
       standardPattern ? 'Robot flange with ISO 9409-1-$size bolt pattern and raised pilot'
       : 'Robot flange $size (non-standard ISO 9409-1 bolt count)',
       "steel");
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.spec = spec;
     this.boltCount = count;
     mountScrew = spec.screw;
@@ -121,6 +120,7 @@ class RobotFlange extends MachineComponent {
     flangeDiameter = spec.pitchCircle + 2 * screw.spec.headDiameter;
     thickness = 1.5 * screw.diameter;
     pilotHeight = 0.5 * screw.diameter;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("face", Face, pinAlignedFrame(0));
     addFacet(new RobotFlangeFacet("face"));
     var i = 1;

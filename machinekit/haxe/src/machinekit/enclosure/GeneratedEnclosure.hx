@@ -106,8 +106,9 @@ class GeneratedEnclosure extends MachineAssembly {
     function support(id:String,
         blocks:Array<machinekit.structural.BlockBracket.BracketBlock>,
         pose:AssemblyFrame,
-        material:String = "aluminium 6061"):Void {
-      addComponent(id, new machinekit.structural.BlockBracket(id, blocks, material), pose);
+        material:Null<String> = null):Void {
+      addComponent(id,
+        new machinekit.structural.BlockBracket(id, blocks, material == null ? "aluminium 6061" : material), pose);
       addMemberConnector(id, "mount", F.identity());
       addMemberConnector("frame/post00", id, F.compose(F.inverse(root), pose));
       addMate(id + "-mount", "fixed", "frame/post00", id, id, "mount");

@@ -35,13 +35,13 @@ class HydraulicCylinder extends MachineComponent implements CylinderSpec {
       "Assumed double-acting press-brake cylinder body",
       "steel",
       true);
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.bore = bore;
     this.rod = rod;
     this.stroke = stroke;
     this.wall = wall;
     this.capLength = capLength;
     this.stemLength = stemLength;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     if (!Math.isFinite(bodyLength + outerDiameter + stemLength)) throw "Hydraulic cylinder dimensions overflow";
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("extension", Axis, AssemblyFrames.axial(0, 0, bodyLength + stemLength));

@@ -34,13 +34,13 @@ class SlideInSlotNut extends MachineComponent {
     super('SLIDE-NUT-$size-${width}x${length}x${height}-R${ridgeWidth}x${ridgeHeight}',
       "Dimension-driven slide-in slot nut; fit requires review",
       "steel");
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.width = width;
     this.length = length;
     this.height = height;
     this.ridgeWidth = ridgeWidth;
     this.ridgeHeight = ridgeHeight;
     this.size = size;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("thread", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   /** Unperforated conservative envelope for interference checks. Caller owns it. */

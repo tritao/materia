@@ -30,8 +30,8 @@ class EnvelopeSource {
   public function json():JsonValue {
     var fields = new Map<String, JsonValue>();
     if (placeholder != null) fields.set("placeholder", JString(placeholder)) else {
-      fields.set("url", JString(url));
-      fields.set("where", JString(where));
+      fields.set("url", JString(url == null ? "" : url));
+      fields.set("where", JString(where == null ? "" : where));
     }
     return JObject(fields);
   }
@@ -238,6 +238,7 @@ class BoardEnvelope {
       fields.set("connections", connections(assembly, components, poses, toBoard, spec, bx, by));
       result = JObject(fields);
     });
+    if (result == null) throw "Board envelope derivation produced no JSON value";
     return result;
   }
 

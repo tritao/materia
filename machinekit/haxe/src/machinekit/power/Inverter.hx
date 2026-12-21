@@ -32,6 +32,14 @@ class Inverter extends MachineComponent {
       "Pure-sine single-phase inverter",
       "aluminium 6061",
       true);
+    this.inputVolts = inputVolts;
+    this.outputVolts = outputVolts;
+    this.continuousWatts = continuousWatts;
+    this.efficiency = efficiency;
+    this.length = length;
+    this.width = width;
+    this.height = height;
+    this.massKg = massKg;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("inputVoltage", "V", null, null, inputVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("outputVoltage", "V", null, null, outputVolts),
@@ -41,14 +49,6 @@ class Inverter extends MachineComponent {
     ]));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.inputVolts = inputVolts;
-    this.outputVolts = outputVolts;
-    this.continuousWatts = continuousWatts;
-    this.efficiency = efficiency;
-    this.length = length;
-    this.width = width;
-    this.height = height;
-    this.massKg = massKg;
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "dc", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: true});
     addPort({name: "mains", kind: ElectricalPower, role: Supply, iface: Plug("mains-230v-1ph", 3), required: false});

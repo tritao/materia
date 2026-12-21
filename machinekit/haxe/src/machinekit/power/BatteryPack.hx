@@ -31,6 +31,13 @@ class BatteryPack extends MachineComponent implements ElectricalSource {
       "Insulated battery pack",
       "plastic",
       true);
+    this.nominalVolts = nominalVolts;
+    this.capacityWh = capacityWh;
+    this.length = length;
+    this.width = width;
+    this.height = height;
+    this.massKg = massKg;
+    this.outlets = outlets;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("nominalVoltage", "V", null, null, nominalVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("capacity", "Wh", capacityWh),
@@ -40,13 +47,6 @@ class BatteryPack extends MachineComponent implements ElectricalSource {
       machinekit.component.Procurement.ProcurementCodec.requirement("outlets", "1", outlets)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.nominalVolts = nominalVolts;
-    this.capacityWh = capacityWh;
-    this.length = length;
-    this.width = width;
-    this.height = height;
-    this.massKg = massKg;
-    this.outlets = outlets;
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     for (index in 1...outlets + 1) addPort({
       name: 'power$index',

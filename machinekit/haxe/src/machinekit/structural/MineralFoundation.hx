@@ -278,8 +278,13 @@ class MineralFoundation extends MachineAssembly {
         else if (Std.isOfType(part, CastInsert)) part = new CastInsert(part.values().copy().setToken("buildStage",
           materia.casting.InsertStages.InsertStage.BeforeCasting));
         var local = part.geometry();
+        var memberPose = poses.get(member.id);
+        if (memberPose == null) {
+          local.close();
+          throw 'Missing solved pose for "${member.id}"';
+        }
         var placed:cadkit.modeling.Part;
-        try placed = machinekit.assembly.PosedParts.moved(local, poses.get(member.id)) catch (error:Dynamic) {
+        try placed = machinekit.assembly.PosedParts.moved(local, memberPose) catch (error:Dynamic) {
           local.close();
           throw error;
         }
@@ -301,7 +306,8 @@ class MineralFoundation extends MachineAssembly {
   }];
 
   public function insertRecessLinks():Array<{recessId:String,
-    insertId:String}> return [for (feature in body.castingFeatures()) if (feature.kind == InsertRecess) {
+    insertId:String}> return [for (feature in body.castingFeatures()) if (feature.kind == InsertRecess
+    && feature.owner != null) {
       recessId: feature.id, insertId: feature.owner
     }];
 

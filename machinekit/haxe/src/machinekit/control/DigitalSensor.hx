@@ -20,8 +20,8 @@ class DigitalSensor extends MachineComponent {
     if (kind != "reed" && kind != "presence" && kind != "scanner"
       && kind != "pressure") throw 'Unknown digital sensor kind "$kind"';
     super('DIGITAL-SENSOR-${kind.toUpperCase()}', '$kind digital sensor', "plastic", true);
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.kind = kind;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "signal", kind: Signal, role: Supply, iface: Unspecified, required: true});
   }

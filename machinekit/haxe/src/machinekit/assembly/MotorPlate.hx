@@ -51,7 +51,6 @@ class MotorPlate extends MachineComponent {
       : '-${profileMount.systemId}-${profileMount.railSpacing}x${profileMount.alongPitch}-D${profileMount.holeDiameter}')),
       'Motor plate for ${motor.designation}',
       "aluminium 6061");
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.motor = motor;
     this.axis = axis;
     this.flange = flange;
@@ -64,6 +63,7 @@ class MotorPlate extends MachineComponent {
       holeDiameter: profileMount.holeDiameter
     };
     size = plateSize;
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addConnector("motor", Mount, AssemblyFrames.axial(0, 0, 0));
     var i = 1;
     for (point in flange.holes) addConnector('bolt${i++}', Face, AssemblyFrames.axial(point.x, point.y, thickness));

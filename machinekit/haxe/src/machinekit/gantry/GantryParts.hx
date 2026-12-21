@@ -29,12 +29,12 @@ class GantryExtrusion extends MachineComponent {
       machinekit.component.Procurement.ProcurementCodec.requirement("slotWidth", "mm", null, null, profile.slotWidth),
       machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, length)
     ];
+    this.profile = profile;
+    this.length = length;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), terms));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", profile.family == null ? "Assumed" : "Stated")
       .setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.profile = profile;
-    this.length = length;
   }
   override public function revisionFingerprint():Null<String> {
     if (profile.sectionVariantId != null) return null;
@@ -106,17 +106,17 @@ class GantryPlate extends MachineComponent {
       "Gantry " + name,
       "aluminium 6061",
       true);
+    this.width = width;
+    this.depth = depth;
+    this.height = height;
+    this.motor = motor;
+    this.motorFace = motorFace;
     if (drawing != null) declareDrawingNumber(drawing);
     if (Std.isExactType(this, GantryPlate)) {
       addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     }
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    this.motor = motor;
-    this.motorFace = motorFace;
   }
   public static function number(value:Float):String return machinekit.component.ComponentNumberKey.encode(value);
   public static function frameKey(frame:AssemblyFrame):String return [
@@ -164,14 +164,14 @@ class GantryStiffenedPlate extends GantryPlate {
       width,
       depth,
       height);
-    addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     for (v in [ribDepth, ribWidth, ribWall]) if (!Math.isFinite(v) || v <= 0) throw "Invalid Z stiffener dimensions";
     if (2 * ribWall >= Math.min(ribDepth, ribWidth) || 2 * ribWidth >= width) throw "Z stiffener walls consume section";
     this.ribDepth = ribDepth;
     this.ribWidth = ribWidth;
     this.ribWall = ribWall;
+    addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   override public function revisionFingerprint():Null<String> {
     var parent = super.revisionFingerprint();
@@ -213,12 +213,12 @@ class GantryIdlerPin extends MachineComponent {
       "Gantry idler pin",
       "steel",
       true);
+    this.diameter = diameter;
+    this.length = length;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("turning")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.diameter = diameter;
-    this.length = length;
   }
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null) return null;
@@ -245,12 +245,12 @@ class GantryBeltClamp extends MachineComponent {
       "Gantry belt clamp",
       "aluminium 6061",
       true);
+    this.beltWidth = beltWidth;
+    this.bandThickness = bandThickness;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.beltWidth = beltWidth;
-    this.bandThickness = bandThickness;
     // The path is defined on the belt's lower face; the jaw is centred on its width.
     addConnector("belt", machinekit.component.ConnectorRole.Mount, AssemblyFrames.translation(0, 0, -beltWidth / 2));
   }
@@ -279,12 +279,12 @@ class GantryNutMount extends MachineComponent {
   public static inline var THICKNESS:Float = 6;
   public function new(drawing:String, nut:LeadScrewNut) {
     super(drawing, "Gantry screw nut mounting plate", "aluminium 6061", true);
+    this.nut = nut;
+    size = nut.flangeDiameter + 8;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.nut = nut;
-    size = nut.flangeDiameter + 8;
   }
   override public function revisionFingerprint():Null<String> {
     if (drawingNumber == null || nut.bom.fingerprint == null) return null;
@@ -322,15 +322,15 @@ class GantryBoredBracket extends GantryPlate {
       ?sections:Array<Array<Float>>) {
     if (!Math.isFinite(clearanceDiameter) || clearanceDiameter <= 0) throw "Bracket needs a positive bore diameter";
     super(drawing, name + "-BORE" + Dimension.format(clearanceDiameter), width, depth, height);
+    this.boreFace = boreFace;
+    this.clearanceDiameter = clearanceDiameter;
+    this.sections = sections == null ? [[-width / 2,
+      -depth / 2, 0.0, width / 2, depth / 2, height]] : [for (section in sections) section.copy()];
     if (Std.isExactType(this, GantryBoredBracket)) {
       addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
       addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
         .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     }
-    this.boreFace = boreFace;
-    this.clearanceDiameter = clearanceDiameter;
-    this.sections = sections == null ? [[-width / 2,
-      -depth / 2, 0.0, width / 2, depth / 2, height]] : [for (section in sections) section.copy()];
     if (this.sections.length == 0) throw "Bracket needs a solid section";
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes(this.sections));
     for (section in this.sections) {
@@ -377,11 +377,11 @@ class GantryMotorSupport extends GantryBoredBracket {
     if (!Math.isFinite(bore) || bore
       < machinekit.motion.AxisMotor.of(motor).shaftDiameter + 0.5) throw "Motor support clearance must cover its shaft";
     super(drawing, name, width, depth, height, shaftFace, bore, sections);
+    mountedMotor = motor;
+    this.shaftFace = shaftFace;
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    mountedMotor = motor;
-    this.shaftFace = shaftFace;
   }
 }
 
@@ -406,10 +406,6 @@ class GantrySwitchTrigger extends MachineComponent {
       "Gantry stepped Z switch trigger",
       "steel",
       true);
-    declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.width = width;
     this.depth = depth;
     this.height = height;
@@ -417,6 +413,10 @@ class GantrySwitchTrigger extends MachineComponent {
     this.bridgeDepth = bridgeDepth;
     this.bridgeX = bridgeX;
     this.bridgeY = bridgeY;
+    declareDrawingNumber(drawing);
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     for (value in [width, depth, height,
       bridgeWidth, bridgeDepth]) if (value <= 0 || !Math.isFinite(value)) throw "Invalid stepped switch trigger";
   }

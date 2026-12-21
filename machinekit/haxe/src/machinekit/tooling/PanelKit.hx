@@ -49,8 +49,9 @@ class PanelKit {
       var component:machinekit.component.MachineComponent;
       if (finishedComponents == null) component = ToolingPanel.fromPlan(m.panel, material);
       else {
-        component = finishedComponents.get(m.panel.id);
-        if (component == null) throw "Missing finished panel component: " + m.panel.id;
+        var found = finishedComponents.get(m.panel.id);
+        if (found == null) throw "Missing finished panel component: " + m.panel.id;
+        component = found;
       }
       assembly.addComponent(m.panel.id, component, m.pose);
     }

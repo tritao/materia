@@ -30,13 +30,13 @@ class SolenoidValve extends MachineComponent implements ValveSpec {
       pilotChecks ? "Reference pneumatic valve with load-holding checks" : "Reference pneumatic directional valve",
       "aluminium 6061",
       true);
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.pilotChecks = pilotChecks;
     // The check block adds an assumed 20 mm to the installed valve depth.
     bodyDepth = pilotChecks ? 45 : 25;
     this.doubleSolenoid = doubleSolenoid;
     this.normallyToA = normallyToA;
     bodyWidth = doubleSolenoid ? 100 : 80;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("portP", Face, AssemblyFrames.axial(0, 0, 30));
     addConnector("portA", Face, AssemblyFrames.axial(-25, 0, 30));

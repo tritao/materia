@@ -60,6 +60,20 @@ class Hob extends MachineComponent {
       "carbide",
       false,
       v);
+    target = new GearSpec(v.number("module"),
+      v.integer("teeth"),
+      v.number("faceWidth"),
+      new Involute(v.number("pressureAngle")),
+      false,
+      v.number("profileShift"),
+      v.number("cutterTipRadius"),
+      v.number("tipFilletRadius"));
+    design = new HobDesign(ConjugateRack.of(target.profile()),
+      v.integer("starts"),
+      v.number("outside"),
+      v.integer("gashes"),
+      v.number("rake"),
+      v.number("rootHeight"));
     if (v.get("material") != null) setMaterial(v.token("material"));
     ComponentEnvelopes.validateAnnular(v);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
@@ -68,20 +82,6 @@ class Hob extends MachineComponent {
     addFacet(new EngineeringMetadata(v));
     addFacet(PrecisionErrors.fromValues(v,
       [{name: "radialRunout", unit: "mm"}, {name: "axialRunout", unit: "mm"}, {name: "profileError", unit: "mm"}]));
-    target = new GearSpec(parameterNumber("module"),
-      parameterCount("teeth"),
-      parameterNumber("faceWidth"),
-      new Involute(parameterNumber("pressureAngle")),
-      false,
-      parameterNumber("profileShift"),
-      parameterNumber("cutterTipRadius"),
-      parameterNumber("tipFilletRadius"));
-    design = new HobDesign(ConjugateRack.of(target.profile()),
-      parameterCount("starts"),
-      parameterNumber("outside"),
-      parameterCount("gashes"),
-      parameterNumber("rake"),
-      parameterNumber("rootHeight"));
     if (parameterNumber("bore")
       >= design.pitchDiameter - 2 * design.rootHeight) throw "hob bore breaks into cutter roots";
     if (parameterNumber("landFraction") >= 0.95 || parameterNumber("reliefAngle") >= Math.PI / 6

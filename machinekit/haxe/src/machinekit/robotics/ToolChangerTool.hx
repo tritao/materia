@@ -26,10 +26,10 @@ class ToolChangerTool extends MachineComponent {
       'Generic $airChannels-channel tool-side changer',
       "aluminium 6061",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.airChannels = airChannels;
     this.diameter = diameter;
     this.thickness = thickness;
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addConnector("master", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("payload", Mount, AssemblyFrames.axial(0, 0, thickness));
     for (i in 1...airChannels + 1) {

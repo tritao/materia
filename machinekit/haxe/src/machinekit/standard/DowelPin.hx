@@ -100,12 +100,12 @@ class DowelPin extends MachineComponent {
       'Dowel pin ${Dimension.format(spec.diameter)} m6 x ${Dimension.format(length)} mm',
       "steel",
       codeOnly);
+    this.spec = spec;
+    this.length = length;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 8734")));
-    this.spec = spec;
-    this.length = length;
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, length / 2));
   }
 

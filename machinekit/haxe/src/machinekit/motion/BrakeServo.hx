@@ -20,8 +20,9 @@ class BrakeServo extends AssumedCatalogComponent {
   ];
   public function new(?v:ComponentValues) {
     super("brake-servo", "AC servo with spring-applied holding brake", "aluminium 6061", inputs(), v);
+    var resolved = P.resolve(inputs(), v);
+    motor = new AxisServoMotor("GENERIC-HV-SERVO-" + resolved.token("power") + "W");
     positive(["brakeTorque", "brakeLength", "releaseDelay", "applicationDelay"]);
-    motor = new AxisServoMotor("GENERIC-HV-SERVO-" + parameterToken("power") + "W");
     require(n("brakeTorque") >= motor.rating.ratedTorque, "holding brake below motor rated torque");
     addConnector("mountFace", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("shaftAxis", Axis, AssemblyFrames.axial(0, 0, 0));

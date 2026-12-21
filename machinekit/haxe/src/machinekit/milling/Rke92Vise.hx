@@ -60,7 +60,9 @@ class Rke92Vise extends MachineAssembly {
     for (jaw in ["fixedPlate", "movingPlate"]) for (boltIndex in 0...2) {
       var x = boltIndex == 0 ? -31.5 : 31.5;
       var head = F.fromRotationMatrix(x, -6.4, 14, [1, 0, 0, 0, 0, 1, 0, -1, 0]);
-      fixed(jaw + "Bolt" + (boltIndex + 1), SocketHeadCapScrew.metric("M6", 30), F.compose(zero.get(jaw), head), jaw);
+      var jawPose = zero.get(jaw);
+      if (jawPose == null) throw 'Missing jaw pose for "$jaw"';
+      fixed(jaw + "Bolt" + (boltIndex + 1), SocketHeadCapScrew.metric("M6", 30), F.compose(jawPose, head), jaw);
     }
     for (side in [-1, 1]) fixed("parallel" + side,
       new MillPanel(80, 5, PARALLEL_HEIGHT),
@@ -123,7 +125,9 @@ class Rke92Vise extends MachineAssembly {
     addComponent(id, c, p);
     zero.set(id, p);
     if (parent == null) return;
-    addMemberConnector(parent, "to-" + id, F.compose(F.inverse(zero.get(parent)), p));
+    var parentPose = zero.get(parent);
+    if (parentPose == null) throw 'Missing zero pose for "$parent"';
+    addMemberConnector(parent, "to-" + id, F.compose(F.inverse(parentPose), p));
     addMemberConnector(id, "seat", F.identity());
     addMate("mount-" + id, "fixed", parent, "to-" + id, id, "seat");
   }

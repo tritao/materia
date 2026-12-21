@@ -53,8 +53,8 @@ class Extruder extends MachineComponent {
   public function new(designation:String = "GEARED-HOB-7.3") {
     var row = catalog().get(designation);
     super(designation, 'Geared extruder, ${Std.string(row.hobDiameter)} mm hob', "aluminium 6061");
-    if (Std.isExactType(this, Extruder)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
+    if (Std.isExactType(this, Extruder)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("filamentGrip", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("driveShaft", Axis, AssemblyFrames.axial(row.hobDiameter / 2, 0, 0));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, -row.height / 2));

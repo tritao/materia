@@ -70,7 +70,7 @@ class HobSpindle extends MachineAssembly {
   public final spindlePulley:TimingPulley;
   public final belt:TimingBelt;
   /** Motor turns per spindle turn (the belt's reduction as the transmission solves it). */
-  public final ratio:Float;
+  public var ratio(default, null):Float = 0.0;
   static final centresCache = new machinekit.cache.Once<Float>();
 
   /** Whole-tooth belt centre distance, nearest the nominal, mm. */
@@ -201,7 +201,9 @@ class HobSpindle extends MachineAssembly {
   function fixed(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
     addComponent(id, part, pose);
     var positions = solvedPoses();
-    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(positions.get(parent)), pose));
+    var parentPose = positions.get(parent);
+    if (parentPose == null) throw 'Missing solved pose for "$parent"';
+    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(parentPose), pose));
     addMemberConnector(id, "seat", F.identity());
     addMate('attach-$id', Fixed, parent, 'to-$id', id, "seat");
   }
@@ -210,7 +212,9 @@ class HobSpindle extends MachineAssembly {
       speed:Float):Void {
     addComponent(id, part, pose);
     var positions = solvedPoses(), frame = F.translation(pose.x, pose.y, pose.z);
-    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(positions.get(parent)), frame));
+    var parentPose = positions.get(parent);
+    if (parentPose == null) throw 'Missing solved pose for "$parent"';
+    addMemberConnector(parent, 'to-$id', F.compose(F.inverse(parentPose), frame));
     addMemberConnector(id, "seat", F.compose(F.inverse(pose), frame));
     addMateOnAxis(joint, Continuous, parent, 'to-$id', id, "seat", {x: 0, y: 0, z: 1}, 0, {
       lower: null,

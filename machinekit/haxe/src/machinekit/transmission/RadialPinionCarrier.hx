@@ -19,10 +19,10 @@ class RadialPinionCarrier extends PreloadedPinionMount {
       THICKNESS).setNumber("pinionAxialOffset",
       axialCentre - THICKNESS));
     if (axialCentre <= THICKNESS) throw "Pinion must lie beyond the motor carrier";
-    addFacet(new ProcurementIntent(Buy(null, null, null), PreloadedPinionMount.recipeType().requirements(values())));
     this.purchaseNumber = purchaseNumber;
     this.motor = motor;
     this.axialCentre = axialCentre;
+    addFacet(new ProcurementIntent(Buy(null, null, null), PreloadedPinionMount.recipeType().requirements(values())));
     setMaterial("steel C45");
     lockManufacturingMaterial("steel C45");
     addConnector("motor", Mount, F.translation(80, 0, 0));

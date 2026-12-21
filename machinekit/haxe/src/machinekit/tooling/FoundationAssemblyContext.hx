@@ -42,7 +42,9 @@ class FoundationAssemblyContext {
     var worldToFoundation = F.inverse(state.worldPose(bodyMember));
     var sources:Map<String, InterfaceContextSource> = [];
     for (partId in local.keys()) {
-      var interfaces = DesignInterfaces.of(parts.get(partId));
+      var part = parts.get(partId);
+      if (part == null) continue;
+      var interfaces = DesignInterfaces.of(part);
       if (interfaces != null) for (requirement in interfaces.precisionRequirements()) {
         var source:InterfaceContextSource = Precision(partId,
           requirement,

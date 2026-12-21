@@ -302,9 +302,6 @@ class MotorMount extends MachineComponent {
     super('${s.maker.toUpperCase()}-$model' + (bearingGrade == "unspecified" ? "" : '-$bearingGrade'),
       '${s.maker} $model motor mount',
       "unspecified");
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed").setToken("source", s.reference)));
-    lockManufacturingMaterial("unspecified");
     spec = s;
     this.drawing = drawing;
     this.bearingGrade = bearingGrade;
@@ -312,6 +309,9 @@ class MotorMount extends MachineComponent {
     shaftHeight = s.shaftHeight;
     pilotDiameter = s.pilot;
     underhang = s.underhang;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed").setToken("source", s.reference)));
+    lockManufacturingMaterial("unspecified");
     var h = s.shaftHeight;
     // The base plane under the motor face: +Y (a connector's axis) up into the mount.
     addConnector("base", Mount, F.alongY(0, 0, 0, 0, 1, 0));
@@ -484,7 +484,9 @@ class MotorMount extends MachineComponent {
     var e = rbkData(model, spec.revision), first = e.raw_orientation == "x_shaft_y_up";
     var frame = new Plane(new Vector(0, first ? -e.raw_base_y : 0, -e.raw_motor_face_x), new Vector(0, 0, 1),
       first ? new Vector(-1, 0, 0) : new Vector(0, 1, 0));
-    return b.label(b.placeIn(b.label(b.pinnedAsset("vallder", spec.cadSha256), "Maker's model"), frame),
+    var sha256 = spec.cadSha256;
+    if (sha256 == null) throw 'Missing supplier CAD hash for motor mount "$model"';
+    return b.label(b.placeIn(b.label(b.pinnedAsset("vallder", sha256), "Maker's model"), frame),
       "In the mount frame");
   }
 

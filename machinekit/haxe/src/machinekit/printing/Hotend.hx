@@ -71,8 +71,8 @@ class Hotend extends MachineComponent {
   public function new(designation:String = "GENERIC-V6-STYLE") {
     var row = catalog().get(designation);
     super(designation, "Hotend heatsink and heater block", "aluminium 6061");
-    if (Std.isExactType(this, Hotend)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
+    if (Std.isExactType(this, Hotend)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("nozzleSeat", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("filamentEntry", Axis, AssemblyFrames.axial(0, 0, row.blockHeight + row.heatsinkLength));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, row.blockHeight + row.heatsinkLength - 6));

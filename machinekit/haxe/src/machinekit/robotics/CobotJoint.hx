@@ -59,21 +59,21 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
     },
       Assumed);
     super(diameters[size], lengths[size], pockets[size], pocketLengths[size], null, servo);
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     motor = servo;
-    // Assumed bulk mass allocation for the generic module, not vendor casing metallurgy.
-    // Sizes 2/4 allocate more package mass to the housing; size 2 uses a lighter gearhead shell.
-    setMaterial(size == 2 || size == 4 ? "steel" : "aluminium 6061");
     this.size = size;
     driverCurrent = new machinekit.power.PhaseRmsCurrent([6.0, 8, 16, 40, 100][size]);
     this.inputPilotDepth = inputPilotDepth;
     this.wristStator = wristStator;
     this.wristRotor = wristRotor;
-    addConnector("gearheadSeat", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0.5 + inputPilotDepth));
     outputRatedTorque = torques[size];
     outputPeakTorque = 2 * outputRatedTorque;
     gearbox = new Gearbox(RATIO, EFFICIENCY, pocketDiameter - 1, pocketLength - 1 - inputPilotDepth, 8, true);
     gearbox.setMaterial(size == 2 ? "aluminium 6061" : "steel");
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    // Assumed bulk mass allocation for the generic module, not vendor casing metallurgy.
+    // Sizes 2/4 allocate more package mass to the housing; size 2 uses a lighter gearhead shell.
+    setMaterial(size == 2 || size == 4 ? "steel" : "aluminium 6061");
+    addConnector("gearheadSeat", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0.5 + inputPilotDepth));
   }
 
   /** Round the outside of the housing while retaining the drive pocket and both mating planes. */

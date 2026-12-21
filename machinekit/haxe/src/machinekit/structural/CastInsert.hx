@@ -137,8 +137,6 @@ class CastInsert extends MachineComponent {
       case Fabricated(_): "";
       case Catalogue(product): product.document;
     };
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", basis).setToken("errorsBasis", "Assumed").setToken("source", source)));
     var stock = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(body) {
       case Box(width, depth, height):
         {width: width, depth: depth, height: height};
@@ -168,6 +166,8 @@ class CastInsert extends MachineComponent {
       holeInterfaces.material,
       materia.casting.InterfaceRequirement.InterfaceRequirements
       .snapshot(cadkit.parametric.DocumentCodec.parseJson(v.token("interfaces"))));
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", basis).setToken("errorsBasis", "Assumed").setToken("source", source)));
     if (buildStage() == materia.casting.InsertStages.InsertStage.Service) addFacet(sourceDesign);
     else {
       sourceDesign.check(this);

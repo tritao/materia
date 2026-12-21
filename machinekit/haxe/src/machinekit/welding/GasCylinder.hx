@@ -27,13 +27,13 @@ class GasCylinder extends MachineComponent {
       'Shielding gas cylinder, 50 L, $mixture, with regulator',
       "painted steel",
       true);
+    this.mixture = mixture;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("mixture", mixture),
       machinekit.component.Procurement.ProcurementCodec.requirement("cylinderCapacity", "l", null, null, 50),
       machinekit.component.Procurement.ProcurementCodec.choice("regulator", "included")
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.mixture = mixture;
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "gas", kind: Gas, role: Supply, iface: WeldingInterfaces.gas(), required: false});
     declareMass(75, new Vector(0, 0, 0.4 * HEIGHT));

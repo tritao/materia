@@ -112,7 +112,7 @@ class FrameAssembly {
     if (reference != null && !(reference.length() > 1e-9)) throw 'Member "$name" reference has zero length';
     var resolvedStartCut = startCut == null ? Square : startCut;
     var resolvedEndCut = endCut == null ? Square : endCut;
-    var centerline = points.get(end).subtract(points.get(start)).length();
+    var centerline = requirePoint(end).subtract(requirePoint(start)).length();
     validateCut(resolvedStartCut);
     validateCut(resolvedEndCut);
     members.push({
@@ -136,8 +136,8 @@ class FrameAssembly {
   }> {
     var result:Array<{name:String, start:Vector, end:Vector, reference:Vector, profile:StructuralProfile}> = [];
     for (m in members) {
-      var a:Vector = points.get(m.start);
-      var b:Vector = points.get(m.end);
+      var a:Vector = requirePoint(m.start);
+      var b:Vector = requirePoint(m.end);
       var direction:Vector = b.subtract(a).normalized();
       var ref:Vector = m.reference == null ? (Math.abs(direction.z) < 0.9 ? new Vector(0,
         0, 1) : new Vector(0, 1, 0)) : m.reference;
@@ -155,7 +155,7 @@ class FrameAssembly {
   /** Straight-line distance between the frame nodes on a member's centreline. */
   public function length(name:String):Float {
     var m = find(name);
-    return points.get(m.end).subtract(points.get(m.start)).length();
+    return requirePoint(m.end).subtract(requirePoint(m.start)).length();
   }
 
   /** Stock length between the mitre long points; square and coped ends remain node-to-node. */
@@ -176,7 +176,7 @@ class FrameAssembly {
   }
 
   function placement(m:FrameMember):MemberPlacement {
-    var start = points.get(m.start), end = points.get(m.end);
+    var start = requirePoint(m.start), end = requirePoint(m.end);
     var axis = end.subtract(start);
     var len = axis.length();
     if (!(len > 1e-9)) throw 'Member "${m.name}" has coincident endpoints';
@@ -268,7 +268,18 @@ class FrameAssembly {
         byDesignation.set(designation, line);
       }
     }
-    return [for (designation in order) byDesignation.get(designation)];
+    var lines:Array<CutListLine> = [];
+    for (designation in order) {
+      var line = byDesignation.get(designation);
+      if (line != null) lines.push(line);
+    }
+    return lines;
+  }
+
+  function requirePoint(name:String):Vector {
+    var point = points.get(name);
+    if (point == null) throw 'Unknown frame point "$name"';
+    return point;
   }
 
   function find(name:String):FrameMember {
@@ -367,8 +378,8 @@ class FrameAssembly {
       break;
     }
     if (mating == null) throw 'Member "${member.name}" cope at "$node" needs a mating member';
-    var mateDirection = points.get(mating.end).subtract(points.get(mating.start)).normalized();
-    var memberDirection = points.get(member.end).subtract(points.get(member.start)).normalized();
+    var mateDirection = requirePoint(mating.end).subtract(requirePoint(mating.start)).normalized();
+    var memberDirection = requirePoint(member.end).subtract(requirePoint(member.start)).normalized();
     var xDirection = memberDirection.cross(mateDirection);
     if (!(xDirection.length()
       > 1e-8)) throw 'Member "${member.name}" cope at "$node" needs a non-parallel mating member';
@@ -381,7 +392,7 @@ class FrameAssembly {
     };
     var radius = Math.min(setback, Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY));
     return {
-      node: points.get(node),
+      node: requirePoint(node),
       axis: mateDirection,
       xDirection: xDirection,
       radius: radius,

@@ -15,14 +15,14 @@ class PinionPivotAnchor extends MachineComponent {
   public function new(drawing:String, hostZ:Float, topMount:Bool) {
     if (!Math.isFinite(hostZ) || hostZ < 55) throw "Pivot anchor needs a declared host beyond its clevis";
     super('PINION-PIVOT-ANCHOR-' + hostZ + '-' + topMount, "Machined pinion pivot anchor", "steel C45");
+    this.hostZ = hostZ;
+    this.topMount = topMount;
+    bores = [];
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("machining")));
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
     lockManufacturingMaterial("steel C45");
-    this.hostZ = hostZ;
-    this.topMount = topMount;
-    bores = [];
     for (z in [-9.0, 16.0]) bores.push({
       id: 'hinge-' + z,
       frame: AxisBuilder.orient(0, 0, z, [0.0, 1, 0], [0.0, 0, 1]),

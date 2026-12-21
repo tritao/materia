@@ -116,12 +116,14 @@ class SteppedShaft extends MachineComponent {
     super(geometryNumber(sections, resolvedFaces, resolvedKeyways, resolvedGrooves, resolvedDetail),
       "Stepped shaft " + sizes.join(" / ") + detailDescription(resolvedDetail),
       "steel C45");
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.sections = sections.copy();
     this.namedFaces = resolvedFaces;
     totalLength = total;
     this.detail = resolvedDetail;
+    this.keyways = resolvedKeyways;
+    this.grooves = resolvedGrooves;
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     validateDetail();
     addConnector("input", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("output", Shaft, AssemblyFrames.axial(0, 0, total));
@@ -129,7 +131,6 @@ class SteppedShaft extends MachineComponent {
       if (face.z < 0 || face.z > total) throw 'Face "${face.name}" lies outside the shaft';
       addConnector(face.name, Face, AssemblyFrames.axial(0, 0, face.z));
     }
-    this.keyways = resolvedKeyways;
     for (keyway in this.keyways) {
       var end = keyway.z0 + keyway.key.length;
       if (keyway.z0 < 0 || end > total) throw 'Keyway "${keyway.name}" lies outside the shaft';
@@ -141,7 +142,6 @@ class SteppedShaft extends MachineComponent {
         Face,
         AssemblyFrames.axial(0, radius - keyway.key.spec.shaftDepth, keyway.z0 + keyway.key.length / 2));
     }
-    this.grooves = resolvedGrooves;
     for (groove in this.grooves) {
       if (!(groove.width > 0)) throw "Retaining ring groove needs a positive width";
       if (groove.z0 < 0 || groove.z0 + groove.width > total) throw "Retaining ring groove lies outside the shaft";
@@ -384,20 +384,20 @@ class SteppedShaft extends MachineComponent {
         "diameter")
     }];
     var raw = cadkit.parametric.DocumentCodec.parseJson(values.token("shaftDetail"));
-    var shouldersRaw:Array<Dynamic> = cast field(raw, "shoulders");
-    var shoulders:Array<ShaftShoulderDetail> = shouldersRaw == null ? null : [for (row in shouldersRaw) {
+    var shouldersRaw:Null<Array<Dynamic>> = cast field(raw, "shoulders");
+    var shoulders:Null<Array<ShaftShoulderDetail>> = shouldersRaw == null ? null : [for (row in shouldersRaw) {
       z: cast field(row,
         "z"), fillet: cast field(row, "fillet"), reliefWidth: cast field(row, "reliefWidth"),
       reliefDiameter: cast field(row,
         "reliefDiameter")
     }];
     var inputRaw = field(raw, "inputThread"), outputRaw = field(raw, "outputThread");
-    var inputThread:ShaftThreadEnd = inputRaw == null ? null : {
+    var inputThread:Null<ShaftThreadEnd> = inputRaw == null ? null : {
       diameter: cast field(inputRaw, "diameter"),
       pitch: cast field(inputRaw, "pitch"),
       length: cast field(inputRaw, "length")
     };
-    var outputThread:ShaftThreadEnd = outputRaw == null ? null : {
+    var outputThread:Null<ShaftThreadEnd> = outputRaw == null ? null : {
       diameter: cast field(outputRaw, "diameter"),
       pitch: cast field(outputRaw, "pitch"),
       length: cast field(outputRaw, "length")

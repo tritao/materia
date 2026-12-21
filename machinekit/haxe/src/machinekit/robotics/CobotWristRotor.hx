@@ -13,14 +13,14 @@ class CobotWristRotor extends MachineComponent {
   public final clocking:Float;
   public function new(drawing:String, module:CobotJoint, clocking:Float = 0) {
     super('COBOT-WRIST-ROTOR-${module.size}-C${clocking}', "Rotating wrist output flange", "aluminium 6061", true);
+    this.module = module;
+    this.clocking = clocking;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining"), [
       machinekit.component.Procurement.ProcurementCodec.requirement("moduleSize", "1", null, null, module.size),
       machinekit.component.Procurement.ProcurementCodec.requirement("clocking", "rad", null, null, clocking)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.module = module;
-    this.clocking = clocking;
     addConnector("face", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function revisionFingerprint():Null<String> {

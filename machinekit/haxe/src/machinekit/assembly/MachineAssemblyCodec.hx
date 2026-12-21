@@ -228,10 +228,10 @@ class MachineAssemblyCodec {
     }
     var endpoint = (instanceId:String, connector:String) -> {
       var split = below(instanceId);
-      return split == null ? {
-        occurrence: instanceId, connector: connector
-      }
-        : {occurrence: split.head, connector: expose(entries.get(split.head), table, split.tail, connector)};
+      if (split == null) return {occurrence: instanceId, connector: connector};
+      var subEntry = entries.get(split.head);
+      if (subEntry == null) throw 'Missing subassembly "${split.head}"';
+      return {occurrence: split.head, connector: expose(subEntry, table, split.tail, connector)};
     };
     for (joint in mechanical.joints) {
       var saved = MechanicalAssembly.copyJoint(derivedJoint(flat, joint), id -> id);
@@ -270,11 +270,16 @@ class MachineAssemblyCodec {
       if (nested == null) throw 'Missing nested member "$path"';
       inner = expose(nested, table, path.substr(slash + 1), connector);
     }
-    for (exposed in entry.exposedConnectors) if (exposed.occurrence == occurrence
+    var exposedConnectors = entry.exposedConnectors;
+    if (exposedConnectors == null) {
+      exposedConnectors = [];
+      entry.exposedConnectors = exposedConnectors;
+    }
+    for (exposed in exposedConnectors) if (exposed.occurrence == occurrence
       && exposed.connector == inner) return exposed.name;
     var name = '~$path/$connector';
-    for (exposed in entry.exposedConnectors) if (exposed.name == name) throw 'Exposed connector "$name" is taken';
-    entry.exposedConnectors.push({name: name, occurrence: occurrence, connector: inner});
+    for (exposed in exposedConnectors) if (exposed.name == name) throw 'Exposed connector "$name" is taken';
+    exposedConnectors.push({name: name, occurrence: occurrence, connector: inner});
     return name;
   }
 
@@ -490,12 +495,13 @@ class MachineAssemblyCodec {
       if (member == null) throw 'Missing member source "${occurrence.id}"';
       var component = rebuildMember(member, registry);
       var definition = [for (entry in level.definitions) if (entry.id == occurrence.definition) entry][0];
-      if (definition.collisionHulls != null) {
+      var hulls = definition.collisionHulls;
+      if (hulls != null) {
         var collision = machinekit.component.CollisionHullFacet.of(component);
         if (collision == null)
-          @:privateAccess component.addFacet(new machinekit.component.CollisionHullFacet(definition.collisionHulls));
+          @:privateAccess component.addFacet(new machinekit.component.CollisionHullFacet(hulls));
         else if (!sameHulls(collision.hulls,
-          definition.collisionHulls)) throw 'Collision hulls disagree with recipe for "${occurrence.id}"';
+          hulls)) throw 'Collision hulls disagree with recipe for "${occurrence.id}"';
       }
       target.addMember(occurrence.id, component, occurrence.initialPose);
       var memberGroup:Null<String> = occurrence.groupPath;

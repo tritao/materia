@@ -29,13 +29,13 @@ class ThreadedInsert extends MachineComponent {
   public function new(name:String,
       pitch:Float, pilotDiameter:Float, pilotDepth:Float, length:Float, boreDiameter:Float) {
     super('HEATSET-$name-$length', 'heat-set insert $name x $length', "brass");
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.name = name;
     this.thread = FastenerThreads.metric(boreDiameter, pitch).mating();
     this.pilotDiameter = pilotDiameter;
     this.pilotDepth = pilotDepth;
     this.length = length;
     this.boreDiameter = boreDiameter;
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
   }
 
   /** M3 x 5.7 (4.6 mm knurled body) in a 4.2 x 7.5 hole. */

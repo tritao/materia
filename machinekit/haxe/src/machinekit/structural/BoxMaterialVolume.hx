@@ -45,8 +45,11 @@ class BoxMaterialVolume {
     if (boxes.length == 0) return null;
     var built:Array<Null<Part>> = [for (_ in tools) null];
     function solid(index:Int):Part {
-      if (built[index] == null) built[index] = tools[index].build();
-      return built[index];
+      var existing = built[index];
+      if (existing != null) return existing;
+      var created = tools[index].build();
+      built[index] = created;
+      return created;
     }
     try {
       var result = sum(boxes, tools, solid);

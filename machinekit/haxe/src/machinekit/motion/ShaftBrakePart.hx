@@ -34,8 +34,6 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
       || role == "disc") && sector != 0)) throw "Shaft brake needs a positive bore and a valid part role/sector";
     super('SHAFT-BRAKE-4NM-$bore-$role-$sector', role == "hub" ? "Assumed spring-applied shaft brake"
       : "Assumed spring-applied shaft brake " + role, "steel");
-    if (role != "hub") addFacet(new IncludedInPurchase(purchaseNumber(bore)));
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.bore = bore;
     this.role = role;
     this.sector = sector;
@@ -43,6 +41,8 @@ class ShaftBrakePart extends MachineComponent implements MotorBrakeSpec {
     hubRadius = bore / 2 + 2;
     discRadius = bore / 2 + 8;
     bodyRadius = bore / 2 + 16;
+    if (role != "hub") addFacet(new IncludedInPurchase(purchaseNumber(bore)));
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     var section = sectionGeometry();
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, section.start));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, (section.start + section.end) / 2));

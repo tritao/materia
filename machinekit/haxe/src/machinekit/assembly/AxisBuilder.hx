@@ -439,7 +439,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     return {id: stageId, parent: stageId};
   }
   function mountOutputShaft(id:String, parent:String, tip:AssemblyFrame, stage:Null<String>, motor:AxisMotor):Void {
-    if (stage == null && motor.part.motorDrive().electricalRating() == null) return;
+    var drive = motor.part.motorDrive();
+    if (stage == null && (drive == null || drive.electricalRating() == null)) return;
     attach(id + "OutputShaft",
       new machinekit.motion.SteppedShaft([{diameter: motor.shaftDiameter, length: motor.shaftLength}]),
       AssemblyFrames.compose(tip, AssemblyFrames.translation(0, 0, -motor.shaftLength)),

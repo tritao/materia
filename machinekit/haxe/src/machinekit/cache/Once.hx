@@ -12,29 +12,28 @@ import std.thread.Mutex;
  */
 class Once<T> {
   final lock:Mutex;
-  var value:Null<T>;
-  var ready:Bool;
+  var slot:Null<{value:T}>;
 
   public function new() {
     lock = new Mutex();
-    value = null;
-    ready = false;
+    slot = null;
   }
 
   public function get(make:() -> T):T {
-    // The value is stored before `ready`, so a thread that sees `ready` sees the value.
-    if (ready) return value;
+    var existing = slot;
+    if (existing != null) return existing.value;
     lock.acquire();
     try {
-      if (!ready) {
-        value = make();
-        ready = true;
+      var current = slot;
+      if (current == null) {
+        current = {value: make()};
+        slot = current;
       }
       lock.release();
+      return current.value;
     } catch (error:Dynamic) {
       lock.release();
       throw error;
     }
-    return value;
   }
 }

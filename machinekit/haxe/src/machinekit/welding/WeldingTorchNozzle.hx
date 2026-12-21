@@ -22,12 +22,12 @@ class WeldingTorchNozzle extends MachineComponent {
       'Robot MIG torch gas nozzle and contact tip',
       "brass",
       true);
+    this.bendDegrees = bendDegrees;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("neckBend", "deg", null, null, bendDegrees)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.bendDegrees = bendDegrees;
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     declareMass(WeldingTorch.NOZZLE_MASS, new Vector(0, 0, 0.5 * WeldingTorch.NOZZLE_LENGTH));
   }

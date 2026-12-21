@@ -205,10 +205,12 @@ class ToolingReleaseExport {
       // end caps and fixture screws. No second screw-stack implementation.
       var assembly = CastingMoldCad.assembly(plan), poses = assembly.solvedPoses();
       for (row in assembly.components()) if (!seen.exists(row.id)) {
+        var rowPose = poses.get(row.id);
+        if (rowPose == null) throw 'Missing solved pose for "${row.id}"';
         var local = scope.own(row.component.geometry());
         add(row.id,
           [plan.document.input.id],
-          machinekit.assembly.PosedParts.moved(local, poses.get(row.id)),
+          machinekit.assembly.PosedParts.moved(local, rowPose),
           ToolingMetal,
           null);
       }
@@ -235,6 +237,7 @@ class ToolingReleaseExport {
     try {
       for (row in assembly.components()) {
         var local = scope.own(row.component.geometry()), pose = poses.get(row.id);
+        if (pose == null) throw 'Missing solved pose for "${row.id}"';
         var part = scope.own(machinekit.assembly.PosedParts.moved(local, pose));
         if (Std.isOfType(row.component, ToolingSourceCasting)) {
           if (resin != null) throw "Release fixture has more than one source casting";

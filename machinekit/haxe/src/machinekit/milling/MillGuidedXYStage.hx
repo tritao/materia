@@ -44,7 +44,6 @@ class MillGuidedXYStage extends AxisBuilder {
   public final guidedLayout:MillGuidedXYLayout;
   public function new(l:MillGuidedXYLayout) {
     super();
-    group("Y axis");
     guidedLayout = l;
     for (v in [
       l.saddleWidth,
@@ -83,23 +82,6 @@ class MillGuidedXYStage extends AxisBuilder {
       z,
       [0, 0, 1],
       [0, 1, 0]);
-    var yp:Array<AssemblyFrame> = [], xp:Array<AssemblyFrame> = [];
-    for (placed in MillRailPlacement.y(l)) {
-      if (placed.memberId == "railYLeft") place(placed.memberId, placed.rail, placed.pose);
-      else attach(placed.memberId, placed.rail, placed.pose, "railYLeft");
-    }
-    for (side in [-1, 1]) for (span in [-l.yBlockSpan, l.yBlockSpan]) yp.push(horizontal(side * l.yRailSpacing / 2,
-      l.centreY + span,
-      l.yRailPlane + g.railHeight,
-      false));
-    slide({id: "y", lower: -l.yHalfTravel, upper: l.yHalfTravel, initial: 0, motion: l.axisMotion},
-      "railYLeft",
-      "blockY0",
-      l.block,
-      yp[0],
-      {x: 0, y: -1, z: 0},
-      yp.slice(1),
-      l.yOvertravel);
     var mountingSize = g.blockMountThread;
     var screw = SocketHeadCapScrew.metric(mountingSize, 16), clearance = screw.clearanceDiameter();
     saddle = new MillCrossSaddle(new ComponentValues().setNumber("width", l.saddleWidth).setNumber("depth",
@@ -120,6 +102,31 @@ class MillGuidedXYStage extends AxisBuilder {
       g.blockHoleSpacingAlong).setNumber("blockHolePitchC",
       g.blockHoleSpacingAcross).setNumber("blockClearance",
       clearance));
+    table = new MillCrossTable(l.tableDepth,
+      l.xRailSpacing,
+      l.tableWidth,
+      l.tableThickness,
+      l.riserHeight,
+      l.driveInterfaces ? 34 : Math.max(34, g.blockHoleSpacingAcross + 24),
+      l.driveInterfaces);
+    group("Y axis");
+    var yp:Array<AssemblyFrame> = [], xp:Array<AssemblyFrame> = [];
+    for (placed in MillRailPlacement.y(l)) {
+      if (placed.memberId == "railYLeft") place(placed.memberId, placed.rail, placed.pose);
+      else attach(placed.memberId, placed.rail, placed.pose, "railYLeft");
+    }
+    for (side in [-1, 1]) for (span in [-l.yBlockSpan, l.yBlockSpan]) yp.push(horizontal(side * l.yRailSpacing / 2,
+      l.centreY + span,
+      l.yRailPlane + g.railHeight,
+      false));
+    slide({id: "y", lower: -l.yHalfTravel, upper: l.yHalfTravel, initial: 0, motion: l.axisMotion},
+      "railYLeft",
+      "blockY0",
+      l.block,
+      yp[0],
+      {x: 0, y: -1, z: 0},
+      yp.slice(1),
+      l.yOvertravel);
     attach("saddle", saddle, F.translation(0, l.centreY, saddleBottom), "blockY0");
     for (i in 1...4) attach('blockY$i', l.block, yp[i], "saddle");
     // 12 mm retained sole, with one nominal diameter of thread engagement.
@@ -150,13 +157,6 @@ class MillGuidedXYStage extends AxisBuilder {
       {x: -1, y: 0, z: 0},
       xp.slice(1),
       l.xOvertravel);
-    table = new MillCrossTable(l.tableDepth,
-      l.xRailSpacing,
-      l.tableWidth,
-      l.tableThickness,
-      l.riserHeight,
-      l.driveInterfaces ? 34 : Math.max(34, g.blockHoleSpacingAcross + 24),
-      l.driveInterfaces);
     attach("table", table, F.translation(0, l.centreY, tableBottom), "blockX0");
     for (i in 1...4) attach('blockX$i', l.block, xp[i], "table");
     exposeConnector("table", "table", "top");

@@ -44,9 +44,6 @@ class Gearbox extends MachineComponent {
       ? "ASSUMED" : "STATED"),
       'Gearbox, ${Dimension.format(ratio)}:1',
       "aluminium 6061");
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", assumed ? "Assumed" : "Stated")
-      .setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.ratio = ratio;
     this.efficiency = efficiency;
     this.diameter = diameter;
@@ -59,6 +56,9 @@ class Gearbox extends MachineComponent {
     this.inertiaAssumed = inertiaAssumed;
     // An annular steel-class envelope is the declared mass assumption.
     this.massKg = 7.85e-6 * Math.PI * (diameter * diameter - bore * bore) / 4 * length;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", assumed ? "Assumed" : "Stated")
+      .setToken("errorsBasis", "Assumed").setToken("source", "")));
     var radial = (diameter * diameter + bore * bore) / 4;
     var transverse = this.massKg * (3 * radial + length * length) / 12;
     declareMass(this.massKg,

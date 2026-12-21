@@ -52,9 +52,10 @@ class SupplierRecipeLibrary {
       if (!found) throw 'Unknown recipe parameter "$name"';
     }
     for (name in required) {
-      if (requested == null || requested.get(name) == null) throw 'Supplier recipe requires "$name"';
+      var reqValue = requested == null ? null : requested.get(name);
+      if (reqValue == null) throw 'Supplier recipe requires "$name"';
       if (values.get(name) != null) throw "Required input conflicts with bound recipe value";
-      values.set(name, requested.get(name));
+      values.set(name, reqValue);
     }
     return type.create(values);
   }

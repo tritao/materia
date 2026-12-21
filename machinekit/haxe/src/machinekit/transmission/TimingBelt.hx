@@ -183,12 +183,6 @@ class TimingBelt extends MachineComponent {
       '$name timing belt, ${Dimension.format(pitch)} mm pitch, ${count} teeth, ${Dimension.format(width)} mm wide',
       "rubber",
       pair == null);
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    if (pair == null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
-      machinekit.component.Procurement.ProcurementCodec.choice("profile", name),
-      machinekit.component.Procurement.ProcurementCodec.requirement("teeth", "1", null, null, count),
-      machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, width)
-    ]));
     this.beltProfile = beltProfile;
     this.pitch = pitch;
     this.width = width;
@@ -200,6 +194,12 @@ class TimingBelt extends MachineComponent {
     this.sweeps = sweeps;
     this.arrivals = arrivals;
     this.pair = pair;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+    if (pair == null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+      machinekit.component.Procurement.ProcurementCodec.choice("profile", name),
+      machinekit.component.Procurement.ProcurementCodec.requirement("teeth", "1", null, null, count),
+      machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, width)
+    ]));
   }
 
   /** Thickness of a belt's band, tooth and backing together, in millimetres. */

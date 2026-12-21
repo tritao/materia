@@ -171,15 +171,15 @@ class HexBolt extends MachineComponent implements ScrewFastener {
       'Hex bolt $name$classSuffix',
       PropertyClasses.material(propertyClass),
       codeOnly);
-    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
-      .setToken("source", codeOnly ? "" : "ISO 4017")));
     this.spec = spec;
     this.length = length;
     this.propertyClass = propertyClass;
     drive = HexHead(spec.acrossFlats);
     thread = FastenerThreads.metric(spec.diameter, spec.pitch);
+    if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
+      .setToken("source", codeOnly ? "" : "ISO 4017")));
     addConnector("head", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("tip", Face, AssemblyFrames.axial(0, 0, -length));
     addFacet(new machinekit.component.CollisionHullFacet([

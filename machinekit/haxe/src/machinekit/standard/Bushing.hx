@@ -33,11 +33,11 @@ class Bushing extends MachineComponent {
     if (!(len > 0)) throw "Bushing needs a positive length";
     var size = '${Dimension.format(boreDiameter)}x${Dimension.format(od)}x${Dimension.format(len)}';
     super('BUSHING-$size', 'Plain bushing $size', "bronze");
-    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
-      "").setToken("ratingsBasis", "Stated")));
     this.boreDiameter = boreDiameter;
     this.outerDiameter = od;
     this.length = len;
+    addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
+      "").setToken("ratingsBasis", "Stated")));
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, this.length / 2));
     addConnector("back", Face, AssemblyFrames.axial(0, 0, this.length));

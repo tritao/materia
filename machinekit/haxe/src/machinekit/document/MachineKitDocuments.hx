@@ -27,13 +27,16 @@ class MachineKitDocuments {
     var inputs:Array<DefinitionInput> = [];
     for (parameter in type.parameters()) {
       var value = resolved.get(parameter.name);
+      if (value == null) throw 'Missing resolved component input "${parameter.name}"';
       inputs.push(definitionInput(parameter.name, parameter, value));
     }
     for (tool in component.toolSpecs()) {
       var defaults = tool.defaults();
-      for (parameter in tool.parameters()) inputs.push(definitionInput(ToolSpec.inputName(tool.name, parameter.name),
-        parameter,
-        defaults.get(parameter.name)));
+      for (parameter in tool.parameters()) {
+        var defaultVal = defaults.get(parameter.name);
+        if (defaultVal == null) throw 'Missing default tool input "${parameter.name}"';
+        inputs.push(definitionInput(ToolSpec.inputName(tool.name, parameter.name), parameter, defaultVal));
+      }
     }
     inputs.push(DefinitionInput.token("detail", "preview", ["preview", "envelope"]));
     var outputs = [new DefinitionOutput("body", DefinitionOutput.Geometry)];
@@ -123,9 +126,9 @@ class MachineKitDocuments {
         case Scalar:
           new DefinitionInput(name, "scalar", "1", number(value));
         case Length:
-          new DefinitionInput(name, "length", parameter.unit, number(value));
+          new DefinitionInput(name, "length", parameter.unit == null ? "mm" : parameter.unit, number(value));
         case Angle:
-          new DefinitionInput(name, "angle", parameter.unit, number(value));
+          new DefinitionInput(name, "angle", parameter.unit == null ? "deg" : parameter.unit, number(value));
         case Count:
           DefinitionInput.integer(name, integer(value));
         case Bool:

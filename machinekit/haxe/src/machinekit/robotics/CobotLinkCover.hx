@@ -19,13 +19,13 @@ class CobotLinkCover extends MachineComponent {
       gasket ? "Arm service-cover gasket" : "Removable arm service cover",
       gasket ? "nitrile rubber NBR" : "aluminium 6061",
       true);
+    this.length = length;
+    this.width = width;
+    this.gasket = gasket;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make(gasket ? "gasket cutting" : "CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.length = length;
-    this.width = width;
-    this.gasket = gasket;
     addConnector("back", Mount, AssemblyFrames.axial(0, 0, 0));
     var index = 1;
     for (p in boltPoints(length, width)) addConnector('bolt${index++}', Mount,

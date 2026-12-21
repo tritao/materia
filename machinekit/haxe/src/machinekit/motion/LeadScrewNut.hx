@@ -91,21 +91,6 @@ class LeadScrewNut extends MachineComponent {
     super('LEADNUT-${thread.designation}${flanged ? "" : "-BARREL"}${kind == AntiBacklash ? "" : "-" + Std.string(kind)}',
       'Lead screw nut, ${thread.designation}, $leadText mm lead',
       "bronze");
-    if (Std.isExactType(this, LeadScrewNut)) {
-      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-      if (dimensions != null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
-        machinekit.component.Procurement.ProcurementCodec.choice("family", Std.string(thread.family)),
-        machinekit.component.Procurement.ProcurementCodec.requirement("screwDiameter", "mm", null, null, screwDiameter),
-        machinekit.component.Procurement.ProcurementCodec.requirement("pitch", "mm", null, null, thread.pitch),
-        machinekit.component.Procurement.ProcurementCodec.requirement("starts", "1", null, null, thread.starts),
-        machinekit.component.Procurement.ProcurementCodec.choice("hand", Std.string(thread.hand)),
-        machinekit.component.Procurement.ProcurementCodec.choice("kind", Std.string(kind)),
-        machinekit.component.Procurement.ProcurementCodec.requirement("bodyDiameter", "mm", null, null,
-          dimensions.bodyDiameter),
-        machinekit.component.Procurement.ProcurementCodec.requirement("bodyLength", "mm", null, null,
-          dimensions.bodyLength)
-      ]));
-    }
     this.thread = thread;
     this.screwDiameter = screwDiameter;
     this.lead = lead;
@@ -121,6 +106,21 @@ class LeadScrewNut extends MachineComponent {
     this.kind = kind;
     explicitDimensions = dimensions != null;
     mountScrew = mountScrewSize;
+    if (Std.isExactType(this, LeadScrewNut)) {
+      addFacet(machinekit.component.EngineeringMetadata.assumed(""));
+      if (dimensions != null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
+        machinekit.component.Procurement.ProcurementCodec.choice("family", Std.string(thread.family)),
+        machinekit.component.Procurement.ProcurementCodec.requirement("screwDiameter", "mm", null, null, screwDiameter),
+        machinekit.component.Procurement.ProcurementCodec.requirement("pitch", "mm", null, null, thread.pitch),
+        machinekit.component.Procurement.ProcurementCodec.requirement("starts", "1", null, null, thread.starts),
+        machinekit.component.Procurement.ProcurementCodec.choice("hand", Std.string(thread.hand)),
+        machinekit.component.Procurement.ProcurementCodec.choice("kind", Std.string(kind)),
+        machinekit.component.Procurement.ProcurementCodec.requirement("bodyDiameter", "mm", null, null,
+          dimensions.bodyDiameter),
+        machinekit.component.Procurement.ProcurementCodec.requirement("bodyLength", "mm", null, null,
+          dimensions.bodyLength)
+      ]));
+    }
     addConnector("bore", Axis, AssemblyFrames.axial(0, 0, bodyLength / 2));
     addConnector("mountFace", Face, AssemblyFrames.axial(0, 0, flangeOffset + flangeThickness));
     var i = 1;

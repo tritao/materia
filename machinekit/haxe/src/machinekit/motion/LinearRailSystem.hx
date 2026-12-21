@@ -234,7 +234,7 @@ class LinearRailSystem {
     travelMax = railLength - spec.railEndMargin - spec.blockLength / 2;
     stroke = travelMax - travelMin;
     if (!(stroke > 0)) throw "Linear rail guide needs a positive stroke";
-    for (i in 0...blockCount) if (initialTravel(i)
+    for (i in 0...blockCount) if (travelMin + i * spec.blockLength
       > travelMax + 1e-9) throw "Linear rail is too short for the requested blocks";
     rail = LinearRail.metric(spec.designation, railLength);
     blocks = [for (i in 0...blockCount) LinearRailBlock.metric(spec.designation)];

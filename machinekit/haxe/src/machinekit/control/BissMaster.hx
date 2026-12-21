@@ -28,12 +28,12 @@ class BissMaster extends MachineComponent {
     for (value in [clockMHz, width, height, depth]) if (!(value > 0)
       || !Math.isFinite(value)) throw "A BiSS master needs finite positive ratings and dimensions";
     super('BISS-MASTER-$channels', "Controller BiSS-C master module (assumed ratings and envelope)", "device housing");
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.channels = channels;
     this.clockMHz = clockMHz;
     this.width = width;
     this.height = height;
     this.depth = depth;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     for (slot in 0...channels) addPort({
       name: channelName(slot),

@@ -57,9 +57,6 @@ class FlangeTappedPlate extends MachineComponent {
       "Tapped flange fixture plate",
       "aluminium 6061",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.housing = housing;
     this.screw = screw;
     this.thickness = thickness;
@@ -67,6 +64,9 @@ class FlangeTappedPlate extends MachineComponent {
     this.tapDepth = tapDepth;
     this.holeShift = holeShift;
     this.thread = nominal;
+    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, thickness));
     // Keep each tapped opening clear of the simulation hull. Circumscribed
     // square cutouts are a compact proxy that slightly enlarges each round

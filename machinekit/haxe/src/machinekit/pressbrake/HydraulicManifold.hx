@@ -14,8 +14,8 @@ class HydraulicManifold extends MachineComponent {
   public function new(outlets:Int) {
     if (outlets < 1 || outlets > 64) throw "Hydraulic manifold needs 1 to 64 outlets";
     super('HYDRAULIC-MANIFOLD-$outlets', 'Assumed $outlets-outlet hydraulic distribution block', "steel", true);
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.outlets = outlets;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "input", kind: Hydraulic, role: Consumer, iface: Thread("G1/2"), required: true});
     for (i in 1...outlets + 1) {

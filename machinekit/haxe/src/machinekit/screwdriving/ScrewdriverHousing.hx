@@ -39,11 +39,11 @@ class ScrewdriverHousing extends MachineComponent {
       null, strokeMm));
     if (springRate != null) terms.push(machinekit.component.Procurement.ProcurementCodec.requirement("springRate",
       "N/mm", springRate));
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), terms));
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.length = length;
     this.radius = radius;
     this.powered = powered;
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), terms));
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
     if (powered) addPort({

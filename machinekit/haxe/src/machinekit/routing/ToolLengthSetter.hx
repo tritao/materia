@@ -37,7 +37,7 @@ class ToolLengthSetter extends AssumedCatalogComponent {
   /** A base, a body and the sprung plunger on top. Envelope detail is its cylinder, which also sets the mass. */
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var r = n("diameter") / 2, h = n("height");
-    if (detail == Envelope) return massGeometry();
+    if (detail == Envelope) return Solids.named(Part.cylinder(r, h), "setter-envelope");
     return Solids.named(Part.revolve([
       {r: 0.0, z: 0.0},
       {r: r, z: 0.0},

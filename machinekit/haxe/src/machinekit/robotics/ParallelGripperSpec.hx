@@ -87,7 +87,8 @@ class ParallelGripperSpec {
     // Keep the housing inside the jaw's swept face envelope. The carriage and
     // piston rod then run beside the housing instead of through its collision hull.
     this.bodyWidth = Math.min(catalogueWidth, expectedPartWidth + openingTravel - 2 * HOUSING_SIDE_CLEARANCE);
-    var cylinder = this.cylinder();
+    var cylinder = new machinekit.pneumatic.PneumaticCylinder(cylinderFamily, cylinderBore, totalJawTravel / 2.0,
+      cylinderSpeed);
     this.ratedGripForce = cylinder.extendForce(600000);
     this.assumptions = [
       "generic gripper envelope",

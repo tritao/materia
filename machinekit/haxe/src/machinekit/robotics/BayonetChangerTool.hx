@@ -68,8 +68,8 @@ class BayonetChangerTool extends MachineComponent {
   public function new(designation:String) {
     var row = catalog().get(designation);
     super(row.designation, '${row.maker} ${row.label} tool-side bayonet', "aluminium 6061");
-    addFacet(new machinekit.component.ProcurementIntent(Buy(row.maker, row.designation, null)));
     this.spec = row;
+    addFacet(new machinekit.component.ProcurementIntent(Buy(row.maker, row.designation, null)));
     addConnector("master", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("payload", Mount, AssemblyFrames.axial(0, 0, row.lengthMm));
     for (i in 1...row.channels + 1) {

@@ -21,14 +21,14 @@ class ConvexPrism {
     this.id = id;
     this.extrusion = extrusion;
     base = polygon.copy();
-    for (point in base) if (point == null) fail("Polygon has a null vertex");
+    for (point in base) if (point == null) failFor(id, "Polygon has a null vertex");
     var origin = base[0], area = new Vector();
     for (i in 0...base.length) area = area.add(base[i].subtract(origin).cross(base[(i
       + 1) % base.length].subtract(origin)));
-    if (area.length() <= 1e-8) fail("Polygon has zero area");
+    if (area.length() <= 1e-8) failFor(id, "Polygon has zero area");
     var normal = area.normalized();
-    if (Math.abs(extrusion.dot(normal)) <= 1e-8) fail("Extrusion has no thickness perpendicular to the polygon");
-    for (point in base) if (Math.abs(point.subtract(origin).dot(normal)) > 1e-8) fail("Polygon is not planar");
+    if (Math.abs(extrusion.dot(normal)) <= 1e-8) failFor(id, "Extrusion has no thickness perpendicular to the polygon");
+    for (point in base) if (Math.abs(point.subtract(origin).dot(normal)) > 1e-8) failFor(id, "Polygon is not planar");
     normals = [normal];
     directions = [extrusion.normalized()];
     corners = base.copy();
@@ -42,7 +42,8 @@ class ConvexPrism {
       normals.push(edge.cross(extrusion).normalized());
     }
   }
-  function fail(reason:String):Void throw new SheetDiagnosis("press.convex-prism", reason, [id]);
+  static function failFor(id:String, reason:String):Void throw new SheetDiagnosis("press.convex-prism", reason, [id]);
+  function fail(reason:String):Void failFor(id, reason);
   public function vertices():Array<Vector> return corners.copy();
   public function faceNormals():Array<Vector> return normals.copy();
   public function edgeDirections():Array<Vector> return directions.copy();

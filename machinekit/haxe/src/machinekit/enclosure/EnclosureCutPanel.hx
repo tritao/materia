@@ -49,7 +49,9 @@ class EnclosureCutPanel extends EnclosurePanel {
       openingZ), cadkit.modeling.Vector.Y(), diameter / 2, -t, t)
       : b.boxBetween(openingX - openingWidth / 2, openingX + openingWidth / 2, -t, t, openingZ - openingHeight / 2,
       openingZ + openingHeight / 2);
-    return b.label(b.cutAll(super.record(b, detail), [tool], ["Opening"]), "Cut panel");
+    var base = super.record(b, detail);
+    if (base == null) return null;
+    return b.label(b.cutAll(base, [tool], ["Opening"]), "Cut panel");
   }
   /** Exact rectangular opening proxy; a round port uses its circumscribed square, matching other plate proxies. */
   override public function facets():Array<ComponentFacet> {
@@ -68,9 +70,11 @@ class EnclosureCutPanel extends EnclosurePanel {
   }
   override function get_bom():BomItem {
     var item = super.get_bom();
-    var data:machinekit.component.BomItem.BomProperties = item.properties;
-    var removed = diameter > 0 ? Math.PI * diameter * diameter / 4 : openingWidth * openingHeight;
-    data.areaM2 = (width * height - removed) * 1e-6;
+    var data = item.properties;
+    if (data != null) {
+      var removed = diameter > 0 ? Math.PI * diameter * diameter / 4 : openingWidth * openingHeight;
+      data.areaM2 = (width * height - removed) * 1e-6;
+    }
     return item;
   }
   public static function cutRecipeType():ComponentType {

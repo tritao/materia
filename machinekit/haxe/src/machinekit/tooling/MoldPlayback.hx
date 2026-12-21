@@ -203,8 +203,10 @@ class MoldPlayback {
     var assembly = CastingMoldCad.assembly(p), members = assembly.components(), poses = assembly.solvedPoses();
     var sequence = frames(p, review, [for (m in members) m.id]), cache = new Map<String, SceneArtifactPart>();
     for (m in members) {
+      var pose = poses.get(m.id);
+      if (pose == null) throw 'Missing solved pose for "${m.id}"';
       var local = m.component.geometry(), world:Part;
-      try world = PosedParts.moved(local, poses.get(m.id)) catch (error:Dynamic) {
+      try world = PosedParts.moved(local, pose) catch (error:Dynamic) {
         local.close();
         throw error;
       }
@@ -227,7 +229,8 @@ class MoldPlayback {
       var parts:Array<SceneArtifactPart> = [];
       for (id in frame.visibleMemberIds) {
         if (id != "cured-casting") {
-          parts.push(cache.get(id));
+          var cached = cache.get(id);
+          if (cached != null) parts.push(cached);
           continue;
         }
         var key = ToolingCodec.canonical(frame.castingPose), part = castCache.get(key);

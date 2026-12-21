@@ -120,7 +120,6 @@ class Pedestal extends MachineComponent {
       'Pedestal for ${flange.designation}, ${Dimension.format(column)} mm column, ${Dimension.format(height)} mm tall'
       + (hasDetails ? ", detailed base and services" : ""),
       "steel");
-    if (Std.isExactType(this, Pedestal)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.flange = flange;
     this.height = height;
     this.columnDiameter = column;
@@ -137,6 +136,7 @@ class Pedestal extends MachineComponent {
     levelingFootDiameter = actualFootDiameter;
     levelingFootHeight = actualFootDiameter > 0 ? actualFootHeight : 0;
     cablePathDiameter = actualCablePath;
+    if (Std.isExactType(this, Pedestal)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     var floorZ = -levelingFootHeight;
     addConnector("floor", Face, AssemblyFrames.axial(0, 0, floorZ));
     // Match the flange's locating-pin datum while facing its boss downward.

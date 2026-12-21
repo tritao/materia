@@ -12,13 +12,13 @@ class ScrewdriverCarrier extends MachineComponent {
   public function new(bit:ScrewdriverBit, maxTorque:Float, maxSpeed:Float, strokeMm:Float, springRate:Float) {
     if (bit == null) throw "Screwdriver carrier needs its fitted bit";
     super("CUSTOM-SCREWDRIVER-CARRIER", "Rotating screwdriver nose", "steel", true);
+    this.bit = bit;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("maxTorque", "N m", maxTorque),
       machinekit.component.Procurement.ProcurementCodec.requirement("maxSpeed", "rad/s", maxSpeed),
       machinekit.component.Procurement.ProcurementCodec.requirement("stroke", "mm", null, null, strokeMm)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.bit = bit;
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("bit", Mount, AssemblyFrames.axial(0, 0, 15));
     addConnector("tcp", Mount, materia.assembly.AssemblyFrames.translation(0, 0, 15 + bit.length));

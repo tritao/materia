@@ -65,7 +65,9 @@ class Fastenings {
         components.set(entry.id, entry.component);
         if (!entry.component.hasGeometry()) continue;
         try {
-          var part = posed(entry.component.geometry(ComponentDetail.Preview), poses.get(entry.id));
+          var pose = poses.get(entry.id);
+          if (pose == null) throw 'Missing solved pose for "${entry.id}"';
+          var part = posed(entry.component.geometry(ComponentDetail.Preview), pose);
           parts.set(entry.id, part);
           threads.set(entry.id, Threads.of(part));
         } catch (error:Dynamic) {
@@ -203,8 +205,10 @@ class Fastenings {
         if (intervening) continue;
         var engagement = Math.max(0, Math.min(end, target.maximum) - Math.max(start, target.minimum));
         var policy = policies == null ? null : policies.get(id);
+        var targetComponent = components.get(target.member);
+        if (targetComponent == null) continue;
         var diameters = policy != null
-          && policy.minimumDiameters != null ? policy.minimumDiameters : defaultMinimum(components.get(target.member),
+          && policy.minimumDiameters != null ? policy.minimumDiameters : defaultMinimum(targetComponent,
           diagnostics,
           id);
         if (diameters == null) continue;
@@ -220,7 +224,8 @@ class Fastenings {
           diagnostics.error("fastening.plain-shank", id, '$subject: plain shank enters the threaded bore');
           valid = false;
         }
-        if (bottoms(parts.get(target.member), target.bore, origin, axis, tip)) {
+        var targetPart = parts.get(target.member);
+        if (targetPart != null && bottoms(targetPart, target.bore, origin, axis, tip)) {
           diagnostics.error("fastening.blind-bottom",
             id,
             '$subject: screw tip at $tip mm exceeds blind bore end ${target.bore.maximum} mm');

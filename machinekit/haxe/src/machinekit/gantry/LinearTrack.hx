@@ -48,7 +48,6 @@ class LinearTrack extends AxisBuilder {
 
   public function new(travel:Float = 3000, initial:Float = 0) {
     super();
-    group("Track");
     if (!Math.isFinite(travel) || travel <= 0 || !Math.isFinite(initial) || initial < 0
       || initial > travel) throw "Track needs positive finite travel and an initial coordinate inside it";
     axis = {id: "track", lower: 0.0, upper: travel, initial: initial};
@@ -60,6 +59,12 @@ class LinearTrack extends AxisBuilder {
     var length = travel + 2 * (railMargin + blockOffset);
     var up = [0.0, 0, 1], along = [1.0, 0, 0];
     var frame = new TSlotExtrusion(80);
+    var railTop = 80 + guide.railHeight;
+    var carriageBottom = railTop + guide.blockHeight - guide.railHeight;
+    var flangeZero = AssemblyFrames.translation(0, 0, carriageBottom + 25 + flange.thickness);
+    var adapterHeight = flange.pilotHeight + 3;
+    mountZero = AssemblyFrames.translation(0, 0, flangeZero.z + adapterHeight);
+    group("Track");
     place("frameLeft", new GantryExtrusion(frame, length), AxisBuilder.orient(start, -170, 40, up, along));
     attach("frameRight",
       new GantryExtrusion(frame, length), AxisBuilder.orient(start, 170, 40, up, along), "frameLeft");
@@ -67,7 +72,6 @@ class LinearTrack extends AxisBuilder {
       new GantryPlate(drawing("frameEnd"), "track end", 80, 420, 40),
       AssemblyFrames.translation(end == 0 ? start - 40 : start + length + 40, 0, 0),
       "frameLeft");
-    var railTop = 80 + guide.railHeight;
     for (side in ["Left", "Right"]) attach('rail$side',
       LinearRail.metric("HGH15CA", length),
       AxisBuilder.orient(start, side == "Left" ? -170 : 170, railTop, up, along),
@@ -78,7 +82,6 @@ class LinearTrack extends AxisBuilder {
       LinearRailBlock.metric("HGH15CA"),
       AxisBuilder.orient(-blockOffset, -170, railTop, up, along),
       {x: 1.0, y: 0.0, z: 0.0});
-    var carriageBottom = railTop + guide.blockHeight - guide.railHeight;
     attach("carriage",
       new GantryPlate(drawing("carriage"), "track carriage", 520, 560, 25),
       AssemblyFrames.translation(0, 0, carriageBottom),
@@ -91,9 +94,7 @@ class LinearTrack extends AxisBuilder {
         AxisBuilder.orient(end == "Rear" ? -blockOffset : blockOffset, side == "Left" ? -170 : 170, railTop, up, along),
         "carriage");
     }
-    var flangeZero = AssemblyFrames.translation(0, 0, carriageBottom + 25 + flange.thickness);
     attach("armMount", flange, flangeZero, "carriage");
-    var adapterHeight = flange.pilotHeight + 3;
     attach("armAdapter",
       new GantryBoredBracket(drawing("armAdapter"),
       "track arm adapter",
@@ -106,7 +107,6 @@ class LinearTrack extends AxisBuilder {
       "armMount");
     addMemberConnector("armAdapter", "floor", AssemblyFrames.axial(0, 0, adapterHeight));
     exposeConnector("armMount", "armAdapter", "floor");
-    mountZero = AssemblyFrames.translation(0, 0, flangeZero.z + adapterHeight);
 
     var motor = NemaStepper.frame(34);
     var rating = motor.rating();

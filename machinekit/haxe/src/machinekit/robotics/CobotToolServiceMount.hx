@@ -18,12 +18,12 @@ class CobotToolServiceMount extends MachineComponent {
       "Prototype tool-service split collar " + (cap ? "socket half" : "lower half"),
       "aluminium 6061",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(Make("3D printing")));
     this.housing = housing;
     this.cap = cap;
     centre = housing.length / 2;
     if (housing.length < 16) throw "Terminal housing too short for service collar";
     radius = Math.max(housing.radiusAt(centre - 6), housing.radiusAt(centre + 6)) + 0.5;
+    addFacet(new machinekit.component.ProcurementIntent(Make("3D printing")));
     addConnector("housing", Mount, AssemblyFrames.identity());
     addConnector("socketMount",
       Mount,

@@ -107,12 +107,12 @@ class DeepGrooveBearing extends MachineComponent {
       + '${Dimension.format(spec.bore)}x${Dimension.format(spec.outside)}x${Dimension.format(spec.width)}',
       "bearing steel",
       codeOnly);
+    this.spec = spec;
+    this.shielded = shielded;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "ISO 15")));
-    this.spec = spec;
-    this.shielded = shielded;
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, spec.width / 2));
     addConnector("back", Face, AssemblyFrames.axial(0, 0, spec.width));

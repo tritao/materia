@@ -102,6 +102,8 @@ class CastingMoldView {
         }]
       });
     }
-    materia.presentation.PresentationCodec.validate(scene.assemblyDefinition, presentation);
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Casting mold scene is missing an assembly definition";
+    materia.presentation.PresentationCodec.validate(definition, presentation);
   }
 }

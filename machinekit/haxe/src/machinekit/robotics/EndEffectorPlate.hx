@@ -65,13 +65,13 @@ class EndEffectorPlate extends MachineComponent {
       'End-effector adapter plate for ${flange.designation}, ${toolBoltCount}x$toolMountScrew tool bolts on '
       + '$boltCircleText PCD',
       "aluminium 6061");
-    if (Std.isExactType(this, EndEffectorPlate)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.flange = flange;
     this.thickness = actualThickness;
     this.toolBoltCircleDiameter = actualBoltCircle;
     this.toolBoltCount = toolBoltCount;
     this.toolMountScrew = toolMountScrew;
     diameter = Math.max(flange.flangeDiameter, actualBoltCircle + toolScrew.spec.headDiameter + 2 * MIN_WEB);
+    if (Std.isExactType(this, EndEffectorPlate)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("robot", Mount, flange.pinAlignedFrame(0));
     addConnector("tool", Mount, flange.pinAlignedFrame(this.thickness));
     var i = 1;

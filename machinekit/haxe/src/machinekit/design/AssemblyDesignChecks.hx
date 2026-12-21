@@ -321,7 +321,9 @@ class AssemblyDesignChecks {
           frame: clearance.frame,
           volume: RingVolume(screw.headBearingRadius(), clearance.radius, c.depth, c.depth + c.bearingDepth)
         };
-        material(out, id + " head bearing", e, cache.local(members.get(ref.member)));
+        var refMember = members.get(ref.member);
+        if (refMember == null) throw 'Unknown assembly member "${ref.member}"';
+        material(out, id + " head bearing", e, cache.local(refMember));
       }
     }
     intervals.sort((a, b) -> a.start < b.start ? -1 : a.start > b.start ? 1 : 0);

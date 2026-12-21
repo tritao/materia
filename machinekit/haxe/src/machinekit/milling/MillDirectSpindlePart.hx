@@ -67,7 +67,9 @@ class MillDirectSpindlePart extends MachineComponent {
         for (p in [[-37.5, 0.0], [37.5, 0.0], [0.0, -37.5], [0.0, 37.5]]) cuts.push(Solids.named(Part.cylinderSpan(2.75,
           Bt30Cartridge.REAR - 1, D.ADAPTER_FLANGE + 1, p[0], p[1]), 'cartridge-bolt-${i++}'));
         i = 0;
-        for (p in new MillSpindleServo().mounting().holes) cuts.push(Solids.named(Part.cylinderSpan(5.1, top - 1,
+        var servoMounting = new MillSpindleServo().mounting();
+        if (servoMounting == null) throw "MillSpindleServo has no mounting flange";
+        for (p in servoMounting.holes) cuts.push(Solids.named(Part.cylinderSpan(5.1, top - 1,
           D.FACE + 1, p.x, p.y), 'motor-bolt-${i++}'));
         // Clamp-screw windows either side of the coupling.
         for (side in [-1, 1]) cuts.push(Solids.named(Part.box(60, 30,

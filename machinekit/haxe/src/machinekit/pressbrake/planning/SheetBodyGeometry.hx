@@ -39,18 +39,20 @@ class SheetBodyGeometry {
     this.allowance = allowance;
     this.maximumAngle = maximumAngle;
     var shape = SheetSolid.wallSolid(new Wall(wall, outline), thickness);
+    var measured:PhysicalProperties;
     try {
-      properties = shape.massProperties();
+      measured = shape.massProperties();
       shape.close();
     } catch (failure:Dynamic) {
       shape.close();
       throw failure;
     }
-    if (Math.abs(properties.volume - outline.area() * thickness) > Math.max(1e-8,
-      properties.volume * 1e-9)) throw new SheetDiagnosis("press.body-volume",
+    properties = measured;
+    if (Math.abs(measured.volume - outline.area() * thickness) > Math.max(1e-8,
+      measured.volume * 1e-9)) throw new SheetDiagnosis("press.body-volume",
       "Exact stock volume disagrees with developed area and thickness",
       [id]);
-    center = properties.centerOfMass;
+    center = measured.centerOfMass;
     var profile = SheetPrismProfile.of(id, outline, thickness, curveError);
     this.error = error + profile.curveError;
     solids = [];

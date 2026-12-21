@@ -28,8 +28,8 @@ class BallNut extends LeadScrewNut {
         boltCircleDiameter: 38,
         mountScrew: "M5"
       });
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.preloaded = preloaded;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     setMaterial("steel");
     addConnector("lubricator",
       Mount,

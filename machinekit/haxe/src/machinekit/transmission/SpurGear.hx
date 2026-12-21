@@ -92,8 +92,6 @@ class SpurGear extends MachineComponent {
     var description =
       'Spur gear module $moduleText, ${teeth} teeth${profileShift == 0 ? "" : ", profile shift ${Dimension.format(profileShift)}"}${backlash == 0 ? "" : ", backlash ${Dimension.format(backlash)} mm"}';
     super(designation, description, "steel");
-    if (Std.isExactType(this, SpurGear)) addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.moduleSize = moduleSize;
     this.teeth = teeth;
     this.pressureAngle = pressureAngle;
@@ -106,6 +104,8 @@ class SpurGear extends MachineComponent {
     this.outsideDiameter = outsideDiameter;
     this.rootDiameter = rootDiameter;
     this.tipToothThickness = tipToothThickness;
+    if (Std.isExactType(this, SpurGear)) addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("axis", ConnectorRole.Axis, AssemblyFrames.axial(0, 0, faceWidth / 2));
     addConnector("pitch", ConnectorRole.Pitch, AssemblyFrames.axial(0, -pitchDiameter / 2, faceWidth / 2));
   }

@@ -28,7 +28,6 @@ class GantryCableChain extends MachineComponent {
       chain.values().setToken("fixedHost",
       fixedHost).setToken("movingHost", movingHost).setToken("axis", axis).setNumber("positionOffset",
       positionOffset));
-    addFacet(EngineeringMetadata.assumed(""));
     chain.movingFrame(positionOffset);
     this.positionOffset = positionOffset;
     this.chain = chain;
@@ -36,6 +35,7 @@ class GantryCableChain extends MachineComponent {
     this.movingHost = movingHost;
     this.axis = axis;
     this.endConnector = "chain-" + axis + "-end";
+    addFacet(EngineeringMetadata.assumed(""));
     addConnector("fixed", Mount, F.identity());
     addConnector("moving", Mount, chain.movingFrame(positionOffset));
   }
@@ -50,7 +50,10 @@ class GantryCableChain extends MachineComponent {
       ]);
       return new ComponentType("machinekit.motion.routed-cable-chain", inputs, v -> {
         var cv = new ComponentValues();
-        for (p in CableChain.recipeType().parameters()) if (v.get(p.name) != null) cv.set(p.name, v.get(p.name));
+        for (p in CableChain.recipeType().parameters()) {
+          var val = v.get(p.name);
+          if (val != null) cv.set(p.name, val);
+        }
         return new GantryCableChain(new CableChain(cv),
           v.token("fixedHost"),
           v.token("movingHost"),
@@ -59,7 +62,10 @@ class GantryCableChain extends MachineComponent {
       }, false, false, ["fixedHost", "movingHost", "axis", "positionOffset"])
         .numbered(CableChain.partNumber).procured(_ -> Buy(null, null, null)).requiring(v -> {
         var cv = new ComponentValues();
-        for (p in CableChain.recipeType().parameters()) if (v.get(p.name) != null) cv.set(p.name, v.get(p.name));
+        for (p in CableChain.recipeType().parameters()) {
+          var val = v.get(p.name);
+          if (val != null) cv.set(p.name, val);
+        }
         return CableChain.recipeType().requirements(cv);
       });
     });

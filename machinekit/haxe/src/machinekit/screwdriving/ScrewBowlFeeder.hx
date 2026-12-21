@@ -72,10 +72,10 @@ private class FeederSolid extends MachineComponent {
   public function new(label:String, width:Float, length:Float, height:Float) {
     super(machinekit.component.PartNumbers.bounded('CUSTOM-FEEDER-$label-$width-$length-$height'), label, "steel",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     this.width = width;
     this.length = length;
     this.height = height;
+    addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addConnector("mount", Mount, AssemblyFrames.translation(0, 0, 0));
     addPort({name: "control", kind: Signal, role: Consumer, iface: ScrewFeederInterfaces.control(), required: false});
   }
@@ -90,9 +90,9 @@ private class FeederBowl extends MachineComponent {
   public function new(diameter:Float, height:Float) {
     super(machinekit.component.PartNumbers.bounded('CUSTOM-FEEDER-BOWL-$diameter-$height'), "Bulk screw bowl", "steel",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
     this.diameter = diameter;
     this.height = height;
+    addFacet(new machinekit.component.ProcurementIntent(Make("welding and machining")));
     var radius = diameter / 2;
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes([
       [-radius, -radius, 0.0, radius, radius, 4.0],

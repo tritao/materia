@@ -41,7 +41,6 @@ class SfuDrawingScrew extends LeadScrew {
     super(new LeadScrewThread(Ball, s.diameter, s.pitch, 1, RightHand, raceRootDiameter),
       length,
       "SFU-DRAWING-" + model + "-L" + Dimension.format(length));
-    addFacet(EngineeringMetadata.assumed(""));
     this.model = model;
     fixedEnd = end;
     floatingEnd = floatEnd;
@@ -52,6 +51,7 @@ class SfuDrawingScrew extends LeadScrew {
     journalStart = ends.couplingLength + ends.threadReliefLength;
     grooveStart = length - floatEnd + ends.ringSeatLength;
     grooveDepth = ends.grooveDepth;
+    addFacet(EngineeringMetadata.assumed(""));
     addConnector("raceStart", Mount, AssemblyFrames.axial(0, 0, fixedEnd));
     addConnector("fixedJournalStart", Axis, AssemblyFrames.axial(0, 0, journalStart));
     addConnector("floatingSeat", Axis, AssemblyFrames.axial(0, 0, length - floatingEnd));

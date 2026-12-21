@@ -45,7 +45,7 @@ class Gantry extends AxisBuilder {
   public final spec:GantrySpec;
   public final drawingNamespace:String;
   public final axes:Array<AxisSpec>;
-  public final flangeZero:AssemblyFrame;
+  public var flangeZero(default, null):AssemblyFrame = AssemblyFrames.identity();
   public final railMargin:Float;
   public final head:Null<RotaryHead>;
   var headMountZero:Null<AssemblyFrame> = null;
@@ -54,7 +54,6 @@ class Gantry extends AxisBuilder {
   public final rackMounts:Map<String, machinekit.assembly.RackMount> = [];
   public function new(spec:GantrySpec, drawingNamespace:String = "GANTRY") {
     super();
-    group("Positioning gantry");
     this.spec = spec;
     this.drawingNamespace = drawingNamespace;
     head = switch spec.head {
@@ -85,6 +84,7 @@ class Gantry extends AxisBuilder {
     railMargin = Math.max(Math.max(Math.max(80, Math.max(frame.size / 2 + 66, 89)),
       guide.railEndMargin + guide.blockLength / 2 + 20),
       guideY.railEndMargin + guideY.blockLength / 2 + spec.yBlockSpacing / 2 + 20);
+    group("Positioning gantry");
     var xGuideMargin = Math.max(Math.max(80, Math.max(frame.size / 2 + 66, 89)),
       guide.railEndMargin + guide.blockLength / 2 + 20);
     var guideOvertravel = (spec.frontGuides
@@ -448,11 +448,13 @@ class Gantry extends AxisBuilder {
     positionOffset:Float
   }> = [];
   function buildCableChains():Void {
+    var cableChain = spec.cableChain;
+    if (cableChain == null) return;
     for (axis in ["y", "x"]) {
       var travel = axis == "y" ? spec.travelY : spec.travelX,
         carrier = axis == "y" ? "beam" : "xCarriage",
         fixed = axis == "y" ? "frameLeft" : "beam";
-      var start = zeroPose(carrier), r = spec.cableChain.n("bendRadius"), direction = axisDirection(axis);
+      var start = zeroPose(carrier), r = cableChain.n("bendRadius"), direction = axisDirection(axis);
       var offset = axis == "x" ? spec.cableChainOffsetX : spec.cableChainOffsetY;
       var origin = [
         start.x + offset.x + direction[0] * travel / 2,
@@ -462,7 +464,7 @@ class Gantry extends AxisBuilder {
       var pose = AxisBuilder.orient(origin[0], origin[1], origin[2], direction, [0.0, 0, 1]);
       var room = axisOvertravel(axis);
       var member = "cableChain" + axis.toUpperCase(),
-        values = spec.cableChain.values().setNumber("travel",
+        values = cableChain.values().setNumber("travel",
           travel + 2 * room);
       var chain = new machinekit.motion.CableChain(values);
       var routed = new GantryCableChain(chain, fixed, carrier, axis, room);
@@ -827,7 +829,9 @@ class Gantry extends AxisBuilder {
     var peak = 0.0, regeneration = 0.0;
     for (axis in ["x", "y", "z"]) {
       if (GantrySpec.isStepper(spec.motorFor(axis))) continue;
-      var part = spec.motorPart(axis), drive = part.motorDrive(), winding = drive.electricalRating();
+      var part = spec.motorPart(axis), drive = part.motorDrive();
+      if (drive == null) continue;
+      var winding = drive.electricalRating();
       if (winding == null) continue;
       var driver = driverPart(part),
         load = new machinekit.motion.ServoElectricalLoad(drive.actuator("sizing", "joint", spec.supplyVoltage.volts(),

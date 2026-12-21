@@ -37,12 +37,12 @@ class DriveWheel extends MachineComponent {
       'Drive wheel, ${Dimension.format(diameter)} x ${Dimension.format(width)} mm, ${Dimension.format(boreDiameter)} mm bore',
       "polyurethane PU",
       true);
-    if (Std.isExactType(this, DriveWheel)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.diameter = diameter;
     this.width = width;
     this.boreDiameter = boreDiameter;
     this.hubDiameter = hubDiameter;
     this.hubLength = hubLength;
+    if (Std.isExactType(this, DriveWheel)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("bore", Shaft, AssemblyFrames.axial(0, 0, 0));
     addConnector("centre", Axis, AssemblyFrames.axial(0, 0, hubLength + width / 2));
   }

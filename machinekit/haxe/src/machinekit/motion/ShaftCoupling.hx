@@ -57,18 +57,17 @@ class ShaftCoupling extends MachineComponent {
       b = Dimension.format(boreB),
       size = '${Dimension.format(od)}x${Dimension.format(len)}';
     super('COUPLING-${a}x$b-$size', 'Shaft coupling $a to $b mm, $size', "aluminium 6061");
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.boreA = boreA;
     this.boreB = boreB;
     this.outerDiameter = od;
     this.length = len;
     setScrew = this.outerDiameter <= 20 ? "M3" : this.outerDiameter <= 30 ? "M4" : "M5";
-    var screw = setScrewPart(10);
-    setScrewHoleDiameter = screw.spec.tapDrill;
+    setScrewHoleDiameter = SocketHeadCapScrew.catalog().get(setScrew).tapDrill;
     var resolvedScrews = setScrews == null ? defaultSetScrews(len) : setScrews.copy();
-    validateSetScrews(resolvedScrews);
     this.setScrews = resolvedScrews;
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
+    validateSetScrews(resolvedScrews);
     addConnector("sideA", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("axis", Axis, AssemblyFrames.axial(0, 0, this.length / 2));
     addConnector("sideB", Face, AssemblyFrames.axial(0, 0, this.length));

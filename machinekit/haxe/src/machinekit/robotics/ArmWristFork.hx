@@ -28,11 +28,11 @@ class ArmWristFork extends MachineComponent {
       "Spherical wrist clevis, assumed dimensions",
       "aluminium 6061",
       true);
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.length = length;
     this.span = span;
     this.wall = wall;
     this.depth = depth;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("start", Mount, AssemblyFrames.alongY(span / 2, 0, 0, 1, 0, 0));
     addConnector("end", Mount, AssemblyFrames.axial(0, 0, length));
   }

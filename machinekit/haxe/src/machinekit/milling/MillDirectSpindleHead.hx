@@ -41,7 +41,9 @@ class MillDirectSpindleHead extends MillSpindlePayload {
     var motor = spindle.motor;
     fixed("motor", motor, F.fromRotationMatrix(0, y, z + MillDirectSpindle.FACE, down), "adapter");
     var i = 0;
-    for (p in motor.mounting().holes)
+    var motorMounting = motor.mounting();
+    if (motorMounting == null) throw "Spindle motor has no mounting flange";
+    for (p in motorMounting.holes)
       fixed('motorBolt${i++}', SocketHeadCapScrew.metric("M12", 30),
         F.translation(p.x, y - p.y, z + MillDirectSpindle.FACE + MillSpindleServo.FLANGE), "motor");
     fixed("cylinder", part("cylinder"), gauge, "motor");

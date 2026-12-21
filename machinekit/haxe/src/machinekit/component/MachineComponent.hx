@@ -27,11 +27,13 @@ class MachineComponent {
   /** The flange this part bolts to a host with, when it has one; a motor's is its axis motor flange. */
   public function mountingFace():Null<MountingFace> {
     var motor = axisMotor();
-    return motor == null ? null : new MountingFace(motor.flange.face,
-      motor.flange.face,
-      depth -> motor.mountingHoles(depth),
+    if (motor == null) return null;
+    final found = motor;
+    return new MountingFace(found.flange.face,
+      found.flange.face,
+      depth -> found.mountingHoles(depth),
       null,
-      motor.tappedHostHoles());
+      found.tappedHostHoles());
   }
   /**
 	 * The faces where this part is bolted to another, with the holes they know (see `BoltedFace`). `JointFasteners` derives
@@ -299,7 +301,7 @@ class MachineComponent {
       bom.manufacturingVariant = variant.id;
       bom.manufacturingProcess = variant.process;
     }
-    return cachedBom;
+    return bom;
   }
 
   /** Rating maturity is supplied by engineering metadata when available. */
@@ -579,7 +581,10 @@ class MachineComponent {
   public function values():ComponentValues {
     if (recipeInputs == null) throw 'Component "$designation" has no recipe values';
     var result = new ComponentValues(), recipe = componentType();
-    for (name in recipeInputs.names()) if (name != "material") result.set(name, recipeInputs.get(name));
+    for (name in recipeInputs.names()) if (name != "material") {
+      var val = recipeInputs.get(name);
+      if (val != null) result.set(name, val);
+    }
     if (recipe == null || recipe.materialEditable) result.setToken("material", materialSpec());
     return result;
   }

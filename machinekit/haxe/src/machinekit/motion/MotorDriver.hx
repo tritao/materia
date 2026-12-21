@@ -231,11 +231,11 @@ class MotorDriver extends MachineComponent {
       == null ? "-WIRED" : '-${Dimension.format(statedVoltage.volts())}V'),
       '$designation motor driver, ${Dimension.format(row.maximumCurrent)} A rms maximum',
       "aluminium 6061");
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.rating = row;
     this.current = current;
     this.microsteps = microsteps;
     this.statedVoltage = statedVoltage;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "power",
       kind: ElectricalPower, role: Consumer, iface: Unspecified, required: statedVoltage == null});

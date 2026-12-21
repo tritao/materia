@@ -130,7 +130,11 @@ class MillZAxisLayout {
       carriageWidth / 2 - 12).setNumber("reach",
       headBack - spindleY + spindle.diameter() / 2 + 10).setNumber("spindleReach",
       headBack - spindleY);
-    if (options.head != null) for (name in options.head.names()) headValues.set(name, options.head.get(name));
+    var headOverrides = options.head;
+    if (headOverrides != null) for (name in headOverrides.names()) {
+      var val = headOverrides.get(name);
+      if (val != null) headValues.set(name, val);
+    }
     var resolvedHead = new MillZHead(headValues);
     if (resolvedHead.parameterNumber("height") != headHeight || resolvedHead.parameterNumber("spindleReach")
       != headBack - spindleY || resolvedHead.parameterNumber("rearWidth")

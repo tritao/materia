@@ -202,9 +202,11 @@ class InsertAnchorGeometry {
       checks:Array<ToolingValidation> = [];
     try {
       for (member in assembly.components()) {
+        var memberPose = poses.get(member.id);
+        if (memberPose == null) throw 'Missing solved pose for "${member.id}"';
         var local = member.component.geometry();
         parts.push(local);
-        var shape = PosedParts.moved(local, poses.get(member.id));
+        var shape = PosedParts.moved(local, memberPose);
         parts.push(shape);
         shape.shape.setThreadedFaces([]);
         placed.set(member.id, shape);
@@ -224,9 +226,11 @@ class InsertAnchorGeometry {
             hardware.insertId)) continue;
           for (id in own) {
             var a = bounds.get(id), b = bounds.get(member.id), disjoint = false;
+            if (a == null || b == null) continue;
             for (axis in 0...3) if (Math.min(a[axis + 3], b[axis + 3]) <= Math.max(a[axis], b[axis])) disjoint = true;
             if (disjoint) continue;
             var anchor = placed.get(id), other = placed.get(member.id);
+            if (anchor == null || other == null) continue;
             var common = anchor.intersect(other);
             var volume:Float;
             try volume = common.volume() catch (error:Dynamic) {

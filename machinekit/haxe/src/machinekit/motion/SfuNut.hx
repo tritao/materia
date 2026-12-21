@@ -25,8 +25,8 @@ class SfuNut extends LeadScrewNut {
         boltCircleDiameter: s.pcd,
         mountScrew: s.mount
       });
-    addFacet(EngineeringMetadata.assumed(""));
     spec = s;
+    addFacet(EngineeringMetadata.assumed(""));
     setMaterial("steel");
   }
   override public function boltPattern():Array<{x:Float, y:Float}> return [for (a in [45, 90, 135, 225, 270, 315]) {

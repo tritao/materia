@@ -55,8 +55,8 @@ class LimitSwitch extends MachineComponent implements SwitchPart {
   public function new(designation:String = "GENERIC-ROLLER-MICROSWITCH") {
     var row = catalog().get(designation);
     super(designation, "Assumed generic roller micro-switch", "plastic");
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("trip", Face,
       AssemblyFrames.axial(row.width * 0.4, 0, row.depth + row.rollerDiameter - row.pretravel));

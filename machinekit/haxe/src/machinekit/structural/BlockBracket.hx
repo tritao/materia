@@ -25,12 +25,12 @@ class BlockBracket extends MachineComponent {
         || !(block.max[i] - block.min[i] > 0)) throw 'Bracket "$name" has an empty or nonfinite block';
     }
     super(numberFor(name, blocks), name, material, true);
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.label = name;
     this.blocks = [for (block in blocks) {
       min: block.min.copy(), max: block.max.copy()
     }];
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.blocks.sort((a, b) -> Reflect.compare(blockKey(a), blockKey(b)));
     // Preserve the space inside an L-shaped support in simulation and planning.
     addFacet(CollisionHullFacet.fromBoxes([for (block in this.blocks)[

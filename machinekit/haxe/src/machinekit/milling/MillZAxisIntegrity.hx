@@ -68,9 +68,11 @@ class MillZAxisIntegrity {
       (l.carriageBack + f.columnFront - l.block.spec.railHeight) / 2,
       l.headCentre + span - l.block.spec.blockLength / 2 + lower));
     for (member in axis.components()) if (StringTools.startsWith(member.id, "headBolt")) {
+      var pose = poses.get(member.id);
+      if (pose == null) throw 'Missing solved pose for "${member.id}"';
       var local = member.component.geometry();
       owned.push(local);
-      var part = PosedParts.moved(local, poses.get(member.id));
+      var part = PosedParts.moved(local, pose);
       owned.push(part);
       var b = PosedParts.boxOf(part);
       swept.push(box(owned,
@@ -83,9 +85,11 @@ class MillZAxisIntegrity {
     }
     var framePoses:Map<String, AssemblyFrame> = frame.solvedPoses();
     for (member in frame.components()) {
+      var framePose = framePoses.get(member.id);
+      if (framePose == null) throw 'Missing solved frame pose for "${member.id}"';
       var local = member.component.geometry();
       owned.push(local);
-      var fixed = PosedParts.moved(local, framePoses.get(member.id));
+      var fixed = PosedParts.moved(local, framePose);
       owned.push(fixed);
       local.close();
       for (sweep in swept) noOverlap(out, sweep, fixed, 'full-stroke clearance to ${member.id}');
@@ -97,9 +101,11 @@ class MillZAxisIntegrity {
     }
     var barrels = [for (m in axis.components()) if (StringTools.startsWith(m.id, "counterbalanceBarrel")) m.id];
     for (id in l.drive.stationary().concat(["railLeft", "railRight"]).concat(barrels)) {
+      var pose = poses.get(id);
+      if (pose == null) throw 'Missing solved pose for "$id"';
       var part = axis.components().filter(m -> m.id == id)[0].component.geometry();
       owned.push(part);
-      var fixed = PosedParts.moved(part, poses.get(id));
+      var fixed = PosedParts.moved(part, pose);
       owned.push(fixed);
       part.close();
       for (sweep in swept) noOverlap(out, sweep, fixed, 'full-stroke clearance to $id');

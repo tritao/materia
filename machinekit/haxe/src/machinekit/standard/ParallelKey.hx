@@ -83,12 +83,12 @@ class ParallelKey extends MachineComponent {
       'Form B parallel key $size, ${Dimension.format(length)} mm long',
       "steel C45",
       codeOnly);
+    this.spec = spec;
+    this.length = length;
     if (codeOnly) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", codeOnly ? "Stated" : "Catalog").setToken("errorsBasis", "Assumed")
       .setToken("source", codeOnly ? "" : "DIN 6885-1")));
-    this.spec = spec;
-    this.length = length;
     addConnector("seat", Face, AssemblyFrames.axial(0, 0, length / 2));
   }
 

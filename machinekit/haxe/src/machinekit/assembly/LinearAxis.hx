@@ -56,9 +56,6 @@ class Carriage extends MachineComponent {
     super(numberFor(boreDiameter, width, length, guideSpacing, guideSeatDiameter, nut, guideSeatFit, railMountY),
       'Lead-screw carriage ${widthText}x${widthText}x$lengthText',
       "aluminium 6061");
-    if (Std.isExactType(this, Carriage))
-      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-        .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.boreDiameter = boreDiameter;
     this.width = width;
     this.length = length;
@@ -68,6 +65,9 @@ class Carriage extends MachineComponent {
     this.railMountY = railMountY == null ? 0 : railMountY;
     this.hasRailMount = railMountY != null;
     this.nut = nut;
+    if (Std.isExactType(this, Carriage))
+      addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+        .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("bore", Axis, AssemblyFrames.axial(0, 0, length / 2));
     addConnector("nutMount", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("guideA", Axis, AssemblyFrames.axial(-guideSpacing, 0, length / 2));
@@ -294,7 +294,7 @@ class LinearAxis extends MachineAssembly {
       guideRodB = guideSystem.rodB;
       guideBearingA = guideSystem.bearingA;
       guideBearingB = guideSystem.bearingB;
-      railGuide = LinearRailSystem.forProfile(railProfile,
+      railGuide = LinearRailSystem.forProfile(profileSpec.designation,
         stroke + 2 * profileSpec.railEndMargin + profileSpec.blockLength);
       railGuideOffset = travelMin - railGuide.travelMin;
     }

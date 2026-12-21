@@ -99,12 +99,12 @@ class HexFlangeBolt extends MachineComponent implements ScrewFastener {
       "Full-form hex flange bolt " + spec.size + "x" + Dimension.format(length),
       PropertyClasses.material(propertyClass),
       false);
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed").setToken("source", "ISO 4162")));
     this.spec = spec;
     this.length = length;
     this.propertyClass = propertyClass;
     thread = FastenerThreads.metric(spec.diameter, spec.pitch);
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Catalog").setToken("errorsBasis", "Assumed").setToken("source", "ISO 4162")));
     addConnector("head", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("tip", Face, AssemblyFrames.axial(0, 0, -length));
     addFacet(new machinekit.component.CollisionHullFacet([

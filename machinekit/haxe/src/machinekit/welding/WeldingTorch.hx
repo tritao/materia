@@ -54,13 +54,13 @@ class WeldingTorch extends MachineComponent {
       'Robot MIG torch, ${Dimension.format(bendDegrees)} degree swan neck, breakaway mount',
       "brass",
       true);
+    this.bendDegrees = bendDegrees;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.choice("process", "MIG"),
       machinekit.component.Procurement.ProcurementCodec.requirement("neckBend", "deg", null, null, bendDegrees),
       machinekit.component.Procurement.ProcurementCodec.choice("mount", "breakaway")
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.bendDegrees = bendDegrees;
     addConnector("robot", Mount, AssemblyFrames.axial(0, 0, 0));
     var bend = bendRadians(), reach = tipEnd() + STICKOUT;
     // The neck's mount: at the bend, with the joint axis (+Y) along the nozzle, as a part's axial connector has it.

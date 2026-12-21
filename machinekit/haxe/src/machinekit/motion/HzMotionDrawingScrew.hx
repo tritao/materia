@@ -43,6 +43,8 @@ class HzMotionDrawingScrew extends LeadScrew {
       length,
       'HZMOTION-DRAWING-$endProfile-L${Dimension.format(length)}');
     this.endProfile = endProfile;
+    fixedEnd = fixedEndFor(endProfile);
+    floatingEnd = floatingEndFor(endProfile);
     // Bought ground from the maker's drawing (NJPE/HZMotion machined ends): the thread, length and end profile select the part.
     if (machinekit.component.EngineeringMetadata.of(this) == null)
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
@@ -53,8 +55,6 @@ class HzMotionDrawingScrew extends LeadScrew {
       machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, length),
       machinekit.component.Procurement.ProcurementCodec.choice("endProfile", endProfile)
     ]));
-    fixedEnd = fixedEndFor(endProfile);
-    floatingEnd = floatingEndFor(endProfile);
     addConnector("fixedShoulder", Mount, AssemblyFrames.axial(0, 0, fixedEnd));
     addConnector("floatingSeat", Axis, AssemblyFrames.axial(0, 0, length - floatingEnd));
   }

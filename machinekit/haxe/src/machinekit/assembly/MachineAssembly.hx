@@ -780,12 +780,12 @@ typedef MachineAssemblyMassProperties = {
     var proposals:Array<TransmissionRecord> = [];
     var flat = derived();
     flat.diagnostics.throwIfErrors();
-    for (belt in values.keys()) {
+    for (belt => calibration in values) {
       var found = false;
       for (entry in drives.transmissions) switch entry.source {
         case TimingBelt(id, _) if (id == belt):
           var proposed = DriveSystem.copyTransmission(entry, same);
-          proposed.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(values.get(belt), same);
+          proposed.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration, same);
           DriveSystem.resolve(flat, proposed, null, true);
           proposals.push(proposed);
           found = true;
@@ -1371,7 +1371,8 @@ typedef MachineAssemblyMassProperties = {
         joint.closureTolerance,
         joint.limits);
       if (joint.passive == true) model.setPassive(join(prefix, joint.id));
-      if (joint.stop != null) model.setJointStop(join(prefix, joint.id), joint.stop);
+      var stop = joint.stop;
+      if (stop != null) model.setJointStop(join(prefix, joint.id), stop);
     }
     for (occurrence in mechanical.occurrences) if (occurrence.grounded == true) model.ground(join(prefix,
       occurrence.id));
@@ -1465,7 +1466,9 @@ typedef MachineAssemblyMassProperties = {
   /** A member connector in that member's local frame. */
   public function memberConnectorFrame(instanceId:String, connectorName:String):AssemblyFrame {
     requireConnector(instanceId, connectorName);
-    return copyFrame(connectorFrame(instanceId, connectorName));
+    var frame = connectorFrame(instanceId, connectorName);
+    if (frame == null) throw 'Unknown connector "$instanceId/$connectorName"';
+    return copyFrame(frame);
   }
 
   public function hasMemberConnector(instanceId:String,
@@ -1537,8 +1540,14 @@ typedef MachineAssemblyMassProperties = {
       copy.includePath = prefix;
       flat.definition.joints.push(copy);
     }
-    for (coupling in mechanical.couplings) flat.definition.couplings.push(MechanicalAssembly.copyCoupling(coupling,
-      map));
+    if (mechanical.couplings.length > 0) {
+      var couplings = flat.definition.couplings;
+      if (couplings == null) {
+        couplings = [];
+        flat.definition.couplings = couplings;
+      }
+      for (coupling in mechanical.couplings) couplings.push(MechanicalAssembly.copyCoupling(coupling, map));
+    }
     for (entry in services.connections) flat.connections.push({
       id: map(entry.id),
       fromInstance: map(entry.fromInstance),
@@ -1644,7 +1653,9 @@ typedef MachineAssemblyMassProperties = {
     if (id.indexOf("/") < 0) return;
     var flat = flat();
     for (joint in flat.definition.joints) if (joint.id == id) throw 'Duplicate assembly operation "$id"';
-    for (coupling in flat.definition.couplings) if (coupling.id == id) throw 'Duplicate assembly operation "$id"';
+    var flatCouplings = flat.definition.couplings;
+    if (flatCouplings != null) for (coupling in flatCouplings)
+      if (coupling.id == id) throw 'Duplicate assembly operation "$id"';
     for (existing in flat.connections) if (existing.id == id) throw 'Duplicate assembly operation "$id"';
   }
 

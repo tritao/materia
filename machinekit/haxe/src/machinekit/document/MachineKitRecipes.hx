@@ -223,9 +223,8 @@ class MachineKitRecipes {
       }
 
       var targetDefinitions:Map<String, Definition> = new Map();
-      for (freshDefinitionId in groupsByFreshDefinition.keys()) {
-        var freshGroups = groupsByFreshDefinition.get(freshDefinitionId);
-        var retainedGroup:String = null, retainedSize = -1;
+      for (freshDefinitionId => freshGroups in groupsByFreshDefinition) {
+        var retainedGroup:Null<String> = null, retainedSize = -1;
         var matchedCount = 0;
         for (groupKey in freshGroups) {
           var matchedGroup = groups.get(groupKey);
@@ -254,6 +253,7 @@ class MachineKitRecipes {
       for (entry in entries) {
         var groupKey = entry.freshDefinition.id.value + ":" + entry.oldDefinition.id.value;
         var definition = targetDefinitions.get(groupKey);
+        if (definition == null) continue;
         var freshInputs:Map<String, DefinitionInput> = new Map();
         for (input in definition.inputs()) freshInputs.set(input.name, input);
 

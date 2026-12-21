@@ -18,8 +18,8 @@ class HydraulicSupply extends MachineComponent implements PressureSource {
   public function new(pressurePa:Float) {
     if (!Math.isFinite(pressurePa) || pressurePa < 0) throw "Hydraulic supply pressure must be finite and nonnegative";
     super('HYDRAULIC-SUPPLY-$pressurePa', "Assumed regulated hydraulic service", "steel", true);
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.pressurePa = pressurePa;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "P", kind: Hydraulic, role: Supply, iface: Thread("G1/2"), required: false});
     addPort({name: "T", kind: Hydraulic, role: Consumer, iface: Thread("G1/2"), required: false});

@@ -32,15 +32,15 @@ class WorkClamp extends MachineComponent {
       'Magnetic work clamp, ${Dimension.format(ratedCurrentA)} A',
       "steel",
       true);
+    this.ratedCurrentA = ratedCurrentA;
+    this.width = width;
+    this.depth = depth;
+    this.height = height;
     addFacet(new machinekit.component.ProcurementIntent(NotSupplied, [
       machinekit.component.Procurement.ProcurementCodec.choice("contact", "magnetic"),
       machinekit.component.Procurement.ProcurementCodec.requirement("current", "A", ratedCurrentA)
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.ratedCurrentA = ratedCurrentA;
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
     addConnector("contact", Mount, AssemblyFrames.axial(0, 0, 0));
     addPort({name: "lead",
       kind: ElectricalPower, role: Consumer, iface: WeldingInterfaces.weldCable(), required: true});

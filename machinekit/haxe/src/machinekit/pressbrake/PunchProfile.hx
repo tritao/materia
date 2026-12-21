@@ -40,30 +40,32 @@ class PunchProfile {
     this.includedAngle = includedAngle;
     this.height = height;
     this.upperSection = upperSection;
+    var th = tipRadius * (1 - Math.sin(includedAngle / 2));
+    var tw = tipRadius * Math.cos(includedAngle / 2);
     var maximum = 0.0;
     var minimum = height;
     for (point in upperSection.points()) {
-      if (point.z < tangentHeight() - 1e-9
+      if (point.z < th - 1e-9
         || point.z > height + 1e-9) throw 'Punch profile "$id" upper section exceeds its contact or height datum';
       maximum = Math.max(maximum, point.z);
       minimum = Math.min(minimum, point.z);
     }
-    if (Math.abs(maximum - height) > 1e-9 || Math.abs(minimum - tangentHeight())
+    if (Math.abs(maximum - height) > 1e-9 || Math.abs(minimum - th)
       > 1e-9) throw 'Punch profile "$id" upper section must reach the tangent and mounting datums';
     var points = upperSection.points();
     var edge = -1;
     for (i in 0...points.length) {
       var a = points[i], b = points[(i + 1) % points.length];
-      if (Math.abs(a.z - tangentHeight()) <= 1e-9 && Math.abs(b.z - tangentHeight()) <= 1e-9
-        && Math.abs(a.y + tangentWidth()) <= 1e-9 && Math.abs(b.y - tangentWidth()) <= 1e-9) edge = i;
+      if (Math.abs(a.z - th) <= 1e-9 && Math.abs(b.z - th) <= 1e-9
+        && Math.abs(a.y + tw) <= 1e-9 && Math.abs(b.y - tw) <= 1e-9) edge = i;
     }
     if (edge < 0) throw 'Punch profile "$id" needs a chord between its two contact tangents';
     contactEdge = edge;
     var before = points[(edge + points.length - 1) % points.length];
     var after = points[(edge + 2) % points.length];
     var slope = Math.tan(includedAngle / 2);
-    if (!(before.z > tangentHeight()) || !(after.z > tangentHeight()) || Math.abs(before.y + tangentWidth() + slope
-      * (before.z - tangentHeight())) > 1e-8 || Math.abs(after.y - tangentWidth() - slope * (after.z - tangentHeight()))
+    if (!(before.z > th) || !(after.z > th) || Math.abs(before.y + tw + slope
+      * (before.z - th)) > 1e-8 || Math.abs(after.y - tw - slope * (after.z - th))
       > 1e-8) throw 'Punch profile "$id" sides must meet its rounded tip tangentially';
   }
 

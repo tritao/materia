@@ -22,9 +22,9 @@ class BatterySimulator {
     this.storage = storage;
     this.initialChargeFraction = initialChargeFraction;
     chargeFraction = initialChargeFraction;
-    var voltage = openCircuitVoltage();
+    var voltage = openCircuitVoltageFor(storage, chargeFraction);
     supplyAvailable = voltage >= storage.cutoffVoltage && chargeFraction > 0;
-    state = observation(voltage, 0, Int64.ofInt(0));
+    state = observationFor(batteryId, storage, chargeFraction, voltage, 0, Int64.ofInt(0));
   }
 
   /**
@@ -80,15 +80,29 @@ class BatterySimulator {
     return 2.0 * powerWatts / (openCircuitVolts + Math.sqrt(discriminant));
   }
 
-  function openCircuitVoltage():Float return storage.emptyVoltage
+  static function openCircuitVoltageFor(storage:BatteryStorage, chargeFraction:Float):Float return storage.emptyVoltage
     + (storage.fullVoltage - storage.emptyVoltage) * chargeFraction;
 
-  function observation(voltage:Float, current:Float,
+  function openCircuitVoltage():Float return openCircuitVoltageFor(storage, chargeFraction);
+
+  static function observationFor(batteryId:String,
+      storage:BatteryStorage,
+      chargeFraction:Float,
+      voltage:Float,
+      current:Float,
       timestampNs:Int64):BatteryReading return new BatteryReading(batteryId,
     chargeFraction,
     Math.max(0.0, voltage),
     current,
     25.0,
     storage.capacityWh * chargeFraction,
+    timestampNs);
+
+  function observation(voltage:Float, current:Float,
+      timestampNs:Int64):BatteryReading return observationFor(batteryId,
+    storage,
+    chargeFraction,
+    voltage,
+    current,
     timestampNs);
 }

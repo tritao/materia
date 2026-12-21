@@ -412,14 +412,15 @@ class JointFasteners {
       if (a.face.holes == null) {
         // Drilled to suit: it takes the pattern of each receiving face under it (a seat for several rail blocks).
         for (b in candidates) {
-          if (b.face.holes == null) {
+          var bHoles = b.face.holes;
+          if (bHoles == null) {
             result.diagnostics.error("fasteners.suit",
               subject,
               '$subject is drilled to suit and so is ${b.member}#${b.face.id}: neither knows the hole pattern');
             continue;
           }
           var seat = AssemblyFrames.compose(AssemblyFrames.inverse(a.world), b.world);
-          var mapped:Array<BoltHole> = [for (hole in b.face.holes) {
+          var mapped:Array<BoltHole> = [for (hole in bHoles) {
             var at = AssemblyFrames.transformPoint(seat, hole.x, hole.y, 0);
             {
               x:at.x, y:at.y
@@ -595,7 +596,8 @@ class JointFasteners {
       var pin = DowelPin.metric(spec.size, length);
       var cuts = [{p: a, member: a.member}, {p: b, member: b.member}];
       for (side in cuts) if (!side.p.face.drawn) {
-        if (!members.get(side.member).machinable()) {
+        var sideMember = members.get(side.member);
+        if (sideMember == null || !sideMember.machinable()) {
           diagnostics.error("fasteners.machining", id,
             '$id: ${side.member} has dowel holes its geometry does not draw and does not cut derived holes');
           continue;
@@ -785,8 +787,9 @@ class JointFasteners {
     var matched = new Map<Int, Int>();
     var tappedHoles = b.face.holes;
     var drilled = tappedHoles == null;
+    var aFaceHoles = a.face.holes == null ? [] : a.face.holes;
     var index = 0;
-    for (hole in a.face.holes) {
+    for (hole in aFaceHoles) {
       var at = AssemblyFrames.transformPoint(local, hole.x, hole.y, 0);
       points.push({x: at.x, y: at.y});
       if (tappedHoles == null) {
@@ -822,7 +825,7 @@ class JointFasteners {
     if (a.face.width > 0) {
       var edge = EDGE_DIAMETERS * spec.diameter;
       var index = 0;
-      for (hole in a.face.holes) {
+      for (hole in aFaceHoles) {
         index++;
         if (Math.abs(hole.x) > a.face.width / 2 - edge + 1e-9
           || Math.abs(hole.y) > a.face.height / 2 - edge + 1e-9) diagnostics.error("fasteners.edge",
@@ -906,12 +909,18 @@ class JointFasteners {
       propertyClass) : SocketHeadCapScrew.metric(size, length, propertyClass);
     var host = b.member + "#" + b.face.id;
     if (drilled) {
-      if (!derived.exists(host)) derived.set(host, []);
-      for (point in points) derived.get(host).push({x: point.x, y: point.y, joint: id});
+      var hostList = derived.get(host);
+      if (hostList == null) {
+        hostList = [];
+        derived.set(host, hostList);
+      }
+      for (point in points) hostList.push({x: point.x, y: point.y, joint: id});
     }
+    var memberB = members.get(b.member);
+    var memberA = members.get(a.member);
     // The holes the parts are cut with, in their own frames.
     if (drilled) {
-      if (!members.get(b.member).machinable()) diagnostics.error("fasteners.machining",
+      if (memberB == null || !memberB.machinable()) diagnostics.error("fasteners.machining",
         id,
         '$id: ${b.member} is drilled to suit the joint but its geometry does not cut derived holes');
       else for (k => point in points) cutsOf(result, b.member).push({
@@ -927,7 +936,7 @@ class JointFasteners {
       });
     }
     if (nutted && !b.face.drawn) {
-      if (!members.get(b.member).machinable()) diagnostics.error("fasteners.machining",
+      if (memberB == null || !memberB.machinable()) diagnostics.error("fasteners.machining",
         id,
         '$id: ${b.member} has clearance holes its geometry does not draw and does not cut derived holes');
       else for (k => point in points) cutsOf(result, b.member).push({
@@ -943,7 +952,7 @@ class JointFasteners {
     }
     var aHoles:Array<BoltHole> = a.face.holes == null ? [] : a.face.holes;
     if (!a.face.drawn) {
-      if (!members.get(a.member).machinable()) diagnostics.error("fasteners.machining",
+      if (memberA == null || !memberA.machinable()) diagnostics.error("fasteners.machining",
         id,
         '$id: ${a.member} has clearance holes its geometry does not draw and does not cut derived holes');
       else for (k => hole in aHoles) {

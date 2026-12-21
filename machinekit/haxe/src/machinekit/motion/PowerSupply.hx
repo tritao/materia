@@ -40,8 +40,6 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
     super(numberFor(voltage.volts(), current.amps(), width, height, depth, outlets, regenerativePower),
       'DC supply, ${Dimension.format(voltage.volts())} V, ${Dimension.format(current.amps())} A',
       "aluminium 6061");
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.voltage = voltage;
     this.current = current;
     this.regenerativePower = regenerativePower;
@@ -49,6 +47,8 @@ class PowerSupply extends MachineComponent implements ElectricalSource {
     this.width = width;
     this.height = height;
     this.depth = depth;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     for (index in 1...outlets + 1) addPort({
       name: 'power$index',

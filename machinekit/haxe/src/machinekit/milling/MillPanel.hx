@@ -21,11 +21,11 @@ class MillPanel extends MachineComponent {
     super('MILL-PANEL-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}-$material',
       "Fabricated mill panel",
       material);
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.width = width;
     this.depth = depth;
     this.height = height;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     // Exact box geometry needs no tessellation hull or outward mesh offset.
     addFacet(machinekit.component.CollisionHullFacet.fromBoxes([[
       -width / 2,

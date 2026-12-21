@@ -85,7 +85,9 @@ class MillSpindleServo extends ServoMotor {
 
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var i = 0;
-    var holes = [for (p in mounting().holes) Solids.named(Part.cylinderSpan(6.75, -FLANGE - 1, 1, p.x, p.y),
+    var flange = mounting();
+    if (flange == null) throw "MillSpindleServo has no mounting flange";
+    var holes = [for (p in flange.holes) Solids.named(Part.cylinderSpan(6.75, -FLANGE - 1, 1, p.x, p.y),
       'flange-hole-${i++}')];
     holes.push(Solids.named(Part.cylinderSpan(BORE / 2, -rating.bodyLength - 1, rating.shaftLength + 1),
       "through-bore"));

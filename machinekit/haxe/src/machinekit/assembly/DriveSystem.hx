@@ -174,13 +174,14 @@ class DriveSystem {
       }
     }
     if (flat.switches.length > 0) {
-      mechanical.switches = [];
+      var switches = [];
+      mechanical.switches = switches;
       var state = new AssemblyState(mechanical);
       for (record in flat.switches) {
         var contact = copySwitch(record, id -> id);
         try {
           resolveSwitch(flat, contact, state);
-          mechanical.switches.push(contact);
+          switches.push(contact);
         } catch (error:Dynamic) flat.diagnostics.error("assembly.switch-geometry", contact.id, Std.string(error));
       }
     }
@@ -438,10 +439,10 @@ class DriveSystem {
         checked.throwIfErrors();
       }
       var part = flat.member(source.instanceId);
-      if (!delivered.external && part.electricalSource()
+      var supply = part.electricalSource();
+      if (!delivered.external && supply
         == null) throw 'Power source "${source.instanceId}/${source.portName}" does not state an output voltage';
-      if (!delivered.external) {
-        var supply = part.electricalSource();
+      if (!delivered.external && supply != null) {
         voltage = supply.outputRating(source.portName).voltage;
       }
     } else if (!trace.supplied && trace.chain.length > 1) throw ServiceNetwork.unsuppliedMessage(trace.chain);

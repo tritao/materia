@@ -43,7 +43,7 @@ class VacuumBlower extends AssumedCatalogComponent {
    */
   override public function geometry(detail:ComponentDetail = Preview):Part {
     var r = n("diameter") / 2, l = n("length"), port = Math.min(n("portDiameter"), 0.4 * r) / 2;
-    if (detail == Envelope) return massGeometry();
+    if (detail == Envelope) return Solids.named(Part.cylinder(r, l), "blower-envelope");
     var profile = [{r: 0.0, z: 0.0}, {r: r, z: 0.0}, {r: r, z: 0.3 * l}, {r: 0.62 * r, z: 0.3 * l}];
     // Cooling fins along the motor.
     var fins = 8, pitch = 0.6 * l / fins;

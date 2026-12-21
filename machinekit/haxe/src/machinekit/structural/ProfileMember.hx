@@ -107,7 +107,9 @@ class ProfileMember extends MachineComponent {
     if (Std.isOfType(profile, TSlotExtrusion)) {
       var slot:TSlotExtrusion = cast profile;
       if (portableSlot(slot)) {
-        values.setToken("system", slot.systemId).setNumber("width", slot.size).setNumber("height", slot.height);
+        var systemId = slot.systemId;
+        if (systemId == null) throw "Structural profile has no portable recipe";
+        values.setToken("system", systemId).setNumber("width", slot.size).setNumber("height", slot.height);
         var drawing = slot.drawingSection();
         return drawing == null ? values.setUnset("section") : values.setToken("section", drawing.sectionText());
       }

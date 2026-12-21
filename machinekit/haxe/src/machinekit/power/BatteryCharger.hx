@@ -53,6 +53,15 @@ class BatteryCharger extends MachineComponent {
       "Floor mounted mobile battery charger",
       "painted steel",
       true);
+    this.nominalVolts = nominalVolts;
+    this.outputWatts = outputWatts;
+    this.length = length;
+    this.width = width;
+    this.height = height;
+    this.massKg = massKg;
+    this.dockPositionToleranceMm = dockPositionToleranceMm;
+    this.dockHeadingToleranceRad = dockHeadingToleranceRad;
+    dockApproach = {x: -dockStandoff, y: 0, z: 0, qx: 0, qy: 0, qz: Math.sin(Math.PI / 4), qw: Math.cos(Math.PI / 4)};
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("outputVoltage", "V", null, null, nominalVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("outputPower", "W", outputWatts),
@@ -63,15 +72,6 @@ class BatteryCharger extends MachineComponent {
     ]));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.nominalVolts = nominalVolts;
-    this.outputWatts = outputWatts;
-    this.length = length;
-    this.width = width;
-    this.height = height;
-    this.massKg = massKg;
-    this.dockPositionToleranceMm = dockPositionToleranceMm;
-    this.dockHeadingToleranceRad = dockHeadingToleranceRad;
-    dockApproach = {x: -dockStandoff, y: 0, z: 0, qx: 0, qy: 0, qz: Math.sin(Math.PI / 4), qw: Math.cos(Math.PI / 4)};
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("dock", Mount, dockApproach);
     addPort({name: "grid", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});

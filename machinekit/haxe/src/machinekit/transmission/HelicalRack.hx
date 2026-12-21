@@ -109,7 +109,7 @@ class HelicalRack extends AssumedCatalogComponent {
           bottom,
           0));
       clip.close();
-      var result:Part = null;
+      var result:Part;
       try {
         result = raw.intersect(placed);
         raw.close();

@@ -34,6 +34,7 @@ class ToolSpec {
       for (candidate in inputs) if (candidate.name == name) input = candidate;
       if (input == null) throw 'Unknown input "$name" for tool "$this.name"';
       var value = overrides.get(name);
+      if (value == null) throw 'Missing input "$name" for tool "${this.name}"';
       input.validate(value);
       result.set(name, value);
     }

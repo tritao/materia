@@ -22,8 +22,10 @@ class ManufacturedSheetMotion {
       tooling:ProcessTooling,
       station:PressStationGeometry,
       orientation:BendOrientation) {
-    this.sheet = sheet.copy();
-    this.initial = new ManufacturedSheetState(initial);
+    var sheetCopy = sheet.copy();
+    var initialCopy = new ManufacturedSheetState(initial);
+    this.sheet = sheetCopy;
+    this.initial = initialCopy;
     this.bend = bend;
     this.tooling = tooling;
     this.station = station;
@@ -33,12 +35,20 @@ class ManufacturedSheetMotion {
       ["bend:" + bend]);
     var angle = Math.PI - Math.max(tooling.punchAngle, tooling.dieAngle) - 1e-8;
     if (sheet.bend(bend).angle < 0) angle = -angle;
-    inverse = new PressDepthInversion(bend, angle, atAngle);
+    inverse = new PressDepthInversion(bend,
+      angle,
+      a -> poseAt(sheetCopy, initialCopy, bend, tooling, station, orientation, a));
     contactDepth = inverse.contactDepth;
     limitDepth = inverse.limitDepth;
   }
   public function atDepth(depth:Float):PressSheetPose return inverse.atDepth(depth);
-  function atAngle(angle:Float):PressSheetPose {
+  static function poseAt(sheet:Sheet,
+      initial:ManufacturedSheetState,
+      bend:Int,
+      tooling:ProcessTooling,
+      station:PressStationGeometry,
+      orientation:BendOrientation,
+      angle:Float):PressSheetPose {
     var actual = new ManufacturedSheetState(initial).set(bend, angle);
     return PressSheetPose.manufactured(sheet, actual, bend, tooling, station, orientation);
   }

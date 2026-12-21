@@ -47,13 +47,13 @@ class SeatedPlate extends MachineComponent {
       name,
       material,
       true);
+    this.length = length;
+    this.width = width;
+    this.thickness = thickness;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.length = length;
-    this.width = width;
-    this.thickness = thickness;
     for (seat in seats) addConnector(seat.name, Mount, seat.frame);
   }
 

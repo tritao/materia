@@ -34,7 +34,6 @@ class ButtonHeadScrew extends MachineComponent {
       socketAcrossFlats:Float,
       socketDepth:Float) {
     super('ISO7380-$name-$length', 'button head screw $name x $length', "stainless A2-70");
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, "ISO 7380")));
     this.name = name;
     this.thread = FastenerThreads.metric(diameter, pitch);
     this.diameter = diameter;
@@ -43,6 +42,7 @@ class ButtonHeadScrew extends MachineComponent {
     this.headHeight = headHeight;
     this.socketAcrossFlats = socketAcrossFlats;
     this.socketDepth = socketDepth;
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, "ISO 7380")));
   }
 
   /** M3 x `length`: 5.7 mm head, 1.65 high, 2 mm hex socket. */

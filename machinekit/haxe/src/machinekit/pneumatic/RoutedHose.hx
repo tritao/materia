@@ -107,9 +107,6 @@ class RoutedHose extends MachineComponent {
       'Routed ${serviceKind == Vacuum ? "vacuum" : serviceKind == Pneumatic ? "air" : "screw delivery"} hose, ${Math.round(length)} mm cut',
       material,
       codeOnly);
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", stockRow == null ? "Assumed" : "Catalog").setToken("errorsBasis", "Assumed")
-      .setToken("source", stockRow == null ? "" : catalog().metadata(stockRow.designation).source)));
     this.route = copied;
     this.stockRow = stockRow;
     this.outerDiameterMm = outerDiameterMm;
@@ -117,6 +114,9 @@ class RoutedHose extends MachineComponent {
     this.lengthMm = length;
     this.massPerMetreKg = massPerMetreKg;
     this.serviceKind = serviceKind;
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", stockRow == null ? "Assumed" : "Catalog").setToken("errorsBasis", "Assumed")
+      .setToken("source", stockRow == null ? "" : catalog().metadata(stockRow.designation).source)));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("start", Mount, AssemblyFrames.axial(copied[0].x, copied[0].y, copied[0].z));
     var end = copied[copied.length - 1];

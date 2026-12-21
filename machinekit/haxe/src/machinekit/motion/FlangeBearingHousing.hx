@@ -41,9 +41,6 @@ class FlangeBearingHousing extends MachineComponent {
     var edge = Math.max(wall / 2, SocketHeadCapScrew.catalog().get(mountScrew).headDiameter / 2 + 1);
     var face = boltSpacing + 2 * edge;
     super('PILLOWBLOCK-${bearing.designation}', 'Flange bearing housing for ${bearing.designation}', "cast iron");
-    if (Std.isExactType(this, FlangeBearingHousing))
-      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-        .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.bearing = bearing;
     this.face = face;
     this.depth = depth;
@@ -51,6 +48,9 @@ class FlangeBearingHousing extends MachineComponent {
     this.mountScrew = mountScrew;
     this.fit = fit;
     this.allowance = BearingFit.housingAllowance(fit, bearing.outside);
+    if (Std.isExactType(this, FlangeBearingHousing))
+      addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+        .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("bore", Axis, AssemblyFrames.axial(0, 0, depth / 2));
     var i = 1;
     for (point in boltPattern()) addConnector('bolt${i++}', Mount, AssemblyFrames.axial(point.x, point.y, 0));

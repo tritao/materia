@@ -23,11 +23,11 @@ class FinePitchNut extends MachineComponent {
     super('FINE-NUT-M${Dimension.format(diameter)}x${Dimension.format(pitch)}-AF${Dimension.format(acrossFlats)}-H${Dimension.format(height)}',
       "Fine-pitch retaining nut (explicit dimensions)",
       "steel 8");
-    addFacet(EngineeringMetadata.assumed(""));
     this.diameter = diameter;
     this.pitch = pitch;
     this.acrossFlats = acrossFlats;
     this.height = height;
+    addFacet(EngineeringMetadata.assumed(""));
     addConnector("front", Face, AssemblyFrames.axial(0, 0, 0));
     addConnector("back", Face, AssemblyFrames.axial(0, 0, height));
   }

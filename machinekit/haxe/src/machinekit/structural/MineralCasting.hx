@@ -15,7 +15,8 @@ import materia.casting.BoxAlgebra;
 
 /** Source design cuts and openings; finished cavities have one neutral derivation. */
 class MineralCasting extends MachineComponent {
-  public final collisionHullQualification:CastingCollisionQualification;
+  public var collisionHullQualification(default, null):CastingCollisionQualification =
+    new CastingCollisionQualification(CastingCollisionStatus.Unsupported, "");
   final features:Array<CastingFeature>;
   final envelope:Array<CastingPrism>;
   static final recipe = new machinekit.cache.Once<ComponentType>();
@@ -71,21 +72,21 @@ class MineralCasting extends MachineComponent {
     if (v.number("cornerChamfer") < 0 || 2 * v.number("cornerChamfer") >= Math.min(v.number("width"),
       v.number("depth"))) throw "Casting chamfer consumes body";
     super("MINERAL-CASTING", "Mineral casting (purchase by casting mass, kg)", "mineral cast", false, v);
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     features = cuts;
     envelope = CastingEnvelope.build(v.number("width"),
       v.number("depth"),
       v.number("height"),
       v.number("cornerChamfer"));
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     var cavities = finishedCavities(), unsupported = cavities.filter(cavity -> !CastingCavities.supportsBoxes(cavity));
     if ((postCureBonds().length == 0
       || parameterToken("buildStage") == materia.casting.InsertStages.InsertStage.BeforeCasting)
       && parameterNumber("cornerChamfer") == 0 && unsupported.length == 0 && embeddedAnchors().length == 0) {
       var material = materialBoxes();
-      addFacet(CollisionHullFacet.fromBoxes([for (box in BoxAlgebra.compact(material)) BoxAlgebra.limits(box)]));
       collisionHullQualification = new CastingCollisionQualification(CastingCollisionStatus.Supported,
         "Exact disjoint-box material hulls");
+      addFacet(CollisionHullFacet.fromBoxes([for (box in BoxAlgebra.compact(material)) BoxAlgebra.limits(box)]));
     } else {
       collisionHullQualification = new CastingCollisionQualification(CastingCollisionStatus.Unsupported,
         postCureBonds().length > 0 ? "Post-cure receiver bores require non-box collision decomposition: "

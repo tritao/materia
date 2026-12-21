@@ -21,6 +21,9 @@ class IsolatedDcConverter extends PowerSupply {
     if (!Math.isFinite(inputVolts) || inputVolts <= 0 || !Math.isFinite(efficiency) || efficiency <= 0
       || efficiency > 1 || !Math.isFinite(massKg) || massKg <= 0) throw "Invalid isolated DC converter ratings";
     super(new DcVoltage(outputVolts), new DcCurrent(outputAmps), outlets, width, height, depth, regenerativePower);
+    this.inputVolts = inputVolts;
+    this.efficiency = efficiency;
+    this.massKg = massKg;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("inputVoltage", "V", null, null, inputVolts),
       machinekit.component.Procurement.ProcurementCodec.requirement("outputVoltage", "V", null, null, outputVolts),
@@ -32,9 +35,6 @@ class IsolatedDcConverter extends PowerSupply {
       machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, height),
       machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, depth)
     ]));
-    this.inputVolts = inputVolts;
-    this.efficiency = efficiency;
-    this.massKg = massKg;
     addPort({name: "dc", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: true});
     for (index in 1...outlets + 1) addConversion("dc", 'power$index');
     declareMass(massKg, new Vector(0, 0, depth / 2));

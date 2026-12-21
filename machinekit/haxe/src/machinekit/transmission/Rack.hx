@@ -73,7 +73,6 @@ class Rack extends MachineComponent {
     var designation = 'RACK-M$moduleText-${teethCount}T${backlash == 0 ? "" : "-B" + Dimension.format(backlash)}';
     var description = 'Rack module $moduleText, ${teethCount} teeth';
     super(designation, description, "steel");
-    if (Std.isExactType(this, Rack)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.moduleSize = moduleSize;
     this.teethCount = teethCount;
     this.faceWidth = faceWidth;
@@ -81,6 +80,7 @@ class Rack extends MachineComponent {
     this.barHeight = resolvedBarHeight;
     this.backlash = backlash;
     this.length = length;
+    if (Std.isExactType(this, Rack)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("axis", ConnectorRole.Axis, AssemblyFrames.axial(faceWidth / 2, 0, length / 2));
     addConnector("pitch", ConnectorRole.Pitch, AssemblyFrames.axial(faceWidth / 2, 0, 0));
   }

@@ -15,10 +15,10 @@ class Sfu20AxisPart extends MachineComponent {
     super(numberFor(kind, layout),
       "SFU20 axis " + kind,
       "aluminium 6061");
-    addFacet(new EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.kind = kind;
     this.layout = layout;
+    addFacet(new EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
   static function numberFor(kind:String, layout:Sfu20AxisLayout):String {
     var key = "v1:" + ComponentNumberKey.encode(layout.screwLength) + ":"
@@ -31,7 +31,7 @@ class Sfu20AxisPart extends MachineComponent {
     var l = layout;
     function box(w:Float, h:Float, l:Float, x:Float, y:Float, z:Float, label:String):cadkit.parametric.Feature
       return b.label(b.boxBetween(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, z + l), label);
-    var body:cadkit.parametric.Feature = null,
+    var body:cadkit.parametric.Feature,
       tools:Array<cadkit.parametric.Feature> = [],
       labels:Array<String> = [],
       holes:Array<cadkit.parametric.HoleSpec> = [];

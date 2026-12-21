@@ -89,12 +89,16 @@ class PartRecordings {
         return null;
       }
       // The envelope is the part's outer clearance volume: the joints' holes are not part of it.
-      var cuts = detail == ComponentDetail.Envelope ? [] : component.machinedCuts(), result = body;
+      var cuts = detail == ComponentDetail.Envelope ? [] : component.machinedCuts();
+      final recordedBody = body;
+      var result = recordedBody;
       // A sheet part's holes are cut in its blank, so its flat pattern carries them.
-      var sheet = Std.downcast(body, cadkit.sheetmetal.SheetFeature);
-      if (cuts.length > 0) builder.group("Fasteners",
-        () -> result = builder.label(sheet != null ? builder.sheetHoles(sheet, cuts)
-        : builder.holes(body, cuts), "Derived holes"));
+      var sheet = Std.downcast(recordedBody, cadkit.sheetmetal.SheetFeature);
+      if (cuts.length > 0) builder.group("Fasteners", () -> {
+        var target = sheet;
+        result = builder.label(target != null ? builder.sheetHoles(target, cuts)
+          : builder.holes(recordedBody, cuts), "Derived holes");
+      });
       builder.output(result);
       return builder;
     } catch (error:Dynamic) {
@@ -169,7 +173,7 @@ class PartRecordings {
       case _:
     }
     for (name => value in inputs) {
-      var named = try document.parameter(name) catch (_:Dynamic) null;
+      var named:Null<cadkit.parametric.NamedParameter> = try document.parameter(name) catch (_:Dynamic) null;
       if (named == null)
         throw 'Recorded part "$designation": recipe input "$name" is not a named parameter of its document';
       if (named.role != ParameterRole.Editable)

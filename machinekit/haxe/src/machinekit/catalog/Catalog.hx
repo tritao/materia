@@ -25,7 +25,9 @@ class Catalog<T> implements CatalogIndex {
 
   public function metadata(designation:String):CatalogMetadata {
     get(designation);
-    return metadataEntries.get(designation);
+    var entry = metadataEntries.get(designation);
+    if (entry == null) throw 'Unknown $kind "$designation"; known: ${order.join(", ")}';
+    return entry;
   }
 
   public function exists(designation:String):Bool return entries.exists(designation);

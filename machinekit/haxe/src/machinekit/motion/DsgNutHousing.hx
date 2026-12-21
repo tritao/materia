@@ -23,10 +23,10 @@ class DsgNutHousing extends MachineComponent {
     super("DSG-" + model + "-BD" + Dimension.format(baseThreadDepth) + "-FD" + Dimension.format(flangeThreadDepth),
       "DSG SFU nut housing " + model,
       "unspecified");
-    addFacet(EngineeringMetadata.assumed(""));
     spec = s;
     this.baseThreadDepth = baseThreadDepth;
     this.flangeThreadDepth = flangeThreadDepth;
+    addFacet(EngineeringMetadata.assumed(""));
     lockManufacturingMaterial("unspecified");
     addConnector("base", Mount, F.translation(0, 0, 0));
     addConnector("shaft", Axis, F.axial(0, s.shaftHeight, 0));

@@ -55,8 +55,6 @@ class MillCasting extends MachineComponent {
     super('MILL-${Std.string(kind).toUpperCase()}', 'Bench mill ${Std.string(kind).toLowerCase()}', "cast iron");
     if (bosses != null && bosses.length > 0 && kind != Column) throw "Only the column carries cast-in bosses";
     this.bosses = bosses == null ? [] : bosses.copy();
-    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.kind = kind;
     var dims = dimensions(kind);
     width = dims[0];
@@ -64,6 +62,8 @@ class MillCasting extends MachineComponent {
     height = dims[2];
     railSpacing = dims[3];
     screwHeight = height / 2;
+    addFacet(new machinekit.component.EngineeringMetadata(new ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Face, AssemblyFrames.axial(0, 0, height));
     addConnector("nut", Mount, AssemblyFrames.alongY(0, 0, screwHeight, 0, 1, 0));

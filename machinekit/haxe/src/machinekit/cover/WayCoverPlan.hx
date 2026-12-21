@@ -82,25 +82,29 @@ class WayCoverPlan {
     this.space = space;
     extended = space + stroke;
     var reach = extended - 2 * row.flangeThickness;
+    var foldsValue:Int, sectionsValue:Int, bodyValue:Float;
     switch row.kind {
       case Bellows:
-        folds = Math.ceil(reach / (row.ratio * row.foldCompressed) - 1e-9);
-        sections = 0;
-        body = folds * row.foldCompressed;
+        foldsValue = Math.ceil(reach / (row.ratio * row.foldCompressed) - 1e-9);
+        sectionsValue = 0;
+        bodyValue = foldsValue * row.foldCompressed;
       case Telescopic:
         var needed = Math.ceil((reach - row.overlap) / (row.sectionLength - row.overlap) - 1e-9);
-        sections = needed < 2 ? 2 : needed;
-        folds = 0;
+        sectionsValue = needed < 2 ? 2 : needed;
+        foldsValue = 0;
         // The sections nest along the cover: each further one adds its end fold to the folded stack.
-        body = row.sectionLength + (sections - 1) * row.stackStep;
+        bodyValue = row.sectionLength + (sectionsValue - 1) * row.stackStep;
     }
-    compressed = body + 2 * row.flangeThickness;
+    folds = foldsValue;
+    sections = sectionsValue;
+    body = bodyValue;
+    compressed = bodyValue + 2 * row.flangeThickness;
     if (compressed > space + 1e-9)
-      throw 'Way cover ${row.id} needs ${folds > 0 ? '$folds folds' : '$sections sections'} to reach ${r(extended)} mm and folds to ${r(compressed)} mm, but only ${r(space)} mm is free at the end stop';
-    var skin = body - 2 * AXIAL_GAP;
-    if (!(skin > LIP + 1)) throw 'Way cover ${row.id} folds to ${body} mm: too short for its skins';
+      throw 'Way cover ${row.id} needs ${foldsValue > 0 ? '$foldsValue folds' : '$sectionsValue sections'} to reach ${r(extended)} mm and folds to ${r(compressed)} mm, but only ${r(space)} mm is free at the end stop';
+    var skin = bodyValue - 2 * AXIAL_GAP;
+    if (!(skin > LIP + 1)) throw 'Way cover ${row.id} folds to ${bodyValue} mm: too short for its skins';
     // Each loose skin keeps its lip on the next smaller skin: neighbours are no farther apart than a skin is long less the lip.
-    var skins = Math.ceil((reach - body) / (skin - LIP) - 1e-9);
+    var skins = Math.ceil((reach - bodyValue) / (skin - LIP) - 1e-9);
     levels = skins < 1 ? 1 : skins;
   }
 

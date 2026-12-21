@@ -29,13 +29,13 @@ class ScrewdriverBit extends MachineComponent {
       "Replaceable screwdriver bit and vacuum sleeve",
       "steel",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.drive = drive;
     this.length = length;
     this.sleeveRadius = sleeveRadius;
     this.fitClearance = fitClearance;
+    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     var data = driveData();
     if (data.size.length == 0) throw "Screwdriver bit needs a drive size";
     switch drive {

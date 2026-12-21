@@ -41,12 +41,12 @@ class CasterWheel extends MachineComponent {
       'Swivel caster, ${Dimension.format(wheelDiameter)} mm wheel, ${Dimension.format(height)} mm high',
       "painted steel",
       true);
-    if (Std.isExactType(this, CasterWheel)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.wheelDiameter = wheelDiameter;
     this.wheelWidth = wheelWidth;
     this.height = height;
     this.trail = trail;
     this.plateSize = plateSize;
+    if (Std.isExactType(this, CasterWheel)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("swivel", Axis, AssemblyFrames.axial(0, 0, -PLATE_THICKNESS));
     addConnector("floor", Mount, AssemblyFrames.axial(-trail, 0, -height));

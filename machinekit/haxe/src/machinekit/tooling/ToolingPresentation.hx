@@ -253,8 +253,10 @@ class ToolingPresentation {
   public static function box(plan:materia.tooling.casting.CastingMoldPlan,
       artifact:SceneArtifactData,
       review:BoxMoldCad.BoxMoldReview):AssemblyPresentation {
+    var definition = artifact.assemblyDefinition;
+    if (definition == null) throw "Box presentation requires an assembly definition";
     var result = planned(artifact,
-      BoxMoldCad.presentation(plan, artifact.assemblyDefinition),
+      BoxMoldCad.presentation(plan, definition),
       review.demolding,
       review.demoldingMotions,
       review.rigidGroups,
@@ -268,7 +270,7 @@ class ToolingPresentation {
         action: Note
       }]);
     result.procedures = [result.procedures[0], assemblyProcedure(artifact, review.assemblyPlan)];
-    materia.presentation.PresentationCodec.validate(artifact.assemblyDefinition, result);
+    materia.presentation.PresentationCodec.validate(definition, result);
     return result;
   }
 
@@ -342,8 +344,10 @@ class ToolingPresentation {
   public static function casting(plan:materia.tooling.casting.CastingMoldPlan,
       artifact:SceneArtifactData,
       review:CastingMoldCad.CastingMoldReview):AssemblyPresentation {
+    var definition = artifact.assemblyDefinition;
+    if (definition == null) throw "Casting presentation requires an assembly definition";
     var result = planned(artifact,
-      CastingMoldCad.presentation(plan, artifact.assemblyDefinition),
+      CastingMoldCad.presentation(plan, definition),
       review.demolding,
       review.demoldingMotions,
       review.permanentGroups,
@@ -381,7 +385,7 @@ class ToolingPresentation {
     }
     procedure.steps = steps;
     result.procedures = [procedure, assemblyProcedure(artifact, review.assemblyPlan)];
-    materia.presentation.PresentationCodec.validate(artifact.assemblyDefinition, result);
+    materia.presentation.PresentationCodec.validate(definition, result);
     return result;
   }
 

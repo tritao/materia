@@ -37,7 +37,6 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
     if (index < 0 || !(stroke > 0) || !(ratedSpeed > 0)
       || !Math.isFinite(stroke + ratedSpeed)) throw "Cylinder needs a catalogue bore, finite positive stroke and speed";
     super('$family-${bore}x$stroke', "Reference double-acting pneumatic cylinder", "aluminium 6061", true);
-    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.family = family;
     this.bore = bore;
     this.rod = rods[index];
@@ -47,6 +46,7 @@ class PneumaticCylinder extends MachineComponent implements CylinderSpec {
     bodyLength = stroke + 2 * capLength;
     bodyWidth = bore + 12;
     stemLength = rod * 1.5;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("extension", Axis, AssemblyFrames.axial(0, 0, bodyLength + stemLength));
     addConnector("portA", Face, materia.assembly.AssemblyFrames.alongY(bodyWidth / 2, 0, capLength, 1, 0, 0));

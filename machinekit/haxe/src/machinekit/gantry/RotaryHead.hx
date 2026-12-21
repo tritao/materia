@@ -64,6 +64,10 @@ class RotaryHead extends AxisBuilder {
     axialEnvelopeMm = hasTilt ? A_AXIS + Math.max(Math.sqrt(A_REACH * A_REACH + Math.pow(flange.flangeDiameter / 2, 2)),
       Math.sqrt(Math.pow(A_REACH + flange.pilotHeight, 2) + Math.pow(flange.pilotDiameter / 2, 2))) : C_OUTPUT
       + flange.thickness + flange.pilotHeight;
+    flangeZero = hasTilt
+      ? AssemblyFrames.translation(0, 0, A_AXIS + A_REACH)
+      : AssemblyFrames.translation(0, 0, C_OUTPUT + flange.thickness);
+    regenerativePower = (hasTilt ? 2 : 1) * servo.rating.peakTorque * servo.rating.ratedSpeed;
     place("mount",
       new GantryBoredBracket(drawing("mount"), "rotary head mount", 100, 80, 8, AssemblyFrames.identity(),
       flange.pilotDiameter + 0.5),
@@ -92,13 +96,10 @@ class RotaryHead extends AxisBuilder {
       "cGearbox");
     if (hasTilt) {
       buildTilt(aCableWrap);
-      flangeZero = AssemblyFrames.translation(0, 0, A_AXIS + A_REACH);
       attach("outputFlange", flange, flangeZero, "aStem");
     } else {
-      flangeZero = AssemblyFrames.translation(0, 0, C_OUTPUT + flange.thickness);
       attach("outputFlange", flange, flangeZero, "cShaft");
     }
-    regenerativePower = rotaryJoints.length * servo.rating.peakTorque * servo.rating.ratedSpeed;
     exposeConnector("toolFlange", "outputFlange", "face");
   }
 

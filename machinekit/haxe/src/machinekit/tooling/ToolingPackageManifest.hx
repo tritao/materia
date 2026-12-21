@@ -123,12 +123,14 @@ class ToolingPackageManifest {
       ?process:CastingProcessSpec):Array<MissingToolingInput> {
     var groups:Map<String, MissingToolingInput> = [];
     function add(reason:String, prefixes:Array<String>, artifacts:Array<String>, ?owner:String, ?suffix:String):Void {
-      var blocked = checks.filter(check -> check.status == Pending
-        && (owner == null || check.affectedIds.indexOf(owner) >= 0)
-        && (suffix == null || StringTools.endsWith(check.rule,
-        suffix)) && prefixes.filter(prefix -> check.rule == prefix || (StringTools.endsWith(prefix,
-        ".") && StringTools.startsWith(check.rule,
-        prefix))).length > 0);
+      var blocked = checks.filter(check -> {
+        var ownerId = owner, ruleSuffix = suffix;
+        return check.status == Pending
+          && (ownerId == null || check.affectedIds.indexOf(ownerId) >= 0)
+          && (ruleSuffix == null || StringTools.endsWith(check.rule, ruleSuffix))
+          && prefixes.filter(prefix -> check.rule == prefix || (StringTools.endsWith(prefix,
+          ".") && StringTools.startsWith(check.rule, prefix))).length > 0;
+      });
       if (blocked.length == 0) return;
       var group = groups.get(reason);
       if (group == null) {

@@ -57,8 +57,8 @@ class Thermistor extends MachineComponent {
     super(designation,
       'NTC thermistor, ${Std.string(Math.round(row.ohmsAt25 / 1000))}k beta ${Std.string(Math.round(row.beta))}',
       "plastic");
-    if (Std.isExactType(this, Thermistor)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
+    if (Std.isExactType(this, Thermistor)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("sense", Face, AssemblyFrames.axial(0, 0, row.length));
     addPort({name: "signal", kind: Signal, role: Supply, iface: Unspecified, required: false});

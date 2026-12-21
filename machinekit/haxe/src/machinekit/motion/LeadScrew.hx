@@ -100,6 +100,9 @@ class LeadScrew extends MachineComponent {
     super(designation ?? 'LEADSCREW-${thread.designation}-L${Dimension.format(length)}',
       'Lead screw ${thread.designation}, ${Dimension.format(length)} mm long',
       "steel");
+    this.thread = thread;
+    hasCustomDesignation = designation != null;
+    totalLength = length;
     if (Std.isExactType(this, LeadScrew)) {
       addFacet(machinekit.component.EngineeringMetadata.assumed(""));
       if (designation != null) addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
@@ -112,9 +115,6 @@ class LeadScrew extends MachineComponent {
         machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, length)
       ]));
     }
-    this.thread = thread;
-    hasCustomDesignation = designation != null;
-    totalLength = length;
     addConnector("input", Axis, AssemblyFrames.axial(0, 0, 0));
     addConnector("output", Axis, AssemblyFrames.axial(0, 0, length));
   }

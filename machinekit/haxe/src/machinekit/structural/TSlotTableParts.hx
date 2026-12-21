@@ -36,11 +36,11 @@ class TableAngle extends MachineComponent {
   public final hole:Float;
   public function new(span:Float, thickness:Float, width:Float, hole:Float) {
     super('TABLE-ANGLE-$span-$thickness-$width-D$hole', "Drilled table angle", "aluminium 6061", true);
-    addFacet(new ProcurementIntent(Make("cutting and drilling")));
     this.span = span;
     this.thickness = thickness;
     this.width = width;
     this.hole = hole;
+    addFacet(new ProcurementIntent(Make("cutting and drilling")));
   }
   override public function hasGeometry():Bool return true;
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {

@@ -125,9 +125,10 @@ class WeldingMission {
     }
     var verdicts = new Map<String, Null<String>>();
     function problem(seam:WeldSeam):Null<String> {
-      if (access == null) return null;
+      var check = access;
+      if (check == null) return null;
       var key = seam.name() + "@" + seam.start.x + "," + seam.start.y + "," + seam.start.z;
-      if (!verdicts.exists(key)) verdicts.set(key, access.problem(seam));
+      if (!verdicts.exists(key)) verdicts.set(key, check.problem(seam));
       return verdicts.get(key);
     }
     // A seam is weldable when it is in at least one of the two directions.

@@ -33,13 +33,13 @@ class ThermistorInput extends MachineComponent {
     super('THERMISTOR-INPUT-$channels',
       "Controller thermistor ADC front end (assumed ideal reference and envelope)",
       "plastic");
-    if (Std.isExactType(this, ThermistorInput)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.pullupOhm = pullupOhm;
     this.reference = reference;
     this.channels = channels;
     this.width = width;
     this.depth = depth;
     this.height = height;
+    if (Std.isExactType(this, ThermistorInput)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     for (slot in 0...channels) addPort({
       name: inputName(slot),

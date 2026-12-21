@@ -55,8 +55,8 @@ class Fan extends MachineComponent {
     super(designation,
       '${row.blower ? "Blower" : "Fan"}, ${Std.string(Math.round(row.width))} x ${Std.string(Math.round(row.height))} mm, ${Std.string(Math.round(row.volts))} V',
       "plastic");
-    if (Std.isExactType(this, Fan)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     spec = row;
+    if (Std.isExactType(this, Fan)) addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     if (row.blower) addConnector("outlet", Face, AssemblyFrames.axial(row.width / 2, 0, row.height / 2));
     addPort({name: "power", kind: ElectricalPower, role: Consumer, iface: Unspecified, required: false});

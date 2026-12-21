@@ -72,7 +72,10 @@ class ScrewLinearModuleSpec {
     carrierThickness = GroundStock.atLeast("flat bar", 16);
     carrierWidth = 80; // M6 base bolts at +/-33; match-pins at +/-20, clear of flange bores.
     // Keep the nut flange/carrier clear of the unpocketed floor by GAP + 1 mm.
-    supportLift = Math.max(0.0, GAP + 1 - (mount.shaftHeight - carrierReach()));
+    var reach = 0.0;
+    for (hole in nut.boltPattern()) reach = Math.max(reach, Math.abs(hole.x));
+    var nutCarrierReach = reach + machinekit.standard.SocketHeadCapScrew.catalog().get(nut.mountScrew).diameter;
+    supportLift = Math.max(0.0, GAP + 1 - (mount.shaftHeight - nutCarrierReach));
     drive.fixed.footSpacer = supportLift;
     drive.floating.footSpacer = supportLift;
     var railBolt = machinekit.standard.SocketHeadCapScrew.catalog().get(guide.railMountScrew.size);
@@ -87,13 +90,16 @@ class ScrewLinearModuleSpec {
       * 20;
     carriageLength = Math.ceil(Math.max(hostLength,
       blockSpacing + guide.blockHoleSpacingAlong + 3 * bolt.diameter) / 10) * 10;
-    carriageWidth = Math.ceil(Math.max(hostWidth, carriageMaxY() - (scaleFootMaxY() - 44)) / 10) * 10;
+    var cMaxY = Math.ceil((railSpacing / 2 + guide.blockHoleSpacingAcross / 2 + 1.5 * bolt.diameter) / 5) * 5;
+    var sFootMaxY = -railSpacing / 2 - guide.blockWidth / 2 - GAP - 19 + 14;
+    carriageWidth = Math.ceil(Math.max(hostWidth, cMaxY - (sFootMaxY - 44)) / 10) * 10;
     if (railSpacing - wallWidth < mount.width + 2 * GAP) throw "Module rails do not clear the fixed support";
     var half = stroke / 2 + overtravel, nutLength = nut.bodyLength + nut.flangeThickness;
     // The raised guide stack clears the end block; the plain plate may overlap it.
     var fixedReach = nutLength + carrierThickness / 2;
     var floatingReach = carrierThickness / 2;
-    if (baseThickness + supportLift + drive.floating.height >= carriageBottom() - GAP) floatingReach =
+    var cBottom = baseThickness + wallHeight + guide.blockHeight;
+    if (baseThickness + supportLift + drive.floating.height >= cBottom - GAP) floatingReach =
       Math.max(floatingReach, carriageLength / 2);
     var low = drive.floatingEnd + drive.floating.length / 2 + floatingReach + half + GAP + 1;
     var high = drive.faceToStart() - mount.length - fixedReach - half - GAP;
@@ -102,16 +108,23 @@ class ScrewLinearModuleSpec {
     centre = (low + screwLength + high) / 2;
     nutStation = screwLength - centre - nutLength - carrierThickness / 2;
     var driveEnd = 0.0;
-    for (hole in drive.seatHoles(axis(), screwLength)) driveEnd = Math.max(driveEnd, hole.position.x + 9);
+    var driveAxis:SupportedScrewDrive.ScrewDriveAxis = {
+      start: [screwLength, 0.0, baseThickness + supportLift + mount.shaftHeight],
+      direction: [-1.0, 0, 0],
+      normal: [0.0, 0, 1]
+    };
+    for (hole in drive.seatHoles(driveAxis, screwLength)) driveEnd = Math.max(driveEnd, hole.position.x + 9);
     // Use the available floor under the carriage, not two long empty bays.
     carriageCentre = driveEnd - railLength / 2 - 5;
     // Centre the asymmetric bought scale housing on the guide span; its head
     // rides on the same one-piece bracket, shifted along the plain carriage.
     scaleCentre = carriageCentre + scaleHousing.overallLength() / 2 - scaleHousing.startOffset()
       - scaleHousing.measuringLength / 2;
-    baseMin = Math.min(scaleStart() - scaleHousing.overallLength() - GAP,
-      Math.min(railStart() - 5, drive.floatingEnd - drive.floating.length / 2 - 10));
-    baseMax = Math.max(scaleStart() + GAP, Math.max(driveEnd, railStart() + railLength + 5));
+    var sStart = scaleCentre + scaleHousing.startOffset() + scaleHousing.measuringLength / 2;
+    var rStart = carriageCentre - railLength / 2;
+    baseMin = Math.min(sStart - scaleHousing.overallLength() - GAP,
+      Math.min(rStart - 5, drive.floatingEnd - drive.floating.length / 2 - 10));
+    baseMax = Math.max(sStart + GAP, Math.max(driveEnd, rStart + railLength + 5));
     baseWidth = Math.ceil(Math.max(carriageWidth + 30, railSpacing + 2 * wallWidth - guide.railWidth + 32) / 10) * 10;
 
   }
