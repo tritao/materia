@@ -6497,8 +6497,10 @@ class ProjectSourceTests {
       check(armContacts.length == 0,
         'the checked ready pose leaves the CNC machine physically clear at its load position; '
         + 'contacts=' + [for (contact in armContacts) {
-          var a = contact.linkIndex >= 0 && contact.linkIndex < machineLinks.length ? machineLinks[contact.linkIndex] : Std.string(contact.linkIndex);
-          var b = contact.otherRobot == 0 && contact.otherLink >= 0 && contact.otherLink < machineLinks.length ? machineLinks[contact.otherLink] : '${contact.otherRobot}/${contact.otherLink}';
+          var a = contact.linkIndex >= 0 && contact.linkIndex < machineLinks.length
+            ? machineLinks[contact.linkIndex] : Std.string(contact.linkIndex);
+          var b = contact.otherRobot == 0 && contact.otherLink >= 0 && contact.otherLink < machineLinks.length
+            ? machineLinks[contact.otherLink] : '${contact.otherRobot}/${contact.otherLink}';
           '$b on $a d=${contact.distance}';
         }].join("; "));
       simulation.step();

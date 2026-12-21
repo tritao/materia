@@ -240,8 +240,8 @@ class RobotSnapshot {
   }
 
   /** Returns a snapshot sharing immutable joint arrays with replaced sensor frames. */
-  @:allow(robotkit.runtime.RobotRuntime) function withSensors(frames:Array<SensorFrame>):RobotSnapshot return fromOwned(
-    robotId,
+  @:allow(robotkit.runtime
+    .RobotRuntime) function withSensors(frames:Array<SensorFrame>):RobotSnapshot return fromOwned(robotId,
     sequence,
     sourceTimestampNs,
     mode,
@@ -293,5 +293,4 @@ class RobotSnapshot {
     committedUntilNs,
     queueEndTimeNs,
     setpoint);
-}
 }
