@@ -11,6 +11,11 @@ class CncController {
   public final toolLibrary:ToolLibrary;
   /** Filament and firmware-retract settings; present exactly for the printer dialect. */
   public final printer:Null<PrinterSettings>;
+  /**
+    The joint the A word indexes: an auxiliary rotary axis positioned between cuts (3+1 indexing), never
+    interpolated with X, Y and Z. Null until `setRotaryAxis`; A words are refused without it.
+  **/
+  public var rotaryJoint(default, null):Null<String> = null;
   final hTools:Map<Int, Int> = new Map();
   final dTools:Map<Int, Int> = new Map();
 
@@ -39,6 +44,12 @@ class CncController {
       case Printer:
         throw "a printer controller has no work offsets";
     };
+  }
+
+  public function setRotaryAxis(joint:String):Void {
+    if (joint == null || joint.length == 0) throw "CNC rotary axis needs a joint";
+    if (dialect != LinuxCnc) throw "only a LinuxCNC controller indexes a rotary axis";
+    rotaryJoint = joint;
   }
 
   public function setWorkOffset(code:Int, x:Float, y:Float, z:Float):Void {

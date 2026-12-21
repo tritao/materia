@@ -50,8 +50,39 @@ class CncKitTests {
     return false;
   }
 
+  /** 3+1 indexing: A positions the configured rotary joint on its own, modal in G90/G91, and round-trips. */
+  static function rotaryIndexing():Void {
+    var controller = new cnckit.CncController();
+    controller.setRotaryAxis("fourthAxis/A");
+    var source = "G21 G90 G54 G0 X10\nG0 A90\nG0 X20\nG91 G0 A-45\nG90\nM2";
+    var compiled = cnckit.CncCompiler.compileDetailed(source, controller);
+    check(compiled.diagnostics.length == 0, "A indexes compile without diagnostics");
+    var angles:Array<Float> = [];
+    for (op in compiled.program.ops) switch op {
+      case ToolpathOp.PositionJoint("fourthAxis/A", position, _): angles.push(position);
+      case _:
+    }
+    check(angles.length == 2, "two A indexes become two joint positions");
+    near(angles[0], Math.PI / 2, "G90 A90 is a quarter turn");
+    near(angles[1], Math.PI / 4, "G91 A-45 is relative to the last index");
+    var written = cnckit.CncWriter.write(compiled.program, controller);
+    check(written.indexOf("G0 A90") >= 0 && written.indexOf("G0 A45") >= 0,
+      "A indexes write back as absolute G0 A words");
+    var again = cnckit.CncCompiler.compileDetailed(written, controller);
+    check(again.diagnostics.length == 0 && again.program.ops.length == compiled.program.ops.length,
+      "written indexes compile back");
+    for (bad in [
+      {source: "G0 A90\nM2", controller: new cnckit.CncController(), why: "without a rotary axis"},
+      {source: "G0 X10 A90\nM2", controller: controller, why: "with X in the block"},
+      {source: "G0 X0 Y0 Z5\nG81 X0 Y0 Z-1 R1 F100\nA90\nM2", controller: controller, why: "inside a drilling cycle"}
+    ])
+      check(cnckit.CncCompiler.compileDetailed(bad.source, bad.controller).diagnostics.length > 0,
+        'A is refused ${bad.why}');
+  }
+
   public static function main():Void {
     RobotInterfaceTests.run();
+    rotaryIndexing();
     var machine = new CncTestRig("work", "x", "y", "z", 0.2);
     machine.controller.setWorkOffset(54, 0.1, 0.2, 0.0);
     machine.controller.setToolLength(2, 0.012);

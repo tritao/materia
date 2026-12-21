@@ -30,6 +30,8 @@ class CncState {
   public var retractToInitial:Bool = true;
   public var blendTolerance:Float = 0.0;
   public var position:Array<Float>;
+  /** Last commanded A index, degrees. */
+  public var rotary:Float = 0.0;
   public var ended:Bool = false;
 
   public function new(start:Point3) {
@@ -63,6 +65,7 @@ class CncState {
     result.retractToInitial = retractToInitial;
     result.blendTolerance = blendTolerance;
     result.position = position.copy();
+    result.rotary = rotary;
     result.ended = ended;
     return result;
   }

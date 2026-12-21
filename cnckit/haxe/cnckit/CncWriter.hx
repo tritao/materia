@@ -134,6 +134,8 @@ class CncWriter {
           lines.push("M0");
         case End(_):
           lines.push("M2");
+        case PositionJoint(joint, position, _) if (joint == controller.rotaryJoint):
+          lines.push('G0 A${number(position * 180 / Math.PI)}');
         case PositionJoint(_,
           _, _), WaitSignal(_, _, _, _), FeedPerRevolution(_, _, _, _), ElectronicGear(_, _, _), ReleaseGear(_,
           _):

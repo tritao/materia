@@ -61,7 +61,7 @@ class CncInterpreter {
           mWords.push(word);
         case "N", "O":
           integer(word, line);
-        case "X", "Y", "Z", "I", "J", "K", "R", "F", "S", "P", "H", "T", "Q", "L", "D":
+        case "X", "Y", "Z", "A", "I", "J", "K", "R", "F", "S", "P", "H", "T", "Q", "L", "D":
           if (values.exists(word.letter)) fail(line, word.column, 'duplicate ${word.letter} word');
           values.set(word.letter, word);
         case _:
@@ -336,6 +336,9 @@ class CncInterpreter {
         column(i, column(j, column(k, 1))),
         "I/J/K are unsupported in drilling cycles");
       drill(state.cycleCode, x, y, z, r, q, p, l, state.cycleSpan == null ? block.span : state.cycleSpan, line);
+    } else if (values.get("A") != null) {
+      var a:CncWord = cast values.get("A");
+      index(line, a, hasCoordinates, machineCoordinates, block.span);
     } else if (hasCoordinates) {
       if (state.motionMode < 0) fail(line, words[0].column, "axis words need G0-G3 motion mode");
       move(line, state.motionMode, x, y, z, i, j, k, r, machineCoordinates, block.span);
@@ -360,6 +363,21 @@ class CncInterpreter {
       emit(ToolpathOp.End(block.span));
       state.ended = true;
     }
+  }
+
+  /** A 3+1 index: the configured rotary joint moves to A (degrees, modal G90/G91) on its own, between cuts. */
+  function index(line:Int, a:CncWord, hasCoordinates:Bool, machineCoordinates:Bool, span:Provenance):Void {
+    var joint = controller.rotaryJoint;
+    if (joint == null) fail(line, a.column, "this controller has no rotary axis for A");
+    if (hasCoordinates) fail(line, a.column, "A indexes on its own: move X, Y and Z in another block");
+    if (machineCoordinates) fail(line, a.column, "A cannot index in G53 machine coordinates");
+    if (state.cycleCode != 0) fail(line, a.column, "cancel the drilling cycle with G80 before indexing A");
+    if (state.cutterSide != 0) fail(line, a.column, "cancel cutter compensation with G40 before indexing A");
+    if (state.motionMode != 0 && state.motionMode != 1) fail(line, a.column, "A indexes in G0 or G1");
+    var target = state.absolute ? a.value : state.rotary + a.value;
+    if (!Math.isFinite(target)) fail(line, a.column, "A needs a finite angle");
+    state.rotary = target;
+    emit(ToolpathOp.PositionJoint(cast joint, target * Math.PI / 180, span));
   }
 
   function move(line:Int,
