@@ -156,6 +156,63 @@ int main() {
     ok(cad_planar_offset(dumbbell, -1.5, &pinched)); keep(pinched);
     check(faces(pinched) == 2);
 
+    // A cylinder turned upside down sections to circles about -Z: they offset like any other, whole or as arcs.
+    cad_shape upright = 0, turned = 0, disc = 0, discIn = 0, discOut = 0;
+    ok(cad_cylinder(30, 10, &upright)); keep(upright);
+    ok(cad_shape_rotate(upright, {1, 0, 0}, M_PI, &turned)); keep(turned);
+    ok(cad_shape_section(turned, {0, 0, -5}, {0, 0, 1}, &disc)); keep(disc);
+    near(area(disc), M_PI * 900.0, 1e-6);
+    ok(cad_planar_offset(disc, -5.0, &discIn)); keep(discIn);
+    near(area(discIn), M_PI * 625.0, 1e-6);
+    ok(cad_planar_offset(disc, 5.0, &discOut)); keep(discOut);
+    near(area(discOut), M_PI * 1225.0, 1e-6);
+    cad_shape slab = 0, slabMoved = 0, half = 0, halfSection = 0, halfIn = 0;
+    ok(cad_box(100, 100, 40, &slab)); keep(slab);
+    ok(cad_shape_translate(slab, {0, -50, -20}, &slabMoved)); // x >= 0 keep(slabMoved);
+    ok(cad_common(turned, slabMoved, &half)); keep(half);
+    ok(cad_shape_section(half, {0, 0, -5}, {0, 0, 1}, &halfSection)); keep(halfSection);
+    near(area(halfSection), M_PI * 450.0, 1e-6);
+    ok(cad_planar_offset(halfSection, -5.0, &halfIn)); keep(halfIn);
+    // What stays 5 mm inside a half disc of radius 30: the segment of radius 25 beyond the chord 5 mm in.
+    near(area(halfIn), 625.0 * std::acos(0.2) - 5.0 * std::sqrt(600.0), 1e-6);
+
+    // A solid turned over sections onto a surface looking down; its offsets still look up and keep their area's sign.
+    cad_shape plate = 0, over = 0, overSection = 0, overGrown = 0, overShrunk = 0;
+    ok(cad_box(100, 60, 20, &plate)); keep(plate);
+    ok(cad_shape_rotate(plate, {1, 0, 0}, M_PI, &over)); keep(over);
+    ok(cad_shape_section(over, {0, 0, -10}, {0, 0, 1}, &overSection)); keep(overSection);
+    near(area(overSection), 6000.0, 1e-6);
+    ok(cad_planar_offset(overSection, 8.0, &overGrown)); keep(overGrown);
+    near(area(overGrown), 116.0 * 76.0 - (4.0 - M_PI) * 64.0, 1e-6);
+    ok(cad_planar_offset(overSection, -8.0, &overShrunk)); keep(overShrunk);
+    near(area(overShrunk), 84.0 * 44.0, 1e-6);
+
+    // Faces grown into each other come back as one region, which booleans can use: a disc between two slabs, grown
+    // until they meet, then cut from a band beside them.
+    cad_shape rod2 = 0, slab2 = 0, slabLeft = 0, slabRight = 0, pair = 0, joined = 0, apart = 0, met = 0;
+    ok(cad_cylinder(10, 4, &rod2)); keep(rod2);
+    ok(cad_box(20, 40, 4, &slab2)); keep(slab2);
+    ok(cad_shape_translate(slab2, {-35, -20, 0}, &slabLeft)); keep(slabLeft);
+    ok(cad_shape_translate(slab2, {15, -20, 0}, &slabRight)); keep(slabRight);
+    ok(cad_fuse(rod2, slabLeft, &pair)); keep(pair);
+    ok(cad_fuse(pair, slabRight, &joined)); keep(joined);
+    ok(cad_shape_section(joined, {0, 0, 2}, {0, 0, 1}, &apart)); keep(apart);
+    check(faces(apart) == 3);
+    ok(cad_planar_offset(apart, 4.0, &met)); keep(met);
+    check(faces(met) == 1);
+    cad_shape strip = 0, stripMoved = 0, stripSection = 0, clear = 0, crossing = 0, crossingMoved = 0, crossingSection = 0, kept = 0;
+    ok(cad_box(80, 6, 4, &strip)); keep(strip);
+    ok(cad_shape_translate(strip, {-40, 30, 0}, &stripMoved)); keep(stripMoved);
+    ok(cad_shape_section(stripMoved, {0, 0, 2}, {0, 0, 1}, &stripSection)); keep(stripSection);
+    ok(cad_planar_cut(stripSection, met, &clear)); keep(clear);
+    near(area(clear), 80.0 * 6.0, 1e-6); // the slabs grown by 4 reach y = 24
+    ok(cad_box(80, 4, 4, &crossing)); keep(crossing);
+    ok(cad_shape_translate(crossing, {-40, -2, 0}, &crossingMoved)); keep(crossingMoved);
+    ok(cad_shape_section(crossingMoved, {0, 0, 2}, {0, 0, 1}, &crossingSection)); keep(crossingSection);
+    ok(cad_planar_cut(crossingSection, met, &kept)); keep(kept);
+    // The grown slabs (x from -39 to -11 and 11 to 39) and disc (r 14) cover the band but its last millimetre each end.
+    check(faces(kept) == 2);
+    near(area(kept), 2 * 1.0 * 4.0, 1e-6);
     for (auto it = owned.rbegin(); it != owned.rend(); ++it) cad_shape_destroy(*it);
     std::puts("planar regions passed");
     return 0;

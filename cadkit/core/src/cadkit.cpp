@@ -19,6 +19,7 @@
 #include <gp_Pln.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeWire.hxx>
+#include <ElCLib.hxx>
 #include <BRepBuilderAPI_MakePolygon.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepCheck_Analyzer.hxx>
@@ -4932,8 +4933,11 @@ gp_Pln plane_of(const TopoDS_Face& face) {
 }
 
 // Faces from closed wires in one plane: nesting decides which are islands (even depth) and which are holes.
-std::vector<TopoDS_Face> faces_from_wires(const std::vector<TopoDS_Wire>& wires, const gp_Pln& plane) {
-    const auto count = wires.size();
+std::vector<TopoDS_Face> faces_from_wires(const std::vector<TopoDS_Wire>& source, const gp_Pln& plane) {
+    const auto count = source.size();
+    // Every wire counter-clockwise about the plane's normal, so each bounds its inside: offsets keep the winding they
+    // were given, and a section of a solid turned over winds the other way.
+    std::vector<TopoDS_Wire> wires(source);
     std::vector<TopoDS_Face> bounded(count);
     std::vector<double> areas(count);
     std::vector<gp_Pnt> probes(count);
@@ -4943,6 +4947,12 @@ std::vector<TopoDS_Face> faces_from_wires(const std::vector<TopoDS_Wire>& wires,
         bounded[i] = maker.Face();
         GProp_GProps properties;
         BRepGProp::SurfaceProperties(bounded[i], properties);
+        if (properties.Mass() < 0.0) {
+            wires[i] = TopoDS::Wire(wires[i].Reversed());
+            BRepBuilderAPI_MakeFace turned(plane, wires[i], true);
+            require_model(turned.IsDone(), "an offset wire does not bound a face");
+            bounded[i] = turned.Face();
+        }
         areas[i] = std::abs(properties.Mass());
         TopExp_Explorer vertex(wires[i], TopAbs_VERTEX);
         require_model(vertex.More(), "an offset wire has no vertices");
@@ -4963,9 +4973,11 @@ std::vector<TopoDS_Face> faces_from_wires(const std::vector<TopoDS_Wire>& wires,
         if (depth[i] % 2 != 0) continue;
         BRepBuilderAPI_MakeFace maker(plane, wires[i], true);
         for (std::size_t k = 0; k < count; ++k)
-            if (depth[k] % 2 != 0 && parent[k] == static_cast<int>(i)) maker.Add(wires[k]);
+            if (depth[k] % 2 != 0 && parent[k] == static_cast<int>(i)) maker.Add(TopoDS::Wire(wires[k].Reversed()));
+        // The wires are wound already (outer counter-clockwise, holes clockwise); ShapeFix's own orientation check
+        // turns a correctly wound outer wire inside out when it alone bounds the face, so it is left off.
         ShapeFix_Face fixer(maker.Face());
-        fixer.FixOrientation();
+        fixer.FixOrientationMode() = 0;
         fixer.Perform();
         result.push_back(looking_up(fixer.Face()));
     }
@@ -5021,37 +5033,168 @@ TopoDS_Shape planar_boolean(cad_shape first, cad_shape second, int operation) {
 // A region shrunk past its own width collapses, and OCCT says so by failing or by giving nothing: that is an empty
 // result. A region grown cannot collapse, so there a failure is OCCT's, and it is reported rather than dropping a
 // skirt, or a hole that the part's inset grows, without a word.
+// Faces that may overlap fused into one region, pairwise, a tree deep rather than a chain long.
+std::vector<TopoDS_Face> planar_union(const std::vector<TopoDS_Face>& faces) {
+    if (faces.size() < 2) return faces;
+    std::vector<TopoDS_Shape> level;
+    for (const auto& face : faces) level.push_back(planar_compound({face}));
+    while (level.size() > 1) {
+        std::vector<TopoDS_Shape> next;
+        for (std::size_t i = 0; i + 1 < level.size(); i += 2) next.push_back(planar_boolean_shapes(level[i], level[i + 1], 2));
+        if (level.size() % 2 == 1) next.push_back(level.back());
+        level = next;
+    }
+    return planar_faces(level[0]);
+}
+
+// The boundary of `face` swept by a disc of `radius`: a band along each line, an annular sector along each arc and a
+// disc at each vertex, fused. A region grown by the radius is the region and this; shrunk, the region less this.
+std::vector<TopoDS_Face> boundary_sweep(const TopoDS_Face& face, const gp_Pln& plane, double radius) {
+    const gp_Dir up(0.0, 0.0, 1.0);
+    std::vector<TopoDS_Face> pieces;
+    auto bounded = [&](const TopoDS_Wire& wire) {
+        BRepBuilderAPI_MakeFace maker(plane, wire, true);
+        require_model(maker.IsDone(), "a swept boundary piece does not bound a face");
+        pieces.push_back(looking_up(maker.Face()));
+    };
+    auto disc = [&](const gp_Pnt& centre, double r) {
+        return BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(gp_Circ(gp_Ax2(centre, up), r)).Edge()).Wire();
+    };
+    auto band = [&](const gp_Pnt& a, const gp_Pnt& b) {
+        const gp_Vec along(a, b);
+        if (along.Magnitude() < 1e-12) return;
+        const gp_Vec side = gp_Vec(up).Crossed(along).Normalized() * radius;
+        BRepBuilderAPI_MakePolygon polygon(a.Translated(side), b.Translated(side), b.Translated(-side), a.Translated(-side), true);
+        bounded(polygon.Wire());
+        bounded(disc(a, radius));
+    };
+    auto arc = [&](const gp_Pnt& centre, double r, double start, double sweep) {
+        const gp_Ax2 axes(centre, up, gp_Dir(1.0, 0.0, 0.0));
+        const double low = std::min(start, start + sweep), high = std::max(start, start + sweep), inner = r - radius;
+        const gp_Circ outer(axes, r + radius);
+        if (high - low >= 2.0 * M_PI - 1e-12) {
+            bounded(disc(centre, r + radius));
+            if (inner > 1e-9) {
+                // The full annulus: the outer disc less the inner one, taken apart again below.
+                auto ring = planar_boolean_shapes(planar_compound({pieces.back()}),
+                    planar_compound({looking_up(BRepBuilderAPI_MakeFace(plane, disc(centre, inner), true).Face())}), 0);
+                pieces.pop_back();
+                for (const auto& f : planar_faces(ring)) pieces.push_back(f);
+            }
+            return;
+        }
+        BRepBuilderAPI_MakeWire wire;
+        const auto outerEdge = BRepBuilderAPI_MakeEdge(outer, low, high).Edge();
+        const gp_Pnt outerLow = ElCLib::Value(low, outer), outerHigh = ElCLib::Value(high, outer);
+        if (inner > 1e-9) {
+            const gp_Circ in(axes, inner);
+            const gp_Pnt innerLow = ElCLib::Value(low, in), innerHigh = ElCLib::Value(high, in);
+            wire.Add(outerEdge);
+            wire.Add(BRepBuilderAPI_MakeEdge(outerHigh, innerHigh).Edge());
+            wire.Add(BRepBuilderAPI_MakeEdge(in, low, high).Edge());
+            wire.Add(BRepBuilderAPI_MakeEdge(innerLow, outerLow).Edge());
+        } else {
+            wire.Add(BRepBuilderAPI_MakeEdge(centre, outerLow).Edge());
+            wire.Add(outerEdge);
+            wire.Add(BRepBuilderAPI_MakeEdge(outerHigh, centre).Edge());
+        }
+        require_model(wire.IsDone(), "an arc's swept sector could not be built");
+        bounded(wire.Wire());
+    };
+    for (TopExp_Explorer edges(face, TopAbs_EDGE); edges.More(); edges.Next()) {
+        const auto edge = TopoDS::Edge(edges.Current());
+        BRepAdaptor_Curve curve(edge);
+        const double first = curve.FirstParameter(), last = curve.LastParameter();
+        if (curve.GetType() == GeomAbs_Line) {
+            band(curve.Value(first), curve.Value(last));
+        } else if (curve.GetType() == GeomAbs_Circle) {
+            const gp_Circ circle = curve.Circle();
+            const gp_Pnt centre = circle.Location(), begin = curve.Value(first);
+            const double sweep = (last - first) * (circle.Axis().Direction().Z() > 0.0 ? 1.0 : -1.0);
+            arc(centre, circle.Radius(), std::atan2(begin.Y() - centre.Y(), begin.X() - centre.X()), sweep);
+            bounded(disc(begin, radius));
+            bounded(disc(curve.Value(last), radius));
+        } else {
+            GCPnts_QuasiUniformDeflection sampler(curve, 1e-4);
+            require_model(sampler.IsDone(), "a boundary curve could not be sampled");
+            for (int i = 2; i <= sampler.NbPoints(); ++i) band(sampler.Value(i - 1), sampler.Value(i));
+            bounded(disc(sampler.Value(sampler.NbPoints()), radius));
+        }
+    }
+    return planar_union(pieces);
+}
+
 std::vector<TopoDS_Face> offset_simple(const TopoDS_Face& face, const gp_Pln& plane, double signed_distance) {
     const bool growing = signed_distance > 0.0;
     std::vector<TopoDS_Wire> wires;
+    bool done = false;
     try {
         BRepOffsetAPI_MakeOffset offset(face, GeomAbs_Arc);
         offset.Perform(signed_distance);
-        const bool done = offset.IsDone() && !offset.Shape().IsNull();
-        require_model(done || !growing, "growing a planar region failed");
-        if (!done) return {};
-        for (TopExp_Explorer explorer(offset.Shape(), TopAbs_WIRE); explorer.More(); explorer.Next())
-            wires.push_back(TopoDS::Wire(explorer.Current()));
+        done = offset.IsDone() && !offset.Shape().IsNull();
+        if (done)
+            for (TopExp_Explorer explorer(offset.Shape(), TopAbs_WIRE); explorer.More(); explorer.Next())
+                wires.push_back(TopoDS::Wire(explorer.Current()));
     } catch (const Standard_Failure&) {
-        require_model(!growing, "growing a planar region failed");
-        return {}; // the region collapsed
+        done = false;
     }
-    require_model(!wires.empty() || !growing, "growing a planar region gave nothing");
-    if (wires.empty()) return {};
-    return faces_from_wires(wires, plane);
+    if (done && (!wires.empty() || !growing)) return wires.empty() ? std::vector<TopoDS_Face>{} : faces_from_wires(wires, plane);
+    // MakeOffset fails on some boundaries (short edges, notches closing at the offset); the swept boundary does not,
+    // and tells a collapse (nothing left) from a failure.
+    const auto sweep = boundary_sweep(face, plane, std::abs(signed_distance));
+    return planar_faces(planar_boolean_shapes(planar_compound({face}), planar_compound(sweep), growing ? 2 : 0));
+}
+
+// `wire` with every circular edge about -Z rebuilt as the same arc about +Z. OCCT's planar offset (8.0.1) offsets
+// arcs of a circle whose axis points down the wrong way, growing a region it is asked to shrink; sections of solids
+// built along -Z have such circles.
+TopoDS_Wire upward_arcs(const TopoDS_Wire& wire, const TopoDS_Face& face) {
+    bool downward = false;
+    for (TopExp_Explorer edges(wire, TopAbs_EDGE); edges.More(); edges.Next()) {
+        BRepAdaptor_Curve curve(TopoDS::Edge(edges.Current()));
+        if (curve.GetType() == GeomAbs_Circle && curve.Circle().Axis().Direction().Z() < 0.0) downward = true;
+    }
+    if (!downward) return wire;
+    BRepBuilderAPI_MakeWire maker;
+    for (BRepTools_WireExplorer explorer(wire, face); explorer.More(); explorer.Next()) {
+        const auto edge = explorer.Current();
+        BRepAdaptor_Curve curve(edge);
+        if (curve.GetType() != GeomAbs_Circle || curve.Circle().Axis().Direction().Z() >= 0.0) {
+            maker.Add(edge);
+            continue;
+        }
+        const gp_Circ circle = curve.Circle();
+        const bool reversed = edge.Orientation() == TopAbs_REVERSED;
+        const double first = curve.FirstParameter(), last = curve.LastParameter();
+        const gp_Pnt begin = curve.Value(reversed ? last : first), centre = circle.Location();
+        // About -Z the parameter runs clockwise seen from above: forward edges turn clockwise, reversed ones not.
+        const double sweep = reversed ? last - first : first - last;
+        const double start = std::atan2(begin.Y() - centre.Y(), begin.X() - centre.X());
+        const gp_Circ up(gp_Ax2(centre, gp_Dir(0.0, 0.0, 1.0), gp_Dir(1.0, 0.0, 0.0)), circle.Radius());
+        if (sweep > 0.0) maker.Add(BRepBuilderAPI_MakeEdge(up, start, start + sweep).Edge());
+        else maker.Add(TopoDS::Edge(BRepBuilderAPI_MakeEdge(up, start + sweep, start).Edge().Reversed()));
+    }
+    require_model(maker.IsDone(), "a boundary with downward arcs could not be rebuilt");
+    return maker.Wire();
 }
 
 // A face grown by `distance` (negative shrinks). Its outer boundary and each hole are offset separately, the
 // outer region one way and every hole region the other, and the holes are cut out of the outer result.
 std::vector<TopoDS_Face> offset_face(const TopoDS_Face& face, double distance) {
-    const auto plane = plane_of(face);
+    // Offsets are built on the plane the face looks along: a region's faces look up (`looking_up`), but a section of a
+    // solid turned over lies on a surface whose own normal points down, and faces built on that would look down too.
+    const auto surface = plane_of(face);
+    gp_Dir normal = surface.Axis().Direction();
+    if (face.Orientation() == TopAbs_REVERSED) normal.Reverse();
+    const gp_Pln plane(surface.Location(), normal);
     const auto outer = BRepTools::OuterWire(face);
-    auto region = [&](const TopoDS_Wire& wire) {
+    auto region = [&](const TopoDS_Wire& boundary) {
+        const auto wire = upward_arcs(boundary, face);
         BRepBuilderAPI_MakeFace maker(plane, wire, true);
         require_model(maker.IsDone(), "a boundary does not bound a face");
         return looking_up(maker.Face());
     };
-    auto grown = offset_simple(region(outer), plane, distance);
+    auto grown = planar_faces(planar_compound(offset_simple(region(outer), plane, distance)));
     if (grown.empty()) return {};
     std::vector<TopoDS_Face> holes;
     for (TopExp_Explorer wires(face, TopAbs_WIRE); wires.More(); wires.Next()) {
@@ -5099,6 +5242,8 @@ extern "C" CADKIT_API cad_result cad_planar_offset(cad_shape faces, double dista
             if (std::abs(distance) < 1e-9) { result.push_back(face); continue; }
             for (const auto& produced : offset_face(face, distance)) result.push_back(produced);
         }
+        // Faces grown apart can meet: one region again, since booleans take no overlapping faces in an operand.
+        if (distance > 0.0) result = planar_union(result);
         return planar_compound(result);
     });
 }
