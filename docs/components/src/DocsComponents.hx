@@ -55,8 +55,9 @@ class DocsComponents {
       try {
         var exported = export(type, registry);
         entries.push(exported.entry);
-        if (exported.model != null) {
-          models.set(modelName(type.id), exported.model);
+        var model = exported.model;
+        if (model != null) {
+          models.set(modelName(type.id), model);
           modelCount++;
         }
       } catch (error:Dynamic) {

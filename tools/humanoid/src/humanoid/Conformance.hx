@@ -33,7 +33,9 @@ class Conformance {
     var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
     var rows =
       [for (line in std.fs.Files.readText(args[1]).unwrap().split("\n")) if (StringTools.trim(line) != "") line];
-    var header = rows.shift().split(",");
+    var headerLine = rows.shift();
+    if (headerLine == null) throw 'reference CSV ${args[1]} is empty';
+    var header = headerLine.split(",");
     var reference = [for (row in rows)[for (value in row.split(",")) Std.parseFloat(value)]];
     var period = Std.parseFloat(args[2]);
     var substeps = Std.parseInt(args[3]);

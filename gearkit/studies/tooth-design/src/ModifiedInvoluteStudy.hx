@@ -21,7 +21,8 @@ class ModifiedInvoluteStudy {
   /** Wave-generator angles over one circular pitch; the `SAMPLES` environment variable overrides it (a resolution check). */
   static function samples():Int {
     var e = Sys.getEnv("SAMPLES");
-    return e == null ? 12 : Std.parseInt(e);
+    var parsed = e == null ? null : Std.parseInt(e);
+    return parsed == null ? 12 : parsed;
   }
 
   static function f(x:Float, digits:Int = 3):String {

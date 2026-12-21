@@ -59,8 +59,8 @@ class SourcingPlan {
         var offer = requireOffer(id);
         if (offerKeys.get(id) == identity) available.push(copy(offer));
       }
-      var selected:Null<SupplierOffer> = selections.exists(identity)
-        ? copy(requireOffer(selections.get(identity))) : null;
+      var selectedId = selections.get(identity);
+      var selected:Null<SupplierOffer> = selectedId != null ? copy(requireOffer(selectedId)) : null;
       var status = selected == null ? "unselected" : !selected.compatibilityVerified ? "review_required"
         : !selected.inStock ? "unavailable" : selected.unitPriceMinor == null ? "price_missing" : "selected";
       var cost:Null<Int> = null;
@@ -99,7 +99,7 @@ class SourcingPlan {
       item.releasedRevision == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(item.releasedRevision)
     ]));
   }
-  static function text(value:String):Bool return value != null && StringTools.trim(value).length > 0;
+  static function text(value:Null<String>):Bool return value != null && StringTools.trim(value).length > 0;
   function requireOffer(id:String):SupplierOffer {
     var offer = offers.get(id);
     if (offer == null) throw 'Unknown supplier offer "$id"';

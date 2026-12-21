@@ -23,10 +23,11 @@ class OnnxPolicyTests {
       var result = policy.run(["a" => a, "s" => state]);
       var y0 = a[0] * 1.0 + a[1] * 0.5 - a[2] * 2.0 + 0.1, y1 = a[0] * 2.0 - a[1] + a[2] * 0.25 - 0.2;
       var y = result.get("y");
-      if (!near(y[0], y0, 1e-6) || !near(y[1], y1, 1e-6)) throw 'affine y wrong at step $step: $y';
+      if (y == null || !near(y[0], y0, 1e-6) || !near(y[1], y1, 1e-6)) throw 'affine y wrong at step $step: $y';
       state = [state[0] + y0, state[1] + y1];
       var fedBack = result.get("s_out");
-      if (!near(fedBack[0], state[0], 1e-5) || !near(fedBack[1], state[1], 1e-5)) throw "affine state wrong";
+      if (fedBack == null || !near(fedBack[0], state[0], 1e-5) || !near(fedBack[1], state[1], 1e-5))
+        throw "affine state wrong";
       state = fedBack;
     }
     policy.dispose();
@@ -83,9 +84,13 @@ class OnnxPolicyTests {
     for (step in 0...100) {
       var obs = [for (i in 0...47) 0.5 * Math.sin(0.1 * (step * 47 + i))];
       var result = policy.run(["obs" => obs, "h_in" => h, "c_in" => c]);
-      action = result.get("action");
-      h = result.get("h_out");
-      c = result.get("c_out");
+      var nextAction = result.get("action");
+      var nextH = result.get("h_out");
+      var nextC = result.get("c_out");
+      if (nextAction == null || nextH == null || nextC == null) throw 'G1 policy output missing at step $step';
+      action = nextAction;
+      h = nextH;
+      c = nextC;
       var expected = step == 0 ? first : step == 99 ? last : null;
       if (expected != null) for (i in 0...12) if (!near(action[i],
         expected[i], 1e-3)) throw 'G1 action[$i] at step $step: ${action[i]} vs ${expected[i]}';
