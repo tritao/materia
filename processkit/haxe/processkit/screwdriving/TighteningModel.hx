@@ -31,7 +31,7 @@ typedef TighteningInput = {
 class TighteningModel {
   public final program:TighteningProgram;
   public final joint:TighteningJoint;
-  public var reading(default, null):ScrewdriverReading;
+  public var reading(default, null):ScrewdriverReading = ScrewdriverSensor.idle();
   public var advanceMm(default, null):Float = 0;
   var snugAngle = 0.0;
   var contactRunDownMm = 0.0;

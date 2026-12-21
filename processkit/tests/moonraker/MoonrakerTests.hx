@@ -98,7 +98,11 @@ class MoonrakerTests {
 
   static function fromHex(text:String):Bytes {
     var out = Bytes.alloc(text.length >> 1);
-    for (index in 0...out.length) out.set(index, Std.parseInt("0x" + text.substr(index * 2, 2)));
+    for (index in 0...out.length) {
+      var parsed = Std.parseInt("0x" + text.substr(index * 2, 2));
+      if (parsed == null) throw 'Invalid hex byte in "$text"';
+      out.set(index, parsed);
+    }
     return out;
   }
 

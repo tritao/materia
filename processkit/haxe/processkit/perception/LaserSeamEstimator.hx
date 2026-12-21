@@ -254,7 +254,8 @@ class LaserSeamEstimator {
       var end = start + limits.minFaceSamples;
       var line = fit(points, start, end);
       if (line == null || line.residual > limits.maxResidualMeters || !matches(line, expected)) continue;
-      var qualified = qualifiedAt(points, {line: line, points: points, start: start, end: end}, association);
+      var bestLine = line;
+      var qualified = qualifiedAt(points, {line: bestLine, points: points, start: start, end: end}, association);
       while (end < points.length) {
         var extended = fit(points, start, end + 1);
         if (extended == null || extended.residual > limits.maxResidualMeters || !matches(extended, expected)) break;
@@ -263,11 +264,11 @@ class LaserSeamEstimator {
         // Once support resolves the associated root, do not grow through an
         // edge that destroys that quality merely to maximize sample count.
         if (qualified && !nextQualified) break;
-        line = extended;
+        bestLine = extended;
         end++;
         qualified = nextQualified;
       }
-      result.push({line: line, points: points, start: start, end: end});
+      result.push({line: bestLine, points: points, start: start, end: end});
     }
     return result;
   }

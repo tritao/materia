@@ -284,10 +284,12 @@ class ProbeMotionPlanner {
       motionkit.robot.EaikKinematics) ? cast inverse : null;
     var configuration:Null<motionkit.kinematics.SixAxisConfiguration> = null;
     function closest(target:Transform3, seed:Array<Float>):Null<Array<Float>> {
-      if (analytic == null) return inverse.solvePose(target, seed, compiler.ikTolerance);
+      var analyticSolver = analytic;
+      if (analyticSolver == null) return inverse.solvePose(target, seed, compiler.ikTolerance);
       var best:Null<motionkit.robot.AnalyticIk.AnalyticBranch> = null, bestCost = Math.POSITIVE_INFINITY;
-      for (branch in analytic.branches(target, seed)) {
-        if (configuration != null && !configuration.accepts(branch.configuration)) continue;
+      var currentConfig = configuration;
+      for (branch in analyticSolver.branches(target, seed)) {
+        if (currentConfig != null && !currentConfig.accepts(branch.configuration)) continue;
         var cost = 0.0;
         for (joint in 0...seed.length) cost += Math.pow(branch.q[joint] - seed[joint], 2);
         if (cost < bestCost) {
@@ -317,10 +319,12 @@ class ProbeMotionPlanner {
       var nextDistance = advance >= remaining ? distance : traveled + advance;
       var at = from.translation().add(direction.scale(nextDistance));
       var next = closest(Transform3.from(at, from.rotation()), q);
-      if (next
-        != null) for (joint in 0...q.length) if (Math.abs(next[joint] - q[joint]) > compiler.perJointMaxJump[joint]) {
-        next = null;
-        break;
+      if (next != null) {
+        var candidate = next;
+        for (joint in 0...q.length) if (Math.abs(candidate[joint] - q[joint]) > compiler.perJointMaxJump[joint]) {
+          next = null;
+          break;
+        }
       }
       if (next == null) {
         if (advance <= MIN_CORRIDOR_STEP) return null;

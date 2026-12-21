@@ -61,17 +61,21 @@ class ContactRegistrationRunner {
         if (returnTarget == null || returnTarget.length
           != probe.motion.jointIndices.length) throw "Contact registration return has no valid checked target";
         var snapshot = probe.motion.robot.snapshot();
-        if (returnCompletedAt == null) {
+        var restDeadline = returnRestDeadline;
+        var completedAt = returnCompletedAt;
+        if (restDeadline == null || completedAt == null) {
           var brakingSeconds = 0.0;
           for (joint in 0...probe.motion.jointIndices.length) brakingSeconds = Math.max(brakingSeconds,
             Math.abs(snapshot.velocities.get(probe.motion.jointIndices[joint]))
             / probe.motion.compiler.maxAcceleration[joint]);
-          returnCompletedAt = snapshot.sourceTimestampNs;
-          returnRestDeadline = snapshot.sourceTimestampNs + Int64.fromFloat((brakingSeconds + 2.0) * 1e9);
+          completedAt = snapshot.sourceTimestampNs;
+          restDeadline = snapshot.sourceTimestampNs + Int64.fromFloat((brakingSeconds + 2.0) * 1e9);
+          returnCompletedAt = completedAt;
+          returnRestDeadline = restDeadline;
         }
-        if (snapshot.sourceTimestampNs > cast(returnRestDeadline, Int64))
+        if (snapshot.sourceTimestampNs > restDeadline)
           throw "Contact registration return did not reach observed rest";
-        if (snapshot.sourceTimestampNs <= cast(returnCompletedAt, Int64)) return;
+        if (snapshot.sourceTimestampNs <= completedAt) return;
         if (snapshot.trajectoryActive || snapshot.trajectoryQueueDepth > 0
           || snapshot.sessionState != RobotKitRuntimeConstants.RK_SESSION_IDLE) return;
         // The native program's end is a setpoint event. Publish its work frame
@@ -113,8 +117,9 @@ class ContactRegistrationRunner {
       } else if (sequence.stageTransitionPending) {
         beginStage(sequence.selectNextStage());
       } else {
-        acceptedFrame = cast(sequence.result,
-          processkit.perception.ContactRegistration.ContactRegistrationResult).require();
+        var registrationResult = sequence.result;
+        if (registrationResult == null) throw "Contact registration finished without a result";
+        acceptedFrame = registrationResult.require();
         var current = [for (index in probe.motion.jointIndices) probe.motion.robot.snapshot().positions.get(index)];
         if (startJoints == null) throw "Contact registration lost its saved starting posture";
         var target:Array<Float> = cast startJoints;

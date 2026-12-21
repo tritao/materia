@@ -58,39 +58,47 @@ class SimulatedToolsSessionProvider implements SessionProvider {
       }
       if (tool.kind == "screwdriver") {
         var driver = tools.screwdriverFor(build.simulation, toolRobot, toolIndex, tool, context);
-        if (build.virtualNutrunner) driver.supply = new processkit.simulation.VirtualNutrunnerSupply(build.simulation,
-          toolRobot.runtime,
-          toolIndex,
-          tool.sensor,
-          toolRobot.blueprint,
-          driver.channels,
-          @:privateAccess driver.feedJoint,
-          @:privateAccess driver.spindleJoint);
+        if (build.virtualNutrunner) {
+          var sensor = tool.sensor;
+          if (sensor == null) throw 'Screwdriver tool "${tool.channel}" has no sensor';
+          driver.supply = new processkit.simulation.VirtualNutrunnerSupply(build.simulation,
+            toolRobot.runtime,
+            toolIndex,
+            sensor,
+            toolRobot.blueprint,
+            driver.channels,
+            @:privateAccess driver.feedJoint,
+            @:privateAccess driver.spindleJoint);
+        }
         build.simulation.addStepObserver(tools.addScrewdriver(driver));
         driverByChannel.set(tool.channel, driver);
         continue;
       }
       if (tool.kind == "torch") {
         var welder = tools.welderFor(build.simulation, toolRobot, toolIndex, tool, context);
-        if (build.virtualWelder) welder.supply = new processkit.simulation.VirtualWelderSupply(build.simulation,
-          toolRobot.runtime,
-          toolIndex,
-          tool.sensor);
-        else if (supplyFactory != null) welder.supply = supplyFactory(welder);
+        if (build.virtualWelder) {
+          var sensor = tool.sensor;
+          if (sensor == null) throw 'Torch tool "${tool.channel}" has no weld sensor';
+          welder.supply = new processkit.simulation.VirtualWelderSupply(build.simulation,
+            toolRobot.runtime,
+            toolIndex,
+            sensor);
+        } else if (supplyFactory != null) welder.supply = supplyFactory(welder);
         build.simulation.addStepObserver(tools.addWelder(welder));
         welderByChannel.set(tool.channel, welder);
         continue;
       }
       if (tool.kind == "gripper") {
-        if (tool.sensor == null) throw 'Gripper tool "${tool.channel}" has no jaw switch';
+        var sensor = tool.sensor;
+        if (sensor == null) throw 'Gripper tool "${tool.channel}" has no jaw switch';
         // The gripper's controller pulses its valve; the simulation only observes what the jaws hold.
         var controller = new robotkit.control.PneumaticGripperController(toolRobot.runtime,
           toolRobot.blueprint,
           tool.channel,
-          tool.sensor);
+          sensor);
         tools.addGripper(new robotkit.simulation.SimulatedGripperContacts(toolRobot.runtime,
           toolRobot.blueprint,
-          tool.sensor),
+          sensor),
           controller);
         build.simulation.addStepObserver(new robotkit.simulation.ControllerTickObserver(controller.update));
         continue;

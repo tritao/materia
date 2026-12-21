@@ -104,7 +104,9 @@ class ScrewEntryTests {
       stalled.step(new Vec3(0, 0, 0.023), pressing(6), 0.01);
       steps++;
     }
-    check(stalled.phase == Failed && stalled.failure.indexOf("no progress") >= 0 && steps < 100,
+    var stalledFailure = stalled.failure;
+    check(stalled.phase == Failed && stalledFailure != null && stalledFailure.indexOf("no progress") >= 0
+      && steps < 100,
       'A tool that cannot follow the spiral fails after the stall time: ${stalled.failure}');
     rejected = false;
     try new ScrewEntryController(limits,

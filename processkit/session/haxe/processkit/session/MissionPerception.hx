@@ -158,7 +158,9 @@ class MissionPerception {
     var targetInverse = AssemblyFrames.inverse(target);
     var layout:Array<MarkerCorners> = [];
     var dictionary = -1;
-    for (marker in view.markers) {
+    var markers = view.markers;
+    if (markers == null) throw 'Look view on "${view.camera}" has no markers';
+    for (marker in markers) {
       var printed = [for (pattern in patterns) if (pattern.occurrence == marker && pattern.marker != null) pattern][0];
       var printedMarker = printed.marker;
       if (printedMarker == null) throw 'Marker "$marker" is not printed';
@@ -251,7 +253,9 @@ class MissionPerception {
     var intrinsics = new PinholeCameraIntrinsics(k.fx, k.fy, k.cx, k.cy);
     var pixels = image.bytes();
     var targetTCamera = cameraTTarget.inverse();
-    for (site in view.sites) {
+    var sites = view.sites;
+    if (sites == null) throw 'Look view on "${view.camera}" has no measurement sites';
+    for (site in sites) {
       // The place in the target's frame is design geometry; the registration puts it in the world.
       var place = AssemblyFrames.compose(designTarget, placeFrame(site.at));
       registeredPlaces.set(key(site.at), AssemblyFrames.compose(registered, place));

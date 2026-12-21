@@ -174,7 +174,8 @@ class ScrewEntryController {
           stalledSeconds = 0.0;
         }
       case Search:
-        if (depth >= (contactDepth:Float) + limits.entryAdvance) phase = Descend;
+        var touchedAt = contactDepth;
+        if (touchedAt != null && depth >= touchedAt + limits.entryAdvance) phase = Descend;
       case Seated, Failed:
     }
     if (phase == Descend) {

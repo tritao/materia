@@ -1,4 +1,3 @@
-import processkit.ContactSearchRunner;
 import processkit.perception.ContactSearch;
 import processkit.tool.WeldSensor;
 import robotkit.core.SensorFrame;
@@ -51,12 +50,13 @@ class ContactSearchTests {
     s.observe(Int64.ofInt(10000001), "robot", new Vec3(0, 0, -0.001), frame(1, 1));
     check(s.contact == null && s.running(), "A repeated fresh noncontact observation does not invent contact");
     s.observe(Int64.ofInt(20000001), "robot", new Vec3(0, 0, -0.002), frame(2, 20000001, true));
-    var point:Vec3 = cast s.contact;
+    var point = s.contact;
     check(point != null && Math.abs(point.z + 0.0025) < 1e-12,
       "Measured contact applies explicit calibrated threshold offset");
-    check(s.measurement != null
-      && s.measurement.sensorId == "torch" && s.measurement.sensorKind == WeldSensor.KIND && s.measurement.unit == "m"
-      && s.measurement.coordinateFrame == "root" && s.measurement.sequence == Int64.ofInt(2),
+    var measurement = s.measurement;
+    check(measurement != null
+      && measurement.sensorId == "torch" && measurement.sensorKind == WeldSensor.KIND && measurement.unit == "m"
+      && measurement.coordinateFrame == "root" && measurement.sequence == Int64.ofInt(2),
       "Touch registration retains sensor identity, units, coordinate frame and acquisition sequence");
     check(!s.running() && s.velocity().norm() == 0, "Contact stops the commanded search");
     s = search();
@@ -132,9 +132,10 @@ class ContactSearchTests {
       0.0001);
     digital.observe(Int64.ofInt(1), "robot", new Vec3(), contactFrame(1, 0, false));
     digital.observe(Int64.ofInt(10000001), "robot", new Vec3(0, 0, -0.001), contactFrame(2, 10000001, true));
-    check(digital.failure == null && digital.contact != null && digital.measurement != null
-      && digital.measurement.sensorId == "screwdriver/tip-contact" && digital.measurement.sensorFrame == "arm/tool/tcp"
-      && digital.measurement.coordinateFrame == "arm/base" && digital.measurement.uncertaintyMeters >= 0.0001,
+    var digitalMeasurement = digital.measurement;
+    check(digital.failure == null && digital.contact != null && digitalMeasurement != null
+      && digitalMeasurement.sensorId == "screwdriver/tip-contact" && digitalMeasurement.sensorFrame == "arm/tool/tcp"
+      && digitalMeasurement.coordinateFrame == "arm/base" && digitalMeasurement.uncertaintyMeters >= 0.0001,
       "Digital tool contact yields a typed metric observation with source time and calibrated uncertainty");
     digital = new ContactSearch(new Vec3(),
       new Vec3(0, 0, -1),
@@ -148,7 +149,8 @@ class ContactSearchTests {
       0.00005);
     digital.observe(Int64.ofInt(1), "robot", new Vec3(), contactFrame(1, 0, false));
     digital.observe(Int64.ofInt(10000001), "robot", new Vec3(0, 0, -0.001), contactFrame(2, 1, true));
-    check(digital.measurement != null && Math.abs(digital.measurement.uncertaintyMeters - 0.00015) < 1e-12,
+    var laggedMeasurement = digital.measurement;
+    check(laggedMeasurement != null && Math.abs(laggedMeasurement.uncertaintyMeters - 0.00015) < 1e-12,
       "Contact uncertainty combines calibration and speed-scaled sensor-to-joint acquisition lag");
     var overshoot = new ContactSearch(new Vec3(),
       new Vec3(0, 0, -1),
@@ -215,9 +217,6 @@ class ContactSearchTests {
     digital = new ContactSearch(new Vec3(), new Vec3(0, 0, -1), 0.1, 0.01, 0.02, 0.002, 0, "tool_contact", "arm/base");
     digital.observe(Int64.ofInt(1), "robot", new Vec3(), frame(1, 1));
     check(digital.failure != null && digital.contact == null, "A different sensor kind cannot authorize tool contact");
-    var invalidRunner = false;
-    try new ContactSearchRunner(null, "torch", new Vec3(0, 0, -1), 0.1, 0.01) catch (_:Dynamic) invalidRunner = true;
-    check(invalidRunner, "Executed probing requires an explicit servo owner");
     Sys.println('Contact search: $checks assertions passed');
     return checks;
   }

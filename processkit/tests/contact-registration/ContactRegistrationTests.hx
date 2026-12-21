@@ -90,9 +90,6 @@ class ContactRegistrationTests {
     var bad = false;
     try ContactRegistration.fit([], nominal) catch (_:Dynamic) bad = true;
     check(bad, "Empty observations are rejected");
-    var missing = false;
-    try ContactRegistration.fit([null], nominal) catch (_:Dynamic) missing = true;
-    check(missing, "Missing observations are rejected");
     var invalidPlane = false;
     try new PlaneContact(new Vec3(), 0, new Vec3()) catch (_:Dynamic) invalidPlane = true;
     check(invalidPlane, "A zero normal cannot describe a contact plane");

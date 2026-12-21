@@ -63,11 +63,15 @@ class WeldTrackingSchedule {
       }
       if (stages.length == 0 || Math.abs(distance - endDistance) > 1e-8)
         throw "Tracked timing does not cover the checked weld";
-      durationSeconds = time;
     } catch (error:Dynamic) {
-      dispose();
+      for (stage in stages) {
+        stage.timed.releaseDistanceMap();
+        stage.timed.trajectory.dispose();
+      }
+      disposed = true;
       throw error;
     }
+    durationSeconds = time;
   }
 
   function stageAt(seconds:Float):TrackingStage {

@@ -41,11 +41,14 @@ class WeldPathProgram {
     if (problem == null || curves == null || curves.length != problem.sections.length
       || channels == null) throw "Weld execution requires aligned globally selected sections and channels";
     var recovering = interruptedAt != null;
-    if (!recovering && problem.startDistance != 0) throw "A sliced weld requires explicit recovery engagement";
-    if (recovering && (!Math.isFinite(cast interruptedAt) || cast(interruptedAt, Float) < problem.startDistance
-      || cast(interruptedAt,
-      Float) >= problem.fullSeamLength)) throw "Weld recovery interruption lies outside the remaining seam";
-    coveredPrefix = recovering ? cast(interruptedAt, Float) - problem.startDistance : 0.0;
+    if (interruptedAt == null) {
+      if (problem.startDistance != 0) throw "A sliced weld requires explicit recovery engagement";
+      coveredPrefix = 0.0;
+    } else {
+      if (!Math.isFinite(interruptedAt) || interruptedAt < problem.startDistance
+        || interruptedAt >= problem.fullSeamLength) throw "Weld recovery interruption lies outside the remaining seam";
+      coveredPrefix = interruptedAt - problem.startDistance;
+    }
     this.problem = problem;
     this.channels = {arc: channels.arc, wireSpeed: channels.wireSpeed, voltage: channels.voltage};
     this.curves = [for (curve in curves) {

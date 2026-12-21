@@ -243,16 +243,16 @@ class ContactProbeRunner {
     try {
       search = new ContactSearchRunner(servo,
         sensor,
-        cast(request, ContactProbeRequest).direction,
+        requested.direction,
         distance,
         checkedSpeed,
         SEARCH_AGE_SECONDS,
         0.002,
-        cast(request, ContactProbeRequest).contactOffset,
+        requested.contactOffset,
         mappings,
         sensorKind,
         coordinateFrame,
-        cast(request, ContactProbeRequest).calibratedError,
+        requested.calibratedError,
         checkedSpeed * SEARCH_AGE_SECONDS);
     } catch (error:Dynamic) {
       servo.dispose();
@@ -336,7 +336,10 @@ class ContactProbeRunner {
               + 'joints=${joints.join(",")}; velocity=${velocity.join(",")}';
           active.update();
           if (active.stopped) {
-            if (!active.completed()) throw active.search.failure;
+            if (!active.completed()) {
+              var reason = active.search.failure;
+              throw reason == null ? "Contact search failed" : reason;
+            }
             var measured:Vec3 = cast active.search.contact;
             contactMeasurement = active.search.measurement;
             if (contactMeasurement == null) throw "Contact probe completed without its typed measurement record";

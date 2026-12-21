@@ -110,8 +110,18 @@ class MissionWelding {
     this.project = project;
     this.rootEstimate = rootEstimate;
     this.scene = scene;
-    metal = [for (step in mission.steps) if (step.kind == "weld") cast(step.weld, SceneArtifactWeld).metal];
-    var channels = {arc: tool.channel, wireSpeed: torchProcess.wireSpeedChannel, voltage: torchProcess.voltageChannel};
+    metal = [for (step in mission.steps) if (step.kind == "weld") {
+      var weld = step.weld;
+      if (weld == null) throw "Weld mission step has no weld definition";
+      weld.metal;
+    }];
+    final activeTorchProcess = torchProcess;
+    final activeSensorId = sensorId;
+    var channels = {
+      arc: tool.channel,
+      wireSpeed: activeTorchProcess.wireSpeedChannel,
+      voltage: activeTorchProcess.voltageChannel
+    };
     makeRunner = () -> {
       var state = robot.runtime.snapshot();
       var planned = plannedClearance();
@@ -176,7 +186,7 @@ class MissionWelding {
           null,
           state.modelRevision,
           state.calibrationRevision),
-          torchProcess.wireDiameterMm * 0.001,
+          activeTorchProcess.wireDiameterMm * 0.001,
           planned,
           3,
           viewRolls,
@@ -185,7 +195,8 @@ class MissionWelding {
       return activeTracked;
     };
     makeRegistration = (job) -> {
-      var observed = wheels != null ? wheels.state() : localization.state();
+      var activeWheels = wheels;
+      var observed = activeWheels != null ? activeWheels.state() : localization.state();
       if (observed == null) throw "Contact registration requires an initialized map pose estimate";
       var nominal = job.nominal;
       var rootWork = SpatialOps.fromPose2(observed.pose).inverse()
@@ -196,8 +207,8 @@ class MissionWelding {
         arm,
         robot.model.links[kinematics.link].id,
         new Transform3(tip.x, tip.y, tip.z, tip.qx, tip.qy, tip.qz, tip.qw),
-        torchProcess.wireDiameterMm * 0.001,
-        torchProcess.stickoutMm * 0.001,
+        activeTorchProcess.wireDiameterMm * 0.001,
+        activeTorchProcess.stickoutMm * 0.001,
         described.memberObjects(tool.members),
         described.memberObjects(members(mission)));
       var planned = described.clearance(() -> new NativeCollisionWorld());
@@ -217,7 +228,7 @@ class MissionWelding {
       var probe = new ContactProbeRunner(motion,
         probes,
         channels,
-        sensorId,
+        activeSensorId,
         () -> new ServoSession(robot.robot, arm),
         null,
         WeldSensor.KIND,
@@ -367,13 +378,14 @@ class MissionWelding {
 
   /** The world pose of a weld's reference member now, or the world's own when the weld names none. */
   function referenceFrame(weld:SceneArtifactWeld):Transform3 {
-    if (weld.frame == null || weld.frame == "") return Transform3.identity();
+    var frameName = weld.frame;
+    if (frameName == null || frameName == "") return Transform3.identity();
     if (requiresRegistration(weld)) {
-      var measured = registered.get(weld.frame);
+      var measured = registered.get(frameName);
       if (measured == null) throw "Weld work has no accepted map-frame registration at this station";
       return measured;
     }
-    var live = assemblyParts.get("project:" + weld.frame).pose();
+    var live = assemblyParts.get("project:" + frameName).pose();
     return Transform3.fromArrays(live.position, live.rotation);
   }
 

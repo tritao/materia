@@ -54,7 +54,8 @@ class ContactRegistrationSequenceTests {
     checkpoint[0] = 0.04;
     var exposedCheckpoint:Array<Float> = cast checkpointStage.entryJoints;
     exposedCheckpoint[0] = 0.05;
-    check(checkpointStage.entryJoints != null && checkpointStage.entryJoints[0] == 0.03,
+    var retainedCheckpoint = checkpointStage.entryJoints;
+    check(retainedCheckpoint != null && retainedCheckpoint[0] == 0.03,
       "A selected stage protects its checked transition target from caller mutation");
     var nominal = Transform3.from(new Vec3(1.7, -0.2, 0.6), Quat.fromRollPitchYaw(0, 0, 0.7));
     var error = Transform3.from(new Vec3(0.012, -0.009, 0), Quat.fromRollPitchYaw(0, 0, 0.025));

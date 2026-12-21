@@ -151,7 +151,7 @@ class ScrewFeederModel implements ScrewFeederDevice {
           if (trackAt < 0) trackAt = now;
           if (now - trackAt >= trackDelay) {
             var item = stock.shift();
-            buffer.push(item);
+            if (item != null) buffer.push(item);
             trackAt = now;
           }
         } else trackAt = -1;

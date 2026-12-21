@@ -248,7 +248,8 @@ class FinishSurface implements Skill {
       var baseWorld = SpatialOps.fromPose2(state.pose, 0.0);
       var base_T_work = baseWorld.inverse().compose(map_T_surface);
       runner.runPatch(patch, base_T_work, seed);
-      if (runner.failure() != null) throw runner.failure();
+      var runnerFailure = runner.failure();
+      if (runnerFailure != null) throw runnerFailure;
       eventIndex = 0;
       toolOn = false;
       stage = ExecutingPatch;
@@ -272,8 +273,9 @@ class FinishSurface implements Skill {
           false;
       };
     }
-    if (runner.failure() != null) {
-      lifecycle.fail(runner.failure());
+    var runnerFailure = runner.failure();
+    if (runnerFailure != null) {
+      lifecycle.fail(runnerFailure);
       return;
     }
     if (toolOn) {

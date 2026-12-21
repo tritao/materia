@@ -575,7 +575,7 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       metres,
       assemblyParts,
       localization,
-      toolArm,
+      tool -> toolArmOf(robot, tool),
       ARM_ACCELERATION);
     if (handles && suctions.length + grippers.length == 0)
       throw "A handling mission needs a suction tool or physical gripper";
@@ -682,7 +682,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       if (tool.kind == "screwdriver") {
         var capability = tool.screwdriver;
         if (capability == null) throw "Contact registration lost its screwdriver capability";
-        var drivers = [for (driver in screwdrivers) if (driver.runtime == robot.runtime
+        var activeDrivers = screwdrivers;
+        if (activeDrivers == null) throw "Contact registration needs mounted screwdriver observers";
+        var drivers = [for (driver in activeDrivers) if (driver.runtime == robot.runtime
           && driver.sensorId == tool.sensor && driver.channels.start == tool.channel) driver];
         if (drivers.length != 1) throw "Contact registration needs one mounted screwdriver observer";
         arm = ScrewdriverArmKinematics.atSpindle(robot.model,
@@ -713,7 +715,9 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         if (selectedTool.kind == "screwdriver") {
           var capability = selectedScrewdriver;
           if (capability == null) throw "Contact registration lost its screwdriver capability";
-          var drivers = [for (driver in screwdrivers) if (driver.runtime == robot.runtime
+          var activeDrivers = screwdrivers;
+          if (activeDrivers == null) throw "Contact registration lost its mounted screwdriver observers";
+          var drivers = [for (driver in activeDrivers) if (driver.runtime == robot.runtime
             && driver.sensorId == selectedTool.sensor && driver.channels.start == selectedTool.channel) driver];
           if (drivers.length != 1) throw "Contact registration lost its mounted screwdriver observer";
           planningArm = ScrewdriverArmKinematics.atSpindle(robot.model,
@@ -835,7 +839,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       for (_ in 0...(objects.length + 1)) {
         if (current == null) return null;
         var name = StringTools.startsWith(current.id, "project:") ? current.id.substr(8) : current.id;
-        var forced = forcedCarriers == null ? null : forcedCarriers.get(name);
+        var forcedMap = forcedCarriers;
+        var forced = forcedMap == null ? null : forcedMap.get(name);
         if (forced != null) return forced;
         var confirmed = heldCarriers.get(name);
         if (confirmed != null) return confirmed;
@@ -934,13 +939,15 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   }
 
   /** The arm that works the tool: its tool frame is the tool's contact connector, on the link that carries it. */
-  function toolArm(tool:SceneArtifactRobotTool):Manipulator {
+  static function toolArmOf(robot:AssemblyRobot, tool:SceneArtifactRobotTool):Manipulator {
     // The arm's tool frame: the tool's contact connector on the link that carries it, made with the robot.
     var tcp = robot.toolFrames.get(tool.contact.occurrence);
     if (tcp == null) throw 'The robot has no frame for tool "${tool.contact.occurrence}"';
     var model = robot.model;
     return new Manipulator(model, model.links[0].id, tcp.id);
   }
+
+  function toolArm(tool:SceneArtifactRobotTool):Manipulator return toolArmOf(robot, tool);
 
   /** The boxes that stand in the robot's way: above the floor and below its height; the floor itself and overhead boxes are not. */
   public static function standing(boxes:Array<FloorObstacle>):Array<FloorObstacle>
@@ -1007,7 +1014,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     if (!homingComplete && homeView != null) {
       if (!homingStarted) return "Waiting for home switches";
       var axis = homeView.homingAxis();
-      var label = "Homing" + (axis == null ? "" : " " + axis.split("/").pop().toUpperCase());
+      var tail = axis == null ? null : axis.split("/").pop();
+      var label = "Homing" + (tail == null ? "" : " " + tail.toUpperCase());
       if (!detailed) return label;
       var phase = switch homeView.homingStatus() {
         case "Seek":
@@ -1154,7 +1162,8 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var trips = energy;
     if (trips != null) trips.cancel();
     signals.deenergize();
-    if (homing != null && homing.isMoving()) homing.abort();
+    var activeHoming = homing;
+    if (activeHoming != null && activeHoming.isMoving()) activeHoming.abort();
     clearJointMotions();
     if (welding != null) welding.releaseTracked();
   }
@@ -1443,10 +1452,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       case "weld":
         var weld = step.weld;
         if (weld == null) throw "Weld mission step has no weld definition";
+        final activeWeld = weld;
         var welder = torch();
         return new processkit.skill.WeldPasses([
-          for (pass in weld.passes)() -> welder.pass(weld, pass, configurationFor(step))
-        ], [for (pass in weld.passes) pass.interpassDwell]);
+          for (pass in activeWeld.passes)() -> welder.pass(activeWeld, pass, configurationFor(step))
+        ], [for (pass in activeWeld.passes) pass.interpassDwell]);
       case "screw":
         var job = step.screw;
         if (job == null) throw "Screw mission step has no fastening definition";
@@ -1454,11 +1464,13 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       case "findWork":
         var job = step.contactWork;
         if (job == null) throw "Contact mission step has no work definition";
-        registeredWork.remove(job.frame);
+        final activeJob = job;
+        registeredWork.remove(activeJob.frame);
         var factory = newRegistration;
         if (factory == null) throw "Contact mission has no registration runner";
-        return new processkit.skill.FindContactWork(() -> factory(job),
-          (registration) -> acceptRegisteredWork(job, registration));
+        final activeFactory = factory;
+        return new processkit.skill.FindContactWork(() -> activeFactory(activeJob),
+          (registration) -> acceptRegisteredWork(activeJob, registration));
       case "look" | "solveCamera":
         var looking = perception.look(step);
         activeLook = looking;
@@ -1556,14 +1568,16 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     if (tools.length != 1 || tools[0].sensor == null) throw "Fastening recovery lost its screwdriver sensor";
     var sensor:String = cast tools[0].sensor;
     var bin = assemblyParts.get("project:" + recovery.rejectMember);
-    var sequence = new DriveFastening(job.fastening,
+    final activeJob = job;
+    final activeRecovery = recovery;
+    var sequence = new DriveFastening(activeJob.fastening,
       (index) -> {
-        var selected = index == 0 ? firstJob : SceneScrewDefinition.replacement(job);
+        var selected = index == 0 ? firstJob : SceneScrewDefinition.replacement(activeJob);
         var skill = screwAttempt(selected, configuration, true, pass == FinalPass && index == 0, stopAtSeat, slot);
         return {screw: selected.screw, runner: skill.runner, skill: skill};
       }, (failed) -> new processkit.skill.RecoverScrew(failed,
         localization,
-        () -> livePart(bin).compose(ScrewScenePlan.frame(recovery.reject)),
+        () -> livePart(bin).compose(ScrewScenePlan.frame(activeRecovery.reject)),
         sensor), attemptLimit, pass);
     screwRun = sequence;
     return sequence;
@@ -1607,27 +1621,29 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
           axisAtTcp: processkit.screwdriving.ScrewdriverArmKinematics.feedAxisAtTip(robot.model, tcp.id,
             capacity.feedJoint)
         };
+        final activeProfile = profile;
         return (plan:ScrewPlan) -> {
           if (plan == null
             || plan.fastening != job.fastening) throw "Force search received a different CAD fastening plan";
           var requiredTravel = materia.project.ScrewEntrySearchBounds.requiredTravelMeters(plan.approach,
-            profile.entryAdvanceMeters,
-            profile.regionHalfUMeters,
-            profile.regionHalfVMeters,
-            profile.maximumLinearSpeed * profile.maximumStepSeconds);
+            activeProfile.entryAdvanceMeters,
+            activeProfile.regionHalfUMeters,
+            activeProfile.regionHalfVMeters,
+            activeProfile.maximumLinearSpeed * activeProfile.maximumStepSeconds);
           var minimumRunSeconds = materia.project.ScrewEntrySearchBounds.minimumRunSeconds(plan.approach,
-            profile.entryAdvanceMeters,
-            profile.approachSpeed,
-            profile.spiralRadiusMeters,
-            profile.spiralPitchMeters,
-            profile.spiralSpeed);
-          if (profile.maximumTravelMeters < requiredTravel || profile.maximumRunSeconds
+            activeProfile.entryAdvanceMeters,
+            activeProfile.approachSpeed,
+            activeProfile.spiralRadiusMeters,
+            activeProfile.spiralPitchMeters,
+            activeProfile.spiralSpeed);
+          if (activeProfile.maximumTravelMeters < requiredTravel || activeProfile.maximumRunSeconds
             < minimumRunSeconds)
             throw 'Fastening "${job.fastening}" force-search bounds cannot cover its CAD approach and spiral';
           var nominalEntry = ScrewScenePlan.frame(job.entry);
-          var halfU = profile.regionHalfUMeters, halfV = profile.regionHalfVMeters;
+          var halfU = activeProfile.regionHalfUMeters, halfV = activeProfile.regionHalfVMeters;
           // How far the measured depth can sit from the true one: the motion within one sample and step.
-          var depthTolerance = profile.maximumLinearSpeed * (profile.maximumAgeSeconds + profile.maximumStepSeconds);
+          var depthTolerance = activeProfile.maximumLinearSpeed * (activeProfile.maximumAgeSeconds
+            + activeProfile.maximumStepSeconds);
           var evidence = registeredWork.get(job.frame);
           if (evidence != null) {
             var nominalNormal = nominalEntry.transformVectorVec(new Vec3(0, 0, 1)).normalized();
@@ -1642,24 +1658,25 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
             halfV = Math.min(halfV, registered.halfV);
             depthTolerance += registered.normalTravel;
           }
-          var limits = new ScrewEntryLimits(profile.contactForceN,
-            profile.contactThresholdN,
-            profile.confirmationSamples,
-            profile.approachSpeed,
-            profile.maximumLinearSpeed,
-            profile.spiralRadiusMeters,
-            profile.spiralPitchMeters,
-            profile.spiralSpeed,
-            profile.spiralTrackingGainPerSecond,
-            profile.spiralTrackingToleranceMeters,
-            profile.entryAdvanceMeters,
-            profile.stallSeconds);
-          var admittance = new CartesianAdmittance(new Wrench3(new Vec3(0, 0, -profile.contactForceN), Vec3.zero()),
-            profile.virtualMass,
-            profile.damping,
-            profile.maximumLinearSpeed,
-            profile.maximumAngularSpeed,
-            profile.maximumStepSeconds);
+          var limits = new ScrewEntryLimits(activeProfile.contactForceN,
+            activeProfile.contactThresholdN,
+            activeProfile.confirmationSamples,
+            activeProfile.approachSpeed,
+            activeProfile.maximumLinearSpeed,
+            activeProfile.spiralRadiusMeters,
+            activeProfile.spiralPitchMeters,
+            activeProfile.spiralSpeed,
+            activeProfile.spiralTrackingGainPerSecond,
+            activeProfile.spiralTrackingToleranceMeters,
+            activeProfile.entryAdvanceMeters,
+            activeProfile.stallSeconds);
+          var admittance = new CartesianAdmittance(new Wrench3(new Vec3(0, 0, -activeProfile.contactForceN),
+            Vec3.zero()),
+            activeProfile.virtualMass,
+            activeProfile.damping,
+            activeProfile.maximumLinearSpeed,
+            activeProfile.maximumAngularSpeed,
+            activeProfile.maximumStepSeconds);
           // The search streams short planned chunks, as a force-controlled cell streams positions: the drives' position
           // loops track them, so an arm held back by contact builds force up to its ratings instead of yielding like a
           // bare velocity loop. The lead covers one missed control step.
@@ -1672,27 +1689,27 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
             revisions.calibrationRevision);
           var servo = new ServoSession(robot.robot,
             arm,
-            profile.maximumStepSeconds,
+            activeProfile.maximumStepSeconds,
             1e-3,
             1e-4,
             new motionkit.robot.ServoPlan.ServoPlanOptions(revisions.modelRevision,
             revisions.calibrationRevision,
-            2 * profile.maximumStepSeconds,
+            2 * activeProfile.maximumStepSeconds,
             motionLimits.acceleration));
           return new ForceGuidedScrewEntry(servo,
             limits,
             admittance,
             plan.entry,
             depthTolerance,
-            profile.sensor,
+            activeProfile.sensor,
             sensorFrame.id,
             tcpFromSensor,
-            Int64.fromFloat(profile.maximumAgeSeconds * 1e9),
-            profile.maximumForceN,
-            profile.maximumTorqueNm,
-            profile.maximumTravelMeters,
-            profile.maximumTravelRadians,
-            profile.maximumRunSeconds,
+            Int64.fromFloat(activeProfile.maximumAgeSeconds * 1e9),
+            activeProfile.maximumForceN,
+            activeProfile.maximumTorqueNm,
+            activeProfile.maximumTravelMeters,
+            activeProfile.maximumTravelRadians,
+            activeProfile.maximumRunSeconds,
             halfU,
             halfV,
             null,
@@ -1806,14 +1823,17 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
         var current = screwing;
         if (current != null && current.tighteningResult != null
           && current.tighteningResult.outcome == robotkit.tool.ScrewdriverContract.SCREW_LOST) {
-          var spindle = [for (joint in robot.model.joints) if (joint.id == capacity.spindleJoint) joint];
+          var activeCapacity = capacity;
+          if (activeCapacity == null) throw "Lost-screw escape needs screwdriver capability";
+          var spindle = [for (joint in robot.model.joints) if (joint.id == activeCapacity.spindleJoint) joint];
           if (spindle.length != 1) throw "Lost-screw escape needs its identified spindle joint";
+          var jobPresenter = job.presenter;
           escape = {screw: job.screw,
             link: spindle[0].child.id,
             contacts: (switch (job.delivery) {
-              case Presented: true;
-              default: false;
-            }) ? [job.presenter, job.frame] : [job.frame]};
+              case Presented: jobPresenter != null ? [jobPresenter, job.frame] : [job.frame];
+              default: [job.frame];
+            })};
         }
         var physicalThreadAttached = driver.physicalThreadAttached();
         var forcedCarriers:Null<Map<String, String>> = null;
@@ -1850,11 +1870,14 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
     var outputs = new ChannelScrewdriverOutputs(robot.runtime, driver.channels);
     var searchFactory = screwEntrySearchFactory(job, arm, tool);
     var active = new ScrewdrivingRunner(motion, outputs, () -> {
-      if (deliveryDevice != null) {
-        var receipt = deliveryDevice.reading();
+      var device = deliveryDevice;
+      if (device != null) {
+        var receipt = device.reading();
         return receipt != null && receipt.present;
       }
-      var present = missionInput(job.presentSensor);
+      var sensorName = job.presentSensor;
+      if (sensorName == null) return false;
+      var present = missionInput(sensorName);
       return present == null ? false : switch present {
         case Digital(value):
           value;
@@ -1874,16 +1897,20 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
       deliveryDevice.definition.deliveryTimeout + deliveryDevice.definition.trackDelay,
       outputs,
       qualifiedSlot);
+    final presenterPart = presenter;
     return new processkit.skill.DriveScrew(active,
       localization,
-      () -> ScrewScenePlan.plan(job,
-      presenter == null ? null : livePart(presenter),
-      workPose(),
-      finalContact,
-      stopAtSeat,
-      qualifiedSlot),
-      sensor,
-      preparation);
+      () -> {
+        var resolvedPresenter = presenterPart;
+        return ScrewScenePlan.plan(job,
+          resolvedPresenter == null ? null : livePart(resolvedPresenter),
+          workPose(),
+          finalContact,
+          stopAtSeat,
+          qualifiedSlot);
+      },
+        sensor,
+        preparation);
   }
 
   function handlingToolChannel(step:SceneArtifactMissionStep):String return handling.channelFor(step);
@@ -1961,10 +1988,11 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
   /** Plans absolute mechanical coordinates on the chain ending at the named connector. */
   function jointMove(step:SceneArtifactMissionStep):Skill {
     var at = step.at;
-    if (at == null) throw "Joint motion needs a mission frame";
+    var targets = step.joints;
+    if (at == null || targets == null) throw "Joint motion needs a mission frame and joint targets";
     var context = jointMotionContext(at);
     var q = startingJointPositions(context.motion, context.indices);
-    setJointTargets(q, step.joints, context);
+    setJointTargets(q, targets, context);
     return new MotionProgramSkill(context.motion,
       new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(q), new MotionOptions(0, 0, 0, true),
       Blend.ExactStop)]));
@@ -2297,13 +2325,14 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
 
   /** The world pose of a weld's reference member now, or the world's own when the weld names none. */
   function referenceFrame(weld:SceneArtifactWeld):Transform3 {
-    if (weld.frame == null || weld.frame == "") return Transform3.identity();
+    var frameName = weld.frame;
+    if (frameName == null || frameName == "") return Transform3.identity();
     if (requiresRegistration(weld)) {
-      var evidence = registeredWork.get(weld.frame);
+      var evidence = registeredWork.get(frameName);
       if (evidence == null) throw "Weld work has no accepted map-frame registration at this station";
       return evidence.world;
     }
-    var live = assemblyParts.get("project:" + weld.frame).pose();
+    var live = assemblyParts.get("project:" + frameName).pose();
     return Transform3.from(new Vec3(live.position[0], live.position[1], live.position[2]),
       new Quat(live.rotation[0], live.rotation[1], live.rotation[2], live.rotation[3]));
   }

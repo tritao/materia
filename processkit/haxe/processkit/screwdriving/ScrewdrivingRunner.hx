@@ -467,7 +467,8 @@ class ScrewdrivingRunner {
     interruptedDriving = phase == Driving && tighteningResult == null;
     outputs.start(false);
     outputs.reverse(false);
-    if (entrySearch != null && entrySearch.running()) entrySearch.cancel();
+    var activeEntry = entrySearch;
+    if (activeEntry != null && activeEntry.running()) activeEntry.cancel();
     motion.abort();
     phase = Failed;
     failureMessage = "screwdriving cancelled";
@@ -498,7 +499,8 @@ class ScrewdrivingRunner {
   function fail(message:String):Void {
     outputs.start(false);
     outputs.reverse(false);
-    if (entrySearch != null && entrySearch.running()) try entrySearch.cancel() catch (_:Dynamic) {}
+    var activeEntry = entrySearch;
+    if (activeEntry != null && activeEntry.running()) try activeEntry.cancel() catch (_:Dynamic) {}
     try motion.abort() catch (_:Dynamic) {}
     phase = Failed;
     var selected = plan;

@@ -237,7 +237,7 @@ private class StationSearch {
       var complete = true;
       var uncovered = 0;
       var maximumGain = 0;
-      var pivot:Array<Int> = null;
+      var pivot:Null<Array<Int>> = null;
       var pivotCount = candidates.length + 1;
       for (seam in 0...required.length) {
         var alreadyCovered = false;

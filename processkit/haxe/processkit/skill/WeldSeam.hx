@@ -63,8 +63,10 @@ class WeldSeam implements Skill {
       var failure = runner.failure();
       if (failure != null) fail(failure);
       else if (runner.completed()) {
-        if (reading.fault != WeldFault.None) lifecycle.fail(WeldSensor.faultMessage(reading.fault));
-        else if (reading.arc) lifecycle.fail("the arc is still burning after the weld");
+        if (reading.fault != WeldFault.None) {
+          var faultMessage = WeldSensor.faultMessage(reading.fault);
+          lifecycle.fail(faultMessage == null ? 'weld fault ${reading.fault}' : faultMessage);
+        } else if (reading.arc) lifecycle.fail("the arc is still burning after the weld");
         else lifecycle.succeed(runner.restarts()
           == 0 ? "seam welded" : 'seam welded after ${runner.restarts()} restarts');
       }

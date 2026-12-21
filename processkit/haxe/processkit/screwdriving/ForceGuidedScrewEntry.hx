@@ -246,6 +246,7 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       var candidate = snapshot.sensors.get(index);
       if (candidate.sensorId == sensorId) frame = candidate;
     }
+    if (frame == null) throw 'force/torque sensor "$sensorId" has no sample frame';
     var measurement = ForceTorqueMeasurement.fromFrame(frame,
       sensorId,
       sensorFrame,
@@ -257,10 +258,11 @@ class ForceGuidedScrewEntry implements ScrewEntrySearch {
       != sensorClock) throw 'force/torque sensor "$sensorId" changed source clock during the screw entry';
     sensorClock = measurement.sourceClockId;
     var sequence = previousSequence;
+    var prevNs = previousSampleNs;
     if (sequence != null) {
       if (measurement.sequence < sequence
-        || (measurement.sequence > sequence && measurement.sourceTimestampNs <= cast(previousSampleNs,
-        Int64))) throw 'force/torque sensor "$sensorId" sequence or source time moved backwards';
+        || (measurement.sequence > sequence && prevNs != null && measurement.sourceTimestampNs <= prevNs))
+        throw 'force/torque sensor "$sensorId" sequence or source time moved backwards';
       if (measurement.sequence == sequence) {
         var last = lastMeasurement;
         if (last == null || measurement.sourceTimestampNs != last.sourceTimestampNs || !sameWrench(measurement.wrench,

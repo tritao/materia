@@ -374,14 +374,15 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       && armOwnsAxialMotion && setup != null && held == setup.screw && !reversed && anchoredBody == null) weld(held);
     else if (welded() && !armOwnsAxialMotion) unjoin(true);
     // An arm-owned search keeps the screw on the bit until it hands the seat over.
+    var screwObj = setup == null ? null : setup.screw;
     if (setup == null || setup.physicalThread != true || threadedScrew() != null || seatedScrew() != null
-      || reversed || armOwnsAxialMotion || setup.screw == null || carried() != setup.screw) return;
+      || reversed || armOwnsAxialMotion || screwObj == null || carried() != screwObj) return;
     var state = setup.work();
     if (state == null || state.hole == null || state.hole.length != 3 || state.direction == null
       || state.direction.length != 3 || state.engagementPoint == null
       || state.engagementPoint.length != 3) throw "Physical thread engagement lost its qualified CAD work frame";
     var referenceHead = state.head;
-    var actualBody = simulation.objectPose(setup.screw);
+    var actualBody = simulation.objectPose(screwObj);
     var bodyToHead = state.screwPose.inverse().compose(referenceHead);
     var actualHead = actualBody.compose(bodyToHead);
     var leadInHead = referenceHead.inverse().transformPointVec(Vec3.fromArray(state.engagementPoint));
@@ -704,8 +705,8 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       // identified body can seal; another screw near the bit is never substituted.
       if (vacuum && screw != null && carried() == null
         && pickError.norm() <= SimulatedSuctionTool.REACH && pickAlignment <= setup.joint.maximumAxisAngle) {
-        if (pendingEngagement != null
-          && setup.fixture != null && setup.fixture.carries(screw)) setup.fixture.releaseRigid(screw);
+        var fixture = setup.fixture;
+        if (pendingEngagement != null && fixture != null && fixture.carries(screw)) fixture.releaseRigid(screw);
         grip(screw, actualBody);
       }
       var lead = actualHead.transformPointVec(leadInHead);

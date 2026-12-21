@@ -77,18 +77,20 @@ class WeldPathProblem {
     var restartFrame = start;
     var nearEntry = displaced(restartFrame, -plan.parameters.approach);
     var nearExit = displaced(last, -plan.parameters.approach);
-    approach = clearAir(nearEntry, startDistance == 0 ? plan.segments[0].open : openAt(start), airClearance);
+    approach = clearAir(nearEntry, startDistance == 0 ? plan.segments[0].open : openAtOf(plan, start), airClearance);
     retreat = clearAir(nearExit, plan.segments[plan.segments.length - 1].open, airClearance);
     var entryLines:Array<PosePrimitive> = [];
-    if (airClearance > 0) entryLines.push(line(approach, nearEntry, approachSpeed));
-    entryLines.push(line(nearEntry, start, approachSpeed));
+    if (airClearance > 0) entryLines.push(lineWith(approach, nearEntry, approachSpeed, this.orientationPolicy));
+    entryLines.push(lineWith(nearEntry, start, approachSpeed, this.orientationPolicy));
     lift = displaced(last, -WeldPathPlanner.LIFT);
     var groups:Array<{phase:WeldPathPhase, path:PosePath}> = [
       {phase: Approach, path: new PosePath(frame, entryLines)},
       {phase: Weld, path: seam},
       {
         phase: Burnback,
-        path: new PosePath(frame, [line(stop, lift, Math.max(WeldPathPlanner.LIFT / plan.parameters.burnback, 0.01))])
+        path: new PosePath(frame,
+          [lineWith(stop, lift, Math.max(WeldPathPlanner.LIFT / plan.parameters.burnback, 0.01),
+          this.orientationPolicy)])
       }
     ];
     seamOffset = groups[0].path.length();
@@ -101,9 +103,9 @@ class WeldPathProblem {
       var exitLines:Array<PosePrimitive> = [];
       if (airClearance > 0) {
         if (motionkit.path.PoseMath.distance(lift,
-          nearExit) > 1e-12) exitLines.push(line(lift, nearExit, approachSpeed));
-        exitLines.push(line(nearExit, retreat, approachSpeed));
-      } else exitLines.push(line(lift, retreat, approachSpeed));
+          nearExit) > 1e-12) exitLines.push(lineWith(lift, nearExit, approachSpeed, this.orientationPolicy));
+        exitLines.push(lineWith(nearExit, retreat, approachSpeed, this.orientationPolicy));
+      } else exitLines.push(lineWith(lift, retreat, approachSpeed, this.orientationPolicy));
       groups.push({phase: Retreat, path: new PosePath(frame, exitLines)});
     }
     var primitives:Array<PosePrimitive> = [];
@@ -138,7 +140,7 @@ class WeldPathProblem {
     distance,
     orientationPolicy);
 
-  function openAt(pose:Transform3):Null<Vec3> {
+  static function openAtOf(plan:WeldPlan, pose:Transform3):Null<Vec3> {
     var point = new Vec3(pose.x, pose.y, pose.z), nearest = Math.POSITIVE_INFINITY, result:Null<Vec3> = null;
     for (segment in plan.segments) {
       var from = segment.start.translation(),
@@ -248,7 +250,9 @@ class WeldPathProblem {
       contact,
       contactNeighborhood);
     var curves = planner.planSections(sections, request, null, entryCheck, exitCheck);
-    return new WeldPathSelection(this, curves, cast(planner.selectionCost, Float));
+    var cost = planner.selectionCost;
+    if (cost == null) throw "Weld joint path selection produced no cost";
+    return new WeldPathSelection(this, curves, cost);
   }
 
   /** Geometric contact permission, evaluated at actual TCP poses in the task
@@ -327,8 +331,12 @@ class WeldPathProblem {
       frame.rotation().w);
   }
 
-  function line(from:Transform3, to:Transform3,
-      speed:Float):PoseLine return new PoseLine(new PoseWaypoint(from, WeldingPlanRunner.PATH_TOLERANCE, 0.01),
+  static function lineWith(from:Transform3,
+      to:Transform3,
+      speed:Float,
+      orientationPolicy:OrientationPolicy):PoseLine return new PoseLine(new PoseWaypoint(from,
+    WeldingPlanRunner.PATH_TOLERANCE,
+    0.01),
     new PoseWaypoint(to, WeldingPlanRunner.PATH_TOLERANCE, 0.01),
     orientationPolicy,
     0.1,

@@ -209,7 +209,7 @@ class MissionEnergyTransfer {
         case Succeeded:
           runner = null;
           var mobile = project.mobileBase();
-          var energy:SceneArtifactMobileEnergy = mobile == null || mobile.energy == null ? null : cast mobile.energy;
+          var energy = mobile == null ? null : mobile.energy;
           if (energy == null) return abort("Energy transfer lost the CAD charging dock profile after stow");
           var dock = energy.dockPose;
           stage = ToChargingDock;
@@ -373,7 +373,7 @@ class MissionEnergyTransfer {
     var activeNavigator = navigator;
     if (activeNavigator == null) throw "Energy docking requires a Navigator";
     var mobile = project.mobileBase();
-    var energy:SceneArtifactMobileEnergy = mobile == null || mobile.energy == null ? null : cast mobile.energy;
+    var energy = mobile == null ? null : mobile.energy;
     if (energy == null) throw "Energy docking requires the CAD dock alignment profile";
     var tolerances = stage == ToChargingDock
       ? [energy.dockPositionToleranceMeters, energy.dockHeadingToleranceRadians]
@@ -437,7 +437,7 @@ class MissionEnergyTransfer {
 
   /** Keep enough open-circuit voltage after the seam and return reserve to survive its peak load. */
   function minimumVoltageSupportWh(weld:SceneArtifactWeld, energy:SceneArtifactMobileEnergy):Float {
-    var torch:SceneArtifactTorch = null;
+    var torch:Null<SceneArtifactTorch> = null;
     for (tool in ownTools) if (tool.kind == "torch" && tool.torch != null) torch = cast tool.torch;
     if (torch == null) throw "Voltage reserve needs the CAD torch process profile";
     var arc = new WeldArcModel({

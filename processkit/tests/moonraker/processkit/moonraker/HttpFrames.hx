@@ -126,12 +126,14 @@ class HttpFrameStream {
     var length = 0;
     for (key in headers.keys()) {
       var name = key.toLowerCase();
-      if (name == "transfer-encoding" && headers.get(key).toLowerCase().indexOf("chunked")
+      var value = headers.get(key);
+      if (value == null) continue;
+      if (name == "transfer-encoding" && value.toLowerCase().indexOf("chunked")
         >= 0) throw "HTTP chunked transfer coding is not supported";
       if (name == "content-length") {
-        var parsed = Std.parseInt(headers.get(key));
+        var parsed = Std.parseInt(value);
         if (parsed == null
-          || parsed < 0 || parsed > MAX_BODY) throw 'HTTP Content-Length "${headers.get(key)}" is invalid';
+          || parsed < 0 || parsed > MAX_BODY) throw 'HTTP Content-Length "$value" is invalid';
         length = parsed;
       }
     }

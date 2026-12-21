@@ -118,7 +118,7 @@ class WeldServoSequence {
             cursor++;
             boundary = time;
           } else {
-            if (time - boundary > cast(timeout, Float)) throw 'Timed out waiting for $channel';
+            if (timeout != null && time - boundary > timeout) throw 'Timed out waiting for $channel';
             return;
           }
         case Dwell(seconds):

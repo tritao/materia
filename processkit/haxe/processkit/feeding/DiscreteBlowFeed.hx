@@ -139,7 +139,7 @@ private class ObservedBlowIo implements ScrewFeederIo {
       sequence: value.sequence,
       acquiredAt: value.acquiredAt,
       clockId: value.clockId,
-      inputs: value.inputs == null ? null : value.inputs.copy()
+      inputs: value.inputs.copy()
     };
     return latest;
   }

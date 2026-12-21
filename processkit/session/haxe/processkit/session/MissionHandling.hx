@@ -118,7 +118,15 @@ class MissionHandling {
         }
       });
       var selectedArm = arm;
-      var opening = isGripper ? new PneumaticGripperFeedback(robot.blueprint, selectedTool.sensor) : null;
+      var sensor = selectedTool.sensor;
+      if (isGripper && sensor == null) throw 'Gripper tool "${selectedTool.channel}" has no jaw switch';
+      var opening = isGripper && sensor != null ? new PneumaticGripperFeedback(robot.blueprint, sensor) : null;
+      var openCheck:Null<Void->Bool> = null;
+      if (opening != null) {
+        final activeOpening = opening;
+        openCheck = () -> activeOpening.isOpen(robot.runtime.snapshot(),
+          robot.runtime.channelValue(selectedTool.channel));
+      }
       var make:Void->HandlingPlanRunner = () -> {
         var state = robot.runtime.snapshot();
         return HandlingPlanRunner.create(robot.robot,
@@ -138,8 +146,7 @@ class MissionHandling {
           isGripper ? 0.0 : 0.003,
           isGripper,
           isGripper ? HandlingPlanRunner.gripperTolerance() : null,
-          opening == null ? null : () -> opening.isOpen(robot.runtime.snapshot(),
-          robot.runtime.channelValue(selectedTool.channel)));
+          openCheck);
       };
       tools.set(selectedTool.channel, selectedTool);
       if (isGripper) grippers.set(selectedTool.channel, selectedTool);
@@ -181,14 +188,15 @@ class MissionHandling {
   public function pick(step:SceneArtifactMissionStep, configuration:Null<SixAxisConfiguration>):HandlePart {
     var at = step.at;
     if (at == null) throw "Pick needs a mission frame";
+    final pickAt = at;
     var channel = channelFor(step), tool = tools.get(channel);
     if (tool == null) throw 'Pick selects unknown handling tool "$channel"';
-    heldParts.set(channel, at);
+    heldParts.set(channel, pickAt);
     var runner = runnerFor(step, channel);
     runner.configuration = configuration;
     return HandlePart.pick(runner,
       localization,
-      () -> graspPoint(at, channel, step.grasp),
+      () -> graspPoint(pickAt, channel, step.grasp),
       tool.sensor,
       graspThreshold(tool),
       orientation(step, channel),
@@ -199,6 +207,7 @@ class MissionHandling {
   public function place(step:SceneArtifactMissionStep, configuration:Null<SixAxisConfiguration>):HandlePart {
     var at = step.at;
     if (at == null) throw "Place needs a mission frame";
+    final placeAt = at;
     var channel = channelFor(step), tool = tools.get(channel);
     if (tool == null) throw 'Place selects unknown handling tool "$channel"';
     // A contact grip can slip during transit. Placement uses the currently
@@ -208,7 +217,7 @@ class MissionHandling {
     runner.configuration = configuration;
     return HandlePart.place(runner,
       localization,
-      () -> placeContact(at, step.yaw, channel),
+      () -> placeContact(placeAt, step.yaw, channel),
       tool.sensor,
       graspThreshold(tool),
       orientation(step, channel),
@@ -407,12 +416,13 @@ class MissionHandling {
         if (at == null) throw "Pick needs a mission frame";
         var target = yaw == null
           ? worldHome : yawRotation(yaw - frameYaw(partFrame(at.occurrence))).multiply(worldHome);
-        if (toolYaw == null) {
+        var activeToolYaw = toolYaw;
+        if (activeToolYaw == null) {
           heldToolYaws.remove(channel);
           return target;
         }
-        heldToolYaws.set(channel, toolYaw);
-        return yawRotation(toolYaw).multiply(target);
+        heldToolYaws.set(channel, activeToolYaw);
+        return yawRotation(activeToolYaw).multiply(target);
       }
       var held = heldParts.get(channel);
       var tool = kinematics.get(channel);

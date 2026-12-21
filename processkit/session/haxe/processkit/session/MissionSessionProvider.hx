@@ -103,14 +103,16 @@ class MissionSessionProvider implements SessionProvider {
           welders.push(welder);
         }
       }
+      if (context == null || services == null) throw "Mission session requires project context and services";
       var feeders:Array<SimulatedScrewFeeder> = [], deliveries:Array<SimulatedBlowFeed> = [];
-      if (work.screwFeeders != null) {
+      var screwFeeders = work.screwFeeders;
+      if (screwFeeders != null) {
         if (drivers.length != 1) throw "Screw feeding needs the program's one mounted screwdriver";
         var feederParts = new SimulationAssemblyParts(build.simulation,
           [programRobot],
           tools.objectsByScene(),
           context);
-        for (definition in work.screwFeeders) {
+        for (definition in screwFeeders) {
           var feeder = new SimulatedScrewFeeder(definition, build.simulation, programRobot.runtime, feederParts,
             drivers[0]);
           tools.screwFeeders.push(feeder);
@@ -118,10 +120,11 @@ class MissionSessionProvider implements SessionProvider {
           build.simulation.addStepObserver(feeder);
         }
       }
-      if (work.blowFeeds != null) {
+      var blowFeeds = work.blowFeeds;
+      if (blowFeeds != null) {
         if (drivers.length != 1) throw "Blow feed needs the program's one mounted screwdriver";
         var parts = new SimulationAssemblyParts(build.simulation, [programRobot], tools.objectsByScene(), context);
-        for (definition in work.blowFeeds) {
+        for (definition in blowFeeds) {
           var delivery = new SimulatedBlowFeed(definition, programRobot.runtime, parts, drivers[0]);
           tools.blowFeeds.push(delivery);
           deliveries.push(delivery);
@@ -149,12 +152,13 @@ class MissionSessionProvider implements SessionProvider {
         }
       }
       var welds = [for (step in work.steps) if (step.kind == "weld") step].length > 0;
-      var mobileProfile = context == null ? null : context.mobileBase();
-      if (welds && mobileProfile != null && mobileProfile.energy != null) {
+      var mobileProfile = context.mobileBase();
+      var mobileEnergy = mobileProfile == null ? null : mobileProfile.energy;
+      if (welds && mobileProfile != null && mobileEnergy != null) {
         if (welders.length != 1) throw "A powered mobile welding mission needs one simulated welder";
         var factory = build.get(POWER);
         if (factory == null) throw "A powered mobile welding mission needs the cell's power model";
-        power = factory(mobileProfile.energy, mobileProfile, programRobot, robotIndex, welders[0]);
+        power = factory(mobileEnergy, mobileProfile, programRobot, robotIndex, welders[0]);
       }
       var player = new MissionPlayer(work,
         programRobot,

@@ -109,10 +109,11 @@ class SimulatedWelder implements SimulationStepObserver {
     var link = simulation.linkPose(robotIndex, linkIndex);
     var tip = place(link.position, link.rotation, tipPosition);
     var wire = turn(link.rotation, wireDirection);
-    if (supply != null) {
+    var activeSupply = supply;
+    if (activeSupply != null) {
       var touching = work.distance(tip[0], tip[1], tip[2]) <= WeldArcModel.STRIKE_REACH;
       var ahead = work.ray(tip[0], tip[1], tip[2], wire[0], wire[1], wire[2], WeldArcModel.STRIKE_REACH);
-      deviceReading = supply.observe(dt,
+      deviceReading = activeSupply.observe(dt,
         sourceTimestampNs,
         supplyReady && (touching || ahead <= WeldArcModel.STRIKE_REACH));
       return;

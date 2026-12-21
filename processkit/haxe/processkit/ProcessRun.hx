@@ -17,7 +17,7 @@ class ProcessRun {
   public final channel:String;
   public final motionState:ProcessMotionState;
   public final transitions:Array<ProcessTransition> = [];
-  public var state(default, null):ProcessRunState;
+  public var state(default, null):Null<ProcessRunState> = null;
   public var currentFeed(default, null):Float;
   public var lastProgramStart(default, null):Float = 0.0;
   public var interruptedAt(default, null):Float = 0.0;
@@ -67,8 +67,9 @@ class ProcessRun {
         }
         var limit = recipe.prepareTimeout;
         if (limit != null && preparing > limit) {
-          failure = fault == null ? "the device did not become ready" : 'the device did not become ready: $fault';
-          transition(ProcessRunState.Failed, distance, failure);
+          var reason = fault == null ? "the device did not become ready" : 'the device did not become ready: $fault';
+          failure = reason;
+          transition(ProcessRunState.Failed, distance, reason);
         }
       case Ready:
         if (device.fault() != null) interrupt(distance, "device fault", recipe.recoveryBackoff);

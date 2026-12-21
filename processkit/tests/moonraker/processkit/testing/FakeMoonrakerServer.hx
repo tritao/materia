@@ -424,7 +424,7 @@ class FakeMoonrakerServer {
         upload(link, request);
       case ["POST", "/printer/gcode/script"]:
         var script = query.get("script");
-        scripts.push(script);
+        if (script != null) scripts.push(script);
         if (script == "FIRMWARE_RESTART") {
           restart();
           sendHttp(link,
@@ -436,7 +436,8 @@ class FakeMoonrakerServer {
         restart();
         sendHttp(link, 200, "OK", object([new JsonField("result", Text("ok"))]));
       case ["POST", "/printer/print/start"]:
-        if (begin(query.get("filename"))) {
+        var filename = query.get("filename");
+        if (filename != null && begin(filename)) {
           sendHttp(link, 200, "OK", object([new JsonField("result", Text("ok"))]));
           push();
         } else sendHttp(link,
@@ -552,7 +553,9 @@ class FakeMoonrakerServer {
       var ratios = [for (pair in value.split(","))[for (part in pair.split(":")) number(StringTools.trim(part))]];
       var isList = value.indexOf(":") >= 0
         && [for (pair in ratios) for (part in pair) if (part == null) part].length == 0;
-      if (isList) typedValue = List([for (pair in ratios) List([for (part in pair) Number((part:Float))])]);
+      if (isList) typedValue = List([
+        for (pair in ratios) List([for (part in pair) Number(part == null ? 0.0 : part)])
+      ]);
       else if (parsed != null) typedValue = Number(parsed);
       else if (value.toLowerCase() == "true") typedValue = Bool(true);
       else if (value.toLowerCase() == "false") typedValue = Bool(false);
@@ -574,7 +577,9 @@ class FakeMoonrakerServer {
     while (index < bytes.length) {
       var code = bytes.get(index);
       if (code == 37 && index + 2 < bytes.length + 0) {
-        out.addByte(Std.parseInt("0x" + text.substr(index + 1, 2)));
+        var decodedByte = Std.parseInt("0x" + text.substr(index + 1, 2));
+        if (decodedByte == null) throw 'Invalid percent escape in "$text"';
+        out.addByte(decodedByte);
         index += 3;
       } else {
         out.addByte(code);
@@ -588,7 +593,7 @@ class FakeMoonrakerServer {
   function upload(link:Link, request:HttpRequest):Void {
     var type = request.header("Content-Type");
     var marker = type == null ? -1 : type.indexOf("boundary=");
-    if (marker < 0) {
+    if (type == null || marker < 0) {
       sendHttp(link,
         400,
         "Bad Request",
@@ -613,7 +618,7 @@ class FakeMoonrakerServer {
       } else fields.set(field, value);
     }
     var root = fields.get("root");
-    if (name.length == 0 || (root != "gcodes" && root != "config")) {
+    if (name.length == 0 || root == null || (root != "gcodes" && root != "config")) {
       sendHttp(link,
         400,
         "Bad Request",

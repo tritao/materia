@@ -152,17 +152,21 @@ class ContactSearch {
       fail('contact search left its bounded probe corridor (lateral $lateral m / $lateralTolerance m, axial $depth m / ${distance + maximumOvershoot} m)');
       return;
     }
-    if (sequence != null && (frame.sequence < cast(sequence, Int64) || mapped.valueNs < cast(sampleTime, Int64))) {
+    var previousSeq = sequence;
+    var previousTime = sampleTime;
+    if (previousSeq != null && (frame.sequence < previousSeq
+      || (previousTime != null && mapped.valueNs < previousTime))) {
       fail("contact search feedback moved backwards");
       return;
     }
-    if (now - cast(began, Int64) > Int64.fromFloat((distance / speed + 2.0) * 1e9)) {
+    var startedAt = began;
+    if (startedAt != null && now - startedAt > Int64.fromFloat((distance / speed + 2.0) * 1e9)) {
       fail("contact search exhausted its time bound without touch");
       return;
     }
-    var fresh = sequence == null || frame.sequence > cast(sequence, Int64);
+    var fresh = previousSeq == null || frame.sequence > previousSeq;
     if (fresh) {
-      if (sampleTime != null && mapped.valueNs <= cast(sampleTime, Int64)) {
+      if (previousTime != null && mapped.valueNs <= previousTime) {
         fail("contact search feedback timestamp did not advance");
         return;
       }

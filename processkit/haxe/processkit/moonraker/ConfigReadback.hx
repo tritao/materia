@@ -62,10 +62,12 @@ class ConfigReadback {
         continue;
       }
       var keys = expected.get(name);
+      if (keys == null) continue;
       var names = [for (key in keys.keys()) key];
       names.sort(Reflect.compare);
       for (key in names) {
-        var wanted = StringTools.trim(keys.get(key));
+        var rawWanted = keys.get(key);
+        var wanted = StringTools.trim(rawWanted == null ? "" : rawWanted);
         var actual = running.field(key.toLowerCase());
         if (actual == null || actual == JsonValue.Null) {
           problems.push('[$name] $key is not in the running configuration');

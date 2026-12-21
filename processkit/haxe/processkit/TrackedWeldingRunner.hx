@@ -116,23 +116,24 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     this.maxRestarts = maxRestarts;
     this.viewRolls = viewRolls == null ? [0.0] : viewRolls.copy();
     checked = WeldingPlanRunner.planningWithLimits(group, limits, clearance);
-    motion = new ManipulatorMotion(robot, checked.compiler, input, eventSource, group.jointIndices());
+    var inputFn = (channel:String) -> channel == WeldEngagementPolicy.ARC_ESTABLISHED
+      ? EventValue.Digital(feedback.value.arc) : null;
+    motion = new ManipulatorMotion(robot, checked.compiler, inputFn, eventSource, group.jointIndices());
     var servo = new ServoSession(robot, group, 0.01, 1e-3, 1e-4,
       new ServoPlanOptions(limits.modelRevision, limits.calibrationRevision, 0.02, limits.acceleration,
       limits.velocity));
     var driveCheck:motionkit.robot.PlanCheck = cast servo.planCheck;
     driveCheck.options.rejects = true;
     servo.clearance = clearance;
-    servo.clearanceContactAt = (q, bound) -> problem != null
-      && cast(problem, WeldPathProblem).contactNeighborhood(checked.compiler.solver.forward(q), bound);
+    servo.clearanceContactAt = (q, bound) -> {
+      var currentProblem = problem;
+      return currentProblem != null && currentProblem.contactNeighborhood(checked.compiler.solver.forward(q), bound);
+    };
     tracking = new WeldTrackingMotion(servo, new LaserSeamTracker(sensorFrame, WeldingPlanRunner.FRAME,
       robot.snapshot().sourceClockId, 0.1, new processkit.perception.LaserSeamEstimator(seamLimits)), capture);
     outputs = new ChannelWelderOutputs(channels);
-    sequence = new WeldServoSequence(servo, input);
+    sequence = new WeldServoSequence(servo, inputFn);
   }
-
-  function input(channel:String):Null<EventValue>
-    return channel == WeldEngagementPolicy.ARC_ESTABLISHED ? EventValue.Digital(feedback.value.arc) : null;
 
   public function running():Bool return phase != Idle && phase != Done && phase != Failed;
   public function completed():Bool return phase == Done;
@@ -209,7 +210,10 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
       switch phase {
         case Preparing:
           process.update(distance, dtSeconds);
-          if (process.state == ProcessRunState.Failed) throw process.failure;
+          if (process.state == ProcessRunState.Failed) {
+            var reason = process.failure;
+            throw reason == null ? "Tracked welding preparation failed" : reason;
+          }
           if (process.state == ProcessRunState.Ready) launchApproach();
         case Approaching:
           motion.update(dtSeconds);
@@ -306,7 +310,9 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
           waiting += dtSeconds;
           process.update(process.interruptedAt);
           if (process.state == ProcessRunState.Recovery && tracking.atRest() && !motion.running) {
-            var resumed = cast(original, WeldPathProblem).recovery(process.preparedStart());
+            var baseProblem = original;
+            if (baseProblem == null) throw "Tracked welding lost its original problem";
+            var resumed = baseProblem.recovery(process.preparedStart());
             var began = Sys.time(), before = group.numericSolveCount();
             var choice = WeldingPlanRunner.selectProblem(checked.compiler, clearance, resumed, positions(),
               configuration);
@@ -333,7 +339,9 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
       clearance, configuration);
     var process:ProcessRun = cast current;
     recoveringEntry = process.state == ProcessRunState.Recovery;
-    process.activatePrepared(cast(problem, WeldPathProblem).startDistance);
+    var currentProblem = problem;
+    if (currentProblem == null) throw "Tracked welding has no active problem";
+    process.activatePrepared(currentProblem.startDistance);
     outputs.drain();
     pendingApproach = null;
     motion.runCompiled(compiled);
@@ -356,7 +364,9 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
         fraction = along;
       }
     }
-    var joint:WeldJointGeometry = cast cast(nearest, WeldSegment).joint;
+    var nearestSegment = nearest;
+    if (nearestSegment == null) throw "Tracked welding seam has no segments";
+    var joint:WeldJointGeometry = cast nearestSegment.joint;
     var tangent = joint.stop.sub(joint.start).normalized();
     var root = joint.start.add(joint.stop.sub(joint.start).scale(fraction));
     var offset = 0.0, linear = Vec3.zero(), angular = Vec3.zero();
@@ -372,19 +382,21 @@ class TrackedWeldingRunner implements processkit.skill.WeldRunner {
     var timed = schedule;
     var following = phase == Depositing;
     var elapsed = Int64.toFloat(tracking.servo.nowNs()) * 1e-9 - depositionEpoch;
-    var future:Float->processkit.WeldTrackingMotion.WeldTrackingReference = following
-      && timed != null ? (advance -> timed.referenceAt(elapsed + advance)) : (advance -> ({
-        pose: reference,
-        linear: linear,
-        angular: angular
-      }));
-    var events:(Float, Float) -> Array<robotkit.execution.ProcessTimedEvent> = following && timed != null ? ((advance,
-      period) -> [
+    var future:Float->processkit.WeldTrackingMotion.WeldTrackingReference;
+    var events:Null<(Float, Float) -> Array<robotkit.execution.ProcessTimedEvent>>;
+    if (following && timed != null) {
+      final activeSchedule = timed;
+      future = advance -> activeSchedule.referenceAt(elapsed + advance);
+      events = (advance, period) -> [
         new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), channels.wireSpeed,
           robotkit.execution.ProcessEventValue.Analog(WeldWireRate.forProgress(selected.plan.parameters,
-          timed.distanceAt(elapsed + advance), timed.distanceAt(elapsed + advance + period), period,
+          activeSchedule.distanceAt(elapsed + advance), activeSchedule.distanceAt(elapsed + advance + period), period,
           recoveringEntry ? overlapEnd : 0.0)))
-      ]) : null;
+      ];
+    } else {
+      future = advance -> ({pose: reference, linear: linear, angular: angular});
+      events = null;
+    }
     var result = tracking.update(reference, tangent, joint.faceA, joint.faceB, linear, angular, root, future, events);
     if (tracking.failure != null) throw tracking.failure;
     if (result != null) lastCorrection = result.correction;

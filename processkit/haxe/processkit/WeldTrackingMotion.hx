@@ -142,13 +142,18 @@ class WeldTrackingMotion {
       var events = queuedEvents;
       var correction = measured.correction;
       var followingError = [for (i in 0...indices.length) q[i] - snapshot.setpointPositions.get(indices[i])];
-      var rejected = future == null ? servo.command(new Twist6(linear.x, linear.y, linear.z, angular.x, angular.y,
-        angular.z), ++sequence, deadline) : servo.follow((planned, advance, period) -> {
-          if (events != null) servo.queueEvents(events(advance, period));
-          var desired = future(advance);
+      var rejected = if (future == null) {
+        servo.command(new Twist6(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z), ++sequence, deadline);
+      } else {
+        final futureRef = future;
+        final eventsFn = events;
+        servo.follow((planned, advance, period) -> {
+          var currentEvents = eventsFn;
+          if (currentEvents != null) servo.queueEvents(currentEvents(advance, period));
+          var desired = futureRef(advance);
           // ServoPlan ramps from the queued velocity to the requested velocity
           // over this period. Its target feed belongs to the interval's end.
-          var endFeed = future(advance + period);
+          var endFeed = futureRef(advance + period);
           var predicted = servo.manipulator.tcpPose([for (i in 0...planned.length) planned[i] + followingError[i]]);
           var feedback = bounded(desired.pose.translation()
             .add(correction)
@@ -159,6 +164,7 @@ class WeldTrackingMotion {
           var move = endFeed.linear.add(feedback), turn = endFeed.angular.add(spin);
           return new Twist6(move.x, move.y, move.z, turn.x, turn.y, turn.z);
         }, ++sequence, deadline);
+      };
       if (rejected != null) throw 'Tracking servo command rejected: $rejected';
       servo.update();
       return new WeldTrackingTick(packet, measured.correction, error.norm(), rotation.norm(),

@@ -490,7 +490,8 @@ class WeldPathPlanner {
       line(end, segment.stop.rotation(), lift, segment.stop.rotation(), steps, false);
       line(lift, segment.stop.rotation(), away, segment.stop.rotation(), steps, true);
       var done = chain(steps, [from], '$label, leaving ${way.name}');
-      if (done.q != null) return {retreat: Transform3.from(away, segment.stop.rotation()), name: way.name, q: done.q};
+      var doneQ = done.q;
+      if (doneQ != null) return {retreat: Transform3.from(away, segment.stop.rotation()), name: way.name, q: doneQ};
     }
     return null;
   }
@@ -605,8 +606,10 @@ class WeldPathPlanner {
       var blocked = false;
       for (index in 0...steps.length) {
         var step = steps[index];
-        var previous = cast(q, Array<Float>).copy();
-        q = solver.solvePose(step.pose, cast q, tolerance, motionkit.path.OrientationPolicy.FreeAboutTool);
+        var currentQ = q;
+        if (currentQ == null) break;
+        var previous = currentQ.copy();
+        q = solver.solvePose(step.pose, currentQ, tolerance, motionkit.path.OrientationPolicy.FreeAboutTool);
         if (q == null) {
           failure = 'unreachable at ' + where(step.pose);
           break;

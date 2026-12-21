@@ -51,7 +51,7 @@ class ScrewdriverRuntimeBinding implements processkit.ProcessDevice {
       program: channels.program,
       vacuum: channels.vacuum
     };
-    owner = new ScrewdriverDeviceOwner(controller, clock, period, publish);
+    owner = new ScrewdriverDeviceOwner(controller, clock, period, acquired -> publish(acquired));
     device = new ScrewdriverProcessDevice(owner, owner, this.channels, slot, owner);
   }
   public function prepare():Void device.prepare();
