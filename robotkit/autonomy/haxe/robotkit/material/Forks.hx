@@ -85,11 +85,13 @@ class Forks {
   /** Submits all requested axis positions in one heterogeneous-safe joint batch. */
   public function command(?lift:Float, ?tilt:Float, ?spread:Float):Void {
     if (lift == null && tilt == null && spread == null) throw "Fork command requires at least one target";
-    if (tilt != null && config.tilt == null) throw "Fork tilt axis is not configured";
-    if (spread != null && config.spread == null) throw "Fork spread axis is not configured";
+    var tiltAxis = config.tilt;
+    var spreadAxis = config.spread;
+    if (tilt != null && tiltAxis == null) throw "Fork tilt axis is not configured";
+    if (spread != null && spreadAxis == null) throw "Fork spread axis is not configured";
     if (lift != null) config.lift.validate(lift);
-    if (tilt != null) config.tilt.validate(tilt);
-    if (spread != null) config.spread.validate(spread);
+    if (tilt != null && tiltAxis != null) tiltAxis.validate(tilt);
+    if (spread != null && spreadAxis != null) spreadAxis.validate(spread);
 
     var current = state();
     var resultingLift = lift == null ? current.lift.position : lift;

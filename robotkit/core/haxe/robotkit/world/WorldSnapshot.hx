@@ -67,7 +67,10 @@ class WorldSnapshot {
   /** Returns a copy of the immutable observations in deterministic ID order. */
   public function robots():Array<RobotSnapshot> {
     var result:Array<RobotSnapshot> = [];
-    for (id in robotIds()) result.push(robotMap.get(id));
+    for (id in robotIds()) {
+      var snap = robotMap.get(id);
+      if (snap != null) result.push(snap);
+    }
     return result;
   }
 }

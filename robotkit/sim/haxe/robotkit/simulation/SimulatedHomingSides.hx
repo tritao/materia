@@ -26,7 +26,9 @@ class SimulatedHomingSides implements HomingSideControl {
     for (contact in blueprint.switches) if (contact.role == "home" && contact.driveJoint != null) {
       if (drives.exists(contact.id)) throw "Duplicate side home switch";
       drives.set(contact.id, SwitchDriveBinding.resolve(blueprint, contact));
-      for (i in 0...blueprint.jointCount) if (blueprint.identity.jointId(i) == contact.joint) leaders.set(contact.id,
+      var identity = blueprint.identity;
+      if (identity != null) for (i in 0...blueprint.jointCount) if (identity.jointId(i) == contact.joint)
+        leaders.set(contact.id,
         i);
     }
   }

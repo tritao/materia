@@ -272,7 +272,10 @@ class RobotWorld {
 
   function allRobots():Array<Robot> {
     var result:Array<Robot> = [];
-    for (id in robotIds()) result.push(robotMap.get(id));
+    for (id in robotIds()) {
+      var robot = robotMap.get(id);
+      if (robot != null) result.push(robot);
+    }
     return result;
   }
 }

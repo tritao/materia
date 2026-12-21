@@ -207,10 +207,12 @@ class SceneScrewTests {
   static function runInvocations():Void {
     checks = 0;
     var qualified = job();
+    var pickup = qualified.pickup;
+    if (pickup == null) throw "Qualified screw job is missing pickup frame";
     qualified.recovery = {
-      replacement: {screw: "spare", presenter: "reserve", presentSensor: "reserve/present", pickup: qualified.pickup},
+      replacement: {screw: "spare", presenter: "reserve", presentSensor: "reserve/present", pickup: pickup},
       rejectMember: "bin",
-      reject: qualified.pickup
+      reject: pickup
     };
     var staged:Array<SceneArtifactMissionStep> = [
       {kind: "screw", screw: Snug(qualified, 2)},
@@ -257,7 +259,7 @@ class SceneScrewTests {
     refused([{kind: "screw", screw: Single(qualified)}, {kind: "screw", screw: Single(other)}]);
     var unqualified = job();
     refused([{kind: "screw", screw: Snug(unqualified, 2)}, {kind: "screw", screw: Final(unqualified.fastening)}]);
-    refused([null]);
+    refused([{kind: "screw"}]);
     var unnamed = job();
     unnamed.fastening = "";
     refused([{kind: "screw", screw: Single(unnamed)}]);

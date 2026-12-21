@@ -77,13 +77,15 @@ class ImageDetectionLifter implements Perception {
       var point:{x:Float, y:Float, z:Float};
       var frameId:String;
       if (depth != null) {
+        var depthImage = depth.image;
+        if (depthImage == null) throw "Aligned depth frame has no depth image";
         var values:Array<Float> = [];
         var left = Std.int(Math.max(0, Math.floor(box.x)));
         var top = Std.int(Math.max(0, Math.floor(box.y)));
         var right = Std.int(Math.min(camera.width, Math.ceil(box.x + box.width)));
         var bottom = Std.int(Math.min(camera.height, Math.ceil(box.y + box.height)));
         for (y in top...bottom) for (x in left...right) {
-          var value = depth.image.depthAt(x, y);
+          var value = depthImage.depthAt(x, y);
           if (Math.isFinite(value) && value > 0) values.push(value);
         }
         if (values.length == 0) {
@@ -95,7 +97,10 @@ class ImageDetectionLifter implements Perception {
         point = {x: metres, y: metres * ray.y / ray.x, z: metres * ray.z / ray.x};
         frameId = source.frameId;
       } else {
-        var mount:Transform3 = cast parentFromCamera;
+        var mount = parentFromCamera;
+        var parentFrame = parentFrameId;
+        if (mount == null
+          || parentFrame == null) throw "Ground-plane projection requires a camera mount and parent frame";
         var rotated = mount.transformVector(ray.x, ray.y, ray.z);
         if (rotated.z >= -1e-9 || mount.z <= 0) {
           index++;
@@ -103,7 +108,7 @@ class ImageDetectionLifter implements Perception {
         }
         var scale = -mount.z / rotated.z;
         point = {x: mount.x + scale * rotated.x, y: mount.y + scale * rotated.y, z: 0};
-        frameId = parentFrameId;
+        frameId = parentFrame;
       }
       result.push(new Detection(observation.pipelineId + "/" + Std.string(index),
         box.label,

@@ -35,7 +35,11 @@ class SerialRuntimeEndpoint {
     device.set_struct_size(rk_serial_device_desc.byteSize());
     device.set_actuator_count(binding.channels.length);
     device.set_feedback_count(binding.channels.length);
-    for (i in 0...16) device.set_controller(i, Std.parseInt("0x" + controllerHex.substr(i * 2, 2)));
+    for (i in 0...16) {
+      var byteValue = Std.parseInt("0x" + controllerHex.substr(i * 2, 2));
+      if (byteValue == null) throw "Serial runtime requires a valid hex controller id";
+      device.set_controller(i, byteValue);
+    }
     for (i in 0...binding.channels.length) {
       var channel = binding.channels[i];
       device.set_actuator_joint(i, channel.jointIndex);

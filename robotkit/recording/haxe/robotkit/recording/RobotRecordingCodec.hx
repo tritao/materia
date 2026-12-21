@@ -68,7 +68,9 @@ class RobotRecordingCodec {
       JointTargets([for (target in msg.targets) readJointTarget(target)],
         Int64.compare(msg.expiryNs, Int64.ofInt(0)) == 0 ? null : msg.expiryNs);
     case 3:
-      ExecutionPlan(readPlan(msg.plan));
+      var plan = msg.plan;
+      if (plan == null) throw "Recorded execution plan command is missing its plan";
+      ExecutionPlan(readPlan(plan));
     case 4:
       Hold;
     case 5:

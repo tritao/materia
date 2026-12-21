@@ -34,16 +34,16 @@ class Costmap2 {
   var remembered:Array<RememberedObstacle> = [];
   var clockSeconds:Float = 0.0;
   /** The grid's own layer, kept apart so a change of dynamic obstacles does not rasterize the grid again. */
-  var staticBlocked:Array<Bool>;
-  var staticLethal:Array<Bool>;
-  var staticCosts:Array<Float>;
+  var staticBlocked:Array<Bool> = [];
+  var staticLethal:Array<Bool> = [];
+  var staticCosts:Array<Float> = [];
   /** The costs in force: a copy of the static layer with the dynamic obstacles drawn in. */
-  var blockedValues:Array<Bool>;
-  var lethalValues:Array<Bool>;
-  var costs:Array<Float>;
+  var blockedValues:Array<Bool> = [];
+  var lethalValues:Array<Bool> = [];
+  var costs:Array<Float> = [];
   /** The cells the dynamic obstacles changed, so a new set restores them and draws, never copies the grid. */
   var touchedCells:Array<Int> = [];
-  var touchedFlags:Array<Bool>;
+  var touchedFlags:Array<Bool> = [];
 
   public function new(grid:OccupancyGrid2,
       footprintRadiusMeters:Float,

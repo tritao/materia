@@ -85,7 +85,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline {
       || !Math.isFinite(maxRateHz) || maxRateHz < 0) throw "Object detector needs IDs, a model, and valid thresholds";
     if (rectifyInput && calibration == null) throw "Rectified detector input requires calibration";
     this.calibration = calibration;
-    this.rectification = rectifyInput ? new UndistortMap(calibration) : null;
+    this.rectification = rectifyInput && calibration != null ? new UndistortMap(calibration) : null;
     this.producerId = producerId;
     this.pipelineId = pipelineId;
     this.inputSensorId = sensorId;

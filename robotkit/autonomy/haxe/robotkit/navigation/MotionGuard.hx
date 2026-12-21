@@ -106,7 +106,8 @@ class MotionGuard {
 
   function evaluate(desired:Twist2):Twist2 {
     if (!attached) return desired;
-    if (observations == null) return block("Perception observation is unavailable");
+    var currentObservations = observations;
+    if (currentObservations == null) return block("Perception observation is unavailable");
     var estimate:Null<LocalizationState> = navigation.localization.state();
     if (estimate == null
       || estimate.quality == LocalizationQuality.Invalid) return block("Localization is unavailable or invalid");
@@ -133,7 +134,7 @@ class MotionGuard {
     var nearest:Null<Obstacle> = null;
     var nearestClearance = 1.0e300;
     var nearestSweep = 1.0e300;
-    for (obstacle in obstacleSet(observations)) {
+    for (obstacle in obstacleSet(currentObservations)) {
       var radius = obstacle.radiusMeters;
       // A capsule is judged as the disks that cover it, each as a lone disk would be.
       for (at in obstacle.disks(radius)) {

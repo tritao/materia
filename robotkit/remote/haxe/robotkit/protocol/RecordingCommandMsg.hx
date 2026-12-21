@@ -10,5 +10,11 @@ package robotkit.protocol;
 
   @:id(8) public var feedScale:Float;
 
-  public function new() {}
+  public function new() {
+    kind = 0;
+    robotId = "";
+    targets = [];
+    expiryNs = std.Int64.ofInt(0);
+    feedScale = 0.0;
+  }
 }

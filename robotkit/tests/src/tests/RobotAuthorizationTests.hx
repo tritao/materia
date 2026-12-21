@@ -1,7 +1,7 @@
 package tests;
 import robotkit.auth.RobotAuthorization;
 class RobotAuthorizationTests {
-  static var assertions:Int;
+  static var assertions:Int = 0;
   static function check(value:Bool):Void {
     assertions++;
     if (!value) throw "Robot authorization contract failed";
@@ -28,7 +28,7 @@ class RobotAuthorizationTests {
     check(refused(() -> auth.deploymentPath(observer, "bench")));
     check(refused(() -> auth.deploymentPath(deployer, "../escape")));
     check(StringTools.endsWith(auth.deploymentPath(deployer, "bench"), "device-deployment/deployment.json"));
-    check(refused(() -> new RobotAuthorization(null)));
+    check(refused(() -> new RobotAuthorization("")));
     return assertions;
   }
 }

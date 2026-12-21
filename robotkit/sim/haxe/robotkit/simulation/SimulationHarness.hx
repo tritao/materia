@@ -27,12 +27,14 @@ class SimulationHarness {
       ?backend:Int = SimulationSpace.DETERMINISTIC,
       ?solver:SimWorldOptions) {
     space = SimulationSpace.create(backend, fixedTimestep, physicsSubsteps, solver);
+    var created:Simulation;
     try {
-      simulation = Simulation.inSpace(space);
+      created = Simulation.inSpace(space);
     } catch (error:Dynamic) {
       space.dispose();
       throw error;
     }
+    simulation = created;
   }
 
   /**

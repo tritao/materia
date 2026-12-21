@@ -225,7 +225,8 @@ class WallFinishingScenarioTests {
     check(registration.accepted, 'Registration accepts the injected offset (${registration.rejectionReason})');
     check(Math.abs(registration.translationCorrection - 0.004) < 0.001,
       'Registration recovers the injected 4mm offset (got ${registration.translationCorrection})');
-    var registered:WorkSurface = registration.registered;
+    var registered = registration.registered;
+    if (registered == null) throw "Registration did not produce a registered surface";
     // The registered surface's own frame_T_surface (design's transform
     // composed with the recovered correction) is the actual map_T_surface
     // WorkPatchPlanner/ReachabilityChecker/execution must agree on -- not

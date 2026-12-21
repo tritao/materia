@@ -6,7 +6,7 @@ import robotkit.streams.SensorStreamSample;
 import robotkit.streams.SensorStreams;
 import std.Int64;
 class SensorStreamTests {
-  static var assertions:Int;
+  static var assertions:Int = 0;
   static function check(value:Bool):Void {
     assertions++;
     if (!value) throw "Sensor stream contract failed";

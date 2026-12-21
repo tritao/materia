@@ -28,5 +28,29 @@ package robotkit.protocol;
 
   @:id(24) public var streamSequences:Array<StreamSequenceMsg> = [];
 
-  public function new() {}
+  public function new() {
+    id = "";
+    sourceSequence = std.Int64.ofInt(0);
+    sourceTimestampNs = std.Int64.ofInt(0);
+    receivedTimestampNs = std.Int64.ofInt(0);
+    sourceClockId = "";
+    receivedClockId = "";
+    positions = [];
+    velocities = [];
+    efforts = [];
+    sensors = [];
+    mode = 0;
+    faultCode = 0;
+    safety = 0;
+    trajectoryQueueDepth = 0;
+    trajectoryActive = false;
+    trajectoryTimeNs = std.Int64.ofInt(0);
+    trajectoryDurationNs = std.Int64.ofInt(0);
+    trajectoryTag = std.Int64.ofInt(0);
+    trajectoryTagTimeNs = std.Int64.ofInt(0);
+    sessionState = 0;
+    activePlanId = std.Int64.ofInt(0);
+    committedUntilNs = std.Int64.ofInt(0);
+    queueEndTimeNs = std.Int64.ofInt(0);
+  }
 }

@@ -7,5 +7,10 @@ package robotkit.protocol;
   @:id(3) public var message:String;
   @:id(4) public var fatal:Bool;
 
-  public function new() {}
+  public function new() {
+    id = "";
+    code = 0;
+    message = "";
+    fatal = false;
+  }
 }

@@ -303,9 +303,9 @@ class ModelCodecAndImportTests {
     source.actuators[0].servoDamping = 2.0;
     // A bare stepper writes only its steps, as models did before drive kinds; one with ratings writes its drive.
     var bare = RobotModelCodec.decode(RobotModelCodec.encode(source));
-    check(bare.actuators[0].drive != null && bare.actuators[0].fullStepsPerRevolution == 200.0
-      && !cast(bare.actuators[0].drive,
-      robotkit.model.ActuatorDrive.StepperDrive).hasTorqueData(),
+    var bareDrive = bare.actuators[0].drive;
+    check(bareDrive != null && bare.actuators[0].fullStepsPerRevolution == 200.0
+      && !cast(bareDrive, robotkit.model.ActuatorDrive.StepperDrive).hasTorqueData(),
       "a stepper known by its steps alone round-trips as such");
     source.actuators[0].drive = new robotkit.model.ActuatorDrive.StepperDrive(200.0,
       3e-5,

@@ -57,7 +57,8 @@ class ContactWorkTests {
     var work = job();
     data.missions = [{steps: [{kind: "findWork", at: torch.contact, contactWork: work}]}];
     var bytes = SceneArtifact.encode(data);
-    var restored = SceneArtifact.decode(bytes).missions[0];
+    var decodedMissions = SceneArtifact.decode(bytes).missions;
+    var restored = decodedMissions == null ? null : decodedMissions[0];
     if (restored == null || restored.steps[0].contactWork == null) throw "Contact mission lost its job";
     var back:SceneContactWork = cast restored.steps[0].contactWork;
     check(restored.steps[0].kind == "findWork" && back.frame == "plate" && back.nominal.x == 1.7

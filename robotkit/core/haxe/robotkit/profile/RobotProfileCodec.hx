@@ -22,7 +22,8 @@ class RobotProfileCodec {
   }
   public static function fromJson(value:Null<JsonValue>):RobotProfile {
     var root = value == null ? null : value.asObject();
-    var version = root == null ? null : root.int("schemaVersion");
+    if (root == null) throw "Unsupported RobotProfile schema version";
+    var version = root.int("schemaVersion");
     if (version != RobotProfile.CURRENT_VERSION) throw "Unsupported RobotProfile schema version";
     for (entry in root) if (entry.name != "schemaVersion"
       && entry.name != "mobileBase" && entry.name != "forkMechanism") throw "Invalid RobotProfile field";

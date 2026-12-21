@@ -43,7 +43,9 @@ class DeviceHomingSides implements HomingSideControl implements HomingControlRea
     normalBounds = [for (value in binding.channels) value.skewBound];
     for (contact in blueprint.switches) if (contact.role == "home" && contact.driveJoint != null) {
       drives.set(contact.id, SwitchDriveBinding.resolve(blueprint, contact));
-      for (i in 0...blueprint.jointCount) if (blueprint.identity.jointId(i) == contact.joint) leaders.set(contact.id,
+      var identity = blueprint.identity;
+      if (identity != null) for (i in 0...blueprint.jointCount) if (identity.jointId(i) == contact.joint)
+        leaders.set(contact.id,
         i);
       for (input in binding.inputs) if (input.wiring.switchId == contact.id) channels.set(contact.id,
         input.actuatorChannel);

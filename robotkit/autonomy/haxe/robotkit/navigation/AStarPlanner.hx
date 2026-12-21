@@ -160,7 +160,7 @@ class AStarPlanner implements Planner {
   function pop(heap:Array<OpenNode>):OpenNode {
     var result = heap[0];
     var last = heap.pop();
-    if (heap.length > 0) {
+    if (heap.length > 0 && last != null) {
       heap[0] = last;
       var parent = 0;
       while (true) {

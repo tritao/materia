@@ -10,5 +10,13 @@ package robotkit.protocol;
   @:id(6) public var cause:Int;
   @:id(7) public var robotId:String;
 
-  public function new() {}
+  public function new() {
+    planId = std.Int64.ofInt(0);
+    channel = "";
+    value = new RecordingProcessValueMsg();
+    scheduledTimeNs = std.Int64.ofInt(0);
+    appliedOwnerTimeNs = std.Int64.ofInt(0);
+    cause = 0;
+    robotId = "";
+  }
 }

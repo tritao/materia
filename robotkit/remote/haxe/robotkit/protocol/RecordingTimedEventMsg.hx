@@ -7,5 +7,10 @@ package robotkit.protocol;
   @:id(3) public var value:RecordingProcessValueMsg;
   @:id(4) public var holdPolicy:Int;
 
-  public function new() {}
+  public function new() {
+    timeNs = std.Int64.ofInt(0);
+    channel = "";
+    value = new RecordingProcessValueMsg();
+    holdPolicy = 0;
+  }
 }

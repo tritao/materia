@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nullSafety": "warn",
+  "nullSafety": "strict",
   "package": { "name": "projectkit-tests" },
   "entry": "ProjectKitTests",
   "sourceRoots": ["src"],

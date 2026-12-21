@@ -849,6 +849,7 @@ class RobotRuntimeCompiler {
     var processed = 0;
     while (queue.length > 0) {
       var parent = queue.shift();
+      if (parent == null) break;
       processed++;
       for (child in adjacency[parent]) {
         remainingIndegree[child]--;
@@ -864,7 +865,7 @@ class RobotRuntimeCompiler {
       var pending:Array<Int> = [roots[0]];
       while (pending.length > 0) {
         var node = pending.pop();
-        if (reachable[node]) continue;
+        if (node == null || reachable[node]) continue;
         reachable[node] = true;
         for (child in adjacency[node]) pending.push(child);
       }

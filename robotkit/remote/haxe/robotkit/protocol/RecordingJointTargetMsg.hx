@@ -10,5 +10,13 @@ package robotkit.protocol;
   @:id(6) public var damping:Float;
   @:id(7) public var feedforward:Float;
 
-  public function new() {}
+  public function new() {
+    joint = 0;
+    mode = 0;
+    target = 0.0;
+    velocity = 0.0;
+    stiffness = 0.0;
+    damping = 0.0;
+    feedforward = 0.0;
+  }
 }

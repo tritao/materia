@@ -152,10 +152,12 @@ class ConstructionSkillTests {
       case SkillStatus.Succeeded: true;
       default: false;
     }), "ScanSurface completes through SkillRunner");
-    check(scan.cloud != null && scan.cloud.size() > 20, "ScanSurface captures a non-trivial point cloud");
+    var cloud = scan.cloud;
+    check(cloud != null && cloud.size() > 20, "ScanSurface captures a non-trivial point cloud");
+    if (cloud == null) throw "ScanSurface did not capture a point cloud";
 
     // -- RegisterSurface --
-    var register = new RegisterSurface(design, scan.cloud, 5);
+    var register = new RegisterSurface(design, cloud, 5);
     check((switch (runToCompletion(register)) {
       case SkillStatus.Succeeded: true;
       default: false;

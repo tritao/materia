@@ -32,8 +32,8 @@ class RemoteRobot implements Robot {
 
   final client:RobotClient;
   final bulkClient:RobotClient;
-  var connectionHost:String;
-  var connectionPort:Int;
+  var connectionHost:String = "";
+  var connectionPort:Int = 0;
   var connectionEvents:Null<EventPump>;
   var bulkStarted:Bool = false;
   var currentSnapshot:RobotSnapshot;

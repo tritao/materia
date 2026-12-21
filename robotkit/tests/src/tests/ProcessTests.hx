@@ -112,8 +112,8 @@ class ProcessTests {
       "One mounted tool exposes both independent capabilities");
 
     var adapter = new ChannelToolAdapter();
-    adapter.bindGripper("tool.grip", runtime.gripper);
-    adapter.bindVacuum("tool.vacuum", runtime.vacuum);
+    adapter.bindGripper("tool.grip", gripper);
+    adapter.bindVacuum("tool.vacuum", vacuum);
     adapter.apply(new FiredProcessEvent(Int64.ofInt(1),
       "tool.grip",
       ProcessEventValue.Digital(true),
@@ -178,12 +178,13 @@ class ProcessTests {
   }
 
   static function testSelectedToolSensorFrames():Void {
-    var first = new ToolRuntime(new Tool("first", "first", Transform3.identity()),
-      new SimulatedGripper(),
-      new SimulatedVacuum());
+    var firstGripper = new SimulatedGripper();
+    var firstVacuum = new SimulatedVacuum();
+    var first = new ToolRuntime(new Tool("first", "first", Transform3.identity()), firstGripper, firstVacuum);
     first.bindGripper("first.close");
     first.bindVacuum("first.vacuum");
-    var second = new ToolRuntime(new Tool("second", "second", Transform3.identity()), new SimulatedGripper());
+    var secondGripper = new SimulatedGripper();
+    var second = new ToolRuntime(new Tool("second", "second", Transform3.identity()), secondGripper);
     second.bindGripper("second.close");
     var selection = new ToolRuntimeSelection();
     var sensors = new SimulatedToolSensorAdapter(selection);
@@ -216,7 +217,7 @@ class ProcessTests {
         toolSensor("first/contact", "tool_contact", 1, 110, 0),
         toolSensor("first/pressure", "tool_vacuum_kpa", 1, 110, 20)
       ]);
-    check(sensors.applySnapshot(missed) == 2 && !first.gripper.isGrasped() && !first.vacuum.isHolding(),
+    check(sensors.applySnapshot(missed) == 2 && !firstGripper.isGrasped() && !firstVacuum.isHolding(),
       "missed pickup sensor frames leave both capabilities unheld");
     var pickup = new RobotSnapshot("robot",
       Int64.ofInt(2),
@@ -231,12 +232,12 @@ class ProcessTests {
         toolSensor("first/contact", "tool_contact", 2, 120, 1),
         toolSensor("first/pressure", "tool_vacuum_kpa", 2, 120, 45)
       ]);
-    check(sensors.applySnapshot(pickup) == 2 && first.gripper.isGrasped() && first.vacuum.isHolding(),
+    check(sensors.applySnapshot(pickup) == 2 && firstGripper.isGrasped() && firstVacuum.isHolding(),
       "fresh sensor frames confirm both pickups");
     check(sensors.applySnapshot(pickup) == 0, "repeated snapshot sequences do not replay feedback");
 
     selection.select(second, Int64.ofInt(150));
-    check(!first.gripper.isGrasped() && !first.vacuum.isHolding(), "tool change releases the previous configuration");
+    check(!firstGripper.isGrasped() && !firstVacuum.isHolding(), "tool change releases the previous configuration");
     selection.apply(new FiredProcessEvent(Int64.ofInt(2),
       "second.close",
       ProcessEventValue.Digital(true),
@@ -250,19 +251,20 @@ class ProcessTests {
       140,
       1)),
       "inactive and pre-selection observations are ignored");
-    check(sensors.apply(toolSensor("second/contact", "tool_contact", 2, 170, 1)) && second.gripper.isGrasped(),
+    check(sensors.apply(toolSensor("second/contact", "tool_contact", 2, 170, 1)) && secondGripper.isGrasped(),
       "active tool accepts fresh contact feedback");
-    check(sensors.apply(toolSensor("second/contact", "tool_contact", 3, 180, 0)) && !second.gripper.isGrasped(),
+    check(sensors.apply(toolSensor("second/contact", "tool_contact", 3, 180, 0)) && !secondGripper.isGrasped(),
       "lost contact clears the active grasp");
   }
 
   static function testSimulationSensorClock():Void {
-    var tool = new ToolRuntime(new Tool("sim-cup", "sim-cup", Transform3.identity()), null, new SimulatedVacuum());
+    var vacuum = new SimulatedVacuum();
+    var tool = new ToolRuntime(new Tool("sim-cup", "sim-cup", Transform3.identity()), null, vacuum);
     var selection = new ToolRuntimeSelection();
     var sensors = new SimulatedToolSensorAdapter(selection);
     sensors.bindVacuumPressure(tool, "sim/pressure");
     selection.select(tool, Int64.ofInt(10), "robotkit.simulation");
-    tool.vacuum.enable(Int64.ofInt(10));
+    vacuum.enable(Int64.ofInt(10));
     var frame = new SensorFrame("sim/pressure",
       "tool_vacuum_kpa",
       "tool",
@@ -274,7 +276,7 @@ class ProcessTests {
       null,
       null,
       "robotkit.simulation");
-    check(sensors.apply(frame) && tool.vacuum.isHolding(), "simulation-clock pressure feedback confirms a pickup");
+    check(sensors.apply(frame) && vacuum.isHolding(), "simulation-clock pressure feedback confirms a pickup");
     var wrongClock = false;
     try sensors.apply(toolSensor("sim/pressure", "tool_vacuum_kpa",
       2, 12, 0)) catch (error:Dynamic) wrongClock = Std.string(error).indexOf("different source clock") >= 0;

@@ -74,7 +74,7 @@ class ExecutionPlanSubmission {
         if (Int64.compare(end, expected) <= 0) throw "Invalid execution plan duration";
         expected = end;
       }
-    } else {
+    } else if (segments != null) {
       for (segment in segments) {
         if (segment == null || segment.jointCount != payloadJoints || Int64.compare(segment.timeFromStartNs,
           expected) != 0) throw "Execution plan segments must be contiguous with one joint count";

@@ -399,7 +399,8 @@ import tests.RobotWorldTestSupport.throws;
     check(model.actuators[0].planningEffort() == null && model.actuators[0].planningRate() == null,
       "process-driven pneumatic axes are excluded from trajectory planning limits");
     var encoded = RobotModelCodec.encode(model);
-    check(RobotModelCodec.decode(encoded).actuators[0].drive.kind() == "pneumatic",
+    var decodedDrive = RobotModelCodec.decode(encoded).actuators[0].drive;
+    check(decodedDrive != null && decodedDrive.kind() == "pneumatic",
       "Current RobotModel preserves pneumatic process drives");
 
     var simulationHarness = new SimulationHarness();
@@ -508,8 +509,9 @@ import tests.RobotWorldTestSupport.throws;
       return result;
     }
     var checkedModel = model(true), saved = RobotModelCodec.decode(RobotModelCodec.encode(checkedModel));
-    var restored:PneumaticDrive = cast saved.actuators[0].drive.pneumatic();
-    check(restored.loadHolding, "Model roundtrip retains the actual load checks");
+    var savedDrive = saved.actuators[0].drive;
+    var restored = savedDrive == null ? null : savedDrive.pneumatic();
+    check(restored != null && restored.loadHolding, "Model roundtrip retains the actual load checks");
     var ordinary = new SimulationHarness(), held = new SimulationHarness();
     try {
       var plain = ordinary.simulation.addRobot(RobotRuntimeCompiler.compile(model(false),

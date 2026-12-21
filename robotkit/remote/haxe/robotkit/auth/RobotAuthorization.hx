@@ -55,8 +55,9 @@ class RobotAuthorization {
     // Compare all digest bytes even for an unknown identity.
     var reference = expected == null ? StringTools.lpad("", "0", 64) : expected;
     for (index in 0...64) different |= StringTools.fastCodeAt(reference, index) ^ StringTools.fastCodeAt(actual, index);
-    if (expected == null || different != 0) throw "Authentication failed";
-    return principals.get(identity);
+    var principal = principals.get(identity);
+    if (expected == null || different != 0 || principal == null) throw "Authentication failed";
+    return principal;
   }
   public function deploymentPath(principal:AuthPrincipal, name:String):String {
     if (principal == null || !principal.mayDeploy) throw "Deployment permission denied";

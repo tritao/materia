@@ -23,5 +23,22 @@ package robotkit.protocol;
 
   @:optional @:id(17) public var controlAcceleration:Null<Array<Float>>;
 
-  public function new() {}
+  public function new() {
+    planId = std.Int64.ofInt(0);
+    modelRevision = std.Int64.ofInt(0);
+    calibrationRevision = std.Int64.ofInt(0);
+    requiredCapabilities = 0;
+    startPosition = [];
+    startVelocity = [];
+    startAcceleration = [];
+    positionTolerances = [];
+    velocityTolerances = [];
+    accelerationTolerances = [];
+    endsAtRest = false;
+    jerkUnchecked = false;
+    segments = [];
+    events = [];
+    replaceAfterPlanId = std.Int64.ofInt(0);
+    replaceAfterTimeNs = std.Int64.ofInt(0);
+  }
 }

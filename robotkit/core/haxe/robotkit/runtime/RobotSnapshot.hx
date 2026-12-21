@@ -14,6 +14,7 @@ import std.Int64;
  * reaching back into mutable runtime state.
  */
 class RobotSnapshot {
+  static final EMPTY_FLOATS:Array<Float> = [];
   public final robotId:Int64;
   public final modelRevision:Int64;
   public final calibrationRevision:Int64;
@@ -215,9 +216,9 @@ class RobotSnapshot {
       safety,
       endpoint,
       faultCode,
-      null,
-      null,
-      null,
+      EMPTY_FLOATS,
+      EMPTY_FLOATS,
+      EMPTY_FLOATS,
       receivedTimestampNs,
       sensors,
       trajectoryQueueDepth,

@@ -491,12 +491,15 @@ import tests.RobotWorldTestSupport.throws;
     equal(adapter.applySnapshot(robot.snapshot()),
       2,
       "published tool sensor frames reach the selected tool through the robot snapshot");
-    check(tool.gripper.isGrasped() && tool.vacuum.isHolding(),
+    var toolGripper = tool.gripper;
+    var toolVacuum = tool.vacuum;
+    check(toolGripper != null && toolVacuum != null && toolGripper.isGrasped() && toolVacuum.isHolding(),
       "published contact and vacuum pressure confirm the pickup");
     runtime.publishSensorFrame(contact.id, [0.0], Int64.ofInt(2), Int64.ofInt(5), "robotkit.monotonic");
     runtime.publishSensorFrame(pressure.id, [10.0], Int64.ofInt(2), Int64.ofInt(5), "robotkit.monotonic");
     equal(adapter.applySnapshot(robot.snapshot()), 2, "later tool sensor frames update the selected tool");
-    check(!tool.gripper.isGrasped() && !tool.vacuum.isHolding(), "lost contact and vacuum pressure clear the pickup");
+    check(toolGripper != null && toolVacuum != null && !toolGripper.isGrasped() && !toolVacuum.isHolding(),
+      "lost contact and vacuum pressure clear the pickup");
     throws(() -> runtime.publishSensorFrame(contact.id, [0.5], Int64.ofInt(3), Int64.ofInt(6),
       "robotkit.monotonic"),
       "one digital value");

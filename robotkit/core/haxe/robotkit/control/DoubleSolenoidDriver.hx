@@ -43,8 +43,9 @@ class DoubleSolenoidDriver {
       deenergize(runtime);
       commanded = toA;
       if (toA != null) {
-        energized = toA ? coilA : coilB;
-        runtime.writeDigitalOutput(energized, true);
+        var coil = toA ? coilA : coilB;
+        energized = coil;
+        runtime.writeDigitalOutput(coil, true);
         pulseEnds = pulseNs > 0 ? Int64.add(nowNs, Int64.ofInt(pulseNs)) : null;
       }
     }

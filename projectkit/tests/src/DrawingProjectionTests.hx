@@ -246,8 +246,9 @@ class DrawingProjectionTests {
     var meterPart = cube();
     for (offset in 0...Std.int(meterPart.vertices.length / 8)) meterPart.vertices.setDouble(offset * 8,
       meterPart.vertices.getDouble(offset * 8) * 0.001);
-    for (offset in 0...Std.int(meterPart.edgeSegments.length / 8)) meterPart.edgeSegments.setDouble(offset * 8,
-      meterPart.edgeSegments.getDouble(offset * 8) * 0.001);
+    var edgeSegments = meterPart.edgeSegments;
+    if (edgeSegments != null) for (offset in 0...Std.int(edgeSegments.length / 8)) edgeSegments.setDouble(offset * 8,
+      edgeSegments.getDouble(offset * 8) * 0.001);
     var meterThread:ThreadRenderData = {
       faceName: thread.faceName,
       faceIndex: thread.faceIndex,

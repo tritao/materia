@@ -66,15 +66,19 @@ class SceneBlowFeedTests {
       }],
       sensors: [{id: "nose/present", kind: "presence", occurrence: "nose", connector: "receipt", range: 10}]
     };
+    var mission:materia.project.SceneArtifact.SceneArtifactMission = {
+      steps: [{kind: "screw", screw: Single(job)}],
+      blowFeeds: [path]
+    };
     var scene:materia.project.SceneArtifact.SceneArtifactData = {
       metresPerUnit: 0.001,
       parts: [],
       assemblyDefinition: flat,
-      missions: [{steps: [{kind: "screw", screw: Single(job)}], blowFeeds: [path]}]
+      missions: [mission]
     };
-    SceneBlowFeeds.validate([path], scene.missions[0], scene);
+    SceneBlowFeeds.validate([path], mission, scene);
     check(true, "Named tube/receiver, actual sensor and owned inventory qualify");
-    var source = @:privateAccess materia.project.SceneArtifact.encodeMission(scene.missions[0]);
+    var source = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
     var decoded = @:privateAccess materia.project.SceneArtifact.decodeMission(std.json.Json.parse(source).unwrap());
     var paths = decoded.blowFeeds;
     check(paths != null && paths.length == 1 && paths[0].inventory[0] == "screw1" && paths[0].airPulse == 0.2,
@@ -82,10 +86,10 @@ class SceneBlowFeedTests {
     var again = materia.project.SceneScrewInvocation.job(decoded.steps[0].screw, decoded.steps);
     check(again != null && again.presenter == null && again.pickup == null,
       "Saved blow delivery never grows presenter fields");
-    rejects(() -> SceneBlowFeeds.validate(null, scene.missions[0], scene), "Blow job cannot lose its delivery path");
+    rejects(() -> SceneBlowFeeds.validate([], mission, scene), "Blow job cannot lose its delivery path");
     function invalid(change:Void->Void, restore:Void->Void):Void {
       change();
-      rejects(() -> SceneBlowFeeds.validate([path], scene.missions[0], scene),
+      rejects(() -> SceneBlowFeeds.validate([path], mission, scene),
         "Invalid blow-feed commissioning or ownership rejected");
       restore();
     }
@@ -96,7 +100,8 @@ class SceneBlowFeedTests {
     invalid(() -> path.externalTubeLengthMm = 100, () -> path.externalTubeLengthMm = 2500);
     invalid(() -> path.inventory.push("screw1"), () -> path.inventory.pop());
     var envelope = std.json.Json.parse(std.wire.JsonWire.encode([path])).unwrap();
-    var entries = envelope.field("value").asList();
+    var valueField = envelope.field("value");
+    var entries = valueField == null ? null : valueField.asList();
     if (entries == null) throw "Blow feed wire envelope missing value";
     var fields = entries[0].asList();
     if (fields == null) throw "Blow feed wire envelope missing fields";

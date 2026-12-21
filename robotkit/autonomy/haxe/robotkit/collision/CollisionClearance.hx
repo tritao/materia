@@ -159,12 +159,17 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     this.data = data;
     this.mapping = mapping == null ? collisionkit.kinematics.ModelBodies.bind(data,
       arm.model, arm.stateOf(reference)) : mapping;
-    build();
+    world = makeWorld();
+    resetState();
   }
 
   /** Rebuild the original description, with no transfer or window applied. */
   function build():Void {
     world = makeWorld();
+    resetState();
+  }
+
+  function resetState():Void {
     names.truncate(0);
     bodyLinks.truncate(0);
     corners.truncate(0);
@@ -481,9 +486,12 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     if (wanted != null
       && (!Math.isFinite(wanted) || wanted < 0)) throw "Clearance margin must be finite and nonnegative";
     // A window's margin is a pair override, which a tighter requested margin still lowers.
-    for (window in windows) if (window.margin != null) descriptionBuild().openObjectWindow(window.a,
-      window.b,
-      wanted == null ? window.margin : Math.min(window.margin, wanted));
+    for (window in windows) {
+      var margin = window.margin;
+      if (margin != null) descriptionBuild().openObjectWindow(window.a,
+        window.b,
+        wanted == null ? margin : Math.min(margin, wanted));
+    }
     var original = contact ? data.contactMargins : data.margins;
     if (windows.length == 0 && wanted == null) return original;
     var cached = contact ? contactMarginCache : airMarginCache;

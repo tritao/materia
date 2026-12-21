@@ -10,7 +10,12 @@ import std.Int64;
   @:id(3) public var derivativeMargin:Float;
   @:id(4) public var restartFromHeld:Bool;
 
-  public function new() {}
+  public function new() {
+    widthPeriods = 0;
+    primaryDurationNs = Int64.ofInt(0);
+    derivativeMargin = 0.0;
+    restartFromHeld = false;
+  }
 
   public static function fromWorld(value:PathClockPolicy):PathClockPolicyMsg {
     var msg = new PathClockPolicyMsg();

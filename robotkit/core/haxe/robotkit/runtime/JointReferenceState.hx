@@ -3,6 +3,7 @@ package robotkit.runtime;
 /** Reference and coordinate-zero state for the joints of one compiled machine.
  * Only physical home-switch latches establish a reference. Power-up invalidates it. */
 class JointReferenceState {
+  final blueprint:RobotRuntimeBlueprint;
   final names:Array<String> = [];
   final homes:Array<robotkit.model.JointSwitch>;
   final homeJoints:Array<Int> = [];
@@ -17,6 +18,7 @@ class JointReferenceState {
 
   public function new(blueprint:RobotRuntimeBlueprint, ?template:JointReferenceState) {
     if (template != null) {
+      this.blueprint = template.blueprint;
       homes = template.homes.copy();
       couplings = template.couplings.copy();
       for (value in template.names) names.push(value);
@@ -28,38 +30,39 @@ class JointReferenceState {
       for (value in template.leaderLatchOffsets) leaderLatchOffsets.push(value);
       for (value in template.referenced) referenced.push(value);
       for (value in template.offsets) offsets.push(value);
-      return;
+    } else {
+      if (blueprint == null) throw "Reference state requires a runtime blueprint";
+      this.blueprint = blueprint;
+      for (joint in 0...blueprint.jointCount) {
+        var id = blueprint.identity == null ? null : blueprint.identity.jointId(joint);
+        names.push(id == null ? 'joint[$joint]' : id);
+        referenced.push(true);
+        offsets.push(0.0);
+      }
+      homes = [for (contact in blueprint.switches) if (contact.role == "home") contact];
+      couplings = blueprint.couplings.copy();
+      for (term in couplings) {
+        if (term == null) throw "Reference state has a null coupling";
+        requireJoint(term.leader);
+        requireJoint(term.follower);
+        if (!Math.isFinite(term.ratio) || term.ratio == 0) throw "Reference coupling needs a finite nonzero ratio";
+      }
+      for (contact in homes) {
+        var joint = names.indexOf(contact.joint);
+        if (joint < 0) throw 'Home switch "${contact.id}" monitors an unknown joint';
+        homeJoints.push(joint);
+        latched.push(false);
+        latchOffsets.push(0.0);
+        leaderLatchOffsets.push(0.0);
+        homeDrives.push(SwitchDriveBinding.resolve(blueprint, contact));
+        driveCalibrated.push(false);
+      }
+      refresh();
     }
-    if (blueprint == null) throw "Reference state requires a runtime blueprint";
-    for (joint in 0...blueprint.jointCount) {
-      var id = blueprint.identity == null ? null : blueprint.identity.jointId(joint);
-      names.push(id == null ? 'joint[$joint]' : id);
-      referenced.push(true);
-      offsets.push(0.0);
-    }
-    homes = [for (contact in blueprint.switches) if (contact.role == "home") contact];
-    couplings = blueprint.couplings.copy();
-    for (term in couplings) {
-      if (term == null) throw "Reference state has a null coupling";
-      requireJoint(term.leader);
-      requireJoint(term.follower);
-      if (!Math.isFinite(term.ratio) || term.ratio == 0) throw "Reference coupling needs a finite nonzero ratio";
-    }
-    for (contact in homes) {
-      var joint = names.indexOf(contact.joint);
-      if (joint < 0) throw 'Home switch "${contact.id}" monitors an unknown joint';
-      homeJoints.push(joint);
-      latched.push(false);
-      latchOffsets.push(0.0);
-      leaderLatchOffsets.push(0.0);
-      homeDrives.push(SwitchDriveBinding.resolve(blueprint, contact));
-      driveCalibrated.push(false);
-    }
-    refresh();
   }
 
   /** Detached candidate for an atomic native calibration transaction. */
-  public function copy():JointReferenceState return new JointReferenceState(null, this);
+  public function copy():JointReferenceState return new JointReferenceState(blueprint, this);
 
   public function coordinateOffsets():Array<Float> return offsets.copy();
 

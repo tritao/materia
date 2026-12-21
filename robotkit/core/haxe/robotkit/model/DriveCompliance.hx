@@ -10,14 +10,12 @@ class DriveCompliance {
       ?model:RobotModel,
       ?matrix:Array<Array<Float>>,
       ?response:JointCoupling->Float) {
+    var result:Array<Array<Float>>;
     if (matrix != null) {
-      compliance = matrix;
-      for (load in loads) load.elastic = this;
-      return;
-    }
-    if (model != null) {
+      result = matrix;
+    } else if (model != null) {
       var count = loads.length;
-      compliance = [for (_ in 0...count)[for (_ in 0...count) 0.0]];
+      result = [for (_ in 0...count)[for (_ in 0...count) 0.0]];
       var touches = [for (network in model.elasticNetworks)[for (load in loads) networkTouches(model,
         load.axis,
         network)]];
@@ -46,20 +44,20 @@ class DriveCompliance {
         if (DriveLoads.uncontrolledAxes(block).length > 0) continue;
         var hasNetwork = false;
         for (network in touches) for (index in group) if (network[index]) hasNetwork = true;
-        var matrix:Array<Array<Float>>;
+        var blockMatrix:Array<Array<Float>>;
         var losses:Array<Float> = [];
         if (hasNetwork) {
           var solved = new ElasticSolve(model, block, response);
-          matrix = solved.compliance;
+          blockMatrix = solved.compliance;
           losses = solved.backlash;
         } else {
           var scalar = new DriveCompliance(block);
-          matrix = scalar.compliance;
+          blockMatrix = scalar.compliance;
           losses = [for (load in block) load.backlash];
         }
         for (row in 0...group.length) {
           var axis = group[row];
-          for (column in 0...group.length) compliance[axis][group[column]] = matrix[row][column];
+          for (column in 0...group.length) result[axis][group[column]] = blockMatrix[row][column];
           loads[axis].backlash = losses[row];
           for (networkIndex in 0
             ...model.elasticNetworks.length) if (touches[networkIndex][axis])
@@ -68,74 +66,75 @@ class DriveCompliance {
         }
       }
       for (axis in 0...count) {
-        loads[axis].elastic = this;
-        loads[axis].stiffness = compliance[axis][axis] > 1e-20 ? 1.0 / compliance[axis][axis] : 0.0;
+        loads[axis].stiffness = result[axis][axis] > 1e-20 ? 1.0 / result[axis][axis] : 0.0;
       }
-      return;
-    }
-    var count = loads.length;
-    var ids:Array<String> = [];
-    for (load in loads) for (motor in load.motors) if (ids.indexOf(motor.actuator.id) < 0) ids.push(motor.actuator.id);
-    var rows:Array<Array<Float>> = [];
-    var springs:Array<Float> = [];
-    var losses:Array<Float> = [];
-    for (id in ids) {
-      var row = [for (_ in 0...count) 0.0];
-      var spring = 0.0, loss = 0.0;
-      for (axis in 0...count) for (motor in loads[axis].motors) if (motor.actuator.id == id) {
-        row[axis] = motor.ratio;
-        if (motor.stiffness > 0.0) spring = spring == 0.0 ? motor.stiffness : Math.min(spring, motor.stiffness);
-        loss = Math.max(loss, motor.backlash);
-      }
-      rows.push(row);
-      springs.push(spring);
-      losses.push(loss);
-    }
-    var stiffness = [for (_ in 0...count)[for (_ in 0...count) 0.0]];
-    var rigid:Array<Array<Float>> = [];
-    for (motor in 0...rows.length) {
-      var row = rows[motor];
-      if (springs[motor] > 0.0) {
-        for (i in 0...count) for (j in 0...count) stiffness[i][j] += springs[motor] * row[i] * row[j];
-      } else {
-        // Keep only independent constraints, so parallel rigid drives do not make the solve singular.
-        var residual = row.copy();
-        for (basis in rigid) {
-          var dot = 0.0;
-          for (i in 0...count) dot += residual[i] * basis[i];
-          for (i in 0...count) residual[i] -= dot * basis[i];
+    } else {
+      var count = loads.length;
+      var ids:Array<String> = [];
+      for (load in loads) for (motor in load.motors) if (ids.indexOf(motor.actuator.id) < 0)
+        ids.push(motor.actuator.id);
+      var rows:Array<Array<Float>> = [];
+      var springs:Array<Float> = [];
+      var losses:Array<Float> = [];
+      for (id in ids) {
+        var row = [for (_ in 0...count) 0.0];
+        var spring = 0.0, loss = 0.0;
+        for (axis in 0...count) for (motor in loads[axis].motors) if (motor.actuator.id == id) {
+          row[axis] = motor.ratio;
+          if (motor.stiffness > 0.0) spring = spring == 0.0 ? motor.stiffness : Math.min(spring, motor.stiffness);
+          loss = Math.max(loss, motor.backlash);
         }
-        var norm = 0.0;
-        for (value in residual) norm += value * value;
-        if (norm > 1e-20) {
-          norm = Math.sqrt(norm);
-          for (i in 0...count) residual[i] /= norm;
-          rigid.push(residual);
-        }
+        rows.push(row);
+        springs.push(spring);
+        losses.push(loss);
       }
-    }
-    var size = count + rigid.length;
-    var system = [for (i in 0...size)[for (j in 0...size) i < count
-      && j < count ? stiffness[i][j] : i < count ? rigid[j - count][i] : j < count ? rigid[i - count][j] : 0.0]];
-    var inverse = invert(system);
-    compliance = [for (i in 0...count)[for (j in 0...count) inverse[i][j]]];
-    // Project independent motor lost-motion bounds through the full coordinate Jacobian.
-    var gram = [for (_ in 0...count)[for (_ in 0...count) 0.0]];
-    for (row in rows) for (i in 0...count) for (j in 0...count) gram[i][j] += row[i] * row[j];
-    var projection = invert(gram);
-    for (axis in 0...count) {
-      loads[axis].elastic = this;
-      for (other in loads) for (motor in other.motors) if (rows[ids.indexOf(motor.actuator.id)][axis]
-        != 0.0) EngineeringAssumptions.merge(loads[axis].assumptions,
-        motor.assumptions);
-      loads[axis].stiffness = compliance[axis][axis] > 1e-20 ? 1.0 / compliance[axis][axis] : 0.0;
-      loads[axis].backlash = 0.0;
+      var stiffness = [for (_ in 0...count)[for (_ in 0...count) 0.0]];
+      var rigid:Array<Array<Float>> = [];
       for (motor in 0...rows.length) {
-        var factor = 0.0;
-        for (j in 0...count) factor += projection[axis][j] * rows[motor][j];
-        loads[axis].backlash += Math.abs(factor) * losses[motor];
+        var row = rows[motor];
+        if (springs[motor] > 0.0) {
+          for (i in 0...count) for (j in 0...count) stiffness[i][j] += springs[motor] * row[i] * row[j];
+        } else {
+          // Keep only independent constraints, so parallel rigid drives do not make the solve singular.
+          var residual = row.copy();
+          for (basis in rigid) {
+            var dot = 0.0;
+            for (i in 0...count) dot += residual[i] * basis[i];
+            for (i in 0...count) residual[i] -= dot * basis[i];
+          }
+          var norm = 0.0;
+          for (value in residual) norm += value * value;
+          if (norm > 1e-20) {
+            norm = Math.sqrt(norm);
+            for (i in 0...count) residual[i] /= norm;
+            rigid.push(residual);
+          }
+        }
+      }
+      var size = count + rigid.length;
+      var system = [for (i in 0...size)[for (j in 0...size) i < count
+        && j < count ? stiffness[i][j] : i < count ? rigid[j - count][i] : j < count ? rigid[i - count][j] : 0.0]];
+      var inverse = invert(system);
+      result = [for (i in 0...count)[for (j in 0...count) inverse[i][j]]];
+      // Project independent motor lost-motion bounds through the full coordinate Jacobian.
+      var gram = [for (_ in 0...count)[for (_ in 0...count) 0.0]];
+      for (row in rows) for (i in 0...count) for (j in 0...count) gram[i][j] += row[i] * row[j];
+      var projection = invert(gram);
+      for (axis in 0...count) {
+        for (other in loads) for (motor in other.motors) if (rows[ids.indexOf(motor.actuator.id)][axis]
+          != 0.0) EngineeringAssumptions.merge(loads[axis].assumptions,
+          motor.assumptions);
+        loads[axis].stiffness = result[axis][axis] > 1e-20 ? 1.0 / result[axis][axis] : 0.0;
+        loads[axis].backlash = 0.0;
+        for (motor in 0...rows.length) {
+          var factor = 0.0;
+          for (j in 0...count) factor += projection[axis][j] * rows[motor][j];
+          loads[axis].backlash += Math.abs(factor) * losses[motor];
+        }
       }
     }
+    compliance = result;
+    for (load in loads) load.elastic = this;
   }
 
   /** Omitted axes carry zero external force; their elastic coordinates remain free. */

@@ -74,7 +74,8 @@ class WorldHost {
     ensureOpen();
     simulation.step(timestampNs);
     for (id in perceptionHosts.keys()) if (world.robot(id) != remoteRobots.get(id)) {
-      perceptionHosts.get(id).dispose();
+      var host = perceptionHosts.get(id);
+      if (host != null) host.dispose();
       perceptionHosts.remove(id);
       remoteRobots.remove(id);
     }

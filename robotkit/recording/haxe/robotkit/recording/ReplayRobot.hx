@@ -46,11 +46,7 @@ class ReplayRobot implements Robot {
     if (recording == null) throw "ReplayRobot requires a recording";
     logicalId = id;
     this.generatedCommands = generatedCommands == null ? new RobotRecording() : generatedCommands;
-    buildTimeline(recording);
-    if (source.length > 0) {
-      sensorStreams.publishFrames(source[0].frames);
-      for (event in source[0].events) restoreStreamEvent(event);
-    }
+    buildTimeline(logicalId, source, recording);
     descriptionValue = description == null ? new RobotDescription(id, id, [], []) : description;
     capabilitiesValue = capabilities == null ? new RobotCapabilities(id,
       source.length == 0 ? 0 : source[0].snapshot.positions.length,
@@ -58,6 +54,10 @@ class ReplayRobot implements Robot {
       robotkit.core.ExecutionCapabilities.unavailable(),
       new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked))
       : capabilities;
+    if (source.length > 0) {
+      sensorStreams.publishFrames(source[0].frames);
+      for (event in source[0].events) restoreStreamEvent(event);
+    }
   }
 
   public function id():RobotId return logicalId;
@@ -118,7 +118,7 @@ class ReplayRobot implements Robot {
     }
   }
 
-  function buildTimeline(recording:RobotRecording):Void {
+  static function buildTimeline(logicalId:RobotId, source:Array<ReplayObservation>, recording:RobotRecording):Void {
     var nextSnapshots:Map<String, RobotSnapshot> = [];
     var nextSnapshot:Null<RobotSnapshot> = null;
     for (offset in 0...recording.entries.length) {
@@ -134,7 +134,7 @@ class ReplayRobot implements Robot {
       }
     }
     var frames:Array<SensorFrame> = [];
-    var current = emptySnapshot();
+    var current = emptySnapshotOf(logicalId);
     var hasSnapshot = false;
     var currentFault:Null<RobotFault> = null;
     for (entry in recording.entries) switch entry.event {
@@ -192,7 +192,9 @@ class ReplayRobot implements Robot {
       frames));
   }
 
-  function emptySnapshot():RobotSnapshot return new RobotSnapshot(logicalId,
+  function emptySnapshot():RobotSnapshot return emptySnapshotOf(logicalId);
+
+  static function emptySnapshotOf(logicalId:RobotId):RobotSnapshot return new RobotSnapshot(logicalId,
     std.Int64.ofInt(0),
     std.Int64.ofInt(0),
     [],

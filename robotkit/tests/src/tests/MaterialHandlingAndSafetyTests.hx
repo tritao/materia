@@ -19,7 +19,6 @@ import robotkit.localization.PoseCovariance2;
 import robotkit.localization.RobotFrameTree2;
 import robotkit.localization.WheelOdometryLocalization;
 import robotkit.material.ForkAxisConfig;
-import robotkit.material.ForkAxisState;
 import robotkit.material.ForkConfig;
 import robotkit.material.Forks;
 import robotkit.material.LoadLimits;
@@ -106,9 +105,10 @@ class MaterialHandlingAndSafetyTests {
       new ForkAxisConfig("fork-spread", 0.0, 0.8));
     var forks = new Forks(robot, config);
     var state = forks.state();
-    check(Math.abs(state.lift.position - 0.5) < 1e-9 && Math.abs(cast(state.tilt,
-      robotkit.material.ForkAxisState).velocity + 0.02) < 1e-9 && Math.abs(cast(state.spread,
-      robotkit.material.ForkAxisState).effort - 0.25) < 1e-9,
+    var stateTilt = state.tilt;
+    var stateSpread = state.spread;
+    check(Math.abs(state.lift.position - 0.5) < 1e-9 && stateTilt != null && Math.abs(stateTilt.velocity + 0.02) < 1e-9
+      && stateSpread != null && Math.abs(stateSpread.effort - 0.25) < 1e-9,
       "ForkState maps named axes to robot snapshot position, velocity, and effort");
     equal(state.sourceClockId, "unspecified", "ForkState retains source clock identity");
 
@@ -133,7 +133,7 @@ class MaterialHandlingAndSafetyTests {
     throws(() -> new Forks(robot,
       new ForkConfig(new ForkAxisConfig("missing-lift", 0.0, 1.0), new LoadLimits(100.0, 100.0, 1.0))),
       "Forks requires configured joint names to exist in the robot description");
-    throws(() -> LoadState.detected(null), "detected load state requires a payload value");
+    throws(() -> new LoadState(null, true, true), "secured load state requires a payload value");
     check(!LoadState.unknown().observed && LoadState.empty().observed,
       "load state distinguishes unknown from confirmed empty");
   }
@@ -952,8 +952,9 @@ class MaterialHandlingAndSafetyTests {
       "PickPallet drives to its approach and then commands its simulated fork mechanism");
     simulationHarness.step(nextLiveTimestamp());
     var forkObservation = forks.state();
-    check(Math.abs(forkObservation.lift.position - 0.5) < 1e-9 && Math.abs(cast(forkObservation.tilt,
-      robotkit.material.ForkAxisState).position - 0.1) < 1e-9,
+    var observedTilt = forkObservation.tilt;
+    check(Math.abs(forkObservation.lift.position - 0.5) < 1e-9 && observedTilt != null
+      && Math.abs(observedTilt.position - 0.1) < 1e-9,
       "simulated runtime applies the fork position batch");
     forks.setLoadState(LoadState.carried(payload));
     pickStatus = pick.update(simulatedRobot.snapshot(), 0.01);

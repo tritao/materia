@@ -175,8 +175,10 @@ class RobotModelCodec {
       finite(sensor.fieldOfViewRadians, "sensor fieldOfViewRadians");
       finite(sensor.noiseStddev, "sensor noiseStddev");
       if (sensor.kind == "joint_switch" || sensor.kind == "at_speed" || sensor.kind == "brake_released") {
-        requireText(sensor.joint, 'sensor ${sensor.id} joint');
-        if (!joints.exists(sensor.joint)) throw 'Sensor ${sensor.id} references unknown joint ${sensor.joint}';
+        var sensorJoint = sensor.joint;
+        if (sensorJoint == null) throw 'sensor ${sensor.id} joint is required';
+        requireText(sensorJoint, 'sensor ${sensor.id} joint');
+        if (!joints.exists(sensorJoint)) throw 'Sensor ${sensor.id} references unknown joint $sensorJoint';
         finite(sensor.windowLower, "sensor windowLower");
         finite(sensor.windowUpper, "sensor windowUpper");
         finite(sensor.hysteresis, "sensor hysteresis");
@@ -209,14 +211,18 @@ class RobotModelCodec {
         new JsonField("noiseSeed", JsonValue.Integer(Int64.ofInt(sensor.noiseSeed)))
       ];
       if (sensor.kind == "joint_switch" || sensor.kind == "at_speed" || sensor.kind == "brake_released") {
-        fields.push(new JsonField("joint", JsonValue.Text(sensor.joint)));
+        var sensorJoint = sensor.joint;
+        if (sensorJoint == null) throw 'sensor ${sensor.id} joint is required';
+        fields.push(new JsonField("joint", JsonValue.Text(sensorJoint)));
         fields.push(new JsonField("windowLower", JsonValue.Number(sensor.windowLower)));
         fields.push(new JsonField("windowUpper", JsonValue.Number(sensor.windowUpper)));
         if (sensor.kind == "joint_switch") fields.push(new JsonField("hysteresis",
           JsonValue.Number(sensor.hysteresis)));
       }
       if (sensor.kind == "pressure_input") {
-        fields.push(new JsonField("supply", JsonValue.Text(sensor.supply)));
+        var supply = sensor.supply;
+        if (supply == null) throw 'sensor ${sensor.id} supply is required';
+        fields.push(new JsonField("supply", JsonValue.Text(supply)));
         fields.push(new JsonField("windowLower", JsonValue.Number(sensor.windowLower)));
         fields.push(new JsonField("hysteresis", JsonValue.Number(sensor.hysteresis)));
       }

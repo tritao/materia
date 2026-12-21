@@ -17,5 +17,19 @@ package robotkit.protocol;
   @:id(13) public var image:Null<RecordingImageMsg>;
   @:id(14) public var robotId:String;
 
-  public function new() {}
+  public function new() {
+    sensorId = "";
+    kind = "";
+    frameId = "";
+    sequence = std.Int64.ofInt(0);
+    sourceTimestampNs = std.Int64.ofInt(0);
+    receivedTimestampNs = std.Int64.ofInt(0);
+    sourceClockId = "";
+    receivedClockId = "";
+    values = [];
+    linkId = "";
+    mountPosition = [];
+    mountRotation = [];
+    robotId = "";
+  }
 }

@@ -162,14 +162,15 @@ class EncoderMonitor {
       if (motor == null || faulted[index] || Math.abs(error) <= bound[index]) continue;
       faulted[index] = true;
       var encoder = readings[index].encoder;
-      var stepper = motor.drive != null && Std.isOfType(motor.drive, StepperDrive);
+      var drive = motor.drive;
+      var stepper = drive != null && Std.isOfType(drive, StepperDrive);
       var steps = 0.0;
-      if (stepper) {
+      if (drive != null && Std.isOfType(drive, StepperDrive)) {
         var ratio = switch motor.transmission {
           case SimpleTransmission(_, ratio, _):
             Math.abs(ratio);
         }
-        steps = Math.abs(error) * ratio / (2.0 * Math.PI / cast(motor.drive, StepperDrive).fullStepsPerRevolution);
+        steps = Math.abs(error) * ratio / (2.0 * Math.PI / cast(drive, StepperDrive).fullStepsPerRevolution);
       }
       findings.push(new EncoderFinding(stepper ? EncoderFindingKind.LostSteps : EncoderFindingKind.FollowingError,
         encoder.id,

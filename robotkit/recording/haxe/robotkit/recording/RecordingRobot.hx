@@ -29,7 +29,11 @@ class RecordingRobot implements Robot {
     this.source = source;
     this.recording = recording;
     streamRecording = source.streams().subscribe("*", sample -> {
-      if (sample.frame != null) record(() -> recording.recordSensor(source.id(), sample.frame));
+      var frame = sample.frame;
+      if (frame != null) {
+        final captured = frame;
+        record(() -> recording.recordSensor(source.id(), captured));
+      }
     });
   }
 
@@ -46,7 +50,10 @@ class RecordingRobot implements Robot {
       lastRecordedFaultCode = 0;
     } else if (observation.faultCode != lastRecordedFaultCode) {
       var currentFault = source.fault();
-      if (currentFault != null) record(() -> recording.recordFault(currentFault));
+      if (currentFault != null) {
+        final faultValue = currentFault;
+        record(() -> recording.recordFault(faultValue));
+      }
       lastRecordedFaultCode = observation.faultCode;
     }
     return observation;

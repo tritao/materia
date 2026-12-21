@@ -131,7 +131,7 @@ class KinematicGroup {
     dofs = [];
     external = [];
     var named = externalAxes == null ? ExternalAxes.derive(robot, rootLink, flangeFrame) : externalAxes;
-    for (joint in path) addDof(joint, named.indexOf(joint.id) >= 0);
+    for (joint in path) appendDof(model, dofs, external, joint, named.indexOf(joint.id) >= 0);
     for (id in named) {
       var found = false;
       for (joint in path) if (joint.id == id) found = true;
@@ -139,7 +139,7 @@ class KinematicGroup {
     }
     if (workFrame != null) {
       var work = frameOf(robot, workFrame);
-      for (joint in walk(robot, rootLink, work.link.id)) addDof(joint, true);
+      for (joint in walk(robot, rootLink, work.link.id)) appendDof(model, dofs, external, joint, true);
       var index = model.frameIndex(workFrame);
       referenceBody = model.frameBody[index];
       referenceOffset = model.frameTransform(index);
@@ -331,7 +331,8 @@ class KinematicGroup {
   public function swivelAngle(q:Array<Float>, ?data:KinematicGroupData):Float {
     if (swivel == null) return Math.NaN;
     var d = evaluate(q, data);
-    var probe:SwivelTask = d.swivelProbe;
+    var probe = d.swivelProbe;
+    if (probe == null) return Math.NaN;
     try return probe.angle(d.snapshot) catch (_:Dynamic) return Math.NaN;
   }
 
@@ -342,7 +343,8 @@ class KinematicGroup {
   public function swivelJacobian(q:Array<Float>, ?data:KinematicGroupData):Null<Array<Float>> {
     if (swivel == null) return null;
     var d = evaluate(q, data);
-    var probe:SwivelTask = d.swivelProbe;
+    var probe = d.swivelProbe;
+    if (probe == null) return null;
     var width = layout.width;
     var residual = [0.0], row = [for (_ in 0...width) 0.0];
     try probe.evaluate(d.state, d.snapshot, layout, residual, row, 0) catch (_:Dynamic) return null;
@@ -377,7 +379,8 @@ class KinematicGroup {
     // Held DOFs sit at their values and leave the solve.
     var excluded = [for (_ in 0...n) false];
     if (o.held != null) {
-      var held:Array<Int> = o.held, values:Array<Float> = o.heldValues;
+      var held:Array<Int> = o.held, values = o.heldValues;
+      if (values == null || values.length != held.length) throw "Held DOFs must be group DOFs with finite values";
       for (k in 0...held.length) {
         if (held[k] < 0
           || held[k] >= n || !Math.isFinite(values[k])) throw "Held DOFs must be group DOFs with finite values";
@@ -599,7 +602,8 @@ class KinematicGroup {
   function referencePose(d:KinematicGroupData):Transform3 return d.snapshot.bodyPose(referenceBody)
     .compose(referenceOffset);
 
-  function addDof(joint:Joint, isExternal:Bool):Void {
+  static function appendDof(model:KinematicModel,
+      dofs:Array<Int>, external:Array<Bool>, joint:Joint, isExternal:Bool):Void {
     var dof = model.jointDof[model.jointIndex(joint.id)];
     if (dof < 0) return;
     var existing = dofs.indexOf(dof);

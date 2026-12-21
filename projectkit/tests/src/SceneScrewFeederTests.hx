@@ -40,7 +40,8 @@ class SceneScrewFeederTests {
     check(paths != null && paths[0].deposit.z == 0.03 && paths[0].bufferCapacity == 2,
       "Mission wire retains deposit units and buffering");
     var envelope = std.json.Json.parse(std.wire.JsonWire.encode([feeder])).unwrap();
-    var value = envelope.field("value").asList();
+    var valueField = envelope.field("value");
+    var value = valueField == null ? null : valueField.asList();
     if (value == null) throw "Generated feeder schema missing value";
     var fields = value[0].asList();
     if (fields == null) throw "Generated feeder schema missing fields";
@@ -91,18 +92,19 @@ class SceneScrewFeederTests {
       }],
       sensors: [{id: "nest/present", kind: "presence", occurrence: "nest", connector: "sense", range: 8}]
     };
+    var feedMission:SceneArtifactMission = {steps: [{kind: "screw", screw: Single(job)}], screwFeeders: [feed]};
     var scene:materia.project.SceneArtifact.SceneArtifactData = {
       metresPerUnit: 0.001,
       parts: [],
       assemblyDefinition: flat,
-      missions: [{steps: [{kind: "screw", screw: Single(job)}], screwFeeders: [feed]}]
+      missions: [feedMission]
     };
-    SceneScrewFeeders.validate([feed], scene.missions[0], scene);
+    SceneScrewFeeders.validate([feed], feedMission, scene);
     check(true, "Feeder packet resolves its named free supply and sensor");
     function invalid(change:Void->Void, restore:Void->Void):Void {
       change();
       var failed = false;
-      try SceneScrewFeeders.validate([feed], scene.missions[0], scene) catch (_:Dynamic) failed = true;
+      try SceneScrewFeeders.validate([feed], feedMission, scene) catch (_:Dynamic) failed = true;
       restore();
       check(failed, "Invalid feeder ownership or commissioning must be rejected");
     }

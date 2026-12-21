@@ -47,8 +47,8 @@ class Simulation {
   /** The session this simulation joined. */
   final session:SimSession;
   /** Runs this simulation's step observers after each session tick. */
-  final sessionObserverId:Int;
-  final sessionResetObserverId:Int;
+  var sessionObserverId:Int = 0;
+  var sessionResetObserverId:Int = 0;
   final fixedTimestepNs:Int64;
   var sourceTimeNs:Int64 = Int64.ofInt(0);
   var disposed:Bool = false;
@@ -159,16 +159,17 @@ class Simulation {
     ensureLive();
     if (blueprint == null) throw "Simulation requires a robot blueprint";
     if (virtualDevice == null && blueprint.switches.length > 0) SimulatedSwitchSensorAdapter.bindingIndices(blueprint);
-    if (space != null) {
-      space.requireDrives(blueprint);
+    var currentSpace = space;
+    if (currentSpace != null) {
+      currentSpace.requireDrives(blueprint);
       if (virtualDevice
-        != null) for (actuator in virtualDevice.actuators) space.requireInterval(actuator.holdInterval());
-      space.requireStops(blueprint);
+        != null) for (actuator in virtualDevice.actuators) currentSpace.requireInterval(actuator.holdInterval());
+      currentSpace.requireStops(blueprint);
       for (shape in blueprint.linkCollisionShapes) {
         var surface = shape.shape.surface;
-        if (surface != null) space.requireContact(surface);
+        if (surface != null) currentSpace.requireContact(surface);
       }
-      for (pair in blueprint.contactPairs) space.requireContact(pair.surface);
+      for (pair in blueprint.contactPairs) currentSpace.requireContact(pair.surface);
     }
     var robotDesc:Null<rk_simulation_robot_desc> = null;
     if (initialPose != null
@@ -209,8 +210,11 @@ class Simulation {
         robotDesc.set_virtual_device_seed(virtualDevice.seed);
         for (i in 0...blueprint.jointCount) robotDesc.set_virtual_device_steps_per_unit(i,
           virtualDevice.stepsPerUnit.length == 0 ? 1000.0 : virtualDevice.stepsPerUnit[i]);
-        for (i in 0...16) robotDesc.set_virtual_device_controller(i,
-          Std.parseInt("0x" + virtualDevice.controller.substr(i * 2, 2)));
+        for (i in 0...16) {
+          var byteValue = Std.parseInt("0x" + virtualDevice.controller.substr(i * 2, 2));
+          if (byteValue == null) throw "Simulation virtual device controller id is invalid";
+          robotDesc.set_virtual_device_controller(i, byteValue);
+        }
         robotDesc.set_virtual_device_target_error(virtualDevice.targetError);
         robotDesc.set_virtual_device_clock_bound_ns(virtualDevice.clockBoundNs);
         robotDesc.set_virtual_device_link_loss_timeout_ns(virtualDevice.linkLossTimeoutNs);
@@ -596,25 +600,29 @@ class Simulation {
       check(RobotKitSimKit.rk_simulation_set_coupling_law(owner.borrow(), robots.length, law),
         "simulation.setCouplingLaw");
     }
-    var runtime:RobotRuntime = null;
-    var capture = () -> robotContacts(runtime);
+    var runtime:Null<RobotRuntime> = null;
+    var capture = () -> {
+      var bound = runtime;
+      return bound == null ? [] : robotContacts(bound);
+    };
     var endpoint = virtualDevice == null ? SimulationEndpoints.simulation(result.out_runtime,
       capture) : SimulationEndpoints.virtualDevice(result.out_runtime,
       capture);
-    runtime = RobotRuntime.create(blueprint, endpoint);
-    robots.push(runtime);
+    var createdRuntime = RobotRuntime.create(blueprint, endpoint);
+    runtime = createdRuntime;
+    robots.push(createdRuntime);
     robotBlueprints.push(blueprint);
     // Native simulation samples actual physics coordinates, including applied slip.
     // Virtual-device inputs are supplied by the device protocol rather than host synthesis.
     if (virtualDevice == null && blueprint.switches.length > 0) {
-      var observedRuntime:RobotRuntime = runtime;
+      var observedRuntime:RobotRuntime = createdRuntime;
       var switches = new SimulatedSwitchSensorAdapter(blueprint,
         observedRuntime,
         positions -> observedRuntime.copyPhysicalPositionsInto(positions));
       addStepObserver(switches);
       switchObservers.set(robots.length - 1, switches);
     }
-    return runtime;
+    return createdRuntime;
   }
 
   /** Contacts for a runtime attached to this simulation. */

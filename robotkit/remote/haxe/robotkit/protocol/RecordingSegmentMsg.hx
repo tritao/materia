@@ -6,5 +6,9 @@ package robotkit.protocol;
   @:id(2) public var durationNs:Int64;
   @:id(3) public var coefficients:Array<Array<Float>>;
 
-  public function new() {}
+  public function new() {
+    timeFromStartNs = std.Int64.ofInt(0);
+    durationNs = std.Int64.ofInt(0);
+    coefficients = [];
+  }
 }

@@ -206,11 +206,20 @@ class PolicyController {
     };
     var inputs = new Map<String, Array<Float>>();
     inputs.set(observationTensor, observation.build(observed));
-    for (state in spec.recurrent) inputs.set(state.input, recurrentState.get(state.input));
+    for (state in spec.recurrent) {
+      var previousState = recurrentState.get(state.input);
+      if (previousState == null) throw 'missing recurrent state ${state.input}';
+      inputs.set(state.input, previousState);
+    }
     var outputs = policy.run(inputs);
     var action = outputs.get(spec.actionOutput);
+    if (action == null) throw 'the policy produced no output ${spec.actionOutput}';
     for (value in action) if (!Math.isFinite(value)) throw "the policy produced a non-finite action";
-    for (state in spec.recurrent) recurrentState.set(state.input, outputs.get(state.output));
+    for (state in spec.recurrent) {
+      var nextState = outputs.get(state.output);
+      if (nextState == null) throw 'the policy produced no recurrent output ${state.output}';
+      recurrentState.set(state.input, nextState);
+    }
     lastAction = action.copy();
     var targets = [for (i in 0...policyJoints.length) {
       var wanted = spec.defaultPose[i] + spec.actionScale * action[i];

@@ -61,15 +61,16 @@ class CanonicalJsonTests {
       motions: []
     };
     var spelled = SceneArtifact.encode(scene), digest = SceneArtifact.digest(scene);
+    var histories = [{occurrence: occurrence, document: '{"features":[],"version":19,"format":"cadkit.document"}'}];
     scene.project = {
       motions: [],
       dynamicParts: [],
-      histories: [{occurrence: occurrence, document: '{"features":[],"version":19,"format":"cadkit.document"}'}]
+      histories: histories
     };
     check(SceneArtifact.encode(scene).compare(spelled) != 0, "the artifacts' bytes differ");
     check(SceneArtifact.digest(scene) == digest,
       "a scene's identity ignores its JSON sections' key order and null fields, and its history documents'");
-    scene.project.histories[0].document = '{"features":[],"version":19,"format":"cadkit.document","output":1}';
+    histories[0].document = '{"features":[],"version":19,"format":"cadkit.document","output":1}';
     check(SceneArtifact.digest(scene) != digest, "a changed history document changes the identity");
     scene.project = null;
     scene.recipeDocument = null;
