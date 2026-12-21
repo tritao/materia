@@ -1,6 +1,4 @@
 import std.Int64;
-import std.Int64;
-import haxe.io.Bytes;
 import cnckit.CncCompiler;
 import motionkit.event.ChannelKind;
 import motionkit.event.EventValue;
@@ -207,22 +205,24 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       return trace;
     }
     var finalSnapshot = robot.snapshot(), finalProgress = motion.progress();
-    Sys.println("CNC_PUBLISHED_FIXTURE " + haxe.Json.stringify({
-      virtualDevice: virtualDevice,
-      elapsedSeconds: elapsedTicks * 0.01,
-      completed: motion.completed,
-      running: motion.running,
-      failure: motion.failure,
-      held: holdIssued,
-      holdTicks: holdTicks,
-      state: Std.string(motion.sessionState()),
-      op: finalProgress.op,
-      pathDistance: finalProgress.pathDistance,
-      positions: finalSnapshot.positions.toArray(),
-      active: finalSnapshot.trajectoryActive,
-      queue: finalSnapshot.trajectoryQueueDepth,
-      safety: finalSnapshot.safety
-    }));
+    Sys.println("CNC_PUBLISHED_FIXTURE " + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+      new std.json.JsonField("virtualDevice", std.json.JsonValue.Bool(virtualDevice)),
+      new std.json.JsonField("elapsedSeconds", std.json.JsonValue.Number(elapsedTicks * 0.01)),
+      new std.json.JsonField("completed", std.json.JsonValue.Bool(motion.completed)),
+      new std.json.JsonField("running", std.json.JsonValue.Bool(motion.running)),
+      new std.json.JsonField("failure",
+        motion.failure == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(motion.failure)),
+      new std.json.JsonField("held", std.json.JsonValue.Bool(holdIssued)),
+      new std.json.JsonField("holdTicks", std.json.JsonValue.Integer(Int64.ofInt(holdTicks))),
+      new std.json.JsonField("state", std.json.JsonValue.Text(Std.string(motion.sessionState()))),
+      new std.json.JsonField("op", std.json.JsonValue.Integer(Int64.ofInt(finalProgress.op))),
+      new std.json.JsonField("pathDistance", std.json.JsonValue.Number(finalProgress.pathDistance)),
+      new std.json.JsonField("positions",
+        std.json.JsonValue.List([for (p in finalSnapshot.positions.toArray()) std.json.JsonValue.Number(p)])),
+      new std.json.JsonField("active", std.json.JsonValue.Bool(finalSnapshot.trajectoryActive)),
+      new std.json.JsonField("queue", std.json.JsonValue.Integer(Int64.ofInt(finalSnapshot.trajectoryQueueDepth))),
+      new std.json.JsonField("safety", std.json.JsonValue.Integer(Int64.ofInt(finalSnapshot.safety)))
+    ]))));
     check(motion.completed,
       'CNC program completes: ${motion.failure}; state=${motion.sessionState()}, '
       + 'op=${finalProgress.op}, distance=${finalProgress.pathDistance}, held=$holdIssued, holdTicks=$holdTicks');
