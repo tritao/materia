@@ -7,6 +7,7 @@ import motionkit.robot.ServoPlan.ServoPlanOptions;
 import robotkit.core.JointTarget;
 import robotkit.core.Robot;
 import robotkit.core.RobotCommand;
+import robotkit.execution.ProcessTimedEvent;
 import robotkit.manipulation.Manipulator;
 import robotkit.policy.VelocityReference.CommandRejection;
 import robotkit.runtime.RobotRuntimeError;
@@ -65,6 +66,12 @@ class ServoSession {
   public final robot:Robot;
   public var planCheck:Null<PlanCheck>;
   public final planChecks:PlanCheckSummary = new PlanCheckSummary();
+  /** Optional cell clearance for plan streaming, including the abort braking envelope. */
+  public var clearance:Null<robotkit.manipulation.ClearanceWorld> = null;
+  /** Whether the owner is inside the tool's allowed contact zone. */
+  public var clearanceContact:Bool = false;
+  /** Contact permission must cover the complete chunk and its braking envelope. */
+  public var clearanceContactAt:Null<(Array<Float>, Float) -> Bool> = null;
   public final manipulator:Manipulator;
   final servo:ManipulatorServo;
   final indices:Array<Int>;
@@ -81,6 +88,8 @@ class ServoSession {
   var velocityControlActive = false;
   var positionHoldSubmittedAt:Null<Int64> = null;
   final plan:Null<ServoPlan>;
+  var pendingEvents:Array<ProcessTimedEvent> = [];
+  var controller:Null<(Array<Float>, Float, Float) -> Twist6> = null;
 
   /**
    * `controlPeriod` is the interval `update` is meant to run at (the robot's
@@ -126,15 +135,44 @@ class ServoSession {
     lastSequence = sequence;
     this.deadlineNs = deadlineNs;
     twist = values;
+    controller = null;
     live = true;
     positionHoldSubmittedAt = null;
     return null;
   }
 
+  /** Evaluate feedback at the state where its command will execute. The
+   * callback receives arm positions, seconds ahead of the current snapshot,
+   * and the control period. Streamed chunks each receive their own state. */
+  public function follow(value:(Array<Float>, Float, Float) -> Twist6, sequence:Int,
+      deadlineNs:Int64):Null<CommandRejection> {
+    if (value == null) return NotFinite;
+    var rejected = command(new Twist6(0, 0, 0, 0, 0, 0), sequence, deadlineNs);
+    if (rejected == null) controller = value;
+    return rejected;
+  }
+
   /** Drops the live command: the arm brakes to rest from the next tick. */
   public function stop():Void {
     live = false;
+    controller = null;
     twist = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    pendingEvents = [];
+  }
+
+  /** Schedule generic outputs on the next accepted motion chunk. Times are
+   * relative to that chunk. Stop/expiry discards outputs not yet submitted. */
+  public function queueEvents(events:Array<ProcessTimedEvent>):Void {
+    if (plan == null || !live || nowNs() >= deadlineNs) throw "Servo events require a live plan-stream command";
+    if (events == null || pendingEvents.length + events.length > 256) throw "Invalid servo event batch";
+    var periodNs = Int64.fromFloat(Math.round(controlPeriod * 1e9));
+    for (event in events) if (event == null || event.timeNs < 0 || event.timeNs >= periodNs)
+      throw "Servo events must lie within the next control period";
+    for (event in events) {
+      var index = pendingEvents.length;
+      while (index > 0 && pendingEvents[index - 1].timeNs > event.timeNs) index--;
+      pendingEvents.insert(index, event);
+    }
   }
 
   /** True while a command is being followed (not expired, not stopped). */
@@ -142,6 +180,7 @@ class ServoSession {
 
   /** One tick: read the robot, step towards the live twist (or brake) and submit joint velocities. */
   public function update():ServoTick {
+    if (clearance != null && plan == null) throw "Servo clearance requires plan streaming";
     var snapshot = robot.snapshot();
     var now = snapshot.sourceTimestampNs;
     if (live && now >= deadlineNs) stop();
@@ -156,6 +195,8 @@ class ServoSession {
       return new ServoTick(commanded.copy(), !live, !live && !velocityControlActive && isAtRest(commanded), null);
     }
     var requested = new Twist6(twist[0], twist[1], twist[2], twist[3], twist[4], twist[5]);
+    var controlled = controller;
+    if (live && controlled != null) requested = controlled(q.copy(), 0, dt);
     var step = servo.step(q, requested, dt, null, 1000, 1.0, commanded);
     commanded = step.velocity.copy();
     // Joint targets are sticky in the runtime: when braking, a speed below the rest threshold becomes an
@@ -220,11 +261,14 @@ class ServoSession {
     var chunks = 0;
     while (chunks < 4 && !plan.endedAtRest && (!plan.streaming || plan.endNs - executed < leadNs)) {
       var requested = new Twist6(twist[0], twist[1], twist[2], twist[3], twist[4], twist[5]);
+      var controlled = controller;
+      if (live && controlled != null) requested = controlled(plan.armPosition(),
+        Math.max(0.0, Int64.toFloat(plan.endNs - executed) * 1e-9), controlPeriod);
       var armV = plan.armVelocity();
       step = servo.step(plan.armPosition(),
         requested,
         controlPeriod,
-        null,
+        plan.velocityLimits,
         1000,
         1.0,
         armV,
@@ -232,7 +276,10 @@ class ServoSession {
         true);
       var velocity = step.velocity.copy();
       if (!live) for (i in 0...velocity.length) if (Math.abs(velocity[i]) <= restVelocity) velocity[i] = 0.0;
-      var submission = plan.chunk(velocity, periodNs, !live && isAtRest(velocity));
+      var submission = plan.chunk(velocity, periodNs, !live && isAtRest(velocity), pendingEvents);
+      var clear = clearance;
+      if (clear != null) ServoChunkClearance.check(clear, submission, indices, controlPeriod, clearanceContact,
+        plan.accelerationLimits, clearanceContactAt);
       var check = planCheck;
       if (check != null && check.checks()) {
         var result = check.checkSegments(new motionkit.robot.TrajectoryStream
@@ -250,6 +297,7 @@ class ServoSession {
         break;
       }
       plan.accept(submission);
+      pendingEvents = [];
       commanded = velocity;
       chunks++;
     }

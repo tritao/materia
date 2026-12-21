@@ -3886,6 +3886,27 @@ class KinematicsTests extends MotionKitTestSupport {
    */
   /** Servoing through short plans, on the plan-executing runtime and on the virtual device. */
   public function testServoPlans():Void {
+    var fixture = buildContractArmFixture();
+    for (joint in fixture.model.joints) {
+      joint.limits.velocity = 2.0;
+      joint.limits.maxAcceleration = 4.0;
+    }
+    var velocity = [for (_ in 0...6) 0.5], acceleration = [for (_ in 0...6) 1.2];
+    velocity[1] = 9.0;
+    acceleration[1] = 9.0;
+    var caps = new motionkit.robot.ServoPlan.ServoPlanOptions(Int64.ofInt(1), Int64.ofInt(1), 0.02, acceleration,
+      velocity);
+    velocity[0] = 8.0;
+    acceleration[0] = 8.0;
+    var plan = new motionkit.robot.ServoPlan(caps, fixture.arm, 6);
+    near(plan.velocityLimits[0], 0.5, "servo planning caps own their caller arrays", 1e-12);
+    near(plan.accelerationLimits[0], 1.2 * 0.999, "servo ramps retain the explicit planning acceleration", 1e-12);
+    near(plan.velocityLimits[1], 2.0, "servo planning caps cannot exceed hardware velocity", 1e-12);
+    near(plan.accelerationLimits[1], 4.0 * 0.999, "servo planning caps cannot exceed hardware acceleration", 1e-12);
+    throws(() -> new motionkit.robot.ServoPlan.ServoPlanOptions(Int64.ofInt(1), Int64.ofInt(1), 0.02, null, [0.0]),
+      "servo planning caps reject nonpositive values");
+    throws(() -> new motionkit.robot.ServoPlan(new motionkit.robot.ServoPlan.ServoPlanOptions(Int64.ofInt(1),
+      Int64.ofInt(1), 0.02, null, [0.5]), fixture.arm, 6), "servo planning caps reject another group's count");
     for (virtual in [false, true]) servoPlanTrial(virtual);
   }
 
@@ -3898,14 +3919,23 @@ class KinematicsTests extends MotionKitTestSupport {
     }
     fixture.model.joints[0].limits.upper = 1.2;
     var blueprint = RobotRuntimeCompiler.compile(fixture.model, new robotkit.profile.RobotProfile());
+    blueprint.addChannel(new robotkit.execution.ProcessChannelDeclaration("servo.output",
+      robotkit.execution.ProcessEventValue.Digital(false)));
+    blueprint.addChannel(new robotkit.execution.ProcessChannelDeclaration("servo.rate",
+      robotkit.execution.ProcessEventValue.Analog(0)));
+    blueprint.addChannel(new robotkit.execution.ProcessChannelDeclaration("servo.voltage",
+      robotkit.execution.ProcessEventValue.Analog(0)));
     var harness = new SimulationHarness(0.01);
     var options:Null<VirtualDeviceOptions> = null;
     if (virtual) {
       options = new VirtualDeviceOptions();
       // 1e-4 rad steps: up to 2 rad/s fits the default 40 kHz step clock.
       options.stepsPerUnit = [for (_ in 0...6) 10000.0];
+      processkit.simulation.VirtualWelderSupply.configure(options, blueprint,
+        {arc: "servo.output", wireSpeed: "servo.rate", voltage: "servo.voltage"}, 0.88);
     }
     var runtime = harness.simulation.addRobot(blueprint, null, options);
+    if (virtual) harness.simulation.setVirtualDeviceInput(0, 1, 0, 1.0);
     var tick = 0;
     for (_ in 0...20) harness.step(Int64.ofInt(++tick));
     var robot = new SimulatedRobot('servo-plans-$virtual',
@@ -3960,6 +3990,92 @@ class KinematicsTests extends MotionKitTestSupport {
       advance();
       return result;
     }
+    var hold = new motionkit.kinematics.Twist6(0, 0, 0, 0, 0, 0);
+    var controlledStart = positions();
+    var evaluated:Array<{q:Array<Float>, ahead:Float, period:Float}> = [];
+    check(session.follow((q, ahead, period) -> {
+      evaluated.push({q: q.copy(), ahead: ahead, period: period});
+      q[0] = 999;
+      return hold;
+    }, ++sequence, session.nowNs() + ms * 100) == null, '$label: a fresh state-aware controller is accepted');
+    session.update();
+    advance();
+    check(evaluated.length >= 2, '$label: each queued chunk evaluates its own controller');
+    var firstControlled = evaluated[0], lastControlled = evaluated[evaluated.length - 1];
+    check(firstControlled.ahead == 0 && lastControlled.ahead >= dt,
+      '$label: queued controller references account for execution lead');
+    for (joint in 0...6) near(lastControlled.q[joint], controlledStart[joint],
+      '$label: callback state copies preserve the queued arm state (joint $joint)', 2.0 * quantumStart);
+    check(lastControlled.period == dt, '$label: callbacks receive the bounded control period');
+    var evaluatedBeforeStop = evaluated.length;
+    session.stop();
+    for (_ in 0...10) {
+      session.update();
+      advance();
+    }
+    check(evaluated.length == evaluatedBeforeStop, '$label: stopping releases the controller before braking');
+    function boardReading():processkit.tool.WeldSensor.WeldReading {
+      var sample = harness.simulation.virtualDeviceSensor(0, 0);
+      var header = sample.get_sample();
+      return processkit.tool.WeldSensor.reading([for (i in 0...header.get_value_count()) sample.get_values(i)]);
+    }
+    function outputOn():Bool return virtual ? boardReading().arc : switch runtime.channelValue("servo.output") {
+      case Digital(value): value;
+      case _: false;
+    };
+    check(session.command(hold, ++sequence, session.nowNs() + ms * 100) == null,
+      '$label: output stream starts from a live command');
+    var invalidRejected = false;
+    try session.queueEvents([
+      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.output",
+        robotkit.execution.ProcessEventValue.Digital(true)),
+      new robotkit.execution.ProcessTimedEvent(ms * 10, "servo.rate",
+        robotkit.execution.ProcessEventValue.Analog(8))
+    ]) catch (_:Dynamic) invalidRejected = true;
+    check(invalidRejected, '$label: a batch outside the next chunk is rejected before any output is queued');
+    var queued = [
+      new robotkit.execution.ProcessTimedEvent(ms * 5, "servo.output",
+        robotkit.execution.ProcessEventValue.Digital(true)),
+      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.rate",
+        robotkit.execution.ProcessEventValue.Analog(3.5)),
+      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.voltage",
+        robotkit.execution.ProcessEventValue.Analog(19.2))
+    ];
+    session.queueEvents(queued);
+    queued.truncate(0);
+    check(!outputOn(), '$label: queuing an output does not write it outside the motion stream');
+    for (_ in 0...10) tickOnce(hold);
+    check(outputOn(), '$label: the accepted servo chunk executes its digital output');
+    check(virtual ? boardReading().currentA > 0
+      && Math.abs(boardReading().voltageV - 19.2) < 0.1 : switch runtime.channelValue("servo.rate") {
+        case Analog(value): value == 3.5;
+        case _: false;
+      }, '$label: the accepted servo chunk executes its analog output');
+    session.queueEvents([
+      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.rate",
+        robotkit.execution.ProcessEventValue.Analog(0)),
+      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.output",
+        robotkit.execution.ProcessEventValue.Digital(false))
+    ]);
+    for (_ in 0...10) tickOnce(hold);
+    check(!outputOn(), '$label: a later chunk changes an output while keeping the same motion owner');
+    if (!virtual) {
+      var outputRecords = runtime.pollEvents();
+      check(!outputRecords.overflow && outputRecords.events.length == 5,
+        '$label: output records fire once, without replay on subsequent chunks');
+      check(outputRecords.events[3].channel == "servo.rate" && outputRecords.events[4].channel == "servo.output",
+        '$label: equal-time outputs retain the owner ordering when executed');
+    }
+    session.queueEvents([
+      new robotkit.execution.ProcessTimedEvent(Int64.ofInt(0), "servo.output",
+        robotkit.execution.ProcessEventValue.Digital(true))
+    ]);
+    session.stop();
+    for (_ in 0...10) {
+      session.update();
+      advance();
+    }
+    check(!outputOn(), '$label: stopping discards unsubmitted outputs');
     // Second differences over distinct samples, on the samples' own clock.
     function worstAcceleration(from:Int):Float {
       var distinct = [for (i in from...trace.length) if (i == from || stamps[i] > stamps[i - 1]) i];

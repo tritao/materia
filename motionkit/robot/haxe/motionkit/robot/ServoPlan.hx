@@ -2,6 +2,7 @@ package motionkit.robot;
 
 import RobotKitRuntime;
 import robotkit.execution.ExecutionPlanSubmission;
+import robotkit.execution.ProcessTimedEvent;
 import robotkit.execution.TrajectorySegment;
 import robotkit.manipulation.Manipulator;
 import std.Int64;
@@ -22,18 +23,22 @@ class ServoPlanOptions {
    * model limit.
    */
   public final accelerationLimits:Null<Array<Float>>;
+  /** Optional planning velocity cap for each arm joint; clamped to each joint's model limit. */
+  public final velocityLimits:Null<Array<Float>>;
 
   public function new(modelRevision:Int64,
       calibrationRevision:Int64,
       ?leadSeconds:Float = 0.04,
-      ?accelerationLimits:Array<Float>) {
+      ?accelerationLimits:Array<Float>,
+      ?velocityLimits:Array<Float>) {
     if (!(leadSeconds > 0.0) || !Math.isFinite(leadSeconds)) throw "Servo plan lead must be positive";
-    if (accelerationLimits != null) for (limit in accelerationLimits) if (!(limit > 0.0)
-      || !Math.isFinite(limit)) throw "Servo plan acceleration limits must be positive";
+    for (values in [accelerationLimits, velocityLimits]) if (values != null) for (limit in values)
+      if (!(limit > 0.0) || !Math.isFinite(limit)) throw "Servo planning caps must be finite and positive";
     this.modelRevision = modelRevision;
     this.calibrationRevision = calibrationRevision;
     this.leadSeconds = leadSeconds;
     this.accelerationLimits = accelerationLimits == null ? null : accelerationLimits.copy();
+    this.velocityLimits = velocityLimits == null ? null : velocityLimits.copy();
   }
 }
 
@@ -57,6 +62,8 @@ class ServoPlan {
   final indices:Array<Int>;
   /** A hair under each arm joint's acceleration limit, so ramps cannot exceed it by rounding. */
   public final accelerationLimits:Array<Float>;
+  /** Effective velocity cap for each arm joint, clamped to hardware limits. */
+  public final velocityLimits:Array<Float>;
   /** True while the queue holds this stream's chunks. */
   public var streaming(default, null) = false;
   /** True once the stream's last chunk ended at rest. */
@@ -72,12 +79,20 @@ class ServoPlan {
     this.options = options;
     this.jointCount = jointCount;
     indices = manipulator.jointIndices();
+    if ((options.velocityLimits != null && options.velocityLimits.length != indices.length)
+      || (options.accelerationLimits != null && options.accelerationLimits.length != indices.length))
+      throw "Servo planning caps must match the motion group";
     accelerationLimits = [];
-    var commissioned = options.accelerationLimits;
-    if (commissioned != null && commissioned.length
-      != indices.length) throw 'Servo plans need one acceleration limit per arm joint, not ${commissioned.length}';
+    velocityLimits = [];
     for (k in 0...indices.length) {
-      var limit = commissioned != null ? commissioned[k] : manipulator.group.limitsOf(k).maxAcceleration;
+      var bound = manipulator.group.limitsOf(k);
+      var speed = bound.velocity == null ? Math.POSITIVE_INFINITY : cast(bound.velocity, Float);
+      if (options.velocityLimits != null) speed = Math.min(speed, options.velocityLimits[k]);
+      velocityLimits.push(speed);
+      var limit = bound.maxAcceleration;
+      if (options.accelerationLimits != null) limit = limit == null
+        ? options.accelerationLimits[k] : Math.min(cast(limit, Float),
+        options.accelerationLimits[k]);
       if (limit == null || !(limit > 0.0)) throw 'Servo plans need an acceleration limit on arm joint $k';
       accelerationLimits.push(0.999 * limit);
     }
@@ -107,7 +122,8 @@ class ServoPlan {
    * joints to `velocity` (arm order). The first chunk of a stream starts a
    * new plan; later ones append to it.
    */
-  public function chunk(velocity:Array<Float>, durationNs:Int64, endsAtRest:Bool):ExecutionPlanSubmission {
+  public function chunk(velocity:Array<Float>, durationNs:Int64, endsAtRest:Bool,
+      ?events:Array<ProcessTimedEvent>):ExecutionPlanSubmission {
     var target = [for (_ in 0...jointCount) 0.0];
     for (k in 0...indices.length) target[indices[k]] = velocity[k];
     var t = Int64.toFloat(durationNs) * 1e-9;
@@ -134,7 +150,7 @@ class ServoPlan {
       tight,
       accelerationTolerance,
       endsAtRest,
-      null,
+      events,
       true);
   }
 

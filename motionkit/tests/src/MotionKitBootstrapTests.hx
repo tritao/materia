@@ -2,6 +2,13 @@ import std.test.Shards;
 
 class MotionKitBootstrapTests {
   public static function main():Void {
+    if (Sys.getEnv("MOTIONKIT_SERVO_ONLY") == "1") {
+      var kinematicsTests = new KinematicsTests();
+      kinematicsTests.testServoPlans();
+      kinematicsTests.testServoSession();
+      Sys.println('Servo stream tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
     if (Sys.getEnv("MOTIONKIT_SERIAL_RAPID_ONLY") == "1") {
       new SerialPublishedProgramTests().testRapidDerivativeReserve();
       new SerialPublishedProgramTests().testRapidHoldResume();
