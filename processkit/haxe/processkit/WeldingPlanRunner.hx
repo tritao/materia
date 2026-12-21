@@ -348,26 +348,42 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     var auditDirections = Sys.getEnv("PROCESS_PATH_VERIFY_DIRECTIONS") == "1";
     for (clearanceDistance in alternatives) {
       var directions = [problem, problem.reversed()];
-      var ranked:Array<{problem:WeldPathProblem, index:Int, cost:Float}> = [];
+      var ranked:Array<{problem:WeldPathProblem, index:Int, cost:Float, resolution:Float, settled:Bool}> = [];
       for (index in 0...directions.length) try {
         var alternative = clearanceDistance
           == 0 ? directions[index] : directions[index].withAirClearance(clearanceDistance);
-        ranked.push({problem: alternative, index: index, cost: Math.POSITIVE_INFINITY});
+        ranked.push({problem: alternative, index: index, cost: Math.POSITIVE_INFINITY, resolution: 0.0,
+          settled: false});
       } catch (error:Dynamic) reasons.push(Std.string(error));
       if (ranked.length == 0) continue;
-      // Keep the physical jump limit. A sparse grid that disconnects a
-      // tight wrist turn is densified for both directions before ranking.
-      for (resolution in [0.02, 0.01, 0.005, 0.0025, WeldPathPlanner.STEP]) {
-        var complete = true;
-        for (direction in ranked) {
-          try direction.cost = coarseCost(compiler,
-            clearance, direction.problem, start, configuration, resolution) catch (error:Dynamic) {
-              direction.cost = Math.POSITIVE_INFINITY;
-              reasons.push(Std.string(error));
-            }
-          if (!Math.isFinite(direction.cost)) complete = false;
-        }
-        if (complete) break;
+      // Keep the physical jump limit. Each direction densifies on its own,
+      // and only while a jump or sweep disconnects its sparse ladder: a
+      // feasible ranking is kept, and a point of the path that no candidate
+      // reaches stays unreachable at every spacing.
+      var rank = (direction:{problem:WeldPathProblem, index:Int, cost:Float, resolution:Float, settled:Bool},
+        resolution:Float) -> {
+          try {
+            var coarse = coarseCost(compiler, clearance, direction.problem, start, configuration, resolution);
+            direction.cost = coarse.cost;
+            direction.resolution = resolution;
+            direction.settled = Math.isFinite(coarse.cost) || coarse.unreachable;
+          } catch (error:Dynamic) {
+            direction.cost = Math.POSITIVE_INFINITY;
+            reasons.push(Std.string(error));
+          }
+        };
+      var resolutions = [0.02, 0.01, 0.005, 0.0025, WeldPathPlanner.STEP];
+      for (resolution in resolutions) {
+        var pending = [for (direction in ranked) if (!direction.settled) direction];
+        if (pending.length == 0) break;
+        for (direction in pending) rank(direction, resolution);
+      }
+      // Costs are compared at one spacing: when both directions are feasible
+      // but needed different densities, re-rank the sparser one at the finer.
+      var feasible = [for (direction in ranked) if (Math.isFinite(direction.cost)) direction];
+      if (feasible.length == 2 && feasible[0].resolution != feasible[1].resolution) {
+        var sparser = feasible[0].resolution > feasible[1].resolution ? feasible[0] : feasible[1];
+        rank(sparser, Math.min(feasible[0].resolution, feasible[1].resolution));
       }
       ranked.sort((a, b) -> a.cost < b.cost ? -1 : a.cost > b.cost ? 1 : a.index - b.index);
       var chosen:Null<processkit.WeldPathProblem.WeldPathSelection> = null, chosenIndex = -1, bestIndex = -1;
@@ -469,16 +485,35 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
   }
 
   /** A sparse geometric ladder ranks directions without refinement or timing.
-   * Fine selection still owns entry, drive and continuous-clearance acceptance. */
+   * Fine selection still owns entry, drive and continuous-clearance acceptance.
+   * `unreachable` reports a path point without any candidate, before jump
+   * pruning: the candidate options do not depend on the spacing, so a denser
+   * ladder cannot reach it either. */
   static function coarseCost(compiler:ProgramCompiler,
       clearance:Null<ClearanceWorld>,
       problem:WeldPathProblem,
       start:Array<Float>,
       configuration:Null<motionkit.kinematics.SixAxisConfiguration>,
-      resolution:Float):Float {
+      resolution:Float):{
+        cost:Float,
+        unreachable:Bool
+      } {
     var began = Sys.time(), group = cast(compiler.solver, ManipulatorKinematics).manipulator;
     var inputs = selectionInputs(compiler, problem, start, configuration, resolution);
     var candidates = new motionkit.robot.CandidateProblem(group, inputs.request, inputs.sampling, true);
+    var unreachable = false;
+    for (sample in candidates.samples) if (sample.candidates.length == 0) unreachable = true;
+    if (unreachable) {
+      if (Sys.getEnv("PROCESS_PATH_PROFILE")
+        == "1") Sys.println("PROCESS_PATH_COARSE_DIRECTION " + haxe.Json.stringify({
+          samples: candidates.samples.length,
+          resolution: resolution,
+          cost: Math.POSITIVE_INFINITY,
+          unreachable: true,
+          seconds: Sys.time() - began
+        }));
+      return {cost: Math.POSITIVE_INFINITY, unreachable: true};
+    }
     candidates.pruneUnreachableBounds();
     var preferences = new motionkit.robot.JointPathPreferences(cast compiler.solver);
     var cost = preferences.forProblem(group, candidates);
@@ -515,11 +550,12 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(candidates.samples.length))),
         new std.json.JsonField("resolution", std.json.JsonValue.Number(resolution)),
         new std.json.JsonField("cost", std.json.JsonValue.Number(selected.cost)),
+        new std.json.JsonField("unreachable", std.json.JsonValue.Boolean(unreachable)),
         new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
         new std.json.JsonField("diagnostic",
           selected.diagnostic == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(selected.diagnostic))
       ]))));
-    return selected.cost;
+    return {cost: selected.cost, unreachable: unreachable};
   }
 
   static function selectionInputs(compiler:ProgramCompiler,

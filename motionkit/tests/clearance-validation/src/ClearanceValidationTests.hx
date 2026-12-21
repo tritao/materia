@@ -11,6 +11,7 @@ import motionkit.robot.CompiledProgram;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StructuredJointPathPlanner;
 import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
+import motionkit.robot.TrajectoryClearanceProof.JointRangeBound;
 import motionkit.trajectory.ValidationReport;
 import robotkit.manipulation.ClearanceChange;
 import robotkit.manipulation.ClearanceWorld;
@@ -36,6 +37,7 @@ import std.Int64;
     testPassingAndFailingCells();
     testBoundCatchesWhatSamplesMiss();
     testDepthLimitIsSampled();
+    testJointRangeHull();
     testGraspAndPlace();
     testTorchWindow();
     testServoStopsAboveTheTable();
@@ -216,7 +218,9 @@ import std.Int64;
     var world = cell(START).clearance();
     var shallow = compiler(world);
     shallow.clearanceDepthLimit = 0;
-    var compiled = shallow.compile(moves([shifted(START, [0.4, 0.1, 0.0, 0.0, 0.0, 0.2])]), START, Int64.ofInt(1));
+    // A long base swing: even the motion's true joint range over one
+    // undivided interval inflates the torch past the table.
+    var compiled = shallow.compile(moves([shifted(START, [2.4, 0.1, 0.0, 0.0, 0.0, 0.2])]), START, Int64.ofInt(1));
     var report = reports(compiled)[0];
     check(report.collision.status == TrajectoryCoreConstants.MK_CHECK_PASSED,
       "it still passes (the sampled check did)");
@@ -230,6 +234,33 @@ import std.Int64;
         false;
     }, "the guarantee is sampled");
     compiled.dispose();
+  }
+
+  /** The per-interval joint range bound encloses the polynomial, and tightens with the interval. */
+  static function testJointRangeHull():Void {
+    var seed = 12345;
+    function next():Float {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    }
+    var enclosed = true, tighter = true;
+    for (trial in 0...200) {
+      var degree = 1 + trial % 7;
+      var c = [for (_ in 0...degree + 1) next() * 4 - 2];
+      var a = next() * 3, b = a + 0.001 + next() * 2;
+      var hull = JointRangeBound.range(c, a, b);
+      for (i in 0...101) {
+        var u = a + (b - a) * i / 100, v = 0.0;
+        for (k in 0...c.length) v = v * u + c[c.length - 1 - k];
+        if (v < hull[0] - 1e-9 * (1 + Math.abs(v)) || v > hull[1] + 1e-9 * (1 + Math.abs(v))) enclosed = false;
+      }
+      var mid = (a + b) / 2, half = (b - a) / 2;
+      var outer = hull[1] - hull[0];
+      var inner = JointRangeBound.range(c, mid - half / 8, mid + half / 8);
+      if (inner[1] - inner[0] > outer + 1e-12) tighter = false;
+    }
+    check(enclosed, "every sampled polynomial value lies inside its interval hull");
+    check(tighter, "a sub-interval's hull is never wider than the interval's");
   }
 
   /** A part grasped at the torch tip rides along, and stays where it is placed while the torch leaves it. */

@@ -260,8 +260,20 @@ class PlanCertification {
       return;
     }
     var events = [for (event in context.clearanceEvents) if (event.op == pending.opIndex) event];
+    var began = Sys.time();
     var proof = planner.proveMotion(motion, velocityBounds(motion), events, context.clearanceDepthLimit);
     if (proof == null) return;
+    if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_TRAJECTORY_CLEARANCE "
+      + haxe.Json.stringify({
+        op: pending.opIndex,
+        seconds: Sys.time() - began,
+        duration: duration,
+        queries: proof.queries,
+        closed: proof.closed,
+        openStart: proof.openStart,
+        openEnd: proof.openEnd,
+        closest: proof.closest == null ? null : proof.closest.distance
+      }));
     var failure = proof.failure;
     if (failure != null) {
       setClearance(plan,

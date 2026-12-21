@@ -70,6 +70,56 @@ class ClearanceMotionBounds {
     }
     return bound;
   }
+
+  /** Every corner of a hull rigidly attached to `link` (corners in its frame,
+   * x y z triples) moves by at most this much. As `point`, except that the
+   * first rotary joint below the hull's fixed attachments uses the corners'
+   * perpendicular lever to its axis: a shaft's axial length is no lever.
+   * The same rule as `ClearanceMotionEnvelope`'s hulls. */
+  public function hull(link:Int, corners:Array<Float>):Float {
+    if (corners == null || corners.length % 3 != 0) throw "Hull corners must be x y z triples";
+    var m = model, body = link, radius = 0.0;
+    if (body < 0 || body >= m.bodyCount()) throw "Motion bound link is not in the compiled model";
+    var points = [
+      for (i in 0...Std.int(corners.length / 3)) new Vector3(corners[3 * i], corners[3 * i + 1], corners[3 * i + 2])
+    ];
+    for (p in points) radius = Math.max(radius, Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z));
+    var bound = point(link, radius);
+    while (m.bodyParentJoint[body] >= 0) {
+      var j = m.bodyParentJoint[body], at = 7 * j;
+      radius += norm(m.jointJointTChild, at);
+      var child = transform(m.jointJointTChild, at);
+      points = [for (p in points) child.transformPoint(p.x, p.y, p.z)];
+      switch m.jointKind[j] {
+        case Revolute:
+          var ax = m.jointAxis[3 * j],
+            ay = m.jointAxis[3 * j + 1],
+            az = m.jointAxis[3 * j + 2],
+            an = Math.sqrt(ax * ax + ay * ay + az * az),
+            lever = 0.0;
+          ax /= an;
+          ay /= an;
+          az /= an;
+          for (p in points) {
+            var cx = p.y * az - p.z * ay, cy = p.z * ax - p.x * az, cz = p.x * ay - p.y * ax;
+            lever = Math.max(lever, Math.sqrt(cx * cx + cy * cy + cz * cz));
+          }
+          return Math.max(0.0, bound - Math.max(0.0, radius - lever) * errors[j]);
+        case Prismatic:
+          return bound; // Its descendants travel; keep the generic bound.
+        case Fixed:
+      }
+      var parent = transform(m.jointParentTJoint, at);
+      points = [for (p in points) parent.transformPoint(p.x, p.y, p.z)];
+      radius += norm(m.jointParentTJoint, at);
+      body = m.jointParent[j];
+    }
+    return bound;
+  }
+
+  static function transform(v:Array<Float>, i:Int):Transform
+    return new Transform(v[i], v[i + 1], v[i + 2], v[i + 3], v[i + 4], v[i + 5], v[i + 6]);
+
   function angular(link:Int):Float {
     var m = model, body = link, bound = 0.0;
     while (m.bodyParentJoint[body] >= 0) {

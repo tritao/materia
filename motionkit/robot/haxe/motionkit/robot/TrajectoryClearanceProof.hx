@@ -1,10 +1,12 @@
 package motionkit.robot;
 
 import motionkit.trajectory.TimedJointTrajectory;
+import motionkit.trajectory.Trajectory;
 import robotkit.manipulation.ClearanceChange;
 import robotkit.manipulation.ClearanceScene;
 import robotkit.manipulation.ClearanceViolation;
 import robotkit.manipulation.ClearanceWorld;
+import std.Int64;
 
 /** A change to the cell at a time of one compiled motion (seconds from its start; COLLISION.md CL-D9). */
 class ClearanceEvent {
@@ -28,8 +30,11 @@ class ClearanceEvent {
  *
  * Over a time interval of half-length h around t, joint j moves at most
  * `velocity[j] * h` from q(t), since the validated plan keeps every joint
- * within its velocity limit; the world's displacement bounds turn those
- * joint ranges into per-body inflation. The interval is clear when q(t) is
+ * within its velocity limit. A polynomial `Trajectory` also gives each
+ * joint's actual range over the interval (the Bernstein hull of its segments
+ * there), which is far tighter where the motion is slow, typically next to
+ * the work at the ends of an entry. Each joint uses the smaller of the two
+ * bounds; the world's displacement bounds turn them into per-body inflation. The interval is clear when q(t) is
  * clear with the inflation; otherwise it is bisected, down to `depthLimit`.
  * At each midpoint the configuration is also checked as it is: a violation
  * there is a real one, found between the sampled check's samples.
@@ -64,6 +69,7 @@ class TrajectoryClearanceProof {
   final contactAt:Null<Array<Float>->Bool>;
   final neighbourhood:Null<(Array<Float>, Float) -> Bool>;
   final depthLimit:Int;
+  final ranges:Null<JointRangeBound>;
 
   function new(world:ClearanceWorld,
       trajectory:TimedJointTrajectory,
@@ -79,6 +85,7 @@ class TrajectoryClearanceProof {
     this.contactAt = contactAt;
     this.neighbourhood = neighbourhood;
     this.depthLimit = depthLimit;
+    ranges = Std.isOfType(trajectory, Trajectory) ? new JointRangeBound(cast(trajectory, Trajectory)) : null;
   }
 
   /**
@@ -160,10 +167,13 @@ class TrajectoryClearanceProof {
     var q = trajectory.evaluate(t).positions;
     var errors:Array<Float> = [];
     var bounded = true;
+    var local = ranges == null ? null : ranges.deviation(t0, t1, q);
     for (j in 0...q.length) {
       var speed = j < velocity.length ? velocity[j] : Math.POSITIVE_INFINITY;
-      if (!Math.isFinite(speed) || speed < 0) bounded = false;
-      errors.push(bounded ? speed * half * (1 + 1e-9) + 1e-12 : 0.0);
+      var error = Math.isFinite(speed) && speed >= 0 ? speed * half * (1 + 1e-9) + 1e-12 : Math.POSITIVE_INFINITY;
+      if (local != null && local[j] < error) error = local[j];
+      if (!Math.isFinite(error)) bounded = false;
+      errors.push(bounded ? error : 0.0);
     }
     if (bounded) {
       var bound = contact;
@@ -172,7 +182,8 @@ class TrajectoryClearanceProof {
         bound = guard != null && guard(q, world.tcpDisplacementBound(q, errors));
       }
       queries++;
-      if (world.violation(q, bound, null, world.displacementBounds(q, errors)) == null) return;
+      var inflation = world.displacementBounds(q, errors);
+      if (world.violation(q, bound, null, inflation) == null) return;
     }
     check(t);
     if (failure != null) return;
@@ -198,5 +209,92 @@ class TrajectoryClearanceProof {
         closestTime = t;
       }
     }
+  }
+}
+
+/**
+ * Each joint's range over a time interval of a polynomial trajectory: the
+ * segments it overlaps are restricted to the interval and enclosed by their
+ * Bernstein control points, so the range is a true bound at any interval size.
+ */
+class JointRangeBound {
+  final starts:Array<Float> = [];
+  final durations:Array<Float> = [];
+  final coefficients:Array<Array<Array<Float>>> = [];
+  final joints:Int;
+
+  public function new(trajectory:Trajectory) {
+    for (segment in trajectory.segments()) {
+      starts.push(Int64.toFloat(segment.timeFromStartNs) / 1e9);
+      durations.push(Int64.toFloat(segment.durationNs) / 1e9);
+      coefficients.push(segment.coefficients);
+    }
+    joints = coefficients.length == 0 ? 0 : coefficients[0].length;
+  }
+
+  /** The largest distance of each joint from `at` over [t0, t1], or null. */
+  public function deviation(t0:Float, t1:Float, at:Array<Float>):Null<Array<Float>> {
+    if (starts.length == 0 || at.length != joints) return null;
+    var lower = [for (_ in 0...joints) Math.POSITIVE_INFINITY],
+      upper = [for (_ in 0...joints) Math.NEGATIVE_INFINITY];
+    // The first segment that ends after t0.
+    var lo = 0, hi = starts.length - 1;
+    while (lo < hi) {
+      var mid = (lo + hi) >> 1;
+      if (starts[mid] + durations[mid] < t0) lo = mid + 1 else hi = mid;
+    }
+    var k = lo, covered = false;
+    while (k < starts.length && starts[k] <= t1) {
+      var a = Math.max(0.0, t0 - starts[k]), b = Math.min(durations[k], t1 - starts[k]);
+      if (b >= a) {
+        covered = true;
+        for (j in 0...joints) {
+          var hull = range(coefficients[k][j], a, b);
+          if (hull[0] < lower[j]) lower[j] = hull[0];
+          if (hull[1] > upper[j]) upper[j] = hull[1];
+        }
+      }
+      k++;
+    }
+    if (!covered) return null;
+    return [for (j in 0...joints) {
+      var d = Math.max(upper[j] - at[j], at[j] - lower[j]);
+      // Relative slack covers rounding in the shift and hull.
+      Math.max(0.0, d) * (1 + 1e-9) + 1e-12 * (1 + Math.abs(at[j]));
+    }];
+  }
+
+  /** [min, max] enclosing p(u) = sum c_i u^i over u in [a, b]. */
+  public static function range(c:Array<Float>, a:Float, b:Float):Array<Float> {
+    var n = c.length - 1;
+    if (n < 0) return [0.0, 0.0];
+    // Taylor shift to a: p(a + x) = sum d_i x^i.
+    var d = c.copy();
+    for (i in 0...n) {
+      var r = n;
+      while (r > i) {
+        d[r - 1] += a * d[r];
+        r--;
+      }
+    }
+    // Scale to v in [0, 1]: x = w v.
+    var w = b - a, scale = 1.0;
+    for (i in 0...n + 1) {
+      d[i] *= scale;
+      scale *= w;
+    }
+    // Bernstein control points: b_i = sum_{k<=i} C(i,k)/C(n,k) d_k.
+    var low = Math.POSITIVE_INFINITY, high = Math.NEGATIVE_INFINITY;
+    for (i in 0...n + 1) {
+      var value = 0.0, ratio = 1.0;
+      for (k in 0...i + 1) {
+        value += ratio * d[k];
+        // C(i,k+1)/C(n,k+1) = C(i,k)/C(n,k) * (i-k)/(n-k)
+        if (k < i) ratio *= (i - k) / (n - k);
+      }
+      if (value < low) low = value;
+      if (value > high) high = value;
+    }
+    return [low, high];
   }
 }

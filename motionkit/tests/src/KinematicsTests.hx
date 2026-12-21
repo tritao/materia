@@ -2941,6 +2941,14 @@ class KinematicsTests extends MotionKitTestSupport {
       [1e-6],
       shaftEnvelope) <= 1 + 1e-8,
       "perpendicular shaft bound covers exact coupled hull movement");
+    // The per-call bound that trajectory proofs use applies the same lever rule.
+    var pointBound = screwWorld.displacementBounds([0.0], [1e-6])[screwWorld.bodyIndex("long-shaft")];
+    check(pointBound > 0 && pointBound < 0.000012,
+      'per-call shaft bound uses the perpendicular lever ($pointBound m)');
+    for (i in 0...50) check(screwWorld.auditDisplacement([0.09 * Math.sin(i)],
+      [0.09 * Math.sin(i) + (i % 2 == 0 ? 1 : -1) * 1e-6],
+      [1e-6]) <= 1 + 1e-8,
+      "per-call perpendicular shaft bound covers exact coupled hull movement");
     var emptyWorld = new CollisionFixture(clearanceGroup, [0.0]).clearance();
     check(emptyWorld.closest([0.0]) == null, "empty clearance world has no closest pair");
     function waypoint(x:Float, y:Float):PoseWaypoint return new PoseWaypoint(new Pose3(x, y, 0), 1e-6, 1e-6);

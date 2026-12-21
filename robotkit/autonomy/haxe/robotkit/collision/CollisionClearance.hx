@@ -445,7 +445,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
       arm.model.frameIndex(arm.flangeFrame),
       robotkit.kinematics.RobotKinematics.toTransform(arm.flangeTTcp),
       arm.workFrame == null ? -1 : arm.model.frameIndex(arm.workFrame));
-    return [for (i in 0...bodies.length) bounds.point(arm.model.bodyIndex(bodyLinks[i]), originRadius(corners[i]))];
+    return [for (i in 0...bodies.length) bounds.hull(arm.model.bodyIndex(bodyLinks[i]), corners[i])];
   }
 
   public function motionEnvelope(lower:Array<Float>,
@@ -589,13 +589,5 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     var result:Array<Float> = [];
     for (object in description.objects) if (object.body == body) for (value in vertices(object)) result.push(value);
     return result;
-  }
-
-  static function originRadius(points:Array<Float>):Float {
-    var radius = 0.0;
-    for (i in 0...Std.int(points.length / 3)) radius = Math.max(radius,
-      Math.sqrt(points[3
-      * i] * points[3 * i] + points[3 * i + 1] * points[3 * i + 1] + points[3 * i + 2] * points[3 * i + 2]));
-    return radius;
   }
 }
