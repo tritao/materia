@@ -503,6 +503,31 @@ class ProjectKitTests {
     near(identity.x, 0, "inverse x");
     near(identity.y, 0, "inverse y");
     near(identity.qw, 1, "inverse rotation");
+    var t = AssemblyFrames.toTransform(placed);
+    near(t.x, placed.x, "toTransform x");
+    near(t.y, placed.y, "toTransform y");
+    near(t.z, placed.z, "toTransform z");
+    near(t.qx, placed.qx, "toTransform qx");
+    near(t.qy, placed.qy, "toTransform qy");
+    near(t.qz, placed.qz, "toTransform qz");
+    near(t.qw, placed.qw, "toTransform qw");
+    var restored = AssemblyFrames.fromTransform(t);
+    near(restored.x, placed.x, "fromTransform x");
+    near(restored.y, placed.y, "fromTransform y");
+    near(restored.z, placed.z, "fromTransform z");
+    near(restored.qz, placed.qz, "fromTransform qz");
+    near(restored.qw, placed.qw, "fromTransform qw");
+    var inMetres = AssemblyFrames.toTransform(placed, LengthUnit.METRES_PER_MM);
+    near(inMetres.x, 0.002, "toTransform mm to m x");
+    near(inMetres.y, 0.003, "toTransform mm to m y");
+    near(inMetres.z, 0.004, "toTransform mm to m z");
+    var backMm = AssemblyFrames.fromTransform(inMetres, LengthUnit.MM_PER_METRE);
+    near(backMm.x, 2, "fromTransform m to mm x");
+    near(backMm.y, 3, "fromTransform m to mm y");
+    near(backMm.z, 4, "fromTransform m to mm z");
+    rejects(() -> AssemblyFrames.toTransform(placed, 0.0), "toTransform rejects zero scale");
+    rejects(() -> AssemblyFrames.toTransform(placed, -0.001), "toTransform rejects negative scale");
+    rejects(() -> AssemblyFrames.fromTransform(t, Math.NaN), "fromTransform rejects NaN scale");
   }
 
   static function hydraulicDefinition():AssemblyDefinition {

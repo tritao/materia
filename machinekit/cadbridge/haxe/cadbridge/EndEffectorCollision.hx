@@ -2,12 +2,13 @@ package cadbridge;
 
 import cadkit.ConvexHullVertices;
 import cadkit.modeling.AssemblyState;
-import std.bytes.Bytes;
 import machinekit.component.ComponentDetail;
 import machinekit.robotics.EndEffector;
 import machinekit.robotics.EndEffector.EndEffectorSolvedContext;
 import machinekit.robotics.EndEffectorFrames;
 import materia.assembly.AssemblyFrames;
+import spatialkit.LengthUnit;
+import std.bytes.Bytes;
 
 typedef CollisionPiece = {memberIds:Array<String>, vertices:Array<Float>};
 typedef CollisionDiagnostic = {instanceId:String, warning:Null<String>, errorRatio:Float};
@@ -119,13 +120,14 @@ class EndEffectorCollision {
       }
       result.remove(absorbed);
     }
-    for (piece in result) for (index in 0...piece.vertices.length) piece.vertices[index] /= 1000;
+    for (piece in result) for (index in 0...piece.vertices.length) piece.vertices[index] =
+      LengthUnit.mmToMetres(piece.vertices[index]);
     return {
       pieces: result,
       merged: merged,
       excluded: excluded,
       diagnostics: diagnostics,
-      padding: settings.padding / 1000
+      padding: LengthUnit.mmToMetres(settings.padding)
     };
   }
 

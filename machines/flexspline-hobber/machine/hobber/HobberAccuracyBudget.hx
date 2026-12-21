@@ -1,9 +1,9 @@
 package hobber;
 
-import machinekit.hobbing.*;
-
 import gearkit.GearSpec;
 import gearkit.Iso1328;
+import machinekit.hobbing.*;
+import spatialkit.LengthUnit;
 
 /** A linear axis as the budget needs it: its sealed scale and the distance from the scale's line to the hob centre (Abbe offset). */
 class AccuracyAxis {
@@ -390,7 +390,7 @@ class HobberAccuracyBudget {
 
     // ---- Structural deflection under cutting load --------------------------------------------------------------------------------
     var kHob = inputs.noseStiffness + inputs.outboardStiffness;
-    var tilt = Math.pow(inputs.hobHeightMm / 1000, 2) / inputs.soleTilt * 1e6;
+    var tilt = Math.pow(LengthUnit.mmToMetres(inputs.hobHeightMm), 2) / inputs.soleTilt * 1e6;
     var compliance = (1 / kHob + 1 / inputs.tableRadialStiffness + tilt + inputs.saddleTipCompliance)
       * (1 + inputs.unlistedCompliance);
     var deflection = inputs.radialForceN * compliance;
@@ -406,14 +406,14 @@ class HobberAccuracyBudget {
       "Stiffer hob side (cartridge nose stiffness, two-sided outboard), a thicker Z saddle plate (the saddle is now the largest listed structural term), FE of the column and rails to replace the assumed unlisted share");
     var rollTilt = tv(inputs, "momentStiffness");
     if (rollTilt > 0) {
-      var angle = inputs.radialForceN * inputs.tablePivotMm / 1000 / rollTilt;
+      var angle = inputs.radialForceN * LengthUnit.mmToMetres(inputs.tablePivotMm) / rollTilt;
       rowOf(list, "table.tilt", "Structure under load", angle * 1e6, "urad",
         inputs.tableBasis.get("momentStiffness"),
         "radial force x pivot depth " + r2(inputs.tablePivotMm) + " mm / moment stiffness "
         + rollTilt + " N m/rad", "helix: face width x tilt", 0, 0, 0, 0, b * angle * um, 0,
         "Moment stiffness of the table bearing (vendor)");
     }
-    var aAngle = inputs.tangentialForceN * inputs.aLeverMm / 1000 / inputs.aTorsionStiffness;
+    var aAngle = inputs.tangentialForceN * LengthUnit.mmToMetres(inputs.aLeverMm) / inputs.aTorsionStiffness;
     rowOf(list, "A.torsion", "A swivel", aAngle * 1e6, "urad", "Assumed",
       "cutting force " + r2(inputs.tangentialForceN) + " N (load study peak) x lever " + r2(inputs.aLeverMm)
       + " mm about A (hob centre offset from the A axis (model) plus " + r2(inputs.aEngagementMm)

@@ -18,6 +18,7 @@
     "robotkit-sim": {"path": "../../../robotkit/sim"},
     "scenekit": {"path": "../../../scenekit"},
     "simkit": {"path": "../../../simkit"},
+    "spatialkit": {"path": "../../../spatialkit"},
     "toolpathkit": {"path": "../../../toolpathkit"}
   },
   "target": "host"

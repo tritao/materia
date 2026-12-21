@@ -1,15 +1,15 @@
 package hobber.session;
 
 import NativeKitScene;
-
-import std.bytes.Bytes;
 import gearkit.*;
+import materia.project.SceneArtifact.SceneArtifactHobbing;
+import nativekit.scene.GeometryData;
+import spatialkit.LengthUnit;
+import std.bytes.Bytes;
 import stockkit.*;
-import stockkit.ring.*;
 import stockkit.hobbing.*;
 import stockkit.hobbing.forces.*;
-import nativekit.scene.GeometryData;
-import materia.project.SceneArtifact.SceneArtifactHobbing;
+import stockkit.ring.*;
 
 /** Actual measured six-axis stock removal, with a worker-owned display snapshot. */
 class HobbingStock {
@@ -176,19 +176,19 @@ class HobbingStock {
   function ringGeometry(mesh:stockkit.StockMesh):GeometryData {
     var positions = Bytes.alloc(mesh.vertexCount * 12);
     for (i in 0...mesh.vertexCount) for (axis in 0...3) positions.setFloat(i * 12 + axis * 4,
-      mesh.positions.getFloat(i * 12 + axis * 4) / 1000 - centerMetres[axis]);
+      LengthUnit.mmToMetres(mesh.positions.getFloat(i * 12 + axis * 4)) - centerMetres[axis]);
     var g = new GeometryData();
     g.addStream(NksceneVertexSemantic.Position, NksceneVertexFormat.Float32x3, positions, mesh.vertexCount, 12);
     g.addStream(NksceneVertexSemantic.Normal, NksceneVertexFormat.Float32x3, mesh.normals, mesh.vertexCount, 12);
     g.addStream(NksceneVertexSemantic.Color0, NksceneVertexFormat.Unorm8x4, mesh.colors, mesh.vertexCount, 4);
     g.setIndexBuffer(mesh.indices, mesh.triangleCount * 3);
     g.setBounds(
-      -stock.grid.radiusMax / 1000 - centerMetres[0],
-      -stock.grid.radiusMax / 1000 - centerMetres[1],
-      stock.grid.zMin / 1000 - centerMetres[2],
-      stock.grid.radiusMax / 1000 - centerMetres[0],
-      stock.grid.radiusMax / 1000 - centerMetres[1],
-      stock.grid.zMax / 1000 - centerMetres[2]);
+      -LengthUnit.mmToMetres(stock.grid.radiusMax) - centerMetres[0],
+      -LengthUnit.mmToMetres(stock.grid.radiusMax) - centerMetres[1],
+      LengthUnit.mmToMetres(stock.grid.zMin) - centerMetres[2],
+      LengthUnit.mmToMetres(stock.grid.radiusMax) - centerMetres[0],
+      LengthUnit.mmToMetres(stock.grid.radiusMax) - centerMetres[1],
+      LengthUnit.mmToMetres(stock.grid.zMax) - centerMetres[2]);
     return g;
   }
   public function dispose():Void {

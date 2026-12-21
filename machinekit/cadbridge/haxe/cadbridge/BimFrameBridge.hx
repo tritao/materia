@@ -5,6 +5,7 @@ import bimkit.BimSchema;
 import cadkit.parametric.ElementId;
 import robotkit.spatial.FrameTransform3;
 import robotkit.spatial.FrameTree3;
+import spatialkit.LengthUnit;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -40,6 +41,6 @@ class BimFrameBridge {
     var base = bim.storeyBaseLevel(elementId);
     if (base == null) return Transform3.identity();
     var elevationMm = bim.cad.levelElevation(base);
-    return Transform3.from(new Vec3(0.0, 0.0, elevationMm / 1000.0), Quat.identity());
+    return Transform3.from(new Vec3(0.0, 0.0, LengthUnit.mmToMetres(elevationMm)), Quat.identity());
   }
 }

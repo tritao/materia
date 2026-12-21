@@ -1,30 +1,21 @@
 package machinekit.process.screwdriving;
 
 import cadkit.modeling.AssemblyState;
+import machinekit.process.screwdriving.TighteningPrograms.TighteningPolicy;
+import machinekit.screwdriving.FastenedAssembly;
+import machinekit.screwdriving.Fastening;
+import machinekit.standard.ScrewFastener;
+import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.assembly.AssemblyDefinitionFlattener;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneScrewDefinition;
 import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.project.SceneScrewDefinition.ScrewSimulationSettings;
 import materia.project.ThreadRenderData;
-import machinekit.standard.ScrewFastener;
-import machinekit.process.screwdriving.TighteningPrograms.TighteningPolicy;
-import machinekit.screwdriving.FastenedAssembly;
-import machinekit.screwdriving.Fastening;
 
 /** Fresh mission geometry from a qualified connection and the exported named thread packet. */
 class ScrewdrivingScene {
-  static function scaled(value:AssemblyFrame, metres:Float):AssemblyFrame return {
-    x: value.x * metres,
-    y: value.y * metres,
-    z: value.z * metres,
-    qx: value.qx,
-    qy: value.qy,
-    qz: value.qz,
-    qw: value.qw
-  };
   static function hole(thread:ThreadRenderData, metres:Float):AssemblyFrame {
     var x = thread.xDirection, z = thread.direction;
     var y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
@@ -68,9 +59,10 @@ class ScrewdrivingScene {
     if (packets.length != 1) throw '${fastening.name()}: exact named thread packet is missing or ambiguous';
     var metres = scene.metresPerUnit, thread = packets[0];
     var socket = screw.driveFrame(), target = state.worldPose(frameId);
-    var seat = scaled(AssemblyFrames.compose(AssemblyFrames.inverse(target),
+    var seat =
+      AssemblyFrames.fromTransform(AssemblyFrames.toTransform(AssemblyFrames.compose(AssemblyFrames.inverse(target),
       AssemblyFrames.compose(state.worldPose(screwId), socket)),
-      metres);
+      metres));
     var lead = hole(thread, metres), axis = AssemblyFrames.transformVector(lead, 0, 0, 1);
     var local = source.solvedPoses().get(fastening.threaded.member);
     if (local == null) throw '${fastening.name()}: source threaded pose is missing';
@@ -89,13 +81,15 @@ class ScrewdrivingScene {
       qz: seat.qz,
       qw: seat.qw
     };
-    var pickup = scaled(AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(presenter)),
+    var pickup =
+      AssemblyFrames.fromTransform(AssemblyFrames.toTransform(AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(presenter)),
       AssemblyFrames.compose(state.worldPose(presentedScrew), socket)),
-      metres);
+      metres));
     var job:SceneScrew = {delivery: Presented,
       fastening: fastening.name(), screw: screwId, frame: frameId, threadFace: fastening.threaded.faceName,
-      clamped: clampedId, presenter: presenter, presentSensor: presentSensor, socket: scaled(socket,
-      metres), pickup: pickup, entry: entry, seat: seat,
+      clamped: clampedId, presenter: presenter, presentSensor: presentSensor,
+      socket: AssemblyFrames.fromTransform(AssemblyFrames.toTransform(socket,
+      metres)), pickup: pickup, entry: entry, seat: seat,
       hole: lead, leadMm: fastening.thread.pitch * fastening.thread.starts, hand: switch fastening.thread.hand {
         case RightHand:
           1;

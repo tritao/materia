@@ -4,6 +4,7 @@ import cadkit.modeling.Curve;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import spatialkit.LengthUnit;
 import spatialkit.Vec3;
 import toolpathkit.geometry.PathGeometry;
 
@@ -20,9 +21,10 @@ class CamExactBoundary {
       if (reverse) boundary.reverse();
       for (s in boundary) {
         var a = reverse ? s.end : s.start, b = reverse ? s.start : s.end, mid = s.point(0.5);
-        var start = new Vector(a.x * 1000, a.y * 1000, 0), end = new Vector(b.x * 1000, b.y * 1000, 0);
+        var start = new Vector(LengthUnit.metresToMm(a.x), LengthUnit.metresToMm(a.y), 0),
+          end = new Vector(LengthUnit.metresToMm(b.x), LengthUnit.metresToMm(b.y), 0);
         curves.push(s.isLine() ? Curve.line(start, end) : Curve.arc(start,
-          new Vector(mid.x * 1000, mid.y * 1000, 0),
+          new Vector(LengthUnit.metresToMm(mid.x), LengthUnit.metresToMm(mid.y), 0),
           end));
       }
       var result = Curve.wire(curves);
@@ -52,8 +54,8 @@ class CamExactBoundary {
     try {
       face = Sketch.face(boundary);
       for (p in result) {
-        var disc = Sketch.circle(radius * 1000,
-          new Plane(new Vector(p.x * 1000, p.y * 1000, 0), Vector.X(), Vector.Z()));
+        var disc = Sketch.circle(LengthUnit.metresToMm(radius),
+          new Plane(new Vector(LengthUnit.metresToMm(p.x), LengthUnit.metresToMm(p.y), 0), Vector.X(), Vector.Z()));
         var overlap:Null<cadkit.Shape> = null;
         try {
           overlap = outside ? disc.shape.common(face.shape) : disc.shape.cut(face.shape);
@@ -90,7 +92,7 @@ class CamExactBoundary {
     var boundary = wire(contour), shifted:Null<Curve> = null;
     var owned:Array<cadkit.Edge> = [];
     try {
-      shifted = boundary.offset((outside ? 1 : -1) * radius * 1000);
+      shifted = boundary.offset((outside ? 1 : -1) * LengthUnit.metresToMm(radius));
       if (shifted.shape.subshapeCount(CadKit.ShapeKind.Wire)
         != 1) throw "CAM exact offset splits or exhausts the profile";
       var edges = shifted.shape.edges();
@@ -107,8 +109,8 @@ class CamExactBoundary {
           if (Math.abs(a.get_z()) > 1e-7
             || Math.abs(b.get_z()) > 1e-7) throw "CAM exact offset is outside its work plane";
           if (kind == CadKit.CurveKind.Line) {
-            result.push(Line(new Vec3(a.get_x() * 0.001, a.get_y() * 0.001, depth),
-              new Vec3(b.get_x() * 0.001, b.get_y() * 0.001, depth)));
+            result.push(Line(new Vec3(LengthUnit.mmToMetres(a.get_x()), LengthUnit.mmToMetres(a.get_y()), depth),
+              new Vec3(LengthUnit.mmToMetres(b.get_x()), LengthUnit.mmToMetres(b.get_y()), depth)));
           } else if (kind == CadKit.CurveKind.Circle) {
             var axis = shape.edgeAxis(), center = axis.get_origin(), radius = axis.get_radius();
             if (Math.abs(axis.get_direction().get_z()) < 1 - 1e-9
@@ -116,8 +118,10 @@ class CamExactBoundary {
             // positionAt follows increasing curve parameters; edge topology
             // can reverse tangentAt, so the axis determines the arc sign.
             var sign = axis.get_direction().get_z() > 0 ? 1.0 : -1.0;
-            result.push(Arc(new Vec3(center.get_x() * 0.001, center.get_y() * 0.001, depth),
-              radius * 0.001,
+            result.push(Arc(new Vec3(LengthUnit.mmToMetres(center.get_x()),
+              LengthUnit.mmToMetres(center.get_y()),
+              depth),
+              LengthUnit.mmToMetres(radius),
               Math.atan2(a.get_y() - center.get_y(), a.get_x() - center.get_x()),
               sign * shape.edgeLength() / radius));
           } else throw "CAM exact offset needs planar lines and arcs";

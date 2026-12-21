@@ -2,6 +2,7 @@ package machinekit.robotics;
 
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import spatialkit.LengthUnit;
 import spatialkit.Transform3;
 
 /** Frame conversions for end effector (EOAT) integration with RobotKit. */
@@ -17,14 +18,6 @@ class EndEffectorFrames {
     return AssemblyFrames.compose(AssemblyFrames.compose(toRobot, frame), AssemblyFrames.inverse(toRobot));
   }
 
-  /** Convert a millimetre frame to a metre rigid transform. */
-  public static function toMetres(frame:AssemblyFrame):Transform3 return new Transform3(frame.x * 0.001,
-    frame.y * 0.001,
-    frame.z * 0.001,
-    frame.qx,
-    frame.qy,
-    frame.qz,
-    frame.qw);
-
-  public static function toRobotFrame(frame:ConnectorFrame):Transform3 return toMetres(approachYToZ(frame.raw()));
+  public static function toRobotFrame(frame:ConnectorFrame):Transform3 return AssemblyFrames.toTransform(approachYToZ(frame.raw()),
+    LengthUnit.METRES_PER_MM);
 }

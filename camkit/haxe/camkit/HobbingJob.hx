@@ -1,8 +1,9 @@
 package camkit;
-import spatialkit.Vec3;
 
 import gearkit.GearSpec;
 import gearkit.HobDesign;
+import spatialkit.LengthUnit;
+import spatialkit.Vec3;
 import toolpathkit.geometry.*;
 import toolpathkit.path.*;
 import toolpathkit.setup.Setup;
@@ -59,7 +60,7 @@ class HobbingJob {
     this.hob = hob;
     this.usableHobLength = usableHobLength;
     faceTop = s.faceBottom + spec.faceWidth;
-    rpm = s.cuttingSpeed * 1000 / (Math.PI * hob.outsideDiameter);
+    rpm = LengthUnit.metresToMm(s.cuttingSpeed) / (Math.PI * hob.outsideDiameter);
     tableRpm = rpm * hob.starts / spec.teeth;
     axialFeed = s.feedPerRevolution * tableRpm / 60;
     var blank = s.blankOuterRadius == null ? spec.tipRadius() : s.blankOuterRadius;
@@ -121,26 +122,30 @@ class HobbingJob {
     ops.push(SetSetup("hobber-axes", span));
     // Absolute measured B supplies the electronic gear's phase; it need not be zero. Clear radially before tilt,
     // table phase alignment and engaging the gear, then wait for spindle speed before approaching the stock.
-    ops.push(PositionJoint(s.xAxis, safeX / 1000, span));
+    ops.push(PositionJoint(s.xAxis, LengthUnit.mmToMetres(safeX), span));
     ops.push(PositionJoint(s.tiltJoint, -hob.leadAngle, span));
     ops.push(PositionJoint(s.tableJoint, passes[0].tablePhase, span));
     ops.push(ElectronicGear(s.tableJoint, [new GearTerm(s.hobJoint, hob.starts / spec.teeth)], span));
     ops.push(Spindle(Clockwise, rpm, span));
-    var current = new Vec3(safeX / 1000, passes[0].shift / 1000, passes[0].zStart / 1000);
+    var current = new Vec3(LengthUnit.mmToMetres(safeX),
+      LengthUnit.mmToMetres(passes[0].shift),
+      LengthUnit.mmToMetres(passes[0].zStart));
     // Separate radial withdrawal from Y/Z repositioning on every pass.
     for (i in 0...passes.length) {
       var pass = passes[i];
       span = Provenance.cam(i + 1, 'hob pass ${i+1}');
       ops.push(FeedPerRevolution(s.tableJoint, s.zAxis, 0, span));
-      ops.push(PositionJoint(s.xAxis, safeX / 1000, span));
-      ops.push(PositionJoint(s.yAxis, pass.shift / 1000, span));
-      ops.push(PositionJoint(s.zAxis, pass.zStart / 1000, span));
+      ops.push(PositionJoint(s.xAxis, LengthUnit.mmToMetres(safeX), span));
+      ops.push(PositionJoint(s.yAxis, LengthUnit.mmToMetres(pass.shift), span));
+      ops.push(PositionJoint(s.zAxis, LengthUnit.mmToMetres(pass.zStart), span));
       ops.push(PositionJoint(s.tableJoint, pass.tablePhase, span));
-      current = new Vec3(safeX / 1000, pass.shift / 1000, pass.zStart / 1000);
-      var entry = new Vec3(pass.centreDistance / 1000, current.y, current.z);
-      ops.push(Move(Cut, Line(current, entry), s.infeed / 1000, 0, span));
+      current = new Vec3(LengthUnit.mmToMetres(safeX),
+        LengthUnit.mmToMetres(pass.shift),
+        LengthUnit.mmToMetres(pass.zStart));
+      var entry = new Vec3(LengthUnit.mmToMetres(pass.centreDistance), current.y, current.z);
+      ops.push(Move(Cut, Line(current, entry), LengthUnit.mmToMetres(s.infeed), 0, span));
       current = entry;
-      ops.push(FeedPerRevolution(s.tableJoint, s.zAxis, s.feedPerRevolution / 1000, span));
+      ops.push(FeedPerRevolution(s.tableJoint, s.zAxis, LengthUnit.mmToMetres(s.feedPerRevolution), span));
       var stations = [pass.zStart];
       if (s.crown > 0) {
         var segments = Std.int(Math.max(2, Math.ceil(Math.sqrt(2 * s.crown / s.crownChordTolerance))));
@@ -151,15 +156,18 @@ class HobbingJob {
       stations.sort(Reflect.compare);
       if (!s.climb) stations.reverse();
       for (z in stations) {
-        if (Math.abs(z - current.z * 1000) < 1e-10) continue;
-        var next = new Vec3((pass.centreDistance + crownAt(z)) / 1000, pass.shift / 1000, z / 1000);
-        var speed = axialFeed / 1000 * next.distanceTo(current) / Math.abs(next.z - current.z);
-        ops.push(Move(Cut, Line(current, next), speed, s.crown > 0 ? s.crownChordTolerance / 2000 : 0, span));
+        if (Math.abs(z - LengthUnit.metresToMm(current.z)) < 1e-10) continue;
+        var next = new Vec3(LengthUnit.mmToMetres(pass.centreDistance + crownAt(z)),
+          LengthUnit.mmToMetres(pass.shift),
+          LengthUnit.mmToMetres(z));
+        var speed = LengthUnit.mmToMetres(axialFeed) * next.distanceTo(current) / Math.abs(next.z - current.z);
+        ops.push(Move(Cut, Line(current, next), speed,
+          s.crown > 0 ? LengthUnit.mmToMetres(s.crownChordTolerance) * 0.5 : 0, span));
         current = next;
       }
       ops.push(FeedPerRevolution(s.tableJoint, s.zAxis, 0, span));
-      var retract = new Vec3(safeX / 1000, current.y, current.z);
-      ops.push(Move(Retract, Line(current, retract), s.rapidFeed / 1000, 0, span));
+      var retract = new Vec3(LengthUnit.mmToMetres(safeX), current.y, current.z);
+      ops.push(Move(Retract, Line(current, retract), LengthUnit.mmToMetres(s.rapidFeed), 0, span));
       current = retract;
     }
     ops.push(Spindle(Off, 0, span));
@@ -167,7 +175,7 @@ class HobbingJob {
     // Keep the stopped spindle/table relation: release without rebasing additive C would lose phase.
     ops.push(End(span));
     var tools = new ToolLibrary();
-    tools.set(new Tool(1, usableHobLength / 1000, hob.outsideDiameter / 1000));
+    tools.set(new Tool(1, LengthUnit.mmToMetres(usableHobLength), LengthUnit.mmToMetres(hob.outsideDiameter)));
     return new ToolpathProgram(ops, tools, [new Setup("hobber-axes", new Vec3(0, 0, 0))]);
   }
 }

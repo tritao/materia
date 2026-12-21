@@ -96,18 +96,7 @@ class SimulationAssemblyPart implements robotkit.simulation.SimulationObjectFixt
       parent = {position: [live.x, live.y, live.z], rotation: [live.qx, live.qy, live.qz, live.qw]};
     }
     if (parent == null) throw 'Assembly occurrence "$id" lost its fastening carrier';
-    var p = parent.position, q = parent.rotation;
-    var relative = AssemblyFrames.compose(AssemblyFrames.inverse({
-      x: p[0],
-      y: p[1],
-      z: p[2],
-      qx: q[0],
-      qy: q[1],
-      qz: q[2],
-      qw: q[3]
-    }),
-      {x: world.x, y: world.y, z: world.z, qx: world.qx, qy: world.qy, qz: world.qz, qw: world.qw});
-    var pose = new Transform3(relative.x, relative.y, relative.z, relative.qx, relative.qy, relative.qz, relative.qw);
+    var pose = Transform3.fromArrays(parent.position, parent.rotation).inverse().compose(world);
     if (member != null) simulation.holdObjectOnLink(body, member.robotIndex, member.linkIndex, pose);
     else if (carrier != null) simulation.holdObjectOnObject(body, carrier, pose);
   }

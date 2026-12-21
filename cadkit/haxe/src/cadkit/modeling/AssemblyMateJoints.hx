@@ -132,7 +132,7 @@ class AssemblyMateJoints {
       ? 'the mates fix "$occurrence" completely' : 'the mates leave "$occurrence" ${free.length} motions, not one');
     var k = free[0];
     var v = [for (i in 0...3) eigen.vectors[i * 6 + k] * scale], w = [for (i in 3...6) eigen.vectors[i * 6 + k]];
-    var origin = AssemblyKinematics.toFrame(setup.seed.rootPose(kinematics.body(occurrence)));
+    var origin = AssemblyFrames.fromTransform(setup.seed.rootPose(kinematics.body(occurrence)));
     var turn = Math.sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]),
       slide = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     if (turn <= 1e-9 * Math.max(1, slide / scale)) return new AssemblyMateJoint(AssemblyJointType.Prismatic,

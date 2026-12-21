@@ -10,6 +10,7 @@ import kinematicskit.LevenbergMarquardt;
 import kinematicskit.SolverWorkspace;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -97,7 +98,7 @@ class AssemblyMateDrag {
   }
 
   /** An occurrence's world pose in the current preview (flattened id). */
-  public function previewPose(occurrenceId:String):AssemblyFrame return AssemblyKinematics.toFrame(snapshot.bodyPose(setup.kinematics
+  public function previewPose(occurrenceId:String):AssemblyFrame return AssemblyFrames.fromTransform(snapshot.bodyPose(setup.kinematics
     .body(occurrenceId)));
 
   /** Moves the grabbed point towards `target` (world, assembly length unit) as far as the mates let it. */

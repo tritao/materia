@@ -2,6 +2,7 @@ package camkit;
 
 import cadkit.PlanarRegion;
 import cadkit.Shape;
+import spatialkit.LengthUnit;
 import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
@@ -87,10 +88,11 @@ class CamWaterline {
             }
           }
           ring.splice(best, 1);
-          var linked = at != null && bestDistance <= link * stepOver * 0.001;
+          var linked = at != null && bestDistance <= LengthUnit.mmToMetres(link * stepOver);
           at = GeometryTools.pointAt(bestLoop[0], 0);
           var above = cleared;
-          if (!linked && above != null && !inside(above, {x: at.x * 1000, y: at.y * 1000})) {
+          if (!linked && above != null
+            && !inside(above, {x: LengthUnit.metresToMm(at.x), y: LengthUnit.metresToMm(at.y)})) {
             var entry = beside(bestLoop, above, here);
             paths.push(entry == null ? {path: bestLoop, linked: false, guarded: true} : {
               path: bestLoop,
@@ -146,9 +148,10 @@ class CamWaterline {
             ahead = GeometryTools.pointAt(path[0], Math.min(1e-5, GeometryTools.length(path[0])));
           var tx = ahead.x - start.x, ty = ahead.y - start.y, length = Math.sqrt(tx * tx + ty * ty);
           if (length > 0) {
-            var entry = new Vec3(start.x - ty / length * leadIn * 0.001, start.y + tx / length * leadIn * 0.001,
+            var entry = new Vec3(start.x - ty / length * LengthUnit.mmToMetres(leadIn),
+              start.y + tx / length * LengthUnit.mmToMetres(leadIn),
               start.z);
-            var at = {x: entry.x * 1000, y: entry.y * 1000};
+            var at = {x: LengthUnit.metresToMm(entry.x), y: LengthUnit.metresToMm(entry.y)};
             if (inside(fence, at) && !inside(part, at)) return {path: path, linked: false, entry: entry};
           }
           return {path: path, linked: false, guarded: true};
@@ -230,7 +233,7 @@ class CamWaterline {
           }
           paths = cutLevel(new WaterlineLimits(reach, keep, held, owned), level);
         }
-        result.push({z: level / 1000, prior: prior / 1000, loops: paths});
+        result.push({z: LengthUnit.mmToMetres(level), prior: LengthUnit.mmToMetres(prior), loops: paths});
         prior = level;
       }
     } catch (error:Dynamic) {
@@ -300,7 +303,7 @@ class CamWaterline {
     loop:Array<PathGeometry>,
     distance:Float
   } {
-    var s = 0.001, z = level * s;
+    var s = LengthUnit.METRES_PER_MM, z = LengthUnit.mmToMetres(level);
     var bestIndex = 0, bestFraction = 0.0, bestDistance = Math.POSITIVE_INFINITY;
     if (from != null)
       for (i in 0...loop.segments.length) {
@@ -345,7 +348,7 @@ class CamWaterline {
 
   /** The part of `segment` from `from` to `to` (fractions) at `level` mm, in metres. */
   static function cut(segment:cadkit.PlanarRegion.PlanarSegment, from:Float, to:Float, level:Float):PathGeometry {
-    var s = 0.001, z = level * s;
+    var s = LengthUnit.METRES_PER_MM, z = LengthUnit.mmToMetres(level);
     if (segment.arc)
       return Arc(new Vec3(segment.cx * s, segment.cy * s, z), segment.radius * s,
         segment.startAngle + segment.sweep * from,
@@ -364,10 +367,10 @@ class CamWaterline {
       ahead = GeometryTools.pointAt(path[0], Math.min(1e-5, GeometryTools.length(path[0])));
     var tx = ahead.x - start.x, ty = ahead.y - start.y, length = Math.sqrt(tx * tx + ty * ty);
     if (!(length > 0)) return null;
-    var step = 2 * ENTRY_MARGIN * 0.001;
+    var step = LengthUnit.mmToMetres(2 * ENTRY_MARGIN);
     for (side in [1.0, -1.0]) {
       var entry = new Vec3(start.x - side * ty / length * step, start.y + side * tx / length * step, start.z);
-      var at = {x: entry.x * 1000, y: entry.y * 1000};
+      var at = {x: LengthUnit.metresToMm(entry.x), y: LengthUnit.metresToMm(entry.y)};
       if (inside(above, at) && inside(here, at)) return entry;
     }
     return null;

@@ -7,6 +7,7 @@ import materia.casting.CastingSection.CastingSectionContour;
 import materia.tooling.casting.FormerConstruction;
 import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelPlan.PanelOperationKind;
+import spatialkit.LengthUnit;
 import spatialkit.Vec3;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Setup;
@@ -27,7 +28,8 @@ class CamToolingFormers {
   public static function build(plan:FormerMachiningPlan,
       settings:CamToolingPanels.PanelCamSettings,
       ?measuredTools:Map<String, Tool>):Array<FormerCamProgram> {
-    var blankHeight = plan.stock.measuredThickness * 0.001, finishedHeight = plan.heightMm * 0.001;
+    var blankHeight = LengthUnit.mmToMetres(plan.stock.measuredThickness),
+      finishedHeight = LengthUnit.mmToMetres(plan.heightMm);
     var declaredPlane = settings.spoilboardPlane;
     if (declaredPlane == null) throw "Former CAM needs a declared spoilboard plane: " + plan.id;
     var base:Float = declaredPlane;
@@ -47,14 +49,15 @@ class CamToolingFormers {
         || stickOut < blankHeight + settings.approachClearance) throw "Former cutter reach is insufficient: " + plan.id;
     }
     var safe = top + settings.safeZ, margin = settings.blankMargin;
-    var width = plan.widthMm * 0.001 + 2 * margin, depth = plan.depthMm * 0.001 + 2 * margin;
-    var fits = (plan.stock.allowedRotations.indexOf(0) >= 0 && width * 1000 <= plan.stock.width
-      && depth * 1000 <= plan.stock.height) || (plan.stock.allowedRotations.indexOf(90) >= 0
-      && depth * 1000 <= plan.stock.width && width * 1000 <= plan.stock.height);
+    var width = LengthUnit.mmToMetres(plan.widthMm) + 2 * margin,
+      depth = LengthUnit.mmToMetres(plan.depthMm) + 2 * margin;
+    var fits = (plan.stock.allowedRotations.indexOf(0) >= 0 && LengthUnit.metresToMm(width) <= plan.stock.width
+      && LengthUnit.metresToMm(depth) <= plan.stock.height) || (plan.stock.allowedRotations.indexOf(90) >= 0
+      && LengthUnit.metresToMm(depth) <= plan.stock.width && LengthUnit.metresToMm(width) <= plan.stock.height);
     if (!fits) throw "Former raw blank and machining margin exceed the declared sheet: " + plan.id;
     // Vertical error on a shallow drafted wall amplifies radial chord error.
     var contourTolerance = plan.draftDegrees == 0 ? settings.chordTolerance : Math.min(settings.chordTolerance,
-      plan.toleranceMm * 0.001 * Math.tan(plan.draftDegrees * Math.PI / 180) / 20);
+      LengthUnit.mmToMetres(plan.toleranceMm) * Math.tan(plan.draftDegrees * Math.PI / 180) / 20);
     var setup = new Setup("1",
       settings.workOrigin,
       new SetupStock(0, width, 0, depth, top, base, safe, settings.fixtures, base, breakthrough));
@@ -85,7 +88,7 @@ class CamToolingFormers {
           row.depth % 2 == 0 ? OutsideProfile : InsideProfile,
           row.contour,
           band.topMm - band.bottomMm,
-          tipDiameter(finish) * 1000);
+          LengthUnit.metresToMm(tipDiameter(finish)));
         try materia.tooling.panel.PanelCodec.cutterFit(operation,
           []) catch (error:Dynamic) throw "Former " + plan.id + ": " + Std.string(error);
       }
@@ -136,7 +139,7 @@ class CamToolingFormers {
       number:Int,
       settings:CamToolingPanels.PanelCamSettings,
       measuredTools:Null<Map<String, Tool>>):Tool {
-    var radius = spec.tipDiameterMm * 0.0005, flute = spec.fluteLengthMm * 0.001;
+    var radius = LengthUnit.mmToMetres(spec.tipDiameterMm) * 0.5, flute = LengthUnit.mmToMetres(spec.fluteLengthMm);
     var outer = radius + flute * Math.tan(spec.taperDegrees * Math.PI / 180);
     if (measuredTools != null) {
       var measured = measuredTools.get(spec.id);
@@ -158,7 +161,7 @@ class CamToolingFormers {
       Line(0, 0, radius, 0, Cutting),
       Line(radius, 0, outer, flute, Cutting)
     ]);
-    return new Tool(number, 0, 2 * outer, profile, flute, spec.stickOutMm * 0.001, 2 * outer);
+    return new Tool(number, 0, 2 * outer, profile, flute, LengthUnit.mmToMetres(spec.stickOutMm), 2 * outer);
   }
 
   static function clear(job:CamJob,
@@ -171,8 +174,9 @@ class CamToolingFormers {
       depth:Float,
       margin:Float,
       base:Float):Void {
-    var z = base + band.topMm * 0.001;
-    var bottom = base + band.bottomMm * 0.001 - (band.bottomMm == 0 ? settings.breakthroughAllowance : 0);
+    var z = base + LengthUnit.mmToMetres(band.topMm);
+    var bottom = base + LengthUnit.mmToMetres(band.bottomMm)
+      - (band.bottomMm == 0 ? settings.breakthroughAllowance : 0);
     function contour(row:CastingSectionContour):CamContour {
       var profile = allowance == 0 ? row.contour : row.depth % 2 == 0 ? CastingProfileOffsets.outward(row.contour,
         allowance) : CastingProfileOffsets.inward(row.contour,
@@ -191,10 +195,10 @@ class CamToolingFormers {
     // corner stock from treating the blank perimeter as a pocket wall.
     var padding = 2 * tool.diameter;
     var outer = CamCastingContours.fromProfile(CastingProfiles.rectangle(
-      -padding * 1000,
-      -padding * 1000,
-      (width + 2 * padding) * 1000,
-      (depth + 2 * padding) * 1000),
+      -LengthUnit.metresToMm(padding),
+      -LengthUnit.metresToMm(padding),
+      LengthUnit.metresToMm(width + 2 * padding),
+      LengthUnit.metresToMm(depth + 2 * padding)),
       settings.chordTolerance,
       false,
       0,

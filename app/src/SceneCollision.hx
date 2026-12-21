@@ -11,6 +11,7 @@ import collisionkit.CollisionWorld;
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.assembly.AssemblyFrames;
 import spatialkit.Transform3;
 
 /** Two scene objects closer than the near distance, colliding when they overlap by more than the contact tolerance. */
@@ -212,10 +213,7 @@ class SceneCollision {
         parts.get(occurrence.definition));
       if (pieces.length == 0) continue;
       var frame = designed.worldPose(occurrence.id);
-      var body = description.addBody(id,
-        0,
-        false,
-        new Transform3(frame.x * scale, frame.y * scale, frame.z * scale, frame.qx, frame.qy, frame.qz, frame.qw));
+      var body = description.addBody(id, 0, false, AssemblyFrames.toTransform(frame, scale));
       for (index in 0...pieces.length) description.addObject('$id#$index',
         body,
         Transform3.identity(),

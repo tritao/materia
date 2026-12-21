@@ -182,7 +182,7 @@ class AssemblyState {
       kinematicState.q[dof] = value == null ? model.jointDefault[model.dofJoint[dof]] : value;
     }
     for (id in rootPoses.keys()) kinematicState.setRootPose(kinematics.body(id),
-      AssemblyKinematics.fromFrame(rootPoses.get(id)));
+      AssemblyFrames.toTransform(rootPoses.get(id)));
   }
 
   public function worldPose(id:String):AssemblyFrame {
@@ -190,7 +190,7 @@ class AssemblyState {
     if (dirty) forwardKinematics();
     var pose = poses.get(id);
     if (pose == null) {
-      pose = AssemblyKinematics.toFrame(snapshot.bodyPose(kinematics.body(id)));
+      pose = AssemblyFrames.fromTransform(snapshot.bodyPose(kinematics.body(id)));
       poses.set(id, pose);
     }
     return pose;

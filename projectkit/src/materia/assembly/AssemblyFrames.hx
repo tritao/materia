@@ -3,6 +3,7 @@ package materia.assembly;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import spatialkit.Transform3;
 
 /** Rigid-frame arithmetic shared by CAD generators and project consumers. */
 class AssemblyFrames {
@@ -215,5 +216,32 @@ class AssemblyFrames {
       x:Float, y:Float, z:Float):{x:Float, y:Float, z:Float} {
     var transformed = transformPoint(frame, x, y, z);
     return {x: transformed.x - frame.x, y: transformed.y - frame.y, z: transformed.z - frame.z};
+  }
+
+  /** Convert a wire `AssemblyFrame` to a `spatialkit.Transform3`, scaling translation by `metresPerUnit`. */
+  public static function toTransform(frame:AssemblyFrame, metresPerUnit:Float = 1.0):Transform3 {
+    if (frame == null || !Math.isFinite(metresPerUnit)
+      || metresPerUnit <= 0.0) throw "Invalid assembly frame transform conversion";
+    return new Transform3(frame.x * metresPerUnit,
+      frame.y * metresPerUnit,
+      frame.z * metresPerUnit,
+      frame.qx,
+      frame.qy,
+      frame.qz,
+      frame.qw);
+  }
+
+  /** Convert a `spatialkit.Transform3` to a wire `AssemblyFrame`, scaling translation by `unitsPerMetre`. */
+  public static function fromTransform(transform:Transform3, unitsPerMetre:Float = 1.0):AssemblyFrame {
+    if (!Math.isFinite(unitsPerMetre) || unitsPerMetre <= 0.0) throw "Invalid assembly frame unit scale";
+    return {
+      x: transform.x * unitsPerMetre,
+      y: transform.y * unitsPerMetre,
+      z: transform.z * unitsPerMetre,
+      qx: transform.qx,
+      qy: transform.qy,
+      qz: transform.qz,
+      qw: transform.qw
+    };
   }
 }

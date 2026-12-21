@@ -3,8 +3,8 @@ package hobber.session;
 import camkit.*;
 import gearkit.*;
 import machinekit.process.guard.EnclosureGuardPlayer;
-import machinekit.process.guard.GuardedProcess.GuardedProcessState;
 import machinekit.process.guard.GuardedProcess;
+import machinekit.process.guard.GuardedProcess.GuardedProcessState;
 import materia.project.SceneArtifact.SceneArtifactHobbing;
 import motionkit.event.EventValue;
 import motionkit.robot.*;
@@ -16,6 +16,7 @@ import processkit.session.SessionCapabilities.SessionWallClock;
 import processkit.session.SessionMember;
 import robotkit.simulation.Simulation;
 import robotkit.simulation.SimulationStepObserver;
+import spatialkit.LengthUnit;
 import std.Int64;
 import std.Observable;
 import stockkit.hobbing.HobbingAxes;
@@ -174,7 +175,9 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     var handlingSpan = toolpathkit.path.Provenance.cam(0, "loading clearance");
     withdrawal = hc == null ? null : new ToolpathLowering(binding).lower([
       toolpathkit.path.ToolpathOp.SetSetup("hobber-axes", handlingSpan),
-      toolpathkit.path.ToolpathOp.PositionJoint(config.axes[0], hc.retractX / 1000 - offsets[0], handlingSpan),
+      toolpathkit.path.ToolpathOp.PositionJoint(config.axes[0],
+        LengthUnit.mmToMetres(hc.retractX) - offsets[0],
+        handlingSpan),
       toolpathkit.path.ToolpathOp.PositionJoint(config.axes[2], -offsets[2], handlingSpan),
       toolpathkit.path.ToolpathOp.PositionJoint(config.axes[1], -offsets[1], handlingSpan),
       toolpathkit.path.ToolpathOp.End(handlingSpan)
@@ -381,12 +384,12 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
         motion.update(session.fixedTimestep());
         failure = motion.failure;
         if (motion.completed) {
-          var x = (robot.robot.snapshot().positions.get(indices[0]) + offsets[0]) * 1000;
+          var x = LengthUnit.metresToMm(robot.robot.snapshot().positions.get(indices[0]) + offsets[0]);
           var hc = config.handling;
           if (hc == null) throw "Handling configuration absent";
           var q = robot.robot.snapshot().positions;
-          if (Math.abs(x - hc.retractX) > 0.01 || Math.abs((q.get(indices[2]) + offsets[2]) * 1000) > 0.01
-            || Math.abs((q.get(indices[1]) + offsets[1]) * 1000)
+          if (Math.abs(x - hc.retractX) > 0.01 || Math.abs(LengthUnit.metresToMm(q.get(indices[2]) + offsets[2])) > 0.01
+            || Math.abs(LengthUnit.metresToMm(q.get(indices[1]) + offsets[1]))
             > 0.01) throw "Head has not reached loading park X/Y/Z";
           headRetracted = true;
           unloadStart = handlingClock;
@@ -403,9 +406,9 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       || cutCompleted || completed || failure != null || disposed || guardInterrupted && !motion.running) return;
     try {
       var snapshot = robot.robot.snapshot(), q = snapshot.positions;
-      var axes = new HobbingAxes((q.get(indices[0]) + offsets[0]) * 1000,
-        (q.get(indices[1]) + offsets[1]) * 1000,
-        (q.get(indices[2]) + offsets[2]) * 1000,
+      var axes = new HobbingAxes(LengthUnit.metresToMm(q.get(indices[0]) + offsets[0]),
+        LengthUnit.metresToMm(q.get(indices[1]) + offsets[1]),
+        LengthUnit.metresToMm(q.get(indices[2]) + offsets[2]),
         q.get(indices[3]) + offsets[3],
         q.get(indices[4]) + offsets[4],
         q.get(indices[5]) + offsets[5]);
@@ -495,7 +498,9 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     if (geometry != null) project.runtimeGeometry().setRuntimeGeometryParts(stockId, 1, [0 => geometry]);
     project.runtimeGeometry().setRuntimeGeometryPartTransform(stockId,
       0,
-      nativekit.scene.Transform.identity().translated(local[0] / 1000, local[1] / 1000, lift / 1000));
+      nativekit.scene.Transform.identity().translated(LengthUnit.mmToMetres(local[0]),
+      LengthUnit.mmToMetres(local[1]),
+      LengthUnit.mmToMetres(lift)));
     if (handling != null) {
       var clamp = handling.displayedClamp();
       if (clamp != sleeveDisplay) {
@@ -510,7 +515,11 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
             {r: inner, z: h.length},
             {r: inner, z: 0.0}
           ],
-            (x, y, z) -> [x / 1000 - sleeveCenter[0], y / 1000 - sleeveCenter[1], z / 1000 - sleeveCenter[2]],
+            (x, y, z) -> [
+              LengthUnit.mmToMetres(x) - sleeveCenter[0],
+              LengthUnit.mmToMetres(y) - sleeveCenter[1],
+              LengthUnit.mmToMetres(z) - sleeveCenter[2]
+            ],
             (x, y, z) -> [x, y, z]);
           project.runtimeGeometry().setRuntimeGeometryParts("project:" + h.sleeve, 1, [0 => sleeve]);
           sleeveInstalled = true;

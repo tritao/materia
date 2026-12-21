@@ -1,16 +1,17 @@
 package cadbridge;
 
+import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
 import cadkit.Mesh;
 import cadkit.Shape;
 import collisionkit.CollisionDescription;
 import collisionkit.CollisionGeometry;
 import collisionkit.ConvexDecomposer;
 import collisionkit.ConvexDecomposition;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import robotkit.collision.RobotCollision;
 import spatialkit.Transform3;
 import std.bytes.Bytes;
-import materia.assembly.AssemblyFrames.AssemblyFrame;
-import robotkit.collision.RobotCollision;
-import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
 
 /** How a CAD part enters a collision description (CL-D8: solids are convex, meshes are surfaces). */
 enum CadPartCollision {
@@ -102,16 +103,7 @@ class CadCollision {
       group:Int,
       ?decomposer:ConvexDecomposer,
       ?cache:CadDecompositionCache):Array<Int> {
-    var body = description.addBody(name,
-      group,
-      true,
-      new Transform3(pose.x * metresPerUnit,
-      pose.y * metresPerUnit,
-      pose.z * metresPerUnit,
-      pose.qx,
-      pose.qy,
-      pose.qz,
-      pose.qw));
+    var body = description.addBody(name, group, true, AssemblyFrames.toTransform(pose, metresPerUnit));
     var at = Transform3.identity();
     return switch collision {
       case Hull(vertices):

@@ -392,7 +392,8 @@ class AssemblySimulationBridge {
         offsets.set(id, offset);
         linkIndexOfPart.set(id, index);
         if (environmentAnchor) continue;
-        partLinks.set(id, {link: index, offset: scaled(offset, scale)});
+        partLinks.set(id,
+          {link: index, offset: AssemblyFrames.fromTransform(AssemblyFrames.toTransform(offset, scale))});
         var center = AssemblyFrames.transformPoint(offset,
           part.centerOfMass[0],
           part.centerOfMass[1],
@@ -973,17 +974,6 @@ class AssemblySimulationBridge {
     ...model.links.length) for (shape in model.links[link].collisionShapes)
     new robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape(link,
     shape)];
-
-  /** A frame with its translation scaled to metres. */
-  static function scaled(frame:AssemblyFrame, scale:Float):AssemblyFrame return {
-    x: frame.x * scale,
-    y: frame.y * scale,
-    z: frame.z * scale,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
 
   /** A part's unit-density inertia, scaled by `factor` and turned into its link's axes. */
   static function rotated(inertia:Array<Float>, offset:AssemblyFrame, factor:Float):Array<Float> {

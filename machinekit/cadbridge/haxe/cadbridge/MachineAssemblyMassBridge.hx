@@ -1,8 +1,8 @@
 package cadbridge;
 
+import cadkit.InertiaTensor;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Vector;
-import cadkit.InertiaTensor;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssembly.MachineAssemblyMassProperties;
 import machinekit.robotics.EndEffector;
@@ -10,6 +10,7 @@ import machinekit.robotics.EndEffectorFrames;
 import robotkit.material.LoadLimits;
 import robotkit.material.Payload;
 import robotkit.model.Link;
+import spatialkit.LengthUnit;
 
 /** Maps a complete MachineKit mass rollup into RobotKit's SI conventions. */
 class MachineAssemblyMassBridge {
@@ -47,9 +48,9 @@ class MachineAssemblyMassBridge {
     var tensor:InertiaTensor = cast properties.inertia;
     link.mass = properties.mass;
     link.centerOfMass = [
-      properties.centreOfMass.x * 0.001,
-      properties.centreOfMass.y * 0.001,
-      properties.centreOfMass.z * 0.001
+      LengthUnit.mmToMetres(properties.centreOfMass.x),
+      LengthUnit.mmToMetres(properties.centreOfMass.y),
+      LengthUnit.mmToMetres(properties.centreOfMass.z)
     ];
     link.inertiaTensor = [for (value in [
       tensor.xx,
@@ -79,9 +80,9 @@ class MachineAssemblyMassBridge {
       lengthMeters,
       widthMeters,
       heightMeters,
-      centre.x * 0.001,
-      centre.y * 0.001,
-      centre.z * 0.001);
+      LengthUnit.mmToMetres(centre.x),
+      LengthUnit.mmToMetres(centre.y),
+      LengthUnit.mmToMetres(centre.z));
     return limits.violation(payload, liftHeightMeters);
   }
 }

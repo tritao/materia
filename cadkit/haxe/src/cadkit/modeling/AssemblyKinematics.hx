@@ -9,8 +9,8 @@ import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import spatialkit.Transform3;
 import spatialkit.Vec3;
 
 /**
@@ -45,7 +45,8 @@ class AssemblyKinematics {
       if (component == null) throw 'Missing assembly component "${occurrence.definition}"';
       var body = bodyOf(bodies, occurrence.id);
       for (connector in component.connectors) {
-        builder.addFrame(connectorKey(occurrence.id, connector.name), body, fromFrame(connector.frame));
+        builder.addFrame(connectorKey(occurrence.id, connector.name), body,
+          AssemblyFrames.toTransform(connector.frame));
         connectorFrames.set(connectorKey(occurrence.id, connector.name), connector.frame);
       }
     }
@@ -77,8 +78,8 @@ class AssemblyKinematics {
         kind,
         bodyOf(bodies, joint.parent),
         bodyOf(bodies, joint.child),
-        fromFrame(parentFrame),
-        fromFrame(childFrame).inverse(),
+        AssemblyFrames.toTransform(parentFrame),
+        AssemblyFrames.toTransform(childFrame).inverse(),
         axis,
         lower,
         upper,
@@ -87,7 +88,7 @@ class AssemblyKinematics {
     }
     for (occurrence in definition.occurrences) if (!hasParent.exists(occurrence.id)) builder.setRootPose(bodyOf(bodies,
       occurrence.id),
-      fromFrame(occurrence.initialPose));
+      AssemblyFrames.toTransform(occurrence.initialPose));
     if (definition.couplings != null) for (coupling in definition.couplings) builder.couple(coupling.target,
       coupling.source,
       coupling.ratio,
@@ -161,24 +162,6 @@ class AssemblyKinematics {
     if (index < 0) throw 'Missing assembly connector "$occurrenceId/$connector"';
     return index;
   }
-
-  public static function fromFrame(frame:AssemblyFrame):Transform3 return new Transform3(frame.x,
-    frame.y,
-    frame.z,
-    frame.qx,
-    frame.qy,
-    frame.qz,
-    frame.qw);
-
-  public static function toFrame(value:Transform3):AssemblyFrame return {
-    x: value.x,
-    y: value.y,
-    z: value.z,
-    qx: value.qx,
-    qy: value.qy,
-    qz: value.qz,
-    qw: value.qw
-  };
 
   /** Frame ID of an occurrence connector; the unit separator cannot appear in either authored name. */
   static function connectorKey(occurrence:String,

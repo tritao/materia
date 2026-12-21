@@ -3,8 +3,8 @@ package cadbridge;
 import cadbridge.EndEffectorCollision.EndEffectorCollisionOptions;
 import cadkit.modeling.AssemblyState;
 import machinekit.component.ComponentDetail;
-import machinekit.robotics.EndEffector.EndEffectorSolvedContext;
 import machinekit.robotics.EndEffector;
+import machinekit.robotics.EndEffector.EndEffectorSolvedContext;
 import machinekit.robotics.EndEffectorFrames;
 import materia.assembly.AssemblyFrames;
 import robotkit.model.CollisionShape;
@@ -12,6 +12,7 @@ import robotkit.spatial.Inertia3;
 import robotkit.tool.MassProperties;
 import robotkit.tool.Tool;
 import robotkit.tool.ToolGeometry;
+import spatialkit.LengthUnit;
 import spatialkit.Quat;
 import spatialkit.Vec3;
 
@@ -45,7 +46,7 @@ class EndEffectorBridge {
       0,
       Math.sqrt(0.5)));
     var mass = new MassProperties(properties.mass,
-      new Vec3(centre.x * 0.001, centre.y * 0.001, centre.z * 0.001),
+      new Vec3(LengthUnit.mmToMetres(centre.x), LengthUnit.mmToMetres(centre.y), LengthUnit.mmToMetres(centre.z)),
       inertia);
     var collision:Array<CollisionShape>;
     if (boxCollision) {
@@ -93,8 +94,12 @@ class EndEffectorBridge {
     }
     if (!Math.isFinite(minX) || !Math.isFinite(maxX)) throw "End effector needs envelope geometry for collision";
     return {
-      centre: new Vec3(((minX + maxX) * 0.5) * 0.001, ((minY + maxY) * 0.5) * 0.001, ((minZ + maxZ) * 0.5) * 0.001),
-      halfExtents: new Vec3(((maxX - minX) * 0.5) * 0.001, ((maxY - minY) * 0.5) * 0.001, ((maxZ - minZ) * 0.5) * 0.001)
+      centre: new Vec3(LengthUnit.mmToMetres((minX + maxX) * 0.5),
+        LengthUnit.mmToMetres((minY + maxY) * 0.5),
+        LengthUnit.mmToMetres((minZ + maxZ) * 0.5)),
+      halfExtents: new Vec3(LengthUnit.mmToMetres((maxX - minX) * 0.5),
+        LengthUnit.mmToMetres((maxY - minY) * 0.5),
+        LengthUnit.mmToMetres((maxZ - minZ) * 0.5))
     };
   }
 }

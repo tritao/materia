@@ -1,6 +1,7 @@
 package camkit;
 
 import cadkit.Shape;
+import spatialkit.LengthUnit;
 import spatialkit.Vec3;
 
 /** A point of a guide curve in work XY, millimetres. */
@@ -237,13 +238,14 @@ class CamSurface {
     var runs = drops(guide, step, floor, closed, tolerance);
     return [for (run in runs) {
       var first = run[0], last = run[run.length - 1], open = first.distanceTo(last) > 1e-12;
-      var a = drop(first.x * 1000, first.y * 1000).normalZ, b = drop(last.x * 1000, last.y * 1000).normalZ;
+      var a = drop(LengthUnit.metresToMm(first.x), LengthUnit.metresToMm(first.y)).normalZ,
+        b = drop(LengthUnit.metresToMm(last.x), LengthUnit.metresToMm(last.y)).normalZ;
       if (open && b > a) {
         run.reverse();
         a = b;
       }
       {
-        points:run, above:stock / Math.max(a, 1 / STEEPEST_APPROACH) / 1000
+        points:run, above:LengthUnit.mmToMetres(stock / Math.max(a, 1 / STEEPEST_APPROACH))
       };
     }];
   }
@@ -268,7 +270,7 @@ class CamSurface {
           continue;
         }
         if (run.length > 0) refine(run, run[run.length - 1], x, y, z, 0);
-        run.push(new Vec3(x / 1000, y / 1000, z / 1000));
+        run.push(new Vec3(LengthUnit.mmToMetres(x), LengthUnit.mmToMetres(y), LengthUnit.mmToMetres(z)));
       }
     }
     close();
@@ -292,10 +294,10 @@ class CamSurface {
 	 * the rest height can rise faster than a step resolves (a cutter coming onto a round's flank). */
   function refine(run:Array<Vec3>, a:Vec3, x:Float, y:Float, z:Float, depth:Int):Void {
     if (depth >= REFINEMENTS) return;
-    var mx = (a.x * 1000 + x) / 2, my = (a.y * 1000 + y) / 2, mz = tip(mx, my);
-    if (mz - (a.z * 1000 + z) / 2 <= CHORD) return;
+    var mx = (LengthUnit.metresToMm(a.x) + x) / 2, my = (LengthUnit.metresToMm(a.y) + y) / 2, mz = tip(mx, my);
+    if (mz - (LengthUnit.metresToMm(a.z) + z) / 2 <= CHORD) return;
     refine(run, a, mx, my, mz, depth + 1);
-    var m = new Vec3(mx / 1000, my / 1000, mz / 1000);
+    var m = new Vec3(LengthUnit.mmToMetres(mx), LengthUnit.mmToMetres(my), LengthUnit.mmToMetres(mz));
     run.push(m);
     refine(run, m, x, y, z, depth + 1);
   }
@@ -315,7 +317,7 @@ class CamSurface {
           at = k;
         }
       }
-      if (at >= 0 && far > tolerance / 1000) {
+      if (at >= 0 && far > LengthUnit.mmToMetres(tolerance)) {
         keep[at] = true;
         spans.push({from: span.from, to: at});
         spans.push({from: at, to: span.to});

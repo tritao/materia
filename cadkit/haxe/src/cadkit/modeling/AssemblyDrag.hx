@@ -12,6 +12,7 @@ import kinematicskit.SolverWorkspace;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.JointDetents;
 import spatialkit.LengthUnit;
@@ -177,14 +178,14 @@ class AssemblyDrag {
   }
 
   /** The grabbed frame's world pose in the current preview. */
-  public function grabbedPose():AssemblyFrame return AssemblyKinematics.toFrame(task.currentPose(snapshot));
+  public function grabbedPose():AssemblyFrame return AssemblyFrames.fromTransform(task.currentPose(snapshot));
 
   /** An occurrence's world pose in the current preview, for rendering it. */
-  public function previewPose(occurrenceId:String):AssemblyFrame return AssemblyKinematics.toFrame(snapshot.bodyPose(kinematics.body(occurrenceId)));
+  public function previewPose(occurrenceId:String):AssemblyFrame return AssemblyFrames.fromTransform(snapshot.bodyPose(kinematics.body(occurrenceId)));
 
   /** Moves the grabbed frame towards `target` (a world frame, in the assembly's length unit). */
   public function drag(target:AssemblyFrame, ?maxIterations:Int = 60):AssemblyDragResult {
-    task.setTarget(AssemblyKinematics.fromFrame(target));
+    task.setTarget(AssemblyFrames.toTransform(target));
     // Capped steps: a target far outside the reach would otherwise swing joints by radians per iteration.
     var solution = DampedLeastSquares.solve(problem, preview, maxIterations, 0.02, 1e-8, workspace, 0.1, metre);
     for (dof in dofs) preview.q[dof] = solution.state.q[dof];

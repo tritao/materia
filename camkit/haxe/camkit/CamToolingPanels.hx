@@ -7,6 +7,7 @@ import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelPlan;
+import spatialkit.LengthUnit;
 import spatialkit.Vec3;
 import toolpathkit.path.ToolpathProgram;
 import toolpathkit.setup.Fixture;
@@ -141,7 +142,8 @@ class CamToolingPanels {
       || !Math.isFinite(settings.blendTolerance) || settings.blendTolerance <= 0) throw "Invalid panel CAM tolerances";
     var matchedTools = new Map<Int, Tool>();
     function matched(op:PanelOperation):Tool {
-      var nominal = settings.nominalDiameters.filter(t -> Math.abs(t.diameter - op.toolDiameter * 0.001) < 1e-10);
+      var nominal = settings.nominalDiameters.filter(t -> Math.abs(t.diameter
+        - LengthUnit.mmToMetres(op.toolDiameter)) < 1e-10);
       if (nominal.length != 1) throw 'Panel CAM needs exactly one tool for ${op.id} (${op.toolDiameter} mm)';
       var candidates = settings.tools.filter(t -> t.number == nominal[0].number);
       if (candidates.length != 1
@@ -187,7 +189,8 @@ class CamToolingPanels {
     if (!Math.isFinite(settings.blankMargin) || settings.blankMargin < 0 || settings.stepOverFraction > 1
       || settings.plungeFeed > settings.feed || settings.travel == null) throw "Invalid panel CAM setup";
     if (settings.onionSkinDepth != null && (!Math.isFinite(settings.onionSkinDepth) || settings.onionSkinDepth <= 0
-      || settings.onionSkinDepth >= p.stock.measuredThickness * 0.001)) throw "Invalid panel onion-skin depth";
+      || settings.onionSkinDepth
+      >= LengthUnit.mmToMetres(p.stock.measuredThickness))) throw "Invalid panel onion-skin depth";
     var vacuum = settings.vacuumHold;
     if (vacuum != null) {
       for (value in [vacuum.areaMm2, vacuum.holdingForceN, vacuum.cuttingForceN,
@@ -231,11 +234,11 @@ class CamToolingPanels {
         if (selected.length > 1 && selected.filter(t -> t.length
           <= 0).length > 0) throw "Panel CAM multi-tool programs require measured positive tool lengths";
         var stock = new SetupStock(0,
-          bounds.width * 0.001 + 2 * settings.blankMargin,
+          LengthUnit.mmToMetres(bounds.width) + 2 * settings.blankMargin,
           0,
-          bounds.height * 0.001 + 2 * settings.blankMargin,
+          LengthUnit.mmToMetres(bounds.height) + 2 * settings.blankMargin,
           0,
-          -p.stock.measuredThickness * 0.001,
+          -LengthUnit.mmToMetres(p.stock.measuredThickness),
           settings.safeZ,
           settings.fixtures,
           settings.spoilboardPlane,
@@ -257,10 +260,11 @@ class CamToolingPanels {
           var tool = matched(op);
           if (tool.fluteLength == null
             || tool.stickOut == null) throw "Panel CAM requires declared flute length and stick-out";
-          var depth = -(op.depth * 0.001 + (op.through ? settings.breakthroughAllowance : 0));
+          var depth = -(LengthUnit.mmToMetres(op.depth) + (op.through ? settings.breakthroughAllowance : 0));
           if (-depth > tool.fluteLength + 1e-10 || -depth + settings.approachClearance
             > tool.stickOut + 1e-10) throw "Panel CAM depth exceeds flute length/stick-out: " + op.id;
-          var source = op.kind == Rebate ? openRebate(op, PanelContours.outside(p), tool.diameter * 500) : op;
+          var source = op.kind == Rebate ? openRebate(op, PanelContours.outside(p),
+            LengthUnit.metresToMm(tool.diameter) * 0.5) : op;
           var c = contour(source,
             settings.chordTolerance,
             mirrored,
@@ -271,7 +275,7 @@ class CamToolingPanels {
           switch op.kind {
             case OutsideProfile, InsideProfile:
               if (op.kind == OutsideProfile && settings.onionSkinDepth != null) {
-                var skinPlane = -p.stock.measuredThickness * 0.001 + settings.onionSkinDepth;
+                var skinPlane = -LengthUnit.mmToMetres(p.stock.measuredThickness) + settings.onionSkinDepth;
                 job.profile(c,
                   tool, skinPlane, settings.feed, "outside", settings.stepDown, settings.plungeFeed, op.id);
                 job.profile(c,
@@ -303,8 +307,8 @@ class CamToolingPanels {
             case Drill:
               var b = CastingProfileGeometry.bounds(PanelContours.operation(op));
               var x = b.x + b.width / 2 - bounds.x;
-              job.drill([new Vec3((mirrored ? bounds.width - x : x) * 0.001 + settings.blankMargin,
-                (b.y + b.height / 2 - bounds.y) * 0.001 + settings.blankMargin,
+              job.drill([new Vec3(LengthUnit.mmToMetres(mirrored ? bounds.width - x : x) + settings.blankMargin,
+                LengthUnit.mmToMetres(b.y + b.height / 2 - bounds.y) + settings.blankMargin,
                 0)],
                 tool,
                 depth,

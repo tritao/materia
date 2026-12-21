@@ -1,10 +1,10 @@
 package hobber.session;
 
 import NativeKitScene;
-import toolpathkit.motion.CutterGeometry;
-
 import nativekit.scene.GeometryData;
+import spatialkit.LengthUnit;
 import std.bytes.Bytes;
+import toolpathkit.motion.CutterGeometry;
 
 /** Analytical uncut cup wall/end, combined with the actual cut tooth-band mesh.
     Internal joining faces are omitted; handling offsets never mutate RingStock. */
@@ -19,7 +19,11 @@ class HobbingCupDisplay {
       {r: inner, z: height - end},
       {r: inner, z: band}
     ],
-      (x, y, z) -> [x / 1000 - center[0], y / 1000 - center[1], z / 1000 - center[2]],
+      (x, y, z) -> [
+        LengthUnit.mmToMetres(x) - center[0],
+        LengthUnit.mmToMetres(y) - center[1],
+        LengthUnit.mmToMetres(z) - center[2]
+      ],
       (x, y, z) -> [x, y, z],
       256);
     var colors = geometry.stream(NksceneVertexSemantic.Color0);
@@ -42,11 +46,14 @@ class HobbingCupDisplay {
       for (i in 0...source.vertexCount()) {
         var x = p.bytes.getFloat(i * 12), y = p.bytes.getFloat(i * 12 + 4), z = p.bytes.getFloat(i * 12 + 8);
         // The upper band cap begins at the body's outside, not at its bore: remove the buried joining face.
-        if (source == band && n.bytes.getFloat(i * 12 + 8) > 0.9 && Math.abs((z + center[2]) * 1000 - bandTop) < 1e-4) {
-          var rx = (x + center[0]) * 1000, ry = (y + center[1]) * 1000, r = Math.sqrt(rx * rx + ry * ry);
+        if (source == band && n.bytes.getFloat(i * 12 + 8) > 0.9
+          && Math.abs(LengthUnit.metresToMm(z + center[2]) - bandTop) < 1e-4) {
+          var rx = LengthUnit.metresToMm(x + center[0]),
+            ry = LengthUnit.metresToMm(y + center[1]),
+            r = Math.sqrt(rx * rx + ry * ry);
           if (r < root) {
-            x = rx * root / r / 1000 - center[0];
-            y = ry * root / r / 1000 - center[1];
+            x = LengthUnit.mmToMetres(rx * root / r) - center[0];
+            y = LengthUnit.mmToMetres(ry * root / r) - center[1];
           }
         }
         var point = [x, y, z];
@@ -69,8 +76,10 @@ class HobbingCupDisplay {
       for (i in local) {
         var p = source.stream(NksceneVertexSemantic.Position), n = source.stream(NksceneVertexSemantic.Normal);
         if (p == null || n == null) throw "Cup mesh streams absent";
-        var rx = (p.bytes.getFloat(i * 12) + center[0]) * 1000, ry = (p.bytes.getFloat(i * 12 + 4) + center[1]) * 1000;
-        if (n.bytes.getFloat(i * 12 + 8) < 0.9 || Math.abs((p.bytes.getFloat(i * 12 + 8) + center[2]) * 1000 - bandTop)
+        var rx = LengthUnit.metresToMm(p.bytes.getFloat(i * 12) + center[0]),
+          ry = LengthUnit.metresToMm(p.bytes.getFloat(i * 12 + 4) + center[1]);
+        if (n.bytes.getFloat(i * 12 + 8) < 0.9
+          || Math.abs(LengthUnit.metresToMm(p.bytes.getFloat(i * 12 + 8) + center[2]) - bandTop)
           > 1e-4 || Math.sqrt(rx * rx + ry * ry) > root + 1e-5) buried = false;
       }
       if (buried) continue;

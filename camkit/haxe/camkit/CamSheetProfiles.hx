@@ -22,10 +22,13 @@ class CamSheetProfiles {
         var count = s.isLine() ? 1 : Std.int(Math.max(1, Math.ceil(Math.abs(s.sweep) / Math.PI)));
         for (i in 0...count) {
           var segment = s.isLine()
-            ? cadkit.sheetmetal.Segment.line(new cadkit.sheetmetal.Point2(s.start.x * 0.001, s.start.y * 0.001),
-            new cadkit.sheetmetal.Point2(s.end.x * 0.001, s.end.y * 0.001)) : cadkit.sheetmetal.Segment
-            .arc(new cadkit.sheetmetal.Point2(s.arcCenter().x * 0.001, s.arcCenter().y * 0.001),
-            s.radius * 0.001,
+            ? cadkit.sheetmetal.Segment.line(new cadkit.sheetmetal.Point2(LengthUnit.mmToMetres(s.start.x),
+            LengthUnit.mmToMetres(s.start.y)),
+            new cadkit.sheetmetal.Point2(LengthUnit.mmToMetres(s.end.x),
+            LengthUnit.mmToMetres(s.end.y))) : cadkit.sheetmetal.Segment
+            .arc(new cadkit.sheetmetal.Point2(LengthUnit.mmToMetres(s.arcCenter().x),
+            LengthUnit.mmToMetres(s.arcCenter().y)),
+            LengthUnit.mmToMetres(s.radius),
             s.startAngle + s.sweep * i / count,
             s.sweep / count);
           boundary.push(segment);
@@ -59,8 +62,8 @@ class CamSheetProfiles {
     for (p in plan.freePlacements) if (p.id == placementId) {
       var contours:Array<CamContour> = [];
       for (loop in p.loops) {
-        var points = [for (v in loop) new Vec3(v.x * 0.001,
-          v.y * 0.001, surfaceZMetres)],
+        var points = [for (v in loop) new Vec3(LengthUnit.mmToMetres(v.x),
+          LengthUnit.mmToMetres(v.y), surfaceZMetres)],
           contour = new CamContour(points);
         contour.exactBoundary = [for (i in 0...loop.length)
           cadkit.sheetmetal.Segment.line(new cadkit.sheetmetal.Point2(points[i].x, points[i].y),
@@ -84,7 +87,7 @@ class CamSheetProfiles {
       || !Math.isFinite(surfaceZMetres)) throw "CAM sheet placement needs positive dimensions and a finite surface";
     var factor = LengthUnit.tryMillimetresPerUnit(unit);
     if (factor == null) throw 'Unsupported sheet unit "$unit"';
-    var scale = factor * 0.001;
+    var scale = LengthUnit.mmToMetres(factor);
     var x = value.x * scale, y = value.y * scale;
     var width = value.width * scale, height = value.height * scale;
     return new CamContour([

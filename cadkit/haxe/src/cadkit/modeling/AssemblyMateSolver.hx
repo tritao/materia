@@ -137,7 +137,7 @@ class AssemblyMateSetup {
     var model = kinematics.model;
     return {
       rootPoses: [for (id in freeRoots) {
-        occurrence: id, pose: AssemblyKinematics.toFrame(state.rootPose(kinematics.body(id)))
+        occurrence: id, pose: AssemblyFrames.fromTransform(state.rootPose(kinematics.body(id)))
       }],
       jointCoordinates: [for (dof in dofs) {
         joint: model.dofId(dof), value: state.q[dof]
@@ -162,7 +162,7 @@ class AssemblyMateSolver {
           nudged.q[dof] += sign * nudge(k++) * (model.dofIsAngular(dof) ? 1 : scale);
         }
         for (id in freeRoots) {
-          var body = kinematics.body(id), pose = AssemblyKinematics.toFrame(nudged.rootPose(body));
+          var body = kinematics.body(id), pose = AssemblyFrames.fromTransform(nudged.rootPose(body));
           var hx = sign * nudge(k + 3) / 2, hy = sign * nudge(k + 4) / 2, hz = sign * nudge(k + 5) / 2;
           var norm = Math.sqrt(1 + hx * hx + hy * hy + hz * hz);
           var turn = AssemblyFrames.compose(pose,
@@ -176,7 +176,7 @@ class AssemblyMateSolver {
               qw: 1 / norm
             });
           k += 6;
-          nudged.setRootPose(body, AssemblyKinematics.fromFrame(turn));
+          nudged.setRootPose(body, AssemblyFrames.toTransform(turn));
         }
         return nudged;
       });
@@ -243,7 +243,7 @@ class AssemblyMateSolver {
         if (dof >= 0) seed.q[dof] = coordinate.value;
       }
       for (root in flatState.rootPoses) seed.setRootPose(kinematics.body(root.occurrence),
-        AssemblyKinematics.fromFrame(root.pose));
+        AssemblyFrames.toTransform(root.pose));
     }
     var problem = new KinematicProblem(model).setActiveDofs(dofs);
     for (id in freeRoots) problem.setRootMotion(kinematics.body(id), RootMotion.Floating);
