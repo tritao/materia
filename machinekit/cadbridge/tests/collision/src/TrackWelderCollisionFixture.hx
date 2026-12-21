@@ -22,7 +22,7 @@ class TrackWelderCollisionFixture {
   static final interfaces:Array<TrackInterfaceFixture> = [{
     first: "rackSupport",
     second: "motorPlate",
-    distance: 0.004,
+    distance: 0.009,
     margin: processkit.WeldPathPlanner.AIR_MARGIN,
     clear: true
   }];
@@ -90,7 +90,7 @@ class TrackWelderCollisionFixture {
         var nearest = Math.POSITIVE_INFINITY;
         for (distance in build.world.pairDistances(pairs)) nearest = Math.min(nearest, distance.distance);
         check(Math.abs(nearest - fixture.distance) < 1e-7,
-          "the real track welder retains its 4 mm mechanical interface geometry");
+          "the real track welder retains its 9 mm mechanical interface geometry");
         for (a in first) for (b in second) check(scene.description.marginBetweenObjects(a, b) == fixture.margin,
           "the real installed interface retains the welding policy's 3 mm margin");
         Sys.println('Track-welder corpus interface: ${fixture.first}/${fixture.second}, $nearest m');

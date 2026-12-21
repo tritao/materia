@@ -1,3 +1,4 @@
+import TrajectoryCore;
 import motionkit.axis.MotionAxisBlueprint;
 import motionkit.path.CornerBlender;
 import motionkit.planner.AffinePathTiming;

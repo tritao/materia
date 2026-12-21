@@ -201,22 +201,29 @@ class HobbingCamTests {
       [for (_ in 0...6) "HobbingCamTests explicit scenario jerk input"],
       motionkit.robot.StartTolerances.uniform(6, 0.00001, 0.01, 0.01));
     var compiled = compiler.compile(program, [0.06, 0.0, 0.0, 0.2, 0.0, 0.7], std.Int64.ofInt(1));
-    var cuttingPlans = 0;
+    var cuttingOpIndex = -1, cuttingChunks = 0, cuttingSeconds = 0.0, cuttingFinalEndsAtRest = false;
     try {
       for (block in compiled.blocks) for (i in 0...block.plans.length) {
         var plan = block.plans[i];
-        switch program.ops[block.opIndices[i]] {
+        var opIndex = block.opIndices[i];
+        switch program.ops[opIndex] {
           case FollowPath(_, _, feed, _) if (Math.abs(feed - job.axialFeed / 1000) < 1e-10):
-            cuttingPlans++;
+            if (cuttingOpIndex < 0) cuttingOpIndex = opIndex;
+            else check(opIndex == cuttingOpIndex, "all cutting chunks belong to one lowered cutting stroke");
+            if (cuttingChunks > 0) check(!cuttingFinalEndsAtRest, "intermediate cutting chunks publish as continuing");
+            cuttingChunks++;
+            cuttingSeconds += plan.durationSeconds;
+            cuttingFinalEndsAtRest = plan.endsAtRest;
             var q = plan.evaluate(plan.durationSeconds).positions;
             near(q[3], -hob.leadAngle, 1e-9, "planned cut retains absolute tilt");
             near(q[5], pass.tablePhase, 1e-9, "planned cut retains additive table phase");
-            check(Math.abs(plan.durationSeconds / pass.seconds - 1) < 0.01,
-              "complete lowered cut plans to nominal work-revolution time");
           case _:
         }
       }
-      check(cuttingPlans == 1, "one compiled cutting stroke");
+      check(cuttingChunks >= 1, "at least one compiled cutting chunk");
+      check(cuttingFinalEndsAtRest, "final cutting chunk ends at rest");
+      check(Math.abs(cuttingSeconds / pass.seconds - 1) < 0.01,
+        "complete lowered cut plans to nominal work-revolution time");
     } catch (e:Dynamic) {
       compiled.dispose();
       throw e;

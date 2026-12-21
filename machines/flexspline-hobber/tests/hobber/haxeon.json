@@ -24,6 +24,9 @@
     "machinekit": {
       "path": "../../../../machinekit"
     },
+    "cadbridge": {
+      "path": "../../../../machinekit/cadbridge"
+    },
     "stockkit": {
       "path": "../../../../stockkit"
     },
