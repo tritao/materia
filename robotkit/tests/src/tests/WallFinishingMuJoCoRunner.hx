@@ -18,6 +18,8 @@ class WallFinishingMuJoCoRunner {
     var strokeAssertions = HydraulicRuntimeTests.run(1);
     var pressureAssertions = HydraulicRuntimeTests.pressureLoss(1);
     Sys.println('Hydraulic MuJoCo runtime tests passed (${strokeAssertions + pressureAssertions} assertions)');
+    RobotWorldTests.testPneumaticLoadChecksMuJoCo();
+    Sys.println("Pneumatic load-check MuJoCo test passed");
     WallFinishingScenarioTests.runMuJoCo();
   }
 }

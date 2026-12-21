@@ -654,14 +654,14 @@ class DriveSystem {
         switch valve.controlSpec() {
           case ValveControlSpec.ClosedCentre:
             throw "Pneumatic cylinder needs a pneumatic directional valve";
-          case ValveControlSpec.PressureEffort(_, _):
+          case ValveControlSpec.PressureEffort(_, _) | ValveControlSpec.PressureHeld(_, _):
         }
       case CylinderControlSpec.FlowLimited:
         if (phases == null
           || record.phases == null || Math.abs(phases.stroke - cylinder.strokeMm()) > 1e-6 || cylinderPhases(record,
           cylinder.strokeMm()) == null) throw "Hydraulic binding needs explicit phase speeds for its cylinder stroke";
         switch valve.controlSpec() {
-          case ValveControlSpec.PressureEffort(_, _):
+          case ValveControlSpec.PressureEffort(_, _) | ValveControlSpec.PressureHeld(_, _):
             throw "Hydraulic cylinder needs a closed-centre hydraulic valve";
           case ValveControlSpec.ClosedCentre:
         }
@@ -683,7 +683,7 @@ class DriveSystem {
     var cylinder = flat.member(record.cylinder).cylinderSpec();
     var valve = flat.member(record.valve).valveSpec();
     if (cylinder == null || valve == null) throw "Cylinder binding lost its typed cylinder or valve part";
-    var pressure = fluidPressure(flat, record.valve, "P");
+    var source = fluidSource(flat, record.valve, "P"), pressure = source.pressure;
     var valvePart = flat.member(record.valve);
     function toValvePort(portName:String):machinekit.assembly.MachineAssembly.PortRef {
       var trace = ServiceNetwork.trace(flat,
@@ -724,30 +724,40 @@ class DriveSystem {
         switch valve.controlSpec() {
           case ValveControlSpec.ClosedCentre:
             throw "Pneumatic cylinder needs a pneumatic directional valve";
-          case ValveControlSpec.PressureEffort(doubleSolenoid, normallyToA):
-            {
-              id: record.actuator,
+          case ValveControlSpec.PressureEffort(doubleSolenoid, normallyToA)
+            | ValveControlSpec.PressureHeld(doubleSolenoid, normallyToA):
+            {id: record.actuator,
               joint: record.joint,
               maxEffort: cylinder.extendForce(pressure),
               maxRate: speed,
               drive: "pneumatic",
-              assumed: ["cylinder envelope", "flow-limited cylinder speed", "installed pneumatic fittings"],
-              pneumatic: {
-                bore: cylinder.boreMm(),
+              assumed: ["cylinder envelope", "flow-limited cylinder speed",
+              "installed pneumatic fittings"].concat(switch valve.controlSpec() {
+                case PressureHeld(_, _): [
+                  "3:1 cross-pilot area ratio",
+                  "ideal load checks: zero leakage, fixed-volume pressure approximation"
+                ];
+                default: [];
+              }),
+                pneumatic: {bore: cylinder.boreMm(),
                 rod: cylinder.rodMm(),
                 stroke: cylinder.strokeMm(),
                 ratedSpeed: speed,
                 pressurePa: pressure,
+                supply: source.supply,
                 channelA: record.valve + (doubleSolenoid && reversed ? "/coilB" : "/coilA"),
                 channelB: doubleSolenoid ? record.valve + (reversed ? "/coilA" : "/coilB") : null,
                 normallyToA: reversed ? !normallyToA : normallyToA,
-                extendSign: extendSign
-              }
-            };
+                extendSign: extendSign,
+                loadHolding: switch valve.controlSpec() {
+              case PressureHeld(_, _): true;
+              default: false;
+            }
+            }};
         }
       case CylinderControlSpec.FlowLimited:
         switch valve.controlSpec() {
-          case ValveControlSpec.PressureEffort(_, _):
+          case ValveControlSpec.PressureEffort(_, _) | ValveControlSpec.PressureHeld(_, _):
             throw "Hydraulic cylinder needs a closed-centre hydraulic valve";
           case ValveControlSpec.ClosedCentre:
             for (joint in flat.definition.joints) if (joint.id == record.joint) {
@@ -758,16 +768,22 @@ class DriveSystem {
             var phases = cylinderPhases(record, cylinder.strokeMm());
             if (phases == null) throw "Hydraulic cylinder binding lost its explicit phase profile";
             {
-              id:record.actuator, joint:record.joint,
-                maxEffort:cylinder.extendForce(pressure), maxRate:phases.maximumSpeed(), drive:"hydraulic", assumed:[
+              id:record.actuator,
+                joint:record.joint,
+                maxEffort:cylinder.extendForce(pressure),
+                maxRate:phases.maximumSpeed(),
+                drive:"hydraulic",
+                assumed:[
                   "cylinder envelope",
                   "hydraulic phase speeds",
                   "installed hydraulic fittings"
-                ], hydraulic:{
+                ],
+                hydraulic:{
                   bore:cylinder.boreMm(),
                   rod:cylinder.rodMm(),
                   stroke:cylinder.strokeMm(),
                   pressurePa:pressure,
+                  supply:source.supply,
                   approachSpeed:phases.approach,
                   workingSpeed:phases.working,
                   returnSpeed:phases.returning,
@@ -788,7 +804,15 @@ class DriveSystem {
     portName);
 
   /** Gauge pressure at a fluid consumer, traced through its current service wiring to a modelled supply. */
-  public static function fluidPressure(flat:FlatAssembly, instanceId:String, portName:String):Float {
+  public static function fluidPressure(flat:FlatAssembly, instanceId:String, portName:String):Float
+    return fluidSource(flat, instanceId, portName).pressure;
+
+  /** The supply occurrence that feeds a fluid consumer, and its gauge pressure there. */
+  public static function fluidSource(flat:FlatAssembly, instanceId:String,
+      portName:String):{
+        supply:String,
+        pressure:Float
+      } {
     var consumer = ServiceNetwork.portRef(instanceId, portName);
     var input = ServiceNetwork.requirePort(flat, consumer);
     if ((input.kind != Pneumatic
@@ -812,7 +836,7 @@ class DriveSystem {
       if (upstream < pressure)
         throw 'Regulator "${source.port.instanceId}" is set to $pressure Pa but its supply gives $upstream Pa';
     }
-    return pressure;
+    return {supply: source.port.instanceId, pressure: pressure};
   }
 
   static function cylinderPhases(record:CylinderRecord, stroke:Float):Null<CylinderPhaseSpeeds> {
@@ -851,6 +875,7 @@ class DriveSystem {
             + overtravel)) throw 'Joint switch "${record.id}" lies outside mechanical travel including end-stop room';
           result.push({
             id: record.id,
+            role: record.role,
             kind: record.kind,
             joint: record.joint,
             windowLower: lower,
@@ -864,12 +889,28 @@ class DriveSystem {
             + record.hysteresis)) throw 'At-speed sensor "${record.id}" needs fractional tolerance and hysteresis';
           result.push({
             id: record.id,
+            role: record.role,
             kind: record.kind,
             joint: record.joint,
             windowLower: threshold,
             hysteresis: record.hysteresis
           });
         }
+      } else if (record.kind == "pressure_switch") {
+        var supply = record.occurrence, setpoint = record.windowLower, hysteresis = record.hysteresis;
+        if (supply == null || flat.member(supply).pressureSource() == null)
+          throw 'Pressure switch "${record.id}" needs a fluid supply';
+        if (setpoint == null || hysteresis == null || !Math.isFinite(setpoint + hysteresis)
+          || !(setpoint > 0) || !(hysteresis >= 0 && hysteresis < setpoint))
+          throw 'Pressure switch "${record.id}" needs a positive setpoint and a hysteresis below it';
+        result.push({
+          id: record.id,
+          role: record.role,
+          kind: record.kind,
+          occurrence: supply,
+          windowLower: setpoint,
+          hysteresis: hysteresis
+        });
       } else {
         var range = record.range, occurrence = record.occurrence, connector = record.connector;
         var boxes = record.zoneBoxes;
@@ -885,13 +926,20 @@ class DriveSystem {
         if (!found) throw 'Unknown connector "$occurrence/$connector"';
         if (record.kind == "robot_zone") result.push({
           id: record.id,
+          role: record.role,
           kind: record.kind,
           occurrence: occurrence,
           connector: connector,
           zoneBoxes: (cast boxes: Array<Float>).copy()
         });
-        else result.push({id: record.id,
-          kind: record.kind, occurrence: occurrence, connector: connector, range: range});
+        else result.push({
+          id: record.id,
+          role: record.role,
+          kind: record.kind,
+          occurrence: occurrence,
+          connector: connector,
+          range: range
+        });
       }
     }
     return result;
@@ -968,6 +1016,7 @@ class DriveSystem {
     if (sensor.hysteresis != null) copy.hysteresis = sensor.hysteresis;
     if (sensor.range != null) copy.range = sensor.range;
     if (sensor.zoneBoxes != null) copy.zoneBoxes = sensor.zoneBoxes.copy();
+    if (sensor.role != null) copy.role = sensor.role;
     return copy;
   }
 

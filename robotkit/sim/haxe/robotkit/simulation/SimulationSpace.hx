@@ -67,6 +67,8 @@ class SimulationSpace {
       options.solverTolerance = solver.solverTolerance;
       options.arenaMemoryBytes = solver.arenaMemoryBytes;
     }
+    if (backend == MUJOCO && options.noslipIterations == null)
+      options.noslipIterations = STATIC_FRICTION_ITERATIONS;
     var scene = Scene.create();
     var integrator = options.integrator == null ? NativeKitSimConstants.NKSIM_INTEGRATOR_DEFAULT : options.integrator;
     try {
@@ -105,6 +107,17 @@ class SimulationSpace {
     if (rate > 0.0) interval = Math.min(interval, Math.min(1.0 / rate, blueprint.servoStabilityInterval()));
     requireInterval(interval);
   }
+
+  /**
+   * Most no-slip friction passes per MuJoCo contact solve, in every MuJoCo world. Soft-contact friction creeps
+   * under any tangential load, even far below its limit (a clamped blank crept 0.87 mm under a 120 N cutting
+   * load), so the no-slip pass makes static friction hold. The pass stops once its residual meets MuJoCo's
+   * tolerance, so the cap costs time only where it is needed. A small scene converges in a few passes, but the
+   * machine tending cell's coupled contacts (pads, vise, trays and resting blanks) did not in 10: a gripped
+   * blank swung up to 61 mrad about the jaw axis during transport and was seated 124 mrad off. With 100,
+   * MuJoCo's own default solver budget, it holds and seats within 0.25 mrad.
+   */
+  public static inline var STATIC_FRICTION_ITERATIONS:Int = 100;
 
   /** Steps the world at least this finely (a spring integrated explicitly, a stiff cushion), and implicitly. */
   public function requireInterval(interval:Float):Void {

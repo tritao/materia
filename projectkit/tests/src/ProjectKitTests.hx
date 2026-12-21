@@ -421,7 +421,8 @@ class ProjectKitTests {
         pressurePa: 600000.0,
         channelA: "valve/coilA",
         normallyToA: true,
-        extendSign: 1.0
+        extendSign: 1.0,
+        supply: "airSupply"
       }
     }];
     rejects(() -> AssemblyDefinitionCodec.encode(model),
@@ -553,7 +554,8 @@ class ProjectKitTests {
         pressurePa: 10e6,
         channelA: "valve/coilA",
         channelB: "valve/coilB",
-        extendSign: 1
+        extendSign: 1,
+        supply: "hydraulicSupply"
       }
     }];
     return model;
@@ -2574,11 +2576,16 @@ class ProjectKitTests {
       id: "custom-bronze",
       name: "Custom bronze",
       visual: {baseColor: [0.5, 0.3, 0.2], metallic: 0.7, roughness: 0.4},
-      physical: {density: 8700.0, spec: "custom bronze"}
+      physical: {density: 8700.0, spec: "custom bronze", friction: 0.35}
     };
     MaterialLibrary.validateCustom([custom]);
     check(true, "valid custom material");
     rejects(() -> MaterialLibrary.validateCustom([custom, custom]), "duplicate custom material");
+    var machined = MaterialLibrary.require("aluminium").machining;
+    check(machined != null && machined.specificCuttingForce == 800, "6061 carries its assumed specific cutting force");
+    custom.machining = {specificCuttingForce: -1};
+    rejects(() -> MaterialLibrary.validateCustom([custom]), "negative specific cutting force");
+    custom.machining = null;
     var sheetGrades = MaterialLibrary.sheetMaterials();
     check(sheetGrades.length == 2, "specific sheet grades have development defaults");
     check(MaterialLibrary.require("painted").mechanical == null, "visual steel does not infer a structural grade");

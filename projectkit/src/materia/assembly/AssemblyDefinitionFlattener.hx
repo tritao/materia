@@ -185,7 +185,9 @@ class AssemblyDefinitionFlattener {
         channelA: prefix + p.channelA,
         channelB: p.channelB == null ? null : prefix + p.channelB,
         normallyToA: p.normallyToA,
-        extendSign: p.extendSign
+        extendSign: p.extendSign,
+        supply: prefix + p.supply,
+        loadHolding: p.loadHolding
       };
     }
     if (actuator.hydraulic != null) {
@@ -201,7 +203,8 @@ class AssemblyDefinitionFlattener {
         pressurePa: h.pressurePa,
         channelA: prefix + h.channelA,
         channelB: prefix + h.channelB,
-        extendSign: h.extendSign
+        extendSign: h.extendSign,
+        supply: prefix + h.supply
       };
     }
     if (actuator.processVelocity != null) {
@@ -263,6 +266,7 @@ class AssemblyDefinitionFlattener {
     if (sensor.hysteresis != null) copy.hysteresis = sensor.hysteresis;
     if (sensor.range != null) copy.range = sensor.range;
     if (sensor.zoneBoxes != null) copy.zoneBoxes = sensor.zoneBoxes.copy();
+    if (sensor.role != null) copy.role = sensor.role;
     return copy;
   }
   /** Copy physical switch references into a containing namespace. */

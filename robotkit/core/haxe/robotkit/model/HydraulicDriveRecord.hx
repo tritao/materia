@@ -14,4 +14,5 @@ package robotkit.model;
   @:id(10) var channelB:String;
   @:id(11) var extendSign:Float;
   @:id(12) var retractedPosition:Float;
+  @:id(13) @:optional var supply:Null<String>;
 }

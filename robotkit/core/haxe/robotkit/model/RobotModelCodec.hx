@@ -190,6 +190,8 @@ class RobotModelCodec {
       if ((sensor.kind == "zone_input") != (sensor.zoneBoxes != null)
         || (sensor.zoneBoxes != null && !Sensor.validZoneBoxes(sensor.zoneBoxes)))
         throw 'Sensor ${sensor.id} needs zone boxes exactly when it is a zone input';
+      if (sensor.camera != null && sensor.kind != "camera")
+        throw 'Sensor ${sensor.id} carries camera intrinsics but is no camera';
     }
     validateBrakes(model);
     var encodedSensors:Array<JsonValue> = [for (sensor in model.sensors) {
@@ -213,8 +215,23 @@ class RobotModelCodec {
         if (sensor.kind == "joint_switch") fields.push(new JsonField("hysteresis",
           JsonValue.Number(sensor.hysteresis)));
       }
+      if (sensor.kind == "pressure_input") {
+        fields.push(new JsonField("supply", JsonValue.Text(sensor.supply)));
+        fields.push(new JsonField("windowLower", JsonValue.Number(sensor.windowLower)));
+        fields.push(new JsonField("hysteresis", JsonValue.Number(sensor.hysteresis)));
+      }
       var zone = sensor.zoneBoxes;
       if (zone != null) fields.push(new JsonField("zoneBoxes", floatsJson(zone)));
+      if (sensor.role != null) fields.push(new JsonField("role", JsonValue.Text(sensor.role)));
+      var camera = sensor.camera;
+      if (camera != null) fields.push(new JsonField("camera", jsonObj([
+        new JsonField("width", JsonValue.Integer(Int64.ofInt(camera.width))),
+        new JsonField("height", JsonValue.Integer(Int64.ofInt(camera.height))),
+        new JsonField("fx", JsonValue.Number(camera.fx)),
+        new JsonField("fy", JsonValue.Number(camera.fy)),
+        new JsonField("cx", JsonValue.Number(camera.cx)),
+        new JsonField("cy", JsonValue.Number(camera.cy))
+      ])));
       jsonObj(fields);
     }];
     var docFields:Array<JsonField> = [new JsonField("schemaVersion", JsonValue.Integer(Int64.ofInt(VERSION))),
@@ -651,6 +668,10 @@ class RobotModelCodec {
       sensor.windowLower = fieldNumberDefault(record, "windowLower", 0.0);
       sensor.windowUpper = fieldNumberDefault(record, "windowUpper", 0.0);
       sensor.hysteresis = fieldNumberDefault(record, "hysteresis", 0.0);
+      if (record.has("role")) sensor.role = text(record, "role");
+      if (record.has("supply")) sensor.supply = text(record, "supply");
+      if ((sensor.kind == "pressure_input") != (sensor.supply != null))
+        throw 'Sensor $id names a supply exactly when it is a pressure input';
       if (record.has("zoneBoxes")) {
         var zone = record.array("zoneBoxes");
         if (zone == null) throw 'Sensor $id has invalid zone boxes';
@@ -663,6 +684,16 @@ class RobotModelCodec {
       if ((sensor.kind == "zone_input") != (sensor.zoneBoxes != null)
         || (sensor.zoneBoxes != null && !Sensor.validZoneBoxes(sensor.zoneBoxes)))
         throw 'Sensor $id needs zone boxes exactly when it is a zone input';
+      if (record.has("camera")) {
+        if (sensor.kind != "camera") throw 'Sensor $id carries camera intrinsics but is no camera';
+        var camera = requiredObject(record, "camera");
+        sensor.camera = new Sensor.CameraIntrinsics(fieldInt(camera, "width"),
+          fieldInt(camera, "height"),
+          number(camera, "fx"),
+          number(camera, "fy"),
+          number(camera, "cx"),
+          number(camera, "cy"));
+      }
     }
 
     for (rawRecord in array(root, "contactPairs")) {
@@ -899,18 +930,21 @@ class RobotModelCodec {
           new JsonField("curve", floatsJson(servo.curve.flatten()))
         ])));
       } else if (pneumatic != null) {
-        fields.push(new JsonField("drive", jsonObj([
+        var pneumaticFields:Array<JsonField> = [
           new JsonField("kind", JsonValue.Text("pneumatic")),
           new JsonField("bore", JsonValue.Number(pneumatic.bore)),
           new JsonField("rod", JsonValue.Number(pneumatic.rod)),
           new JsonField("stroke", JsonValue.Number(pneumatic.stroke)),
           new JsonField("ratedSpeed", JsonValue.Number(pneumatic.ratedSpeed)),
           new JsonField("pressurePa", JsonValue.Number(pneumatic.pressurePa)),
+          new JsonField("supply", JsonValue.Text(pneumatic.supply)),
           new JsonField("channelA", JsonValue.Text(pneumatic.channelA)),
           new JsonField("channelB", nullableTextJson(pneumatic.channelB)),
           new JsonField("normallyToA", JsonValue.Bool(pneumatic.normallyToA)),
-          new JsonField("extendSign", JsonValue.Number(pneumatic.extendSign))
-        ])));
+          new JsonField("extendSign", JsonValue.Number(pneumatic.extendSign)),
+          new JsonField("loadHolding", JsonValue.Bool(pneumatic.loadHolding))
+        ];
+        fields.push(new JsonField("drive", jsonObj(pneumaticFields)));
       } else if (hydraulic != null) {
         var channelB = hydraulic.channelB;
         if (channelB == null) throw 'Hydraulic actuator ${value.id} has no return coil';
@@ -926,7 +960,8 @@ class RobotModelCodec {
           channelA: hydraulic.channelA,
           channelB: channelB,
           extendSign: hydraulic.extendSign,
-          retractedPosition: hydraulic.retractedPosition
+          retractedPosition: hydraulic.retractedPosition,
+          supply: hydraulic.supply
         };
         fields.push(new JsonField("drive", jsonObj([
           new JsonField("kind", JsonValue.Text("hydraulic")),
@@ -948,6 +983,7 @@ class RobotModelCodec {
         saved.rod,
         saved.stroke,
         saved.pressurePa,
+        saved.supply != null ? saved.supply : "supply",
         saved.approachSpeed,
         saved.workingSpeed,
         saved.returnSpeed,
@@ -962,10 +998,12 @@ class RobotModelCodec {
       number(record, "stroke"),
       number(record, "ratedSpeed"),
       number(record, "pressurePa"),
+      record.has("supply") ? text(record, "supply") : "supply",
       text(record, "channelA"),
       optionalText(record, "channelB"),
       bool(record, "normallyToA"),
-      number(record, "extendSign"));
+      number(record, "extendSign"),
+      record.has("loadHolding") && bool(record, "loadHolding"));
     var curveValues = required(record, "curve").asList();
     if (curveValues == null) throw "Invalid RobotModel field curve";
     var curve = TorqueSpeedCurve.unflatten([for (entry in curveValues) {

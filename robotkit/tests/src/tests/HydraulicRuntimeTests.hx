@@ -39,7 +39,7 @@ class HydraulicRuntimeTests {
     joint.axis = [1, 0, 0];
     joint.limits.lower = 0;
     joint.limits.upper = 0.1;
-    var drive = new HydraulicDrive(0.16, 0.1, 0.1, 0, 0.08, 0.008, 0.07, 0.0685, "A", "B", 1);
+    var drive = new HydraulicDrive(0.16, 0.1, 0.1, 0, "supply", 0.08, 0.008, 0.07, 0.0685, "A", "B", 1);
     var actuator = new Actuator("cylinder", 0, drive.ratedSpeed, Transmission.SimpleTransmission(joint.id, 1, 0));
     actuator.drive = drive;
     model.addActuator(actuator);
@@ -87,7 +87,7 @@ class HydraulicRuntimeTests {
     joint.axis = [1, 0, 0];
     joint.limits.lower = 0;
     joint.limits.upper = 0.1;
-    var drive = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, 0.08, 0.008, 0.07, 0.0685, "A", "B", 1);
+    var drive = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0.008, 0.07, 0.0685, "A", "B", 1);
     var actuator = new Actuator("cylinder",
       drive.extensionForce(),
       drive.ratedSpeed,

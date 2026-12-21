@@ -287,6 +287,12 @@ rk_result RK_CALL rk_simulation_set_joint_slip(rk_simulation simulation, uint32_
     return value ? value->set_joint_slip(robot_index, joint, offset) : RK_ERROR_INVALID_HANDLE;
 }
 
+rk_result RK_CALL rk_simulation_set_cylinder_pressure_ratio(rk_simulation simulation, uint32_t robot_index,
+                                                uint32_t drive, double ratio) {
+    const auto value = resolve(simulation);
+    return value ? value->set_cylinder_pressure_ratio(robot_index, drive, ratio) : RK_ERROR_INVALID_HANDLE;
+}
+
 rk_result RK_CALL rk_simulation_set_squaring_hold(rk_simulation simulation, uint32_t robot_index,
                                                 uint32_t joint, uint32_t active, double position) {
     if (active > 1) return RK_ERROR_INVALID_ARGUMENT;

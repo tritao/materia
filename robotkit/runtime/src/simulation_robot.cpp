@@ -261,6 +261,7 @@ std::optional<ProcessChannelFault> SimulationRobot::apply_cylinder_valves(const 
     // Resolve every coil before committing any valve latch state.
     std::vector<bool> spool_states;
     std::vector<std::pair<bool, bool>> coil_states;
+    std::vector<std::pair<double, double>> port_pressures;
     for (const auto &drive : cylinder_drives_) {
         const auto a = deenergized ? ProcessChannelReading<bool>{} : reader.digital(drive.channel_a);
         if (a.fault) return a.fault;
@@ -277,6 +278,7 @@ std::optional<ProcessChannelFault> SimulationRobot::apply_cylinder_valves(const 
         }
         spool_states.push_back(to_a);
         coil_states.emplace_back(a.value, coil_b);
+        port_pressures.emplace_back(drive.pressure_a, drive.pressure_b);
     }
     for (std::size_t index = 0; index < cylinder_drives_.size(); ++index) {
         auto &drive = cylinder_drives_[index];
@@ -285,10 +287,12 @@ std::optional<ProcessChannelFault> SimulationRobot::apply_cylinder_valves(const 
         nksim_joint_target target{};
         target.struct_size = sizeof(target);
         target.joint = joints_[drive.joint];
+        const auto extension_force = drive.extension_force * drive.pressure_ratio;
+        const auto retraction_force = drive.retraction_force * drive.pressure_ratio;
         if (drive.control == RK_CYLINDER_FLOW_LIMITED) {
             target.mode = NKSIM_JOINT_TARGET_FLOW;
             target.target = 0.0; // A closed centre requests no fluid displacement.
-            auto force = std::max(drive.extension_force, drive.retraction_force);
+            auto force = std::max(extension_force, retraction_force);
             if (coil_a != coil_b) {
                 if (coil_a) {
                     // Phase selection uses the measured coordinate, including an edited home pose.
@@ -312,10 +316,10 @@ std::optional<ProcessChannelFault> SimulationRobot::apply_cylinder_valves(const 
                     const auto extension = (position - drive.retracted_position) * drive.extend_sign;
                     const auto speed = extension < drive.change_point ? drive.approach_speed : drive.working_speed;
                     target.target = speed * drive.extend_sign;
-                    force = drive.extension_force;
+                    force = extension_force;
                 } else {
                     target.target = -drive.return_speed * drive.extend_sign;
-                    force = drive.retraction_force;
+                    force = retraction_force;
                 }
             }
             // SimKit's zero ceiling inherits the joint rating; pressure loss must be unpowered.
@@ -324,19 +328,41 @@ std::optional<ProcessChannelFault> SimulationRobot::apply_cylinder_valves(const 
                 target.mode = NKSIM_JOINT_TARGET_EFFORT;
                 target.target = 0.0;
             }
+        } else if (drive.control == RK_CYLINDER_PRESSURE_HELD) {
+            // A cross-piloted check admits inlet flow, but vents the opposite port only
+            // with sufficient upstream pilot pressure. Zero supply cannot open either
+            // check, even if the directional spool is reversed. No position is imposed.
+            auto &[a, b] = port_pressures[index];
+            constexpr double pilot_ratio = 3.0; // Declared by this control law / reference valve.
+            if (spool_states[index]) {
+                a = std::max(a, drive.pressure_ratio);
+                if (pilot_ratio * drive.pressure_ratio > b) b = 0.0;
+            } else {
+                b = std::max(b, drive.pressure_ratio);
+                if (pilot_ratio * drive.pressure_ratio > a) a = 0.0;
+            }
+            const auto force_a = drive.extension_force * a;
+            const auto force_b = drive.retraction_force * b;
+            target.mode = NKSIM_JOINT_TARGET_EFFORT;
+            target.target = (force_a - force_b) * drive.extend_sign;
+            target.max_force = std::max(force_a, force_b);
         } else {
             const bool to_a = spool_states[index];
             target.mode = NKSIM_JOINT_TARGET_EFFORT;
-            target.target = to_a ? drive.extension_force * drive.extend_sign
-                : -drive.retraction_force * drive.extend_sign;
-            target.max_force = std::max(drive.extension_force, drive.retraction_force);
+            target.target = to_a ? extension_force * drive.extend_sign
+                : -retraction_force * drive.extend_sign;
+            target.max_force = std::max(extension_force, retraction_force);
         }
         targets.push_back(target);
     }
     // Backend phase reads may fail too; commit pneumatic latches only after every drive resolves.
     for (std::size_t index = 0; index < cylinder_drives_.size(); ++index)
-        if (cylinder_drives_[index].control == RK_CYLINDER_PRESSURE_EFFORT)
+        if (cylinder_drives_[index].control == RK_CYLINDER_PRESSURE_EFFORT ||
+            cylinder_drives_[index].control == RK_CYLINDER_PRESSURE_HELD) {
             cylinder_drives_[index].to_a = spool_states[index];
+            cylinder_drives_[index].pressure_a = port_pressures[index].first;
+            cylinder_drives_[index].pressure_b = port_pressures[index].second;
+        }
     return std::nullopt;
 }
 

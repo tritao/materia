@@ -6,6 +6,7 @@ import machinekit.component.ComponentRegistry;
 class MillingComponents {
   public static function register(registry:ComponentRegistry):Void {
     registry.register(MillPanel.recipeType());
+    registry.register(FixtureBlock.recipeType());
     registry.register(Rke92VisePart.recipeType());
     registry.register(ZppComponent.recipeType());
     registry.register(MillIndexerPart.recipeType());

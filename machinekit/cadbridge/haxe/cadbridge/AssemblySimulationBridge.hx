@@ -650,10 +650,12 @@ class AssemblySimulationBridge {
           p.stroke * scale,
           p.ratedSpeed * scale,
           p.pressurePa,
+          p.supply,
           p.channelA,
           p.channelB,
           p.normallyToA,
-          p.extendSign);
+          p.extendSign,
+          p.loadHolding == true);
         var pneumatic = added.drive.pneumatic();
         if (pneumatic != null && edge.stop == null && driven.limits.overtravel > 0.0) {
           driven.limitTimeConstant = pneumatic.limitTimeConstant(driven.child.mass, driven.limits.overtravel);
@@ -667,6 +669,7 @@ class AssemblySimulationBridge {
           h.rod * scale,
           h.stroke * scale,
           h.pressurePa,
+          h.supply,
           h.approachSpeed * scale,
           h.workingSpeed * scale,
           h.returnSpeed * scale,
@@ -761,12 +764,21 @@ class AssemblySimulationBridge {
       // free-object volume source. Keep that source external to RobotKit's
       // bounded native sensor pool, just like wired cell digital inputs.
       // A robot zone is the same kind of cabinet input, backed by the robots' bodies.
+      // A pressure switch is a cabinet input too, backed by the simulated fluid supply it watches.
       var runtimeKind = sensor.kind
-        == "presence" ? "presence_input" : sensor.kind == "robot_zone" ? "zone_input" : sensor.kind;
+        == "presence" ? "presence_input" : sensor.kind == "robot_zone" ? "zone_input" : sensor.kind == "pressure_switch"
+        ? "pressure_input" : sensor.kind;
       var added = model.addSensor(new Sensor(sensor.id, runtimeKind, 0.0, sensor.id));
+      added.role = sensor.role;
       if (sensor.kind == "brake_released") {
         if (sensor.joint == null) throw 'Brake contact "${sensor.id}" has no motor joint';
         added.joint = sensor.joint;
+      } else if (sensor.kind == "pressure_switch") {
+        if (sensor.occurrence == null || sensor.windowLower == null || sensor.hysteresis == null)
+          throw 'Assembly pressure switch "${sensor.id}" has no supply, setpoint or hysteresis';
+        added.supply = sensor.occurrence;
+        added.windowLower = sensor.windowLower;
+        added.hysteresis = sensor.hysteresis;
       } else if (sensor.kind == "joint_switch" || sensor.kind == "at_speed") {
         var edge:Null<materia.assembly.AssemblyDefinition.KinematicJoint> = null;
         var driven:Null<Joint> = null;

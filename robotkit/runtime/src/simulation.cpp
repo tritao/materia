@@ -350,7 +350,7 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
             (drive.channel_b != UINT32_MAX &&
              blueprint.channels[drive.channel_b].kind != RK_EVENT_DIGITAL))
             return RK_ERROR_INVALID_ARGUMENT;
-        if (drive.control != RK_CYLINDER_PRESSURE_EFFORT && drive.control != RK_CYLINDER_FLOW_LIMITED)
+        if (drive.control != RK_CYLINDER_PRESSURE_EFFORT && drive.control != RK_CYLINDER_PRESSURE_HELD && drive.control != RK_CYLINDER_FLOW_LIMITED)
             return RK_ERROR_INVALID_ARGUMENT;
         if (drive.control == RK_CYLINDER_FLOW_LIMITED &&
             (drive.channel_b == UINT32_MAX || !std::isfinite(drive.stroke) || drive.stroke <= 0.0 ||
@@ -792,7 +792,7 @@ rk_result Simulation::add_robot(const rk_robot_runtime_blueprint &blueprint,
                 if (drive.joint != index) continue;
                 desc.max_force = std::max(desc.max_force,
                     std::max(drive.extension_force, drive.retraction_force));
-                if (drive.control == RK_CYLINDER_PRESSURE_EFFORT)
+                if (drive.control == RK_CYLINDER_PRESSURE_EFFORT || drive.control == RK_CYLINDER_PRESSURE_HELD)
                     desc.damping += std::max(drive.extension_force, drive.retraction_force) /
                         drive.rated_speed;
             }
@@ -1243,6 +1243,19 @@ rk_result Simulation::set_joint_slip(uint32_t robot_index, uint32_t joint, doubl
     if (joint >= binding->slip_.size())
         return RK_ERROR_INVALID_ARGUMENT;
     binding->slip_[joint] = offset;
+    return RK_OK;
+}
+
+rk_result Simulation::set_cylinder_pressure_ratio(uint32_t robot_index, uint32_t drive, double ratio) {
+    Lock lock(session_);
+    if (robot_index >= bindings_.size() || !std::isfinite(ratio) || ratio < 0.0)
+        return RK_ERROR_INVALID_ARGUMENT;
+    auto binding = bindings_[robot_index].lock();
+    if (!binding)
+        return RK_ERROR_INVALID_HANDLE;
+    if (drive >= binding->cylinder_drives_.size())
+        return RK_ERROR_INVALID_ARGUMENT;
+    binding->cylinder_drives_[drive].pressure_ratio = ratio;
     return RK_OK;
 }
 

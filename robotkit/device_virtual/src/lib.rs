@@ -281,6 +281,14 @@ impl VirtualDevice {
         }
     }
 
+    /// Simulates the physical reset button; the wire ResetSafety stays rejected.
+    pub fn acknowledge_emergency_stop(&mut self) -> bool {
+        let Some(core) = self.core.as_mut() else { return false; };
+        if !core.acknowledge_emergency_stop() { return false; }
+        self.publish_state();
+        true
+    }
+
     pub fn feed(&mut self, frame: &[u8]) -> bool {
         // Every byte off the line counts, valid or not: the host measures what is in flight by it.
         self.received_bytes += frame.len() as u64;
@@ -972,6 +980,11 @@ pub unsafe extern "C" fn rkd_virtual_configure_switch(
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn rkd_virtual_acknowledge_emergency_stop(device: *mut VirtualDevice) -> i32 {
+    device.as_mut().map_or(0, |d| d.acknowledge_emergency_stop() as i32)
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_destroy(device: *mut VirtualDevice) {
     if !device.is_null() {
         drop(Box::from_raw(device));
@@ -1458,6 +1471,34 @@ mod tests {
             assert_eq!(d.core.as_ref().unwrap().stop_reason(),Some(StopReason::EmergencyStop));
             assert!(!send_controller_output(&mut d,3,3,1,1,0.0));
         }
+    }
+    #[test]
+    fn local_operator_reset_preserves_counters_and_requires_fresh_outputs() {
+        let mut d = nutrunner_device(1);
+        assert!(send_controller_output(&mut d,1,3,1,1,0.0));
+        assert!(send::<SessionBegin6>(&mut d,12,&[]));
+        let position = d.core.as_ref().unwrap().positions();
+        // A remote packet cannot acknowledge the physical operator's stop.
+        assert!(!send::<SessionBegin6>(&mut d,13,&[]));
+        assert_eq!(d.core.as_ref().unwrap().stop_reason(),Some(StopReason::EmergencyStop));
+        assert!(d.acknowledge_emergency_stop());
+        let core = d.core.as_ref().unwrap();
+        assert_eq!(core.stop_reason(),Some(StopReason::Stop));
+        assert_eq!(core.positions(),position);
+        assert_eq!(core.remaining_capacity(),CAPACITY);
+        assert_eq!(d.board.digital(3),Some(false));
+        assert!(d.advance(1_000_000));
+        assert_eq!(d.board.digital(3),Some(false));
+        assert_eq!(d.core.as_ref().unwrap().positions(),position);
+        assert!(send_controller_output(&mut d,2,3,1,1,0.0));
+        assert_eq!(d.board.digital(3),Some(true));
+    }
+    #[test]
+    fn local_emergency_reset_does_not_clear_a_process_fault() {
+        let mut d = nutrunner_device(1);
+        d.core.as_mut().unwrap().stop(StopReason::ProcessFault);
+        assert!(!d.acknowledge_emergency_stop());
+        assert_eq!(d.core.as_ref().unwrap().stop_reason(),Some(StopReason::ProcessFault));
     }
     #[test]
     fn repeated_stop_safes_new_independent_outputs_without_dropping_vacuum() {

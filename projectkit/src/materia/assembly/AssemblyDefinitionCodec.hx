@@ -295,14 +295,25 @@ class AssemblyDefinitionCodec {
     for (sensor in sensors) {
       if (sensor == null || !validText(sensor.id) || sensorIds.exists(sensor.id) || (sensor.kind != "joint_switch"
         && sensor.kind != "at_speed" && sensor.kind != "presence" && sensor.kind != "robot_zone"
-        && sensor.kind != "brake_released")) throw "Assembly has an invalid or duplicate native sensor";
+        && sensor.kind != "brake_released" && sensor.kind != "pressure_switch"))
+        throw "Assembly has an invalid or duplicate native sensor";
       sensorIds.set(sensor.id, true);
+      if (sensor.role != null && !validText(sensor.role))
+        throw 'Assembly sensor "${sensor.id}" has an empty interlock role';
       if (sensor.kind != "robot_zone"
         && sensor.zoneBoxes != null) throw 'Assembly sensor "${sensor.id}" has zone boxes but is no robot zone';
       if (sensor.kind == "brake_released") {
         if (sensor.joint == null || movable.get(sensor.joint) == null || sensor.occurrence != null
           || sensor.connector != null || sensor.windowLower != null || sensor.windowUpper != null || sensor.hysteresis
           != null || sensor.range != null) throw 'Brake contact "${sensor.id}" needs only its motor joint';
+      } else if (sensor.kind == "pressure_switch") {
+        // A pressure switch watches its supply occurrence: on at windowLower Pa, off below it less hysteresis.
+        if (sensor.occurrence == null || occurrences.get(sensor.occurrence) == null || sensor.joint != null
+          || sensor.connector != null || sensor.windowUpper != null || sensor.range != null
+          || sensor.windowLower == null || sensor.hysteresis == null
+          || !Math.isFinite(sensor.windowLower + sensor.hysteresis) || !(sensor.windowLower > 0)
+          || !(sensor.hysteresis >= 0 && sensor.hysteresis < sensor.windowLower))
+          throw 'Pressure switch "${sensor.id}" needs its supply, a positive setpoint and a hysteresis below it';
       } else if (sensor.kind == "joint_switch" || sensor.kind == "at_speed") {
         var joint = sensor.joint == null ? null : movable.get(sensor.joint);
         if (joint == null || sensor.occurrence != null || sensor.connector != null || sensor.windowLower == null
@@ -590,14 +601,16 @@ class AssemblyDefinitionCodec {
         && h.bore > h.rod && h.rod > 0 && h.stroke > 0 && h.approachSpeed > 0 && h.workingSpeed > 0 && h.returnSpeed > 0
         && h.changePoint >= 0 && h.changePoint <= h.stroke && h.pressurePa >= 0 && Math.isFinite(h.bore
         + h.rod + h.stroke + h.approachSpeed + h.workingSpeed + h.returnSpeed + h.changePoint + h.pressurePa)
-        && validText(h.channelA) && validText(h.channelB) && h.channelA != h.channelB && Math.abs(h.extendSign) == 1;
+        && validText(h.supply) && validText(h.channelA) && validText(h.channelB) && h.channelA != h.channelB
+        && Math.abs(h.extendSign) == 1;
     }
     if (actuator.hydraulic != null) return false;
     if (kind == "pneumatic") {
       var p = actuator.pneumatic;
       return p != null && p.bore > p.rod && p.rod > 0 && p.stroke > 0 && p.ratedSpeed > 0
         && p.pressurePa >= 0 && Math.isFinite(p.bore + p.rod + p.stroke + p.ratedSpeed + p.pressurePa)
-        && validText(p.channelA) && (p.channelB == null || validText(p.channelB)) && Math.abs(p.extendSign) == 1;
+        && validText(p.supply) && validText(p.channelA) && (p.channelB == null || validText(p.channelB))
+        && Math.abs(p.extendSign) == 1;
     }
     if (actuator.pneumatic != null) return false;
     if (kind == "stepper") return actuator.fullStepsPerRevolution != null

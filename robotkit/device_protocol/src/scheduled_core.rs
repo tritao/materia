@@ -914,6 +914,22 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         }
     }
 
+    /// Local operator acknowledgement, never a wire command. Retain position
+    /// and the empty stopped queue; only a newly submitted program may move.
+    pub fn acknowledge_emergency_stop(&mut self) -> bool {
+        if self.len != 0 || self.velocity.iter().any(|v| !v.is_finite() || v.abs() > 1e-6) {
+            return false;
+        }
+        match self.stopping {
+            Some(StopReason::EmergencyStop) if self.stopped => {
+                self.stopping = Some(StopReason::Stop);
+                true
+            }
+            None | Some(StopReason::Stop | StopReason::Abort) => true,
+            _ => false,
+        }
+    }
+
     pub fn tick<B: Board>(&mut self, board: &mut B) {
         self.tick_with_process(board, ProcessLinkLease::None);
     }

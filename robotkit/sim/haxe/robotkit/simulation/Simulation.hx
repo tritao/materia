@@ -282,6 +282,8 @@ class Simulation {
         var control = switch drive.control {
           case PressureEffort:
             RkCylinderControl.PressureEffort;
+          case PressureHeld:
+            RkCylinderControl.PressureHeld;
           case FlowLimited:
             RkCylinderControl.FlowLimited;
         };
@@ -808,6 +810,14 @@ class Simulation {
     ensureLive();
     check(RobotKitSimKit.rk_simulation_set_joint_slip(owner.borrow(), robotIndex, joint, offset),
       "simulation.setJointSlip");
+  }
+
+  /** Sets upstream cylinder pressure over its rating. Declared load checks can retain port pressure; robot resets retain the cell's supply pressure. */
+  public function setCylinderPressureRatio(robotIndex:Int, drive:Int, ratio:Float):Void {
+    ensureLive();
+    if (!Math.isFinite(ratio) || ratio < 0) throw "Cylinder pressure ratio must be finite and not negative";
+    check(RobotKitSimKit.rk_simulation_set_cylinder_pressure_ratio(owner.borrow(), robotIndex, drive, ratio),
+      "simulation.setCylinderPressureRatio");
   }
 
   /** Hold one motor-side shaft at a physical SI position while its leader continues.

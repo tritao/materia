@@ -331,6 +331,7 @@ import std.wire.MessagePack;
     testRuntimeProcessEvents();
     testControllerProcessOutputs();
     testPneumaticProcessDrive();
+    testPneumaticLoadChecks();
     assertions += PassiveJointRuntimeTests.run(0);
     assertions += HydraulicRuntimeTests.run(0);
     assertions += HydraulicRuntimeTests.pressureLoss(0);
@@ -6618,6 +6619,7 @@ import std.wire.MessagePack;
       0.460,
       0.300,
       600000.0,
+      "airSupply",
       "door-valve/coilA",
       "door-valve/coilB",
       false,
@@ -6633,6 +6635,7 @@ import std.wire.MessagePack;
       0.006,
       0.030,
       600000.0,
+      "airSupply",
       "vise-valve/coilA",
       "vise-valve/coilB",
       false,
@@ -6739,6 +6742,116 @@ import std.wire.MessagePack;
     check(rejected, "trajectory validation rejects a moving process-driven joint");
     simulationHarness.dispose();
 
+  }
+
+  /** Supply loss and a coil command cannot vent a cross-piloted check without pilot air. */
+  static function testPneumaticLoadChecks():Void {
+    function model(held:Bool, mass:Float = 1):RobotModel {
+      var result = new RobotModel("load-check-test");
+      var root = result.addLink(new Link("base")), ram = result.addLink(new Link("ram"));
+      ram.mass = mass;
+      var joint = result.addJoint(new Joint("ram", JointType.Prismatic, root, ram));
+      joint.axis = mass > 1 ? [0.0, 0.0, 1.0] : [1.0, 0.0, 0.0];
+      joint.limits.lower = -0.2;
+      joint.limits.upper = 0.2;
+      var drive = new PneumaticDrive(0.032, 0.012, 0.4, 0.03, 600000, "air", "valve/a", "valve/b", false, 1, held);
+      var actuator = new Actuator("cylinder",
+        drive.extensionForce(),
+        drive.ratedSpeed,
+        Transmission.SimpleTransmission(joint.id, 1, 0));
+      actuator.drive = drive;
+      result.addActuator(actuator);
+      return result;
+    }
+    var checkedModel = model(true), saved = RobotModelCodec.decode(RobotModelCodec.encode(checkedModel));
+    var restored:PneumaticDrive = cast saved.actuators[0].drive.pneumatic();
+    check(restored.loadHolding, "Model roundtrip retains the actual load checks");
+    var ordinary = new SimulationHarness(), held = new SimulationHarness();
+    try {
+      var plain = ordinary.simulation.addRobot(RobotRuntimeCompiler.compile(model(false),
+        new robotkit.profile.RobotProfile()));
+      var retained = held.simulation.addRobot(RobotRuntimeCompiler.compile(checkedModel,
+        new robotkit.profile.RobotProfile()));
+      function set(runtime:robotkit.runtime.RobotRuntime, toA:Bool):Void {
+        runtime.writeDigitalOutput("valve/a", toA);
+        runtime.writeDigitalOutput("valve/b", !toA);
+      }
+      for (direction in [true, false, true]) {
+        set(plain, direction);
+        set(retained, direction);
+        ordinary.step();
+        held.step();
+        check(Math.abs(plain.snapshot().effort.get(0) - retained.snapshot().effort.get(0)) < 1e-9,
+          "Healthy pilot checks preserve the directional valve's pressure force");
+      }
+      var charged = retained.snapshot().effort.get(0);
+      check(Math.abs(charged - 600000 * Math.PI * 0.016 * 0.016) < 1e-6,
+        "Charged clamp force is independent pressure times area");
+      ordinary.simulation.setCylinderPressureRatio(0, 0, 0);
+      held.simulation.setCylinderPressureRatio(0, 0, 0);
+      ordinary.step();
+      held.step();
+      check(Math.abs(plain.snapshot().effort.get(0)) < 1e-9
+        && Math.abs(retained.snapshot().effort.get(0) - charged) < 1e-9,
+        "Supply loss removes ordinary force but leaves pressure behind the load check");
+      set(retained, false);
+      held.step();
+      check(Math.abs(retained.snapshot().effort.get(0) - charged) < 1e-9,
+        "Reversing an unpressurized spool cannot release the trapped clamp");
+      held.simulation.setCylinderPressureRatio(0, 0, 0.25);
+      held.step();
+      check(retained.snapshot().effort.get(0) > 0,
+        "Insufficient reverse pilot pressure cannot release the charged side");
+      held.simulation.setCylinderPressureRatio(0, 0, 0.34);
+      held.step();
+      var released = retained.snapshot().effort.get(0);
+      check(released < -100, "204 kPa reverse pilot opens a 600 kPa loaded side at the declared 3:1 area ratio");
+      held.simulation.setCylinderPressureRatio(0, 0, 0);
+      retained.submitStop(1, true);
+      held.step();
+      check(Math.abs(retained.snapshot().effort.get(0) - released) < 1e-9,
+        "The opposite port also retains pressure when supply and coils drop");
+    } catch (error:Dynamic) {
+      ordinary.dispose();
+      held.dispose();
+      throw error;
+    }
+    ordinary.dispose();
+    held.dispose();
+  }
+
+  /** MuJoCo check: trapped finite pressure still yields to a load exceeding pressure times area. */
+  public static function testPneumaticLoadChecksMuJoCo():Void {
+    var result = new RobotModel("load-check-overload");
+    var root = result.addLink(new Link("base")), ram = result.addLink(new Link("ram"));
+    ram.mass = 100;
+    var joint = result.addJoint(new Joint("ram", JointType.Prismatic, root, ram));
+    joint.axis = [0.0, 0.0, 1.0];
+    joint.limits.lower = -0.2;
+    joint.limits.upper = 0.2;
+    var drive = new PneumaticDrive(0.032, 0.012, 0.4, 0.03, 600000, "air", "valve/a", "valve/b", false, 1, true);
+    var actuator = new Actuator("cylinder",
+      drive.extensionForce(),
+      drive.ratedSpeed,
+      Transmission.SimpleTransmission(joint.id, 1, 0));
+    actuator.drive = drive;
+    result.addActuator(actuator);
+    var overload = new SimulationHarness(0.001, 1, robotkit.simulation.SimulationSpace.MUJOCO);
+    try {
+      var runtime = overload.simulation.addRobot(RobotRuntimeCompiler.compile(result,
+        new robotkit.profile.RobotProfile()));
+      runtime.writeDigitalOutput("valve/a", true);
+      runtime.writeDigitalOutput("valve/b", false);
+      overload.step();
+      overload.simulation.setCylinderPressureRatio(0, 0, 0);
+      for (_ in 0...250) overload.step();
+      check(overload.simulation.jointSample(0, 0).get_position() < -0.001,
+        "Trapped finite pressure cannot hold a load exceeding pressure times area; no position lock is added");
+    } catch (error:Dynamic) {
+      overload.dispose();
+      throw error;
+    }
+    overload.dispose();
   }
 
   static function testBrakeModel():Void {

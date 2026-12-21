@@ -258,7 +258,9 @@ class RobotRuntimeCompiler {
         sensor.windowLower,
         sensor.windowUpper,
         sensor.hysteresis,
-        sensor.zoneBoxes));
+        sensor.zoneBoxes,
+        sensor.supply,
+        sensor.camera));
     }
     for (brake in robot.brakes) {
       var jointIndex = -1;
@@ -809,6 +811,13 @@ class RobotRuntimeCompiler {
         diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_RANGE",
           '$path.maxRange',
           "presence input range must be positive"));
+      var supply = sensor.supply;
+      if ((sensor.kind == "pressure_input") != (supply != null) || (supply != null && supply.length == 0)
+        || (sensor.kind == "pressure_input" && (!Math.isFinite(sensor.windowLower + sensor.hysteresis)
+        || sensor.windowLower <= 0.0 || sensor.hysteresis < 0.0 || sensor.hysteresis >= sensor.windowLower)))
+        diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_SUPPLY",
+          '$path.supply',
+          "a pressure input needs its supply, a positive setpoint and a hysteresis below it, and only a pressure input has them"));
       var zone = sensor.zoneBoxes;
       if ((sensor.kind == "zone_input") != (zone != null)
         || (zone != null && !Sensor.validZoneBoxes(zone))) diagnostics.push(new RobotCompileDiagnostic("RK_SENSOR_ZONE",

@@ -26,6 +26,10 @@ class RobotRuntimeSensorBlueprint {
   public final hysteresis:Float;
   /** A `zone_input`'s boxes about its mount, six numbers each (centre, half extents) in metres, or null. */
   public final zoneBoxes:Null<ImmutableFloatArray>;
+  /** A `pressure_input`'s fluid supply occurrence; it switches on at `windowLower` Pa with `hysteresis`. */
+  public final supply:Null<String>;
+  /** A `camera`'s nominal intrinsics, when its model declares them; it looks along its mount's +X with +Z up. */
+  public final camera:Null<robotkit.model.Sensor.CameraIntrinsics>;
 
   public function new(id:String,
       kind:String,
@@ -45,7 +49,9 @@ class RobotRuntimeSensorBlueprint {
       windowLower:Float = 0.0,
       windowUpper:Float = 0.0,
       hysteresis:Float = 0.0,
-      ?zoneBoxes:Array<Float>) {
+      ?zoneBoxes:Array<Float>,
+      ?supply:String,
+      ?camera:robotkit.model.Sensor.CameraIntrinsics) {
     this.id = id;
     this.kind = kind;
     this.frameId = frameId;
@@ -66,6 +72,8 @@ class RobotRuntimeSensorBlueprint {
     this.windowUpper = windowUpper;
     this.hysteresis = hysteresis;
     this.zoneBoxes = zoneBoxes == null ? null : new ImmutableFloatArray(zoneBoxes);
+    this.supply = supply;
+    this.camera = camera;
   }
 
   /**
@@ -76,7 +84,8 @@ class RobotRuntimeSensorBlueprint {
   public static function isExternalKind(kind:String):Bool return kind == "camera"
     || kind == "gnss_pose" || kind == "digital_input" || kind == "presence_input" || kind == "zone_input"
     || kind == "trip_switch" || kind == "tool_contact" || kind == "force_torque" || kind == "tool_vacuum_kpa"
-    || kind == "tool_weld" || kind == "tool_heater" || kind == robotkit.tool.ScrewdriverContract.SENSOR_KIND;
+    || kind == "tool_weld" || kind == "tool_heater" || kind == "pressure_input"
+    || kind == robotkit.tool.ScrewdriverContract.SENSOR_KIND;
 
   /** True for sensors the native runtime samples itself. */
   public static function isNativeKind(kind:String):Bool return kind == "joint_encoder" || kind == "imu" || kind

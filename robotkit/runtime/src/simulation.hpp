@@ -55,6 +55,7 @@ public:
      */
     rk_result set_coupling_law(uint32_t robot_index, const rk_simulation_coupling_law_desc &desc);
     rk_result set_joint_slip(uint32_t robot_index, uint32_t joint, double offset);
+    rk_result set_cylinder_pressure_ratio(uint32_t robot_index, uint32_t drive, double ratio);
     /** Hold one actuated shaft at a physical position while its coupled leader continues. */
     rk_result set_squaring_hold(uint32_t robot_index, uint32_t joint, bool active, double position);
     rk_result set_power_up_offsets(uint32_t robot_index, const double *offsets, uint32_t count,

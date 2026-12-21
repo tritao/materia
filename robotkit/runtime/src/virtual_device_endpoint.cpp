@@ -36,6 +36,9 @@ public:
         }
     }
     ~Link() override { rkd_virtual_destroy(device_); }
+    bool acknowledge_emergency_stop() {
+        return rkd_virtual_acknowledge_emergency_stop(device_) != 0;
+    }
     bool valid() const noexcept { return device_ != nullptr; }
     bool miss_next_steps(std::uint32_t actuator, std::uint32_t count) {
         return rkd_virtual_miss_next_steps(device_, actuator, count) != 0;
@@ -260,6 +263,16 @@ std::shared_ptr<VirtualDeviceEndpoint> VirtualDeviceEndpoint::create(
 }
 
 rk_result VirtualDeviceEndpoint::apply(const rk_robot_command &command) {
+    // This endpoint models the local operator in a simulated cell. Real RKD6
+    // wire reset remains unsupported; do not recreate the device or its counters.
+    if (command.kind == RK_COMMAND_RESET_SAFETY) {
+        if (!link_->acknowledge_emergency_stop()) return RK_ERROR_SAFETY_STOPPED;
+        // Flush host-side epoch/tag bookkeeping using the supported wire STOP.
+        // The physical acknowledgement above already left every output safe.
+        auto stopped = command;
+        stopped.kind = RK_COMMAND_STOP;
+        return inner_->apply(stopped);
+    }
     return inner_->apply(command);
 }
 

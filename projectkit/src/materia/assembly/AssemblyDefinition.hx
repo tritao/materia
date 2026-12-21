@@ -415,6 +415,10 @@ typedef AssemblyComplianceCoordinate = AssemblyElasticTerm;
   @:id(7) @:optional var channelB:Null<String>;
   @:id(8) var normallyToA:Bool;
   @:id(9) var extendSign:Float;
+  /** The occurrence of the air supply that feeds the valve. */
+  @:id(10) var supply:String;
+  /** Dual cross-piloted 3:1 non-return checks retain cylinder-port pressure on supply loss. */
+  @:id(11) @:optional var loadHolding:Null<Bool>;
 }
 
 /** Hydraulic dimensions are assembly length units, phase speeds length units/s and pressure Pa.
@@ -433,6 +437,8 @@ typedef AssemblyComplianceCoordinate = AssemblyElasticTerm;
   @:id(9) var channelA:String;
   @:id(10) var channelB:String;
   @:id(11) var extendSign:Float;
+  /** The occurrence of the hydraulic supply that feeds the valve. */
+  @:id(12) var supply:String;
 }
 
 /** A CNC speed setpoint in RPM and a signed direction signal drive a continuous joint. */
@@ -459,6 +465,8 @@ typedef AssemblyComplianceCoordinate = AssemblyElasticTerm;
   @:id(8) @:optional var hysteresis:Null<Float>;
   @:id(9) @:optional var range:Null<Float>;
   @:id(10) @:optional var zoneBoxes:Null<Array<Float>>;
+  /** The part this sensor plays in a controller's interlock (such as a CNC robot interface's door switch). */
+  @:id(11) @:optional var role:Null<String>;
 }
 
 /** An engineering assumption attached to the quantity that uses it. */

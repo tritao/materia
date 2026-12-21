@@ -9,6 +9,7 @@ package materia.project;
   @:id(5) @:optional var mechanical:Null<MaterialMechanical>;
   @:id(6) @:optional var sheet:Null<MaterialSheet>;
   @:id(7) @:optional var routerCutting:Null<MaterialRouterCutting>;
+  @:id(8) @:optional var machining:Null<MaterialMachining>;
 }
 
 @:wire typedef MaterialVisual = {
@@ -28,6 +29,8 @@ package materia.project;
   @:id(5) @:optional var thermalExpansionPerK:Null<Float>;
   @:id(6) @:optional var thermalConductivityWPerMK:Null<Float>;
   @:id(7) @:optional var propertiesAssumed:Null<Bool>;
+  /** Dry static friction coefficient against steel. Contacts take the larger of two materials' coefficients. */
+  @:id(8) @:optional var friction:Null<Float>;
 }
 
 /** Strengths and elastic modulus in MPa. Optional for nonstructural materials. */
@@ -35,6 +38,12 @@ package materia.project;
   @:id(1) final uts:Float;
   @:id(2) final yield:Float;
   @:id(3) final youngs:Float;
+}
+
+/** Cutting data for machining the material. */
+@:wire typedef MaterialMachining = {
+  /** Specific cutting force kc in N/mm²: cutting force per square millimetre of chip section. */
+  @:id(1) final specificCuttingForce:Float;
 }
 
 /** Sheet development defaults; grain indicates that the authored rolling direction matters. */

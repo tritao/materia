@@ -8,7 +8,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
 
-/** A field switch, presence head or safety area scanner with one digital output terminal. */
+/** A field switch, presence head, air pressure switch or safety area scanner with one digital output terminal. */
 class DigitalSensor extends MachineComponent {
   public static inline final BODY_WIDTH:Float = 12;
   public static inline final BODY_DEPTH:Float = 8;
@@ -17,7 +17,8 @@ class DigitalSensor extends MachineComponent {
   static final recipe = new machinekit.cache.Once<ComponentType>();
 
   public function new(kind:String = "reed") {
-    if (kind != "reed" && kind != "presence" && kind != "scanner") throw 'Unknown digital sensor kind "$kind"';
+    if (kind != "reed" && kind != "presence" && kind != "scanner"
+      && kind != "pressure") throw 'Unknown digital sensor kind "$kind"';
     super('DIGITAL-SENSOR-${kind.toUpperCase()}', '$kind digital sensor', "plastic", true);
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     this.kind = kind;
@@ -27,7 +28,7 @@ class DigitalSensor extends MachineComponent {
 
   public static function recipeType():ComponentType {
     return recipe.get(() -> new ComponentType("machinekit.control.digital-sensor",
-      [ComponentRecipeSupport.choice("kind", ["reed", "presence", "scanner"], "reed")],
+      [ComponentRecipeSupport.choice("kind", ["reed", "presence", "scanner", "pressure"], "reed")],
       v -> new DigitalSensor(v.token("kind"))).numbered(v -> 'SENSOR-ASSUMED-${v.token("kind").toUpperCase()}')
       .procured(_ -> Buy(null, null, null)).requiringInputs(["kind"]));
   }

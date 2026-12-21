@@ -1110,6 +1110,20 @@ typedef MachineAssemblyMassProperties = {
   }
 
   /**
+   * An air or oil pressure switch on `supply`: on at or above `setpointPa`, off again below `setpointPa - hysteresisPa`.
+   * Its field head is a `pressure` DigitalSensor with the same id, wired to the controller that reads it.
+   */
+  public function addPressureSwitch(id:String, supply:String, setpointPa:Float, hysteresisPa:Float):Void {
+    addSensorRecord({
+      id: id,
+      kind: "pressure_switch",
+      occurrence: supply,
+      windowLower: setpointPa,
+      hysteresis: hysteresisPa
+    });
+  }
+
+  /**
 	 * A safety zone: reports any robot link or carried part inside any of `boxes`, like an area
 	 * scanner's field. The boxes are axis-aligned in the frame of an assembly connector, in millimetres.
 	 */
@@ -1134,6 +1148,17 @@ typedef MachineAssemblyMassProperties = {
     var instance = name.substr(0, at), connectorName = name.substr(at + 1);
     requireConnector(instance, connectorName);
     return {instanceId: instance, connectorName: connectorName};
+  }
+
+  /** Names the part sensor `id` plays in a controller's interlock, such as a robot interface's door switch. */
+  public function setSensorRole(id:String, role:String):Void {
+    if (role == null || StringTools.trim(role).length == 0) throw 'Sensor "$id" needs a non-empty role';
+    for (sensor in drives.sensors) if (sensor.id == id) {
+      sensor.role = role;
+      changed();
+      return;
+    }
+    throw 'No sensor "$id" to give a role';
   }
 
   function addSensorRecord(record:materia.assembly.AssemblyDefinition.AssemblySensor):Void {

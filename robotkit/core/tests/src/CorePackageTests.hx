@@ -17,6 +17,21 @@ import std.Int64;
 class CorePackageTests {
   static function main():Void {
     HydraulicModelTests.run();
+    var published = Int64.ofInt(0), count = 0;
+    var bus = new robotkit.control.CellSignalBus([
+      new robotkit.control.CellSignalBus.CellSignalWire("ready", "robot", "machine", "ready-input")
+    ], () -> 0.0, (_controller, _channel) -> true,
+      (_controller, _channel, _on, sequence, _stamp) -> {
+        if (Int64.compare(sequence, published) <= 0) throw "Cell signal sequence must advance across reset";
+        published = sequence;
+        count++;
+      });
+    bus.feed();
+    bus.reset();
+    if (bus.input("machine", "ready-input") != false) throw "Reset must clear the wired input";
+    bus.feed();
+    if (count != 2 || bus.input("machine", "ready-input") != true)
+      throw "The next sample must republish the source after reset";
     var model = new RobotModel("core-only");
     var base = model.addLink(new Link("base"));
     var tip = model.addLink(new Link("tip"));

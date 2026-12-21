@@ -641,7 +641,7 @@ void midsegment_replacement_keeps_events() {
  * part must, while an `emergency` stop still makes it safe.
  */
 std::vector<VirtualEventRecord6> run_event_pair(bool hold, bool stop, bool keep_on_stop = false,
-                                                bool emergency = false) {
+                                                bool emergency = false, bool operator_reset = false) {
     rk_robot_runtime_blueprint blueprint{};
     blueprint.struct_size = sizeof(blueprint);
     blueprint.joint_count = 1;
@@ -709,9 +709,20 @@ std::vector<VirtualEventRecord6> run_event_pair(bool hold, bool stop, bool keep_
         resume.kind = RK_COMMAND_RESUME;
         assert(endpoint->apply(resume) == RK_OK);
     }
+    const auto stopped_position = endpoint->actuator_positions()[0];
+    if (operator_reset) {
+        assert(stop && emergency && stopped_position > 0.1);
+        rk_robot_command command{};
+        command.kind = RK_COMMAND_RESET_SAFETY;
+        assert(endpoint->apply(command) == RK_OK);
+    }
     for (std::uint64_t now = 910'000'000; now <= 1'900'000'000; now += 10'000'000) {
         const auto status = endpoint->sample(now, state);
         assert(emergency || status == RK_OK);
+        if (operator_reset) {
+            assert(status == RK_OK && state.safety == RK_SAFETY_READY && !state.trajectory_active);
+            assert(endpoint->actuator_positions()[0] == stopped_position);
+        }
     }
     auto events = endpoint->event_log();
     assert(events.size() == (stop ? 1u : 2u));
@@ -720,6 +731,24 @@ std::vector<VirtualEventRecord6> run_event_pair(bool hold, bool stop, bool keep_
         assert(event.plan_id == 60 && event.channel == 0 && event.kind == RK_EVENT_DIGITAL);
         assert(event.applied_path_ticks >= event.scheduled_path_ticks);
         assert(event.applied_path_ticks - event.scheduled_path_ticks <= 25);
+    }
+    if (operator_reset) {
+        auto fresh = plan;
+        fresh.plan_id = 61;
+        fresh.sequence = 2;
+        fresh.start_position[0] = stopped_position;
+        fresh.segments.segments[0].duration_ns = 100'000'000;
+        fresh.segments.segments[0].coefficients[0].value[0] = stopped_position;
+        fresh.segments.segments[0].coefficients[0].value[1] = 0;
+        fresh.events.resize(1);
+        fresh.events[0].time_ns = 50'000'000;
+        assert(endpoint->submit_device_plan(fresh, 0, 1'900'000'000, 20'000'000, blueprint) == RK_OK);
+        for (std::uint64_t now = 1'910'000'000; now <= 2'200'000'000; now += 10'000'000)
+            assert(endpoint->sample(now, state) == RK_OK);
+        const auto resumed = endpoint->event_log();
+        assert(resumed.size() == 2 && resumed.back().plan_id == 61);
+        assert(endpoint->channel_values()[0] == 1.0f);
+        assert(endpoint->actuator_positions()[0] == stopped_position);
     }
     return events;
 }
@@ -1738,6 +1767,7 @@ void published_controls_respond_across_serial_window_phase() {
 }
 
 int main() {
+    run_event_pair(false, true, true, true, true);
     published_controls_respond_across_serial_window_phase();
     if(std::getenv("ROBOTKIT_PUBLICATION_LATENCY_ONLY"))return 0;
     runtime_ready_guard_retains_the_serial_source_and_process();

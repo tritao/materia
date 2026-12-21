@@ -85,7 +85,7 @@ class HydraulicPartTests {
     if (capability == null) throw "Hydraulic valve lost its typed capability";
     switch capability.controlSpec() {
       case ClosedCentre:
-      case PressureEffort(_, _):
+      case PressureEffort(_, _) | PressureHeld(_, _):
         throw "Hydraulic valve declares pneumatic latching";
     }
   }

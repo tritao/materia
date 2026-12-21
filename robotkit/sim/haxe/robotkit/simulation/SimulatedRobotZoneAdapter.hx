@@ -7,6 +7,7 @@ import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionWorld;
 import nativekit.sim.SimObject;
 import spatialkit.Transform3;
+import robotkit.runtime.RobotContact;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import robotkit.runtime.RobotRuntimeBlueprint;
@@ -36,7 +37,10 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver {
   final links:Array<{robotIndex:Int, link:Int, body:Int, carrier:nksim_body}> = [];
   final objects:Array<{object:SimObject, body:Int}> = [];
   final carried:Array<Bool> = [];
+  final grippers:Array<SimulatedGripperContacts>;
   var sequence:Int64 = Int64.ofInt(0);
+  /** What occupied each zone at the last tick: `robot R link L` or `object N`, empty while it is clear. */
+  public var intruders(default, null):Array<Array<String>> = [];
 
   public function new(simulation:Simulation,
       runtime:RobotRuntime,
@@ -45,7 +49,8 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver {
       mechanisms:Array<RobotZoneMechanism>,
       objects:Array<SimObject>,
       margin:Float,
-      makeWorld:Void->CollisionWorld) {
+      makeWorld:Void->CollisionWorld,
+      ?grippers:Array<SimulatedGripperContacts>) {
     if (simulation == null || runtime == null || blueprint == null || robotIndex < 0
       || mechanisms == null || objects == null || !(margin >= 0.0) || !Math.isFinite(margin) || makeWorld
       == null) throw "Simulated robot zones need a simulation, runtime, blueprint, robots, scene objects and a margin";
@@ -53,6 +58,8 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver {
     this.runtime = runtime;
     this.robotIndex = robotIndex;
     this.margin = margin;
+    // Keep the shared list: the cell installs its tool observers after zones.
+    this.grippers = grippers == null ? [] : grippers;
     world = makeWorld();
     sensors = [for (sensor in blueprint.externalSensorLayout()) if (sensor.kind == "zone_input") sensor];
     for (sensor in sensors) {
@@ -145,9 +152,22 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver {
         pose.rotation[2],
         pose.rotation[3]));
     }
+    var contactHeld:Array<Int> = [];
+    var sampled:Array<RobotRuntime> = [], images:Array<Array<RobotContact>> = [];
+    for (gripper in grippers) if (gripper.runtime != runtime) {
+      var at = sampled.indexOf(gripper.runtime);
+      if (at < 0) {
+        at = sampled.length;
+        sampled.push(gripper.runtime);
+        images.push(simulation.robotContacts(gripper.runtime));
+      }
+      for (handle in gripper.grippedObjects(images[at]))
+        if (contactHeld.indexOf(handle) < 0) contactHeld.push(handle);
+    }
     for (index in 0...objects.length) {
       var entry = objects[index];
-      var carrier = simulation.objectCarrier(entry.object), held = false;
+      var carrier = simulation.objectCarrier(entry.object);
+      var held = contactHeld.indexOf(entry.object.handle.rawValue) >= 0;
       for (link in links) if (link.carrier == carrier) held = true;
       if (held != carried[index]) {
         carried[index] = held;
@@ -162,8 +182,15 @@ class SimulatedRobotZoneAdapter implements SimulationStepObserver {
       }
     }
     var occupied = [for (_ in zones) false];
+    var found:Array<Array<String>> = [for (_ in zones)[]];
     for (pair in world.colliding(margin)) for (index in 0...zones.length) if (pair.bodyA == zones[index]
-      || pair.bodyB == zones[index]) occupied[index] = true;
+      || pair.bodyB == zones[index]) {
+      occupied[index] = true;
+      var other = pair.bodyA == zones[index] ? pair.bodyB : pair.bodyA;
+      for (link in links) if (link.body == other) found[index].push('robot ${link.robotIndex} link ${link.link}');
+      for (object in 0...objects.length) if (objects[object].body == other) found[index].push('object $object');
+    }
+    intruders = found;
     for (index in 0...sensors.length) runtime.publishSensorFrame(sensors[index].id,
       [occupied[index] ? 1.0 : 0.0],
       sequence,

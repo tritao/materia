@@ -68,7 +68,7 @@ class SheetBlankSmoke {
       id: "blank-fixture",
       name: "Assumed blank integration fixture",
       visual: {baseColor: [0.7, 0.7, 0.7], metallic: 0.5, roughness: 0.5},
-      physical: {density: 7850, spec: "assumed reference steel"}
+      physical: {density: 7850, spec: "assumed reference steel", friction: 0.6}
     }];
     var restored = SheetProjectCodec.decode(SheetProjectCodec.encode(project)).requirements[0];
     check(restored.id == requirement.id && restored.partRevision == 3 && restored.materialId == "blank-fixture",

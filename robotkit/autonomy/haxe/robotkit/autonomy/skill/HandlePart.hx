@@ -31,6 +31,8 @@ class HandlePart implements Skill {
   final orientation:Null<Void->Quat>;
   final approach:Null<Void->Vec3>;
   final lifecycle = new SkillLifecycle();
+  /** The pick finished its motion but the tool never confirmed holding the part. */
+  public var missedGrasp(default, null):Bool = false;
 
   public static function pick(runner:HandlingRunner,
       localization:Localization,
@@ -83,6 +85,7 @@ class HandlePart implements Skill {
   }
 
   public function start():Void {
+    missedGrasp = false;
     lifecycle.begin();
     try {
       var state = localization.state();
@@ -108,7 +111,10 @@ class HandlePart implements Skill {
       else if (runner.completed()) {
         var sensed = holding(snapshot);
         if (sensed == null || sensed == hold) lifecycle.succeed(hold ? "part picked" : "part placed");
-        else lifecycle.fail(hold ? "the tool did not confirm a grasp" : "the tool still reports a grasp");
+        else {
+          missedGrasp = hold;
+          lifecycle.fail(hold ? "the tool did not confirm a grasp" : "the tool still reports a grasp");
+        }
       }
     } catch (error:Dynamic) {
       fail(Std.string(error));

@@ -261,7 +261,12 @@ class SheetProjectCodec {
         metallic: numberField(visual, "metallic"),
         roughness: numberField(visual, "roughness")
       },
-      physical: {density: numberField(physical, "density"), spec: textField(physical, "spec")}
+      physical: {
+        density: numberField(physical, "density"),
+        spec: textField(physical, "spec"),
+        friction: Reflect.hasField(physical, "friction") && Reflect.field(physical, "friction") != null
+          ? numberField(physical, "friction") : null
+      }
     };
     if (Reflect.hasField(visual,
       "emissive")

@@ -30,15 +30,15 @@ class PneumaticVise extends MachineAssembly {
   public final blankLength:Float;
   public final clearance:Float;
   public final body:MillPanel;
-  public final fixedJaw:MillPanel;
-  public final movingJaw:MillPanel;
-  public final parallels:MillPanel;
-  public final endStop:MillPanel;
+  public final fixedJaw:FixtureBlock;
+  public final movingJaw:FixtureBlock;
+  public final parallels:FixtureBlock;
+  public final endStop:FixtureBlock;
   public final cylinder:PneumaticCylinder;
   public final datum:AssemblyFrame;
   /** Origin of the preset blank: centred in X/Y, with its bottom on the parallels. */
   public final seat:AssemblyFrame;
-  /** Release the blank above the parallels, centred in the fully open jaw gap. */
+  /** Support the blank on its locating datums before opening the gripper; the moving jaw is still open. */
   public final load:AssemblyFrame;
   public final openGap:Float;
   /** Jaw travel at first contact with the preset blank, measured from fully open. */
@@ -55,14 +55,14 @@ class PneumaticVise extends MachineAssembly {
     openGap = blankWidth + 2 * clearance;
     cylinder = new PneumaticCylinder("ISO15552", 32, stroke, 30);
     body = new MillPanel(jawWidth, Math.max(100, openGap + 45), 25);
-    fixedJaw = new MillPanel(jawWidth, 15, 30);
-    movingJaw = new MillPanel(jawWidth, 15, 30);
+    fixedJaw = new FixtureBlock(jawWidth, 15, 30);
+    movingJaw = new FixtureBlock(jawWidth, 15, 30);
     // Leave the same preset clearance at both end faces for closing fingers.
-    parallels = new MillPanel(blankLength - 2 * clearance, 5, 10);
+    parallels = new FixtureBlock(blankLength - 2 * clearance, 5, 10);
     // A corner locator leaves the centre of the end face accessible to
     // replaceable gripper fingers. Its 6 mm square contact is assumed.
     var stopWidth = 6.0;
-    endStop = new MillPanel(stopWidth, stopWidth, 15);
+    endStop = new FixtureBlock(stopWidth, stopWidth, 15);
     addComponent("body", body);
     var fixedPose = AssemblyFrames.translation(0, -blankWidth / 2 - fixedJaw.depth / 2, body.height);
     fixed(FIXED_JAW, fixedJaw, fixedPose);
@@ -114,7 +114,7 @@ class PneumaticVise extends MachineAssembly {
     seat = AssemblyFrames.compose(datum, AssemblyFrames.translation(blankLength / 2, blankWidth / 2, 0));
     addMemberConnector("body", "seat", seat);
     exposeConnector("seat", "body", "seat");
-    load = AssemblyFrames.compose(seat, AssemblyFrames.translation(0, clearance, clearance));
+    load = seat;
     addMemberConnector("body", "load", load);
     exposeConnector("load", "body", "load");
     exposeConnector("mount", "body", "mount");

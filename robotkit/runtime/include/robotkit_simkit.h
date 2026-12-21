@@ -148,7 +148,9 @@ typedef struct rk_simulation_contact_pair {
 /** The control law of a process-owned fluid cylinder. */
 enum rk_cylinder_control {
     RK_CYLINDER_PRESSURE_EFFORT = 0,
-    RK_CYLINDER_FLOW_LIMITED = 1
+    RK_CYLINDER_FLOW_LIMITED = 1,
+    /** Cross-piloted 3:1 checks; retained pressure supplies finite force, never a joint lock. */
+    RK_CYLINDER_PRESSURE_HELD = 2
 };
 
 /** A simulation-owned cylinder and valve acting on one process joint. SI units. */
@@ -536,6 +538,13 @@ RK_API rk_result RK_CALL rk_simulation_reset_robot(rk_simulation simulation,
  */
 RK_API rk_result RK_CALL rk_simulation_set_joint_slip(
     rk_simulation simulation, uint32_t robot_index, uint32_t joint, double offset);
+/**
+ * Scales one cylinder drive's forces by its live supply pressure over the rated pressure they were derived at
+ * (`drive` indexes rk_simulation_robot_desc.cylinder_drives): zero for a supply that lost its air or oil, one
+ * for the rated supply. Accepted while the session runs. The supply is outside the robot, so resets keep it.
+ */
+RK_API rk_result RK_CALL rk_simulation_set_cylinder_pressure_ratio(
+    rk_simulation simulation, uint32_t robot_index, uint32_t drive, double ratio);
 /** Hold an actuated, nonpassive shaft at a physical SI position during squaring.
  * active must be 0 or 1. Release preserves accumulated follower slip; reset clears it.
  * The caller owns homing authorization and must release holds on cancellation or fault. */

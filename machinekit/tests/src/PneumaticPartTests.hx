@@ -49,6 +49,17 @@ class PneumaticPartTests {
       true) || !latched.routesToA(true,
       true,
       true)) throw "Double-solenoid valve latching";
+    var loadValve = new SolenoidValve(true, true, true);
+    var loadRecipe = loadValve.componentType();
+    if (loadRecipe == null) throw "Load valve has no recipe";
+    var rebuiltLoad:SolenoidValve = cast loadRecipe.create(loadValve.values());
+    if (!rebuiltLoad.pilotChecks || rebuiltLoad.bodyDepth != 45 || valve.bodyDepth != 25)
+      throw "The actual check block and its installed envelope must survive recipe reconstruction";
+    switch rebuiltLoad.controlSpec() {
+      case machinekit.fluid.ValveControlSpec.PressureHeld(true, true):
+      default:
+        throw "A reconstructed load-check valve must preserve its typed circuit law";
+    }
     var routedHose = new RoutedHose("CHECK-HOSE",
       [new cadkit.modeling.Vector(), new cadkit.modeling.Vector(0, 100, 0), new cadkit.modeling.Vector(100, 100, 0)],
       6,

@@ -138,6 +138,8 @@ class CylinderDrive extends ActuatorDrive {
   public final stroke:Float;
   public final ratedSpeed:Float;
   public final pressurePa:Float;
+  /** The occurrence of the fluid supply that feeds this cylinder's valve; its live pressure scales the forces. */
+  public final supply:String;
   public final channelA:String;
   public final channelB:Null<String>;
   public final normallyToA:Bool;
@@ -148,19 +150,22 @@ class CylinderDrive extends ActuatorDrive {
       stroke:Float,
       ratedSpeed:Float,
       pressurePa:Float,
+      supply:String,
       channelA:String,
       channelB:Null<String>,
       normallyToA:Bool,
       extendSign:Float) {
     super(0.0, TorqueSpeedCurve.flat(0.0, ratedSpeed));
     if (!(bore > rod && rod > 0 && stroke > 0 && ratedSpeed > 0 && pressurePa >= 0) || !Math.isFinite(bore
-      + rod + stroke + ratedSpeed + pressurePa) || channelA == null || channelA.length == 0 || (channelB != null
-      && channelB.length == 0) || (extendSign != 1.0 && extendSign != -1.0)) throw "Invalid cylinder drive";
+      + rod + stroke + ratedSpeed + pressurePa) || supply == null || supply.length == 0 || channelA == null
+      || channelA.length == 0 || (channelB != null && channelB.length == 0)
+      || (extendSign != 1.0 && extendSign != -1.0)) throw "Invalid cylinder drive";
     this.bore = bore;
     this.rod = rod;
     this.stroke = stroke;
     this.ratedSpeed = ratedSpeed;
     this.pressurePa = pressurePa;
+    this.supply = supply;
     this.channelA = channelA;
     this.channelB = channelB;
     this.normallyToA = normallyToA;
@@ -179,16 +184,22 @@ class CylinderDrive extends ActuatorDrive {
 
 /** Pressure effort with a spring-return or latched directional valve. */
 class PneumaticDrive extends CylinderDrive {
+  /** Declared cross-piloted load checks, not a rigid position lock. */
+  public final loadHolding:Bool;
+
   public function new(bore:Float,
       rod:Float,
       stroke:Float,
       ratedSpeed:Float,
       pressurePa:Float,
+      supply:String,
       channelA:String,
       channelB:Null<String>,
       normallyToA:Bool,
-      extendSign:Float) {
-    super(bore, rod, stroke, ratedSpeed, pressurePa, channelA, channelB, normallyToA, extendSign);
+      extendSign:Float,
+      loadHolding:Bool = false) {
+    super(bore, rod, stroke, ratedSpeed, pressurePa, supply, channelA, channelB, normallyToA, extendSign);
+    this.loadHolding = loadHolding;
   }
   /** A critically damped end stop: static deflection uses one quarter of the cushion's allowance. */
   public function limitTimeConstant(movingMass:Float, cushionCompression:Float):Float {
@@ -213,6 +224,7 @@ class HydraulicDrive extends CylinderDrive {
       rod:Float,
       stroke:Float,
       pressurePa:Float,
+      supply:String,
       approachSpeed:Float,
       workingSpeed:Float,
       returnSpeed:Float,
@@ -226,6 +238,7 @@ class HydraulicDrive extends CylinderDrive {
       stroke,
       Math.max(approachSpeed, Math.max(workingSpeed, returnSpeed)),
       pressurePa,
+      supply,
       channelA,
       channelB,
       false,

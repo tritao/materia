@@ -66,6 +66,8 @@ size_t rkd_virtual_event_log(const rkd_virtual_device *device,
     rkd_virtual_event_record *records, size_t capacity);
 int32_t rkd_virtual_miss_next_steps(rkd_virtual_device *device,
     uint32_t actuator, uint32_t count);
+/** Local simulated operator reset; no wire command and no position/queue replay. */
+int32_t rkd_virtual_acknowledge_emergency_stop(rkd_virtual_device *device);
 
 #ifdef __cplusplus
 }

@@ -1,7 +1,6 @@
 package robotkit.simulation;
 
 import RobotKitRuntime;
-import robotkit.runtime.CylinderControl;
 import robotkit.runtime.RobotContact;
 import robotkit.runtime.RobotContactOtherKind;
 import robotkit.runtime.RobotRuntime;
@@ -34,8 +33,8 @@ class SimulatedPneumaticGripper implements SimulationStepObserver {
     var sensor = blueprint.sensorById(graspSensor);
     if (sensor == null || sensor.kind != "joint_switch"
       || sensor.joint < 0) throw 'Gripper feedback "$graspSensor" must be a joint switch';
-    var drives = [for (drive in blueprint.cylinderDrives) if (drive.control == CylinderControl.PressureEffort
-      && drive.joint == sensor.joint) drive];
+    var drives =
+      [for (drive in blueprint.cylinderDrives) if (drive.isPneumatic() && drive.joint == sensor.joint) drive];
     if (drives.length != 1 || drives[0].channelB
       == null) throw 'Gripper switch "$graspSensor" needs one double-solenoid cylinder on its jaw joint';
     this.runtime = runtime;

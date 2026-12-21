@@ -142,7 +142,7 @@ class SheetCuttingTests {
       id: "shop-plywood",
       name: "Shop plywood",
       visual: {baseColor: [0.7, 0.55, 0.34], metallic: 0, roughness: 0.7},
-      physical: {density: 650, spec: "custom shop plywood"}
+      physical: {density: 650, spec: "custom shop plywood", friction: 0.45}
     }];
     customRecord.stockSpecs[0].materialId = "shop-plywood";
     customRecord.requirements[0].materialId = "shop-plywood";

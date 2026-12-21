@@ -18,13 +18,18 @@ class MaterialLibrary {
       metallic:Float,
       roughness:Float,
       density:Float,
-      spec:String):MaterialDef return {
+      spec:String,
+      friction:Float = 0.5):MaterialDef return {
         id: id,
         name: name,
         visual: {baseColor: color, metallic: metallic, roughness: roughness},
-        physical: {density: density, spec: spec}
+        physical: {density: density, spec: spec, friction: friction}
       };
 
+  /**
+   * Friction values are assumed handbook figures for dry contact against steel (steel and aluminium 0.6, cast
+   * iron 0.4, copper alloys and plastics 0.35, wood 0.45, polyurethane 0.8, rubber 1.0), not measured lots.
+   */
   public static function all():Array<MaterialDef> return [
     material("neutral",
       "Neutral",
@@ -32,107 +37,115 @@ class MaterialLibrary {
       0.0,
       0.65,
       1000,
-      "unspecified"),
+      "unspecified",
+      0.5),
     material("painted",
       "Painted steel",
       [0.24, 0.34, 0.43],
       0.0,
       0.48,
       7850,
-      "painted steel"),
+      "painted steel",
+      0.5),
     material("machined-steel",
       "Machined steel",
       [0.77, 0.78, 0.79],
       1.0,
       0.34,
       7850,
-      "steel"),
+      "steel",
+      0.6),
     material("steel-c45",
       "C45 steel",
       [0.77, 0.78, 0.79],
       1.0,
       0.34,
       7850,
-      "steel C45"),
+      "steel C45",
+      0.6),
     material("steel-8",
       "Class 8 steel",
       [0.77, 0.78, 0.79],
       1.0,
       0.34,
       7850,
-      "steel 8"),
+      "steel 8",
+      0.6),
     material("steel-8-8",
       "Class 8.8 steel",
       [0.77, 0.78, 0.79],
       1.0,
       0.34,
       7850,
-      "steel 8.8"),
+      "steel 8.8",
+      0.6),
     material("steel-10-9",
       "Class 10.9 steel",
       [0.77, 0.78, 0.79],
       1.0,
       0.34,
       7850,
-      "steel 10.9"),
+      "steel 10.9",
+      0.6),
     material("stainless-a2-70",
       "A2-70 stainless steel",
       [0.79, 0.79, 0.78],
       1.0,
       0.32,
       7900,
-      "stainless A2-70"),
+      "stainless A2-70",
+      0.6),
     material("steel-12-9",
       "Class 12.9 steel",
       [0.18, 0.19, 0.20],
       0.55,
       0.52,
       7850,
-      "steel 12.9"),
+      "steel 12.9",
+      0.6),
     material("black-oxide",
       "Black oxide steel",
       [0.18, 0.19, 0.20],
       0.55,
       0.52,
       7850,
-      "steel 12.9"),
+      "steel 12.9",
+      0.6),
     material("bearing-steel",
       "Bearing steel",
       [0.79, 0.80, 0.81],
       1.0,
       0.30,
       7810,
-      "bearing steel"),
-    material("aluminium",
-      "Anodized aluminium 6061",
-      [0.86, 0.87, 0.88],
-      1.0,
-      0.42,
-      2700,
-      "aluminium 6061"),
+      "bearing steel",
+      0.6),
+    aluminium6061(),
     material("rubber",
       "Rubber",
       [0.10, 0.10, 0.11],
       0.0,
       0.90,
       1100,
-      "rubber"),
+      "rubber",
+      1.0),
     material("nitrile-rubber",
       "Nitrile rubber",
       [0.10, 0.10, 0.11],
       0.0,
       0.90,
       1100,
-      "nitrile rubber NBR"),
+      "nitrile rubber NBR",
+      1.0),
     // Nominal planning density; print-lot properties must be supplied for production validation.
-    material("pa12-nylon", "PA12 nylon (nominal)", [0.68, 0.69, 0.71], 0.0, 0.85, 1000, "PA12 nylon"),
+    material("pa12-nylon", "PA12 nylon (nominal)", [0.68, 0.69, 0.71], 0.0, 0.85, 1000, "PA12 nylon", 0.35),
     material("plastic",
       "Engineering plastic",
       [0.28, 0.30, 0.32],
       0.0,
       0.55,
       1200,
-      "plastic"),
+      "plastic",
+      0.35),
     // Moulded operator controls (buttons, knobs, caps): the colour a panel shows. Nominal ABS density.
     material("abs-black", "ABS, black", [0.07, 0.07, 0.08], 0.0, 0.45, 1050, "ABS black"),
     material("abs-white",
@@ -216,7 +229,8 @@ class MaterialLibrary {
       0.0,
       0.65,
       1200,
-      "polyurethane PU"),
+      "polyurethane PU",
+      0.8),
     routerMaterial("plywood-birch",
       "Birch plywood",
       680,
@@ -250,28 +264,32 @@ class MaterialLibrary {
       1.0,
       0.55,
       7200,
-      "cast iron"),
+      "cast iron",
+      0.4),
     material("bronze",
       "Bronze",
       [0.80, 0.60, 0.38],
       1.0,
       0.38,
       8800,
-      "bronze"),
+      "bronze",
+      0.35),
     material("brass",
       "Brass",
       [0.92, 0.82, 0.55],
       1.0,
       0.34,
       8500,
-      "brass"),
+      "brass",
+      0.35),
     material("spring-steel",
       "Spring steel",
       [0.72, 0.73, 0.75],
       1.0,
       0.38,
       7850,
-      "spring steel"),
+      "spring steel",
+      0.6),
     sheetSteel(),
     sheetAluminium(),
     enclosureMaterial("compact-laminate",
@@ -314,7 +332,8 @@ class MaterialLibrary {
       nominal:Float,
       high:Float):MaterialDef {
     var spec = id == "mdf" ? "MDF" : id == "plywood-birch" ? "birch plywood" : "PMMA acrylic";
-    var result = material(id, name, [0.70, 0.55, 0.34], 0, 0.72, density, spec);
+    var friction = id == "acrylic" ? 0.35 : 0.45;
+    var result = material(id, name, [0.70, 0.55, 0.34], 0, 0.72, density, spec, friction);
     result.routerCutting = {
       assumed: true,
       specificEnergyJPerMm3: energy,
@@ -334,8 +353,22 @@ class MaterialLibrary {
 
   /** Clear viewing sheet; visual opacity does not change physical material properties. */
   static function polycarbonate():MaterialDef {
-    var result = material("polycarbonate", "Polycarbonate", [0.58, 0.74, 0.79], 0, 0.2, 1200, "polycarbonate");
+    var result = material("polycarbonate", "Polycarbonate", [0.58, 0.74, 0.79], 0, 0.2, 1200, "polycarbonate", 0.35);
     result.visual.alpha = 0.18;
+    return result;
+  }
+
+  /** Its cutting force is assumed at the high end of published 600-800 N/mm² values for 6061-T6. */
+  static function aluminium6061():MaterialDef {
+    var result = material("aluminium",
+      "Anodized aluminium 6061",
+      [0.86, 0.87, 0.88],
+      1.0,
+      0.42,
+      2700,
+      "aluminium 6061",
+      0.6);
+    result.machining = {specificCuttingForce: 800};
     return result;
   }
 
@@ -392,7 +425,8 @@ class MaterialLibrary {
 
   /** Plan material A. Mechanical values and development defaults are assumed, not lot certificates. */
   static function sheetSteel():MaterialDef {
-    var result = material("mild-steel", "Mild steel sheet", [0.77, 0.78, 0.79], 1.0, 0.34, 7850, "mild steel sheet");
+    var result = material("mild-steel", "Mild steel sheet", [0.77, 0.78, 0.79], 1.0, 0.34, 7850, "mild steel sheet",
+      0.6);
     result.mechanical = {uts: 400, yield: 250, youngs: 205000};
     result.sheet = {
       kFactorTable: [{ratio: 0, k: 0.30}, {ratio: 1, k: 0.38}, {ratio: 3, k: 0.45}],
@@ -411,7 +445,8 @@ class MaterialLibrary {
       1.0,
       0.38,
       2680,
-      "aluminium 5052-H32 sheet");
+      "aluminium 5052-H32 sheet",
+      0.6);
     result.mechanical = {uts: 228, yield: 193, youngs: 70000};
     result.sheet = {
       kFactorTable: [{ratio: 0, k: 0.33}, {ratio: 1, k: 0.40}, {ratio: 3, k: 0.45}],
@@ -435,6 +470,18 @@ class MaterialLibrary {
     var result = get(id);
     if (result == null) throw 'Unknown material "$id"';
     return result;
+  }
+
+  /** A project's own material, or else a built-in one. */
+  public static function resolve(id:String, custom:Null<Array<MaterialDef>>):MaterialDef {
+    if (custom != null) for (item in custom) if (item.id == id) return item;
+    return require(id);
+  }
+
+  /** Dry static friction coefficient against steel, defaulting to 0.5 when unset on legacy custom materials. */
+  public static function frictionOf(item:MaterialDef):Float {
+    var value = item.physical.friction;
+    return value != null ? value : 0.5;
   }
 
   public static function specs():Array<String> {
@@ -464,9 +511,20 @@ class MaterialLibrary {
       }
       var alpha = item.visual.alpha;
       if (alpha != null && (!Math.isFinite(alpha) || alpha < 0 || alpha > 1)) throw "Invalid custom material alpha";
+      var friction = item.physical.friction;
+      if (friction != null && (!Math.isFinite(friction) || !(friction > 0) || friction > 10))
+        throw "Invalid custom material friction";
       validateSheetProperties(item);
+      validateMachiningProperties(item);
       seen.set(item.id, true);
     }
+  }
+
+  /** Validate optional cutting data without assigning defaults. */
+  public static function validateMachiningProperties(item:MaterialDef):Void {
+    var machining = item.machining;
+    if (machining != null && (!Math.isFinite(machining.specificCuttingForce) || machining.specificCuttingForce <= 0))
+      throw "Invalid material machining properties";
   }
 
   /** Validate optional structural and development data without assigning defaults. */

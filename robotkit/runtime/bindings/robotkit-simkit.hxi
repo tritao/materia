@@ -55,6 +55,10 @@ interface RobotKitSimKit @target("portable") @library("robotkit_runtime") @depen
 	enum rk_cylinder_control : c_int {
 		RK_CYLINDER_PRESSURE_EFFORT = 0;
 		RK_CYLINDER_FLOW_LIMITED = 1;
+		/**
+		 * Cross-piloted 3:1 checks; retained pressure supplies finite force, never a joint lock.
+		 */
+		RK_CYLINDER_PRESSURE_HELD = 2;
 	}
 	enum rk_simulation_presentation_pose_kind : c_int {
 		RK_SIMULATION_PRESENTATION_ROBOT_BASE = 1;
@@ -471,6 +475,17 @@ interface RobotKitSimKit @target("portable") @library("robotkit_runtime") @depen
 		robot_index: u32,
 		joint: u32,
 		offset: f64
+	) -> rk_result;
+	/**
+	 * Scales one cylinder drive's forces by its live supply pressure over the rated pressure they were derived at
+	 * (`drive` indexes rk_simulation_robot_desc.cylinder_drives): zero for a supply that lost its air or oil, one
+	 * for the rated supply. Accepted while the session runs. The supply is outside the robot, so resets keep it.
+	 */
+	extern fn rk_simulation_set_cylinder_pressure_ratio(
+		simulation: rk_simulation,
+		robot_index: u32,
+		drive: u32,
+		ratio: f64
 	) -> rk_result;
 	/**
 	 * Couples one robot's three omni-wheel velocity targets to its kinematic base.

@@ -50,6 +50,11 @@ class ControllerCabinet extends MachineComponent {
     });
   }
 
+  /** The cabinet module's footprint and height, mm. */
+  public static inline final WIDTH:Float = 180;
+  public static inline final DEPTH:Float = 180;
+  public static inline final HEIGHT:Float = 280;
+
   override public function hasGeometry():Bool return true;
   /** A housing, not a solid block: mass from the envelope at an assumed effective density. */
   override function effectiveDensity():Null<Float> return machinekit.component.EffectiveDensities.ControlCabinet;
@@ -57,8 +62,8 @@ class ControllerCabinet extends MachineComponent {
   /** A door with its seam and handle, and louvred sides (`DeviceHousing.enclosure`). */
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
       detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, 180, 180,
-      280) : machinekit.power.DeviceHousing.enclosure(b, 180, 180, 280, {
+    return detail == Envelope ? machinekit.power.DeviceHousing.envelope(b, WIDTH, DEPTH,
+      HEIGHT) : machinekit.power.DeviceHousing.enclosure(b, WIDTH, DEPTH, HEIGHT, {
         door: true,
         louvres: true
       });

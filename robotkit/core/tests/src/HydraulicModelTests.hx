@@ -20,6 +20,7 @@ class HydraulicModelTests {
     0.100,
     0.100,
     10e6,
+    "supply",
     0.080,
     0.008,
     0.070,
@@ -128,13 +129,13 @@ class HydraulicModelTests {
     var rotating = model(0, JointType.Revolute);
     diagnosed(rotating, "RK_CYLINDER_JOINT");
     reject(() -> {
-      var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, 0.08, 0, 0.07, 0.0685, "A", "B", 1);
+      var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0, 0.07, 0.0685, "A", "B", 1);
     }, "zero working speed");
     reject(() -> {
-      var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, 0.08, 0.008, 0.07, 0.101, "A", "B", 1);
+      var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0.008, 0.07, 0.101, "A", "B", 1);
     }, "change point outside stroke");
     reject(() -> {
-      var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, 0.08, 0.008, 0.07, 0.0685, "A", "A", 1);
+      var invalid = new HydraulicDrive(0.16, 0.1, 0.1, 10e6, "supply", 0.08, 0.008, 0.07, 0.0685, "A", "A", 1);
     }, "coils need distinct channels");
   }
   static function passiveOwnership():Void {

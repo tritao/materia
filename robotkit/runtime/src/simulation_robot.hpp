@@ -45,6 +45,7 @@ public:
         staged_stopped_ = false;
         std::fill(commanded_.begin(), commanded_.end(), JointCommand{});
         stopped_ = false;
+        // The supply pressure is the cell's, not the robot's: whoever set it restores it.
         for (auto &drive : cylinder_drives_) drive.to_a = drive.normally_to_a;
         reset_sensors();
         queue_rest_holds();
@@ -179,6 +180,10 @@ private:
         double return_speed = 0.0;
         double change_point = 0.0;
         double retracted_position = 0.0;
+        /** Live supply pressure over the rated pressure the forces were derived at. */
+        double pressure_ratio = 1.0;
+        /** Trapped gauge-pressure ratios for the declared pilot checks; ideal zero leakage at fixed volume. */
+        double pressure_a = 0.0, pressure_b = 0.0;
     };
     std::vector<CylinderDriveState> cylinder_drives_;
     struct VelocityDriveState {
