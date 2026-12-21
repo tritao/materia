@@ -4,7 +4,7 @@ import cadkit.modeling.Curve;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
-import cadkit.units.LengthUnits;
+import spatialkit.LengthUnit;
 
 private class ProfileSegment {
   public final entity:SketchEntity;
@@ -76,7 +76,7 @@ class SketchProfile {
 
   /** Validate once and expose exact, canonical regions without recognising a native face. */
   public static function geometry(authored:ConstrainedSketch, solved:SolvedSketch):ProfileGeometry {
-    var factor = LengthUnits.factorToMillimetres(authored.units);
+    var factor = LengthUnit.tryMillimetresPerUnit(authored.units);
     if (factor == null)
       throw new ProfileError("invalid", [], "unsupported sketch length unit: " + authored.units);
     var canonical = toMillimetres(authored, solved, factor);
@@ -154,7 +154,7 @@ class SketchProfile {
 	*/
   public static function fromRegions(authored:ConstrainedSketch, solved:SolvedSketch,
       regions:Array<SketchRegion>):Sketch {
-    var factor = LengthUnits.factorToMillimetres(authored.units);
+    var factor = LengthUnit.tryMillimetresPerUnit(authored.units);
     if (factor == null)
       throw new ProfileError("invalid", [], "unsupported sketch length unit: " + authored.units);
     if (regions.length == 0)

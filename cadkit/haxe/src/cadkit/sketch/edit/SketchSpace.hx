@@ -2,7 +2,7 @@ package cadkit.sketch.edit;
 
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.units.LengthUnits;
+import spatialkit.LengthUnit;
 
 /**
 	Where a sketch is in the scene: sketch coordinates, in the sketch's unit,
@@ -11,9 +11,6 @@ import cadkit.units.LengthUnits;
 	one object, so none of them can disagree about units or about where the part is.
 */
 class SketchSpace {
-  /** World metres per part millimetre: CAD meshes are scaled this way when they enter the scene. */
-  public static inline var METRES_PER_MILLIMETRE:Float = 0.001;
-
   public final plane:Plane;
   /** Millimetres per sketch unit. */
   public final millimetresPerUnit:Float;
@@ -22,7 +19,7 @@ class SketchSpace {
   private final translation:Vector;
 
   public function new(plane:Plane, units:String = "mm", ?translation:Vector, ?rotation:Array<Float>) {
-    var factor = LengthUnits.factorToMillimetres(units);
+    var factor = LengthUnit.tryMillimetresPerUnit(units);
     if (factor == null)
       throw "unsupported sketch length unit: " + units;
     this.plane = plane;
@@ -34,7 +31,7 @@ class SketchSpace {
   /** World metres of the sketch point (x, y). */
   public function toWorld(x:Float, y:Float):Vector {
     var part = plane.toWorld(new Vector(x * millimetresPerUnit, y * millimetresPerUnit, 0));
-    return rotate(rotation, part.scale(METRES_PER_MILLIMETRE)).add(translation);
+    return rotate(rotation, part.scale(LengthUnit.METRES_PER_MM)).add(translation);
   }
 
   /** The sketch plane's unit normal in the world. */
@@ -43,9 +40,13 @@ class SketchSpace {
 
   /** The sketch coordinates of a world point, and its distance from the sketch plane in world metres. */
   public function toLocal(world:Vector):{x:Float, y:Float, offset:Float} {
-    var part = rotate(inverse(rotation), world.subtract(translation)).scale(1.0 / METRES_PER_MILLIMETRE);
+    var part = rotate(inverse(rotation), world.subtract(translation)).scale(LengthUnit.MM_PER_METRE);
     var local = plane.toLocal(part);
-    return {x: local.x / millimetresPerUnit, y: local.y / millimetresPerUnit, offset: local.z * METRES_PER_MILLIMETRE};
+    return {
+      x: local.x / millimetresPerUnit,
+      y: local.y / millimetresPerUnit,
+      offset: LengthUnit.mmToMetres(local.z)
+    };
   }
 
   /** Where a world ray meets the sketch plane, in sketch coordinates, or null when it is parallel or points away. */
@@ -63,7 +64,7 @@ class SketchSpace {
 
   /** Sketch units across one world metre: converts a size measured in the scene (a pixel's footprint) into one in the sketch. */
   public function unitsPerMetre():Float
-    return 1.0 / (METRES_PER_MILLIMETRE * millimetresPerUnit);
+    return 1.0 / (LengthUnit.METRES_PER_MM * millimetresPerUnit);
 
   private static function normalize(q:Array<Float>):Array<Float> {
     var length = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);

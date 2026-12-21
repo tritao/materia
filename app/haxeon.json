@@ -10,6 +10,7 @@
     "src"
   ],
   "dependencies": {
+    "spatialkit": {"path": "../spatialkit"},
     "collisionkit-native": {"path": "../collisionkit/native"},
     "machinekit-process": {"path": "../machinekit/process"},
     "machinekit-pendant-native": {"path": "../machinekit/pendant_virtual"},

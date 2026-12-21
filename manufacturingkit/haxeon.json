@@ -7,6 +7,7 @@
 	"sourceRoots": ["haxe/src"],
 	"target": "host",
 	"dependencies": {
+		"spatialkit": { "path": "../spatialkit" },
 		"projectkit": { "path": "../projectkit" }
 	}
 }

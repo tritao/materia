@@ -1,6 +1,6 @@
 package cadkit.parametric;
 
-import cadkit.units.LengthUnits;
+import spatialkit.LengthUnit;
 
 /** Explicit conversion to canonical mm, rad, count, mm², and mm³ values. */
 class UnitConversion {
@@ -47,7 +47,7 @@ class UnitConversion {
       case QuantityKind.Count:
         if (unit == "count" || unit == "1") 1 else invalid(kind, unit);
       case QuantityKind.Length:
-        var factor = LengthUnits.factorToMillimetres(unit);
+        var factor = LengthUnit.tryMillimetresPerUnit(unit);
         factor == null ? invalid(kind, unit) : factor;
       case QuantityKind.Angle:
         switch unit {

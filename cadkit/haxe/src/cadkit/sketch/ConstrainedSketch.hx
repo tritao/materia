@@ -2,7 +2,7 @@ package cadkit.sketch;
 
 import cadkit.modeling.Plane;
 import cadkit.sketch.SketchSolver;
-import cadkit.units.LengthUnits;
+import spatialkit.LengthUnit;
 
 /** Authored constraint system. Successful solutions are snapshots and never mutate this model. */
 class ConstrainedSketch {
@@ -17,7 +17,7 @@ class ConstrainedSketch {
   private final usedIds:Map<String, Bool>;
 
   public function new(?plane:Plane, units:String = "mm", ?settings:SolverSettings) {
-    if (LengthUnits.factorToMillimetres(units) == null)
+    if (LengthUnit.tryMillimetresPerUnit(units) == null)
       throw "unsupported sketch length unit: " + units;
     this.plane = plane == null ? Plane.XY() : plane;
     this.units = units;

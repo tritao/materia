@@ -1,6 +1,6 @@
 package camkit;
 
-import cadkit.units.LengthUnits;
+import spatialkit.LengthUnit;
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetPartPlacement;
 import toolpathkit.geometry.Point3;
@@ -82,7 +82,7 @@ class CamSheetProfiles {
   public static function placement(value:SheetPartPlacement, unit:String, ?surfaceZMetres:Float = 0.0):CamContour {
     if (value == null || value.width <= 0.0 || value.height <= 0.0
       || !Math.isFinite(surfaceZMetres)) throw "CAM sheet placement needs positive dimensions and a finite surface";
-    var factor = LengthUnits.factorToMillimetres(unit);
+    var factor = LengthUnit.tryMillimetresPerUnit(unit);
     if (factor == null) throw 'Unsupported sheet unit "$unit"';
     var scale = factor * 0.001;
     var x = value.x * scale, y = value.y * scale;

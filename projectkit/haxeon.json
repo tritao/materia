@@ -9,5 +9,10 @@
   "sourceRoots": [
     "src"
   ],
+  "dependencies": {
+    "spatialkit": {
+      "path": "../spatialkit"
+    }
+  },
   "target": "host"
 }

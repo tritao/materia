@@ -31,7 +31,7 @@ import cadkit.sketch.SketchRegion;
 import cadkit.sketch.SketchSolveError;
 import cadkit.sketch.SolveDiagnostic;
 import cadkit.sketch.SolvedSketch;
-import cadkit.units.LengthUnits;
+import spatialkit.LengthUnit;
 
 /** Serializable document feature backed by an authored constrained sketch. */
 class ConstrainedSketchFeature extends Feature {
@@ -730,7 +730,7 @@ class ConstrainedSketchFeature extends Feature {
   public function addExternalFaceOutline(source:Feature, face:Shape, mode:String = "reference"):String {
     if (document == null)
       throw "external geometry requires an attached document feature";
-    var factor = LengthUnits.factorToMillimetres(authored.units);
+    var factor = LengthUnit.tryMillimetresPerUnit(authored.units);
     if (factor == null)
       throw "unsupported sketch length unit: " + authored.units;
     var plane = workplane();
@@ -754,7 +754,7 @@ class ConstrainedSketchFeature extends Feature {
     if (mode != "reference" && mode != "defining")
       throw "external geometry is \"reference\" or \"defining\", not " + mode;
     var plane = workplane();
-    var factor = LengthUnits.factorToMillimetres(authored.units);
+    var factor = LengthUnit.tryMillimetresPerUnit(authored.units);
     if (factor == null)
       throw "unsupported sketch length unit: " + authored.units;
     var before = authored.copy(), beforeExternals = externalList.copy();
@@ -931,7 +931,7 @@ class ConstrainedSketchFeature extends Feature {
   /** Finds each external in the model again and moves its geometry in `candidate` to match; an external that cannot be found keeps its last geometry and is marked dangling. */
   private function refreshExternals(context:EvaluationContext, plane:Plane, candidate:ConstrainedSketch):Void {
     pendingExternals = [];
-    var factor = LengthUnits.factorToMillimetres(authored.units);
+    var factor = LengthUnit.tryMillimetresPerUnit(authored.units);
     if (factor == null)
       return;
     for (external in externalList) {

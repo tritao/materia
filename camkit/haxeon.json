@@ -6,6 +6,7 @@
   "sourceRoots": ["haxe"],
   "scopeSourceRoots": false,
   "dependencies": {
+    "spatialkit": { "path": "../spatialkit" },
     "toolpathkit": { "path": "../toolpathkit" },
     "cadkit": { "path": "../cadkit" },
     "manufacturingkit": { "path": "../manufacturingkit" },

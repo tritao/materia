@@ -11,7 +11,7 @@ import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 

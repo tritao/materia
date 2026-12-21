@@ -8,7 +8,7 @@ import kinematicskit.KinematicStatus;
 import kinematicskit.LevenbergMarquardt;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 
 /** Tolerances and iteration settings shared by the assembly solvers; omitted fields take the defaults. */
 typedef AssemblySolveOptions = {

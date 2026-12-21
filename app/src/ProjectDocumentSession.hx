@@ -53,7 +53,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 import nativekit.scene.GeometryData;
 import processkit.session.RobotMotionTrack;
 import std.Observable;

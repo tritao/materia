@@ -11,7 +11,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 import std.wire.JsonWire;
 
 /** Records an assembly definition and solves its poses lazily through AssemblyState. */

@@ -55,7 +55,7 @@ import cadkit.parametric.RelationshipId;
 import cadkit.parametric.TopologyReferenceUpdate;
 import cadkit.parametric.Transaction;
 import cadkit.parametric.UnitConversion;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 
 /** Haxeon-owned parametric feature document. */
 class Document implements Observable {

@@ -9,7 +9,7 @@ import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.sheet.SheetPartPlacement;
 import materia.sheet.SheetPlanValidator;
 import materia.sheet.SheetProjectRecord;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 import pickingstation.PickingStation;
 import std.bytes.Bytes;
 

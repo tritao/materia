@@ -16,7 +16,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.JointDetents;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 
 /** Why a drag update stopped where it did. */
 enum abstract AssemblyDragStatus(String) to String {

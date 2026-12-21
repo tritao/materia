@@ -10,7 +10,7 @@ import machinekit.document.MachineKitRecipes;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 import std.bytes.Bytes;
 
 /** Materia project entrypoint for the MachineKit motor/shaft/bearing assembly. */

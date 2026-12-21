@@ -18,7 +18,7 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 
 typedef AssemblyClosureResidual = {
   var joint:String;

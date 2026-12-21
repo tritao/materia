@@ -13,7 +13,7 @@ import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact;
 import materia.project.ScrewEntrySearchBounds;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 import std.bytes.Bytes;
 import std.wire.JsonWire;
 import std.wire.WireFailure;

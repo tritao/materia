@@ -5,7 +5,7 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 import std.bytes.Bytes;
 
 /**

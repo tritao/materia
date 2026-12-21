@@ -6,7 +6,7 @@ import cadkit.Face;
 import cadkit.modeling.Vector;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
-import cadkit.units.LengthUnits;
+import spatialkit.LengthUnit;
 import toolpathkit.geometry.Point3;
 
 /** One simple closed XY boundary, in machine metres. */
@@ -239,7 +239,7 @@ class CamContour {
   }
 
   static function unitScale(unit:String):Float {
-    var factor = LengthUnits.factorToMillimetres(unit);
+    var factor = LengthUnit.tryMillimetresPerUnit(unit);
     if (factor == null) throw 'Unsupported CAM unit "$unit"';
     return factor * 0.001;
   }

@@ -18,7 +18,7 @@ import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.MaterialLibrary;
 import materia.project.MeshMassProperties;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationCodec;
 

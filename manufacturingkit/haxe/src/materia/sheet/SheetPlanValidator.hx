@@ -3,7 +3,7 @@ package materia.sheet;
 import materia.project.CanonicalJson;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 
 private typedef Rect = {
   var x:Float;

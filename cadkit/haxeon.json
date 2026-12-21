@@ -10,6 +10,9 @@
   ],
   "scopeSourceRoots": false,
   "dependencies": {
+    "spatialkit": {
+      "path": "../spatialkit"
+    },
     "kinematicskit": {
       "path": "../kinematicskit"
     },

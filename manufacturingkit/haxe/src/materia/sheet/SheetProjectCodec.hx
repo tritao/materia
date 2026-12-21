@@ -3,7 +3,7 @@ package materia.sheet;
 import materia.casting.CastingRecordCodec;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonField;

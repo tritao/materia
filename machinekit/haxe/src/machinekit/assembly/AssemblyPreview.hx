@@ -14,7 +14,7 @@ import materia.assembly.AssemblyDefinition.AssemblyComponentDefinition;
 import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
-import materia.units.LengthUnit;
+import spatialkit.LengthUnit;
 
 /**
  * Builds Materia scene artifacts from MachineKit assemblies. Occurrences whose components share a
