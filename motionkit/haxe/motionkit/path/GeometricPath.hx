@@ -4,6 +4,37 @@ import motionkit.program.MotionPath;
 
 /** Immutable ordered geometric path made from reusable primitives. */
 class GeometricPath implements MotionPath {
+  /** A moving junction needs continuous tangent and curvature vector. */
+  public static function joinsC2(before:PathPrimitive, after:PathPrimitive):Bool {
+    var arriving = PoseDerivatives.ofGeometry(before, before.length());
+    var leaving = PoseDerivatives.ofGeometry(after, 0.0);
+    var eps = 64 * 2.220446049250313e-16;
+    if (before.kind() != PathPrimitiveKind.Circular && after.kind() != PathPrimitiveKind.Circular) {
+      var ka = before.curvatureAt(before.length()), kb = after.curvatureAt(0.0);
+      if (Math.abs(ka - kb) > eps * Math.max(1.0, Math.max(Math.abs(ka), Math.abs(kb)))) return false;
+    }
+    // A trimmed line reconstructs its unit tangent by subtracting its
+    // translated endpoints. Bound that conditioning, rather than mistaking
+    // coordinate roundoff on a short remainder for an authored corner.
+    var coordinateScale = 0.0;
+    for (point in [
+      before.pointAt(0.0),
+      before.pointAt(before.length()),
+      after.pointAt(0.0),
+      after.pointAt(after.length())
+    ]) coordinateScale = Math.max(coordinateScale,
+      Math.max(Math.abs(point.x), Math.max(Math.abs(point.y), Math.abs(point.z))));
+    var tangentUncertainty = eps * Math.max(1.0,
+      coordinateScale / Math.max(1e-30, Math.min(before.length(), after.length())));
+    for (axis in 0...3) {
+      if (Math.abs(arriving.linear[axis] - leaving.linear[axis]) > tangentUncertainty) return false;
+      var secondScale = Math.max(1.0,
+        Math.max(Math.abs(arriving.linearSecond[axis]), Math.abs(leaving.linearSecond[axis])));
+      if (Math.abs(arriving.linearSecond[axis] - leaving.linearSecond[axis])
+        > (eps + tangentUncertainty) * secondScale) return false;
+    }
+    return true;
+  }
   public final primitives:Array<PathPrimitive>;
   public final totalLength:Float;
   final cumulativeLengths:Array<Float>;

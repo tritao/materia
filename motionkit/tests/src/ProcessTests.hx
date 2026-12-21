@@ -381,6 +381,7 @@ class ProcessTests extends MotionKitTestSupport {
       velocity,
       acceleration,
       jerk,
+      [for (_ in jerk) "ProcessTests explicit scenario jerk input"],
       new StartTolerances([for (scale in scales) 0.02 * scale],
       [for (scale in scales) 0.02 * scale],
       [for (scale in scales) 0.02 * scale]),

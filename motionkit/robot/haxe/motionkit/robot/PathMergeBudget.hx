@@ -5,7 +5,7 @@ import motionkit.path.PosePositionBound;
 import motionkit.planner.JointPathPolynomial;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingBackend;
-import motionkit.planner.ToppraPathTiming;
+import motionkit.planner.StreamingPathTimingBackend;
 import motionkit.robot.ProgramCompiler.PendingMotion;
 
 /** Spend only the Cartesian path allowance not already used by geometry and native lowering. */
@@ -44,7 +44,7 @@ class PathMergeBudget {
       curve:Null<JointPathSamples>,
       seconds:Float,
       projection:Null<CouplingProjection>):Null<MergeErrorBudget> {
-    if (path == null || curve == null || !Std.isOfType(timing, ToppraPathTiming)) return null;
+    if (path == null || curve == null || !Std.isOfType(timing, StreamingPathTimingBackend)) return null;
     var used = 0.0, allowed = Math.POSITIVE_INFINITY;
     if (path.authoredGeometry != null) {
       if (path.geometryDeviationBound == null) return null;
@@ -61,20 +61,26 @@ class PathMergeBudget {
       if (local < -1e-12 || end > length + 1e-12) return null;
       local = Math.max(0, local);
       end = Math.min(length, end);
-      var control = JointPathPolynomial.bernstein(JointPathPolynomial.coefficients(curve, span));
-      var cartesian = [for (axis in [solver.x, solver.y,
-        solver.z])[for (value in control[axis.jointIndices[0]])(value - axis.jointOffset(0)) / axis.jointScale(0)]];
+      var cartesian =
+        [for (axis in [solver.x, solver.y, solver.z])[for (value in JointPathPolynomial.bernsteinJoint(curve,
+        span,
+        axis.jointIndices[0]))(value - axis.jointOffset(0)) / axis.jointScale(0)]];
       var bound = (cast primitive:PosePositionBound).positionErrorBound(cartesian, local, end);
       if (!Math.isFinite(bound) || bound < 0) return null;
       interpolation = Math.max(interpolation, bound);
     }
-    var nativeTiming:ToppraPathTiming = cast timing;
-    var loweringSquared = 0.0;
-    for (axis in [solver.x, solver.y, solver.z]) {
-      var error = nativeTiming.loweringTolerance / Math.abs(axis.jointScale(0));
-      loweringSquared += error * error;
-    }
-    var lowering = Math.sqrt(loweringSquared);
+    var nativeTiming:StreamingPathTimingBackend = cast timing;
+    var tolerances = nativeTiming.loweringJointTolerances(curve.jointCount);
+    var errors = [for (axis in [solver.x,
+      solver.y, solver.z]) tolerances[axis.jointIndices[0]] / Math.abs(axis.jointScale(0))];
+    var largest = 0.0;
+    for (error in errors) largest = Math.max(largest, error);
+    if (!Math.isFinite(largest) || largest <= 0) return null;
+    // Scaling avoids squaring subnormal or very large per-axis errors.
+    // The arithmetic reserve below also covers this three-coordinate norm.
+    var squares = 0.0;
+    for (error in errors) squares += (error / largest) * (error / largest);
+    var lowering = largest * Math.sqrt(squares);
     var remaining = allowed - used - interpolation - lowering;
     remaining -= 512 * 2.220446049250313e-16 * (allowed + used + interpolation + lowering + path.length());
     if (!Math.isFinite(remaining) || remaining <= 0) return null;

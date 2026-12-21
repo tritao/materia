@@ -1,11 +1,10 @@
 package motionkit.planner;
 
 import motionkit.path.NativeJointPath;
-import motionkit.path.PathTimeLaw;
-import motionkit.trajectory.Trajectory;
 
 /** Reachability timing using the native TOPP-RA Seidel LP backend. */
-class ToppraPathTiming implements PathTimingBackend {
+class ToppraPathTiming implements StreamingPathTimingBackend {
+  public function boundsJerk():Bool return false;
   public final loweringTolerance:Float;
   /**
     Paths timed in more than one window, and how many times their windows' boundary speeds had to be lowered before
@@ -22,11 +21,15 @@ class ToppraPathTiming implements PathTimingBackend {
   }
 
   public function prepareStream(path:JointPathSamples,
-      limits:PathTimingLimits, maxPendingWindows:Int):PathTimingStream {
+      limits:PathTimingLimits,
+      maxPendingWindows:Int,
+      ?loweringTolerances:Array<Float>):PathTimingStream {
     validate(path, limits);
     var nativePath = new NativeJointPath(path);
     try {
-      var stream = nativePath.prepareTimingStream(limits, loweringTolerance, maxPendingWindows);
+      var stream = nativePath.prepareTimingStream(limits,
+        PathLoweringBudget.select(loweringJointTolerances(path.jointCount), loweringTolerances),
+        maxPendingWindows);
       stream.windowObserver = windows -> {
         if (windows > 1) windowedPaths++;
       };
@@ -38,19 +41,9 @@ class ToppraPathTiming implements PathTimingBackend {
     }
   }
 
-  @:allow(motionkit.planner.PathTimingStream) static function ownResult(law:PathTimeLaw,
-      trajectory:Trajectory):TimedPath {
-    try return new TimedPath(trajectory,
-      distance -> law.distanceToTime(distance),
-      [],
-      () -> law.dispose(),
-      seconds -> law.timesToDistances(seconds),
-      () -> law.bindingConstraints());
-    catch (error:Dynamic) {
-      trajectory.dispose();
-      law.dispose();
-      throw error;
-    }
+  public function loweringJointTolerances(jointCount:Int):Array<Float> {
+    if (jointCount <= 0) throw "TOPP-RA lowering needs a positive joint count";
+    return [for (_ in 0...jointCount) loweringTolerance];
   }
 
   static function validate(path:JointPathSamples, limits:PathTimingLimits):Void {
@@ -62,29 +55,6 @@ class ToppraPathTiming implements PathTimingBackend {
 
   /** Whole-path timing is the same stream drained to completion, retaining its exact distance laws. */
   public function time(path:JointPathSamples, limits:PathTimingLimits):TimedPath {
-    var stream = prepareStream(path, limits, path.s.length - 1);
-    var series = new TimedPathSeries();
-    try {
-      var done = false;
-      while (!done) switch stream.step() {
-        case Waiting:
-        case Done:
-          done = true;
-        case Ready(preview):
-          var timed = preview.commitTiming();
-          try series.append(timed, preview.startDistance, preview.endDistance, preview.firstStage);
-          catch (error:Dynamic) {
-            timed.releaseDistanceMap();
-            timed.trajectory.dispose();
-            throw error;
-          }
-      }
-      stream.dispose();
-      return series.finish();
-    } catch (error:Dynamic) {
-      stream.dispose();
-      series.dispose();
-      throw error;
-    }
+    return prepareStream(path, limits, path.s.length - 1).drain();
   }
 }

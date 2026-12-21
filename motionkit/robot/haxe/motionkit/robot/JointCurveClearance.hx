@@ -15,7 +15,7 @@ class JointCurveClearance implements JointPathClearanceProof {
   public final contact:Bool;
   public final policy:Null<Pose3->Bool>;
   final guard:Null<(Pose3, Float) -> Bool>;
-  final tolerance:Float;
+  final tolerance:Array<Float>;
   final snapshot:JointPathSamples;
   final envelope:kinematicskit.ClearanceMotionEnvelope;
   final loweringDelta:Array<Float>;
@@ -26,15 +26,16 @@ class JointCurveClearance implements JointPathClearanceProof {
   public var failure(default, null):Null<ClearanceViolation> = null;
   public function new(world:ClearanceWorld,
       path:JointPathSamples,
-      tolerance:Float,
+      tolerance:Array<Float>,
       contact:Bool,
       ?policy:Pose3->Bool,
       ?guard:(Pose3, Float) -> Bool) {
-    if (world == null || path == null || !Math.isFinite(tolerance)
-      || tolerance <= 0) throw "Curve clearance requires a world and finite positive lowering tolerance";
+    if (world == null || path == null
+      || tolerance == null || tolerance.length != path.jointCount || tolerance.filter(value -> !Math.isFinite(value)
+      || value <= 0).length != 0) throw "Curve clearance requires a world and finite positive lowering tolerance";
     if (policy != null && guard == null) throw "Contact permission requires a conservative neighborhood guard";
     this.world = world;
-    this.tolerance = tolerance;
+    this.tolerance = tolerance.copy();
     this.contact = contact;
     this.policy = policy;
     this.guard = guard;
@@ -48,11 +49,11 @@ class JointCurveClearance implements JointPathClearanceProof {
       }
     }
     for (j in 0...lower.length) {
-      lower[j] -= 1.01 * tolerance;
-      upper[j] += 1.01 * tolerance;
+      lower[j] -= 1.01 * tolerance[j];
+      upper[j] += 1.01 * tolerance[j];
     }
     envelope = world.motionEnvelope(lower, upper);
-    loweringDelta = envelope.bounds([for (_ in lower) 1.01 * tolerance]);
+    loweringDelta = envelope.bounds([for (value in tolerance) 1.01 * value]);
   }
   public function samePolicy(world:ClearanceWorld,
       contact:Bool,
@@ -62,9 +63,11 @@ class JointCurveClearance implements JointPathClearanceProof {
     && (this.policy == null ? policy == null : policy != null && Reflect.compareMethods(this.policy,
     policy)) && (this.guard == null ? guard == null : guard != null && Reflect.compareMethods(this.guard,
     guard));
-  public function covers(path:JointPathSamples, tolerance:Float):Bool {
-    if (!checked || failedSpan >= 0 || !Math.isFinite(tolerance) || tolerance <= 0 || tolerance > this.tolerance
+  public function covers(path:JointPathSamples, tolerance:Array<Float>):Bool {
+    if (!checked || failedSpan >= 0 || tolerance == null || tolerance.length != this.tolerance.length
       || path.s.length != snapshot.s.length || path.jointCount != snapshot.jointCount) return false;
+    for (joint in 0...tolerance.length) if (!Math.isFinite(tolerance[joint])
+      || tolerance[joint] <= 0 || tolerance[joint] > this.tolerance[joint]) return false;
     // Re-aligned distance grids may change Hermite coefficients slightly.
     // Compare polynomial ranges, not an arbitrary tolerance on the grid.
     for (span in 0...path.s.length - 1) {
@@ -74,7 +77,7 @@ class JointCurveClearance implements JointPathClearanceProof {
       for (j in 0...a.length) {
         var error = 0.0;
         for (k in 0...6) error += Math.abs(a[j][k] - b[j][k]);
-        if (!Math.isFinite(error) || error > this.tolerance * 0.01) return false;
+        if (!Math.isFinite(error) || error > this.tolerance[j] * 0.01) return false;
       }
     }
     return true;
@@ -111,10 +114,11 @@ class JointCurveClearance implements JointPathClearanceProof {
       for (j in 0...q.length) {
         var error = Math.abs(q[j] - actual[j]);
         worstError = Math.max(worstError, error);
-        if (error
-          > 1.01 * tolerance + 1e-10) throw 'Lowered joint $j exceeds certified error: $error > ${1.01*tolerance}';
+        if (error > 1.01
+          * tolerance[j] + 1e-10) throw 'Lowered joint $j exceeds certified error: $error > ${1.01*tolerance[j]}';
       }
-      worstRatio = Math.max(worstRatio, world.auditDisplacement(q, actual, [for (_ in q) 1.01 * tolerance], envelope));
+      worstRatio = Math.max(worstRatio,
+        world.auditDisplacement(q, actual, [for (value in tolerance) 1.01 * value], envelope));
       samples++;
     }
     Sys.println("PROCESS_PATH_CLEARANCE_AUDIT " + haxe.Json.stringify({
@@ -130,7 +134,7 @@ class JointCurveClearance implements JointPathClearanceProof {
     var errors = [for (j in 0...q.length) {
       var e = 0.0;
       for (v in control[j]) e = Math.max(e, Math.abs(v - q[j]));
-      e + 1.01 * tolerance;
+      e + 1.01 * tolerance[j];
     }];
     var delta = envelope.bounds(errors);
     var contactHere = contact;

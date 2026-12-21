@@ -394,6 +394,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
       [for (_ in 0...count) 1.0],
       [for (_ in 0...count) 2.0],
       [for (_ in 0...count) 20.0],
+      [for (_ in 0...count) "ToolFreedomTests explicit scenario jerk input"],
       StartTolerances.uniform(count, 0.001, 0.001, 0.001),
       null,
       0.01,

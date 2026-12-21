@@ -149,6 +149,83 @@ class CoreXyTests extends MotionKitTestSupport {
       diagonal, opposite, tooFast, timedSingle.trajectory, timedDiagonal.trajectory]) trajectory.dispose();
     timedSingle.releaseDistanceMap();
     timedDiagonal.releaseDistanceMap();
+
+    var driveLimited = new motionkit.robot.MotorSpaceConstraints([[1.0, 1.0], [1.0, -1.0]],
+      [5.0, 5.0],
+      null,
+      [1.0, 1.0],
+      [2.0, 2.0],
+      ["OM-R1 fixture motor A", "OM-R1 fixture motor B"]);
+    var smooth = driveLimited.move([0.0, 0.0], [0.1, 0.1], [10.0, 10.0], [100.0, 100.0], [10000.0, 10000.0]);
+    driveLimited.validate(smooth);
+    check(smooth.durationSeconds() > 1.0, "a diagonal rapid obeys the shared motor's jerk rather than axis jerk alone");
+    var middle = smooth.evaluate(smooth.durationSeconds() / 2.0).positions;
+    near(middle[0], middle[1], "motor-limited rapids retain their admitted straight geometry");
+    smooth.dispose();
+    for (coefficients in [[[0.0,
+      0.0, 1.0], [0.0, 0.0, 1.0]], [[0.0, 0.0, 0.0, 1.0 / 3.0], [0.0, 0.0, 0.0, 1.0 / 3.0]]]) {
+      var excessive = Trajectory.fromSegments([{
+        timeFromStartNs: Int64.ofInt(0),
+        durationNs: Int64.ofInt(100000000),
+        coefficients: coefficients
+      }]);
+      var refused = false;
+      try driveLimited.validate(excessive) catch (_:Dynamic) refused = true;
+      check(refused, "motor-space certification rejects an isolated acceleration or jerk excess below its speed cap");
+      excessive.dispose();
+    }
+    var model = new RobotModel("jerk-row-fixture");
+    var base = model.addLink(new Link("base"));
+    for (id in ["x", "y", "motor"]) {
+      var body = model.addLink(new Link(id));
+      var joint = model.addJoint(new Joint(id,
+        id == "motor" ? robotkit.model.JointType.Continuous : robotkit.model.JointType.Prismatic,
+        base,
+        body));
+      joint.limits = new robotkit.model.JointLimits(-1, 1, 5, null, 1);
+      if (id == "motor") joint.limits.setJerk(2, "OM-R1 explicit shared motor assumption");
+    }
+    model.addCoupling(new robotkit.model.JointCoupling("xm", "x", "motor", 1, 0));
+    model.addCoupling(new robotkit.model.JointCoupling("ym", "y", "motor", 1, 0));
+    var derived = motionkit.robot.MotorSpaceConstraints.of(model, ["x", "y"]);
+    check(derived.rows.length == 1 && derived.jerks[0] == 2 && derived.jerkProvenance[0].indexOf("shared motor") >= 0,
+      "shared motor rows carry their stated jerk and provenance without summing axis jerk caps");
+    var missing = false;
+    var zero = [0.0, 0.0], goal = [0.1, 0.1];
+    var path = new motionkit.planner.JointPathSamples([0.0, 1.0], [zero, goal], [goal, goal], [zero, zero]);
+    try motors.time(new motionkit.planner.ToppraPathTiming(),
+      path,
+      new motionkit.planner.PathTimingLimits([1.0, 1.0],
+      [2.0, 2.0],
+      null,
+      0,
+      0,
+      false,
+      [3.0, 3.0],
+      ["fixture x", "fixture y"])) catch (_:Dynamic) missing = true;
+    check(missing, "a jerk-timed augmented path rejects an unstated shared-drive jerk");
+    var affine = new motionkit.planner.AffinePathTiming(1e-9);
+    var jerkTimed = driveLimited.time(affine,
+      path,
+      new motionkit.planner.PathTimingLimits([1.0, 1.0],
+      [2.0, 2.0],
+      null,
+      0,
+      0,
+      false,
+      [3.0, 3.0],
+      ["fixture x", "fixture y"]));
+    driveLimited.validate(jerkTimed.trajectory);
+    check(jerkTimed.bindingConstraints.filter(binding -> binding.kind
+      == motionkit.planner.BindingConstraint.BindingConstraintKind.JointJerk).length > 0,
+      "affine timing reports its binding drive jerk through the shared time-law owner");
+    near(jerkTimed.distanceToTime(1.0),
+      jerkTimed.trajectory.durationSeconds(),
+      "affine timing retains the same distance-to-clock contract",
+      1e-9);
+    check(jerkTimed.trajectory.jointCount() == 2, "affine motor timing selects only physical output axes");
+    jerkTimed.releaseDistanceMap();
+    jerkTimed.trajectory.dispose();
   }
 
   public function testTwoBeltCompliance():Void {
@@ -260,6 +337,7 @@ class CoreXyTests extends MotionKitTestSupport {
       [for (limit in velocities) limit * 0.95],
       [for (limit in accelerations) limit * 0.95],
       [for (limit in accelerations) limit * 20.0],
+      [for (_ in accelerations) "CoreXyTests explicit scenario jerk input"],
       StartTolerances.uniform(2, virtual ? 2.5e-5 : 1e-5, 0.02, 0.02));
     var options = new PlanCheckOptions();
     options.steady = steady;

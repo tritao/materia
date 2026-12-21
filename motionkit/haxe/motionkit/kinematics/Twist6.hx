@@ -10,8 +10,8 @@ class Twist6 {
   public final angularZ:Float;
 
   public function new(linearX:Float, linearY:Float, linearZ:Float, angularX:Float, angularY:Float, angularZ:Float) {
-    for (value in [linearX, linearY,
-      linearZ, angularX, angularY, angularZ]) if (!Math.isFinite(value)) throw "Twist6 components must be finite";
+    if (!Math.isFinite(linearX) || !Math.isFinite(linearY) || !Math.isFinite(linearZ) || !Math.isFinite(angularX)
+      || !Math.isFinite(angularY) || !Math.isFinite(angularZ)) throw "Twist6 components must be finite";
     this.linearX = linearX;
     this.linearY = linearY;
     this.linearZ = linearZ;

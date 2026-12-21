@@ -8,7 +8,7 @@ import motionkit.path.PoseMath;
 import motionkit.path.PosePath;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingBackend;
-import motionkit.planner.ToppraPathTiming;
+import motionkit.planner.StreamingPathTimingBackend;
 import motionkit.robot.ProgramCompiler.PendingMotion;
 import motionkit.robot.TimedMotionTransforms.TimedMotion;
 import motionkit.robot.TrajectoryClearanceProof.ClearanceEvent;
@@ -35,6 +35,7 @@ typedef PlanCertificationContext = {
   var shapingDelay:Float;
   var shapingTail:Float;
   var shapingDeviation:Float;
+  var retimingBudget:Null<RetimingErrorBudget>;
   /** Record a rejected merge even if a later certification check fails. */
   var mergeRefused:String->Void;
 }
@@ -72,7 +73,8 @@ class PlanCertification {
       if (context.configurationConstraint != null) context.configurationConstraint.checkTrajectory(timedMotion,
         context.controllerPeriodSeconds);
       mark("configurationCheck");
-      var planLimits = pending.path == null ? context.limits : context.limits.withoutJerk();
+      var planLimits = pending.path == null
+        || context.timing.boundsJerk() ? context.limits : context.limits.withoutJerk();
       var mergedPlan:Null<ExecutionPlan> = null;
       // A merged path follows what it replaces closely but not exactly: should it break a limit anyway, it is a
       // refusal, and the path goes unmerged (`transforms.executed`: as lowered, or shaped from the pre-shape merge).
@@ -107,17 +109,21 @@ class PlanCertification {
       plan = completedPlan;
       mark("executionPlanCreation");
       var taskProof:Null<JointCurveTask> = null;
-      if (pending.path != null
-        && pending.geometryRefined && pending.geometryCurve != null && pending.authoredPolyline == null
+      var geometryPath = pending.path, geometryCurve = pending.geometryCurve;
+      if (geometryPath != null
+        && pending.geometryRefined && geometryCurve != null && pending.authoredPolyline == null
         && Std.isOfType(context.timing,
-        ToppraPathTiming) && context.projection == null && context.motorSpace == null) {
+        StreamingPathTimingBackend) && context.projection == null && context.motorSpace == null) {
         var arm:Null<robotkit.manipulation.KinematicGroup> = null;
         if (Std.isOfType(context.solver,
           ManipulatorKinematics)) arm = cast(context.solver, ManipulatorKinematics).manipulator;
         else if (Std.isOfType(context.solver, EaikKinematics)) arm = cast(context.solver, EaikKinematics).manipulator;
         if (arm != null) {
-          var nativeTiming:ToppraPathTiming = cast context.timing;
-          taskProof = JointCurveTask.prove(arm, pending.path, pending.geometryCurve, nativeTiming.loweringTolerance);
+          var nativeTiming:StreamingPathTimingBackend = cast context.timing;
+          taskProof = JointCurveTask.prove(arm,
+            geometryPath,
+            geometryCurve,
+            nativeTiming.loweringJointTolerances(geometryCurve.jointCount));
         }
       }
       mark("taskSpaceCertificate");
@@ -148,14 +154,56 @@ class PlanCertification {
       recordClearance(completedPlan, pending, timedMotion);
       mark("clearanceReport");
       var check = context.planCheck;
+      var history:Null<PlanCheckHistory> = null;
       if (check != null && check.checks()) {
-        var result = check.check(completedPlan, pending.opIndex, pending.feed);
+        var captured = pending.retainContext == null && pending.path != null ? null : check.checkCaptured(completedPlan,
+          pending.opIndex,
+          pending.feed);
+        var result = captured == null ? check.check(completedPlan, pending.opIndex, pending.feed) : captured.result;
+        if (captured != null) history = captured.history;
         result.locate(pending.times, pending.opDistances());
         completedPlan.checked = result;
         if (check.options.rejects && result.diagnostics.length
           > 0) throw 'plan check: ${[for (diagnostic in result.diagnostics) diagnostic.describe()].join("; ")}';
       }
       mark("planCheck");
+      if (Sys.getEnv("MOTIONKIT_MEASURE_DERIVATIVES") == "1") {
+        var report = completedPlan.report;
+        var velocity = report.checks[TrajectoryCoreConstants.MK_CHECK_VELOCITY];
+        var acceleration = report.checks[TrajectoryCoreConstants.MK_CHECK_ACCELERATION];
+        var jerk = report.checks[TrajectoryCoreConstants.MK_CHECK_JERK];
+        Sys.println("MOTION_DERIVATIVE_REPORT " + haxe.Json.stringify({
+          caseName: Sys.getEnv("MOTIONKIT_MEASURE_CASE"),
+          op: pending.opIndex,
+          planId: Int64.toStr(id),
+          durationSeconds: completedPlan.durationSeconds,
+          path: pending.path != null,
+          velocity: velocity.value,
+          acceleration: acceleration.value,
+          axisJerk: Math.isFinite(jerk.value) ? jerk.value : null,
+          unboundedJerk: !Math.isFinite(jerk.value),
+          jerkStatus: jerk.status,
+          jerkJoint: jerk.joint,
+          jerkTimeSeconds: jerk.timeSeconds,
+          discontinuousDerivative: Math.isFinite(jerk.value) ? null : jerk.derivativeOrder
+        }));
+      }
+      var capture = pending.retainContext;
+      if (capture != null || pending.path == null) {
+        var owned = capture != null
+          ? capture(timedMotion) : PathExecutionContext.joint(timedMotion.durationNanoseconds(),
+          pending.opIndex,
+          shaped,
+          context.retimingBudget);
+        try {
+          if (history != null && Std.isOfType(owned,
+            PathExecutionContext)) cast(owned, PathExecutionContext).attachCheckHistory(history);
+          completedPlan.attachContext(owned);
+        } catch (error:Dynamic) {
+          owned.dispose();
+          throw error;
+        }
+      }
       return completedPlan;
     } catch (error:Dynamic) {
       if (plan != null) plan.dispose();
@@ -185,7 +233,7 @@ class PlanCertification {
     if (pending.geometryClearance) {
       var closest:Null<robotkit.manipulation.ClearanceViolation> = null, when = 0.0;
       for (i in 0...8) {
-        var t = duration * (i + 0.5) / 8, q = motion.evaluate(t).positions;
+        var t = duration * (i + 0.5) / 8, q = motion.evaluatePositions(t);
         var found = world.closest(q, false);
         if (found != null
           && (closest == null || found.distance < (cast closest:robotkit.manipulation.ClearanceViolation).distance)) {
@@ -292,9 +340,11 @@ class PlanCertification {
     var tolerance = authoredPolyline == null && path.authoredGeometry
       == null ? context.positionTolerance : authoredPolyline == null ? path.blendTolerance : blendTolerance;
     var failure:Null<String> = null;
+    var positions:Array<Float> = [];
     function inspect(distance:Float, time:Float):Void {
       var desired = path.waypointAt(distance);
-      var actual = context.solver.forward(plan.evaluate(time).positions);
+      plan.evaluatePositionsInto(time, positions);
+      var actual = context.solver.forward(positions);
       var authoredBound:Null<Float> = null;
       if (authoredPolyline == null && path.authoredGeometry != null && path.geometryDeviationBound != null) {
         // Triangle inequality: the authored corner certificate plus the error

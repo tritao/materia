@@ -56,6 +56,26 @@ class ProgramBlock {
     plan.dispose();
   }
 
+  /** Transfer a separately admitted Held revision into the same program
+   * owner, preserving the unconsumed future and aligned progress metadata.
+   * Executor arrays must already have detached the retired publications.
+   */
+  public function replacePrefix(count:Int,
+      plan:ExecutionPlan,
+      op:Int,
+      length:Float,
+      distances:Array<Float>,
+      times:Array<Float>):Void {
+    if (count < 1 || count > plans.length || plan == null || distances == null || times == null
+      || distances.length != times.length) throw "Program replacement requires an owned prefix and aligned progress";
+    for (_ in 0...count) retireFirstPlan();
+    plans.unshift(plan);
+    opIndices.unshift(op);
+    pathLengths.unshift(length);
+    pathDistances.unshift(distances);
+    pathTimes.unshift(times);
+  }
+
   public function close(barrier:Null<ProgramBarrier>):Void {
     if (complete) throw "Program block is already complete";
     this.barrier = barrier;

@@ -69,6 +69,7 @@ class MotionSession {
   }
 
   public function hold():Bool {
+    resumePending = false;
     requireReady();
     if ((switch (state) {
       case Idle: true;

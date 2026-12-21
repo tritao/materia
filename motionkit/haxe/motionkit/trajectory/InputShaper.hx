@@ -4,6 +4,8 @@ package motionkit.trajectory;
 enum InputShaperKind {
   /** Zero vibration: two impulses, half a damped period apart. The shortest, the least robust to a wrong frequency. */
   ZV;
+  /** Zero vibration and derivative: ZV convolved with itself, robust to first-order frequency error. */
+  ZVD;
   /** Modified zero vibration: three impulses over three quarters of a period; leaves under 10 % of the vibration for a frequency 10 % off (ZV about twice that). */
   MZV;
   /** Extra insensitive: three impulses over a whole period, the longest tail; designed to keep vibration under 5 % across a band around the frequency. */
@@ -26,11 +28,13 @@ class InputShaper {
   /** Vibration the extra-insensitive shaper tolerates at its design frequency, as a fraction of the unshaped one. */
   static inline var EI_VIBRATION:Float = 0.05;
 
-  /** A shaper by the name its kind goes by in a project (`zv`, `mzv`, `ei`). */
+  /** A shaper by the name its kind goes by in a project (`zv`, `zvd`, `mzv`, `ei`). */
   public static function named(kind:String, frequency:Float, damping:Float):InputShaper {
     var found = switch kind {
       case "zv":
         InputShaperKind.ZV;
+      case "zvd":
+        InputShaperKind.ZVD;
       case "mzv":
         InputShaperKind.MZV;
       case "ei":
@@ -73,6 +77,9 @@ class InputShaper {
       case ZV:
         times = [0.0, halfPeriod];
         weights = [1.0, decay];
+      case ZVD:
+        times = [0.0, halfPeriod, 2.0 * halfPeriod];
+        weights = [1.0, 2.0 * decay, decay * decay];
       case MZV:
         var first = 1.0 - 1.0 / Math.sqrt(2.0);
         times = [0.0, 0.75 * halfPeriod, 1.5 * halfPeriod];

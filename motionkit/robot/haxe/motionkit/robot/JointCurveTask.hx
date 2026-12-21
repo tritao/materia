@@ -24,7 +24,7 @@ class JointCurveTask {
   public var positionTolerance(default, null):Float = Math.POSITIVE_INFINITY;
   public var queries(default, null):Int = 0;
 
-  function new(arm:KinematicGroup, path:PosePath, curve:JointPathSamples, tolerance:Float) {
+  function new(arm:KinematicGroup, path:PosePath, curve:JointPathSamples, tolerance:Array<Float>) {
     this.arm = arm;
     this.path = path;
     this.curve = curve;
@@ -36,7 +36,7 @@ class JointCurveTask {
         upper[j] = Math.max(upper[j], value);
       }
     }
-    lowering = [for (_ in lower) 1.01 * tolerance];
+    lowering = [for (value in tolerance) 1.01 * value];
     for (j in 0...lower.length) {
       lower[j] -= lowering[j];
       upper[j] += lowering[j];
@@ -54,8 +54,9 @@ class JointCurveTask {
   }
 
   public static function prove(arm:KinematicGroup,
-      path:PosePath, curve:JointPathSamples, tolerance:Float):Null<JointCurveTask> {
-    if (!Math.isFinite(tolerance) || tolerance <= 0 || curve.jointCount != arm.group.count()
+      path:PosePath, curve:JointPathSamples, tolerance:Array<Float>):Null<JointCurveTask> {
+    if (tolerance == null || tolerance.length != curve.jointCount || tolerance.filter(value -> !Math.isFinite(value)
+      || value <= 0).length != 0 || curve.jointCount != arm.group.count()
       || path.authoredGeometry != null || curve.s[0] != 0 || curve.end() != path.length()) return null;
     var allowed = path.primitives[0].startWaypoint().positionTolerance;
     for (primitive in path.primitives) {

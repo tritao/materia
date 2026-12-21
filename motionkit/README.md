@@ -140,6 +140,17 @@ machine.movePath(GeometricPath.lines([
 ]), PathPlanningOptions.blend(0.001));
 ```
 
+Exactly affine solvers declare both joint displacement per metre and their
+actual forward differential through `AffineJointMap`. The default affine
+timing backend uses these to allocate per-joint interpolation budgets whose
+combined Euclidean tool-position error is at most 1 µm relative to the admitted
+joint path. This includes independent rounding of follower rows and the map's
+conditioning; a generic inverse of the joint map is insufficient. Unmapped
+process coordinates and appended motor constraint rows retain their separate
+joint-space accuracy cap. All streams snapshot explicit per-joint budgets
+before preparation and use the same adaptive polynomial lowerer. Joint and
+motor velocity, acceleration and jerk still pass continuous certification.
+
 The runtime executes native trajectory plans on its owner clock and publishes
 queue depth and tagged progress through `RobotSnapshot`. MotionKit refills
 long paths in bounded plan chunks. Native HOLD and RESUME slow and restart the
@@ -155,6 +166,13 @@ and acceleration bounds are checked against polynomial extrema over the full
 trajectory when those limits are claimed. Jerk and continuity are reported
 separately; either can be `Unchecked` if its limit was not supplied. An
 unchecked check is not a safety guarantee.
+
+Derivative reports always measure polynomial extrema; jerk also checks segment joins.
+A position, velocity or acceleration jump beyond arithmetic and integer-clock
+uncertainty reports infinite jerk at that join, with the discontinuous
+derivative's order. A jerk claim fails there even if a separate continuity
+allowance would admit the jump. Without a jerk limit the measurement remains
+`Unchecked`; a finite measured value alone does not certify a drive limit.
 
 Cartesian task-space deviation is checked at samples no more than 1 ms apart
 for timed paths and manipulator programs. `Sampled` describes coverage at
@@ -193,6 +211,9 @@ Run the focused native-backed test with:
 ```sh
 ./haxeon/scripts/haxeon run --project motionkit/tests/haxeon.json
 ```
+
+The standalone native CMake suite uses Boost.Multiprecision headers
+(`libboost-dev` on Debian/Ubuntu) for its independent high precision composition fixtures.
 
 ### Sensor homing
 

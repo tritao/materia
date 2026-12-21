@@ -1,5 +1,6 @@
 package motionkit.planner;
 
+import motionkit.planner.PathTimingSnapshot.RetainedPathLaw;
 import motionkit.trajectory.Trajectory;
 import std.Int64;
 
@@ -22,6 +23,10 @@ class TimedPathSeries {
 
   public function new() {}
   public function durationTicks():Int64 return end;
+  public function retainedWindows():Int {
+    live();
+    return ranges.length;
+  }
   public function firstDistance():Float {
     live();
     return ranges[0].firstDistance;
@@ -94,6 +99,33 @@ class TimedPathSeries {
     }
   }
 
+  /** Capture only windows touching the requested closed clock interval. The
+   * caller supplies the range budget; exhaustion refuses before allocating
+   * any retained law. Retirement of this series cannot invalidate the result.
+   */
+  public function snapshot(beginNs:Int64, endNs:Int64, maxRanges:Int):PathTimingSnapshot {
+    live();
+    if (maxRanges <= 0 || Int64.compare(beginNs,
+      endNs) > 0 || Int64.compare(beginNs, ranges[0].begin) < 0 || Int64.compare(endNs,
+      end) > 0) throw "Path timing snapshot needs covered clock bounds and a positive range budget";
+    var selected:Array<TimedRange> = [];
+    for (range in ranges) if ((Int64.compare(range.end,
+      beginNs) > 0 || range == ranges[ranges.length - 1] && Int64.compare(range.end,
+      beginNs) == 0) && Int64.compare(range.begin,
+      endNs) <= 0) {
+      if (selected.length == maxRanges) throw "Path timing snapshot exceeds its retained range budget";
+      selected.push(range);
+    }
+    var owned:Array<RetainedPathLaw> = [];
+    try {
+      for (range in selected) owned.push(new RetainedPathLaw(range.timed.retainLaw(), range.begin, range.end));
+      return new PathTimingSnapshot(owned);
+    } catch (error:Dynamic) {
+      for (window in owned) window.law.dispose();
+      throw error;
+    }
+  }
+
   /** Transfers the joined output; its distance-law lifetime becomes the result's. */
   public function finish():TimedPath {
     live();
@@ -115,7 +147,8 @@ class TimedPathSeries {
             binding.kind,
             binding.limit));
           return bindings;
-        });
+        }, () -> snapshot(Int64.ofInt(0), end, ranges.length));
+      result.selectedJoints = ranges[0].timed.outputJoints();
       for (range in ranges) range.timed.trajectory.dispose();
       return result;
     } catch (error:Dynamic) {

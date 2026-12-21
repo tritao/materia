@@ -42,6 +42,19 @@ class TrajectoryStateBuffer {
     #end
   }
 
+  /** Copies only positions. Call between `acquire` and `release`. */
+  public static function copyPositions():Array<Float> {
+    var positions:Array<Float> = [];
+    copyPositionsInto(positions);
+    return positions;
+  }
+
+  /** Overwrites a caller-owned array. Call between `acquire` and `release`. */
+  public static function copyPositionsInto(positions:Array<Float>):Void {
+    positions.resize(state.get_joint_count());
+    for (joint in 0...positions.length) positions[joint] = state.get_position(joint);
+  }
+
   /** Copies the joint values the last native call wrote. Call between `acquire` and `release`. */
   public static function copyOut():TrajectoryState {
     var positions:Array<Float> = [];

@@ -486,7 +486,7 @@ interface MotionKitNative @target("portable") @library("motionkit_core") @depend
 		tolerance_count: u32,
 		require_feasible_path: u32,
 		max_pending_windows: u32,
-		clock_reserve: ptr<const<mk_path_clock_reserve>>,
+		clock_reserve: nullable<ptr<const<mk_path_clock_reserve>>>,
 		out_stream: ptr<mk_path_timing_stream_handle> @out @owned
 	) -> mk_result;
 	/**

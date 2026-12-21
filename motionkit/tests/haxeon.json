@@ -9,7 +9,8 @@
   "sourceRoots": [
     "src",
     "../../machinekit/examples/corexy",
-    "../../robotkit/tests/support"
+    "../../robotkit/tests/support",
+    "../../machinekit/examples/sheet-router/fem/contour-sampler"
   ],
   "dependencies": {
     "collisionkit-native": {"path": "../../collisionkit/native"},
@@ -45,7 +46,10 @@
         "../../robotkit/CMakeLists.txt",
         "../../robotkit/runtime/CMakeLists.txt",
         "../../robotkit/runtime/include/robotkit_runtime.h",
+        "../../robotkit/runtime/include/robotkit_runtime.hpp",
         "../../robotkit/runtime/include/robotkit_simkit.h",
+        "../../robotkit/runtime/src/runtime.cpp",
+        "../../robotkit/device_protocol/src/scheduled_core.rs",
         "../native/CMakeLists.txt",
         "../native/include/motionkit.h",
         "../../trajectorykit/native/src/trajectory.cpp",

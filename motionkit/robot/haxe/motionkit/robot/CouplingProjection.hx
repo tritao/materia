@@ -121,7 +121,9 @@ class CouplingProjection {
     }
   }
 
-  /** A copy of `source` in which every follower is again exactly the sum of its terms (after a lowering that treated joints independently). */
+  /** A copy satisfying each follower's linear identity to arithmetic roundoff.
+   * Already satisfied polynomial rows are retained to keep projection numerically idempotent.
+   */
   public function trajectory(source:Trajectory):Trajectory return source.projectCouplings(termFollowers,
     termLeaders,
     termRatios,

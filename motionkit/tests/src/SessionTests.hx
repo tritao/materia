@@ -4,6 +4,10 @@ import machinekit.assembly.LinearAxis;
 import motionkit.AxisTarget;
 import motionkit.MotionOptions;
 import machinekit.motionbridge.MachineKitRobotCompiler;
+import motionkit.event.ChannelKind;
+import motionkit.event.EventValue;
+import motionkit.event.HoldPolicy;
+import motionkit.event.TimedEvent;
 import motionkit.robot.MotionSystem;
 import motionkit.robot.SessionState;
 import motionkit.robot.StopDisposition;
@@ -11,18 +15,25 @@ import motionkit.path.ArcSegment;
 import motionkit.path.GeometricPath;
 import motionkit.path.LineSegment;
 import motionkit.path.PathPoint;
+import motionkit.path.PathTimeLaw;
 import motionkit.planner.PathPlanningOptions;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ExecutionPlan;
+import motionkit.trajectory.ValidationLimits;
 import robotkit.model.JointType;
 import robotkit.simulation.SimulationHarness;
+import robotkit.runtime.RobotRuntimeError;
+import robotkit.runtime.RobotRuntimeCompiler;
 import RobotKitRuntime;
 import robotkit.recording.RecordingRobot;
 import robotkit.recording.RobotRecording;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.core.RobotCommand;
+import robotkit.execution.ProcessChannelDeclaration;
+import robotkit.execution.ProcessEventValue;
 
 import MotionKitTestSupport.LaggingRobot;
+import MotionKitTestSupport.PendingRestartRuntime;
 import MotionKitTestSupport.SessionTransitionRig;
 import TrajectoryCore;
 
@@ -542,7 +553,7 @@ class SessionTests extends MotionKitTestSupport {
         check(true, "immediate replacement submits the new plan");
       case JointTargets(_, _):
         throw "immediate replacement did not submit a plan";
-      case Hold | Resume | Abort:
+      case Hold | Resume | Abort | FeedOverride(_):
         throw "immediate replacement unexpectedly submitted a lifecycle command";
     }
     runMotion(machine, simulationHarness);
@@ -568,6 +579,65 @@ class SessionTests extends MotionKitTestSupport {
       machine.update();
       simulationHarness.step(Int64.ofInt(tick));
     }
+    // Exercise the same transaction with a certified source and a non-Trajectory
+    // candidate. The callback needs the exact law clock, not an inverted joint q.
+    var source = @:privateAccess machine.activeTrajectory;
+    var stream = @:privateAccess machine.stream;
+    var initial = source.evaluate(0.0);
+    var limits = new ValidationLimits(source.jointCount(), Int64.ofInt(1), Int64.ofInt(0));
+    for (joint in 0...source.jointCount()) {
+      // This fixture includes the geared screw in rad/s and rad/s².
+      limits.velocity(joint, 200.0);
+      limits.acceleration(joint, 1000.0);
+    }
+    var tolerance = [for (_ in initial.positions) 1e-6];
+    var certified = ExecutionPlan.create(source,
+      limits,
+      Int64.ofInt(987),
+      initial.positions,
+      initial.velocities,
+      initial.accelerations,
+      tolerance,
+      tolerance,
+      tolerance);
+    var generated = 0, discarded = 0, submitted = 0;
+    var unrelatedStream = new motionkit.robot.TrajectoryStream(robot, true);
+    var wrongOwner = unrelatedStream.replaceTimedWithRetry(certified,
+      () -> robot.snapshot(), 0.01, 2, (state, sourceNs) -> {
+        generated++;
+        return 1;
+      }, (planned, state, observation, anchorNs) -> {
+      submitted++;
+      return planned;
+    }, planned -> discarded++, true);
+    check(wrongOwner == null && generated == 0 && submitted == 0 && discarded == 0,
+      "an unowned runtime publication refuses before deriving a replacement source state");
+    var candidate = stream.replaceTimedWithRetry(certified, () -> robot.snapshot(),
+      0.01, 2, (state, sourceNs) -> {
+        var expected = certified.evaluate(Int64.toFloat(sourceNs) * 1e-9);
+        for (joint in 0...state.positions.length) near(state.positions[joint],
+          expected.positions[joint],
+          "replacement uses certified source clock",
+          0);
+        generated++;
+        return {sourceNs: sourceNs, ordinal: generated};
+      }, (planned, state, observation, anchorNs) -> {
+      submitted++;
+      var chunkStart = @:privateAccess stream.references.get(Int64.toStr(observation.trajectoryTag));
+      check(chunkStart != null, "replacement resolves the executing publication tag");
+      var origin = Int64.sub(observation.trajectoryTimeNs,
+        Int64.add(Trajectory.nanoseconds(cast chunkStart), observation.trajectoryTagTimeNs));
+      check(Int64.compare(planned.sourceNs, Int64.sub(anchorNs, origin)) == 0,
+        "replacement preserves integer source clock and chunk offset");
+      if (submitted == 1) throw new RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE,
+        "fixture.replacement");
+      return planned;
+    }, planned -> {
+      discarded++;
+    });
+    check(candidate != null && candidate.ordinal == 2 && generated == 2 && discarded == 1,
+      "certified replacement retries once and releases only rejected candidate");
+    certified.dispose();
     robot.lateRejections = 1;
     var replacement = machine.moveAxes([new AxisTarget("x", 0.04)], options);
     check(replacement != null, "one late rejection is retried from a fresh snapshot");
@@ -588,6 +658,449 @@ class SessionTests extends MotionKitTestSupport {
     runMotion(machine, simulationHarness);
     near(base.snapshot().positions.get(0), 0.02, "stop-first fallback reaches target", 1e-5);
     simulationHarness.dispose();
+  }
+
+  public function testPublishedClockSuccessorHold():Void {
+    for (withSuccessor in [true, false]) {
+      var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
+      for (joint in blueprint.model.joints) joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
+        "Synthetic successor-clock fixture envelope, not a hardware rating");
+      var deployment = RobotRuntimeCompiler.compile(blueprint.model,
+        new robotkit.profile.RobotProfile(),
+        blueprint.runtime.revision,
+        blueprint.runtime.calibrationRevision);
+      var harness = new SimulationHarness(0.001);
+      var runtime = harness.simulation.addRobot(deployment);
+      var robot = new SimulatedRobot("published-successor",
+        runtime,
+        blueprint.model.name,
+        [for (link in blueprint.model.links) link.name],
+        [for (joint in blueprint.model.joints) joint.name]);
+      var origin = robot.snapshot().setpointPositions.get(0);
+      var whole = Trajectory.fromSegments([{
+        timeFromStartNs: Int64.ofInt(0),
+        durationNs: Trajectory.nanoseconds(3.0),
+        coefficients: [[origin, 0.0, 0.0, 0.1 / 27.0, -0.15 / 81.0, 0.06 / 243.0]]
+      }]);
+      var firstMotion = whole.sliceTicks(Int64.ofInt(0), Trajectory.nanoseconds(1.5));
+      var nextMotion = whole.sliceTicks(Trajectory.nanoseconds(1.5), Trajectory.nanoseconds(3.0));
+      var limits = new ValidationLimits(1,
+        Int64.ofInt(blueprint.runtime.revision),
+        Int64.ofInt(blueprint.runtime.calibrationRevision));
+      limits.velocity(0, 0.08);
+      limits.acceleration(0, 0.4);
+      limits.jerk(0, 1.0);
+      function plan(motion:Trajectory, id:Int):ExecutionPlan {
+        var state = motion.evaluate(0.0);
+        return ExecutionPlan.create(motion,
+          limits,
+          Int64.ofInt(id),
+          state.positions,
+          state.velocities,
+          state.accelerations,
+          [1e-6],
+          [1e-6],
+          [1e-6]);
+      }
+      var firstPlan = plan(firstMotion, 960), nextPlan = plan(nextMotion, 961);
+      firstPlan.markContinuing();
+      var session = new motionkit.robot.MotionSession();
+      var settings = new motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001);
+      var first = new motionkit.robot.PlanExecutor(robot, [0], session, null, null, settings);
+      var next = new motionkit.robot.PlanExecutor(robot, [0], session, null, null, settings);
+      first.start(firstPlan, false);
+      if (withSuccessor) next.start(nextPlan, true);
+      var tick = 0;
+      function step():Void {
+        try {
+          first.update();
+          next.update();
+        } catch (error:Dynamic) {
+          var observed = robot.snapshot();
+          throw 'Successor ownership withSuccessor=$withSuccessor tick=$tick fault=${observed.faultCode} '
+            + 'native=${observed.sessionState} host=${session.state} active=${observed.trajectoryActive} '
+            + 'tag=${Int64.toStr(observed.trajectoryTag)} tagNs=${Int64.toStr(observed.trajectoryTagTimeNs)} '
+            + 'sourceNs=${Int64.toStr(observed.trajectoryTimeNs)} queue=${observed.trajectoryQueueDepth}: $error';
+        }
+        harness.step(Int64.ofInt(tick++));
+      }
+      for (_ in 0...1480) step();
+      check(!first.completed, "predecessor is still executing when HOLD is requested");
+      if (withSuccessor) first.hold();
+      for (_ in 0...220) step();
+      check(runtime.snapshot().sessionState == RobotKitRuntimeConstants.RK_SESSION_HELD,
+        "boundary HOLD or ready underflow stop settles on the published source");
+      if (withSuccessor) {
+        check(next.elapsedSeconds > 0, "ready stop crosses into the queued successor");
+        check(first.completed, "a consumed predecessor retires while the shared session is Held");
+        check(!next.completed, "the physically Held successor remains owned");
+        check(first.heldSource() == null, "a retired predecessor cannot claim the Held source");
+        var owned = next.heldSource();
+        check(owned != null && owned.plan == nextPlan,
+          "the observed successor supplies its retained materialized source");
+        if (owned == null) throw "Held successor lost its observed source";
+        near(robot.snapshot().setpointPositions.get(0),
+          nextPlan.evaluate(Int64.toFloat(owned.timeNs) * 1e-9).positions[0],
+          "Held successor owns the actual source position",
+          1e-9);
+      } else {
+        check(session.state == Held, "host adopts the automatic ready stop as Held");
+        check(!first.completed, "automatic stop retains the unconsumed source");
+        check(next.heldSource() == null, "an unpublished successor cannot claim physical Held");
+        var owned = first.heldSource();
+        check(owned != null && owned.plan == firstPlan, "ready stop retains its actual materialized source");
+        if (owned == null) throw "Ready stop lost its observed source";
+        near(robot.snapshot().setpointPositions.get(0),
+          firstPlan.evaluate(Int64.toFloat(owned.timeNs) * 1e-9).positions[0],
+          "automatic ready stop remains on its source geometry",
+          1e-9);
+      }
+      first.clear();
+      next.clear();
+      firstPlan.dispose();
+      nextPlan.dispose();
+      firstMotion.dispose();
+      nextMotion.dispose();
+      whole.dispose();
+      harness.dispose();
+    }
+  }
+
+  public function testPublishedClockIdleHold():Void testPublishedClockCompletedHold(true);
+
+  public function testPublishedClockCompletedHold(?idleOwner:Bool = false):Void {
+    var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
+    for (joint in blueprint.model.joints) joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
+      "Synthetic completed-clock fixture envelope, not a hardware rating");
+    var deployment = RobotRuntimeCompiler.compile(blueprint.model,
+      new robotkit.profile.RobotProfile(),
+      blueprint.runtime.revision,
+      blueprint.runtime.calibrationRevision);
+    deployment.channels.push(new robotkit.execution.ProcessChannelDeclaration("clock.completed",
+      ProcessEventValue.Digital(false)));
+    var harness = new SimulationHarness(0.001);
+    var runtime = harness.simulation.addRobot(deployment);
+    var robot = new SimulatedRobot("published-completed",
+      runtime,
+      blueprint.model.name,
+      [for (link in blueprint.model.links) link.name],
+      [for (joint in blueprint.model.joints) joint.name]);
+    var origin = robot.snapshot().setpointPositions.get(0);
+    var whole = Trajectory.fromSegments([{
+      timeFromStartNs: Int64.ofInt(0),
+      durationNs: Trajectory.nanoseconds(idleOwner ? 0.01 : 3.0),
+      coefficients: [idleOwner ? [origin, 0.0, 0.0, 0.0, 0.0, 0.0] : [
+        origin,
+        0.0,
+        0.0,
+        0.1 / 27.0,
+        -0.15 / 81.0,
+        0.06 / 243.0
+      ]]
+    }]);
+    // Preserve the exact curve in short pieces, as production lowering does.
+    // The unsplit three-second quintic's conservative Bernstein clock bound
+    // exceeds this synthetic J=10 envelope; no drive limit is enlarged.
+    var pieces =
+      [for (i in 0...(idleOwner ? 1 : 60)) whole.sliceTicks(Trajectory.nanoseconds(i * (idleOwner ? 0.01 : 0.05)),
+      Trajectory.nanoseconds((i + 1) * (idleOwner ? 0.01 : 0.05)))];
+    var motion = Trajectory.concatenate(pieces);
+    for (piece in pieces) piece.dispose();
+    whole.dispose();
+    var limits = new ValidationLimits(1,
+      Int64.ofInt(blueprint.runtime.revision),
+      Int64.ofInt(blueprint.runtime.calibrationRevision));
+    limits.velocity(0, 0.08);
+    limits.acceleration(0, 0.4);
+    limits.jerk(0, 1.0);
+    var start = motion.evaluate(0.0);
+    var plan = ExecutionPlan.create(motion,
+      limits,
+      Int64.ofInt(962),
+      start.positions,
+      start.velocities,
+      start.accelerations,
+      [1e-6],
+      [1e-6],
+      [1e-6],
+      [new TimedEvent(Int64.ofInt(0), "clock.completed", EventValue.Digital(true), HoldPolicy.RestoreOnResume)]);
+    var session = new motionkit.robot.MotionSession();
+    var executor = new motionkit.robot.PlanExecutor(robot,
+      [0],
+      session,
+      null,
+      null,
+      new motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001));
+    var tick = 0;
+    function step():Void {
+      executor.update();
+      harness.step(Int64.ofInt(tick++));
+    }
+    executor.start(plan);
+    for (_ in 0...(idleOwner ? 0 : 2980)) step();
+    if (idleOwner) {
+      // Let the owner consume the final curve before the host can retire it.
+      // This also happens for output-only blocks in a real CNC program.
+      for (_ in 0...40) harness.step(Int64.ofInt(tick++));
+      check(runtime.snapshot().sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE,
+        "owner finished the published source before the local hold");
+      executor.hold();
+      for (_ in 0...3) step();
+      check(session.state == Held && executor.heldSource() == null,
+        "idle owner has no native held-source token for the local hold");
+      var position = robot.snapshot().setpointPositions.get(0);
+      executor.resume();
+      check(session.state == Running && !executor.completed,
+        "local resume leaves completion to the ordinary feedback-settling check");
+      step();
+      check(executor.completed && runtime.snapshot().sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE,
+        "completed local hold retires without submitting dummy motion");
+      near(robot.snapshot().setpointPositions.get(0), position, "local resume leaves the endpoint stationary", 1e-12);
+      executor.clear();
+      plan.dispose();
+      motion.dispose();
+      harness.dispose();
+      return;
+    }
+    executor.hold();
+    for (_ in 0...220) step();
+    var source = executor.heldSource();
+    check(source != null && Int64.compare(source.timeNs, motion.durationNanoseconds()) == 0,
+      "ready stop can consume the certified final rest before reaching Held");
+    check(switch runtime.channelValue("clock.completed") {
+      case Digital(value):
+        !value;
+      case _:
+        false;
+    }, "completed Held source retains safe process latches");
+    var heldPosition = robot.snapshot().setpointPositions.get(0);
+    executor.resume();
+    for (_ in 0...3) {
+      executor.update();
+      check(session.state == Running && !executor.completed,
+        "empty Resume awaits the native owner rather than counting host polls");
+    }
+    for (_ in 0...4) step();
+    check(session.state != Held && session.state != Holding,
+      "pending Resume is not readopted from an old Held observation");
+    check(runtime.snapshot().sessionState == RobotKitRuntimeConstants.RK_SESSION_IDLE,
+      "empty published source resumes through the owner without dummy motion");
+    check(executor.completed, "consumed published source retires after empty Resume");
+    check(switch runtime.channelValue("clock.completed") {
+      case Digital(value):
+        value;
+      case _:
+        false;
+    }, "empty Resume restores the source's process latches");
+    near(robot.snapshot().setpointPositions.get(0),
+      heldPosition,
+      "empty Resume leaves the certified endpoint stationary",
+      1e-12);
+    executor.clear();
+    plan.dispose();
+    motion.dispose();
+    harness.dispose();
+  }
+
+  public function testPublishedClockStream():Void {
+    var blueprint = MachineKitRobotCompiler.compileLinearAxis(new LinearAxis(23, 10, 80), "x", 0.08, 0.4);
+    for (joint in blueprint.model.joints) joint.limits.setJerk(joint.type == JointType.Prismatic ? 10.0 : 100000.0,
+      "Synthetic publication-clock fixture envelope, not a hardware rating");
+    var deployment = RobotRuntimeCompiler.compile(blueprint.model,
+      new robotkit.profile.RobotProfile(),
+      blueprint.runtime.revision,
+      blueprint.runtime.calibrationRevision);
+    var harness = new SimulationHarness(0.001);
+    var runtime = new PendingRestartRuntime(harness.simulation.addRobot(deployment), deployment);
+    var base = new SimulatedRobot("published-clock",
+      runtime,
+      blueprint.model.name,
+      [for (link in blueprint.model.links) link.name],
+      [for (joint in blueprint.model.joints) joint.name]);
+    var recording = new RobotRecording();
+    var robot = new RecordingRobot(base, recording);
+    var origin = base.snapshot().setpointPositions.get(0);
+    var whole = Trajectory.fromSegments([{
+      timeFromStartNs: Int64.ofInt(0),
+      durationNs: Trajectory.nanoseconds(3.0),
+      coefficients: [[origin, 0.0, 0.0, 0.1 / 27.0, -0.15 / 81.0, 0.06 / 243.0]]
+    }]);
+    var pieces = [for (i in 0...60) whole.sliceTicks(Trajectory.nanoseconds(i * 0.05),
+      Trajectory.nanoseconds((i + 1) * 0.05))];
+    var motion = Trajectory.concatenate(pieces);
+    for (piece in pieces) piece.dispose();
+    whole.dispose();
+    var limits = new ValidationLimits(1,
+      Int64.ofInt(blueprint.runtime.revision),
+      Int64.ofInt(blueprint.runtime.calibrationRevision));
+    limits.velocity(0, 0.08);
+    limits.acceleration(0, 0.4);
+    limits.jerk(0, 1.0);
+    var start = motion.evaluate(0.0);
+    var initial = ExecutionPlan.create(motion,
+      limits,
+      Int64.ofInt(950),
+      start.positions,
+      start.velocities,
+      start.accelerations,
+      [1e-6],
+      [1e-6],
+      [1e-6]);
+    var settings = new motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001);
+    var executor = new motionkit.robot.PlanExecutor(robot, [0], null, null, null, settings);
+    var tick = 0;
+    function step():Void {
+      executor.update();
+      harness.step(Int64.ofInt(tick++));
+    }
+    executor.setFeedOverride(0.5);
+    executor.start(initial);
+    for (_ in 0...200) step();
+    var idleFeedStart = runtime.snapshot().trajectoryTimeNs;
+    for (_ in 0...20) step();
+    check(Int64.compare(Int64.sub(runtime.snapshot().trajectoryTimeNs, idleFeedStart), Int64.ofInt(10000000)) == 0,
+      "idle feed intent reaches the published owner and settles at half feed");
+    executor.setFeedOverride(1.0);
+    for (_ in 0...200) step();
+    executor.setFeedOverride(2.0);
+    var capped = false;
+    for (command in recording.commands) switch command {
+      case FeedOverride(value):
+        check(value <= 1.0, "published executor never dispatches an override above 100 percent");
+        if (value == 1.0) capped = true;
+      case _:
+    }
+    check(capped, "published executor caps above-100-percent intent before dispatch");
+    var overrideStart = runtime.snapshot().trajectoryTimeNs;
+    var overrideEffectTicks = 0;
+    executor.setFeedOverride(0.5);
+    for (i in 0...250) {
+      step();
+      if (overrideEffectTicks == 0 && Int64.compare(Int64.sub(runtime.snapshot().trajectoryTimeNs, overrideStart),
+        Int64.ofInt((i + 1) * 1000000)) < 0) overrideEffectTicks = i + 1;
+    }
+    check(overrideEffectTicks > 0 && overrideEffectTicks <= 50,
+      "focused published override changes the observed source clock within 50 owner ticks");
+    var before = runtime.snapshot().trajectoryTimeNs;
+    for (_ in 0...20) step();
+    check(Int64.compare(Int64.sub(runtime.snapshot().trajectoryTimeNs, before), Int64.ofInt(10000000)) == 0,
+      "published stream executes settled half feed on its native clock");
+    var holdStart = runtime.snapshot().trajectoryTimeNs;
+    var holdOnsetTicks = 0, heldTicks = 0;
+    executor.hold();
+    executor.resume(); // Early intent waits for a normal-planner rest start.
+    for (i in 0...210) {
+      step();
+      var state = runtime.snapshot();
+      if (holdOnsetTicks == 0 && Int64.compare(Int64.sub(state.trajectoryTimeNs, holdStart),
+        Int64.ofInt((i + 1) * 500000)) < 0) holdOnsetTicks = i + 1;
+      if (heldTicks == 0 && state.sessionState == RobotKitRuntimeConstants.RK_SESSION_HELD) heldTicks = i + 1;
+    }
+    check(holdOnsetTicks > 0 && holdOnsetTicks <= 10,
+      "focused published HOLD changes the observed source clock within 10 owner ticks");
+    Sys.println("PUBLISHED_CLOCK_STREAM " + haxe.Json.stringify({
+      ownerPeriodSeconds: 0.001,
+      widthPeriods: 60,
+      overrideEffectBoundSeconds: overrideEffectTicks * 0.001,
+      holdOnsetBoundSeconds: holdOnsetTicks * 0.001,
+      timeToHeldSeconds: heldTicks * 0.001,
+      dispatchIncluded: false,
+      exhaustiveWindowPhases: false
+    }));
+    check(runtime.snapshot().sessionState == RobotKitRuntimeConstants.RK_SESSION_HELD,
+      "normal plan executor reaches Held using its published stop");
+    var held = runtime.snapshot().trajectoryTimeNs;
+    var position = base.snapshot().setpointPositions.get(0);
+    near(position,
+      initial.evaluate(Int64.toFloat(held) * 1e-9).positions[0],
+      "published HOLD remains on the source polynomial",
+      1e-9);
+    for (_ in 0...20) step();
+    check(Int64.compare(runtime.snapshot().trajectoryTimeNs, held) == 0, "published HOLD keeps its source clock");
+    for (command in recording.commands) switch command {
+      case ExecutionPlan(value):
+        var clock = value.pathClock;
+        check(clock != null, "every normal stream publication retains its clock policy");
+        if (clock != null && !value.endsAtRest) {
+          var last = value.segments[value.segments.length - 1];
+          check(Int64.compare(Int64.sub(Int64.add(last.timeFromStartNs, last.durationNs), clock.primaryDurationNs),
+            settings.guardNs) >= 0,
+            "every moving stream window retains complete stop support");
+        }
+      case _:
+    }
+    // Resume the retained materialized polynomial itself, rather than a new
+    // point-to-point approximation of its remaining geometry.
+    var retainedSource = initial.copyTrajectory();
+    var remaining = retainedSource.sliceTicks(held, retainedSource.durationNanoseconds());
+    retainedSource.dispose();
+    var clockMotion = Trajectory.generateStateToState([0.0],
+      [0.0],
+      [0.0],
+      [remaining.durationSeconds()],
+      [1.0],
+      [10.0],
+      [100.0],
+      false,
+      [1.0]);
+    var sourceClock = motionkit.path.PathTimeLaw.fromTrajectory(clockMotion);
+    var resumedMotion = remaining.retimed(sourceClock, 1e-10);
+    sourceClock.dispose();
+    clockMotion.dispose();
+    remaining.dispose();
+    var resumedStart = resumedMotion.evaluate(0.0);
+    var resumed = ExecutionPlan.create(resumedMotion,
+      limits,
+      Int64.ofInt(951),
+      resumedStart.positions,
+      resumedStart.velocities,
+      resumedStart.accelerations,
+      [1e-6],
+      [1e-6],
+      [1e-6]);
+    runtime.queueFull = 2;
+    check(!executor.restartHeld(resumed), "pending restart ACK is flow control");
+    check(!executor.restartHeld(resumed), "pending restart retains its prepared candidate");
+    check(Int64.compare(runtime.snapshot().trajectoryTimeNs, held) == 0,
+      "pending restart keeps the old Held source authoritative");
+    check(runtime.restartSequences.length == 2 && runtime.restartSequences[0] == runtime.restartSequences[1],
+      "pending ACK retries preserve the adapter command sequence");
+    executor.hold();
+    check(!executor.restartHeld(resumed), "restart waits for the later HOLD owner tick");
+    step();
+    check(runtime.snapshot().sessionState == RobotKitRuntimeConstants.RK_SESSION_HELD,
+      "later HOLD cancels a pending rest-start publication");
+    check(executor.restartHeld(resumed), "same candidate can be prepared anew after later HOLD");
+    check(runtime.restartSequences[2] > runtime.restartSequences[1],
+      "later HOLD supersedes the pending publication identity");
+    check(runtime.restartSequences[2] == runtime.restartSequences[3],
+      "owner-tick flow control preserves the new publication identity");
+    for (_ in 0...4) step();
+    check(runtime.snapshot().sessionState == RobotKitRuntimeConstants.RK_SESSION_EXECUTING,
+      "certified Ruckig rest-start publication resumes the normal executor");
+    before = runtime.snapshot().trajectoryTimeNs;
+    for (_ in 0...20) step();
+    check(Int64.compare(Int64.sub(runtime.snapshot().trajectoryTimeNs, before), Int64.ofInt(10000000)) == 0,
+      "Held restart preserves the executor feed scale exactly once");
+    while (!executor.completed && tick < 20000) step();
+    check(executor.completed, "resumed published stream completes");
+    near(base.snapshot().setpointPositions.get(0), origin + 0.01, "resumed source reaches its original endpoint", 1e-8);
+    var typed = 0, oldResume = 0;
+    for (command in recording.commands) switch command {
+      case ExecutionPlan(value):
+        var clock = value.pathClock;
+        if (clock != null && clock.restartFromHeld) typed++;
+      case Resume:
+        oldResume++;
+      case _:
+    }
+    check(typed == 1 && oldResume == 0, "resume uses one typed publication and no old moving-source command");
+    executor.clear();
+    resumed.dispose();
+    resumedMotion.dispose();
+    initial.dispose();
+    motion.dispose();
+    harness.dispose();
   }
 
   public function testFreeRunningSmoothReplacement():Void {
@@ -882,7 +1395,7 @@ class SessionTests extends MotionKitTestSupport {
               worstSkew = Math.max(worstSkew, Math.abs(plan.startPosition.get(1) + 2.0 * plan.startPosition.get(0)));
               for (segment in plan.segments) for (degree in 0...(segment.degree + 1)) worstSkew = Math.max(worstSkew,
                 Math.abs(segment.coefficients[1][degree] + 2.0 * segment.coefficients[0][degree]));
-            case Hold | Resume | Abort:
+            case Hold | Resume | Abort | FeedOverride(_):
               continue;
           }
           check(worstSkew <= 1e-12, '$context commands the motors coordinated (skew $worstSkew)');

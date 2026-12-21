@@ -151,6 +151,11 @@ class MotionSystem {
           == null ? leadSeconds + fixedTimestepSeconds : blueprint.homingLatencySeconds;
         if (!Math.isFinite(response) || response < leadSeconds
           + fixedTimestepSeconds) throw "Homing latency must include command admission and one fresh observation";
+        // The logical move also drives every coupled shaft. Its jerk must fit
+        // those motor rows, including a tighter follower than the leader.
+        var jerk = physical.maxJerk;
+        var coupledJerk = blueprint.model.coupledLimits(description.joints[joint]).maxJerk;
+        if (coupledJerk != null) jerk = jerk == null ? coupledJerk : Math.min(jerk, coupledJerk);
         var racking = blueprint.model.joints[joint].limits.rackingTolerance;
         homingAxes.push(new HomingAxis(axis.id,
           joint,
@@ -163,7 +168,8 @@ class MotionSystem {
           axis.jointOffset(0) + axis.jointScale(0) * axis.homePosition,
           fixedTimestepSeconds,
           new HomingDynamics(physical.maxAcceleration,
-          physical.maxAcceleration / fixedTimestepSeconds,
+          jerk == null ? physical.maxAcceleration / fixedTimestepSeconds : Math.min(jerk,
+          physical.maxAcceleration / fixedTimestepSeconds),
           response,
           fixedTimestepSeconds),
           homes.length > 1 && racking > 0 ? racking : null,

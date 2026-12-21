@@ -29,7 +29,7 @@ import MotionKitTestSupport.PlanarSolver;
 
 private class OldProcessProof implements JointPathClearanceProof {
   public function new() {}
-  public function covers(path:JointPathSamples, tolerance:Float):Bool return true;
+  public function covers(path:JointPathSamples, tolerance:Array<Float>):Bool return true;
 }
 
 /** Geometric refinement fixture: process columns must be written and certified by the caller. */
@@ -53,7 +53,7 @@ private class ProcessGeometryPlanner implements JointPathPlanner {
       velocity:Array<Float>,
       events:Array<ClearanceEvent>,
       depthLimit:Int):Null<TrajectoryClearanceProof> return null;
-  public function checkPathClearance(curve:JointPathSamples, tolerance:Float):Bool {
+  public function checkPathClearance(curve:JointPathSamples, tolerance:Array<Float>):Bool {
     if (curve.clearanceProof != null) throw "Process columns retained an obsolete clearance proof";
     if (curve.q[curve.q.length - 1][4] <= 3) throw "Clearance did not receive the driven curve";
     checkedUpdatedCurve = true;
@@ -127,6 +127,7 @@ class DistanceDriveCompilerTests extends MotionKitTestSupport {
       velocity,
       acceleration,
       jerk,
+      [for (_ in jerk) "DistanceDriveCompilerTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 1e-6, 1e-6, 1e-6),
       new ToppraPathTiming(),
       0.01,

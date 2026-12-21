@@ -1,4 +1,5 @@
 import std.Int64;
+import MotionKitNative;
 import motionkit.Feed;
 import motionkit.MotionOptions;
 import motionkit.Pose;
@@ -33,6 +34,7 @@ import motionkit.planner.PathTimingLimits;
 import motionkit.planner.SimplePathTiming;
 import motionkit.planner.ToppraPathTiming;
 import motionkit.planner.BindingConstraint.BindingConstraintKind;
+import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import motionkit.trajectory.MotionLimits;
@@ -41,16 +43,85 @@ import motionkit.trajectory.ExecutionPlan;
 import trajectorykit.validation.ValidationGuarantee;
 import motionkit.trajectory.PlanLimitError;
 import motionkit.trajectory.ValidationLimits;
+import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.simulation.SimulationHarness;
+import robotkit.model.Link;
+import robotkit.model.RobotModel;
+import robotkit.runtime.RobotRuntimeCompiler;
 import RobotKitRuntime;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.core.RobotCommand;
+import robotkit.core.RobotStatus;
 import robotkit.execution.ProcessEventValue;
 import TrajectoryCore;
 
 
 class PlannerTests extends MotionKitTestSupport {
+  public function testPolynomialRestrictions():Void {
+    var controls = [[-0.1, 0.03, 0.14, 0.24, -0.4, 1.2], [10000.0, 10000.2, 9999.6, 10000.1, 9999.8, 10000.4]];
+    var original = [for (row in controls) row.copy()];
+    var intervals = [[0.0, 1.0], [0.0, 0.5], [0.5, 1.0], [0.13, 0.87], [0.4, 0.40000001], [0.999, 1.0]];
+    var weights = [1.0, 5.0, 10.0, 10.0, 5.0, 1.0];
+    function value(row:Array<Float>, u:Float):Float {
+      var result = 0.0;
+      for (i in 0...6) result += weights[i] * Math.pow(u, i) * Math.pow(1 - u, 5 - i) * row[i];
+      return result;
+    }
+    for (interval in intervals) {
+      var from = interval[0], to = interval[1];
+      var restricted = motionkit.math.QuinticPolynomial.slice(controls, from, to);
+      for (axis in 0...2) for (sample in 0...101) {
+        var u = sample / 100.0, expected = value(original[axis], from + (to - from) * u);
+        check(Math.abs(value(restricted[axis], u) - expected) <= 256 * 2.220446049250313e-16 * Math.max(1.0,
+          Math.abs(expected)),
+          "Subcurve Bernstein evaluation preserves the original polynomial, including translated/tiny intervals");
+      }
+    }
+    for (axis in 0...2) for (i in 0...6) check(controls[axis][i] == original[axis][i],
+      "Polynomial restriction does not mutate its source controls");
+    var line = new motionkit.path.LineSegment(new motionkit.path.PathPoint(1e6, -0.4, 0.2),
+      new motionkit.path.PathPoint(1e6 + 10, 2.4, 1.7));
+    var lineControls = [for (axis in 0...3)[for (k in 0...6) {
+      var p = line.pointAt(line.length() * (k / 5.0));
+      axis == 0 ? p.x + 1e-5 : axis == 1 ? p.y - 2e-5 : p.z + 1e-5;
+    }]];
+    var lineBound = line.positionErrorBound(lineControls, 0, line.length());
+    check(lineBound >= Math.sqrt(6e-10) && lineBound < Math.sqrt(6e-10) + 1e-6,
+      "Translated line proof bounds a known Cartesian offset with only its arithmetic reserve");
+    for (sample in 0...101) {
+      var u = sample / 100.0, p = line.pointAt(line.length() * u);
+      var dx = value(lineControls[0],
+        u) - p.x,
+        dy = value(lineControls[1], u) - p.y,
+        dz = value(lineControls[2], u) - p.z;
+      check(Math.sqrt(dx * dx + dy * dy + dz * dz) <= lineBound,
+        "Line Bernstein hull bounds every intermediate position");
+    }
+    // Cross-language migration must preserve the existing geometric allowance.
+    var reference = controls.concat([[0.0, 0.1, -0.2, 0.3, -0.1, 0.0]]);
+    var knots = [for (i in 0...129) Math.pow(i / 128.0, 1.4) * 3.2];
+    for (interval in [[0.0, 3.2], [0.0, 0.5], [0.5, 1.0], [0.13, 2.87], [0.4, 0.40000001], [2.999, 3.2]]) {
+      var from = interval[0], to = interval[1], expected = 0.0;
+      for (cell in 0...128) {
+        var low = Math.max(from, knots[cell]), high = Math.min(to, knots[cell + 1]);
+        if (high <= low) continue;
+        var width = knots[cell + 1] - knots[cell];
+        var a = (cell + (low - knots[cell]) / width) / 128, b = (cell + (high - knots[cell]) / width) / 128;
+        var left = motionkit.math.QuinticPolynomial.slice(reference,
+          Math.max(0, Math.min(1, (low - from) / (to - from))),
+          Math.max(0, Math.min(1, (high - from) / (to - from))));
+        var right = motionkit.math.QuinticPolynomial.slice(reference,
+          Math.max(0, Math.min(1, a)),
+          Math.max(0, Math.min(1, b)));
+        expected = Math.max(expected, motionkit.math.QuinticPolynomial.differenceBound(left, right));
+      }
+      var flat = [for (row in reference) for (value in row) value];
+      var native = MotionKitNative.mk_quintic_path_deviation(flat, flat, knots, from, to);
+      check(native.status == 0, "Native geometric proof accepts the existing path representation");
+      check(native.out_bound == expected, "Native geometric proof preserves the Bernstein bound exactly");
+    }
+  }
   public function new() {
     super();
   }
@@ -62,8 +133,8 @@ class PlannerTests extends MotionKitTestSupport {
       [[2.0], [2.0], [2.0]]);
     var path = new NativeJointPath(samples);
     var law = new PathTimeLaw([
-      new PathTimeStage(Trajectory.nanoseconds(0.0), Trajectory.nanoseconds(1.0), 0.0, 1.0, 0.0),
-      new PathTimeStage(Trajectory.nanoseconds(1.0), Trajectory.nanoseconds(1.0), 1.0, 1.0, 0.0)
+      new PathTimeStage(Trajectory.nanoseconds(0.0), Trajectory.nanoseconds(1.0), 0.0, 1.0, 0.0, 0.0, 0.0, 0.0),
+      new PathTimeStage(Trajectory.nanoseconds(1.0), Trajectory.nanoseconds(1.0), 1.0, 1.0, 0.0, 0.0, 0.0, 0.0)
     ]);
     near(law.distanceToTime(1.0), 1.0, "native path time law preserves knots");
     // Unit speed over two one-second stages, so distance equals time; times outside the law clamp to its ends.
@@ -80,7 +151,264 @@ class PlannerTests extends MotionKitTestSupport {
     near(trajectory.evaluate(1.5).positions[0], 2.25, "native path lowering follows quadratic path");
     trajectory.dispose();
     law.dispose();
+    var quartic = new PathTimeLaw([new PathTimeStage(Trajectory.nanoseconds(0.0),
+      Trajectory.nanoseconds(1.0),
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      48.0,
+      0.0)]);
+    near(quartic.distanceToTime(0.125), 0.5, "quartic time law inverts its actual polynomial", 1e-12);
+    near(quartic.timesToDistances([0.5])[0], 0.125, "quartic time law crosses the native binding intact", 1e-12);
+    var curved = path.lower(quartic, 1e-7);
+    near(curved.evaluate(0.5).positions[0],
+      0.015625,
+      "polynomial time law lowers through the existing geometry pipeline",
+      1.001e-7);
+    curved.dispose();
+    quartic.dispose();
     path.dispose();
+  }
+
+  public function testRetainedTimingSnapshot():Void {
+    var stream = new motionkit.planner.AffinePathTiming(1e-8).prepareStream(new JointPathSamples([0.0, 1.0], [
+      [0.0],
+      [1.0]
+    ], [
+      [1.0],
+      [1.0]
+    ], [
+      [0.0],
+      [0.0]
+    ]),
+      new PathTimingLimits([1.0], [2.0], [], 0, 0, false, [10.0], ["Retained source fixture explicit jerk"]),
+      2);
+    var geometry = stream.retainGeometry();
+    stream.dispose();
+    var source = new PathTimeLaw([new PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), 0, 1, 0, 0, 0, 0)]);
+    var lowered = geometry.lower(source, 1e-10);
+    near(lowered.evaluate(0.5).positions[0],
+      0.5,
+      "retained execution geometry survives source stream retirement",
+      1e-12);
+    lowered.dispose();
+    source.dispose();
+    geometry.dispose();
+    var series = new motionkit.planner.TimedPathSeries();
+    for (i in 0...2) {
+      var law = new PathTimeLaw([new PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), i, 1, 0, 0, 0, 0)]);
+      var trajectory = Trajectory.fromSegments([{
+        timeFromStartNs: Int64.ofInt(0),
+        durationNs: Trajectory.nanoseconds(1),
+        coefficients: [[i * 1.0, 1.0]]
+      }]);
+      series.append(motionkit.planner.TimedPath.ownLaw(law, trajectory), i, i + 1, i);
+    }
+    var snapshot = series.snapshot(Trajectory.nanoseconds(0.5), Trajectory.nanoseconds(1.5), 2);
+    throws(() -> series.snapshot(Trajectory.nanoseconds(0.5), Trajectory.nanoseconds(1.5), 1),
+      "timing snapshots refuse an exhausted source-window budget");
+    var boundary = series.snapshot(Trajectory.nanoseconds(1), Trajectory.nanoseconds(1), 1);
+    series.releaseBefore(Trajectory.nanoseconds(1.5));
+    series.dispose();
+    var copy = snapshot.retain();
+    snapshot.dispose();
+    for (time in [0.75, 1.0, 1.25, 2.0]) {
+      var at = copy.retainAt(Trajectory.nanoseconds(time));
+      near(at.law.timesToDistances([Int64.toFloat(at.localNs) * 1e-9])[0],
+        time,
+        "captured timing survives series retirement and independent snapshot disposal",
+        1e-12);
+      if (time == 1) check(at.localNs == Int64.ofInt(0),
+        "snapshot clock ownership is right-continuous at window boundaries");
+      at.law.dispose();
+    }
+    var at = boundary.retainAt(Trajectory.nanoseconds(1));
+    check(at.localNs == Int64.ofInt(0), "a point snapshot retains only the boundary's right-hand law");
+    at.law.dispose();
+    boundary.dispose();
+    throws(() -> copy.retainAt(Int64.ofInt(-1)), "snapshot refuses times before retained context");
+    throws(() -> copy.retainAt(Trajectory.nanoseconds(2.1)), "snapshot refuses times beyond retained context");
+    var changed = new PathTimeLaw([new PathTimeStage(Int64.ofInt(0),
+      Trajectory.nanoseconds(1), 1.25, 0.5, 0, 0, 0, 0)]);
+    throws(() -> copy.replaceTail(Trajectory.nanoseconds(1.25), changed, Trajectory.nanoseconds(1), 2),
+      "timing replacement reserves a bounded window for the new law before retaining owners");
+    throws(() -> copy.replaceTail(Int64.ofInt(-1), changed, Trajectory.nanoseconds(1), 3),
+      "timing replacement refuses an anchor outside retained history");
+    throws(() -> copy.replaceTail(Trajectory.nanoseconds(1.25), changed, Int64.make(0x7fffffff, -1), 3),
+      "timing replacement refuses integer clock overflow");
+    var spliced = copy.replaceTail(Trajectory.nanoseconds(1.25), changed, Trajectory.nanoseconds(1), 3);
+    changed.dispose();
+    var suffixSeries = new motionkit.planner.TimedPathSeries();
+    for (i in 0...2) {
+      var distance = 1.25 + i * 0.5;
+      var law = new PathTimeLaw([new PathTimeStage(Int64.ofInt(0),
+        Trajectory.nanoseconds(1), distance, 0.5, 0, 0, 0, 0)]);
+      var trajectory = Trajectory.fromSegments([{
+        timeFromStartNs: Int64.ofInt(0),
+        durationNs: Trajectory.nanoseconds(1),
+        coefficients: [[distance, 0.5]]
+      }]);
+      suffixSeries.append(motionkit.planner.TimedPath.ownLaw(law, trajectory), distance, distance + 0.5, i);
+    }
+    var relativeSuffix = suffixSeries.snapshot(Int64.ofInt(0), Trajectory.nanoseconds(2), 2);
+    var suffix = relativeSuffix.withEpochOffset(Trajectory.nanoseconds(1.25));
+    relativeSuffix.dispose();
+    suffixSeries.dispose();
+    throws(() -> suffix.withEpochOffset(Int64.make(0x7fffffff,
+      -1)), "multi-window suffix refuses clock epoch overflow");
+    throws(() -> copy.replaceTailWith(Trajectory.nanoseconds(1.25), suffix, 3),
+      "multi-window splice accounts for every retained owner before allocation");
+    var revised = copy.replaceTailWith(Trajectory.nanoseconds(1.25), suffix, 4);
+    suffix.dispose();
+    for (time in [0.75, 1.249, 1.25, 2.0, 2.25, 3.25]) {
+      var value = revised.distancesAt([Trajectory.nanoseconds(time)])[0];
+      near(value,
+        time < 1.25 ? time : 1.25 + 0.5 * (time - 1.25),
+        "moving revision keeps old clocks and consecutive suffix epochs",
+        1e-12);
+    }
+    var revisionBoundary = revised.retainAt(Trajectory.nanoseconds(2.25));
+    check(revisionBoundary.localNs == Int64.ofInt(0), "second suffix window owns its exact admission clock");
+    var distanceCopy = revised.copyTrajectory(Trajectory.nanoseconds(0.75), Trajectory.nanoseconds(3));
+    throws(() -> revised.copyTrajectory(Trajectory.nanoseconds(1), Trajectory.nanoseconds(1)),
+      "distance coefficient snapshot refuses an empty interval");
+    throws(() -> revised.copyTrajectory(Int64.ofInt(-1), Trajectory.nanoseconds(1)),
+      "distance coefficient snapshot refuses uncovered history");
+    revisionBoundary.law.dispose();
+    revised.dispose();
+    for (time in [0.0, 0.499, 0.5, 1.0, 1.5, 2.25]) {
+      var source = time + 0.75;
+      near(distanceCopy.evaluate(time).positions[0],
+        source < 1.25 ? source : 1.25 + 0.5 * (source - 1.25),
+        "flat distance coefficients survive all source-law owners and preserve clipped epochs",
+        1e-12);
+    }
+    distanceCopy.dispose();
+    copy.dispose();
+    throws(() -> copy.retainAt(Int64.ofInt(0)), "disposed timing snapshots cannot supply replacement context");
+    for (time in [0.75, 1.0, 1.249, 1.25, 1.5, 2.25]) {
+      var retained = spliced.retainAt(Trajectory.nanoseconds(time));
+      var expected = time < 1.25 ? time : 1.25 + 0.5 * (time - 1.25);
+      near(retained.law.timesToDistances([Int64.toFloat(retained.localNs) * 1e-9])[0],
+        expected,
+        "replacement preserves prefix clocks and the new law after source owners retire",
+        1e-12);
+      if (time == 1.25) check(retained.localNs == Int64.ofInt(0), "replacement owns the exact splice clock");
+      retained.law.dispose();
+    }
+    throws(() -> spliced.retainAt(Trajectory.nanoseconds(2.3)), "replacement timing ends at its new domain");
+    var bulk = spliced.distancesAt([for (time in [2.25, 0.75, 1.25, 1.0, 1.5, 1.25]) Trajectory.nanoseconds(time)]);
+    var expectedBulk = [1.75, 0.75, 1.25, 1.0, 1.375, 1.25];
+    for (i in 0...bulk.length) near(bulk[i],
+      expectedBulk[i],
+      "bulk retained inverse preserves order and splice epochs",
+      1e-12);
+    check(spliced.distancesAt([]).length == 0, "bulk retained inverse accepts an empty request");
+    throws(() -> spliced.distancesAt([Trajectory.nanoseconds(2.3)]),
+      "bulk retained inverse refuses an uncovered clock");
+    spliced.dispose();
+  }
+
+  public function testRetainedAffineSource():Void {
+    var stream = new motionkit.planner.AffinePathTiming(1e-9).prepareStream(new JointPathSamples([0.0, 25.0], [
+      [0.0],
+      [25.0]
+    ], [
+      [1.0],
+      [1.0]
+    ], [
+      [0.0],
+      [0.0]
+    ]),
+      new PathTimingLimits([1.0], [2.0], [], 0, 0, false, [10.0], ["Retained affine preparation fixture"]),
+      2);
+    stream.shapeDistance(new motionkit.trajectory.ShaperImpulses([0.0, 0.02, 0.04], [1.0, 2.0, 1.0]), 8192);
+    var captured:Array<motionkit.planner.PathTimingSource> = [];
+    var done = false;
+    while (!done) switch stream.step() {
+      case Waiting:
+      case Done:
+        done = true;
+      case Ready(preview):
+        var timed = preview.commitTiming();
+        var law = timed.retainLaw();
+        var source = law.retainSource();
+        if (source == null) throw "Affine timing did not retain its source preparation";
+        captured.push(source);
+        law.dispose();
+        timed.releaseDistanceMap();
+        timed.trajectory.dispose();
+    }
+    stream.dispose();
+    check(captured.length > 2, "source fixture crosses production ten-second windows");
+    for (i in 0...captured.length) {
+      var original = captured[i];
+      var source = original.retain();
+      original.dispose();
+      check(source.rawStageCount > 0 && source.blockCount > 0,
+        "retained source survives stream and original owner disposal");
+      check(Int64.compare(source.rawBeginNs, source.outputEpochNs) <= 0, "source retains the delayed raw halo");
+      if (i > 0) check(Int64.compare(source.rawBeginNs, source.outputEpochNs) < 0,
+        "moving shaped windows preserve pre-boundary source history");
+      var raw = source.rawStages(8192);
+      check(raw.length == source.rawStageCount && raw[0].startNs == source.rawBeginNs,
+        "raw stages preserve the original global source clock");
+      check(Int64.add(raw[raw.length - 1].startNs, raw[raw.length - 1].durationNs) == source.rawEndNs,
+        "raw source clock covers its retained endpoint");
+      if (source.rawStageCount > 1) throws(() -> source.rawStages(source.rawStageCount - 1),
+        "retained history refuses a resource budget below its actual size");
+      var block = source.blockAt(12.5);
+      check(block.beginDistance <= 12.5 && block.endDistance >= 12.5 && block.maxJerk > 0 && block.generatingJerk > 0,
+        "preparation retains safe jerk bounds and distinct generating controls");
+      var impulses = source.impulses();
+      if (impulses == null) throw "Retained shaped source lost its impulse kernel";
+      near(impulses.tail(), 0.04, "retained kernel preserves the true tail", 1e-12);
+      near(impulses.amplitudes[1], 0.5, "retained kernel preserves normalized weights", 1e-12);
+      throws(() -> source.blockAt(-0.1), "source lookup rejects distances before geometry");
+      throws(() -> source.blockAt(25.1), "source lookup rejects distances after geometry");
+      source.dispose();
+      throws(() -> source.block(0), "disposed source owners cannot expose preparation");
+    }
+    var manual = new PathTimeLaw([new PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), 0, 1, 0, 0, 0, 0)]);
+    check(manual.retainSource() == null, "manual laws do not invent affine control provenance");
+    manual.dispose();
+  }
+
+  public function testRetainedCurvedPathLowering():Void {
+    var path = new NativeJointPath(new JointPathSamples([0.2, 0.5, 0.9],
+      [[0.2, 0.002], [0.5, 0.0125], [0.9, 0.0405]],
+      [[1.0, 0.02], [1.0, 0.05], [1.0, 0.09]],
+      [[0.0, 0.1], [0.0, 0.1], [0.0, 0.1]]));
+    var law = new PathTimeLaw([new PathTimeStage(Int64.ofInt(0), Trajectory.nanoseconds(1), 0.2, 0.6, 0.2, 0, 0, 0)]);
+    var sourcePath = path;
+    path = sourcePath.retain();
+    sourcePath.dispose();
+    var sourceLaw = law;
+    law = sourceLaw.retain();
+    sourceLaw.dispose();
+    var motion = path.lower(law, 1e-10);
+    path.dispose();
+    law.dispose();
+    for (i in 0...101) {
+      var state = motion.evaluate(i / 100.0);
+      near(state.positions[1],
+        0.05 * state.positions[0] * state.positions[0],
+        "retained curved geometry survives source owner retirement",
+        1.1e-10);
+    }
+    var limits = new ValidationLimits(2, Int64.ofInt(1), Int64.ofInt(0));
+    limits.velocity(0, 1);
+    limits.acceleration(0, 2);
+    limits.jerk(0, 10);
+    limits.velocity(1, 2);
+    limits.acceleration(1, 5);
+    limits.jerk(1, 20);
+    limits.continuity(0, 1e-9);
+    limits.continuity(1, 1e-8);
+    limits.continuity(2, 1e-6);
+    check(!motion.validate(limits).hasFailure(), "retained curve uses continuous axis certification");
+    motion.dispose();
   }
 
   public function testToppraPathTiming():Void {
@@ -253,6 +581,12 @@ class PlannerTests extends MotionKitTestSupport {
     var corner = ProgramCompiler.timingSections(new PosePath("work", turning));
     check(corner.length == 2 && corner[0].path.primitives.length == 5000, "a turn still ends a section");
     near(corner[1].offset, 5.0, "each section knows where it starts", 1e-9);
+    var resting = new PosePath("work", lines.slice(0, 3)).withRestBoundaries([1, 2]);
+    check(ProgramCompiler.timingSections(resting).length == 3,
+      "required rest boundaries split a tangent-continuous path");
+    var restingSlice = resting.sub(1, 3);
+    check(restingSlice.requiresRestBefore(1) && ProgramCompiler.timingSections(restingSlice).length == 2,
+      "path slices retain required interior rest boundaries");
   }
 
   /**
@@ -375,6 +709,127 @@ class PlannerTests extends MotionKitTestSupport {
     longTrajectory.dispose();
   }
 
+  public function testClockStepCoordinateAdmission():Void {
+    var x = new trajectorykit.validation.ClockStepCoordinate("x",
+      "m",
+      1e-5,
+      2e-7,
+      "synthetic Cartesian modal allocation");
+    var motor = new trajectorykit.validation.ClockStepCoordinate("shaft",
+      "rad",
+      2e-3,
+      1e-4,
+      "synthetic shaft modal allocation; mapped in radians");
+    var rows:Array<Null<trajectorykit.validation.ClockStepCoordinate>> = [x, motor, null];
+    var policy = new trajectorykit.validation.ClockStepAdmission(Int64.ofInt(4), Int64.ofInt(1), rows);
+    rows[0] = null;
+    check(policy.coordinate(0) == x && policy.coordinate(1) == motor && policy.coordinate(2) == null,
+      "clock claims snapshot independent metre/radian rows and preserve unallocated rows");
+    var exported = policy.coordinates();
+    exported[1] = null;
+    check(policy.coordinate(1) == motor, "clock claim snapshots cannot be mutated through an exported array");
+    check(policy.source.indexOf("m/s2") >= 0 && policy.source.indexOf("rad/s2") >= 0,
+      "clock provenance retains coordinate units");
+    var limits = new ValidationLimits(3, Int64.ofInt(12), Int64.ofInt(3));
+    limits.continuity(2, 1e-8);
+    for (joint in 0...3) {
+      limits.velocity(joint, 1);
+      limits.acceleration(joint, 3);
+      limits.jerk(joint, 79);
+    }
+    limits.admitClockSteps(policy);
+    check(limits.nativeValue().get_acceleration_step_allocation(0) == 1e-5
+      && limits.nativeValue().get_acceleration_step_allocation(1) == 2e-3
+      && limits.nativeValue().get_acceleration_step_allocation(2) == 0,
+      "native physical clock allocations retain independent rows");
+    check(limits.nativeValue().get_max_continuity_jump(2) == 1e-8,
+      "physical clock claims do not overwrite the numerical C2 claim");
+    var copied = limits.withStartTolerance([0, 0, 0]).clockAdmission();
+    check(copied != null && copied.coordinate(1) == motor && copied.coordinate(2) == null,
+      "limit copies retain sourced coordinate claims");
+    check(limits.withoutJerk().clockAdmission() == null, "unclaimed-jerk copy does not retain a short-cell exception");
+    var unchecked = limits.withoutJerk().withStartTolerance([0.0, 0.0, 0.0]);
+    check((unchecked.nativeValue().get_derivative_claimed(0) & 12)
+      == TrajectoryCoreConstants.MK_DERIVATIVE_JERK_SUMMARY_ONLY,
+      "unchecked path keeps only a cheap jerk summary after copying");
+    unchecked.jerk(0, 1.0);
+    check((unchecked.nativeValue().get_derivative_claimed(0) & 12) == 4,
+      "a new jerk claim clears the unchecked summary scope");
+    new motionkit.planner.PathTimingLimits([1, 1, 1],
+      [3, 3, 3],
+      null,
+      0,
+      0,
+      false,
+      [79, 79, 79],
+      ["test", "test", "test"],
+      null,
+      policy);
+    function refuses(action:() -> Void, label:String):Void {
+      var rejected = false;
+      try action() catch (_:Dynamic) rejected = true;
+      check(rejected, label);
+    }
+    refuses(() -> {
+      new trajectorykit.validation.ClockStepCoordinate("x", "m", 1e-5, 1e-4, "test");
+    }, "executed coefficient quantum cannot exceed the physical allocation");
+    refuses(() -> {
+      new trajectorykit.validation.ClockStepCoordinate("x", "", 1e-5, 0, "test");
+    }, "coordinate units are explicit");
+    refuses(() -> {
+      new trajectorykit.validation.ClockStepCoordinate("x", "m", 1e-5, 0, "");
+    }, "coordinate allocation provenance is required");
+    refuses(() -> {
+      new trajectorykit.validation.ClockStepAdmission(Int64.ofInt(4), Int64.ofInt(1), [null, null]);
+    }, "clock policy cannot claim no coordinates");
+    refuses(() -> {
+      new trajectorykit.validation.ClockStepAdmission(Int64.ofInt(4), Int64.ofInt(1), [x, x]);
+    }, "clock coordinate identities must be unique");
+    refuses(() -> {
+      new trajectorykit.validation.ClockStepAdmission(Int64.ofInt(5), Int64.ofInt(1), [x]);
+    }, "short clock groups still fit at most four executor ticks");
+    refuses(() -> {
+      new motionkit.planner.PathTimingLimits([1], [3], null, 0, 0, false, null, null, null, policy);
+    }, "path timing cannot borrow a differently indexed clock allocation");
+    refuses(() -> {
+      new ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(1)).admitClockSteps(policy);
+    }, "trajectory validation cannot borrow a differently indexed clock allocation");
+    policy.validateCoordinates(["x", "shaft", "unallocated"]);
+    refuses(() -> {
+      policy.validateCoordinates(["shaft", "x", "unallocated"]);
+    }, "machine binding cannot swap coordinate claims");
+    refuses(() -> {
+      policy.validateCoordinates(null);
+    }, "named clock allocations require the consuming joint identities");
+    var model = new RobotModel("clock-admission-identity");
+    var base = model.addLink(new Link("base")), tip = model.addLink(new Link("tip"));
+    var axis = model.addJoint(new Joint("x", JointType.Prismatic, base, tip));
+    axis.limits.lower = -1;
+    axis.limits.upper = 1;
+    axis.limits.velocity = 1;
+    axis.limits.maxAcceleration = 3;
+    axis.limits.setJerk(79, "synthetic clock-admission unit test; not a drive rating");
+    var runtime = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
+    runtime.clockAdmission = new trajectorykit.validation.ClockStepAdmission(Int64.ofInt(4), Int64.ofInt(1), [x]);
+    var nativeBlueprint = @:privateAccess runtime.nativeValue();
+    var machinePolicy = nativeBlueprint.get_clock_step_admission();
+    check(machinePolicy.get_acceleration_step(0) == x.accelerationStep
+      && machinePolicy.get_coefficient_acceleration_resolution(0) == x.coefficientAccelerationResolution,
+      "compiled machine carries the same physical allocation and representation floor");
+    check(RobotKitRuntime.rk_robot_runtime_blueprint_validate(nativeBlueprint) == RobotKitRuntimeConstants.RK_OK,
+      "compiled machine admission reaches native model validation");
+    runtime.clockAdmission = new trajectorykit.validation.ClockStepAdmission(Int64.ofInt(4),
+      Int64.ofInt(1),
+      [new trajectorykit.validation.ClockStepCoordinate("x", "rad", 1e-5, 2e-7, "wrong unit fixture")]);
+    refuses(() -> {
+      @:privateAccess runtime.nativeValue();
+    }, "machine rejects shaft units on a prismatic row");
+    limits.nativeValue().set_acceleration_step_allocation(0, 0.1);
+    refuses(() -> {
+      limits.clockAdmission();
+    }, "raw native changes cannot silently enlarge sourced clock claims");
+  }
+
   public function testNativeValidationAndPlan():Void {
     var trajectory = Trajectory.fromPositionSamples([0.0, 1.0], [[0.0], [1.0]]);
     var limits = new ValidationLimits(1, Int64.ofInt(12), Int64.ofInt(3));
@@ -444,9 +899,28 @@ class PlannerTests extends MotionKitTestSupport {
     check(plan.events.length == 1 && plan.events[0].channel == "sprayer.flow",
       "native execution plan retains timed events");
     near(plan.evaluate(0.5).positions[0], 0.5, "plan owns evaluable trajectory");
+    var reusedPositions = [for (_ in 0...plan.jointCount + 3) 999.0];
+    plan.evaluatePositionsInto(0.0, reusedPositions);
+    check(reusedPositions.length == plan.jointCount, "caller-owned position output removes stale tail entries");
+    for (time in [0.0, plan.durationSeconds * 0.5, plan.durationSeconds]) {
+      plan.evaluatePositionsInto(time, reusedPositions);
+      var complete = plan.evaluate(time);
+      for (joint in 0...reusedPositions.length) near(reusedPositions[joint],
+        complete.positions[joint],
+        "reused position output agrees with complete native evaluation");
+    }
+    reusedPositions[0] = 999;
+    check(plan.evaluatePositions(0.0)[0] != 999, "caller-owned output does not alias the native evaluation buffer");
     trajectory.dispose();
     near(plan.evaluate(0.75).positions[0], 0.75, "plan deep copies trajectory");
+    var retained = plan.retain();
+    check(retained.planId == plan.planId && retained.trajectoryRevision == plan.trajectoryRevision,
+      "retained execution plan preserves certification identity");
     plan.dispose();
+    near(retained.evaluate(0.75).positions[0], 0.75, "retained plan survives retirement of its original owner");
+    check(retained.events.length == 1 && retained.events[0].channel == "sprayer.flow",
+      "retained plan preserves process events");
+    retained.dispose();
   }
 
   public function testPlannerIsDeterministicAndBounded():Void {
@@ -568,6 +1042,63 @@ class PlannerTests extends MotionKitTestSupport {
     ends, so it ends the longest delay later at the same place, never goes faster or harder than the original, and a joint
     given only a delay is the original that much later. The shapers' impulses add up to one and cancel their own mode.
   **/
+  public function testShapingUsesOnlyMovingAxes():Void {
+    var geometry = new JointPathSamples([0.0, 1.0],
+      [[0.0, 4.0, 0.0], [0.1, 4.0, 0.01]],
+      [[0.1, 0.0, 0.01], [0.1, 0.0, 0.01]],
+      [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]);
+    var constant = geometry.constantJoints();
+    check(!constant[0] && constant[1] && !constant[2], "only the unchanged Hermite row is constant");
+    var loop = new JointPathSamples([0.0, 1.0], [[1e6], [1e6]], [[1e-20], [-1e-20]], [[0.0], [0.0]]);
+    check(!loop.constantJoints()[0], "tiny nonzero jets cannot be discarded at a large position offset");
+    var unused = new JointPathSamples([0.0, 1.0], [[4.0], [4.0]], [[0.0], [0.0]], [[0.0], [7.0]], [[9.0], [0.0]]);
+    check(unused.constantJoints()[0], "jets outside the path interval do not change its constant polynomial");
+    var x = new motionkit.trajectory.InputShaper(motionkit.trajectory.InputShaper.InputShaperKind.EI, 50.0, 0.0);
+    var y = new motionkit.trajectory.InputShaper(motionkit.trajectory.InputShaper.InputShaperKind.EI, 25.0, 0.0);
+    var sources:Array<Null<motionkit.trajectory.ShaperImpulses>> = [x.impulses, y.impulses, null];
+    var global = motionkit.trajectory.ShaperImpulses.coordinated(sources);
+    var active = motionkit.trajectory.ShaperImpulses.coordinated(sources, constant);
+    near(active.meanDelay, x.impulses.meanDelay(), "a stationary slow axis adds no common delay", 1e-15);
+    near(active.tail, x.impulses.tail(), "only active shapers contribute a tail", 1e-15);
+    near(active.impulses[2].meanDelay(), active.meanDelay, "unshaped moving joints keep their coordination", 1e-15);
+    var source = Trajectory.fromSegments([{
+      timeFromStartNs: Int64.ofInt(0),
+      durationNs: Int64.ofInt(1000000000),
+      coefficients: [[0.0, 0.0, 0.0, 1.0, -1.5, 0.6], [4.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.1, -0.15, 0.06]]
+    }]);
+    var old = source.shape([for (joint in global.impulses) joint.delays],
+      [for (joint in global.impulses) joint.amplitudes]);
+    var made = source.shape([for (joint in active.impulses) joint.delays],
+      [for (joint in active.impulses) joint.amplitudes]);
+    near(made.durationSeconds(), 1.0 + active.tail, "the native filter uses the active support", 2e-9);
+    var shift = global.meanDelay - active.meanDelay;
+    for (step in 0...103) {
+      var time = Math.min(step * 0.01, made.durationSeconds());
+      var a = made.evaluate(time), b = old.evaluate(time + shift);
+      for (joint in 0...3) {
+        near(a.positions[joint],
+          b.positions[joint],
+          "activity changes only the common timing, not the shaped path",
+          1e-11);
+        near(a.velocities[joint], b.velocities[joint], "active filter velocity agrees after its common shift", 1e-10);
+        near(a.accelerations[joint],
+          b.accelerations[joint],
+          "active filter acceleration agrees after its common shift",
+          1e-9);
+      }
+    }
+    var limits = new ValidationLimits(3, Int64.ofInt(1), Int64.ofInt(0));
+    for (joint in 0...3) {
+      limits.velocity(joint, 1.0);
+      limits.acceleration(joint, 3.0);
+      limits.jerk(joint, 10.0);
+    }
+    check(!made.validate(limits).hasFailure(), "active shaping retains the continuous derivative certificate");
+    source.dispose();
+    old.dispose();
+    made.dispose();
+  }
+
   public function testShapedTrajectoryIsTheWeightedSumOfDelays():Void {
     // A rest-to-rest move of 50 ms accelerating, 100 ms cruising, 50 ms decelerating at 8 m/s^2 (joint 0) and its twin (joint 1).
     var a = 8.0, t1 = 0.05, t2 = 0.1;
@@ -797,8 +1328,25 @@ class PlannerTests extends MotionKitTestSupport {
       var end = new PathPoint(0.1 + 0.1 * Math.cos(angle), 0.1 * Math.sin(angle));
       var authored = GeometricPath.lines([new PathPoint(), corner, end]);
       var result = CornerBlender.blend(authored, tolerance, Math.PI * 0.9);
-      check(result.path.primitives.length == 3, '$degrees degree corner receives a circular blend');
+      var tangent = CornerBlender.blend(authored, tolerance, Math.PI * 0.9, 0.0, Tangent);
+      check(tangent.path.primitives.length == 3
+        && tangent.path.primitives[1].kind() == motionkit.path.PathPrimitiveKind.Arc,
+        '$degrees degree acceleration-limited corner keeps the tangent circular fillet');
+      for (join in 0...2) {
+        var left = tangent.path.primitives[join], right = tangent.path.primitives[join + 1];
+        var a = left.tangentAt(left.length()), b = right.tangentAt(0.0);
+        for (axis in 0...3) near(a[axis], b[axis], "TOPP-RA fillet preserves tangent continuity");
+      }
+
+      check(result.path.primitives.length == 3, '$degrees degree corner receives a G2 blend');
       var fillet = result.path.primitives[1];
+      check(fillet.kind() == motionkit.path.PathPrimitiveKind.Blend,
+        '$degrees degree corner uses a quintic rather than a curvature-stepping arc');
+      for (join in 0...2) {
+        var left = result.path.primitives[join], right = result.path.primitives[join + 1];
+        check(Math.abs(left.curvatureAt(left.length()) - right.curvatureAt(0.0)) < 1e-6,
+          '$degrees degree corner has continuous curvature at join $join');
+      }
       var middle = fillet.pointAt(fillet.length() * 0.5);
       var setback = middle.distanceTo(corner);
       check(setback <= tolerance * 1.01, '$degrees degree corner setback stays within tolerance');
@@ -860,6 +1408,22 @@ class PlannerTests extends MotionKitTestSupport {
       "arc-to-line corner receives a blend");
     check(CornerBlender.blend(arcToArc, 0.0004, Math.PI * 5.0 / 6.0).path.primitives.length == 3,
       "arc-to-arc corner receives a blend");
+    var tangentArc = new ArcSegment(new PathPoint(0.05, 0.02), 0.02, -Math.PI * 0.5, Math.PI * 0.5);
+    check(!GeometricPath.joinsC2(new LineSegment(new PathPoint(), new PathPoint(0.05, 0.0)), tangentArc),
+      "a tangent line-to-arc join still requires a rest boundary without a transition");
+    var tangentJoin = CornerBlender.blend(new GeometricPath([
+      new LineSegment(new PathPoint(), new PathPoint(0.05, 0.0)),
+      tangentArc
+    ]),
+      0.0004,
+      Math.PI * 5.0 / 6.0);
+    check(tangentJoin.path.primitives.length == 3, "tangent line-to-arc curvature step receives a transition");
+    for (join in 0...2) {
+      var left = tangentJoin.path.primitives[join], right = tangentJoin.path.primitives[join + 1];
+      check(Math.abs(left.curvatureAt(left.length()) - right.curvatureAt(0.0)) < 1e-6,
+        "tangent line-to-arc transition has continuous curvature");
+      check(GeometricPath.joinsC2(left, right), "a G2 transition retains a moving junction");
+    }
     var mixedAtHome = new GeometricPath([
       new LineSegment(origin, new PathPoint(origin.x + 0.05, origin.y, origin.z)),
       new ArcSegment(new PathPoint(origin.x + 0.07, origin.y, origin.z), 0.02, Math.PI, -Math.PI * 0.5)
@@ -1109,6 +1673,7 @@ class PlannerTests extends MotionKitTestSupport {
         velocity,
         acceleration,
         jerk,
+        [for (_ in jerk) "PlannerTests explicit scenario jerk input"],
         new StartTolerances([for (scale in scales) 0.0005 * scale],
         [for (scale in scales) 0.004 * scale],
         [for (scale in scales) 0.01 * scale]),

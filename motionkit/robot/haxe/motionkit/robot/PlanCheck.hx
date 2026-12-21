@@ -72,7 +72,7 @@ class PlanCheckOptions {
  * The model's actuators, couplings, masses and inertias supply everything: see `DriveLoads`. Joint
  * `jointIds[i]` is plan joint `i`; axes the plan does not move are not checked.
  */
-class PlanCheck {
+@:allow(motionkit.robot.PlanCheckHistory) class PlanCheck {
   /** Process-only spindle rating check. Call for every cutting operation before admitting its plan.
       Ratings must be available mechanical power/torque at the commanded rpm, not input kVA. */
   public static function spindle(operation:String,
@@ -84,7 +84,7 @@ class PlanCheck {
   }
 
   public final options:PlanCheckOptions;
-  final gears:GearCheckState;
+  var gears:GearCheckState;
   final loads:Array<AxisLoad> = [];
   final planJoint:Array<Int> = [];
   final modelJoint:Array<Int> = [];
@@ -132,6 +132,83 @@ class PlanCheck {
     }
   }
 
+  function gearContributions(segments:StreamSegments, segment:Int, tau:Float):{
+    velocity:Map<Int, Float>,
+    acceleration:Map<Int, Float>
+  } {
+    var degree = segments.degree(segment);
+    var gearV:Map<Int, Float> = new Map(), gearA:Map<Int, Float> = new Map();
+    var masterCache:Map<Int, {velocity:Float, acceleration:Float}> = new Map();
+    function masterMotion(joint:Int):{velocity:Float, acceleration:Float} {
+      var cached = masterCache.get(joint);
+      if (cached != null) return cached;
+      var v = 0.0, a = 0.0;
+      var process = gears.processVelocity(joint);
+      if (process != null) {
+        var id = model.joints[joint].id, alpha = options.processAccelerations.get(id);
+        if (alpha == null
+          || !Math.isFinite(alpha)) throw 'Electronic gear master $id needs a declared process acceleration';
+        v = process;
+        a = alpha;
+      } else {
+        var master = jointIds.indexOf(model.joints[joint].id);
+        if (master < 0) throw 'Electronic gear master ${model.joints[joint].id} is absent from the plan';
+        for (power in 1...degree + 1) {
+          var coefficient = segments.coefficient(segment, master, power);
+          v += power * coefficient * Math.pow(tau, power - 1);
+          if (power >= 2) a += power * (power - 1) * coefficient * Math.pow(tau, power - 2);
+        }
+      }
+      var terms = gears.active.get(joint);
+      if (terms != null) for (term in terms) {
+        var motion = masterMotion(term.master);
+        v += term.ratio * motion.velocity;
+        a += term.ratio * motion.acceleration;
+      }
+      var result = {velocity: v, acceleration: a};
+      masterCache.set(joint, result);
+      return result;
+    }
+    for (follower => terms in gears.active) {
+      var v = 0.0, a = 0.0;
+      for (term in terms) {
+        var motion = masterMotion(term.master);
+        v += term.ratio * motion.velocity;
+        a += term.ratio * motion.acceleration;
+      }
+      if (jointIds.indexOf(model.joints[follower].id)
+        < 0) throw 'Electronic gear follower ${model.joints[follower].id} is absent from the additive plan';
+      gearV.set(follower, v);
+      gearA.set(follower, a);
+    }
+    return {velocity: gearV, acceleration: gearA};
+  }
+
+  function observePlanAnchor(plan:ExecutionPlan, clock:Int64):Void {
+    observeAnchor(new CheckedPlanSegments(plan), clock);
+  }
+
+  /** Observe just the direction at the actual anchor, after replaying its process events. */
+  function observeAnchor(segments:StreamSegments, clock:Int64):Void {
+    var lo = 0, hi = segments.count();
+    while (lo + 1 < hi) {
+      var mid = lo + Std.int((hi - lo) / 2);
+      if (Int64.compare(segments.startNs(mid), clock) <= 0) lo = mid;
+      else hi = mid;
+    }
+    var tau = Int64.toFloat(clock - segments.startNs(lo)) * 1e-9;
+    var gear = gearContributions(segments, lo, tau), degree = segments.degree(lo);
+    for (axis in 0...loads.length) {
+      var velocity = 0.0;
+      for (power in 1...degree + 1) velocity += power * segments.coefficient(lo, planJoint[axis], power) * Math.pow(tau,
+        power - 1);
+      var extra = gear.velocity.get(modelJoint[axis]);
+      if (extra != null) velocity += extra;
+      if (velocity > 1e-9) lastDirection[axis] = 1.0;
+      else if (velocity < -1e-9) lastDirection[axis] = -1.0;
+    }
+  }
+
   function resistingEffort(id:String):Float {
     var effort = options.resistingEfforts.get(id);
     return effort == null ? 0 : effort;
@@ -139,6 +216,27 @@ class PlanCheck {
 
   /** A check for another planning thread: the same machine, with no memory of earlier plans. */
   public function fork():PlanCheck return new PlanCheck(model, jointIds, options);
+
+  /** A private candidate may change this copy without advancing its source checker. */
+  public function checkpoint():PlanCheck {
+    var result = fork();
+    result.gears = gears.copy();
+    for (axis in 0...lastDirection.length) result.lastDirection[axis] = lastDirection[axis];
+    return result;
+  }
+
+  public function checkCaptured(plan:ExecutionPlan, opIndex:Int, feed:Float):{
+    result:PlanCheckResult,
+    history:PlanCheckHistory
+  } {
+    var history = new PlanCheckHistory(checkpoint(), plan);
+    var result = checkSegments(new CheckedPlanSegments(plan),
+      opIndex,
+      feed,
+      plan.events,
+      (time, axis, direction) -> history.record(time, axis, direction));
+    return {result: result, history: history};
+  }
 
   /** Whether any axis of the plan has a motor to check. */
   public function checks():Bool return loads.length > 0;
@@ -161,7 +259,8 @@ class PlanCheck {
   public function checkSegments(segments:StreamSegments,
       ?opIndex:Int = -1,
       ?feed:Float = 0.0,
-      ?events:Array<motionkit.event.TimedEvent>):PlanCheckResult {
+      ?events:Array<motionkit.event.TimedEvent>,
+      ?recordDirection:Float->Int->Float->Void):PlanCheckResult {
     if (segments.jointCount() != jointIds.length) throw "Plan check joint count mismatch";
     var ordered = events == null ? [] : events.copy();
     // Stable order is essential for atomic begin/term/engage groups at one timestamp.
@@ -232,50 +331,8 @@ class PlanCheck {
         }
         // Physical velocity/acceleration include the measured-master contribution. The polynomial
         // remains the additive part; this does not turn a programmable relation into a model coupling.
-        var gearV:Map<Int, Float> = new Map(), gearA:Map<Int, Float> = new Map();
-        var masterCache:Map<Int, {velocity:Float, acceleration:Float}> = new Map();
-        function masterMotion(joint:Int):{velocity:Float, acceleration:Float} {
-          var cached = masterCache.get(joint);
-          if (cached != null) return cached;
-          var v = 0.0, a = 0.0;
-          var process = gears.processVelocity(joint);
-          if (process != null) {
-            var id = model.joints[joint].id, alpha = options.processAccelerations.get(id);
-            if (alpha == null
-              || !Math.isFinite(alpha)) throw 'Electronic gear master $id needs a declared process acceleration';
-            v = process;
-            a = alpha;
-          } else {
-            var master = jointIds.indexOf(model.joints[joint].id);
-            if (master < 0) throw 'Electronic gear master ${model.joints[joint].id} is absent from the plan';
-            for (power in 1...degree + 1) {
-              var coefficient = segments.coefficient(segment, master, power);
-              v += power * coefficient * Math.pow(tau, power - 1);
-              if (power >= 2) a += power * (power - 1) * coefficient * Math.pow(tau, power - 2);
-            }
-          }
-          var terms = gears.active.get(joint);
-          if (terms != null) for (term in terms) {
-            var motion = masterMotion(term.master);
-            v += term.ratio * motion.velocity;
-            a += term.ratio * motion.acceleration;
-          }
-          var result = {velocity: v, acceleration: a};
-          masterCache.set(joint, result);
-          return result;
-        }
-        for (follower => terms in gears.active) {
-          var v = 0.0, a = 0.0;
-          for (term in terms) {
-            var motion = masterMotion(term.master);
-            v += term.ratio * motion.velocity;
-            a += term.ratio * motion.acceleration;
-          }
-          if (jointIds.indexOf(model.joints[follower].id)
-            < 0) throw 'Electronic gear follower ${model.joints[follower].id} is absent from the additive plan';
-          gearV.set(follower, v);
-          gearA.set(follower, a);
-        }
+        var gear = gearContributions(segments, segment, tau);
+        var gearV = gear.velocity, gearA = gear.acceleration;
         for (slot in 0...motorCount) {
           torques[slot] = 0.0;
           speeds[slot] = 0.0;
@@ -315,6 +372,7 @@ class PlanCheck {
           if (direction != 0.0) {
             if (firstDirection[axis] == 0.0) firstDirection[axis] = direction;
             if (lastSeen[axis] != 0.0 && lastSeen[axis] != direction) reversed[axis] = true;
+            if (recordDirection != null && lastSeen[axis] != direction) recordDirection(begin + tau, axis, direction);
             lastSeen[axis] = direction;
           }
           // A motor on several axes (CoreXY) takes the sum of what each axis asks of it.

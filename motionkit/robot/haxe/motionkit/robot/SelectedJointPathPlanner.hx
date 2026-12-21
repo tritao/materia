@@ -55,7 +55,7 @@ class SelectedJointPathPlanner implements JointPathPlanner {
   public function allowsFreeStart():Bool return false;
   public function retreatTarget():Null<Array<Float>> return null;
   public function checkPathClearance(path:JointPathSamples,
-      tolerance:Float):Bool return checking.checkPathClearance(path,
+      tolerance:Array<Float>):Bool return checking.checkPathClearance(path,
     tolerance);
   public function checkMotion(trajectory:motionkit.trajectory
     .Trajectory):Null<ClearanceViolation> return checking.checkMotion(trajectory);
@@ -129,7 +129,8 @@ class SelectedJointPathPlanner implements JointPathPlanner {
         curve.q,
         curve.qPrime,
         curve.qDoublePrime,
-        curve.qDoublePrimeBefore);
+        curve.qDoublePrimeBefore,
+        curve.pieces);
       result.clearanceProof = curve.clearanceProof;
       return result;
     }
@@ -157,7 +158,12 @@ class SelectedJointPathPlanner implements JointPathPlanner {
     return new RefinementTarget(task.pose, task.freedom, task.velocity, task.acceleration, task.accelerationBefore);
   }
   static function copy(curve:JointPathSamples):JointPathSamples {
-    var result = new JointPathSamples(curve.s, curve.q, curve.qPrime, curve.qDoublePrime, curve.qDoublePrimeBefore);
+    var result = new JointPathSamples(curve.s,
+      curve.q,
+      curve.qPrime,
+      curve.qDoublePrime,
+      curve.qDoublePrimeBefore,
+      curve.pieces);
     result.clearanceProof = curve.clearanceProof;
     return result;
   }

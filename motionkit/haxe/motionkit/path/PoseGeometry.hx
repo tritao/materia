@@ -1,0 +1,60 @@
+package motionkit.path;
+
+import motionkit.kinematics.Pose3;
+import motionkit.path.OrientationPolicy;
+import motionkit.path.PathPoint;
+import motionkit.path.PathPrimitive;
+import motionkit.path.PoseDerivatives;
+import motionkit.path.PosePrimitive;
+import motionkit.path.PoseWaypoint;
+
+/** Fixed-orientation pose path retaining its exact typed geometry. */
+class PoseGeometry implements PosePrimitive implements PosePositionBound {
+  public function positionErrorBound(control:Array<Array<Float>>, from:Float, to:Float):Float {
+    var remainder = switch geometry.kind() {
+      case Line:
+        return (cast geometry:motionkit.path.LineSegment).positionErrorBound(control, from, to);
+      case Arc:
+        var arc:motionkit.path.ArcSegment = cast geometry;
+        motionkit.path.HermitePositionBound.circle(arc.radius, (to - from) / arc.radius);
+      case Circular:
+        var arc:motionkit.path.CircularSegment = cast geometry;
+        motionkit.path.HermitePositionBound.circle(arc.radius, arc.sweepAngle * (to - from) / arc.length());
+      case Blend:
+        return (cast geometry:motionkit.path.QuinticBlend).positionErrorBound(control, from, to);
+    };
+    return motionkit.path.HermitePositionBound.of(this, control, from, to, remainder);
+  }
+  public final geometry:PathPrimitive;
+  public final feed:Float;
+  public final positionTolerance:Float;
+  public final orientationTolerance:Float;
+  public final orientation:Pose3;
+
+  public function new(geometry:PathPrimitive,
+      feed:Float,
+      positionTolerance:Float,
+      orientationTolerance:Float,
+      ?orientation:Pose3) {
+    if (geometry == null || geometry.length() <= 0.0
+      || !Math.isFinite(feed) || feed <= 0.0) throw "Pose geometry needs geometry and positive feed";
+    this.geometry = geometry;
+    this.feed = feed;
+    this.positionTolerance = positionTolerance;
+    this.orientationTolerance = orientationTolerance;
+    this.orientation = orientation == null ? new Pose3() : orientation;
+  }
+
+  public function length():Float return geometry.length();
+  public function startWaypoint():PoseWaypoint return waypoint(geometry.pointAt(0.0));
+  public function endWaypoint():PoseWaypoint return waypoint(geometry.pointAt(geometry.length()));
+  public function speedLimit():Float return feed;
+  public function orientationPolicy():OrientationPolicy return OrientationPolicy.Fixed;
+  public function derivativesAt(distance:Float):PoseDerivatives return PoseDerivatives.ofGeometry(geometry, distance);
+  public function waypointAt(distance:Float):PoseWaypoint return waypoint(geometry.pointAt(distance));
+
+  function waypoint(point:PathPoint):PoseWaypoint return new PoseWaypoint(new Pose3(point.x, point.y, point.z,
+    orientation.qx, orientation.qy, orientation.qz, orientation.qw),
+    positionTolerance,
+    orientationTolerance);
+}

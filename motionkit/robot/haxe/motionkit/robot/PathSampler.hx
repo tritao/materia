@@ -97,6 +97,10 @@ class TimingSectionCursor {
     if (!hasNext()) throw "Timing section cursor is finished";
     var begin = first, end = source.primitives.length;
     for (k in (begin + 1)...source.primitives.length) {
+      if (source.requiresRestBefore(k)) {
+        end = k;
+        break;
+      }
       var before = source.primitives[k - 1], after = source.primitives[k];
       var arriving = before.derivativesAt(before.length()), leaving = after.derivativesAt(0.0);
       var beforeAngular = ToolFreedom.requiredAngular(before.endWaypoint().pose,

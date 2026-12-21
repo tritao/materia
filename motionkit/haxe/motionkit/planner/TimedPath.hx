@@ -1,5 +1,6 @@
 package motionkit.planner;
 
+import motionkit.path.PathTimeLaw;
 import motionkit.trajectory.Trajectory;
 
 /** Lowered trajectory plus its exact path-distance timing contract. */
@@ -13,6 +14,9 @@ class TimedPath {
   final releaseMap:Null<Void->Void>;
   final timesToDistancesMap:Null<Array<Float>->Array<Float>>;
   var mapReleased:Bool = false;
+  var nativeLaw:Null<PathTimeLaw> = null;
+  final timingSupplier:Null<Void->PathTimingSnapshot>;
+  @:allow(motionkit.planner.TimedPathSeries) var selectedJoints:Null<Array<Int>> = null;
 
   /**
    * `timesToDistancesMap`, when the timing backend can invert its time law directly, maps many times to
@@ -23,8 +27,10 @@ class TimedPath {
       bindingConstraints:Array<BindingConstraint>,
       ?releaseMap:Void->Void,
       ?timesToDistancesMap:Array<Float>->Array<Float>,
-      ?lazyBindings:Void->Array<BindingConstraint>) {
+      ?lazyBindings:Void->Array<BindingConstraint>,
+      ?timingSupplier:Void->PathTimingSnapshot) {
     this.timesToDistancesMap = timesToDistancesMap;
+    this.timingSupplier = timingSupplier;
     if (trajectory == null || distanceToTimeMap == null
       || bindingConstraints == null) throw "Timed path needs a trajectory, distance map, and constraint report";
     this.trajectory = trajectory;
@@ -33,6 +39,45 @@ class TimedPath {
     bindingSupplier = lazyBindings;
     this.releaseMap = releaseMap;
   }
+
+  /** Transfer a law and its lowered candidate into one shared lifetime. */
+  public static function ownLaw(law:PathTimeLaw, trajectory:Trajectory):TimedPath {
+    try {
+      var result = new TimedPath(trajectory,
+        distance -> law.distanceToTime(distance),
+        [],
+        () -> law.dispose(),
+        seconds -> law.timesToDistances(seconds),
+        () -> law.bindingConstraints());
+      result.nativeLaw = law;
+      return result;
+    } catch (error:Dynamic) {
+      trajectory.dispose();
+      law.dispose();
+      throw error;
+    }
+  }
+
+  /** Independent native-law ownership for execution timing context. */
+  public function retainLaw():PathTimeLaw {
+    if (mapReleased || nativeLaw == null) throw "Timed path has no live native law to retain";
+    return nativeLaw.retain();
+  }
+
+  /** Independent window-law ownership for both whole and streaming consumers. */
+  public function retainTimingSnapshot():Null<PathTimingSnapshot> {
+    if (mapReleased) throw "Timed path distance map has been released";
+    if (timingSupplier != null) return timingSupplier();
+    if (nativeLaw == null) return null;
+    var retained = nativeLaw.retain();
+    try return PathTimingSnapshot.single(retained, trajectory.durationNanoseconds());
+    catch (error:Dynamic) {
+      retained.dispose();
+      throw error;
+    }
+  }
+
+  public function outputJoints():Null<Array<Int>> return selectedJoints == null ? null : selectedJoints.copy();
 
   /** Consume this result, transferring its distance-law ownership to a selected-joint copy.
    * Failure leaves the original result live. The selected copy preserves lazy binding diagnostics.
@@ -46,7 +91,10 @@ class TimedPath {
         bindings == null ? [] : bindings,
         releaseMap,
         timesToDistancesMap,
-        bindings == null ? bindingSupplier : null);
+        bindings == null ? bindingSupplier : null,
+        timingSupplier);
+      result.nativeLaw = nativeLaw;
+      result.selectedJoints = selectedJoints == null ? indices.copy() : [for (index in indices) selectedJoints[index]];
       mapReleased = true;
       trajectory.dispose();
       return result;

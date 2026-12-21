@@ -3,6 +3,7 @@ package motionkit.planner;
 enum BindingConstraintKind {
   JointVelocity;
   JointAcceleration;
+  JointJerk;
   SpeedCap;
 }
 

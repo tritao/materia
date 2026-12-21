@@ -112,6 +112,136 @@ class TimedMotionBuffer {
   public function retainedFrom():Int64 return origin;
   public function finished():Bool return done;
 
+  /** Restore a retained raw prefix and append a rest-ending replacement.
+   * Borrows both inputs; the returned buffer owns copies. The input splice and
+   * output admission clocks are separate because pressure advance sees future
+   * input. This does not certify the handover or publish any motion: the caller
+   * still checks the resulting output against the executing certified state.
+   */
+  public static function forReplacement(history:TimedMotionHistory,
+      inputAnchorNs:Int64,
+      replacement:Trajectory,
+      outputAnchorNs:Int64):TimedMotionBuffer {
+    if (history == null || replacement == null || Int64.compare(outputAnchorNs, history.originNs) < 0
+      || Int64.compare(inputAnchorNs,
+      outputAnchorNs) < 0 || Int64.compare(inputAnchorNs,
+      history.endNs) > 0) throw "Replacement filter clocks lie outside retained source history";
+    var result = new TimedMotionBuffer(history.filters(), history.projection(), history.drivenJoint);
+    if (Int64.compare(history.originNs, Int64.ofInt(0)) > 0
+      && Int64.compare(Int64.sub(outputAnchorNs, history.originNs),
+      result.pastNs) < 0) throw "Replacement filter has insufficient retained past context";
+    var nextEnd = Int64.add(inputAnchorNs, replacement.durationNanoseconds());
+    if (Int64.compare(nextEnd, inputAnchorNs) <= 0 || Int64.compare(Int64.add(nextEnd,
+      result.tailNs), nextEnd) < 0) throw "Replacement filter duration is empty or overflows the clock";
+    var begin = Int64.sub(outputAnchorNs, result.pastNs);
+    if (Int64.compare(begin,
+      history.originNs) < 0 || Int64.compare(begin, result.taperNs) < 0) begin = history.originNs;
+    var prefix:Null<Trajectory> = null;
+    try {
+      if (Int64.compare(inputAnchorNs, begin) > 0) prefix = history.copyRange(begin, inputAnchorNs);
+      result.buffer = prefix == null ? replacement.sliceTicks(Int64.ofInt(0),
+        replacement.durationNanoseconds()) : Trajectory.concatenate([
+          prefix,
+          replacement
+        ]);
+      result.origin = begin;
+      result.end = nextEnd;
+      result.published = outputAnchorNs;
+      result.finalInput = true;
+      if (prefix != null) prefix.dispose();
+      return result;
+    } catch (error:Dynamic) {
+      if (prefix != null) prefix.dispose();
+      result.dispose();
+      throw error;
+    }
+  }
+
+  /** Continue a moving source from its retained filter halo. New raw windows
+   * append at inputAnchorNs; the buffer publishes at outputAnchorNs through
+   * the ordinary filters and waits for a real final-input witness to flush.
+   */
+  public static function forContinuation(history:TimedMotionHistory,
+      inputAnchorNs:Int64,
+      outputAnchorNs:Int64,
+      maximumChunkSeconds:Float,
+      eventLeadSeconds:Float = 0.0):TimedMotionBuffer {
+    if (history == null || Int64.compare(outputAnchorNs, history.originNs) < 0 || Int64.compare(inputAnchorNs,
+      outputAnchorNs) < 0 || Int64.compare(inputAnchorNs,
+      history.endNs) > 0) throw "Continuation clocks lie outside retained source history";
+    var result = new TimedMotionBuffer(history.filters(),
+      history.projection(),
+      history.drivenJoint,
+      maximumChunkSeconds,
+      eventLeadSeconds);
+    if (Int64.compare(history.originNs, Int64.ofInt(0)) > 0
+      && Int64.compare(Int64.sub(outputAnchorNs, history.originNs),
+      result.pastNs) < 0) throw "Continuation filter has insufficient retained past context";
+    var begin = Int64.sub(outputAnchorNs, result.pastNs);
+    if (Int64.compare(begin,
+      history.originNs) < 0 || Int64.compare(begin, result.taperNs) < 0) begin = history.originNs;
+    if (Int64.compare(inputAnchorNs, begin) > 0) result.buffer = history.copyRange(begin, inputAnchorNs);
+    result.origin = begin;
+    result.end = inputAnchorNs;
+    result.published = outputAnchorNs;
+    return result;
+  }
+
+  /** Preserve a true final filter tail after its raw source has ended.
+   * There is no new raw motion to splice: the retained final-input witness and
+   * complete past halo determine the remaining output through exact rest.
+   */
+  public static function forFinalTail(history:TimedMotionHistory, outputAnchorNs:Int64):TimedMotionBuffer {
+    if (history == null || !history.finalInput) throw "Final filter tail needs completed raw input";
+    var result = new TimedMotionBuffer(history.filters(), history.projection(), history.drivenJoint);
+    var finish = Int64.add(history.endNs, result.tailNs);
+    if (Int64.compare(finish, history.endNs) <= 0 || Int64.compare(outputAnchorNs, history.endNs) < 0
+      || Int64.compare(outputAnchorNs,
+      finish) >= 0) throw "Final filter-tail anchor lies outside its remaining output";
+    var begin = Int64.sub(outputAnchorNs, result.pastNs);
+    if (Int64.compare(begin,
+      history.originNs) < 0 || Int64.compare(begin, result.taperNs) < 0) begin = history.originNs;
+    result.buffer = history.copyRange(begin, history.endNs);
+    result.origin = begin;
+    result.end = history.endNs;
+    result.published = outputAnchorNs;
+    result.finalInput = true;
+    return result;
+  }
+
+  /** Independent source/filter ownership, captured only while certifying a
+   * publication. Bounded producer windows bound this retained raw context.
+   */
+  public function retainHistory(beginNs:Int64, endNs:Int64):TimedMotionHistory {
+    ensureLive();
+    var source = buffer;
+    if (source == null || Int64.compare(beginNs, endNs) >= 0 || Int64.compare(beginNs,
+      published) != 0) throw "Motion history needs the current unpublished interval";
+    var begin = Int64.sub(beginNs, pastNs), finish = Int64.add(endNs, futureNs);
+    if (Int64.compare(begin, origin) < 0) begin = origin;
+    if (Int64.compare(finish, endNs) < 0 || Int64.compare(finish, end) > 0) finish = end;
+    if (Int64.compare(begin, finish) >= 0) throw "Publication has no retained raw filter context";
+    // Retain this publication and its filter halo, not the entire ten-second
+    // producer window in every one-second plan.
+    var raw = source.sliceTicks(Int64.sub(begin, origin), Int64.sub(finish, origin));
+    try return new TimedMotionHistory(raw,
+      begin,
+      finish,
+      finalInput && finish == end,
+      {
+        pressureAdvance: pressureAdvance,
+        pressureAdvanceWindow: pressureWindow,
+        shaping: impulses,
+        shapingDelay: lagSeconds
+      },
+      projection,
+      drivenJoint);
+    catch (error:Dynamic) {
+      raw.dispose();
+      throw error;
+    }
+  }
+
   /** Copies raw polynomials; their timing/geometry certificate belongs to the caller. */
   public function append(raw:Trajectory, finalRange:Bool):Void {
     ensureLive();

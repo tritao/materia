@@ -4,8 +4,8 @@ import MotionKitNative;
 import TrajectoryCore;
 import std.Int64;
 /** Owns a native piecewise-polynomial joint trajectory. */
-@:allow(motionkit.trajectory.ExecutionPlan) @:allow(motionkit.path
-  .NativeJointPath) class Trajectory implements TimedJointTrajectory {
+@:allow(motionkit.trajectory.ExecutionPlan) @:allow(motionkit.path.NativeJointPath) @:allow(motionkit.path
+  .PathTimeLaw) class Trajectory implements TimedJointTrajectory {
   final owner:Ownedmk_trajectory_handle;
   var disposed:Bool = false;
   /** Requested joint acceleration for controlled stops; independent of physical ratings. */
@@ -54,6 +54,17 @@ import std.Int64;
       result.dispose();
       throw error;
     }
+  }
+
+  /** Lower these already materialized coefficients under a cubic source clock.
+   * No shaping is reapplied; normal plan certification remains required.
+   */
+  public function retimed(clock:motionkit.path.PathTimeLaw, tolerance:Float):Trajectory {
+    ensureLive();
+    if (clock == null) throw "Materialized retiming requires a source clock";
+    var result = MotionKitNative.mk_trajectory_retime(owner.borrow(), clock.borrow(), tolerance);
+    check(result.status, "trajectory.retime");
+    return new Trajectory(result.out_trajectory);
   }
 
   /** Owned native polynomial copy of the selected joints; preserves the clock origin. */
@@ -200,6 +211,14 @@ import std.Int64;
     return new Trajectory(created.out_trajectory);
   }
 
+  /** Native piece count without copying coefficient arrays. */
+  public function segmentCount():Int {
+    ensureLive();
+    var count = TrajectoryCore.mk_trajectory_segment_count(owner.borrow());
+    check(count.status, "trajectory.segmentCount");
+    return count.out_segment_count;
+  }
+
   /** Copies polynomial coefficients for submission to an executor. */
   public function segments():Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> {
     ensureLive();
@@ -271,21 +290,27 @@ import std.Int64;
     return new Trajectory(created.out_trajectory);
   }
 
-  /** Merge within joint-position allowances; derivative error bounds use each candidate's actual duration. */
+  /** Merge within joint-position allowances and physical bounds, including jerk when claimed.
+   * Derivative error bounds use each candidate's actual duration.
+   */
   public function mergePositionBudget(positionTolerance:Array<Float>,
       velocityLimit:Array<Float>,
       accelerationLimit:Array<Float>,
       positionLower:Array<Float>,
       positionUpper:Array<Float>,
-      maxSeconds:Float):Trajectory {
+      maxSeconds:Float,
+      ?jerkLimit:Array<Float>):Trajectory {
     ensureLive();
     var count = positionTolerance.length;
     if (velocityLimit.length != count || accelerationLimit.length != count || positionLower.length != count
       || positionUpper.length != count) throw "Position-budget merging needs matching joint arrays";
+    if (jerkLimit != null && jerkLimit.length != count) throw "Position-budget merging needs one jerk bound per joint";
+    var jerk = jerkLimit == null ? [for (_ in 0...count) Math.POSITIVE_INFINITY] : jerkLimit;
     var created = MotionKitNative.mk_merge_segments_position_budget(owner.borrow(),
       positionTolerance,
       velocityLimit,
       accelerationLimit,
+      jerk,
       positionLower,
       positionUpper,
       maxSeconds);
@@ -351,6 +376,22 @@ import std.Int64;
       finalContext ? 1 : 0);
     check(created.status, "trajectory.advanceJointContext");
     return new Trajectory(created.out_trajectory);
+  }
+
+  /** Evaluates the same native state while copying only joint positions. */
+  public function evaluatePositions(timeSeconds:Float):Array<Float> {
+    ensureLive();
+    var state = TrajectoryStateBuffer.acquire();
+    try {
+      check(TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), nanoseconds(timeSeconds), state),
+        "trajectory.evaluate");
+      var result = TrajectoryStateBuffer.copyPositions();
+      TrajectoryStateBuffer.release();
+      return result;
+    } catch (error:Dynamic) {
+      TrajectoryStateBuffer.release();
+      throw error;
+    }
   }
 
   public function evaluate(timeSeconds:Float):TrajectoryState {

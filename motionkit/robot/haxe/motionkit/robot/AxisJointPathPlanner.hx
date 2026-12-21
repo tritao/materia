@@ -23,7 +23,7 @@ class AxisJointPathPlanner implements JointPathPlanner {
   }
   public function allowsFreeStart():Bool return false;
   public function retreatTarget():Null<Array<Float>> return null;
-  public function checkPathClearance(path:JointPathSamples, tolerance:Float):Bool return false;
+  public function checkPathClearance(path:JointPathSamples, tolerance:Array<Float>):Bool return false;
   public function checkMotion(trajectory:motionkit.trajectory
     .Trajectory):Null<robotkit.manipulation.ClearanceViolation> return null;
   public function proveMotion(trajectory:motionkit.trajectory.Trajectory,
@@ -84,6 +84,11 @@ class AxisJointPathPlanner implements JointPathPlanner {
       before.push(map(task.accelerationBefore));
       previous = q;
     }
-    return new JointPathSamples(request.distances, positions, first, second, before);
+    return new JointPathSamples(request.distances,
+      positions,
+      first,
+      second,
+      before,
+      motionkit.planner.PathPieceMetadata.of(path, request.distances));
   }
 }

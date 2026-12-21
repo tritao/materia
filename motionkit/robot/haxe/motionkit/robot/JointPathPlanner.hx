@@ -11,7 +11,7 @@ interface JointPathPlanner {
   function withSolver(solver:motionkit.kinematics.KinematicsSolver):JointPathPlanner;
   function allowsFreeStart():Bool;
   function retreatTarget():Null<Array<Float>>;
-  function checkPathClearance(path:JointPathSamples, tolerance:Float):Bool;
+  function checkPathClearance(path:JointPathSamples, tolerance:Array<Float>):Bool;
   function checkMotion(trajectory:motionkit.trajectory.Trajectory):Null<robotkit.manipulation.ClearanceViolation>;
   /**
    * The conservative clearance check of a timed motion (`TrajectoryClearanceProof`), or null

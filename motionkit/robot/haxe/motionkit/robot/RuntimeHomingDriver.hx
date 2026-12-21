@@ -118,12 +118,17 @@ class RuntimeHomingDriver implements HomingDriver {
     // Homing polls once per owner period. Keep acceleration ramps observable
     // for two periods, including the slow latch pass, rather than producing
     // sub-period segments that a serial device cannot qualify or stream.
-    var boundedAcceleration = Math.min(acceleration, axis.dynamics.planAcceleration(velocity));
+    var mapping = mappings.get(axis.joint);
+    if (mapping == null) throw "Homing drive lost its logical motion mapping";
+    var boundedVelocity = Math.min(velocity, mapping.maxVelocity);
+    var boundedAcceleration = Math.min(mapping.maxAcceleration,
+      Math.min(acceleration, axis.dynamics.planAcceleration(boundedVelocity)));
+    var boundedJerk = Math.min(axis.dynamics.planJerk(boundedVelocity), boundedAcceleration / axis.dynamics.timestep);
     // Native plans anchor on held commanded coordinates, including measured following error.
     var trajectory = planner.plan(snapshot.setpointPositions.toArray(),
       {
-        targets: [new AxisTarget(axis.id, position - mappings.get(axis.joint).jointOffset(0))],
-        options: new MotionOptions(velocity, boundedAcceleration, axis.dynamics.planJerk(velocity))
+        targets: [new AxisTarget(axis.id, position - mapping.jointOffset(0))],
+        options: new MotionOptions(boundedVelocity, boundedAcceleration, boundedJerk)
       }).trajectory;
     try {
       var stream = new TrajectoryStream(robot);

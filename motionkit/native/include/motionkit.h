@@ -11,6 +11,12 @@
 /* Symbol export                                                             */
 /* ------------------------------------------------------------------------- */
 
+#if defined(__clang__)
+#define MK_NULLABLE _Nullable
+#else
+#define MK_NULLABLE
+#endif
+
 #if defined(_WIN32)
 #if defined(MK_STATIC)
 #define MK_API
@@ -780,7 +786,7 @@ MK_API mk_result MK_CALL mk_path_timing_stream_create(mk_path_handle path,
     double start_speed, double end_speed,
     const double *lowering_tolerances MK_IN_ARRAY(tolerance_count), uint32_t tolerance_count,
     uint32_t require_feasible_path, uint32_t max_pending_windows,
-    const mk_path_clock_reserve *clock_reserve,
+    const mk_path_clock_reserve *MK_NULLABLE clock_reserve,
     mk_path_timing_stream_handle *out_stream MK_OUT MK_OWNED);
 /** Configure positive scalar shaping once before the first step of an affine jerk
  * stream. This stream must contain one rest-to-rest domain with no internal

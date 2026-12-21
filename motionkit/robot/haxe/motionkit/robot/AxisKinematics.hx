@@ -82,8 +82,8 @@ class AxisKinematics implements KinematicsSolver {
 
   /**
     The joints are exactly affine in the logical axes: each axis scales and offsets its joints and the followers sum
-    their terms. Read off by placing the tool at the origin and a metre along each axis, limits aside (a joint no axis
-    owns and nothing drives, an extruder, stays zero).
+    their terms. Read the declared scales directly, without subtracting translated
+    positions. A joint no axis owns and nothing drives (an extruder) stays zero.
   **/
   public function affineMap():Null<AffineJointMap> {
     if (affine != null) return affine;
@@ -96,12 +96,19 @@ class AxisKinematics implements KinematicsSolver {
     }
     var origin = placed([0.0, 0.0, 0.0]);
     var columns = [for (axis in 0...3) {
-      var along = [0.0, 0.0, 0.0];
-      along[axis] = 1.0;
-      var moved = placed(along);
-      [for (joint in 0...count) moved[joint] - origin[joint]];
+      var delta = [for (_ in 0...count) 0.0];
+      [x, y, z][axis].writeLogicalDelta(delta, 1.0);
+      completeDerived(delta, false);
+      delta;
     }];
-    return affine = new AffineJointMap(origin, columns);
+    var forwardOrigin:Array<Float> = [], forwardRows:Array<Array<Float>> = [];
+    for (axis in [x, y, z]) {
+      var row = [for (_ in 0...count) 0.0];
+      row[axis.jointIndices[0]] = 1.0 / axis.jointScale(0);
+      forwardRows.push(row);
+      forwardOrigin.push(axis.logicalPosition(origin));
+    }
+    return affine = new AffineJointMap(origin, columns, forwardOrigin, forwardRows);
   }
 
   public function forward(q:Array<Float>):Pose3 {
@@ -164,16 +171,29 @@ class AxisKinematics implements KinematicsSolver {
       ?freedom:OrientationPolicy):Null<Array<Float>> {
     requireJoints(q);
     if (twist == null) throw "Axis differential IK needs a tool twist";
-    var asked = twist.toArray();
+    // Every angular constraint has zero residual for a pure translation.
+    // Avoid allocating a pose, twist array and freedom rows for each of the
+    // three derivative jets at every Cartesian path sample.
+    var needsProjection = twist.angularX != 0 || twist.angularY != 0 || twist.angularZ != 0;
+    // Cone payloads still pass through their original validation even when
+    // the requested angular rate is zero.
     switch freedom {
       case Cone(_, _):
-        for (i in 3...6) asked[i] = 0.0;
+        needsProjection = true;
       default:
     }
-    for (row in ToolFreedom.twistRows(forward(q), freedom)) {
-      var angular = 0.0;
-      for (axis in 3...6) angular += row[axis] * asked[axis];
-      if (Math.abs(angular) > 1e-12) return null;
+    if (needsProjection) {
+      var asked = twist.toArray();
+      switch freedom {
+        case Cone(_, _):
+          for (i in 3...6) asked[i] = 0.0;
+        default:
+      }
+      for (row in ToolFreedom.twistRows(forward(q), freedom)) {
+        var angular = 0.0;
+        for (axis in 3...6) angular += row[axis] * asked[axis];
+        if (Math.abs(angular) > 1e-12) return null;
+      }
     }
     var result = [for (_ in 0...jointCount()) 0.0];
     x.writeLogicalDelta(result, twist.linearX);

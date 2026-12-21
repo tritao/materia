@@ -16,6 +16,8 @@ class PosePath implements MotionPath {
   public var geometryDeviationBound(default, null):Null<Float> = null;
   /** A joint driven by distance along the path (an extruder), if any. */
   public var drive(default, null):Null<DistanceDrive> = null;
+  /** Primitive boundaries that must be reached at rest, even with matching tangents. */
+  var restBoundaries:Array<Int> = [];
   final totalLength:Float;
   /** Where each primitive ends along the path, summed in order. */
   final ends:Array<Float> = [];
@@ -46,6 +48,28 @@ class PosePath implements MotionPath {
 
   public function length():Float return totalLength;
 
+  public function withRestBoundaries(indices:Array<Int>):PosePath {
+    if (indices == null) throw "Rest boundaries are required";
+    var previous = 0;
+    for (index in indices) {
+      if (index <= previous
+        || index >= primitives.length) throw "Rest boundaries must be sorted unique interior primitive indices";
+      previous = index;
+    }
+    restBoundaries = indices.copy();
+    return this;
+  }
+
+  public function requiresRestBefore(index:Int):Bool {
+    var low = 0, high = restBoundaries.length;
+    while (low < high) {
+      var middle = (low + high) >> 1;
+      if (restBoundaries[middle] < index) low = middle + 1;
+      else high = middle;
+    }
+    return low < restBoundaries.length && restBoundaries[low] == index;
+  }
+
   public function withAuthoredGeometry(geometry:GeometricPath, tolerance:Float, ?deviationBound:Float):PosePath {
     if (geometry == null
       || !Math.isFinite(tolerance) || tolerance <= 0.0) throw "Authored geometry needs a positive blend tolerance";
@@ -67,6 +91,7 @@ class PosePath implements MotionPath {
   public function sub(first:Int, last:Int):PosePath {
     if (first < 0 || last > primitives.length || first >= last) throw "Path slice is out of range";
     var result = new PosePath(frameId, primitives.slice(first, last));
+    result.withRestBoundaries([for (index in restBoundaries) if (index > first && index < last) index - first]);
     if (authoredGeometry != null) result.withAuthoredGeometry(authoredGeometry, blendTolerance, geometryDeviationBound);
     if (drive != null) {
       var from = startOf(first), to = ends[last - 1];

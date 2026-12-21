@@ -12,6 +12,8 @@ class JointPathSamples {
     path's curvature jumps there, as where a line meets an arc.
   **/
   public final qDoublePrimeBefore:Array<Array<Float>>;
+  /** Authored decomposition; null means only numeric path samples are known. */
+  public final pieces:Array<Null<PathPieceMetadata>>;
   public final jointCount:Int;
   public var clearanceProof:Null<JointPathClearanceProof> = null;
 
@@ -19,7 +21,8 @@ class JointPathSamples {
       q:Array<Array<Float>>,
       qPrime:Array<Array<Float>>,
       qDoublePrime:Array<Array<Float>>,
-      ?qDoublePrimeBefore:Array<Array<Float>>) {
+      ?qDoublePrimeBefore:Array<Array<Float>>,
+      ?pieces:Array<Null<PathPieceMetadata>>) {
     if (qDoublePrimeBefore == null) qDoublePrimeBefore = qDoublePrime;
     if (s == null || q == null || qPrime == null || qDoublePrime == null
       || s.length < 2 || q.length != s.length || qPrime.length != s.length || qDoublePrime.length != s.length
@@ -36,6 +39,9 @@ class JointPathSamples {
         for (value in values) if (!Math.isFinite(value)) throw "Joint path values must be finite";
       }
     }
+    var metadata:Array<Null<PathPieceMetadata>> = pieces == null ? [for (_ in 1...s.length) null] : pieces.copy();
+    if (metadata.length != s.length - 1) throw "Joint path pieces must cover every span";
+    this.pieces = metadata;
     this.s = s.copy();
     this.q = copyRows(q);
     this.qPrime = copyRows(qPrime);
@@ -46,6 +52,18 @@ class JointPathSamples {
   public function start():Float return s[0];
 
   public function end():Float return s[s.length - 1];
+
+  /** Exact constant rows of the admitted Hermite path, including its jets.
+      Endpoint positions alone cannot exclude a loop between samples. */
+  public function constantJoints():Array<Bool> {
+    var result = [for (_ in 0...jointCount) true];
+    for (sample in 0...s.length) for (joint in 0...jointCount) if (result[joint]) {
+      if (q[sample][joint] != q[0][joint]
+        || qPrime[sample][joint] != 0.0 || sample + 1 < s.length && qDoublePrime[sample][joint] != 0.0
+        || sample > 0 && qDoublePrimeBefore[sample][joint] != 0.0) result[joint] = false;
+    }
+    return result;
+  }
 
   /** Linear q(s) interpolation used by the reference degree-1 lowering. */
   public function positionAt(distance:Float):Array<Float> {

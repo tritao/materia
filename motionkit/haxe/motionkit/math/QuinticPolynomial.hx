@@ -9,11 +9,18 @@ class QuinticPolynomial {
       second:Array<Float>,
       before:Array<Float>,
       h:Float):Array<Array<Float>> {
-    return [for (j in 0...start.length) {
-      var a = start[j], b = h * first[j], c = h * h * second[j] / 2;
-      var r0 = end[j] - a - b - c, r1 = h * last[j] - b - 2 * c, r2 = h * h * before[j] - 2 * c;
-      [a, b, c, 10 * r0 - 4 * r1 + r2 / 2, -15 * r0 + 7 * r1 - r2, 6 * r0 - 3 * r1 + r2 / 2];
-    }];
+    return [for (j in 0...start.length) hermiteRow(start[j], end[j], first[j], last[j], second[j], before[j], h)];
+  }
+  public static function hermiteRow(start:Float,
+      end:Float,
+      first:Float,
+      last:Float,
+      second:Float,
+      before:Float,
+      h:Float):Array<Float> {
+    var a = start, b = h * first, c = h * h * second / 2;
+    var r0 = end - a - b - c, r1 = h * last - b - 2 * c, r2 = h * h * before - 2 * c;
+    return [a, b, c, 10 * r0 - 4 * r1 + r2 / 2, -15 * r0 + 7 * r1 - r2, 6 * r0 - 3 * r1 + r2 / 2];
   }
   public static function at(power:Array<Array<Float>>, u:Float):Array<Float> return [for (row in power) {
     var v = 0.0;
@@ -26,22 +33,18 @@ class QuinticPolynomial {
     return value;
   }
   public static function bernstein(power:Array<Array<Float>>):Array<Array<Float>> return [for (row in power)
-    [for (k in 0...6) {
-      var v = 0.0;
-      for (i in 0...k + 1) v += choose(k, i) / choose(5, i) * row[i];
-      v;
-    }]];
+    bernsteinRow(row)];
+  public static function bernsteinRow(row:Array<Float>):Array<Float> return [for (k in 0...6) {
+    var v = 0.0;
+    for (i in 0...k + 1) v += choose(k, i) / choose(5, i) * row[i];
+    v;
+  }];
   public static function split(control:Array<Array<Float>>, at:Float = 0.5):Array<Array<Array<Float>>> {
     if (!Math.isFinite(at) || at < 0 || at > 1) throw "Polynomial split outside unit interval";
     var left:Array<Array<Float>> = [], right:Array<Array<Float>> = [];
     for (row in control) {
-      var levels = row.copy(), a = [levels[0]], b = [levels[5]];
-      for (n in 1...6) {
-        levels = [for (i in 0...levels.length - 1)(at
-          == 0.5 ? (levels[i] + levels[i + 1]) / 2 : (1 - at) * levels[i] + at * levels[i + 1])];
-        a.push(levels[0]);
-        b.unshift(levels[levels.length - 1]);
-      }
+      var levels = row.copy(), a = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], b = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+      cutInto(row, at, a, b, levels);
       left.push(a);
       right.push(b);
     }
@@ -51,21 +54,63 @@ class QuinticPolynomial {
   public static function slice(control:Array<Array<Float>>, from:Float, to:Float):Array<Array<Float>> {
     if (!Math.isFinite(from)
       || !Math.isFinite(to) || from < 0 || to > 1 || from >= to) throw "Polynomial slice outside unit interval";
-    var left = to == 1 ? control : split(control, to)[0];
-    return from == 0 ? left : split(left, from / to)[1];
+    if (from == 0 && to == 1) return control;
+    return [for (row in control) {
+      var result = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], work = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+      sliceRowInto(row, from, to, result, work);
+      result;
+    }];
+  }
+  /** Restrict one row with caller-owned six-element storage; work must not alias input or output. */
+  public static function sliceRowInto(row:Array<Float>,
+      from:Float, to:Float, result:Array<Float>, work:Array<Float>):Void {
+    if (row.length != 6 || result.length != 6
+      || work.length != 6 || work == row || work == result || !Math.isFinite(from) || !Math.isFinite(to)
+      || from < 0 || to > 1 || from >= to) throw "Invalid polynomial restriction workspace or interval";
+    if (to == 1) for (i in 0...6) result[i] = row[i];
+    else cutInto(row, to, result, null, work);
+    if (from != 0) cutInto(result, from / to, null, result, work);
+  }
+  static function cutInto(row:Array<Float>,
+      at:Float,
+      left:Null<Array<Float>>,
+      right:Null<Array<Float>>,
+      work:Array<Float>):Void {
+    for (i in 0...6) work[i] = row[i];
+    if (left != null) left[0] = work[0];
+    if (right != null) right[5] = work[5];
+    for (n in 1...6) {
+      // Ascending updates read the unchanged right neighbour, preserving the
+      // original arithmetic without allocating every de Casteljau level.
+      for (i in 0...6 - n) work[i] = at == 0.5 ? (work[i] + work[i + 1]) / 2 : (1 - at) * work[i] + at * work[i + 1];
+      if (left != null) left[n] = work[0];
+      if (right != null) right[5 - n] = work[5 - n];
+    }
   }
   /** Convexity bounds the Euclidean norm of a vector polynomial by its controls. */
   public static function differenceBound(a:Array<Array<Float>>, b:Array<Array<Float>>):Float {
-    var bound = 0.0, scale = 0.0;
-    for (k in 0...6) {
-      var sum = 0.0;
-      for (axis in 0...a.length) {
-        var d = a[axis][k] - b[axis][k];
-        sum += d * d;
-        scale = Math.max(scale, Math.abs(a[axis][k]) + Math.abs(b[axis][k]));
-      }
-      bound = Math.max(bound, Math.sqrt(sum));
+    // Cache each axis row and take one square root of the largest squared
+    // control norm. Summation order within each norm remains unchanged.
+    var s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0, s4 = 0.0, s5 = 0.0, scale = 0.0;
+    for (axis in 0...a.length) {
+      var left = a[axis], right = b[axis];
+      var d0 = left[0] - right[0], d1 = left[1] - right[1], d2 = left[2] - right[2];
+      var d3 = left[3] - right[3], d4 = left[4] - right[4], d5 = left[5] - right[5];
+      s0 += d0 * d0;
+      s1 += d1 * d1;
+      s2 += d2 * d2;
+      s3 += d3 * d3;
+      s4 += d4 * d4;
+      s5 += d5 * d5;
+      scale = Math.max(scale, Math.abs(left[0]) + Math.abs(right[0]));
+      scale = Math.max(scale, Math.abs(left[1]) + Math.abs(right[1]));
+      scale = Math.max(scale, Math.abs(left[2]) + Math.abs(right[2]));
+      scale = Math.max(scale, Math.abs(left[3]) + Math.abs(right[3]));
+      scale = Math.max(scale, Math.abs(left[4]) + Math.abs(right[4]));
+      scale = Math.max(scale, Math.abs(left[5]) + Math.abs(right[5]));
     }
-    return bound + 512 * 2.220446049250313e-16 * scale;
+    var squared = Math.max(Math.max(s0, s1), Math.max(s2, s3));
+    squared = Math.max(squared, Math.max(s4, s5));
+    return Math.sqrt(squared) + 512 * 2.220446049250313e-16 * scale;
   }
 }

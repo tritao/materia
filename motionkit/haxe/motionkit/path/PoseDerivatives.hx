@@ -14,14 +14,19 @@ class PoseDerivatives {
 
   public function new(linear:Array<Float>,
       angular:Array<Float>, linearSecond:Array<Float>, angularSecond:Array<Float>) {
-    for (vector in [linear, angular, linearSecond, angularSecond]) {
-      if (vector == null || vector.length != 3) throw "Pose derivatives need three components each";
-      for (value in vector) if (!Math.isFinite(value)) throw "Pose derivatives must be finite";
-    }
+    requireVector(linear);
+    requireVector(angular);
+    requireVector(linearSecond);
+    requireVector(angularSecond);
     this.linear = linear;
     this.angular = angular;
     this.linearSecond = linearSecond;
     this.angularSecond = angularSecond;
+  }
+
+  static function requireVector(vector:Array<Float>):Void {
+    if (vector == null || vector.length != 3) throw "Pose derivatives need three components each";
+    for (value in vector) if (!Math.isFinite(value)) throw "Pose derivatives must be finite";
   }
 
   /** Derivatives of a translation along `geometry` with a fixed orientation. */

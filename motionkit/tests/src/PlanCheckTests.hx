@@ -95,7 +95,11 @@ class PlanCheckTests extends MotionKitTestSupport {
   }
 
   /** A plan of one joint moving `distance` within the given speed and acceleration, and its check. */
-  function plan(distance:Float, velocity:Float, acceleration:Float, ?start:Float = 0.0):ExecutionPlan {
+  function plan(distance:Float,
+      velocity:Float,
+      acceleration:Float,
+      ?start:Float = 0.0,
+      ?events:Array<motionkit.event.TimedEvent>):ExecutionPlan {
     var trajectory = Trajectory.generateStateToState([start],
       [0.0],
       [0.0],
@@ -107,9 +111,110 @@ class PlanCheckTests extends MotionKitTestSupport {
     limits.velocity(0, velocity * 1.01);
     limits.acceleration(0, acceleration * 1.01);
     limits.jerk(0, acceleration * 600.0);
-    var made = ExecutionPlan.create(trajectory, limits, Int64.ofInt(1), [start], [0.0], [0.0], [0.01], [0.01], [0.01]);
+    var made = ExecutionPlan.create(trajectory,
+      limits,
+      Int64.ofInt(1),
+      [start],
+      [0.0],
+      [0.0],
+      [0.01],
+      [0.01],
+      [0.01],
+      events);
     trajectory.dispose();
     return made;
+  }
+
+  /** Mid-plan candidates restore the source state, independently of worker look-ahead. */
+  @:access(motionkit.robot.PlanCheck) public function testCheckHistory():Void {
+    var model = machine([1.0, 0.0, 0.0], false, 200000.0, 5e-5);
+    var checker = new PlanCheck(model, ["slide"]);
+    var forward = plan(0.1, 0.02, 1.0), back = plan(-0.1, 0.02, 1.0, 0.1);
+    var captured = checker.checkCaptured(forward, 0, 0.0);
+    var anchor = Int64.fromFloat(forward.durationSeconds * 0.5e9);
+    var restored = captured.history.at(forward, anchor);
+    // The worker has already planned the reverse, so its end state is deliberately wrong for this anchor.
+    checker.check(back, 1, 0.0);
+    var candidate = restored.check(back, 2, 0.0);
+    near(candidate.worstDeviation,
+      (10.0 + 5.0) / 200000.0 + 5e-5,
+      "source-clock history preserves reversal backlash after worker look-ahead",
+      1e-6);
+    var repeated = captured.history.at(forward, anchor).check(back, 2, 0.0);
+    near(repeated.worstDeviation,
+      candidate.worstDeviation,
+      "checking a discarded candidate does not advance retained history",
+      1e-12);
+    var untouched = checker.check(back, 3, 0.0);
+    near(untouched.worstDeviation,
+      (10.0 + 5.0) / 200000.0,
+      "candidate checks leave worker reversal state unchanged",
+      1e-6);
+    var copied = forward.retain();
+    forward.dispose();
+    near(captured.history.at(copied, anchor).check(back, 4, 0.0).worstDeviation,
+      candidate.worstDeviation,
+      "check history outlives the original native plan owner",
+      1e-12);
+    var refused = false;
+    try captured.history.at(back, anchor) catch (_:Dynamic) refused = true;
+    check(refused, "a different trajectory cannot borrow the source check history");
+    refused = false;
+    try captured.history.at(copied, Int64.ofInt(-1)) catch (_:Dynamic) refused = true;
+    check(refused, "negative source check clocks refuse");
+    refused = false;
+    try captured.history.at(copied,
+      Int64.fromFloat(copied.durationSeconds * 1e9) + Int64.ofInt(1)) catch (_:Dynamic) refused = true;
+    check(refused, "source check clocks beyond the publication refuse");
+    copied.dispose();
+    back.dispose();
+
+    var eventPlan = plan(0.1,
+      0.02,
+      1.0,
+      0,
+      [
+        new motionkit.event.TimedEvent(Int64.ofInt(10000000),
+          "motion.gear/0",
+          motionkit.event.EventValue.Process("gear.begin", 0)),
+        new motionkit.event.TimedEvent(Int64.ofInt(10000000),
+          "motion.gear/0",
+          motionkit.event.EventValue.Process("gear.term/1/100/1", 2)),
+        new motionkit.event.TimedEvent(Int64.ofInt(30000000),
+          "motion.gear/0",
+          motionkit.event.EventValue.Process("gear.release", 0))
+      ]);
+    var eventHistory = new PlanCheck(model, ["slide"]).checkCaptured(eventPlan, 0, 0.0).history;
+    var before = eventHistory.at(eventPlan, Int64.ofInt(9999999));
+    refused = false;
+    try before.gears.observe("motion.gear/0",
+      motionkit.event.EventValue.Process("gear.engage", 0)) catch (_:Dynamic) refused = true;
+    check(refused, "future gear events are absent before the source clock");
+    var during = eventHistory.at(eventPlan, Int64.ofInt(10000000));
+    during.gears.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.engage", 0));
+    near(during.gears.active.get(0)[0].ratio, 2, "same-tick staged gear events restore in stable order", 1e-12);
+    var after = eventHistory.at(eventPlan, Int64.ofInt(30000000));
+    refused = false;
+    try after.gears.observe("motion.gear/0",
+      motionkit.event.EventValue.Process("gear.engage", 0)) catch (_:Dynamic) refused = true;
+    check(refused, "source-clock release removes staged gear terms");
+    eventPlan.dispose();
+
+    var gears = new motionkit.robot.GearCheckState(model);
+    gears.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.begin", 0));
+    gears.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.term/1/100/1", 2));
+    var snapshot = gears.copy();
+    gears.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.quantum", 0.125));
+    gears.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.engage", 0));
+    snapshot.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.engage", 0));
+    near(gears.active.get(0)[0].quantum, 0.125, "source staged encoder term changed", 1e-12);
+    near(snapshot.active.get(0)[0].quantum, 0, "checkpoint staged terms are independent", 1e-12);
+    var active = snapshot.copy();
+    snapshot.active.get(0).push(new robotkit.execution.GearTerm(1, 3, 0, 0));
+    var terms = active.active.get(0);
+    check(terms != null && terms.length == 1, "active checkpoint term arrays are independent");
+    snapshot.observe("motion.gear/0", motionkit.event.EventValue.Process("gear.release", 0));
+    check(active.active.exists(0) && gears.active.exists(0), "release cannot mutate another gear checkpoint");
   }
 
   function kinds(result:PlanCheckResult, kind:PlanDiagnosticKind):Int {
@@ -205,6 +310,64 @@ class PlanCheckTests extends MotionKitTestSupport {
   }
 
   public function testPlanningLimits():Void {
+    // Belt idlers need a sourced derivative envelope even without a drive of
+    // their own. Reverse dependency order also exercises a chained follower.
+    var followers = new RobotModel("passive-jerk-envelopes");
+    var followerBase = followers.addLink(new Link("base"));
+    for (id in ["leaf", "sum", "first", "second", "unknown", "partial"]) {
+      var link = followers.addLink(new Link(id + "-link"));
+      var joint = followers.addJoint(new Joint(id, JointType.Prismatic, followerBase, link));
+      joint.limits = new JointLimits(-1, 1, 1, null, 1);
+      if (id == "first") joint.limits.setJerk(8, "first drive fixture assumption");
+      if (id == "second") joint.limits.setJerk(2, "second drive fixture assumption");
+    }
+    followers.addCoupling(new JointCoupling("sum-leaf", "sum", "leaf", -0.5, 0.25));
+    followers.addCoupling(new JointCoupling("first-sum", "first", "sum", -2, 0.5));
+    followers.addCoupling(new JointCoupling("second-sum", "second", "sum", 3, -0.25));
+    followers.addCoupling(new JointCoupling("first-partial", "first", "partial", 1, 0));
+    followers.addCoupling(new JointCoupling("unknown-partial", "unknown", "partial", 1, 0));
+    followers.materializeLimits();
+    near(followers.joints[1].limits.requireJerk(), 22, "summed follower jerk uses absolute ratios");
+    near(followers.joints[0].limits.requireJerk(), 11, "chained follower jerk reaches reverse-ordered joints");
+    check(followers.joints[0].limits.jerkSource.indexOf("first drive fixture") >= 0
+      && followers.joints[0].limits.jerkSource.indexOf("second drive fixture") >= 0,
+      "derived follower jerk retains every contributing source");
+    check(followers.joints[3].limits.requireJerk() == 2
+      && followers.joints[4].limits.maxJerk == null && followers.joints[5].limits.maxJerk == null,
+      "unknown leader terms remain unknown without changing a known drive");
+    var sumMechanical = followers.joints[1].mechanicalLimits;
+    var firstMechanical = followers.joints[2].mechanicalLimits;
+    if (sumMechanical == null || firstMechanical == null) throw "Missing materialized mechanical snapshot";
+    check(sumMechanical.maxJerk == null, "derived follower jerk does not become an independent mechanical rating");
+    check(RobotRuntimeCompiler.compile(followers, new robotkit.profile.RobotProfile()).joints[1].maxJerk == 22,
+      "compiled runtime receives the derived follower jerk");
+    sumMechanical.setJerk(7, "explicit follower fixture cap");
+    followers.materializeLimits();
+    check(followers.joints[1].limits.requireJerk() == 7
+      && followers.joints[1].limits.jerkSource == "explicit follower fixture cap",
+      "an authored follower cap retains its value and source");
+    sumMechanical.clearJerk();
+    firstMechanical.clearJerk();
+    followers.materializeLimits();
+    check(followers.joints[0].limits.maxJerk == null && followers.joints[1].limits.maxJerk == null,
+      "removing a leader rating clears stale derived follower jerk");
+    // Authored unequal axis jerk boxes remain in force. A planner retaining
+    // every motor row need not also divide a shaft bound by two axes.
+    var summed = new RobotModel("jerk-row-envelope");
+    var base = summed.addLink(new Link("base"));
+    for (id in ["x", "y", "shaft"]) {
+      var link = summed.addLink(new Link(id + "-link"));
+      var joint = summed.addJoint(new Joint(id,
+        id == "shaft" ? JointType.Continuous : JointType.Prismatic, base, link));
+      joint.limits = new JointLimits(-1, 1, 1);
+      joint.limits.setJerk(id == "x" ? 8 : id == "y" ? 2 : 10, "Explicit row-envelope fixture");
+    }
+    summed.addCoupling(new JointCoupling("x-shaft", "x", "shaft", 1, 0));
+    summed.addCoupling(new JointCoupling("y-shaft", "y", "shaft", 1, 0));
+    near(summed.coupledLimits("x").requireJerk(), 5, "independent box reserves both axes");
+    near(summed.coupledLimits("x", null, true).requireJerk(), 8, "motor-row mode retains authored X jerk");
+    near(summed.coupledLimits("y", null, true).requireJerk(), 2, "motor-row mode retains authored Y jerk");
+    near(summed.coupledLimits("shaft", null, true).requireJerk(), 10, "motor-row mode retains shaft jerk");
     // Same slide and acceleration: weaker springs and lower damping must reserve more rapid clearance.
     var stiff = machine([1.0, 0.0, 0.0], false, 10.0);
     stiff.couplings[0].dampingRatio = 1.0;
@@ -242,11 +405,48 @@ class PlanCheckTests extends MotionKitTestSupport {
     near(authored.acceleration[0], 0.4, "an authored acceleration wins over the fallback");
     check(authored.assumptions.length == 1 && authored.assumptions[0].indexOf("jerk") >= 0,
       "an unstated jerk cap is reported as assumed");
+    arm.limits.setJerk(4.0, "OM-R1 fixture: declared arm-drive engineering assumption");
+    var explicitJerk = PlanningLimits.of(model, ["arm"]);
+    near(explicitJerk.jerk[0], 4.0, "model jerk is used without an acceleration heuristic");
+    check(explicitJerk.jerkProvenance[0].indexOf("arm-drive") >= 0 && explicitJerk.assumptions.length == 0,
+      "stated jerk keeps its provenance and avoids a default assumption");
+    near(PlanningLimits.of(model, ["arm"], null, 2.0, [8.0]).jerk[0],
+      4.0,
+      "a planning request cannot exceed the stated drive jerk");
+    var shaft = [for (joint in model.joints) if (joint.id != "slide" && joint.id != "arm") joint][0];
+    shaft.limits.setJerk(6.0, "OM-R1 fixture: screw motor jerk assumption");
+    var coupledJerk = model.coupledLimits("slide");
+    near(coupledJerk.requireJerk(), 6.0 / SCREW_RATIO, "motor jerk is converted through the screw in SI joint units");
+    check(coupledJerk.maxJerk != null && coupledJerk.jerkSource.indexOf("screw motor") >= 0,
+      "a coupled motor's jerk reaches the driven joint with its source");
+    check(coupledJerk.copy().jerkSource == coupledJerk.jerkSource, "limit snapshots retain jerk provenance");
     arm.limits.velocity = null;
     var message = "";
     try PlanningLimits.of(model, ["arm"]) catch (error:Dynamic) message = Std.string(error);
     check(message.indexOf("arm") >= 0 && message.indexOf("velocity") >= 0,
       "an unknown speed is rejected by joint name rather than invented");
+    model.materializeLimits();
+    check(model.joints[0].limits.maxJerk != null, "materialization preserves the derived jerk ceiling");
+    var stored = robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(model));
+    var previous:Dynamic = haxe.Json.parse(robotkit.model.RobotModelCodec.encode(model).toString());
+    Reflect.setField(previous, "schemaVersion", robotkit.model.RobotModel.CURRENT_VERSION - 1);
+    var previousRefused = false;
+    try robotkit.model.RobotModelCodec
+      .decode(std.bytes.Bytes.ofString(haxe.Json.stringify(previous))) catch (error:Dynamic) previousRefused =
+      Std.string(error).indexOf("Unsupported RobotModel schema version") >= 0;
+    check(previousRefused, "the previous model format cannot silently acquire or discard jerk provenance");
+    near(stored.joints[0].limits.requireJerk(),
+      coupledJerk.requireJerk(),
+      "the model artifact retains its effective jerk ceiling");
+    var storedMechanical = stored.joints[1].mechanicalLimits;
+    if (storedMechanical == null) throw "Model artifact lost mechanical limits";
+    check(storedMechanical.jerkSource == shaft.limits.jerkSource,
+      "the model artifact retains the original motor jerk provenance");
+    storedMechanical.clearJerk();
+    stored.joints[1].limits.clearJerk();
+    stored.materializeLimits();
+    check(stored.joints[0].limits.maxJerk == null && stored.joints[0].limits.jerkSource == "",
+      "removing a source clears its previously derived jerk rather than preserving a stale claim");
   }
 
   /** Missions on an XYZ screw machine use drive caps and submit accepted runtime segments. */
@@ -678,6 +878,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       speeds,
       accelerations,
       jerks,
+      [for (_ in jerks) "PlanCheckTests explicit scenario jerk input"],
       new StartTolerances([for (scale in scales) 0.00001 * scale],
       [for (scale in scales) 0.02 * scale],
       [for (scale in scales) 0.02 * scale]));
@@ -821,6 +1022,7 @@ class PlanCheckTests extends MotionKitTestSupport {
         [for (_ in ids) 1e6],
         [for (_ in ids) 1e6],
         [for (_ in ids) 1e9],
+        [for (_ in ids) "PlanCheckTests explicit scenario jerk input"],
         StartTolerances.uniform(ids.length, 0.00001, 0.02, 0.02));
       var options = new PlanCheckOptions();
       options.rejects = rejects;
@@ -846,6 +1048,7 @@ class PlanCheckTests extends MotionKitTestSupport {
       [for (_ in ids) 1e6],
       [for (_ in ids) 1e6],
       [for (_ in ids) 1e9],
+      [for (_ in ids) "PlanCheckTests explicit scenario jerk input"],
       StartTolerances.uniform(ids.length, 0.00001, 0.02, 0.02));
     check(plain.compile(moving, start, Int64.ofInt(2)).blocks[0].plans[0].checked == null,
       "a compiler with no check leaves its plans unchecked");

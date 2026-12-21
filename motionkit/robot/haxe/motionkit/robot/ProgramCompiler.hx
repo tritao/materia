@@ -26,6 +26,8 @@ import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingBackend;
 import motionkit.planner.PathTimingLimits;
 import motionkit.planner.ToppraPathTiming;
+import motionkit.planner.AffinePathTiming;
+import motionkit.planner.StreamingPathTimingBackend;
 import motionkit.program.Blend;
 import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
@@ -49,6 +51,8 @@ class ProgramCompiler {
   public final maxVelocity:Array<Float>;
   public final maxAcceleration:Array<Float>;
   public final maxJerk:Array<Float>;
+  /** One stated source per planning jerk ceiling; required by jerk-bounded path timing. */
+  public final jerkProvenance:Array<String>;
   /** Planning defaults exposed to callers alongside the drive check's physical assumptions. */
   public var planningAssumptions:Array<String> = [];
   public final startTolerances:StartTolerances;
@@ -83,6 +87,8 @@ class ProgramCompiler {
   public var mergeSegmentsSeconds:Float = 0.0;
   /** Maximum continuous path publication duration, supplied by the owning planner. Null leaves it unbounded. */
   public var maximumPathPlanSeconds:Null<Float> = null;
+  /** Transient control reserve; never retained as generating-limit provenance. */
+  public var publicationClock:Null<PublishedPathClockSettings> = null;
   /** Optional pure, worker-safe budget factory for other kinematics; affine XYZ paths derive theirs from geometry. */
   public var mergeBudgetForMotion:Null<PendingMotion->Null<MergeErrorBudget>> = null;
   /** Requested merges retained as authored because no positive geometric remainder could be proved. */
@@ -99,6 +105,8 @@ class ProgramCompiler {
     velocity or an acceleration past the limits the plan was timed for.
   **/
   var shaping:Null<Array<ShaperImpulses>> = null;
+  /** Unaligned, snapshotted families; each immutable path chooses its active support. */
+  var shapingSources:Null<Array<Null<ShaperImpulses>>> = null;
   /** How far the shaped motion lags the lowered one on average, seconds: every joint is lined up to this. */
   var shapingDelay:Float = 0.0;
   /** The shaped plan's extra length: the longest impulse delay, seconds. */
@@ -146,17 +154,15 @@ class ProgramCompiler {
   public function shapeJoints(shapers:Null<Array<Null<InputShaper>>>):Void {
     if (shapers == null) {
       shaping = null;
+      shapingSources = null;
       shapingDelay = 0.0;
       shapingTail = 0.0;
       shapingDeviation = 0.0;
       return;
     }
     if (shapers.length != maxVelocity.length) throw "Input shaping needs a shaper or null for each joint";
-    var reference = 0.0, any = false;
-    for (shaper in shapers) if (shaper != null) {
-      any = true;
-      reference = Math.max(reference, shaper.impulses.meanDelay());
-    }
+    var any = false;
+    for (shaper in shapers) if (shaper != null) any = true;
     if (!any) {
       shapeJoints(null);
       return;
@@ -165,14 +171,15 @@ class ProgramCompiler {
     var map = solver.affineMap();
     if (map
       == null) throw "Input shaping needs a machine whose joints are an exact affine map of the tool (Cartesian axes)";
-    var impulses:Array<ShaperImpulses> = [];
-    var tail = 0.0, squares = 0.0;
+    var sources:Array<Null<ShaperImpulses>> = [for (shaper in shapers) shaper == null
+      ? null : new ShaperImpulses(shaper.impulses.delays,
+      shaper.impulses.amplitudes)];
+    var coordinated = ShaperImpulses.coordinated(sources);
+    var impulses = coordinated.impulses, reference = coordinated.meanDelay;
+    var tail = coordinated.tail, squares = 0.0;
     for (joint in 0...shapers.length) {
       var shaper = shapers[joint];
-      var own = shaper == null ? ShaperImpulses.delay(0.0) : shaper.impulses;
-      var lined = own.later(reference - own.meanDelay());
-      impulses.push(lined);
-      tail = Math.max(tail, lined.tail());
+      var lined = impulses[joint];
       // Taylor: |sum a_i x(t - T_i) - x(t - d)| <= A / 2 * sum a_i (T_i - d)^2, with d the mean delay and A the
       // largest acceleration (the velocity term cancels because d is the mean).
       if (shaper != null) {
@@ -193,6 +200,7 @@ class ProgramCompiler {
         squares += metres * metres;
       }
     }
+    shapingSources = sources;
     shaping = impulses;
     shapingDelay = reference;
     shapingTail = tail;
@@ -211,11 +219,13 @@ class ProgramCompiler {
     into.motorSpace = motorSpace;
     into.mergeSegmentsSeconds = mergeSegmentsSeconds;
     into.maximumPathPlanSeconds = maximumPathPlanSeconds;
+    into.publicationClock = publicationClock;
     into.mergeBudgetForMotion = mergeBudgetForMotion;
     into.shaping = shaping;
     into.shapingDelay = shapingDelay;
     into.shapingTail = shapingTail;
     into.shapingDeviation = shapingDeviation;
+    into.shapingSources = shapingSources;
     into.pressureAdvance = pressureAdvance;
     into.pressureAdvanceWindow = pressureAdvanceWindow;
     into.pathEventSchedule = pathEventSchedule;
@@ -236,6 +246,7 @@ class ProgramCompiler {
       maxVelocity,
       maxAcceleration,
       maxJerk,
+      jerkProvenance,
       startTolerances,
       timing,
       cartesianResolution,
@@ -266,6 +277,7 @@ class ProgramCompiler {
       maxVelocity,
       maxAcceleration,
       maxJerk,
+      jerkProvenance,
       startTolerances,
       timing,
       cartesianResolution,
@@ -291,6 +303,7 @@ class ProgramCompiler {
       maxVelocity:Array<Float>,
       maxAcceleration:Array<Float>,
       maxJerk:Array<Float>,
+      jerkProvenance:Array<String>,
       startTolerances:StartTolerances,
       ?timing:PathTimingBackend,
       ?cartesianResolution:Float = 0.01,
@@ -325,11 +338,17 @@ class ProgramCompiler {
     this.frameId = frameId;
     this.maxVelocity = maxVelocity.copy();
     this.maxAcceleration = maxAcceleration.copy();
+    if (jerkProvenance == null
+      || jerkProvenance.length != count) throw "Program compiler needs one stated jerk source per joint";
+    for (source in jerkProvenance) if (source == null
+      || StringTools.trim(source).length == 0) throw "Program compiler jerk sources must be nonempty";
     this.maxJerk = maxJerk.copy();
+    this.jerkProvenance = jerkProvenance.copy();
     this.startTolerances = new StartTolerances(startTolerances.position,
       startTolerances.velocity,
       startTolerances.acceleration);
-    this.timing = timing == null ? new ToppraPathTiming() : timing;
+    this.timing = timing == null ? (solver.affineMap() == null ? new ToppraPathTiming() : new AffinePathTiming(1e-6,
+      solver.affineMap())) : timing;
     this.cartesianResolution = cartesianResolution;
     this.maxJointJump = maxJointJump;
     if (perJointMaxJump != null
@@ -353,6 +372,8 @@ class ProgramCompiler {
     }
     projection = projected;
     this.jointIds = jointIds == null ? null : jointIds.copy();
+    var clock = limits.clockAdmission();
+    if (clock != null) clock.validateCoordinates(this.jointIds);
     this.couplings = couplings == null ? null : couplings.copy();
     this.positionTolerance = positionTolerance;
     this.orientationTolerance = orientationTolerance;
@@ -388,16 +409,12 @@ class ProgramCompiler {
 
   /**
     Plans `program` from `initialQ`. With `firstOp`, ops before it are taken
-    as done and the rest is planned, keeping their op indices; `speedScale`
-    scales every path's speed, within the joint limits as always.
+    as done and the rest is planned, keeping their op indices.
   **/
   public function compile(program:MotionProgram,
-      initialQ:Array<Float>,
-      firstPlanId:Int64,
-      ?firstOp:Int = 0,
-      ?speedScale:Float = 1.0):CompiledProgram {
+      initialQ:Array<Float>, firstPlanId:Int64, ?firstOp:Int = 0):CompiledProgram {
     var blocks = new ProgramBlocks();
-    var compilation = begin(program, initialQ, firstPlanId, firstOp, speedScale, blocks);
+    var compilation = begin(program, initialQ, firstPlanId, firstOp, blocks);
     try {
       while (compilation.step()) {}
     } catch (error:Dynamic) {
@@ -410,11 +427,7 @@ class ProgramCompiler {
 
   /** Starts planning `program` one op at a time into `sink`; see `ProgramCompilation`. */
   public function begin(program:MotionProgram,
-      initialQ:Array<Float>,
-      firstPlanId:Int64,
-      firstOp:Int,
-      speedScale:Float,
-      sink:ProgramSink):ProgramCompilation {
+      initialQ:Array<Float>, firstPlanId:Int64, firstOp:Int, sink:ProgramSink):ProgramCompilation {
     if (program == null || initialQ == null
       || initialQ.length != solver.jointCount()) throw "Program compiler needs a program and complete start position";
     for (value in initialQ) if (!Math.isFinite(value)) throw "Non-finite program start position";
@@ -427,7 +440,7 @@ class ProgramCompiler {
       compiler.configurationConstraint = new ConfigurationConstraint(solver, pin);
     }
     if (compiler.configurationConstraint != null) compiler.configurationConstraint.require(initialQ);
-    return new ProgramCompilation(compiler, program, initialQ, firstPlanId, firstOp, speedScale, sink);
+    return new ProgramCompilation(compiler, program, initialQ, firstPlanId, firstOp, sink);
   }
 
   /** Finishes the pending motion as a plan and delivers it. */
@@ -476,14 +489,14 @@ class ProgramCompiler {
       maxAcceleration.slice(0, count),
       positionBounds(count, false),
       positionBounds(count, true),
-      budget.seconds);
+      budget.seconds,
+      timing.boundsJerk() ? maxJerk : null);
   }
 
   /** Plans the next op of `c`; at the end, finishes its last plan and block. Returns false once done. */
   @:allow(motionkit.robot.ProgramCompilation) function advance(c:ProgramCompilation):Bool {
     if (c.done) return false;
     var program = c.program;
-    var speedScale = c.speedScale;
     try {
       if (c.streaming != null) {
         retire(c);
@@ -544,16 +557,7 @@ class ProgramCompiler {
               }
             case _:
           }
-          var motors = motorSpace;
-          var generated = options.planned ? plannedMove(q,
-            goal, velocity, acceleration, jerk, index) : motors == null ? Trajectory.generateStateToState(q,
-            zeros(),
-            zeros(),
-            goal,
-            velocity,
-            acceleration,
-            jerk,
-            projection != null && !projection.isEmpty()) : motors.move(q,
+          var generated = options.planned ? plannedMove(q, goal, velocity, acceleration, jerk, index) : freeMove(q,
             goal,
             velocity,
             acceleration,
@@ -591,8 +595,7 @@ class ProgramCompiler {
               case _:
                 feed;
             };
-            pending = lowerPath(speedScale,
-              blended,
+            pending = lowerPath(blended,
               q,
               Math.max(feed, nextFeed),
               [],
@@ -619,8 +622,7 @@ class ProgramCompiler {
               }]);
               pending = new PendingMotion(index, q, q, hold, [], null, null);
             } else {
-              pending = lowerPath(speedScale,
-                new PosePath(frameId, [new PoseLine(start, end, policy, 0.1, feed)]),
+              pending = lowerPath(new PosePath(frameId, [new PoseLine(start, end, policy, 0.1, feed)]),
                 q,
                 feed,
                 [],
@@ -635,8 +637,7 @@ class ProgramCompiler {
           noteBlend(blend, index, c.sink);
           requireFrame(requestedFrame, index);
           requireFixedOrientation(solver.forward(q), [via, endPose], freedom, index);
-          var pending = lowerPath(speedScale,
-            new PosePath(frameId,
+          var pending = lowerPath(new PosePath(frameId,
             [new PoseArc(new PoseWaypoint(solver.forward(q), positionTolerance, orientationTolerance),
             new PoseWaypoint(via, positionTolerance, orientationTolerance),
             new PoseWaypoint(endPose, positionTolerance, orientationTolerance),
@@ -685,6 +686,68 @@ class ProgramCompiler {
     }
   }
 
+  function publishedJointScale(velocity:Array<Float>,
+      acceleration:Array<Float>, jerk:Array<Float>, active:Array<Bool>):Float {
+    var settings = publicationClock;
+    if (settings == null) return 1;
+    var physical = limits.nativeValue(), scale = 1.0;
+    for (joint in 0...velocity.length) if (active[joint]) {
+      if ((physical.get_derivative_claimed(joint) & 7)
+        != 7) throw 'Published rapid joint $joint needs physical V/A/J claims';
+      scale = Math.min(scale,
+        settings.sourceDerivativeScale(velocity[joint],
+        acceleration[joint],
+        jerk[joint],
+        physical.get_max_velocity(joint),
+        physical.get_max_acceleration(joint),
+        physical.get_max_jerk(joint)));
+    }
+    return scale;
+  }
+
+  function pathActiveJoints(path:Array<Array<Float>>):Array<Bool> {
+    return [for (joint in 0...path[0].length) {
+      var active = false;
+      for (point in path) if (point[joint] != path[0][joint]) active = true;
+      active;
+    }];
+  }
+
+  /** Ruckig keeps its normal geometry/synchronization. Uniform derivative
+   * scaling reserves the complete published/rest-start chain before generation.
+   */
+  function freeMove(from:Array<Float>,
+      to:Array<Float>,
+      velocity:Array<Float>,
+      acceleration:Array<Float>,
+      jerk:Array<Float>):Trajectory {
+    var motors = motorSpace, settings = publicationClock;
+    var scale = motors != null && settings != null ? motors.publicationScale(from,
+      to,
+      velocity,
+      acceleration,
+      jerk,
+      limits,
+      settings) : publishedJointScale(velocity,
+      acceleration,
+      jerk,
+      [for (joint in 0...from.length) from[joint] != to[joint]]);
+    if (Sys.getEnv("MOTIONKIT_MEASURE_DERIVATIVES")
+      == "1") Sys.println("PUBLICATION_RAPID_RESERVE " + haxe.Json.stringify({
+        scale: scale,
+        motorRows: motors == null ? 0 : motors.rows.length
+      }));
+    if (motors != null) return motors.move(from, to, velocity, acceleration, jerk, scale);
+    return Trajectory.generateStateToState(from,
+      zeros(),
+      zeros(),
+      to,
+      [for (value in velocity) value * scale],
+      [for (value in acceleration)(value * scale) * scale],
+      [for (value in jerk)((value * scale) * scale) * scale],
+      projection != null && !projection.isEmpty());
+  }
+
   /** Plans the next stretch of the current path op. */
   /** The stopped joint transition used for free path entry/exit checks.
    * Caller owns and must dispose the returned trajectory. */
@@ -700,19 +763,7 @@ class ProgramCompiler {
       durationNs: Trajectory.nanoseconds(controllerPeriodSeconds),
       coefficients: [for (position in from)[position, 0.0]]
     }]);
-    var motors = motorSpace;
-    var generated = motors == null ? Trajectory.generateStateToState(from,
-      zeros(),
-      zeros(),
-      to,
-      maxVelocity,
-      maxAcceleration,
-      maxJerk,
-      projection != null && !projection.isEmpty()) : motors.move(from,
-      to,
-      maxVelocity,
-      maxAcceleration,
-      maxJerk);
+    var generated = freeMove(from, to, maxVelocity, maxAcceleration, maxJerk);
     if (projection != null) {
       try {
         var projected = projectCouplings(generated);
@@ -872,14 +923,17 @@ class ProgramCompiler {
       event.value,
       event.leadSeconds,
       event.holdPolicy)];
-    // Whole-section scheduling callbacks retain their existing contract; native TOPP-RA paths otherwise stream.
-    if (Std.isOfType(timing, ToppraPathTiming) && pathEventSchedule == null) {
+    // Whole-section scheduling callbacks retain their existing contract; native path timing otherwise streams.
+    if (Std.isOfType(timing, StreamingPathTimingBackend) && pathEventSchedule == null) {
       var work:Null<StreamingPathMotion> = null;
       var stream:Null<motionkit.planner.PathTimingStream> = null;
       var context:Null<TimedMotionBuffer> = null;
       try {
-        var prepared = preparePath(c.speedScale, section.path, pathStart, c.sectionFeed, c.currentIndex, curve);
-        var native:ToppraPathTiming = cast timing;
+        var prepared = preparePath(section.path, pathStart, c.sectionFeed, c.currentIndex, curve);
+        var native:StreamingPathTimingBackend = publicationClock == null
+          ? cast timing : new PublishedPathTiming(cast timing,
+          limits,
+          publicationClock);
         // The immutable sample budget bounds the queue without duplicating native grid-window constants.
         var capacity = prepared.jointPath.s.length - 1;
         stream = motorSpace == null ? native.prepareStream(prepared.jointPath,
@@ -889,7 +943,7 @@ class ProgramCompiler {
           capacity);
         var lead = 0.0;
         for (event in authoredEvents) lead = Math.max(lead, event.leadSeconds);
-        context = new TimedMotionBuffer(filterSettings(),
+        context = new TimedMotionBuffer(filterSettings(prepared.jointPath),
           projection,
           section.path.drive == null ? null : section.path.drive.joint,
           maximumPathPlanSeconds,
@@ -906,14 +960,19 @@ class ProgramCompiler {
         work = new StreamingPathMotion(stream,
           context,
           section.path,
-          prepared,
+          new motionkit.robot.StreamingPathMotion.StreamingPathGeometry(prepared.jointPath,
+          prepared.distances,
+          prepared.refined),
           pathStart,
           c.currentIndex,
           c.sectionFeed,
           section.offset,
           authoredEvents,
           solver.affineMap() != null,
-          mergeProof);
+          mergeProof,
+          null,
+          0,
+          retimingBudget());
         var moved = false;
         for (joint in 0...c.q.length) if (Math.abs(pathStart[joint] - c.q[joint]) > 1e-7) moved = true;
         if (moved) {
@@ -948,8 +1007,7 @@ class ProgramCompiler {
     }
     var pending:PendingMotion;
     try {
-      pending = lowerPath(c.speedScale,
-        section.path,
+      pending = lowerPath(section.path,
         pathStart,
         c.sectionFeed,
         [for (event in c.sectionEvents) if (event.distance >= section.offset
@@ -983,6 +1041,8 @@ class ProgramCompiler {
     } catch (error:Dynamic) {
       releaseTransitions();
       pending.trajectory.dispose();
+      var abandon = pending.abandon;
+      if (abandon != null) abandon();
       throw error;
     }
     if (entryTrajectory != null) {
@@ -1064,14 +1124,87 @@ class ProgramCompiler {
     while (leading.length > 0) leading.pop();
   }
 
-  function filterSettings():MotionFilterSettings return {
-    pressureAdvance: pressureAdvance,
-    pressureAdvanceWindow: pressureAdvanceWindow,
-    shaping: shaping,
-    shapingDelay: shapingDelay
-  };
+  function filterSettings(?geometry:JointPathSamples):MotionFilterSettings {
+    if (shapingSources != null && geometry != null) {
+      var active = ShaperImpulses.coordinated(shapingSources, geometry.constantJoints());
+      return {
+        pressureAdvance: pressureAdvance,
+        pressureAdvanceWindow: pressureAdvanceWindow,
+        shaping: active.impulses,
+        shapingDelay: active.meanDelay
+      };
+    }
+    return {
+      pressureAdvance: pressureAdvance,
+      pressureAdvanceWindow: pressureAdvanceWindow,
+      shaping: shaping,
+      shapingDelay: shapingDelay
+    };
+  }
 
-  function finish(pending:PendingMotion, id:Int64):ExecutionPlan {
+  /** Reserve from the existing joint lowering claim, not from start mismatch,
+   * clearance or an invented Cartesian-to-joint conversion. Native path lowering
+   * spends the other half; positive shaping weights cannot amplify that error.
+   * Free joint moves start with exact materialized geometry and are rechecked
+   * for clearance on every restart under this same compiler accuracy policy.
+   */
+  function retimingBudget():Null<RetimingErrorBudget> {
+    if (publicationClock == null || solver.affineMap() == null || !Std.isOfType(timing,
+      StreamingPathTimingBackend) || !timing.boundsJerk()) return null;
+    return RetimingErrorBudget.reserve(cast(timing,
+      StreamingPathTimingBackend).loweringJointTolerances(maxVelocity.length));
+  }
+
+  /** Normal-planner rest start of retained materialized publications. A null
+   * result asks the runner to retain another continuous source window; it does
+   * not alter the currently Held revision or its original program owner.
+   */
+  public function restartPublished(sources:Array<ExecutionPlan>,
+      sourceNs:Int64,
+      settings:PublishedPathClockSettings,
+      id:Int64):Null<ExecutionPlan> {
+    if (sources == null || sources.length == 0 || solver.affineMap() == null
+      || !timing.boundsJerk()) throw "Published restart requires certified affine source windows";
+    for (source in sources) if (source == null || source.jointCount != maxVelocity.length
+      || source.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status != TrajectoryCoreConstants.MK_CHECK_PASSED
+      || Int64.compare(source.modelRevision,
+      limits.modelRevision) != 0 || Int64.compare(source.calibrationRevision,
+      limits.calibrationRevision) != 0)
+      throw "Published restart source must match the compiler revisions and jerk claims";
+    var owned = sources[0].retainContext();
+    var sourceCheck:Null<PlanCheck> = null;
+    try {
+      if (owned == null || !Std.isOfType(owned, PathExecutionContext)) throw "Published restart lost its check history";
+      sourceCheck = cast(owned, PathExecutionContext).checkerAt(sources[0], sourceNs);
+      if (planCheck != null
+        && planCheck.checks() && sourceCheck == null) throw "Published restart source has no drive-check history";
+      owned.dispose();
+    } catch (error:Dynamic) {
+      if (owned != null) owned.dispose();
+      throw error;
+    }
+    // Uniform joint-unit accuracy request. The source's per-joint reserve
+    // tightens it before lowering; Cartesian sampling resolution is not a
+    // joint-angle allowance.
+    var tolerance = 1e-10;
+    var pending = PublishedPathRestart.prepare(sources, sourceNs, settings, tolerance);
+    if (pending == null) return null;
+    var result:Null<ExecutionPlan> = null;
+    try {
+      result = finish(pending, id, sourceCheck);
+      var accepted = pending.accept;
+      if (accepted != null) accepted(result);
+      return result;
+    } catch (error:Dynamic) {
+      if (result != null) result.dispose();
+      pending.trajectory.dispose();
+      var abandoned = pending.abandon;
+      if (abandoned != null) abandoned();
+      throw error;
+    }
+  }
+
+  function finish(pending:PendingMotion, id:Int64, ?sourceCheck:PlanCheck):ExecutionPlan {
     pending.events.sort((a, b) -> Int64.compare(a.timeNs, b.timeNs));
     var profiling = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
     var profileBegan = Sys.time();
@@ -1106,8 +1239,11 @@ class ProgramCompiler {
         if (budget == null) mergeBudgetRefusals++;
       }
       mark("mergeBudgetProof");
+      var filters = filterSettings(pending.filtered ? null : pending.geometryCurve);
+      var filterTail = 0.0;
+      if (filters.shaping != null) for (joint in filters.shaping) filterTail = Math.max(filterTail, joint.tail());
       var transforms = TimedMotionTransforms.apply({
-        filters: filterSettings(),
+        filters: filters,
         mergeSeconds: budget == null ? 0.0 : budget.seconds,
         mergeRuns: (trajectory, share) -> mergeRuns(trajectory, share, budget)
       },
@@ -1119,8 +1255,9 @@ class ProgramCompiler {
         timing: timing, projection: projection, motorSpace: motorSpace, jointPathPlanner: jointPathPlanner,
         configurationConstraint: configurationConstraint, controllerPeriodSeconds: controllerPeriodSeconds,
         startTolerances: startTolerances, positionTolerance: positionTolerance, clearanceEvents: clearanceEvents,
-        clearanceDepthLimit: clearanceDepthLimit, planCheck: planCheck, shapingDelay: shapingDelay,
-        shapingTail: shapingTail, shapingDeviation: shapingDeviation, mergeRefused: function(reason: String): Void {
+        clearanceDepthLimit: clearanceDepthLimit, planCheck: sourceCheck == null ? planCheck : sourceCheck,
+        shapingDelay: filters.shapingDelay, shapingTail: filterTail, shapingDeviation: shapingDeviation,
+        retimingBudget: retimingBudget(), mergeRefused: function(reason: String): Void {
           mergeRefusals++;
           lastMergeRefusal = reason;
         }
@@ -1167,8 +1304,10 @@ class ProgramCompiler {
     var plan = planner.plan(from, to);
     var path = plan.waypoints;
     if (path == null) throw 'Motion program op $index has no planned path: ${plan.failure}';
+    var scale = publishedJointScale(velocity, acceleration, jerk, pathActiveJoints(path));
     var timing = new JointPathTiming([for (joint in 0...velocity.length) {
-      velocity: velocity[joint], acceleration: acceleration[joint], jerk: jerk[joint]
+      velocity: velocity[joint] * scale,
+      acceleration: (acceleration[joint] * scale) * scale, jerk: ((jerk[joint] * scale) * scale) * scale
     }]);
     return timing.trajectory(path);
   }
@@ -1230,8 +1369,10 @@ class ProgramCompiler {
       case _:
         throw 'Motion program op $index cannot fly by';
     }
+    var scale = publishedJointScale(velocity, acceleration, jerk, pathActiveJoints(path));
     var timing = new JointPathTiming([for (joint in 0...velocity.length) {
-      velocity: velocity[joint], acceleration: acceleration[joint], jerk: jerk[joint]
+      velocity: velocity[joint] * scale,
+      acceleration: (acceleration[joint] * scale) * scale, jerk: ((jerk[joint] * scale) * scale) * scale
     }]);
     return new PendingMotion(first, start, at, timing.blended(path, space), [], null, null);
   }
@@ -1253,8 +1394,7 @@ class ProgramCompiler {
 
   /** Sets every coupled joint to the sum of its terms, in dependency order. */
   function completeCoupled(q:Array<Float>):Void {
-    var couplings = projection;
-    if (couplings != null) couplings.complete(q);
+    if (projection != null) projection.complete(q);
   }
 
   function resolveTarget(target:MoveTarget, start:Array<Float>, index:Int):Array<Float> {
@@ -1314,43 +1454,33 @@ class ProgramCompiler {
       end) <= 1e-8 || Math.abs(start.z - corner.z) > 1e-8 || Math.abs(corner.z - end.z) > 1e-8 || PoseMath.angle(start,
       corner) > 1e-8 || PoseMath.angle(corner,
       end) > 1e-8) return null;
-    var geometry = CornerBlender.blend(GeometricPath.lines([
+    var authored = GeometricPath.lines([
       new PathPoint(start.x, start.y, start.z),
       new PathPoint(corner.x, corner.y, corner.z),
       new PathPoint(end.x, end.y, end.z)
-    ]),
-      tolerance,
-      Math.PI * 5.0 / 6.0);
+    ]);
+    var geometry = CornerBlender.blend(authored,
+      tolerance * CornerBlender.GEOMETRY_SHARE,
+      Math.PI * 5.0 / 6.0,
+      0.0,
+      timing.boundsJerk() ? Curvature : Tangent);
     if (geometry.path.primitives.length != 3 || geometry.diagnostics.length != 0) return null;
-    var first = geometry.path.primitives[0];
-    var arc = geometry.path.primitives[1];
-    var last = geometry.path.primitives[2];
-    var firstStart = poseWaypoint(first.pointAt(0.0), start);
-    var firstEnd = poseWaypoint(first.pointAt(first.length()), start);
-    var arcMiddle = poseWaypoint(arc.pointAt(arc.length() * 0.5), start);
-    var arcEnd = poseWaypoint(arc.pointAt(arc.length()), start);
-    var lastEnd = poseWaypoint(last.pointAt(last.length()), start);
     return new PosePath(frameId,
-      [
-        new PoseLine(firstStart, firstEnd, OrientationPolicy.Fixed, 0.1, firstFeed),
-        new PoseArc(firstEnd, arcMiddle, arcEnd, OrientationPolicy.Fixed, Math.min(firstFeed, secondFeed)),
-        new PoseLine(arcEnd, lastEnd, OrientationPolicy.Fixed, 0.1, secondFeed)
-      ]);
+      [for (index in 0...geometry.path.primitives.length)
+      new motionkit.path.PoseGeometry(geometry.path.primitives[index],
+      index == 0 ? firstFeed : index == 2 ? secondFeed : Math.min(firstFeed, secondFeed),
+      positionTolerance,
+      orientationTolerance,
+      start)]).withAuthoredGeometry(authored,
+      tolerance,
+      tolerance * CornerBlender.GEOMETRY_SHARE);
   }
 
-  function poseWaypoint(point:PathPoint, orientation:Pose3):PoseWaypoint return new PoseWaypoint(new Pose3(point.x,
-    point.y, point.z, orientation.qx, orientation.qy, orientation.qz, orientation.qw),
-    positionTolerance,
-    orientationTolerance);
-
-  function preparePath(speedScale:Float,
-      path:PosePath,
-      startQ:Array<Float>,
-      feed:Float,
-      index:Int,
-      ?preplannedCurve:JointPathSamples):PreparedProgramPath {
+  function preparePath(path:PosePath,
+      startQ:Array<Float>, feed:Float, index:Int, ?preplannedCurve:JointPathSamples):PreparedProgramPath {
     var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
     var samplingBegan = profile ? Sys.time() : 0.0;
+    var samplingCpuBegan = profile ? Sys.cpuTime() : 0.0;
     if (path.length() <= 0.0) throw 'Motion program op $index has zero path length';
     var samples = pathSamples(path);
     var distanceColumns = DistanceDriveColumns.forPath(path, startQ, solver, projection);
@@ -1410,7 +1540,7 @@ class ProgramCompiler {
         if (exactMap == null) for (joint in 0...startQ.length) if ((distanceColumns == null
           || !distanceColumns.affects(joint)) && Math.abs(solved[joint] - previous[joint])
           > perJointMaxJump[joint]) throw 'Motion program op $index IK discontinuity at path distance $distance';
-        caps.push(speedScale * Math.min(feed, primitiveSpeedAt(path, (distance + distances[sample - 1]) * 0.5)));
+        caps.push(Math.min(feed, primitiveSpeedAt(path, (distance + distances[sample - 1]) * 0.5)));
       }
       positions.push(solved.copy());
       previous = solved;
@@ -1452,21 +1582,34 @@ class ProgramCompiler {
         if (distanceColumns != null) distanceColumns.acceleration(secondBefore[k], sample.distance, false);
       }
     }
-    var jointPath = refined == null ? new JointPathSamples(distances, positions, first, second, secondBefore) : refined;
+    var jointPath = refined == null ? new JointPathSamples(distances,
+      positions,
+      first,
+      second,
+      secondBefore,
+      motionkit.planner.PathPieceMetadata.of(path, distances)) : refined;
     var geometryClearance = false;
-    if (jointPathPlanner != null && Std.isOfType(timing, ToppraPathTiming) && projection == null) {
-      var nativeTiming:ToppraPathTiming = cast timing;
-      geometryClearance = jointPathPlanner.checkPathClearance(jointPath, nativeTiming.loweringTolerance);
+    if (jointPathPlanner != null && Std.isOfType(timing, StreamingPathTimingBackend) && projection == null) {
+      var nativeTiming:StreamingPathTimingBackend = cast timing;
+      geometryClearance = jointPathPlanner.checkPathClearance(jointPath,
+        nativeTiming.loweringJointTolerances(jointPath.jointCount));
     }
+    var clockAdmission = timing.boundsJerk() ? limits.clockAdmission() : null;
+    if (clockAdmission != null) clockAdmission.validateCoordinates(jointIds);
     var timingLimits = new PathTimingLimits(maxVelocity,
       maxAcceleration,
       caps,
       0,
       0,
-      requireFeasiblePath != null && requireFeasiblePath(index));
+      requireFeasiblePath != null && requireFeasiblePath(index),
+      timing.boundsJerk() ? maxJerk : null,
+      timing.boundsJerk() ? jerkProvenance : null,
+      [for (joint in 0...startQ.length) limits.admittedBounds(joint, startQ[joint], startTolerances.position[joint])],
+      clockAdmission);
     if (profile) Sys.println("PROCESS_PATH_STAGE " + haxe.Json.stringify({
       stage: "geometry_ik_sampling",
-      seconds: Sys.time() - samplingBegan
+      seconds: Sys.time() - samplingBegan,
+      cpuSeconds: Sys.cpuTime() - samplingCpuBegan
     }));
     return {
       jointPath: jointPath,
@@ -1478,8 +1621,7 @@ class ProgramCompiler {
     };
   }
 
-  function lowerPath(speedScale:Float,
-      path:PosePath,
+  function lowerPath(path:PosePath,
       startQ:Array<Float>,
       feed:Float,
       authoredEvents:Array<PathEvent>,
@@ -1490,17 +1632,27 @@ class ProgramCompiler {
       eventOffset:Float = 0.0,
       eventLast:Bool = true):PendingMotion {
     var profile = Sys.getEnv("PROCESS_PATH_PROFILE") == "1";
-    var prepared = preparePath(speedScale, path, startQ, feed, index, preplannedCurve);
+    var prepared = preparePath(path, startQ, feed, index, preplannedCurve);
     var jointPath = prepared.jointPath, timingLimits = prepared.limits;
     var distances = prepared.distances, positions = prepared.positions, count = positions.length - 1;
     var motors = motorSpace;
     var timingBegan = Sys.time();
-    var timed = motors == null ? timing.time(jointPath, timingLimits) : motors.time(timing, jointPath, timingLimits);
+    var backend:PathTimingBackend = publicationClock == null ? timing : new PublishedPathTiming(cast timing,
+      limits,
+      publicationClock);
+    var timed = motors == null ? backend.time(jointPath, timingLimits) : motors.time(backend, jointPath, timingLimits);
     if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_TIME_LAW " + haxe.Json.stringify({
       op: index,
       seconds: Sys.time() - timingBegan
     }));
     var contractBegan = profile ? Sys.time() : 0.0;
+    var retainedTiming:Null<motionkit.planner.PathTimingSnapshot> = null;
+    var released = false;
+    var releaseSource = () -> {
+      if (released) return;
+      released = true;
+      if (retainedTiming != null) retainedTiming.dispose();
+    };
     try {
       var events:Array<TimedEvent> = [];
       var timeMap = [for (distance in distances) timed.distanceToTime(distance)];
@@ -1573,6 +1725,11 @@ class ProgramCompiler {
           }
         }
       }
+      var outputJoints = timed.outputJoints();
+      if (solver.affineMap() != null) {
+        retainedTiming = timed.retainTimingSnapshot();
+
+      }
       timed.releaseDistanceMap();
       var made = new PendingMotion(index,
         startQ,
@@ -1591,12 +1748,37 @@ class ProgramCompiler {
       made.geometryCurve = jointPath;
       made.geometryRefined = prepared.refined;
       made.feed = feed;
+      if (retainedTiming != null) {
+        var filters = filterSettings(jointPath);
+        var rawEnd = timed.trajectory.durationNanoseconds();
+        var lag = Trajectory.nanoseconds(filters.shaping == null ? 0.0 : filters.shapingDelay);
+        var reservedRetiming = retimingBudget();
+        made.retainContext = executed -> {
+          if (released) throw "Whole-path source context was retired";
+          return PathExecutionContext.capture(retainedTiming,
+            Int64.ofInt(0),
+            executed.durationNanoseconds(),
+            lag,
+            path,
+            jointPath,
+            made.distanceOffset,
+            feed,
+            index,
+            filters.shaping != null,
+            authoredPolyline,
+            blendTolerance,
+            reservedRetiming);
+        };
+        made.accept = plan -> releaseSource();
+        made.abandon = releaseSource;
+      }
       if (profile) Sys.println("PROCESS_PATH_STAGE " + haxe.Json.stringify({
         stage: "haxe_path_contract",
         seconds: Sys.time() - contractBegan
       }));
       return made;
     } catch (error:Dynamic) {
+      releaseSource();
       timed.releaseDistanceMap();
       timed.trajectory.dispose();
       throw error;
@@ -1747,6 +1929,7 @@ class PendingMotion {
   public var filtered:Bool = false;
   public var filteredShaped:Bool = false;
   public var endDistance:Null<Float> = null;
+  public var retainContext:Null<Trajectory->motionkit.trajectory.ExecutionPlanContext> = null;
   public var accept:Null<ExecutionPlan->Void> = null;
   public var abandon:Null<Void->Void> = null;
   public var geometryClearance:Bool = false;

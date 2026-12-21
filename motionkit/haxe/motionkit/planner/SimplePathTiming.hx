@@ -6,6 +6,7 @@ import std.Int64;
 
 /** Deterministic reference timer using conservative trapezoids in path distance. */
 class SimplePathTiming implements PathTimingBackend {
+  public function boundsJerk():Bool return false;
   public final samplePeriodSeconds:Float;
   @:allow(motionkit.planner.SimpleTimingSpan, motionkit.planner.SimpleTimingProfile)
   static inline var EPSILON:Float = 1e-12;

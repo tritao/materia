@@ -1,9 +1,12 @@
 package motionkit.robot;
 
+import TrajectoryCore;
+
 import std.Int64;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.TrajectoryState;
+import motionkit.trajectory.TimedJointTrajectory;
 import robotkit.runtime.RobotRuntimeError;
 import RobotKitRuntime;
 import robotkit.execution.ExecutionPlanSubmission;
@@ -61,6 +64,7 @@ class TrajectoryStream {
   static var nextProgramTag:Int64 = Int64.ofInt(1000000);
 
   public final robot:Robot;
+  public final pathClock:Null<PublishedPathClockSettings>;
   public var planCheck:Null<PlanCheck> = null;
   public final planChecks:PlanCheckSummary = new PlanCheckSummary();
   var checkedTrajectory:Null<Trajectory> = null;
@@ -96,19 +100,22 @@ class TrajectoryStream {
   var nextMotionTag:Int64 = Int64.ofInt(1);
   final programTags:Bool;
   var tagBeforeSubmission:Int64 = Int64.ofInt(0);
+  var scheduledOrigin:Null<Int64>;
 
-  public function new(robot:Robot, ?programTags:Bool = false) {
+  public function new(robot:Robot, ?programTags:Bool = false, ?pathClock:PublishedPathClockSettings) {
     this.robot = robot;
     this.programTags = programTags;
+    this.pathClock = pathClock;
   }
 
   public function begin(segments:Array<StreamSegment>,
       durationSeconds:Float):Void beginSegments(new ArrayStreamSegments(segments),
     durationSeconds);
 
-  public function beginSegments(segments:StreamSegments, durationSeconds:Float):Void {
+  public function beginSegments(segments:StreamSegments, durationSeconds:Float, ?previousTag:Int64):Void {
     checkedTrajectory = null;
-    tagBeforeSubmission = programTags && segments.count() > 0 ? robot.snapshot().trajectoryTag : Int64.ofInt(0);
+    tagBeforeSubmission = previousTag != null ? previousTag : programTags
+      && segments.count() > 0 ? robot.snapshot().trajectoryTag : Int64.ofInt(0);
     this.segments = segments;
     this.durationSeconds = durationSeconds;
     elapsedSeconds = 0.0;
@@ -122,6 +129,7 @@ class TrajectoryStream {
     finalDurationNs = Int64.ofInt(0);
     references = new Map();
     referenceTags = [];
+    scheduledOrigin = null;
   }
 
   public function clear():Void begin([], 0.0);
@@ -135,6 +143,33 @@ class TrajectoryStream {
   }
 
   public function allSubmitted():Bool return submitted && nextSegment >= segments.count();
+
+  /** Owner-clock origin proved by an observed tag or an accepted initial /
+   * replacement submission. Native source-token admission stays authoritative.
+   */
+  public function observedOrigin(observation:RobotSnapshot):Null<Int64> {
+    var start = references.get(Int64.toStr(observation.trajectoryTag));
+    if (start == null) {
+      var accepted = scheduledOrigin;
+      return accepted != null && submitted && Int64.compare(observation.trajectoryTimeNs,
+        accepted) <= 0 ? accepted : null;
+    }
+    return Int64.sub(observation.trajectoryTimeNs,
+      Int64.add(Trajectory.nanoseconds(start), observation.trajectoryTagTimeNs));
+  }
+
+  /** Source coordinate only when this publication owns the observed tag.
+   * Future queued sources and a previous owner's retained tag are not evidence.
+   */
+  public function observedSourceTimeNs(observation:RobotSnapshot):Null<Int64> {
+    if (!submitted) return null;
+    var start = references.get(Int64.toStr(observation.trajectoryTag));
+    if (start == null) return null;
+    var local = Int64.add(Trajectory.nanoseconds(start), observation.trajectoryTagTimeNs);
+    if (Int64.compare(local,
+      Int64.ofInt(0)) < 0 || Int64.compare(local, Trajectory.nanoseconds(durationSeconds)) > 0) return null;
+    return local;
+  }
 
   public function sync():RobotSnapshot {
     var observation = robot.snapshot();
@@ -225,31 +260,50 @@ class TrajectoryStream {
   **/
   public function fill(session:MotionSession,
       build:Int->Int->Int64->Int64->Int64->ExecutionPlanSubmission,
-      describeFailure:Int->Int->Dynamic->String):Void {
+      describeFailure:Int->Int->Dynamic->String,
+      replacingHeldQueue:Bool = false):Void {
     var total = segments.count();
     var ahead = chunkEndSeconds - elapsedSeconds;
-    if (nextSegment >= total || ahead >= BUFFER_SECONDS) return;
+    var clock = pathClock;
+    var minimum = clock == null ? CHUNK_SECONDS : Math.max(CHUNK_SECONDS, clock.minimumWindowSeconds());
+    var buffer = clock == null ? BUFFER_SECONDS : Math.max(BUFFER_SECONDS, minimum + MIN_LEAD_SECONDS);
+    if (nextSegment >= total || ahead >= buffer) return;
     // A submission is bounded only by the room left in the runtime's queue. The depth the snapshot reports lags the
     // submissions still on their way to it, and a dense path (a shaped curve) can fill the queue in a tick or two, so what
     // was submitted and has not run yet is counted as well (and a margin: the runtime counts a knot at the end of every chunk it holds).
     while (finishedSegments < nextSegment && Int64.toFloat(Int64.add(segments.startNs(finishedSegments),
       segments.durationNs(finishedSegments))) * 1e-9 <= elapsedSeconds) finishedSegments++;
-    var queued = Std.int(Math.max(robot.snapshot().trajectoryQueueDepth, nextSegment - finishedSegments));
+    var queued = replacingHeldQueue ? 0 : Std.int(Math.max(robot.snapshot().trajectoryQueueDepth,
+      nextSegment - finishedSegments));
     var available = RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS - queued - QUEUE_MARGIN;
     var room = Std.int(Math.min(available, total - nextSegment));
     // A queue with no room to speak of is waited on rather than fed a segment at a time.
     if (room < Math.min(16, total - nextSegment)) return;
-    var horizonNs = Trajectory.nanoseconds(Math.max(elapsedSeconds, chunkEndSeconds) + Math.max(CHUNK_SECONDS,
+    var horizonNs = Trajectory.nanoseconds(Math.max(elapsedSeconds, chunkEndSeconds) + Math.max(minimum,
       MIN_LEAD_SECONDS - ahead));
     var count = 1;
     while (count < room && Int64.compare(segments.startNs(nextSegment + count), horizonNs) < 0) count++;
     var first = nextSegment;
+    if (clock != null && room >= total - first) {
+      var selectedEnd = Int64.add(segments.startNs(first + count - 1), segments.durationNs(first + count - 1));
+      var sourceEnd = Int64.add(segments.startNs(total - 1), segments.durationNs(total - 1));
+      // Keep a short source tail in this window, rather than emitting a
+      // separate moving publication with no room for its stop support.
+      if (Int64.compare(Int64.sub(sourceEnd,
+        selectedEnd), Int64.add(clock.guardNs, clock.ownerPeriodNs)) < 0) count = total - first;
+    }
     var last = first + count;
     var startNs = segments.startNs(first);
     var endNs = Int64.add(segments.startNs(last - 1), segments.durationNs(last - 1));
     var tag = programTags ? nextProgramTag : nextMotionTag;
     if (programTags) nextProgramTag = Int64.add(nextProgramTag, Int64.ofInt(1));
     var submission = build(first, last, tag, startNs, endNs);
+    // An accepted first program chunk starts a fresh zero-origin runtime
+    // queue. Its old observed tag may remain until the first owner tick; keep
+    // the accepted origin rather than waiting one host frame to observe it.
+    var clockPolicy = submission.pathClock;
+    var startsQueue = programTags && !submitted && first == 0 && Int64.compare(startNs, Int64.ofInt(0)) == 0
+      && (!robot.snapshot().trajectoryActive || clockPolicy != null && clockPolicy.restartFromHeld);
     try {
       if (!submitChunk(session, RobotCommand.ExecutionPlan(submission))) {
         // The runtime's queue is full: nothing was taken, and the chunk goes again once the robot has run some of it.
@@ -261,6 +315,7 @@ class TrajectoryStream {
     var startSeconds = Int64.toFloat(startNs) * 1e-9;
     references.set(Int64.toStr(tag), startSeconds);
     referenceTags.push(tag);
+    if (startsQueue) scheduledOrigin = Int64.ofInt(0);
     submitted = true;
     nextSegment = last;
     chunkStartSeconds = startSeconds;
@@ -348,11 +403,14 @@ class TrajectoryStream {
       endNs:Int64,
       selectEvents:Int64->Int64->Bool->Array<ProcessTimedEvent>,
       endsAtRest:Bool,
-      jerkUnchecked:Bool):ExecutionPlanSubmission {
+      jerkUnchecked:Bool,
+      ?replaceAfterPlanId:Int64,
+      ?replaceAfterTimeNs:Int64,
+      restartFromHeld:Bool = false):ExecutionPlanSubmission {
     var startSeconds = Int64.toFloat(startNs) * 1e-9;
     var state = plan.evaluate(startSeconds);
     var chunk = arrays.slice(first, last);
-    var events = selectEvents(startNs, endNs, last == segments.count());
+    var events = selectEvents(startNs, endNs, last == arrays.count());
     var fixedPositions = arrays.heldPositions;
     // Joints coupled to planned ones, such as lead screws, start where their leaders put them.
     var positions = arrays.robotValues(state.positions, fixedPositions, true);
@@ -398,20 +456,28 @@ class TrajectoryStream {
         startAcceleration[joint] = polynomialAcceleration;
       }
     }
-    return ExecutionPlanSubmission.ofArrays(tag,
+    return new ExecutionPlanSubmission(tag,
       plan.modelRevision,
       plan.calibrationRevision,
       1,
       positions,
       startVelocity,
       startAcceleration,
-      chunk,
+      null,
+      replaceAfterPlanId,
+      replaceAfterTimeNs,
       pTol,
       vTol,
       aTol,
-      last == segments.count() && endsAtRest,
+      last == arrays.count() && endsAtRest,
       events,
-      jerkUnchecked);
+      jerkUnchecked,
+      chunk,
+      null,
+      Program,
+      pathClock == null ? null : pathClock.policy(Int64.sub(endNs, startNs),
+      last == arrays.count() && endsAtRest,
+      restartFromHeld));
   }
 
   public function finishedMotion(observation:RobotSnapshot):Bool {
@@ -440,6 +506,64 @@ class TrajectoryStream {
     if (elapsedSeconds <= 1e-9) return false;
     var observation = robot.snapshot();
     return !observation.trajectoryActive || observation.trajectoryQueueDepth == 0;
+  }
+
+  /** Replace a queued program transactionally, then refill the successor with
+   * the ordinary bounded stream. All local ownership changes follow admission.
+   * The caller keeps the certified plan and its arrays alive while executing.
+   */
+  public function replaceCertified(plan:ExecutionPlan,
+      arrays:SegmentArrays,
+      observation:RobotSnapshot,
+      anchorNs:Int64,
+      sourceNs:Int64,
+      selectEvents:Int64->Int64->Bool->Array<ProcessTimedEvent>):Void {
+    if (!programTags || arrays.count() < 1 || Int64.compare(observation.activePlanId,
+      Int64.ofInt(0)) <= 0 || Int64.compare(anchorNs,
+      observation.committedUntilNs) <= 0) throw "Certified replacement requires an active program and future anchor";
+    var room = RobotKitRuntimeConstants.RK_MAX_TRAJECTORY_QUEUE_POINTS - QUEUE_MARGIN;
+    var count = 1;
+    var horizon = Trajectory.nanoseconds(MIN_LEAD_SECONDS);
+    while (count < arrays.count() && count < room && Int64.compare(arrays.starts.get(count), horizon) < 0) count++;
+    var endNs = Int64.add(arrays.starts.get(count - 1), arrays.durations.get(count - 1));
+    var tag = nextProgramTag;
+    var unchecked = plan.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
+      == TrajectoryCoreConstants.MK_CHECK_UNCHECKED;
+    var sourceTag:Null<Int64> = null;
+    for (ownedTag in referenceTags) {
+      var start = references.get(Int64.toStr(ownedTag));
+      if (start != null && Int64.compare(Trajectory.nanoseconds(start), sourceNs) <= 0) sourceTag = ownedTag;
+    }
+    if (sourceTag == null || Int64.compare(sourceNs, Trajectory.nanoseconds(chunkEndSeconds))
+      > 0) throw "Certified replacement anchor has no submitted source revision";
+    var submission = programSubmission(plan,
+      arrays,
+      0,
+      count,
+      tag,
+      Int64.ofInt(0),
+      endNs,
+      selectEvents,
+      plan.endsAtRest,
+      unchecked,
+      sourceTag,
+      anchorNs);
+    robot.submit(RobotCommand.ExecutionPlan(submission));
+    nextProgramTag = Int64.add(nextProgramTag, Int64.ofInt(1));
+    // Preserve the pre-admission tag: the owner may already have applied the
+    // replacement by the next snapshot. No second runtime observation is needed.
+    beginSegments(new NativeStreamSegments(arrays), plan.durationSeconds, observation.trajectoryTag);
+    scheduledOrigin = anchorNs;
+    submitted = true;
+    nextSegment = count;
+    chunkEndSeconds = Int64.toFloat(endNs) * 1e-9;
+    references.set(Int64.toStr(tag), 0.0);
+    referenceTags.push(tag);
+    if (count == arrays.count()) {
+      finalTag = tag;
+      finalEndSeconds = chunkEndSeconds;
+      finalDurationNs = endNs;
+    }
   }
 
   /** Record a smooth replacement already accepted by the runtime. */
@@ -491,38 +615,99 @@ class TrajectoryStream {
     return tag;
   }
 
-  /** Reobserve the committed horizon after a rejected replacement. */
+  /** Free-motion replacement through the same owner-clock transaction as certified paths. */
   public function replaceWithRetry(executing:Trajectory,
       observe:Void->RobotSnapshot,
       ownerPeriodSeconds:Float,
       marginPeriods:Int,
       planFromState:TrajectoryState->Trajectory,
       submit:Trajectory->TrajectoryState->RobotSnapshot->Int64->Trajectory):Null<Trajectory> {
+    return replaceTimedWithRetry(executing,
+      observe,
+      ownerPeriodSeconds,
+      marginPeriods,
+      (state, sourceNs) -> planFromState(state),
+      submit,
+      planned -> planned.dispose());
+  }
+
+  /** Reobserve the committed horizon after a rejected replacement. The source
+   * clock is exact integer time in the executing motion, including streamed tag
+   * offsets. A path caller must generate from its retained law at that clock and
+   * certify the candidate before submitting it. This helper owns only rejected
+   * candidates; a successful submit transfers ownership to the caller.
+   */
+  public function replaceTimedWithRetry<T>(executing:TimedJointTrajectory,
+      observe:Void->RobotSnapshot,
+      ownerPeriodSeconds:Float,
+      marginPeriods:Int,
+      planFromState:TrajectoryState->Int64->T,
+      submit:T->TrajectoryState->RobotSnapshot->Int64->T,
+      discard:T->Void,
+      requireOwnedPublication:Bool = false,
+      ?queuedOrigin:RobotSnapshot->Null<Int64>,
+      ?sourceUntilNs:Int64):Null<T> {
+    if (!Math.isFinite(ownerPeriodSeconds) || ownerPeriodSeconds <= 0.0
+      || marginPeriods < 1) throw "Replacement requires a positive owner period and future anchor margin";
     for (_ in 0...2) {
       var observation = observe();
+      var profile = Sys.getEnv("MOTIONKIT_REPLACEMENT_PROFILE") == "1";
       if (!observation.trajectoryActive || Int64.compare(observation.activePlanId, Int64.ofInt(0)) == 0) return null;
       // Tags name streamed chunks. Recover the trajectory origin using the
       // chunk's recorded offset, rather than treating every tag as time zero.
       var chunkStart = references.get(Int64.toStr(observation.trajectoryTag));
+      var queuedStart:Null<Int64> = chunkStart == null ? observedOrigin(observation) : null;
+      if (chunkStart == null && queuedStart == null && queuedOrigin != null) queuedStart = queuedOrigin(observation);
+      // A certified source must own the observed publication. Runtime plan
+      // IDs name submitted chunks, not ExecutionPlan.planId, and may already
+      // name an appended successor before the next owner tick selects it.
+      if (requireOwnedPublication && chunkStart == null && queuedStart == null) {
+        if (profile) Sys.println("PATH_REPLACEMENT " + haxe.Json.stringify({
+          reason: "unowned-tag",
+          tag: Int64.toStr(observation.trajectoryTag),
+          clock: Int64.toStr(observation.trajectoryTimeNs),
+          committed: Int64.toStr(observation.committedUntilNs),
+          duration: executing.duration()
+        }));
+        return null;
+      }
       var localNs = Int64.ofInt(0);
       if (chunkStart != null) localNs = Int64.add(Trajectory.nanoseconds(chunkStart), observation.trajectoryTagTimeNs);
-      else if (Int64.compare(observation.trajectoryTimeNs, Int64.ofInt(0)) != 0) return null;
+      else if (queuedStart == null && Int64.compare(observation.trajectoryTimeNs, Int64.ofInt(0)) != 0) return null;
       // Before the first owner cycle the accepted queue has no observed tag
       // yet. Its trajectory clock is still zero, so that origin is known.
-      var startNs = Int64.sub(observation.trajectoryTimeNs, localNs);
+      var startNs = queuedStart == null ? Int64.sub(observation.trajectoryTimeNs, localNs) : queuedStart;
       var marginNs = Trajectory.nanoseconds(ownerPeriodSeconds * marginPeriods);
       var anchorNs = Int64.add(observation.committedUntilNs, marginNs);
-      var localSeconds = Int64.toFloat(Int64.sub(anchorNs, startNs)) * 1e-9;
-      if (localSeconds < 0.0 || localSeconds >= executing.durationSeconds() - ownerPeriodSeconds) return null;
+      if (Int64.compare(anchorNs, startNs) < 0) anchorNs = startNs;
+      // A replaced publication owns only its retained prefix. Its original
+      // coefficients after this anchor have already been cancelled.
+      if (sourceUntilNs != null && Int64.compare(anchorNs, sourceUntilNs) >= 0) return null;
+      var sourceNs = Int64.sub(anchorNs, startNs);
+      var localSeconds = Int64.toFloat(sourceNs) * 1e-9;
+      if (profile) Sys.println("PATH_REPLACEMENT " + haxe.Json.stringify({
+        reason: "source-anchor",
+        tag: Int64.toStr(observation.trajectoryTag),
+        clock: Int64.toStr(observation.trajectoryTimeNs),
+        committed: Int64.toStr(observation.committedUntilNs),
+        anchor: Int64.toStr(anchorNs),
+        local: localSeconds,
+        duration: executing.duration()
+      }));
+      // Any interior executor tick owns a source state. Reserving another
+      // complete owner period at the publication tail skips a valid anchor
+      // and delays requests just before a window boundary by one tick.
+      if (Int64.compare(sourceNs, Int64.ofInt(0)) < 0 || Int64.compare(sourceNs,
+        Trajectory.nanoseconds(executing.duration())) >= 0) return null;
       var state = executing.evaluate(localSeconds);
-      var planned = planFromState(state);
+      var planned = planFromState(state, sourceNs);
       try {
         return submit(planned, state, observation, anchorNs);
       } catch (error:RobotRuntimeError) {
-        planned.dispose();
+        discard(planned);
         if (error.status != RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE) throw error;
       } catch (error:Dynamic) {
-        planned.dispose();
+        discard(planned);
         throw error;
       }
     }

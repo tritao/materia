@@ -15,6 +15,7 @@ class PlanningLimits {
   public final velocity:Array<Float>;
   public final acceleration:Array<Float>;
   public final jerk:Array<Float>;
+  public final jerkProvenance:Array<String>;
   /** Defaults used where the model does not supply a quantity; never hardware ratings. */
   public final assumptions:Array<String>;
   public final modelRevision:Int64;
@@ -75,6 +76,7 @@ class PlanningLimits {
     velocity = [];
     acceleration = [];
     jerk = [];
+    jerkProvenance = [];
     assumptions = [];
     var seen = new Map<String, Bool>();
     for (index in 0...jointIds.length) {
@@ -92,9 +94,15 @@ class PlanningLimits {
         assumptions.push('joint "$id" acceleration $accel (assumed default)');
       }
       positive(accel, 'joint "$id" acceleration');
-      var rate = jointJerk == null ? 20.0 : jointJerk[index];
+      var rate = jointJerk == null ? (bound.maxJerk == null ? 20.0 : bound.requireJerk()) : jointJerk[index];
+      var source = jointJerk == null ? "assumed default" : "explicit planning input";
+      if (bound.maxJerk != null && bound.requireJerk() <= rate) {
+        rate = bound.requireJerk();
+        source = bound.jerkSource;
+      }
       positive(rate, 'joint "$id" jerk');
-      if (jointJerk == null) assumptions.push('joint "$id" jerk $rate (assumed default)');
+      jerkProvenance.push(source);
+      if (jointJerk == null && bound.maxJerk == null) assumptions.push('joint "$id" jerk $rate (assumed default)');
       bounds.push(bound);
       velocity.push(speed);
       acceleration.push(accel);

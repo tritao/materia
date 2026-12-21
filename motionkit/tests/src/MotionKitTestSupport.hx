@@ -13,7 +13,6 @@ import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.MotionSystem;
 import motionkit.robot.SessionState;
 import motionkit.robot.MotionSystemBlueprint;
-import motionkit.path.OrientationPolicy;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ExecutionPlan;
 import robotkit.model.Joint;
@@ -39,6 +38,7 @@ import robotkit.core.RobotSnapshot;
 import robotkit.core.RobotStatus;
 import robotkit.runtime.RuntimeRobotAdapter;
 import robotkit.core.StopMode;
+import robotkit.execution.ExecutionPlanSubmission;
 
 
 class MotionKitTestSupport {
@@ -212,7 +212,7 @@ class MotionKitTestSupport {
     homing.home();
     while (homing.homingStatus() != "Complete" && tick < 60000) {
       harness.step(Int64.ofInt(++tick));
-      homing.update(0.01);
+      homing.update(harness.simulation.fixedTimestepSeconds);
     }
     check(homing.homingStatus() == "Complete", "Gantry fixture establishes physical switch references");
     return tick;
@@ -795,5 +795,24 @@ class TrialRig {
     this.harness = harness;
     this.robot = robot;
     this.recording = recording;
+  }
+}
+
+/** Real endpoint with deterministic pending ACKs at the runtime boundary. */
+@:access(robotkit.runtime.RobotRuntime) class PendingRestartRuntime extends robotkit.runtime.RobotRuntime {
+  public var queueFull:Int = 0;
+  public final restartSequences:Array<Int> = [];
+  public function new(source:robotkit.runtime.RobotRuntime,
+      blueprint:robotkit.runtime.RobotRuntimeBlueprint) super(source.endpoint,
+    blueprint);
+  override public function submitPlan(plan:robotkit.execution.ExecutionPlanSubmission, sequence:Int):Void {
+    if (plan.pathClock != null && plan.pathClock.restartFromHeld) {
+      restartSequences.push(sequence);
+      if (queueFull > 0) {
+        queueFull--;
+        throw new RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_QUEUE_FULL, "runtime.submitPlan");
+      }
+    }
+    super.submitPlan(plan, sequence);
   }
 }

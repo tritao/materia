@@ -2,12 +2,14 @@ package motionkit.trajectory;
 
 import TrajectoryCore;
 import std.Int64;
+import trajectorykit.validation.ClockStepAdmission;
 /** Explicit claims about one native trajectory. Each derivative claim carries its presence separately from its value. */
 class ValidationLimits {
   public final jointCount:Int;
   public final modelRevision:Int64;
   public final calibrationRevision:Int64;
   final native:mk_limits;
+  var clockStepPolicy:Null<ClockStepAdmission> = null;
 
   public function new(jointCount:Int, modelRevision:Int64, calibrationRevision:Int64) {
     if (jointCount < 1 || jointCount > TrajectoryCoreConstants.MK_MAX_JOINTS) throw "Invalid validation joint count";
@@ -47,7 +49,8 @@ class ValidationLimits {
     validJoint(joint);
     validMaximum(maximum);
     native.set_max_jerk(joint, maximum);
-    native.set_derivative_claimed(joint, native.get_derivative_claimed(joint) | 4);
+    native.set_derivative_claimed(joint,
+      (native.get_derivative_claimed(joint) & ~TrajectoryCoreConstants.MK_DERIVATIVE_JERK_SUMMARY_ONLY) | 4);
   }
 
   public function continuity(order:Int, maximumJump:Float):Void {
@@ -62,10 +65,44 @@ class ValidationLimits {
     native.set_executor_time_resolution_ns(resolution);
   }
 
+  /** Explicit per-coordinate modal and executed-coefficient allocations. */
+  public function admitClockSteps(admission:ClockStepAdmission):Void {
+    if (admission == null
+      || admission.jointCount != jointCount) throw "Clock-step admission must cover the indexed trajectory coordinates";
+    native.set_executor_time_resolution_ns(admission.resolutionNs);
+    native.set_jerk_clock_step_window_ns(admission.windowNs);
+    for (joint in 0...jointCount) {
+      var row = admission.coordinate(joint);
+      native.set_acceleration_step_allocation(joint, row == null ? 0 : row.accelerationStep);
+    }
+    clockStepPolicy = admission;
+  }
+
+  /** Revalidate clock claims and reject changes that lose their provenance. */
+  public function clockAdmission():Null<ClockStepAdmission> {
+    var window = native.get_jerk_clock_step_window_ns();
+    if (Int64.compare(window, Int64.ofInt(0)) == 0) return null;
+    var policy = clockStepPolicy;
+    if (policy == null) throw "Clock-step admission lost its provenance";
+    for (joint in 0...jointCount) {
+      var row = policy.coordinate(joint), allocation = row == null ? 0 : row.accelerationStep;
+      if (native.get_acceleration_step_allocation(joint)
+        != allocation) throw "Clock-step allocation changed without coordinate provenance";
+    }
+    var resolution = native.get_executor_time_resolution_ns();
+    if (Int64.compare(resolution, Int64.ofInt(0)) == 0) resolution = Int64.ofInt(1);
+    return new ClockStepAdmission(window, resolution, policy.coordinates());
+  }
+
   public function nativeValue():mk_limits return native;
 
   /** Preserve machine claims while leaving path-timed jerk unclaimed. */
-  public function withoutJerk():ValidationLimits return copy(false, null);
+  public function withoutJerk():ValidationLimits {
+    var result = copy(false, null);
+    for (joint in 0...jointCount) result.native.set_derivative_claimed(joint,
+      result.native.get_derivative_claimed(joint) | TrajectoryCoreConstants.MK_DERIVATIVE_JERK_SUMMARY_ONLY);
+    return result;
+  }
 
   /**
    * The same claims for a plan that starts at a state with these position tolerances. A joint resting just outside a
@@ -94,9 +131,14 @@ class ValidationLimits {
       if ((native.get_derivative_claimed(joint) & 2) != 0) result.acceleration(joint,
         native.get_max_acceleration(joint));
       if (keepJerk && (native.get_derivative_claimed(joint) & 4) != 0) result.jerk(joint, native.get_max_jerk(joint));
+      if (keepJerk && (native.get_derivative_claimed(joint) & TrajectoryCoreConstants.MK_DERIVATIVE_JERK_SUMMARY_ONLY)
+        != 0) result.native.set_derivative_claimed(joint,
+        result.native.get_derivative_claimed(joint) | TrajectoryCoreConstants.MK_DERIVATIVE_JERK_SUMMARY_ONLY);
     }
     for (order in 0...3) result.continuity(order, native.get_max_continuity_jump(order));
     result.timeResolutionNs(native.get_executor_time_resolution_ns());
+    var clock = clockAdmission();
+    if (keepJerk && clock != null) result.admitClockSteps(clock);
     return result;
   }
 

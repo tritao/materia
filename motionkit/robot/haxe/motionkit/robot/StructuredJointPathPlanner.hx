@@ -170,7 +170,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
       fk.rotation.z,
       fk.rotation.w));
   }
-  public function checkPathClearance(path:JointPathSamples, tolerance:Float):Bool {
+  public function checkPathClearance(path:JointPathSamples, tolerance:Array<Float>):Bool {
     if (clearance == null) return true;
     if (contactPose != null && contactGuard == null) return false;
     var retained = path.clearanceProof;
@@ -334,7 +334,12 @@ class StructuredJointPathPlanner implements JointPathPlanner {
           distance -> provider.at(Math.max(0.0, Math.min(length, distance - offset))));
         var local = [for (distance in curve.s) Math.max(0.0, Math.min(length, distance - offset))];
         local[local.length - 1] = length;
-        curves.push(new JointPathSamples(local, curve.q, curve.qPrime, curve.qDoublePrime, curve.qDoublePrimeBefore));
+        curves.push(new JointPathSamples(local,
+          curve.q,
+          curve.qPrime,
+          curve.qDoublePrime,
+          curve.qDoublePrimeBefore,
+          curve.pieces));
       }
       return curves;
     }
@@ -395,7 +400,7 @@ class StructuredJointPathPlanner implements JointPathPlanner {
             var proofBegan = Sys.time(),
               proof = new JointCurveClearance(world,
                 curve,
-                1e-6,
+                [for (_ in 0...curve.jointCount) 1e-6],
                 contact,
                 contactPose,
                 contactGuard);

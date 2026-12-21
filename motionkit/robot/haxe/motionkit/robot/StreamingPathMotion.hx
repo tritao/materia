@@ -3,15 +3,28 @@ package motionkit.robot;
 import motionkit.event.PathEvent;
 import motionkit.event.TimedEvent;
 import motionkit.path.PosePath;
+import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingStream;
 import motionkit.planner.TimedPath;
 import motionkit.planner.TimedPathSeries;
 import motionkit.robot.ProgramCompiler.PendingMotion;
-import motionkit.robot.ProgramCompiler.PreparedProgramPath;
+
 import motionkit.robot.TimedMotionBuffer.TimedMotionChunk;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.Trajectory;
 import std.Int64;
+
+/** Immutable geometry metadata needed by both initial and resumed publications. */
+class StreamingPathGeometry {
+  public final jointPath:JointPathSamples;
+  public final distances:Array<Float>;
+  public final refined:Bool;
+  public function new(jointPath:JointPathSamples, distances:Array<Float>, refined:Bool) {
+    this.jointPath = jointPath;
+    this.distances = distances.copy();
+    this.refined = refined;
+  }
+}
 
 /** One worker's unpublished raw timing and continuous filter context. A step either
  * prepares one timing window or offers one independently certified execution chunk.
@@ -20,14 +33,18 @@ class StreamingPathMotion {
   final timing:PathTimingStream;
   final buffer:TimedMotionBuffer;
   final path:PosePath;
-  final prepared:PreparedProgramPath;
+  final prepared:StreamingPathGeometry;
   final index:Int;
   final feed:Float;
   final affine:Bool;
   final offset:Float;
   final authored:Array<PathEvent>;
   final mergeBudget:Null<PathMergeBudget>;
+  final retimingBudget:Null<RetimingErrorBudget>;
+  final referencePolyline:Null<Array<motionkit.kinematics.Pose3>>;
+  final blendTolerance:Float;
   final assigned:Array<Bool>;
+  final eventClocks:Array<Null<Int64>>;
   final events:Array<TimedEvent> = [];
   final laws = new TimedPathSeries();
   var end:Int64 = Int64.ofInt(0);
@@ -42,14 +59,17 @@ class StreamingPathMotion {
   public function new(timing:PathTimingStream,
       buffer:TimedMotionBuffer,
       path:PosePath,
-      prepared:PreparedProgramPath,
+      prepared:StreamingPathGeometry,
       startQ:Array<Float>,
       index:Int,
       feed:Float,
       offset:Float,
       authored:Array<PathEvent>,
       affine:Bool,
-      ?mergeBudget:PathMergeBudget) {
+      ?mergeBudget:PathMergeBudget,
+      ?referencePolyline:Array<motionkit.kinematics.Pose3>,
+      blendTolerance:Float = 0.0,
+      ?retimingBudget:RetimingErrorBudget) {
     this.timing = timing;
     this.buffer = buffer;
     this.path = path;
@@ -62,8 +82,13 @@ class StreamingPathMotion {
     this.offset = offset;
     this.affine = affine;
     this.mergeBudget = mergeBudget;
+    this.retimingBudget = retimingBudget;
+    this.referencePolyline = referencePolyline == null ? null : referencePolyline.copy();
+    this.blendTolerance = blendTolerance;
     this.authored = authored.copy();
     assigned = [for (_ in authored) false];
+    eventClocks = [for (_ in authored) null];
+
   }
 
   /** Null means this bounded step has not produced publishable execution yet. */
@@ -100,7 +125,7 @@ class StreamingPathMotion {
           var timed = raw;
           laws.append(timed, preview.startDistance, preview.endDistance, preview.firstStage);
           raw = null;
-          sourceFinished = preview.windowIndex + 1 == preview.totalWindows;
+          sourceFinished = preview.isFinalWindow;
           // Final source readiness owns the authored endpoint event even if
           // integer-clock integration lands a few ULPs before that endpoint.
           // The unchanged native inverse law handles final rest quantization.
@@ -114,6 +139,7 @@ class StreamingPathMotion {
             if (Int64.compare(tick, buffer.publishedThrough()) < 0) throw "Streaming event arrived after publication";
             events.push(new TimedEvent(tick, event.channel, event.value, event.holdPolicy));
             assigned[i] = true;
+            eventClocks[i] = tick;
           }
           if (sourceFinished) for (done in assigned) if (!done) throw "Streaming event lies beyond the timed path";
           mark("stream_laws_events");
@@ -153,7 +179,7 @@ class StreamingPathMotion {
     var steps = affine ? 1 : Std.int(Math.max(1, Math.ceil(duration / 0.001)));
     var clocks = [for (i in 0...steps + 1) Math.min(Int64.toFloat(end) * 1e-9,
       Math.max(0.0, begin + duration * i / steps - lag))];
-    var sampled = [for (distance in laws.timesToDistances(clocks)) Math.max(0.0, Math.min(path.length(), distance))];
+    var sampled = [for (distance in sampleDistances(clocks)) Math.max(0.0, Math.min(path.length(), distance))];
     if (candidate.finalChunk) sampled[sampled.length - 1] = path.length();
     // A chunk may lie wholly between authored samples. Its progress map still
     // needs both clock boundaries: an empty map reports path distance zero and
@@ -182,8 +208,8 @@ class StreamingPathMotion {
       path,
       distances.copy(),
       times.copy(),
-      null,
-      0.0,
+      referencePolyline,
+      blendTolerance,
       sampled,
       distances,
       times);
@@ -198,10 +224,48 @@ class StreamingPathMotion {
     pending.geometryCurve = prepared.jointPath;
     pending.geometryRefined = prepared.refined;
     pending.feed = feed;
+    if (affine) pending.retainContext = executed -> captureContext(candidate);
     pending.accept = accept;
     pending.abandon = dispose;
     offeredFinal = candidate.finalChunk;
     return pending;
+  }
+
+  function timingSnapshot(begin:Int64, finish:Int64):motionkit.planner.PathTimingSnapshot return laws.snapshot(begin,
+    finish,
+    laws.retainedWindows());
+
+  function sampleDistances(seconds:Array<Float>):Array<Float> return laws.timesToDistances(seconds);
+
+  function captureContext(candidate:TimedMotionChunk):motionkit.trajectory.ExecutionPlanContext {
+    if (disposed || chunk != candidate) throw "Publication source context is stale";
+    var lag = Trajectory.nanoseconds(buffer.lagSeconds);
+    var inputEnd = laws.durationTicks();
+    function covered(clock:Int64):Int64 {
+      if (Int64.compare(clock, Int64.ofInt(0)) < 0) return Int64.ofInt(0);
+      return Int64.compare(clock, inputEnd) > 0 ? inputEnd : clock;
+    }
+    var clocks = timingSnapshot(covered(Int64.sub(candidate.startNs, lag)), covered(Int64.sub(candidate.endNs, lag)));
+    try {
+      var result = PathExecutionContext.capture(clocks,
+        candidate.startNs,
+        candidate.endNs,
+        lag,
+        path,
+        prepared.jointPath,
+        offset,
+        feed,
+        index,
+        candidate.shaped,
+        referencePolyline,
+        blendTolerance,
+        retimingBudget);
+      clocks.dispose();
+      return result;
+    } catch (error:Dynamic) {
+      clocks.dispose();
+      throw error;
+    }
   }
 
   function accept(plan:ExecutionPlan):Void {
@@ -215,7 +279,8 @@ class StreamingPathMotion {
     current.dispose();
     chunk = null;
     var keep = buffer.retainedFrom();
-    laws.releaseBefore(keep);
+    var localKeep = keep;
+    laws.releaseBefore(Int64.compare(localKeep, Int64.ofInt(0)) < 0 ? Int64.ofInt(0) : localKeep);
     if (offeredFinal) dispose();
   }
 

@@ -23,6 +23,8 @@ import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
 import motionkit.robot.MotionSystem;
 import motionkit.robot.MotionSystemBlueprint;
+import motionkit.path.LineSegment;
+import motionkit.path.PathPoint;
 import motionkit.path.PosePath;
 import motionkit.path.PoseLine;
 import motionkit.path.PoseArc;
@@ -1004,6 +1006,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (_ in start) 1.0],
       [for (_ in start) 2.0],
       [for (_ in start) 20.0],
+      [for (_ in start) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.01, 0.01, 0.01),
       null,
       0.01,
@@ -1588,6 +1591,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (_ in start) 1.0],
       [for (_ in start) 2.0],
       [for (_ in start) 20.0],
+      [for (_ in start) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(start.length, 0.02, 0.02, 0.02),
       null,
       0.005,
@@ -1651,6 +1655,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (_ in start) 1.0],
       [for (_ in start) 2.0],
       [for (_ in start) 20.0],
+      [for (_ in start) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(start.length, 0.02, 0.02, 0.02),
       null,
       0.005,
@@ -1708,6 +1713,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (_ in start) 1.0],
       [for (_ in start) 2.0],
       [for (_ in start) 20.0],
+      [for (_ in start) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(start.length, 0.02, 0.02, 0.02),
       null,
       0.005,
@@ -1749,6 +1755,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (_ in start) 1.0],
       [for (_ in start) 2.0],
       [for (_ in start) 20.0],
+      [for (_ in start) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(start.length, 0.02, 0.02, 0.02),
       null,
       0.005,
@@ -2503,6 +2510,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [1.0, 1.0, 1.0, 1.0],
       [2.0, 2.0, 2.0, 2.0],
       [20.0, 20.0, 20.0, 20.0],
+      [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(4, 0.01, 0.01, 0.01),
       null,
       0.02,
@@ -2558,6 +2566,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [1.0, 1.0, 1.0, 1.0],
       [2.0, 2.0, 2.0, 2.0],
       [20.0, 20.0, 20.0, 20.0],
+      [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(4, 0.01, 0.01, 0.01),
       null,
       0.01,
@@ -2643,6 +2652,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [1.0, 1.0, 1.0, 1.0],
       [2.0, 2.0, 2.0, 2.0],
       [20.0, 20.0, 20.0, 20.0],
+      [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(4, 0.01, 0.01, 0.01),
       null,
       0.005,
@@ -2727,6 +2737,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [1.0, 1.0, 1.0, 1.0],
       [2.0, 2.0, 2.0, 2.0],
       [20.0, 20.0, 20.0, 20.0],
+      [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(4, 0.01, 0.01, 0.01),
       null,
       0.005,
@@ -2818,27 +2829,39 @@ class KinematicsTests extends MotionKitTestSupport {
       1e-12);
     near(displacement[world.bodyIndex("near")], 0, "held hull has zero displacement", 1e-12);
     var certifiedCurve = new JointPathSamples([0.0, 1.0], [[0.0], [0.5]], [[0.5], [0.5]], [[0.0], [0.0]]);
-    var certificate = new motionkit.robot.JointCurveClearance(world, certifiedCurve, 1e-6, false);
-    check(!certificate.covers(certifiedCurve, 1e-6), "unchecked curve is not clearance evidence");
+    var certificate = new motionkit.robot.JointCurveClearance(world,
+      certifiedCurve,
+      [for (_ in 0...certifiedCurve.jointCount) 1e-6],
+      false);
+    check(!certificate.covers(certifiedCurve, [for (_ in 0...certifiedCurve.jointCount) 1e-6]),
+      "unchecked curve is not clearance evidence");
     check(certificate.check(), "Bernstein subdivision certifies the continuous quintic curve");
-    check(certificate.covers(certifiedCurve, 1e-6), "certificate covers exact curve and lowering budget");
-    check(!certificate.covers(certifiedCurve, 2e-6), "larger lowering error needs a fresh certificate");
+    check(certificate.covers(certifiedCurve, [for (_ in 0...certifiedCurve.jointCount) 1e-6]),
+      "certificate covers exact curve and lowering budget");
+    check(!certificate.covers(certifiedCurve, [for (_ in 0...certifiedCurve.jointCount) 2e-6]),
+      "larger lowering error needs a fresh certificate");
     var realigned = new JointPathSamples([0.0, 1.0 + 1e-13],
       certifiedCurve.q,
       certifiedCurve.qPrime,
       certifiedCurve.qDoublePrime);
-    check(certificate.covers(realigned, 1e-6), "coefficient bound covers floating-point grid realignment");
+    check(certificate.covers(realigned, [for (_ in 0...realigned.jointCount) 1e-6]),
+      "coefficient bound covers floating-point grid realignment");
     certifiedCurve.q[1][0] = 1.2;
-    check(!certificate.covers(certifiedCurve, 1e-6), "mutating public curve arrays invalidates clearance evidence");
+    check(!certificate.covers(certifiedCurve, [for (_ in 0...certifiedCurve.jointCount) 1e-6]),
+      "mutating public curve arrays invalidates clearance evidence");
     var bowed = new JointPathSamples([0.0, 1.0], [[0.0], [0.0]], [[4.0], [-4.0]], [[0.0], [0.0]]);
     check(world.violation(bowed.q[0]) == null && world.violation(bowed.q[1]) == null,
       "quintic interior collision fixture has clear endpoints");
-    var bowedProof = new motionkit.robot.JointCurveClearance(world, bowed, 1e-6, false);
+    var bowedProof = new motionkit.robot.JointCurveClearance(world,
+      bowed,
+      [for (_ in 0...bowed.jointCount) 1e-6],
+      false);
     check(!bowedProof.check() && bowedProof.failure != null,
       "continuous certificate catches collision missed by endpoint chord");
     var nearCurve = new JointPathSamples([0.0, 1.0], [[0.9749995], [0.9749995]], [[0.0], [0.0]], [[0.0], [0.0]]);
     check(world.violation(nearCurve.q[0]) == null, "lowering-margin fixture is clear without inflation");
-    check(!new motionkit.robot.JointCurveClearance(world, nearCurve, 1e-6, false).check(),
+    check(!new motionkit.robot.JointCurveClearance(world,
+      nearCurve, [for (_ in 0...nearCurve.jointCount) 1e-6], false).check(),
       "lowering hull displacement rejects an insufficient geometric margin");
     var coupledModel = new RobotModel("coupled-clearance-bounds"),
       root = coupledModel.addLink(new Link("root")),
@@ -3034,7 +3057,7 @@ class KinematicsTests extends MotionKitTestSupport {
           taskArcProof = motionkit.robot.JointCurveTask.prove(group,
             taskArcPath,
             taskArcCurve,
-            1e-6);
+            [for (_ in 0...taskArcCurve.jointCount) 1e-6]);
         check(taskArcProof != null, "curved authored geometry has a continuous task certificate");
         var taskArcBound:motionkit.robot.JointCurveTask = cast taskArcProof;
         for (span in 0...taskArcCurve.s.length - 1) for (piece in 0...5) {
@@ -3143,7 +3166,10 @@ class KinematicsTests extends MotionKitTestSupport {
         motionkit.robot.StructuredLadder.search(authoredProblem));
       var provider = new motionkit.robot.PosePathRefinement(authoredPath);
       var authoredSamples = authoredRefiner.refinePath([for (i in 0...11) authoredPath.length() * i / 10], provider.at);
-      var taskProof = motionkit.robot.JointCurveTask.prove(marked, authoredPath, authoredSamples, 1e-8);
+      var taskProof = motionkit.robot.JointCurveTask.prove(marked,
+        authoredPath,
+        authoredSamples,
+        [for (_ in 0...authoredSamples.jointCount) 1e-8]);
       check(taskProof != null, "refined Cartesian line has a continuous task certificate");
       var certifiedTask:motionkit.robot.JointCurveTask = cast taskProof;
       for (span in 0...authoredSamples.s.length - 1) for (piece in 0...5) {
@@ -3164,9 +3190,15 @@ class KinematicsTests extends MotionKitTestSupport {
         badRates,
         authoredSamples.qDoublePrime,
         authoredSamples.qDoublePrimeBefore);
-      check(motionkit.robot.JointCurveTask.prove(marked, authoredPath, badTaskCurve, 1e-8) == null,
+      check(motionkit.robot.JointCurveTask.prove(marked,
+        authoredPath,
+        badTaskCurve,
+        [for (_ in 0...badTaskCurve.jointCount) 1e-8]) == null,
         "matching endpoint IK does not certify an interior task excursion");
-      check(motionkit.robot.JointCurveTask.prove(marked, authoredPath, authoredSamples, 0.001) == null,
+      check(motionkit.robot.JointCurveTask.prove(marked,
+        authoredPath,
+        authoredSamples,
+        [for (_ in 0...authoredSamples.jointCount) 0.001]) == null,
         "task certificate refuses a lowering reserve larger than the task tolerance");
       var plannedDistances = [for (i in 0...11) authoredPath.length() * i / 10];
       var plannedRequest = new PathRequest(plannedDistances,
@@ -3231,6 +3263,7 @@ class KinematicsTests extends MotionKitTestSupport {
         [for (_ in markedQ) 1.0],
         [for (_ in markedQ) 2.0],
         [for (_ in markedQ) 20.0],
+        [for (_ in markedQ) "KinematicsTests explicit scenario jerk input"],
         StartTolerances.uniform(count, 0.02, 0.02, 0.02),
         null,
         0.01,
@@ -3467,6 +3500,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 4.0],
       [for (_ in 0...6) 20.0],
+      [for (_ in 0...6) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02),
       null,
       0.01,
@@ -3605,6 +3639,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 4.0],
       [for (_ in 0...6) 20.0],
+      [for (_ in 0...6) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
     var nextPinned = wrappedQ.copy();
     nextPinned[0] += 0.01;
@@ -4181,6 +4216,83 @@ class KinematicsTests extends MotionKitTestSupport {
       'the affine map reproduces IK joint $joint');
     near(affine.columns[0][1], -1.5, "the affine map keeps the follower's ratio on X");
     near(affine.rate(1, 0.02, 0.01, -0.01), velocity[1], "the affine map's rate is the differential IK's");
+    var independent = q.copy();
+    independent[1] += 0.003;
+    var witnessed = affine.forwardPosition(independent), actual = solver.forward(independent);
+    near(witnessed[0], actual.x, "affine forward witness uses the actual leader, not a rounded follower");
+    near(witnessed[1], actual.y, "affine forward witness maps Y");
+    near(witnessed[2], actual.z, "affine forward witness maps Z");
+    var translated = new AxisKinematics(new MotionSystemBlueprint(model,
+      blueprint.runtime,
+      [
+        new MotionAxisBlueprint("x",
+          ["x.leader", "x.follower"],
+          -0.05,
+          0.05,
+          0.1,
+          0.4,
+          0,
+          [0.001, -0.0015],
+          [1e12, -1.5e12 + 0.02]),
+        blueprint.axes[1],
+        blueprint.axes[2]
+      ]));
+    var translatedMap = translated.affineMap();
+    if (translatedMap == null) throw "Translated Cartesian solver lost its affine declaration";
+    check(translatedMap.columns[0][0] == 0.001, "affine scales do not subtract two translated positions");
+    var translatedQ = translatedMap.offsets.copy();
+    translatedQ[0] += 0.001;
+    near(translatedMap.forwardPosition(translatedQ)[0],
+      translated.forward(translatedQ).x,
+      "forward witness centers the offset before evaluating a small displacement",
+      1e-12);
+    // The same Cartesian lowering allowance must be reserved when physical
+    // joint units are very different from logical metres. Treating the new
+    // Euclidean budget as the old uniform joint-space scalar under-reserved
+    // the error at large scales and exhausted the budget at small scales.
+    for (scale in [0.001, 1.0, 100.0]) {
+      var scaled = new AxisKinematics(new MotionSystemBlueprint(model,
+        blueprint.runtime,
+        [
+          new MotionAxisBlueprint("x",
+            ["x.leader", "x.follower"],
+            -0.05,
+            0.05,
+            0.1,
+            0.4,
+            0,
+            [scale, -1.5 * scale],
+            [0.0, 0.02]),
+          new MotionAxisBlueprint("y", ["y"], -0.05, 0.05, 0.1, 0.4, 0, [scale], [0.0]),
+          new MotionAxisBlueprint("z", ["z"], -0.05, 0.05, 0.1, 0.4, 0, [scale], [0.0])
+        ]));
+      var map = scaled.affineMap();
+      if (map == null) throw "Scaled axes lost their affine declaration";
+      var length = 0.01, start = map.offsets.copy(), finish = [for (j in 0...4) start[j] + length * map.columns[0][j]];
+      var zeros = [0.0, 0.0, 0.0, 0.0];
+      var curve = new motionkit.planner.JointPathSamples([0.0, length],
+        [start, finish],
+        [map.columns[0], map.columns[0]],
+        [zeros, zeros]);
+      var geometry = new motionkit.path.LineSegment(new motionkit.path.PathPoint(0, 0, 0),
+        new motionkit.path.PathPoint(length, 0, 0));
+      var path = new PosePath("work", [new motionkit.path.PoseGeometry(geometry, 0.01, 1e-4, 0.02)]);
+      var timing = new motionkit.planner.AffinePathTiming(1e-6, map);
+      var budget = new motionkit.robot.PathMergeBudget(scaled, timing, path, curve, 0.01, null).budget;
+      check(budget != null, 'mapped lowering retains the Cartesian merge allowance at scale $scale');
+      if (budget == null) throw "Scaled Cartesian merge allowance was lost";
+      var radius = 0.0;
+      for (axis in [scaled.x, scaled.y, scaled.z]) {
+        var value = budget.position[axis.jointIndices[0]] / Math.abs(axis.jointScale(0));
+        radius += value * value;
+      }
+      radius = Math.sqrt(radius);
+      check(radius <= 1e-4 - 0.99e-6 && radius >= 1e-4 - 1.01e-6,
+        'merge budget reserves the actual 1 um Euclidean lowering bound at scale $scale');
+      var copy = timing.loweringJointTolerances(4);
+      copy[0] = 1.0;
+      check(timing.loweringJointTolerances(4)[0] < 1e-3, "published lowering budgets are independent snapshots");
+    }
     check(new motionkit.robot.JointKinematics(4).affineMap() == null, "a joint-space solver declares no affine map");
     var path = new PosePath("work",
       [new PoseLine(new PoseWaypoint(target, 1e-6, 1e-6),
@@ -4224,6 +4336,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [for (_ in 0...4) 0.1],
       [for (_ in 0...4) 0.4],
       [for (_ in 0...4) 4.0],
+      [for (_ in 0...4) "KinematicsTests explicit scenario jerk input"],
       StartTolerances.uniform(4, 0.001, 0.001, 0.001));
     check(Std.isOfType(axisCompiler.jointPathPlanner, motionkit.robot.AxisJointPathPlanner),
       "compiler defaults to the exact logical-axis planner");

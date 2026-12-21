@@ -1,6 +1,6 @@
 package motionkit.path;
 
-/** Planar circular fillets bounded by distance to the authored polyline. */
+/** Planar blends with the continuity required by the timing law, bounded by authored deviation. */
 class CornerBlender {
   /**
     Share of a blend tolerance the corner geometry may use. The rest bounds
@@ -30,12 +30,16 @@ class CornerBlender {
   }
 
   public static function blend(path:GeometricPath,
-      tolerance:Float, maxTurnAngleRadians:Float, ?minRadius:Float = 0.0):BlendedGeometry {
+      tolerance:Float,
+      maxTurnAngleRadians:Float,
+      ?minRadius:Float = 0.0,
+      ?continuity:BlendContinuity = Curvature):BlendedGeometry {
     if (path == null || !Math.isFinite(tolerance) || tolerance < 0.0) throw "Invalid corner blend request";
     return blendPerCorner(path,
       [for (_ in 0...Std.int(Math.max(0, path.primitives.length - 1))) tolerance],
       maxTurnAngleRadians,
-      [for (_ in 0...Std.int(Math.max(0, path.primitives.length - 1))) minRadius]);
+      [for (_ in 0...Std.int(Math.max(0, path.primitives.length - 1))) minRadius],
+      continuity);
   }
 
   /**
@@ -46,7 +50,8 @@ class CornerBlender {
   public static function blendPerCorner(path:GeometricPath,
       cornerTolerances:Array<Float>,
       maxTurnAngleRadians:Float,
-      ?minRadii:Array<Float>):BlendedGeometry {
+      ?minRadii:Array<Float>,
+      ?continuity:BlendContinuity = Curvature):BlendedGeometry {
     if (path == null || cornerTolerances == null
       || cornerTolerances.length != path.primitives.length - 1 || !Math.isFinite(maxTurnAngleRadians)
       || maxTurnAngleRadians <= 0.0 || maxTurnAngleRadians >= Math.PI) throw "Invalid corner blend request";
@@ -54,9 +59,105 @@ class CornerBlender {
       || tolerance < 0.0) throw "Invalid corner blend tolerance";
     if (minRadii != null
       && minRadii.length != cornerTolerances.length) throw "Corner minimum radii must match the corners";
+    if (continuity == Tangent) return tangentBlends(path, cornerTolerances, maxTurnAngleRadians, minRadii);
     var count = path.primitives.length;
-    var arcs:Array<Null<ArcSegment>> = [for (_ in 0...count) null];
-    var mixed:Array<Null<PathPrimitive>> = [for (_ in 0...count) null];
+    var blends:Array<Null<PathPrimitive>> = [for (_ in 0...count) null];
+    var startCuts = [for (_ in 0...count) 0.0];
+    var endCuts = [for (_ in 0...count) 0.0];
+    var diagnostics:Array<String> = [];
+    var diagnosticCorners:Array<Int> = [];
+    for (i in 0...(count - 1)) {
+      var tolerance = cornerTolerances[i];
+      var minRadius = minRadii == null ? 0.0 : minRadii[i];
+      if (tolerance == 0.0) continue;
+      var before = path.primitives[i], after = path.primitives[i + 1];
+      var supported = (before.kind() == PathPrimitiveKind.Line || before.kind() == PathPrimitiveKind.Arc)
+        && (after.kind() == PathPrimitiveKind.Line || after.kind() == PathPrimitiveKind.Arc);
+      var corner = before.pointAt(before.length());
+      if (corner.distanceTo(after.pointAt(0.0)) > 1e-8) throw 'Corner ${i + 1} is disconnected';
+      var incoming = before.tangentAt(before.length()), outgoing = after.tangentAt(0.0);
+      var dot = 0.0;
+      for (axis in 0...3) dot += incoming[axis] * outgoing[axis];
+      var turn = Math.acos(Math.max(-1.0, Math.min(1.0, dot)));
+      // G1 is insufficient: a tangent line/arc junction still steps q''.
+      var circular = before.kind() == PathPrimitiveKind.Circular || after.kind() == PathPrimitiveKind.Circular;
+      if (GeometricPath.joinsC2(before, after)) continue;
+      var reason:Null<String> = null;
+      if (circular) reason = "circular primitive";
+      else if (!supported) reason = "nonlinear primitive";
+      else if (Math.abs(incoming[2]) > 1e-9 || Math.abs(outgoing[2]) > 1e-9
+        || Math.abs(corner.z - after.pointAt(0.0).z) > 1e-9) reason = "nonplanar primitive";
+      else if (turn >= maxTurnAngleRadians) reason = 'turn angle $turn exceeds blend limit';
+      if (reason != null) {
+        diagnostics.push('corner ${i + 1}: exact stop ($reason)');
+        diagnosticCorners.push(i + 1);
+        continue;
+      }
+      var lines = before.kind() == PathPrimitiveKind.Line && after.kind() == PathPrimitiveKind.Line;
+      // Symmetric zero-curvature quintic: midpoint setback is
+      // 3/8 * cut * sin(turn/2). Reserve neighbouring trims independently.
+      var cut = 0.45 * Math.min(before.length(), after.length());
+      if (lines) cut = Math.min(cut, tolerance / (0.375 * Math.sin(turn * 0.5)));
+      var accepted:Null<QuinticBlend> = null;
+      for (_ in 0...16) {
+        if (cut <= 1e-9) break;
+        var candidate = new QuinticBlend(before, before.length() - cut, after, cut, 2.0 * cut);
+        if (!candidate.isRegular()) {
+          cut *= 0.5;
+          continue;
+        }
+        var bound = 0.0;
+        if (lines) {
+          // Distance to a line segment is convex. Each half curve lies
+          // in its Bezier control hull, which bounds distance continuously.
+          for (point in candidate.controlHull(0.0, 0.5)) bound = Math.max(bound, distanceToPrimitive(point, before));
+          for (point in candidate.controlHull(0.5, 1.0)) bound = Math.max(bound, distanceToPrimitive(point, after));
+        } else {
+          for (sample in 0...257) {
+            var point = candidate.pointAtParameter(sample / 256.0);
+            bound = Math.max(bound, Math.min(distanceToPrimitive(point, before), distanceToPrimitive(point, after)));
+          }
+          // Distance to the source union is 1-Lipschitz. The derivative
+          // control hull bounds travel in parameter, without an arc-length
+          // table's chord underestimate.
+          bound += candidate.parameterSpeedBound() / 512.0;
+        }
+        if (bound <= tolerance) {
+          // Admission heuristic only: continuous drive certification owns
+          // acceleration/jerk feasibility after timing.
+          var tightest = 0.0;
+          for (sample in 0...65) tightest = Math.max(tightest,
+            Math.abs(candidate.curvatureAt(candidate.length() * sample / 64.0)));
+          var floor = Math.min(minRadius, 1.2 * tolerance);
+          if (floor > 0.0 && tightest > 1.0 / floor) break;
+          accepted = candidate;
+          break;
+        }
+        cut *= Math.min(0.95, 0.95 * tolerance / bound);
+      }
+      if (accepted == null) {
+        // A nonzero speed across a curvature step cannot have finite jerk.
+        // Keep the authored geometry and require a rest boundary instead.
+        diagnostics.push('corner ${i + 1}: exact stop (G2 blend tolerance unavailable)');
+        diagnosticCorners.push(i + 1);
+        continue;
+      }
+      blends[i] = accepted;
+      endCuts[i] = cut;
+      startCuts[i + 1] = cut;
+    }
+    return finish(path, blends, startCuts, endCuts, diagnostics, diagnosticCorners);
+  }
+
+
+  /** Tangent continuity is sufficient for acceleration-limited timing. Circular
+   * line fillets avoid imposing jerk-only stops on the TOPP-RA route. */
+  static function tangentBlends(path:GeometricPath,
+      cornerTolerances:Array<Float>,
+      maxTurnAngleRadians:Float,
+      minRadii:Null<Array<Float>>):BlendedGeometry {
+    var count = path.primitives.length;
+    var blends:Array<Null<PathPrimitive>> = [for (_ in 0...count) null];
     var startCuts = [for (_ in 0...count) 0.0];
     var endCuts = [for (_ in 0...count) 0.0];
     var diagnostics:Array<String> = [];
@@ -97,14 +198,18 @@ class CornerBlender {
           var accepted:Null<QuinticBlend> = null;
           for (_ in 0...12) {
             var candidate = new QuinticBlend(before, before.length() - cut, after, cut, 2.0 * cut);
+            if (!candidate.isRegular()) {
+              cut *= 0.5;
+              continue;
+            }
             var worst = 0.0;
             for (sample in 0...257) {
-              var point = candidate.pointAt(candidate.length() * sample / 256.0);
+              var point = candidate.pointAtParameter(sample / 256.0);
               worst = Math.max(worst, Math.min(distanceToPrimitive(point, before), distanceToPrimitive(point, after)));
             }
             // Distance to a set is 1-Lipschitz. This half-sample travel
             // allowance bounds deviation between the checked points.
-            if (worst + candidate.length() / 512.0 <= tolerance) {
+            if (worst + candidate.parameterSpeedBound() / 512.0 <= tolerance) {
               // Cutting less only tightens the blend, so a blend too tight to follow ends the search.
               var tightest = 0.0;
               for (sample in 0...65) tightest = Math.max(tightest,
@@ -121,7 +226,7 @@ class CornerBlender {
             diagnosticCorners.push(i + 1);
             continue;
           }
-          mixed[i] = accepted;
+          blends[i] = accepted;
           endCuts[i] = cut;
           startCuts[i + 1] = cut;
           continue;
@@ -177,8 +282,18 @@ class CornerBlender {
       var sign = turn < 0.0 ? -1.0 : 1.0;
       var center = new PathPoint(start.x - sign * incoming[1] * radius, start.y + sign * incoming[0] * radius, start.z);
       var startAngle = Math.atan2(start.y - center.y, start.x - center.x);
-      arcs[i] = new ArcSegment(center, radius, startAngle, turn);
+      blends[i] = new ArcSegment(center, radius, startAngle, turn);
     }
+    return finish(path, blends, startCuts, endCuts, diagnostics, diagnosticCorners);
+  }
+
+  static function finish(path:GeometricPath,
+      blends:Array<Null<PathPrimitive>>,
+      startCuts:Array<Float>,
+      endCuts:Array<Float>,
+      diagnostics:Array<String>,
+      diagnosticCorners:Array<Int>):BlendedGeometry {
+    var count = path.primitives.length;
     var primitives:Array<PathPrimitive> = [];
     var sourcePrimitiveIndices:Array<Int> = [];
     for (i in 0...count) {
@@ -195,16 +310,17 @@ class CornerBlender {
           arc.sweepAngle - direction * (startCuts[i] + endCuts[i]) / arc.radius));
       } else primitives.push(primitive);
       sourcePrimitiveIndices.push(i);
-      if (arcs[i] != null) {
-        primitives.push(arcs[i]);
-        sourcePrimitiveIndices.push(i + 1);
-      }
-      if (mixed[i] != null) {
-        primitives.push(mixed[i]);
+      if (blends[i] != null) {
+        primitives.push(blends[i]);
         sourcePrimitiveIndices.push(i + 1);
       }
     }
-    return new BlendedGeometry(new GeometricPath(primitives), diagnostics, sourcePrimitiveIndices, diagnosticCorners);
+    return new BlendedGeometry(new GeometricPath(primitives),
+      diagnostics,
+      sourcePrimitiveIndices,
+      diagnosticCorners,
+      startCuts,
+      endCuts);
   }
 
   static function distanceToPrimitive(point:PathPoint, primitive:PathPrimitive):Float {
@@ -234,13 +350,20 @@ class BlendedGeometry {
   public final diagnosticCorners:Array<Int>;
   /** Index of the authored primitive owning each output primitive. */
   public final sourcePrimitiveIndices:Array<Int>;
+  /** Authored path distance removed at each source primitive's two ends. */
+  public final startTrims:Array<Float>;
+  public final endTrims:Array<Float>;
   public function new(path:GeometricPath,
       diagnostics:Array<String>,
       sourcePrimitiveIndices:Array<Int>,
-      diagnosticCorners:Array<Int>) {
+      diagnosticCorners:Array<Int>,
+      startTrims:Array<Float>,
+      endTrims:Array<Float>) {
     this.path = path;
     this.diagnostics = diagnostics.copy();
     this.diagnosticCorners = diagnosticCorners.copy();
     this.sourcePrimitiveIndices = sourcePrimitiveIndices.copy();
+    this.startTrims = startTrims.copy();
+    this.endTrims = endTrims.copy();
   }
 }

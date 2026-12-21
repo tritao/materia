@@ -18,6 +18,7 @@ import std.text.StringBuilder;
 **/
 class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   final owner:Ownedmk_plan_handle;
+  var context:Null<ExecutionPlanContext> = null;
   public final report:ValidationReport;
   /** What a plan check found, set by the compiler that made the plan when it ran one. */
   public var checked:Null<PlanCheckResult> = null;
@@ -29,6 +30,8 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   public function markContinuing():Void endsAtRest = false;
   /** Validation claims carried with this plan's telemetry. */
   public function guarantees():ValidationGuarantees return report.guarantees();
+  /** Host identity is shared only by retained owners, independent of caller plan IDs. */
+  public var publicationIdentity(default, null):{} = {};
   public final planId:Int64;
   public final modelRevision:Int64;
   public final calibrationRevision:Int64;
@@ -119,6 +122,14 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   /** Coefficients stored per joint and segment in `segmentCoefficients`: degree zero through five. */
   public static inline final COEFFICIENT_STRIDE = TrajectoryCoreConstants.MK_MAX_DEGREE + 1;
 
+  /** Native polynomial snapshot for normal-planner retiming. Plan claims,
+   * events and context remain with this immutable source owner.
+   */
+  public function copyTrajectory():Trajectory {
+    var copied = TrajectoryCore.mk_plan_copy_trajectory(live());
+    check(copied.status, "plan.copyTrajectory");
+    return new Trajectory(copied.out_trajectory);
+  }
   /** Each segment's start, in nanoseconds from the plan's start. */
   public function segmentStarts():NativeSpan<Int64> return TrajectoryCore.mk_plan_segment_starts(live()).ownedBy(this);
 
@@ -150,6 +161,42 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   function live():mk_plan_handle {
     if (isClosed()) throw "Native plan has been disposed";
     return owner.borrow();
+  }
+
+  /** Takes independently owned provenance only after all compiler checks pass. */
+  public function attachContext(value:ExecutionPlanContext):Void {
+    if (isClosed()
+      || context != null || value == null) throw "Plan context must be attached once to a live certified plan";
+    context = value;
+  }
+
+  public function retainContext():Null<ExecutionPlanContext> {
+    live();
+    return context == null ? null : context.retain();
+  }
+
+  /** A separately disposable owner of this same immutable certified plan. */
+  public function retain():ExecutionPlan {
+    var retained = TrajectoryCore.mk_plan_retain(live());
+    check(retained.status, "plan.retain");
+    var result = new ExecutionPlan(retained.out_retained,
+      report,
+      storedStartPositions,
+      storedStartVelocities,
+      storedStartAccelerations,
+      storedPositionTolerances,
+      storedVelocityTolerances,
+      storedAccelerationTolerances);
+    try {
+      result.publicationIdentity = publicationIdentity;
+      result.endsAtRest = endsAtRest;
+      result.checked = checked;
+      if (context != null) result.context = context.retain();
+      return result;
+    } catch (error:Dynamic) {
+      result.dispose();
+      throw error;
+    }
   }
 
   public function copyStartPositions():Array<Float> return storedStartPositions.copy();
@@ -251,6 +298,29 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
       accelerationTolerances);
   }
 
+  /** Evaluates the same native state while copying only joint positions. */
+  public function evaluatePositions(timeSeconds:Float):Array<Float> {
+    var positions:Array<Float> = [];
+    evaluatePositionsInto(timeSeconds, positions);
+    return positions;
+  }
+
+  /** Evaluates into caller-owned storage, resized to exactly this plan's joints. */
+  public function evaluatePositionsInto(timeSeconds:Float, positions:Array<Float>):Void {
+    if (positions == null) throw "Plan position output must not be null";
+    if (isClosed()) throw "Native plan has been disposed";
+    var state = TrajectoryStateBuffer.acquire();
+    try {
+      check(TrajectoryCore.mk_plan_evaluate(owner.borrow(), Trajectory.nanoseconds(timeSeconds), state),
+        "plan.evaluate");
+      TrajectoryStateBuffer.copyPositionsInto(positions);
+      TrajectoryStateBuffer.release();
+    } catch (error:Dynamic) {
+      TrajectoryStateBuffer.release();
+      throw error;
+    }
+  }
+
   public function evaluate(timeSeconds:Float):TrajectoryState {
     if (isClosed()) throw "Native plan has been disposed";
     var state = TrajectoryStateBuffer.acquire();
@@ -266,8 +336,17 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     }
   }
 
-  override function release():Void
+  override function release():Void {
+    var previous = context;
+    context = null;
+    try {
+      if (previous != null) previous.dispose();
+    } catch (error:Dynamic) {
+      owner.close();
+      throw error;
+    }
     owner.close();
+  }
 
   static function check(status:Int, operation:String):Void {
     if (status != TrajectoryCoreConstants.MK_OK) throw '$operation failed with MotionKit error $status';

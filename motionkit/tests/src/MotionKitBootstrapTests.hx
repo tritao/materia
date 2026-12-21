@@ -2,12 +2,62 @@ import std.test.Shards;
 
 class MotionKitBootstrapTests {
   public static function main():Void {
+    if (Sys.getEnv("MOTIONKIT_SERIAL_RAPID_ONLY") == "1") {
+      new SerialPublishedProgramTests().testRapidDerivativeReserve();
+      new SerialPublishedProgramTests().testRapidHoldResume();
+      Sys.println('Serial published rapid tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
+    if (Sys.getEnv("MOTIONKIT_SERIAL_PUBLISHED_ONLY") == "1") {
+      new SerialPublishedProgramTests().testShapedHistoryThroughSerialRestart();
+      new SerialPublishedProgramTests().testOverrideDuringSerialRestart();
+      Sys.println('Serial published program tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
     if (Sys.getEnv("MOTIONKIT_REACH_ONLY") == "1") {
       RevoluteReachBoundTests.main();
       return;
     }
     if (Sys.getEnv("MOTIONKIT_SEEDS_ONLY") == "1") {
       CandidateSeedTests.main();
+      return;
+    }
+    if (Sys.getEnv("MOTIONKIT_ENDPOINT_HOLD_ONLY") == "1") {
+      new ProgramTests().testProgramEndpointHoldResume();
+      Sys.println('Program endpoint hold/resume tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
+    if (Sys.getEnv("MOTIONKIT_PATH_CONTROL_ONLY") == "1") {
+      new ProgramTests().testProgramPathControl();
+      Sys.println('Program path-control tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
+    if (Sys.getEnv("MOTIONKIT_TIME_LAW_ONLY") == "1") {
+      new PlannerTests().testClockStepCoordinateAdmission();
+      new PlannerTests().testNativePathLowering();
+      new PlannerTests().testRetainedCurvedPathLowering();
+      new PlannerTests().testRetainedTimingSnapshot();
+      new PlannerTests().testRetainedAffineSource();
+      new ProgramTests().testRetimingErrorBudget();
+      new ProgramTests().testCertifiedPathContext();
+      new ProgramTests().testProgramCompiler();
+      new PlanCheckTests().testCheckHistory();
+      new PathTimingStreamTests().testFilterBuffer();
+      new PlannerTests().testPolynomialRestrictions();
+      Sys.println('Polynomial time-law tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
+    if (Sys.getEnv("MOTIONKIT_PUBLISHED_CLOCK_ONLY") == "1") {
+      new SessionTests().testPublishedClockStream();
+      new SessionTests().testPublishedClockSuccessorHold();
+      new SessionTests().testPublishedClockCompletedHold();
+      new SessionTests().testPublishedClockIdleHold();
+      new PublishedProgramTests().testHeldSuccessorRetiresProgramPrefix();
+      Sys.println('Published clock stream tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
+    if (Sys.getEnv("MOTIONKIT_REPLACEMENT_ONLY") == "1") {
+      Sys.println('Certified replacement tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
     if (Sys.getEnv("MOTIONKIT_HOMING_ONLY") == "1") {
@@ -30,6 +80,19 @@ class MotionKitBootstrapTests {
     var programTests:ProgramTests = new ProgramTests();
     var kinematicsTests:KinematicsTests = new KinematicsTests();
     var processTests:ProcessTests = new ProcessTests();
+
+    if (Sys.getEnv("MOTIONKIT_SHAPING_ONLY") == "1") {
+      plannerTests.testShapingUsesOnlyMovingAxes();
+      plannerTests.testShapedTrajectoryIsTheWeightedSumOfDelays();
+      Sys.println('Input shaping tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
+
+    if (Sys.getEnv("MOTIONKIT_PAINT_TIMING_ONLY") == "1") {
+      programTests.testProcessRunVirtualArmRecovery();
+      Sys.println('Paint recovery timing tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
 
     if (Sys.getEnv("MOTIONKIT_POSTURE_ONLY") == "1") {
       programTests.testExternalPathPosture();
@@ -99,6 +162,7 @@ class MotionKitBootstrapTests {
       new PlanCheckTests().testPlanningLimits();
       new PlanCheckTests().testHandlingUsesCoupledLimits();
       new PlanCheckTests().testPlanCheck();
+      new PlanCheckTests().testCheckHistory();
       new PlanCheckTests().testStepperSlip();
       new PlanCheckTests().testEncoderSeesStepperSlip();
       new PlanCheckTests().testLoadSideEncoderReportsPathError();
@@ -113,6 +177,11 @@ class MotionKitBootstrapTests {
       processTests.testCompiledXYZGantryRunsThroughSimulation();
       processTests.testMachineKitLeadScrewThroughVirtualDevice();
       Sys.println('MachineKit compiler tests passed (${MotionKitTestSupport.assertions} assertions)');
+      return;
+    }
+    if (Sys.getEnv("MOTIONKIT_PATH_STREAM_ONLY") == "1") {
+      PathTimingStreamTests.run();
+      Sys.println('Path timing stream tests passed (${MotionKitTestSupport.assertions} assertions)');
       return;
     }
     if (Sys.getEnv("MOTIONKIT_COREXY_ONLY") == "1") {
@@ -193,6 +262,7 @@ class MotionKitBootstrapTests {
       {name: "CoreXyTests.testMotorSpaceTiming", run: () -> new CoreXyTests().testMotorSpaceTiming(), weight: 1.0},
       {name: "CoreXyTests.testBeltDisplay", run: () -> new CoreXyTests().testBeltDisplay(), weight: 1.0},
       {name: "programTests.testExternalPathPosture", run: () -> programTests.testExternalPathPosture(), weight: 1.0},
+      {name: "PlanCheckTests.testCheckHistory", run: () -> new PlanCheckTests().testCheckHistory(), weight: 0.05},
       {name: "PlanCheckTests.testPlanCheck", run: () -> new PlanCheckTests().testPlanCheck(), weight: 0.05},
       {name: "PlanCheckTests.testStepperSlip", run: () -> new PlanCheckTests().testStepperSlip(), weight: 0.05},
       {
@@ -305,6 +375,30 @@ class MotionKitBootstrapTests {
         weight: 0.05
       },
       {name: "plannerTests.testNativePathLowering", run: () -> plannerTests.testNativePathLowering(), weight: 0.05},
+      {
+        name: "plannerTests.testRetainedCurvedPathLowering",
+        run: () -> plannerTests.testRetainedCurvedPathLowering(),
+        weight: 0.05
+      },
+      {name: "programTests.testRetimingErrorBudget", run: () -> programTests.testRetimingErrorBudget(), weight: 0.01},
+      {name: "programTests.testCertifiedPathContext", run: () -> programTests.testCertifiedPathContext(), weight: 0.05},
+      {name: "programTests.testProgramPathControl", run: () -> programTests.testProgramPathControl(), weight: 0.1},
+      {
+        name: "programTests.testProgramEndpointHoldResume",
+        run: () -> programTests.testProgramEndpointHoldResume(),
+        weight: 0.1
+      },
+      {name: "plannerTests.testRetainedAffineSource", run: () -> plannerTests.testRetainedAffineSource(), weight: 0.05},
+      {
+        name: "plannerTests.testRetainedTimingSnapshot",
+        run: () -> plannerTests.testRetainedTimingSnapshot(),
+        weight: 0.05
+      },
+      {
+        name: "plannerTests.testPolynomialRestrictions",
+        run: () -> plannerTests.testPolynomialRestrictions(),
+        weight: 0.05
+      },
       {name: "plannerTests.testToppraPathTiming", run: () -> plannerTests.testToppraPathTiming(), weight: 0.05},
       {name: "plannerTests.testDistanceDrive", run: () -> plannerTests.testDistanceDrive(), weight: 0.1},
       {name: "plannerTests.testLongPathQueries", run: () -> plannerTests.testLongPathQueries(), weight: 0.2},
@@ -317,6 +411,11 @@ class MotionKitBootstrapTests {
         name: "plannerTests.testNativeTrajectoryRoundTrip",
         run: () -> plannerTests.testNativeTrajectoryRoundTrip(),
         weight: 0.05
+      },
+      {
+        name: "plannerTests.testClockStepCoordinateAdmission",
+        run: () -> plannerTests.testClockStepCoordinateAdmission(),
+        weight: 0.01
       },
       {
         name: "plannerTests.testNativeValidationAndPlan",
@@ -341,6 +440,11 @@ class MotionKitBootstrapTests {
       {
         name: "plannerTests.testShapedTrajectoryIsTheWeightedSumOfDelays",
         run: () -> plannerTests.testShapedTrajectoryIsTheWeightedSumOfDelays(),
+        weight: 0.1
+      },
+      {
+        name: "plannerTests.testShapingUsesOnlyMovingAxes",
+        run: () -> plannerTests.testShapingUsesOnlyMovingAxes(),
         weight: 0.1
       },
       {
@@ -427,6 +531,47 @@ class MotionKitBootstrapTests {
         name: "sessionTests.testImmediateMotionReplacesNativeQueue",
         run: () -> sessionTests.testImmediateMotionReplacesNativeQueue(),
         weight: 0.05
+      },
+      {name: "sessionTests.testPublishedClockStream", run: () -> sessionTests.testPublishedClockStream(), weight: 0.05},
+      {
+        name: "sessionTests.testPublishedClockSuccessorHold",
+        run: () -> sessionTests.testPublishedClockSuccessorHold(),
+        weight: 0.05
+      },
+      {
+        name: "sessionTests.testPublishedClockCompletedHold",
+        run: () -> sessionTests.testPublishedClockCompletedHold(),
+        weight: 0.05
+      },
+      {
+        name: "sessionTests.testPublishedClockIdleHold",
+        run: () -> sessionTests.testPublishedClockIdleHold(),
+        weight: 0.05
+      },
+      {
+        name: "publishedProgramTests.testHeldSuccessorRetiresProgramPrefix",
+        run: () -> new PublishedProgramTests().testHeldSuccessorRetiresProgramPrefix(),
+        weight: 0.05
+      },
+      {
+        name: "serialPublishedProgramTests.testShapedHistoryThroughSerialRestart",
+        run: () -> new SerialPublishedProgramTests().testShapedHistoryThroughSerialRestart(),
+        weight: 0.1
+      },
+      {
+        name: "serialPublishedProgramTests.testOverrideDuringSerialRestart",
+        run: () -> new SerialPublishedProgramTests().testOverrideDuringSerialRestart(),
+        weight: 0.1
+      },
+      {
+        name: "serialPublishedProgramTests.testRapidDerivativeReserve",
+        run: () -> new SerialPublishedProgramTests().testRapidDerivativeReserve(),
+        weight: 0.1
+      },
+      {
+        name: "serialPublishedProgramTests.testRapidHoldResume",
+        run: () -> new SerialPublishedProgramTests().testRapidHoldResume(),
+        weight: 0.1
       },
       {
         name: "sessionTests.testSmoothReplacementRetriesLateSubmission",

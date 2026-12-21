@@ -11,14 +11,13 @@ import motionkit.program.MotionProgram;
   it plans to `sink`, which owns the plans from then on; a compilation owns
   only the motion it has not finished planning.
 **/
-@:allow(motionkit.robot.ProgramCompiler) class ProgramCompilation {
+@:allow(motionkit.robot.ProgramCompiler) class ProgramCompilation implements ProgramPlanningWork {
   public final compiler:ProgramCompiler;
   public final program:MotionProgram;
   public final sink:ProgramSink;
   /** Whether every op is planned. */
   public var done(default, null):Bool = false;
   /** The speed of paths planned from now on, as a fraction of their programmed speed. */
-  public var speedScale:Float;
 
   var q:Array<Float>;
   var nextId:Int64;
@@ -44,21 +43,22 @@ import motionkit.program.MotionProgram;
       initialQ:Array<Float>,
       firstPlanId:Int64,
       firstOp:Int,
-      speedScale:Float,
       sink:ProgramSink) {
     if (sink == null) throw "Program compilation needs a sink";
     if (program == null || initialQ == null || initialQ.length
       != compiler.solver.jointCount()) throw "Program compiler needs a program and complete start position";
     for (value in initialQ) if (!Math.isFinite(value)) throw "Non-finite program start position";
-    if (!Math.isFinite(speedScale) || speedScale <= 0.0) throw "Program speed scale must be finite and positive";
     this.compiler = compiler;
     this.program = program;
     this.q = initialQ.copy();
     this.nextId = firstPlanId;
     this.cursor = firstOp;
-    this.speedScale = speedScale;
     this.sink = sink;
   }
+
+  public function workerCompiler():ProgramCompiler return compiler;
+
+
 
   /** Plans the next op, or the next stretch of a path op. Returns false once the whole program is planned. */
   public function step():Bool return compiler.advance(this);

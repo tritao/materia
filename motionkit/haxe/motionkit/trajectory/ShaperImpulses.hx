@@ -33,6 +33,30 @@ class ShaperImpulses {
   /** Delay of the last impulse: the shaped motion ends this long after the original. */
   public function tail():Float return delays[delays.length - 1];
 
+  /** Align moving joints to their common mean. A proven constant row needs
+      neither a shaper nor delay: filtering a constant leaves it unchanged. */
+  public static function coordinated(sources:Array<Null<ShaperImpulses>>, ?constantJoints:Array<Bool>):{
+    impulses:Array<ShaperImpulses>,
+    meanDelay:Float,
+    tail:Float
+  } {
+    if (sources == null || sources.length == 0 || constantJoints != null
+      && constantJoints.length != sources.length) throw "Coordinated shaping needs one activity flag per joint";
+    var reference = 0.0;
+    for (joint in 0...sources.length) if (sources[joint] != null
+      && (constantJoints == null || !constantJoints[joint])) reference = Math.max(reference,
+      sources[joint].meanDelay());
+    var impulses:Array<ShaperImpulses> = [], tail = 0.0;
+    for (joint in 0...sources.length) {
+      var stationary = constantJoints != null && constantJoints[joint];
+      var own = sources[joint] == null ? delay(0.0) : sources[joint];
+      var lined = stationary ? delay(0.0) : own.later(reference - own.meanDelay());
+      impulses.push(lined);
+      tail = Math.max(tail, lined.tail());
+    }
+    return {impulses: impulses, meanDelay: reference, tail: tail};
+  }
+
   /** The amplitude-weighted mean of the delays: how far the shaped motion lags the original on average. */
   public function meanDelay():Float {
     var sum = 0.0;

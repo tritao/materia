@@ -9,8 +9,8 @@ import motionkit.path.CornerBlender;
 import motionkit.path.GeometricPath;
 import motionkit.path.LineSegment;
 import motionkit.path.PathPoint;
+import motionkit.path.PathPrimitive;
 import motionkit.path.PathPrimitiveKind;
-import motionkit.path.QuinticBlend;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathPlanningOptions;
 import motionkit.planner.PathTimingLimits;
@@ -137,114 +137,86 @@ class PathPlanner {
       }
     }
     var segments:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
-    var junctionSpeeds = [for (_ in 0...(planningPath.primitives.length + 1)) 0.0];
-    if (!options.exactStop) for (index in 1...planningPath.primitives.length) {
-      var before = planningPath.primitives[index - 1];
-      var after = planningPath.primitives[index];
-      if (before.kind() == PathPrimitiveKind.Circular || after.kind() == PathPrimitiveKind.Circular) continue;
-      var beforeTangent = before.tangentAt(before.length());
-      var afterTangent = after.tangentAt(0.0);
-      var tangentDot = 0.0;
-      for (coordinate in 0...3) tangentDot += beforeTangent[coordinate] * afterTangent[coordinate];
-      if (tangentDot < 0.99999) continue;
-      var speed = requested.maxVelocity > 0.0 ? requested.maxVelocity : 1e8;
-      var pathAcceleration = 1e8;
-      for (side in [before, after]) {
-        for (sample in 0...33) {
-          var distance = side.length() * sample / 32.0;
-          var tangent = side.tangentAt(distance);
-          var curvature = side.curvatureAt(distance);
-          var prime = [for (_ in start) 0.0];
-          var second = [for (_ in start) 0.0];
-          for (entry in [
-            {axis: xAxis, prime: tangent[0], second: -tangent[1] * curvature},
-            {axis: yAxis, prime: tangent[1], second: tangent[0] * curvature},
-            {axis: zAxis, prime: tangent[2], second: 0.0}
-          ]) {
-            entry.axis.writeLogicalDelta(prime, entry.prime);
-            entry.axis.writeLogicalDelta(second, entry.second);
-          }
-          for (joint in 0...start.length) {
-            if (Math.abs(prime[joint]) > 1e-12) {
-              speed = Math.min(speed, maxVelocity[joint] / Math.abs(prime[joint]));
-              pathAcceleration = Math.min(pathAcceleration, maxAcceleration[joint] / Math.abs(prime[joint]));
-            }
-            if (Math.abs(second[joint]) > 1e-12) speed = Math.min(speed,
-              Math.sqrt((Std.isOfType(side,
-              QuinticBlend) ? 0.5 : 1.0) * maxAcceleration[joint] / Math.abs(second[joint])));
-          }
-        }
+    // Numerical primitive boundaries are not physical speed constraints.
+    // Time each continuous section as a whole; non-C2 joins require rest.
+    var sections:Array<Array<PathPrimitive>> = [];
+    for (primitive in planningPath.primitives) {
+      if (primitive.length() <= 1e-12) continue;
+      var current:Null<Array<PathPrimitive>> = sections.length == 0 ? null : sections[sections.length - 1];
+      if (current == null || options.exactStop || !GeometricPath.joinsC2(current[current.length - 1], primitive)) {
+        current = [];
+        sections.push(current);
       }
-      speed = Math.min(speed * 0.75,
-        0.75 * Math.sqrt(2.0 * pathAcceleration * Math.min(before.length(), after.length())));
-      junctionSpeeds[index] = speed;
+      current.push(primitive);
     }
     var offset = Int64.ofInt(0);
     var previousEnd:Null<PathPoint> = null;
     var worstTaskDeviation = 0.0;
     var worstTaskTime = 0.0;
-    for (primitiveIndex in 0...planningPath.primitives.length) {
-      var primitive = planningPath.primitives[primitiveIndex];
-      var length = primitive.length();
-      var primitiveStart = primitive.pointAt(0.0);
-      if (previousEnd != null
-        && previousEnd.distanceTo(primitiveStart) > 1e-8) throw "Path primitives must form a connected path";
-      previousEnd = primitive.pointAt(length);
-      if (length <= 1e-12) continue;
-      var count = 1;
-      if (primitive.kind() == PathPrimitiveKind.Arc) {
-        var arc:ArcSegment = cast primitive;
-        count = Std.int(Math.ceil(Math.abs(arc.sweepAngle) * 16.0));
-      }
-      if (primitive.kind() == PathPrimitiveKind.Circular) {
-        var circular:motionkit.path.CircularSegment = cast primitive;
-        count = Std.int(Math.ceil(Math.abs(circular.sweepAngle) * 16.0));
-      }
-      if (primitive.kind() == PathPrimitiveKind.Blend) count = 32;
+    for (section in sections) {
       var distances:Array<Float> = [];
       var positions:Array<Array<Float>> = [];
       var first:Array<Array<Float>> = [];
       var second:Array<Array<Float>> = [];
-      for (index in 0...(count + 1)) {
-        var distance = index == count ? length : length * index / count;
-        var point = primitive.pointAt(distance);
-        var tangent = primitive.tangentAt(distance);
-        var curvature = primitive.curvatureAt(distance);
-        var secondDerivative = primitive.kind() == PathPrimitiveKind.Circular
-          ? (cast primitive:motionkit.path.CircularSegment).secondDerivativeAt(distance) : [
-            -tangent[1] * curvature,
-            tangent[0] * curvature,
-            0.0
-          ];
-        var q = start.copy();
-        var qPrime = [for (_ in start) 0.0];
-        var qDoublePrime = [for (_ in start) 0.0];
-        for (entry in [
-          {axis: xAxis, position: point.x, prime: tangent[0], second: secondDerivative[0]},
-          {axis: yAxis, position: point.y, prime: tangent[1], second: secondDerivative[1]},
-          {axis: zAxis, position: point.z, prime: tangent[2], second: secondDerivative[2]}
-        ]) {
-          entry.axis.writeLogicalPosition(q, entry.position);
-          entry.axis.writeLogicalDelta(qPrime, entry.prime);
-          entry.axis.writeLogicalDelta(qDoublePrime, entry.second);
+      var sectionDistance = 0.0;
+      for (primitive in section) {
+        var length = primitive.length();
+        var primitiveStart = primitive.pointAt(0.0);
+        if (previousEnd != null
+          && previousEnd.distanceTo(primitiveStart) > 1e-8) throw "Path primitives must form a connected path";
+        previousEnd = primitive.pointAt(length);
+        var count = 1;
+        if (primitive.kind() == PathPrimitiveKind.Arc) {
+          var arc:ArcSegment = cast primitive;
+          count = Std.int(Math.ceil(Math.abs(arc.sweepAngle) * 16.0));
         }
-        distances.push(distance);
-        // The lowering tolerance is a Cartesian distance. Retiming and
-        // Hermite fitting use equivalent carriage units for every shaft too.
-        positions.push([for (joint in 0...start.length) q[joint] / jointUnits[joint]]);
-        first.push([for (joint in 0...start.length) qPrime[joint] / jointUnits[joint]]);
-        second.push([for (joint in 0...start.length) qDoublePrime[joint] / jointUnits[joint]]);
+        if (primitive.kind() == PathPrimitiveKind.Circular) {
+          var circular:motionkit.path.CircularSegment = cast primitive;
+          count = Std.int(Math.ceil(Math.abs(circular.sweepAngle) * 16.0));
+        }
+        if (primitive.kind() == PathPrimitiveKind.Blend) count = 32;
+        for (index in (distances.length == 0 ? 0 : 1)...(count + 1)) {
+          var distance = index == count ? length : length * index / count;
+          var point = primitive.pointAt(distance);
+          var tangent = primitive.tangentAt(distance);
+          var curvature = primitive.curvatureAt(distance);
+          var secondDerivative = primitive.kind() == PathPrimitiveKind.Circular
+            ? (cast primitive:motionkit.path.CircularSegment).secondDerivativeAt(distance) : [
+              -tangent[1] * curvature,
+              tangent[0] * curvature,
+              0.0
+            ];
+          var q = start.copy();
+          var qPrime = [for (_ in start) 0.0];
+          var qDoublePrime = [for (_ in start) 0.0];
+          for (entry in [
+            {axis: xAxis, position: point.x, prime: tangent[0], second: secondDerivative[0]},
+            {axis: yAxis, position: point.y, prime: tangent[1], second: secondDerivative[1]},
+            {axis: zAxis, position: point.z, prime: tangent[2], second: secondDerivative[2]}
+          ]) {
+            entry.axis.writeLogicalPosition(q, entry.position);
+            entry.axis.writeLogicalDelta(qPrime, entry.prime);
+            entry.axis.writeLogicalDelta(qDoublePrime, entry.second);
+          }
+          distances.push(sectionDistance + distance);
+          // The lowering tolerance is a Cartesian distance. Retiming and
+          // Hermite fitting use equivalent carriage units for every shaft too.
+          positions.push([for (joint in 0...start.length) q[joint] / jointUnits[joint]]);
+          first.push([for (joint in 0...start.length) qPrime[joint] / jointUnits[joint]]);
+          second.push([for (joint in 0...start.length) qDoublePrime[joint] / jointUnits[joint]]);
+        }
+        sectionDistance += length;
       }
       var jointPath = new JointPathSamples(distances, positions, first, second);
-      var speedCaps = requested.maxVelocity > 0.0 ? [for (_ in 0...count) requested.maxVelocity] : [];
+      var speedCaps = requested.maxVelocity > 0.0 ? [for (_ in 1...distances.length) requested.maxVelocity] : [];
       // Leave room for nanosecond stage rounding and Hermite coefficient
       // roundoff before the runtime validates exact polynomial extrema.
       var limits =
         new PathTimingLimits([for (joint in 0...start.length) maxVelocity[joint] / jointUnits[joint] * 0.999],
         [for (joint in 0...start.length) maxAcceleration[joint] / jointUnits[joint] * 0.999],
         speedCaps,
-        junctionSpeeds[primitiveIndex],
-        junctionSpeeds[primitiveIndex + 1]);
+        0.0,
+        0.0);
       var loweringTolerance = options.exactStop ? 1e-6 : Math.min(1e-6, options.blendTolerance * 0.01);
       var timed = new ToppraPathTiming(loweringTolerance).time(jointPath, limits);
       var pieceDuration = timed.trajectory.durationSeconds();

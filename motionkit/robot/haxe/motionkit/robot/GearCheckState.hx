@@ -13,6 +13,16 @@ class GearCheckState {
   final values:Map<String, Float> = new Map();
   final model:RobotModel;
   public function new(model:RobotModel) this.model = model;
+  /** Independent planning checkpoint, including an unfinished atomic gear group.
+      GearTerm is immutable; maps and their arrays must never be shared. */
+  public function copy():GearCheckState {
+    var result = new GearCheckState(model);
+    for (joint => terms in active) result.active.set(joint, terms.copy());
+    for (joint => terms in staged) result.staged.set(joint, terms.copy());
+    for (channel => value in values) result.values.set(channel, value);
+    return result;
+  }
+
   public function observe(channel:String, value:EventValue):Void {
     if (!StringTools.startsWith(channel, "motion.gear/")) {
       switch value {

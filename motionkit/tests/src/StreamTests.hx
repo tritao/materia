@@ -101,6 +101,14 @@ class StreamTests extends MotionKitTestSupport {
     check(machine.queueDepth() == 2, "buffer reports active and waiting trajectories");
     check(machine.queuedDurationSeconds() > first.durationSeconds(), "buffer reports the duration of waiting motion");
     near(second.evaluate(0.0).positions[0], 0.02, "queued axis motion starts at the previous trajectory endpoint");
+    var positionsOnly = second.evaluatePositions(0.0);
+    check(positionsOnly.length == second.evaluate(0.0).positions.length,
+      "position-only plan evaluation preserves joint count");
+    for (joint in 0...positionsOnly.length) near(positionsOnly[joint],
+      second.evaluate(0.0).positions[joint],
+      "position-only plan evaluation equals complete state");
+    positionsOnly[0] = 999;
+    check(second.evaluatePositions(0.0)[0] != 999, "position-only plan result owns its array");
     near(machine.progress(), 0.0, "buffer starts with zero progress");
     check(recording.commands.length == 1, "buffer submits the first move as one plan");
     switch recording.commands[0] {
@@ -108,7 +116,7 @@ class StreamTests extends MotionKitTestSupport {
         throw "buffer unexpectedly fell back to sample-by-sample targets";
       case ExecutionPlan(plan):
         check(plan.segments.length > 0, "trajectory plan carries polynomial segments");
-      case Hold | Resume | Abort:
+      case Hold | Resume | Abort | FeedOverride(_):
         throw "buffer submitted a lifecycle command before motion started";
     }
 
@@ -238,7 +246,7 @@ class StreamTests extends MotionKitTestSupport {
         throw "long trajectory unexpectedly fell back to sample-by-sample targets";
       case RobotCommand.ExecutionPlan(plan):
         check(plan.segments.length <= 27, "streamed trajectory plans hold at most a quarter second of motion each");
-      case Hold | Resume | Abort:
+      case Hold | Resume | Abort | FeedOverride(_):
         throw "long trajectory unexpectedly submitted a lifecycle command";
     }
     near(instrumented.snapshot().positions.get(0), 0.05, "streamed trajectory reaches its final position", 1e-5);

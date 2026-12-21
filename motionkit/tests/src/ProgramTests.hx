@@ -19,6 +19,7 @@ import motionkit.robot.ManipulatorMotion;
 import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.SessionState;
 import motionkit.robot.StopDisposition;
+import motionkit.robot.MotionSystemBlueprint;
 import motionkit.path.PosePath;
 import motionkit.path.PoseLine;
 import motionkit.path.PosePrimitive;
@@ -67,6 +68,786 @@ class ProgramTests extends MotionKitTestSupport {
     super();
   }
 
+  public function testRetimingErrorBudget():Void {
+    var original = [1e-9, 1e-6, 4e-12];
+    var budget = motionkit.robot.RetimingErrorBudget.reserve(original);
+    var reserved = budget.allowances();
+    for (joint in 0...original.length) check(reserved[joint] == original[joint] * 0.5,
+      "restart reserve is carved out of each original joint allowance");
+    near(budget.nextTolerance(1e-10), 1e-12, "the tightest joint controls the common retiming accuracy", 1e-27);
+    for (repeat in 0...24) {
+      var previous = budget.spent;
+      budget = budget.spend(budget.nextTolerance(1e-10));
+      check(budget.spent > previous, "error accumulation is outward and strictly increasing");
+      for (limit in reserved) check(budget.spent <= limit, "adaptive restart fitting stays inside every joint reserve");
+    }
+    var mixed = motionkit.robot.RetimingErrorBudget.combine([
+      motionkit.robot.RetimingErrorBudget.reserve(original),
+      budget
+    ]);
+    check(mixed.spent == budget.spent, "fresh successor windows cannot reset accumulated geometry error");
+    var rejected = false;
+    try new motionkit.robot.RetimingErrorBudget(reserved, reserved[2] * 2);
+    catch (_:Dynamic) rejected = true;
+    check(rejected, "exhausted joint geometry admission refuses");
+    rejected = false;
+    try motionkit.planner.PathLoweringBudget.select(original, [1e-9, 1e-6, 5e-12]);
+    catch (_:Dynamic) rejected = true;
+    check(rejected, "publication cannot enlarge a backend's lowering allowance");
+    var tiny = runtime.FloatBits.fromInt64(Int64.ofInt(5));
+    var half = motionkit.robot.RetimingErrorBudget.nativeAllowance(tiny);
+    var residue = motionkit.robot.RetimingErrorBudget.reserve([tiny]);
+    check(half + residue.allowances()[0] == tiny, "subnormal allocation never creates geometry budget");
+    var tinySpend = residue.spend(runtime.FloatBits.fromInt64(Int64.ofInt(1)));
+    check(tinySpend.spent == runtime.FloatBits.fromInt64(Int64.ofInt(2)),
+      "subnormal error accumulation rounds outward by an executed binary64 successor");
+  }
+
+  public function testCertifiedPathContext():Void {
+    for (mode in 0...8) {
+      var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
+        .Gantry(new machinekit.gantry.GantrySpec(80, 80, 80)),
+        0.1,
+        0.4);
+      var solver = new AxisKinematics(blueprint);
+      var ids = [for (joint in blueprint.model.joints) joint.id];
+      var scales = [for (_ in ids) 0.0];
+      for (axis in blueprint.axes) for (i in 0...axis.jointIds.length) scales[ids.indexOf(axis.jointIds[i])] =
+        Math.abs(axis.jointScales[i]);
+      var v = [for (joint in blueprint.model.joints) joint.limits.requireVelocity()];
+      var a = [for (joint in blueprint.model.joints) joint.limits.requireAcceleration()];
+      var j = [for (scale in scales) 10.0 * scale];
+      var limits = new ValidationLimits(ids.length,
+        Int64.ofInt(blueprint.runtime.revision),
+        Int64.ofInt(blueprint.runtime.calibrationRevision));
+      for (i in 0...ids.length) {
+        limits.velocity(i, v[i]);
+        limits.acceleration(i, a[i]);
+        limits.jerk(i, j[i]);
+      }
+      var compiler = new ProgramCompiler(solver,
+        limits,
+        "work",
+        v,
+        a,
+        j,
+        [for (_ in j) "Certified context fixture explicit jerk"],
+        StartTolerances.uniform(ids.length, 1e-6, 1e-6, 1e-6),
+        new motionkit.planner.AffinePathTiming(1e-9),
+        0.01,
+        0.5,
+        0.005,
+        0.02,
+        null,
+        null,
+        [for (scale in scales) 0.5 * scale],
+        ids,
+        blueprint.model.couplings);
+      compiler.publicationClock = new motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001);
+      compiler.maximumPathPlanSeconds = 0.25;
+      if (mode >= 6) compiler.shapeJoints([for (_ in ids) motionkit.trajectory.InputShaper.named("zv", 25, 0.01)]);
+      compiler.planCheck = new motionkit.robot.PlanCheck(blueprint.model, ids);
+      check(compiler.planCheck.checks(), "compiler stop fixture has active machine drive checks");
+      var start = [for (_ in ids) 0.0];
+      var pose = solver.forward(start);
+      var goal = new Pose3(pose.x + 0.04, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw);
+      var scheduleCalls = 0;
+      if (mode == 3) compiler.pathEventSchedule = (op, offset, last, distances, times, authored) -> {
+        scheduleCalls++;
+        return [
+          new PathEvent(offset + 0.02, "sprayer.enabled", EventValue.Digital(true), 0.01),
+          new PathEvent(offset + 0.02001, "sprayer.enabled", EventValue.Digital(false), 0.0001,
+            HoldPolicy.SafeWhileHeld),
+          new PathEvent(offset + 0.03, "sprayer.enabled", EventValue.Digital(true))
+        ];
+      };
+      var line = new PosePath("work",
+        [new PoseLine(new PoseWaypoint(pose, 0.005, 0.02),
+        new PoseWaypoint(goal, 0.005, 0.02),
+        OrientationPolicy.Interpolated,
+        0.1,
+        0.002)]);
+      var followed = line;
+      if (mode == 4) followed = new PosePath("work",
+        [
+          line.primitives[0],
+          new PoseLine(new PoseWaypoint(goal, 0.005, 0.02),
+            new PoseWaypoint(new Pose3(goal.x, goal.y + 0.01, goal.z, goal.qx, goal.qy, goal.qz, goal.qw), 0.005, 0.02),
+            OrientationPolicy.Interpolated,
+            0.1,
+            0.002)
+        ]);
+      var cornerEnd = new Pose3(goal.x, goal.y + 0.01, goal.z, goal.qx, goal.qy, goal.qz, goal.qw);
+      var op = mode == 5 ? MotionOp.MoveL(goal,
+        "work", 0.002, Blend.ToleranceBlend(0.002)) : (mode == 0 || mode == 7) ? MotionOp.MoveL(goal,
+        "work",
+        0.002,
+        Blend.ExactStop) : mode == 1
+        ? MotionOp.MoveC(new Pose3(pose.x + 0.02, pose.y + 0.01, pose.z, pose.qx, pose.qy, pose.qz, pose.qw),
+        goal,
+        "work",
+        0.002,
+        Blend.ExactStop) : MotionOp.FollowPath(followed,
+        "work",
+        0.002,
+        []);
+      var operations = [op];
+      if (mode == 5) operations.push(MotionOp.MoveL(cornerEnd, "work", 0.002, Blend.ExactStop));
+      operations.push(MotionOp.SetOutput("post.enabled", EventValue.Digital(false)));
+      var compiled = compiler.compile(new MotionProgram(operations), start, Int64.ofInt(1400));
+      var plans = [for (block in compiled.blocks) for (plan in block.plans) plan];
+      if (mode == 2 || mode == 4 || mode == 6) check(plans.length > 2,
+        "streaming context fixture uses bounded publications");
+      else check(plans.length == 1, "whole-path context fixture preserves its publication contract");
+      if (mode == 3) check(scheduleCalls == 1, "whole-domain event scheduling retains its single timing call");
+      var selected = mode == 6 ? plans.length - 1 : mode == 2 || mode == 4 ? 1 : 0;
+      var sources = [for (i in selected...Std.int(Math.min(plans.length,
+        selected + (mode == 2 || mode == 4 ? 3 : 1)))) plans[i].retain()];
+      var plan = sources[0];
+      compiled.dispose();
+      if (mode == 0) {
+        check(plan.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
+          == TrajectoryCoreConstants.MK_CHECK_PASSED,
+          "J7 source carries a jerk certificate");
+        var wire = [for (segment in plan.segments()) new TrajectorySegment(segment.timeFromStartNs,
+          segment.durationNs,
+          segment.coefficients)];
+        var refused = false;
+        try {
+          new ExecutionPlanSubmission(plan.planId,
+            plan.modelRevision,
+            plan.calibrationRevision,
+            RobotKitRuntimeConstants.RK_PLAN_CAPABILITY_TRAJECTORY_QUEUE,
+            plan.copyStartPositions(),
+            plan.copyStartVelocities(),
+            plan.copyStartAccelerations(),
+            wire,
+            null,
+            null,
+            plan.copyPositionTolerances(),
+            plan.copyVelocityTolerances(),
+            plan.copyAccelerationTolerances(),
+            true,
+            null,
+            true,
+            null,
+            null,
+            robotkit.execution.ExecutionPlanPurpose.Program,
+            new robotkit.execution.PathClockPolicy(60, Trajectory.nanoseconds(plan.durationSeconds), 0.001));
+        } catch (error:Dynamic) refused = Std.string(error).indexOf("checked law") >= 0;
+        check(refused, "J7 publication refuses a forged jerkUnchecked flag");
+      }
+      var owned = plan.retainContext();
+      check(owned != null && Std.isOfType(owned, motionkit.robot.PathExecutionContext),
+        "certification retains flat path progress independently of producer retirement");
+      var source:motionkit.robot.PathExecutionContext = cast owned;
+      var held = Trajectory.nanoseconds(plan.durationSeconds * 0.25);
+      var originalDistance = source.distanceAt(held);
+      var settings = new motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001);
+      var restarted = compiler.forWorker().restartPublished(sources, held, settings, plan.planId);
+      check(restarted != null, "a retained process suffix has a normal-planner rest start");
+      if (restarted == null) throw "Certified context fixture needs a longer retained source";
+      var after:motionkit.robot.PathExecutionContext = cast restarted.retainContext();
+      near(after.distanceAt(Int64.ofInt(0)), originalDistance, "Held restart preserves original path progress", 1e-10);
+      var oracleParts:Array<Trajectory> = [];
+      for (i in 0...sources.length) {
+        var copy = sources[i].copyTrajectory();
+        oracleParts.push(copy.sliceTicks(i == 0 ? held : Int64.ofInt(0), copy.durationNanoseconds()));
+        copy.dispose();
+      }
+      var oracle = Trajectory.concatenate(oracleParts);
+      for (piece in oracleParts) piece.dispose();
+      var ramp = settings.restartBounds();
+      var clock = Trajectory.generateStateToState([0.0],
+        [0.0],
+        [0.0],
+        [oracle.durationSeconds()],
+        [1.0],
+        [ramp.acceleration],
+        [ramp.jerk],
+        false,
+        [sources[sources.length - 1].endsAtRest ? 0.0 : 1.0]);
+      for (i in 0...101) {
+        var time = restarted.durationSeconds * i / 100;
+        var expected = oracle.evaluate(clock.evaluate(time).positions[0]);
+        var actual = restarted.evaluate(time);
+        for (joint in 0...ids.length) near(actual.positions[joint],
+          expected.positions[joint],
+          "normal restart follows the actual materialized/shaped polynomial",
+          2e-9);
+      }
+      var future =
+        [for (i in 0...sources.length) for (event in sources[i].events) if (i > 0 || Int64.compare(event.timeNs,
+        held) > 0) event];
+      check(restarted.events.length == future.length, "restart retires consumed events and retains future events once");
+      for (i in 0...future.length) check(restarted.events[i].holdPolicy == future[i].holdPolicy,
+        "restart preserves each process event hold policy");
+      check(restarted.report.checks[TrajectoryCoreConstants.MK_CHECK_JERK].status
+        == TrajectoryCoreConstants.MK_CHECK_PASSED,
+        "normal restart retains the axis jerk certificate");
+      var afterBudget = after.retimingBudget, sourceBudget = source.retimingBudget;
+      if (afterBudget == null || sourceBudget == null) throw "Certified source lost its geometry reserve";
+      check(after.shaped == source.shaped && afterBudget.spent > sourceBudget.spent,
+        "restart retains shaping ownership and accounts its new lowering allowance");
+      for (plan in sources) plan.dispose();
+      source.dispose();
+      check(after.distanceAt(Trajectory.nanoseconds(restarted.durationSeconds)) >= originalDistance,
+        "flat progress survives every original execution-plan owner");
+      if (mode == 0) {
+        var previous = restarted.retain(), spent = afterBudget.spent;
+        for (repeat in 0...6) {
+          var next = compiler.forWorker().restartPublished([previous],
+            Trajectory.nanoseconds(previous.durationSeconds * 0.25),
+            settings,
+            previous.planId);
+          check(next != null, "repeated Held restart retains a finite normal-planner suffix");
+          if (next == null) throw "Repeated restart lost its source suffix";
+          var nextContext:motionkit.robot.PathExecutionContext = cast next.retainContext();
+          var nextBudget = nextContext.retimingBudget;
+          if (nextBudget == null) throw "Repeated restart lost its geometry reserve";
+          check(nextBudget.spent > spent, "each materialized restart spends the inherited geometry reserve");
+          spent = nextBudget.spent;
+          for (limit in nextBudget.allowances()) check(spent <= limit,
+            "repeated resumes never exceed any joint's original reserve");
+          nextContext.dispose();
+          previous.dispose();
+          previous = next;
+        }
+        previous.dispose();
+      }
+      after.dispose();
+      clock.dispose();
+      oracle.dispose();
+      restarted.dispose();
+    }
+  }
+
+  public function testProgramEndpointHoldResume():Void {
+    testProgramPathControl(true);
+  }
+
+  public function testProgramPathControl(?endpoint:Bool = false):Void {
+    var exportDirectory = Sys.getEnv("MOTIONKIT_PATH_CONTROL_EXPORT");
+    var curveConfig = Sys.getEnv("MOTIONKIT_PATH_CONTROL_CURVED_CONFIG");
+    var curve = curveConfig == null ? null : new RouterControlFixture(curveConfig);
+    var requestOnArc = Sys.getEnv("MOTIONKIT_PATH_CONTROL_ARC_REQUEST") == "1";
+    if (requestOnArc && curve == null) throw "Arc request needs the curved router fixture";
+    var nativeShaper = Sys.getEnv("MOTIONKIT_PATH_CONTROL_NATIVE_SHAPER");
+    if (curve != null) nativeShaper = curve.shapeKind == "none" ? null : curve.shapeKind;
+    if (nativeShaper != null
+      && nativeShaper != "zv" && nativeShaper != "zvd") throw "Native path-control shaper must be zv or zvd";
+    var requestOffsetMs = curve == null ? 0 : 1500;
+    var requestOffset = Sys.getEnv("MOTIONKIT_PATH_CONTROL_START_MS");
+    if (requestOffset != null) {
+      var parsed = Std.parseInt(requestOffset);
+      if (curve == null
+        || parsed == null || parsed < 0 || parsed > 4000) throw "Curved request offset must be 0–4000 owner ticks";
+      requestOffsetMs = parsed;
+    }
+    var resumeFeed = 0.75;
+    var resumeFeedText = Sys.getEnv("MOTIONKIT_PATH_CONTROL_RESUME_FEED");
+    if (resumeFeedText != null) {
+      var parsed = Std.parseFloat(resumeFeedText);
+      if (!Math.isFinite(parsed) || parsed <= 0 || parsed > 1) throw "Path-control resume feed must be in (0,1]";
+      resumeFeed = parsed;
+    }
+    var postOverrideTicks = 20;
+    var postOverride = Sys.getEnv("MOTIONKIT_PATH_CONTROL_POST_OVERRIDE_MS");
+    if (postOverride != null) {
+      var parsed = Std.parseInt(postOverride);
+      if (parsed == null || parsed < 0 || parsed > 100) throw "Post-override hold delay must be 0–100 owner ticks";
+      postOverrideTicks = parsed;
+    }
+    var starvation = Sys.getEnv("MOTIONKIT_PATH_CONTROL_STARVATION") == "1";
+    if (curve != null && starvation) throw "Curved history fixture does not select withheld-window starvation";
+    var hostTicks = starvation ? 20 : 1;
+    var phases = starvation ? [0] : [200];
+    var frame = Sys.getEnv("MOTIONKIT_PATH_CONTROL_FRAME_MS");
+    if (frame != null) {
+      var parsed = Std.parseInt(frame);
+      if (parsed == null || parsed < 1 || parsed > 50) throw "Path-control host update must be 1–50 owner ticks";
+      hostTicks = parsed;
+    }
+    var stride = Sys.getEnv("MOTIONKIT_PATH_CONTROL_PHASE_STRIDE");
+    if (stride != null) {
+      var parsed = Std.parseInt(stride);
+      if (parsed == null || parsed < 1 || parsed > 1000) throw "Path-control phase stride must be 1–1000 owner ticks";
+      phases = [for (tick in 0...1001) if (tick % parsed == 0 || tick >= 995) tick];
+    }
+    var selectedPhase = Sys.getEnv("MOTIONKIT_PATH_CONTROL_PHASE");
+    if (selectedPhase != null) {
+      var parsed = Std.parseInt(selectedPhase);
+      if (parsed == null || parsed < 0 || parsed > 1000) throw "Path-control phase must be an owner tick in [0,1000]";
+      phases = [parsed];
+    }
+    if (endpoint && (starvation || curve != null
+      || nativeShaper != null)) throw "Endpoint runner regression uses its ordinary unconfigured fixture";
+    for (shaped in (curve != null ? [curve.shapeKind != "none"] : nativeShaper == null ? [false, true]
+      : [true])) for (rapidRequests in (exportDirectory != null || endpoint || curve != null || starvation ? [false] : [
+        false,
+        true
+      ])) for (movingOverride in (exportDirectory != null || endpoint || starvation ? [false] : [
+        false,
+        true
+      ])) for (requestPhase in (exportDirectory == null ? phases : [0])) {
+      var blueprint = curve != null ? curve.blueprint() : MachineKitRobotCompiler.compileGantry(new machinekit.gantry
+        .Gantry(new machinekit.gantry.GantrySpec(80, 80, 80)),
+        0.1,
+        0.4);
+      if (curve == null) {
+        var modelIds = [for (joint in blueprint.model.joints) joint.id];
+        for (axis in blueprint.axes) for (i in 0...axis.jointIds.length) {
+          var joint = blueprint.model.joints[modelIds.indexOf(axis.jointIds[i])];
+          var maximum = 10 * Math.abs(axis.jointScales[i]);
+          var source = "Synthetic published runner fixture, not a hardware rating";
+          joint.limits.setJerk(maximum, source);
+          // The binding recomputes effective caps from the mechanical snapshot.
+          // State this synthetic drive claim there as well as in its current cap.
+          if (joint.mechanicalLimits != null) joint.mechanicalLimits.setJerk(maximum, source);
+        }
+        var deployed = robotkit.runtime.RobotRuntimeCompiler.compile(blueprint.model,
+          new robotkit.profile.RobotProfile(),
+          blueprint.runtime.revision,
+          blueprint.runtime.calibrationRevision);
+        blueprint = new motionkit.robot.MotionSystemBlueprint(blueprint.model,
+          deployed,
+          blueprint.axes,
+          blueprint.fixedTimestepSeconds);
+      }
+      blueprint.runtime.ownerPeriodNs = Int64.ofInt(1000000);
+      blueprint.runtime.channels.push(new ProcessChannelDeclaration("flow.enabled", ProcessEventValue.Digital(false)));
+      var harness = new SimulationHarness(0.001);
+      var runtime = harness.simulation.addRobot(blueprint.runtime);
+      if (curve != null && Lambda.exists(curve.placement.origin, value -> value != 0)) {
+        harness.simulation.setJointPositions(0, curve.placement.origin);
+        harness.step(Int64.ofInt(0));
+      }
+      var ids = [for (joint in blueprint.model.joints) joint.id];
+      var robot = new PublicationObservingRobot("program-path-control",
+        runtime,
+        blueprint.model.name,
+        [for (link in blueprint.model.links) link.name],
+        ids);
+      var tick = 0;
+      // The Cartesian timing fixture starts at its declared fixed origin;
+      // the physical gantry fixture still performs its normal switch homing.
+      try tick = curve == null ? homeGantryFixture(blueprint, runtime, harness, robot) + 1 : 1;
+      catch (error:Dynamic) {
+        harness.dispose();
+        throw error;
+      }
+      var solver = new AxisKinematics(blueprint);
+      var scales = [for (_ in ids) 0.0];
+      for (axis in blueprint.axes) for (i in 0...axis.jointIds.length) scales[ids.indexOf(axis.jointIds[i])] =
+        Math.abs(axis.jointScales[i]);
+      var v = [for (joint in blueprint.model.joints) joint.limits.requireVelocity()];
+      var a = [for (joint in blueprint.model.joints) joint.limits.requireAcceleration()];
+      var j = curve == null ? [for (scale in scales) 10.0 * scale] : curve.jerks.copy();
+      var limits = new ValidationLimits(ids.length,
+        Int64.ofInt(blueprint.runtime.revision),
+        runtime.snapshot().calibrationRevision);
+      for (i in 0...ids.length) {
+        limits.velocity(i, v[i]);
+        limits.acceleration(i, a[i]);
+        limits.jerk(i, curve == null ? j[i] : curve.driveJerks[i]);
+      }
+      if (curve != null) {
+        curve.claimContinuity(limits);
+        for (i in 0...ids.length) limits.position(i, -0.5, 3.5);
+      }
+      var loweringTolerance = curve == null ? 1e-9 : 1e-6;
+      var timing = new motionkit.planner.AffinePathTiming(loweringTolerance);
+      if (shaped && nativeShaper != null) timing = new motionkit.planner.AffinePathTiming(loweringTolerance,
+        curve == null ? null : solver.affineMap(),
+        motionkit.trajectory.InputShaper.named(nativeShaper,
+        curve == null ? 25 : curve.frequencyHz,
+        curve == null ? 0.01 : curve.dampingRatio).impulses);
+      var compiler = new ProgramCompiler(solver,
+        limits,
+        "work",
+        v,
+        a,
+        j,
+        [for (_ in ids) curve == null ? "Program path-control fixture explicit jerk" : curve.jerkSource],
+        StartTolerances.uniform(ids.length, curve == null ? 1e-6 : 1e-8, 1e-6, 1e-6),
+        timing,
+        curve == null ? 0.01 : 0.005,
+        0.5,
+        curve == null ? 0.005 : 1e-6,
+        curve == null ? 0.02 : 1e-6,
+        null,
+        null,
+        [for (scale in scales) 0.5 * scale],
+        ids,
+        blueprint.model.couplings,
+        0.001);
+      compiler.maximumPathPlanSeconds = exportDirectory != null
+        || curve != null || starvation || movingOverride ? 1.0 : 0.25;
+      compiler.planCheck = new motionkit.robot.PlanCheck(blueprint.model, ids);
+      if (shaped
+        && nativeShaper == null) compiler.shapeJoints([for (_ in ids) motionkit.trajectory.InputShaper.named("zv",
+        25,
+        0.01)]);
+      var motion = new ManipulatorMotion(robot,
+        compiler,
+        _ -> null,
+        () -> runtime.pollEvents(),
+        null,
+        null,
+        null,
+        new motionkit.robot.PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001));
+      try {
+        var initial = [for (i in 0...ids.length) robot.snapshot().setpointPositions.get(i)];
+        if (curve != null) for (i in 0...3) near(initial[i],
+          curve.placement.origin[i],
+          "router initial physical pose reaches the ordinary runtime snapshot",
+          1e-12);
+        var pose = solver.forward(initial);
+        var goal = new Pose3(pose.x
+          + (curve == null ? 0.04 : curve.placement.entry == "rapid-x" ? 0.3 * curve.placement.xSign : 0),
+          pose.y,
+          pose.z,
+          pose.qx,
+          pose.qy,
+          pose.qz,
+          pose.qw);
+        var path:PosePath;
+        var fixtureDescription:Dynamic = null;
+        if (curve == null) path = new PosePath("work",
+          [new PoseLine(new PoseWaypoint(pose, 0.005, 0.02),
+          new PoseWaypoint(goal, 0.005, 0.02),
+          OrientationPolicy.Interpolated,
+          0.1,
+          0.01)]);
+        else {
+          var fixture = RouterContourFixture.build(curve.placement.entry,
+            curve.placement.xOffset(),
+            curve.placement.origin[1],
+            curve.placement.xSign,
+            curve.placement.ySign,
+            curve.placement.origin[2]);
+          path = fixture.path;
+          fixtureDescription = {
+            placement: curve.placement.describe(),
+            geometry: RouterContourFixture.describe(fixture.authored),
+            arcs: fixture.arcs,
+            blends: fixture.blends,
+            entryDistanceM: curve.placement.entry == "rapid-x" ? 0.3 : 0,
+            planeZ: curve.placement.origin[2]
+          };
+        }
+        var program = new MotionProgram([
+          MotionOp.FollowPath(path,
+            "work",
+            curve == null ? 0.01 : 40 / 60,
+            [new PathEvent(0, "flow.enabled", EventValue.Digital(true), 0, HoldPolicy.RestoreOnResume)]),
+          MotionOp.SetOutput("flow.enabled", EventValue.Digital(false))
+        ]);
+        var exported:Array<Dynamic> = [];
+        if (exportDirectory
+          != null) robot.publicationObserver = value -> exported.push(PublishedSourceExport.capture(value));
+        if (starvation) {
+          // Publish only the real compiler's first checked moving window and
+          // model a worker delivering nothing further. Retain the generating
+          // program/geometry in its source context, without a test runtime or
+          // an alternate stopping implementation.
+          var complete = compiler.compile(program, initial, Int64.ofInt(1));
+          var blocks = complete.takeBlocks(), block = blocks[0], first = block.plans[0];
+          check(!first.endsAtRest, "starvation fixture starts on a continuous publication");
+          var only = new motionkit.robot.ProgramBlock([first],
+            [block.opIndices[0]],
+            null,
+            [block.pathLengths[0]],
+            [block.pathDistances[0]],
+            [block.pathTimes[0]]);
+          for (owned in blocks) for (plan in owned.plans) if (plan != first) plan.dispose();
+          motion.runCompiled(new motionkit.robot.CompiledProgram([only], []));
+          var stalled = @:privateAccess motion.planner;
+          if (stalled == null) throw "Starvation fixture lost its publication owner";
+          @:privateAccess stalled.blocks.blocks[0].complete = false;
+          @:privateAccess stalled.blocks.done = false;
+          @:privateAccess motion.waitForPlanning = false;
+        } else motion.run(program);
+        check(motion.failure == null,
+          'path-control program starts through ordinary bounded planning: ${motion.failure}');
+        var programStartTick = tick;
+        function stepOwner():Void {
+          if (tick % hostTicks == 0) motion.update(hostTicks * 0.001);
+          harness.step(Int64.ofInt(tick++));
+        }
+        if (exportDirectory != null) {
+          for (_ in 0...(curve == null ? 15000 : 50000)) {
+            stepOwner();
+            check(motion.failure == null, 'source export preserves ordinary production execution: ${motion.failure}');
+            if (motion.completed) break;
+          }
+          check(motion.completed && exported.length > 0, "source export completes actual admitted publications");
+          // Use the same authored layout/binding as the app, rather than
+          // inventing a step density or a motor-space map for serial replay.
+          var referenced =
+            robotkit.model.RobotModelCodec.decode(robotkit.model.RobotModelCodec.encode(blueprint.model));
+          // Homing already completed on the ordinary fixture. This capture
+          // qualifies referenced path execution, not switch-input deployment.
+          referenced.switches.truncate(0);
+          var binding = curve == null ? robotkit.device.DeviceBinding.bind(referenced,
+            robotkit.device.DeviceLayout.forActuators(referenced),
+            40000) : null;
+          var bound = binding == null ? blueprint.runtime : robotkit.runtime.RobotRuntimeCompiler.compile(binding.model,
+            new robotkit.profile.RobotProfile(),
+            blueprint.runtime.revision,
+            blueprint.runtime.calibrationRevision);
+          var actuators = binding == null ? [] : binding.virtualActuators();
+          var report = {
+            schema: "motionkit-published-source-v2",
+            shaped: shaped,
+            fixture: fixtureDescription,
+            linkCount: bound.linkCount,
+            frameCount: bound.frameCount,
+            collisionApproximation: bound.collisionApproximation,
+            links: [for (link in bound.links) {
+              mass: link.mass, centerOfMass: link.centerOfMass, inertiaTensor: link.inertiaTensor
+            }],
+            ownerPeriodNs: Int64.toStr(blueprint.runtime.ownerPeriodNs),
+            maximumPathPlanSeconds: compiler.maximumPathPlanSeconds,
+            sourceCycleSeconds: (tick - programStartTick) * 0.001,
+            binding: binding == null ? "Native host Cartesian executor; no actuator/device binding claimed"
+              : "DeviceBinding.bind(referenced model, DeviceLayout.forActuators(model), 40000)",
+            switchScope: "excluded after completed homing; referenced motion only",
+            joints: [for (joint in bound.joints) {
+              joint: joint.joint, type: joint.type,
+              parentLink: joint.parentLink, childLink: joint.childLink, parentFramePosition: joint.parentFramePosition,
+              parentFrameRotation: joint.parentFrameRotation, childFramePosition: joint.childFramePosition,
+              childFrameRotation: joint.childFrameRotation, axis: joint.axis, servoStiffness: joint.servoStiffness,
+              servoDamping: joint.servoDamping, reflectedInertia: joint.reflectedInertia, lower: joint.lowerLimit,
+              upper: joint.upperLimit, velocity: joint.maxRate, acceleration: joint.maxAcceleration, jerk: joint.maxJerk
+            }],
+            couplings: [for (coupling in bound.couplings) {
+              leader: coupling.leader, follower: coupling.follower, ratio: coupling.ratio, offset: coupling.offset
+            }],
+            actuators: [for (actuator in actuators) {
+              id: actuator.id, joint: actuator.jointIndex,
+              ratio: actuator.ratio, offset: actuator.offset, stepsPerUnit: actuator.stepsPerUnit,
+              minStepTicks: actuator.minStepTicks, directionSetupTicks: actuator.directionSetupTicks,
+              skewBound: actuator.skewBound, feedbackJoint: actuator.feedbackJointIndex,
+              feedbackRatio: actuator.feedbackRatio, feedbackOffset: actuator.feedbackOffset
+            }],
+            channels: [{id: "flow.enabled", kind: 1, safeDigital: 0}],
+            plans: exported
+          };
+          sys.FileSystem.createDirectory(exportDirectory);
+          var destination = exportDirectory + "/source-" + (shaped ? "shaped" : "unshaped") + ".json";
+          var payload = haxe.Json.stringify(report, null, "  ") + "\n";
+          sys.io.File.saveContent(destination, payload);
+          Sys.println("PUBLISHED_SOURCE_EXPORT " + haxe.Json.stringify({
+            path: destination,
+            sha256: haxe.crypto.Sha256.encode(payload),
+            plans: exported.length,
+            cycleSeconds: report.sourceCycleSeconds
+          }));
+          check(motion.shutdownPlanning() == 0, "exported source retires its planning worker");
+          harness.dispose();
+          continue;
+        }
+        if (endpoint) {
+          var reached = false;
+          for (_ in 0...10000) {
+            stepOwner();
+            check(motion.failure == null && !motion.completed, "endpoint hold reaches its final moving publication");
+            var active = @:privateAccess motion.executor.plan;
+            var elapsed = @:privateAccess motion.executor.elapsedSeconds;
+            if (active != null && active.endsAtRest
+              && active.durationSeconds - elapsed <= 0.012 && active.durationSeconds - elapsed > 0.010) {
+              reached = true;
+              break;
+            }
+          }
+          check(reached, "endpoint request leaves a valid anchor inside the final publication");
+        } else if (requestOnArc && curve != null) {
+          var reached = false;
+          for (_ in 0...30000) {
+            stepOwner();
+            check(motion.failure == null && !motion.completed, "arc request reaches the curved cutting section");
+            var position = robot.snapshot().setpointPositions;
+            if (curve.placement.onFirstArc(position.toArray())) {
+              reached = true;
+              break;
+            }
+          }
+          check(reached, "operator request is anchored inside the first authored arc");
+          for (_ in 0...requestPhase) stepOwner();
+        } else for (_ in 0...(requestOffsetMs + requestPhase)) {
+          stepOwner();
+        }
+        var requestAnchorMs = tick - programStartTick;
+        var requestAnchorPosition = robot.snapshot().setpointPositions.toArray();
+        var overrideRequestWallSeconds = 0.0;
+        if (movingOverride) {
+          var overrideBegan = Sys.time();
+          motion.setSpeedOverride(0.5);
+          overrideRequestWallSeconds = Sys.time() - overrideBegan;
+          motion.update(0.001);
+          harness.step(Int64.ofInt(tick++));
+          for (_ in 0...postOverrideTicks) {
+            stepOwner();
+            check(motion.failure == null, 'moving override preserves certified execution: ${motion.failure}');
+            check(motion.session.state == Running, "moving override never enters Holding or Held");
+          }
+          motion.update(0.001);
+          check(motion.progress().pathDistance >= 0 && motion.progress().pathDistance <= path.length() + 1e-10,
+            "executor override keeps progress in the original materialized path domain");
+          check(switch runtime.channelValue("flow.enabled") {
+            case Digital(enabled):
+              enabled;
+            case _:
+              false;
+          }, "moving override preserves the running process latch");
+          if (rapidRequests) {
+            motion.setSpeedOverride(0.75);
+            motion.setSpeedOverride(1.25);
+            for (_ in 0...20) {
+              stepOwner();
+              check(motion.failure == null, 'superseding moving override stays healthy: ${motion.failure}');
+              check(motion.session.state == Running, "superseding moving override keeps the path running");
+            }
+          }
+        }
+        var requestTick = tick, began = Sys.time();
+        if (!starvation) motion.hold();
+        var holdRequestWallSeconds = Sys.time() - began;
+        for (_ in 0...2000) {
+          stepOwner();
+          check(motion.failure == null, 'certified program hold stays healthy: ${motion.failure}');
+          if (motion.session.state == Held) break;
+        }
+        check(motion.session.state == Held, "program reaches Held after its certified brake and process handover");
+        if (starvation) check(motion.planningStarved && motion.failure == null,
+          "missing successor triggers a certified path hold before runtime underflow");
+        check(motion.progress().op == 0
+          && motion.progress().pathDistance > 0 && motion.progress().pathDistance <= path.length() + 1e-10,
+          "held program retains original operation and path progress after old look-ahead retirement");
+        if (endpoint) near(motion.progress().pathDistance,
+          path.length(),
+          "endpoint brake consumes the final path distance before empty-suffix resume",
+          1e-8);
+        else check(motion.progress().pathDistance < path.length(), "ordinary hold retains a nonempty path suffix");
+        check(switch runtime.channelValue("flow.enabled") {
+          case Digital(enabled):
+            !enabled;
+          case _:
+            false;
+        }, "certified rest applies the process hold policy");
+        var emptyEndpointSuffix = false;
+        if (endpoint) {
+          var heldSource = @:privateAccess motion.executor.heldSource();
+          check(heldSource != null, "near-end runner HOLD retains its physical source owner");
+          if (heldSource == null) throw "Endpoint fixture lost its physical Held source";
+          emptyEndpointSuffix = heldSource.plan.endsAtRest && Int64.compare(heldSource.timeNs,
+            Trajectory.nanoseconds(heldSource.plan.durationSeconds)) == 0;
+          Sys.println("PROGRAM_ENDPOINT_HELD " + haxe.Json.stringify({
+            shaped: shaped,
+            emptySuffix: emptyEndpointSuffix,
+            distance: motion.progress().pathDistance,
+            length: path.length()
+          }));
+        }
+        var heldTick = tick;
+        var heldPositions = robot.snapshot().setpointPositions.toArray();
+        for (_ in 0...20) {
+          stepOwner();
+        }
+        for (i in 0...ids.length) near(robot.snapshot().setpointPositions.get(i),
+          heldPositions[i],
+          "held program does not advance its path",
+          1e-10);
+        if (rapidRequests) {
+          // Start preparing a resume revision while the executor remains Held,
+          // then supersede it before its first publication can be admitted.
+          motion.resume();
+          motion.update(0.001);
+          motion.hold();
+          motion.setSpeedOverride(0.5);
+          motion.resume();
+          motion.update(0.001);
+          motion.setSpeedOverride(0.75);
+          motion.hold();
+          for (_ in 0...5) {
+            stepOwner();
+          }
+          check(motion.session.state == Held,
+            "rapid requests retire unpublished resume revisions without releasing Held");
+          for (i in 0...ids.length) near(robot.snapshot().setpointPositions.get(i),
+            heldPositions[i],
+            "cancelled resume revisions preserve certified rest",
+            1e-10);
+        }
+        motion.setSpeedOverride(resumeFeed);
+        motion.resume();
+        for (_ in 0...(curve == null ? 10000 : 50000)) {
+          stepOwner();
+          check(motion.failure == null, 'original-path program resume stays healthy: ${motion.failure}');
+          if (emptyEndpointSuffix) check(switch runtime.channelValue("flow.enabled") {
+            case Digital(enabled):
+              !enabled;
+            case _:
+              false;
+          }, "endpoint resume never re-enables the completed process output");
+          if (motion.completed) break;
+        }
+        check(motion.completed, "resumed worker completes the original program");
+        var finalPose = solver.forward(robot.snapshot().setpointPositions.toArray());
+        near(finalPose.x, goal.x, "program resume reaches its original geometric endpoint", 1e-7);
+        near(finalPose.y, goal.y, "program resume reaches its original geometric endpoint in Y", 1e-7);
+        var terminalEvents = 0, restores = 0;
+        for (event in motion.firedEvents()) {
+          if (event.cause == RobotKitRuntimeConstants.RK_EVENT_RESUME_RESTORE) restores++;
+          if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED) switch event.value {
+            case Digital(enabled):
+              if (!enabled) terminalEvents++;
+            case _:
+          }
+        }
+        // The terminal SetOutput(Keep) already owns the channel at an
+        // endpoint hold. It must not restore the earlier active-path latch.
+        check(terminalEvents == 1 && restores == (emptyEndpointSuffix ? 0 : 1),
+          'resumed program retains terminal/process ownership: endpoint=$endpoint scheduled=$terminalEvents restores=$restores');
+        Sys.println("PROGRAM_PATH_CONTROL " + haxe.Json.stringify({
+          shaped: shaped,
+          endpoint: endpoint,
+          rapidRequests: rapidRequests,
+          movingOverride: movingOverride,
+          shapingOwner: shaped ? (nativeShaper == null ? "joint-zv" : "scalar-" + nativeShaper) : "none",
+          curved: curve != null,
+          curveConfigSha256: curve == null ? null : curve.configSha256,
+          requestOffsetMs: requestOffsetMs,
+          requestOnArc: requestOnArc,
+          requestAnchorMs: requestAnchorMs,
+          requestAnchorPosition: requestAnchorPosition,
+          postOverrideMs: postOverrideTicks,
+          terminalPosition: [goal.x, goal.y, goal.z],
+          fixture: fixtureDescription,
+          requestPhase: requestPhase,
+          resumeFeedOverride: resumeFeed,
+          starvation: starvation,
+          hostUpdateSeconds: hostTicks * 0.001,
+          publicationSeconds: compiler.maximumPathPlanSeconds,
+          overrideRequestWallSeconds: overrideRequestWallSeconds,
+          holdRequestWallSeconds: holdRequestWallSeconds,
+          timeToHeldSeconds: starvation ? null : (heldTick - requestTick) * 0.001,
+          starvationProgramToHeldSeconds: starvation ? (heldTick - programStartTick) * 0.001 : null,
+          completionChecked: true,
+          cycleSeconds: (tick - programStartTick) * 0.001,
+          ownerPeriodSeconds: 0.001
+        }));
+        check(motion.shutdownPlanning() == 0, "path-control worker retires before simulation teardown");
+      } catch (error:Dynamic) {
+        motion.shutdownPlanning();
+        harness.dispose();
+        throw error;
+      }
+      harness.dispose();
+    }
+  }
+
   public function testProgramStartTolerances():Void {
     var blueprint =
       MachineKitRobotCompiler.compileGantry(new machinekit.gantry.Gantry(new machinekit.gantry.GantrySpec(80, 80, 80)),
@@ -107,6 +888,7 @@ class ProgramTests extends MotionKitTestSupport {
       speeds,
       accelerations,
       jerks,
+      [for (_ in jerks) "ProgramTests explicit scenario jerk input"],
       new StartTolerances([0.00001], [for (_ in ids) 0.02], [for (_ in ids) 0.02])) catch (_:Dynamic) rejectedLength =
       true;
     check(rejectedLength, "program compiler rejects incomplete start tolerances");
@@ -125,6 +907,7 @@ class ProgramTests extends MotionKitTestSupport {
       speeds,
       accelerations,
       jerks,
+      [for (_ in jerks) "ProgramTests explicit scenario jerk input"],
       new StartTolerances([for (scale in scales) 0.00001 * scale],
       [for (scale in scales) 0.02 * scale],
       [for (scale in scales) 0.02 * scale]),
@@ -312,6 +1095,7 @@ class ProgramTests extends MotionKitTestSupport {
       [for (_ in 0...7) 2.0],
       [for (_ in 0...7) 4.0],
       [for (_ in 0...7) 20.0],
+      [for (_ in 0...7) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(7, 0.02, 0.02, 0.02));
     var line = compiler.compile(new MotionProgram([MotionOp.MoveL(endPose, "work", 0.1, Blend.ExactStop)]),
       start,
@@ -445,6 +1229,7 @@ class ProgramTests extends MotionKitTestSupport {
       [for (_ in 0...8) 1.0],
       [for (_ in 0...8) 2.0],
       [for (_ in 0...8) 20.0],
+      [for (_ in 0...8) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(8, 0.02, 0.02, 0.02),
       null,
       0.0025);
@@ -532,6 +1317,7 @@ class ProgramTests extends MotionKitTestSupport {
       velocity,
       acceleration,
       jerk,
+      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
     var start = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
     var goal = start.copy();
@@ -549,6 +1335,25 @@ class ProgramTests extends MotionKitTestSupport {
       "program compiler reaches the MoveJ target",
       1e-6);
     compiled.dispose();
+
+    // Single-coordinate moves are valid without a coupling projection.
+    for (target in [MoveTarget.JointPosition(0, goal[0]), MoveTarget.JointOffset(0, 0.05)]) {
+      var single = compiler.compile(new MotionProgram([MotionOp.MoveJ(target, new MotionOptions(), Blend.ExactStop)]),
+        start,
+        Int64.ofInt(100));
+      try {
+        var plan = single.blocks[0].plans[0];
+        var end = plan.evaluate(plan.durationSeconds).positions;
+        for (joint in 0...6) near(end[joint],
+          goal[joint],
+          "uncoupled single-coordinate move preserves the other joints",
+          1e-6);
+      } catch (error:Dynamic) {
+        single.dispose();
+        throw error;
+      }
+      single.dispose();
+    }
 
     var outputBeforeWait = compiler.compile(new MotionProgram([
       MotionOp.SetOutput("spindle.speed", EventValue.Analog(8000.0)),
@@ -640,6 +1445,7 @@ class ProgramTests extends MotionKitTestSupport {
       velocity,
       acceleration,
       jerk,
+      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
     var poseTarget = new Pose3(0.25);
     var seededPoseMove =
@@ -659,6 +1465,7 @@ class ProgramTests extends MotionKitTestSupport {
       velocity,
       acceleration,
       jerk,
+      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
     var fallbackPoseMove =
       fallbackPoseCompiler.compile(new MotionProgram([MotionOp.MoveJ(MoveTarget.PoseTarget(poseTarget, "work", null),
@@ -677,6 +1484,7 @@ class ProgramTests extends MotionKitTestSupport {
       velocity,
       acceleration,
       jerk,
+      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02),
       null,
       0.05,
@@ -701,6 +1509,7 @@ class ProgramTests extends MotionKitTestSupport {
       velocity,
       acceleration,
       jerk,
+      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02),
       null,
       0.05);
@@ -746,7 +1555,6 @@ class ProgramTests extends MotionKitTestSupport {
       [0.0, 0.0, 0.0, 0.0, 0.1, 0.0],
       Int64.ofInt(503),
       0,
-      1.0,
       cornerBlocks);
     var delivered:Array<Int> = [];
     while (stepping.step()) delivered.push(cornerBlocks.blocks[0].plans.length);
@@ -766,6 +1574,7 @@ class ProgramTests extends MotionKitTestSupport {
       velocity,
       acceleration,
       jerk,
+      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02),
       null,
       0.05);
@@ -795,6 +1604,7 @@ class ProgramTests extends MotionKitTestSupport {
       velocity,
       acceleration,
       jerk,
+      [for (_ in jerk) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02),
       null,
       0.005);
@@ -849,6 +1659,7 @@ class ProgramTests extends MotionKitTestSupport {
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 4.0],
       [for (_ in 0...6) 20.0],
+      [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
     var start = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
     var ops:Array<MotionOp> = [];
@@ -860,7 +1671,7 @@ class ProgramTests extends MotionKitTestSupport {
     }
     var program = new MotionProgram(ops);
     var compiled = compiler.compile(program, start, Int64.ofInt(300));
-    var planner = new ProgramPlanner(compiler, program, start, Int64.ofInt(300), 0, 1.0, 1e9);
+    var planner = new ProgramPlanner(compiler, program, start, Int64.ofInt(300), 0, 1e9);
     while (!planner.blocks.done && planner.failure == null) planner.waitForMore();
     var planned = planner.blocks.finishedBlocks();
     var same = planner.failure == null && planned.length == compiled.blocks.length;
@@ -879,7 +1690,7 @@ class ProgramTests extends MotionKitTestSupport {
     compiled.dispose();
 
     // With almost no lookahead, the worker delivers one plan beyond those started, then waits.
-    var paced = new ProgramPlanner(compiler, program, start, Int64.ofInt(400), 0, 1.0, 1e-6);
+    var paced = new ProgramPlanner(compiler, program, start, Int64.ofInt(400), 0, 1e-6);
     paced.waitForMore();
     Sys.sleep(0.2);
     paced.poll();
@@ -897,8 +1708,8 @@ class ProgramTests extends MotionKitTestSupport {
 
     // Keep both workers waiting on bounded lookahead before checking their registration.
     // An unbounded worker may finish before active() is observed.
-    var running = new ProgramPlanner(compiler, program, start, Int64.ofInt(500), 0, 1.0, 1e-6);
-    var waiting = new ProgramPlanner(compiler, program, start, Int64.ofInt(600), 0, 1.0, 1e-6);
+    var running = new ProgramPlanner(compiler, program, start, Int64.ofInt(500), 0, 1e-6);
+    var waiting = new ProgramPlanner(compiler, program, start, Int64.ofInt(600), 0, 1e-6);
     running.waitForMore();
     waiting.waitForMore();
     check(ProgramPlanner.active() >= 2, "planners with a worker still going are counted");
@@ -927,6 +1738,7 @@ class ProgramTests extends MotionKitTestSupport {
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 4.0],
       [for (_ in 0...6) 20.0],
+      [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
     var ready = false,
       motion = new ManipulatorMotion(robot,
@@ -945,9 +1757,9 @@ class ProgramTests extends MotionKitTestSupport {
     ]);
     var compiled = compiler.compile(program, origin, Int64.ofInt(700));
     var workers = ProgramPlanner.active();
-    motion.setSpeedOverride(0.5);
-    throws(() -> motion.runCompiled(compiled), "compiled submission rejects a different execution speed override");
-    motion.setSpeedOverride(1.0);
+    throws(() -> motion.setSpeedOverride(0.5),
+      "an executor without a published clock rejects feed override before submission");
+    near(motion.speedOverride, 1.0, "rejected idle override preserves the validated execution clock", 0);
     motion.runCompiled(compiled);
     compiled.dispose(); // Ownership moved; this must not destroy queued plans.
     throws(() -> ProgramPlanner.fromCompiled(compiled,
@@ -1110,6 +1922,7 @@ class ProgramTests extends MotionKitTestSupport {
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 4.0],
       [for (_ in 0...6) 20.0],
+      [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
     var unsupported = new RuntimeRobotAdapter("unsupported-arm",
       runtime,
@@ -1254,7 +2067,6 @@ class ProgramTests extends MotionKitTestSupport {
       origin,
       Int64.ofInt(900),
       0,
-      1.0,
       1e-6);
     independent.waitForMore();
     check(pathMotion.shutdownPlanning() == 0, "scoped shutdown joins the motion's already-aborted planning workers");
@@ -1291,6 +2103,7 @@ class ProgramTests extends MotionKitTestSupport {
         [for (_ in 0...6) 2.0],
         [for (_ in 0...6) 4.0],
         [for (_ in 0...6) 20.0],
+        [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
         StartTolerances.uniform(6, 0.02, 0.02, 0.02));
       var motion = new ManipulatorMotion(robot,
         compiler,
@@ -1338,6 +2151,7 @@ class ProgramTests extends MotionKitTestSupport {
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 4.0],
       [for (_ in 0...6) 20.0],
+      [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
     var motion = new ManipulatorMotion(robot, compiler, (_) -> null, () -> runtime.pollEvents());
     var origin = [0.2, -0.4, 0.6, 0.1, 0.4, -0.2];
@@ -1488,6 +2302,7 @@ class ProgramTests extends MotionKitTestSupport {
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 4.0],
       [for (_ in 0...6) 20.0],
+      [for (_ in 0...6) "ProgramTests explicit scenario jerk input"],
       StartTolerances.uniform(6, 0.02, 0.02, 0.02));
     var motion = new ManipulatorMotion(robot, compiler, (_) -> null, () -> runtime.pollEvents());
     var target = [0.08, 0.0, 0.0, 0.0, 0.0, 0.0];
@@ -1677,5 +2492,54 @@ private class SeededPoseProbeSolver extends WristBranchSolver {
     sampleCalls++;
     final solution = super.solvePose(target, [for (_ in 0...6) 0.0], tolerance, freedom);
     return solution == null ? [] : [solution];
+  }
+}
+
+/** Observe successfully submitted publications without replacing the transport
+ * or inferring device latency from host-side source replacement callbacks.
+ */
+private class PublicationObservingRobot extends SimulatedRobot {
+  public var publicationObserver:Null<robotkit.execution.ExecutionPlanSubmission->Void>;
+
+  override public function submit(command:robotkit.core.RobotCommand):Void {
+    super.submit(command);
+    switch command {
+      case ExecutionPlan(plan):
+        var observer = publicationObserver;
+        if (observer != null) observer(plan);
+      case _:
+    }
+  }
+}
+
+
+/** Exact diagnostic capture of the accepted executor publication boundary. */
+private class PublishedSourceExport {
+  public static function capture(plan:robotkit.execution.ExecutionPlanSubmission):Dynamic {
+    var clock = plan.pathClock;
+    if (clock == null || clock.restartFromHeld || Int64.compare(plan.replaceAfterPlanId,
+      Int64.ofInt(0)) != 0) throw "Nominal source export needs an ordinary published-clock window";
+    return {planId: Int64.toStr(plan.planId),
+      modelRevision: Int64.toStr(plan.modelRevision), calibrationRevision: Int64.toStr(plan.calibrationRevision),
+      endsAtRest: plan.endsAtRest, startPosition: plan.startPosition.toArray(),
+      startVelocity: plan.startVelocity.toArray(), startAcceleration: plan.startAcceleration.toArray(),
+      positionTolerances: plan.positionTolerances.toArray(), velocityTolerances: plan.velocityTolerances.toArray(),
+      accelerationTolerances: plan.accelerationTolerances.toArray(), clock: {
+        widthPeriods: clock.widthPeriods,
+        primaryDurationNs: Int64.toStr(clock.primaryDurationNs),
+        margin: clock.derivativeMargin
+      }, segments: [for (segment in plan.segments) {
+        startNs: Int64.toStr(segment.timeFromStartNs),
+        durationNs: Int64.toStr(segment.durationNs), coefficients: segment.coefficients
+      }], events: [for (event in plan.events) {timeNs: Int64.toStr(event.timeNs),
+      channel: event.channel, holdPolicy: Type.enumIndex(event.holdPolicy), value: switch event.value {
+        case Digital(value):
+          {kind: 1, digital: value ? 1 : 0, analog: 0.0, command: "", argument: 0.0};
+        case Analog(value):
+          {kind: 2, digital: 0, analog: value, command: "", argument: 0.0};
+        case Process(command, argument):
+          {kind: 3, digital: 0, analog: 0.0, command: command, argument: argument};
+      }
+    }]};
   }
 }

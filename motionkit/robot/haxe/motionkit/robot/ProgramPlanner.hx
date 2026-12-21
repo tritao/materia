@@ -21,7 +21,7 @@ private enum PlannedStep {
   which `poll`s them into `blocks`. A single-threaded Wasm host advances the same
   compilation cooperatively on demand, retaining bounded lookahead. The worker owns the compilation; the frame
   thread owns `blocks` and every plan in it, so neither touches the other's
-  objects. A speed scale set while planning applies to motion not yet planned.
+  objects.
 
   A worker is inside MotionKit's native library while it plans, and `dispose` returns at once without waiting for it:
   the worker finishes the plan it is on and stops. A process that exits while workers are still planning runs the
@@ -46,14 +46,13 @@ class ProgramPlanner {
   var outbox:Array<PlannedStep> = [];
   final plannedSeconds:Array<Float> = [];
   var startedPlans:Int = 0;
-  var speedScale:Float;
   var cancelled:Bool = false;
   var stopped:Bool = false;
   var fixedPlans:Bool = false;
   var planningSeconds:Float = 0.0;
   var numericIkSolves:Int = 0;
   #if wasm
-  var cooperative:Null<ProgramCompilation>;
+  var cooperative:Null<ProgramPlanningWork>;
   #end
 
   /** Worker CPU-phase wall time, excluding lookahead waits, and numeric pose queries. */
@@ -70,13 +69,11 @@ class ProgramPlanner {
       initialQ:Array<Float>,
       firstPlanId:Int64,
       firstOp:Int,
-      speedScale:Float,
       lookaheadSeconds:Float,
       ?compiled:CompiledProgram) {
     if (!Math.isFinite(lookaheadSeconds)
       || lookaheadSeconds <= 0.0) throw "Planning lookahead must be finite and positive";
     this.lookaheadSeconds = lookaheadSeconds;
-    this.speedScale = speedScale;
     nextPlanId = firstPlanId;
     if (compiled != null) {
       for (block in compiled.blocks) if (!block.complete || block.plans.length != block.opIndices.length
@@ -112,7 +109,15 @@ class ProgramPlanner {
     var workerCompiler = compiler.forWorker();
     if (workerCompiler.maximumPathPlanSeconds == null || workerCompiler.maximumPathPlanSeconds
       > lookaheadSeconds) workerCompiler.maximumPathPlanSeconds = lookaheadSeconds;
-    var compilation = workerCompiler.begin(program, initialQ, firstPlanId, firstOp, speedScale, new WorkerSink(this));
+    var sink = new WorkerSink(this);
+    var compilation:ProgramPlanningWork;
+    var preparedAt = Sys.time();
+    try compilation = workerCompiler.begin(program, initialQ, firstPlanId, firstOp, sink);
+    catch (error:Dynamic) {
+      dispose();
+      throw error;
+    }
+    planningSeconds += Sys.time() - preparedAt;
     var self = this;
     registry.acquire();
     live.push(this);
@@ -120,14 +125,21 @@ class ProgramPlanner {
     #if wasm
     cooperative = compilation;
     #else
-    Thread.spawn("ProgramPlanner", () -> self.work(compilation));
+    try Thread.spawn("ProgramPlanner", () -> self.work(compilation))
+    catch (error:Dynamic) {
+      // Registration and source ownership precede thread launch. A refused
+      // launch must retire both, just as a completed worker does.
+      finishCompilation(compilation);
+      dispose();
+      throw error;
+    }
     #end
   }
 
   /** Adopt checked plans without another compilation or a worker thread. */
   public static function fromCompiled(compiled:CompiledProgram, firstPlanId:Int64):ProgramPlanner {
     if (compiled == null) throw "A compiled program is required";
-    return new ProgramPlanner(null, null, [], firstPlanId, 0, 1.0, 1.0, compiled);
+    return new ProgramPlanner(null, null, [], firstPlanId, 0, 1.0, compiled);
   }
 
   /** How many planners have a worker that has not stopped yet. */
@@ -200,14 +212,7 @@ class ProgramPlanner {
     condition.release();
   }
 
-  public function setSpeedScale(scale:Float):Void {
-    if (!Math.isFinite(scale) || scale <= 0.0) throw "Program speed scale must be finite and positive";
-    if (fixedPlans
-      && scale != speedScale) throw "Compiled motion has a fixed clock; speed changes require recompilation";
-    condition.acquire();
-    speedScale = scale;
-    condition.release();
-  }
+
 
   /** Stops the worker and disposes every plan, delivered or not. Returns at once. */
   public function dispose():Void {
@@ -243,7 +248,7 @@ class ProgramPlanner {
   }
 
   /** The worker: plans while less than the lookahead waits beyond the started plans. */
-  function work(compilation:ProgramCompilation):Void {
+  function work(compilation:ProgramPlanningWork):Void {
     try {
       while (true) {
         condition.acquire();
@@ -260,7 +265,7 @@ class ProgramPlanner {
     finishCompilation(compilation);
   }
 
-  function finishCompilation(compilation:ProgramCompilation):Void {
+  function finishCompilation(compilation:ProgramPlanningWork):Void {
     #if wasm
     cooperative = null;
     #end
@@ -275,12 +280,10 @@ class ProgramPlanner {
   }
 
   /** Both schedulers advance the same compilation and account for the same planning work. */
-  function advanceCompilation(compilation:ProgramCompilation):Bool {
-    condition.acquire();
-    compilation.speedScale = speedScale;
-    condition.release();
-    var numeric:Null<ManipulatorKinematics> = Std.isOfType(compilation.compiler.solver,
-      ManipulatorKinematics) ? cast compilation.compiler.solver : null;
+  function advanceCompilation(compilation:ProgramPlanningWork):Bool {
+    var compiler = compilation.workerCompiler();
+    var numeric:Null<ManipulatorKinematics> = Std.isOfType(compiler.solver,
+      ManipulatorKinematics) ? cast compiler.solver : null;
     var before = numeric == null ? 0 : numeric.manipulator.numericSolveCount();
     var began = Sys.time();
     var more = compilation.step();

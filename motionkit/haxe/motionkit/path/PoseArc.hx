@@ -16,7 +16,7 @@ class PoseArc implements PosePrimitive implements PosePositionBound {
   final center:Array<Float>;
   final u:Array<Float>;
   final v:Array<Float>;
-  final radius:Float;
+  public final radius:Float;
   final sweep:Float;
 
   public function new(start:PoseWaypoint, via:PoseWaypoint, end:PoseWaypoint, policy:OrientationPolicy, feed:Float) {
