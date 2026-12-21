@@ -5367,7 +5367,7 @@ class ProjectSourceTests {
   /** The moving-table mill machines its single-tool bearing block in the shared backend. */
   static function checkBenchMill(root:String, dt:Float = 0.01):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/bench-mill/materia.project.json").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/bench-mill/materia.bench.project.json").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill project has no assembly definition";
@@ -6493,9 +6493,14 @@ class ProjectSourceTests {
       if (machineRobot == null) throw "Tending CNC controller disappeared after reaching its load position";
       var armContacts = [for (contact in physicalSimulation.robotContacts(machineRuntime)) if (contact.otherKind
         == robotkit.runtime.RobotContactOtherKind.RobotLink && contact.active) contact];
+      var machineLinks = machineRobot.description().links;
       check(armContacts.length == 0,
         'the checked ready pose leaves the CNC machine physically clear at its load position; '
-        + 'contacts=${[for (contact in armContacts) "${contact.otherRobot}/${contact.otherLink} on ${contact.linkIndex}"].join("; ")}');
+        + 'contacts=' + [for (contact in armContacts) {
+          var a = contact.linkIndex >= 0 && contact.linkIndex < machineLinks.length ? machineLinks[contact.linkIndex] : Std.string(contact.linkIndex);
+          var b = contact.otherRobot == 0 && contact.otherLink >= 0 && contact.otherLink < machineLinks.length ? machineLinks[contact.otherLink] : '${contact.otherRobot}/${contact.otherLink}';
+          '$b on $a d=${contact.distance}';
+        }].join("; "));
       simulation.step();
       request(RobotInterfaceChannels.REQUEST_DOOR_OPEN, RobotInterfaceChannels.DOOR_OPEN, 800);
       var blankObject = simulation.environmentObject("project:interface-test-blank");
@@ -9463,7 +9468,7 @@ class ProjectSourceTests {
 
   static function checkMillBrakeProject(root:String):Void {
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/machinekit/examples/bench-mill/materia.project.json").unwrap().toString());
+      + "/machinekit/examples/bench-mill/materia.bench.project.json").unwrap().toString());
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill brake check has no assembly definition";
     checkMillBrake(AssemblySimulationBridge.toRobotModel(definition, generated.physical).model);
