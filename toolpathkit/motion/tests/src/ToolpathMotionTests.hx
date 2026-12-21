@@ -14,7 +14,7 @@ import motionkit.program.MotionOp;
 import motionkit.path.CornerBlender;
 import motionkit.path.GeometricPath;
 import motionkit.path.PathPoint;
-import motionkit.path.ArcSegment;
+import std.Int64;
 import std.Int64;
 class ToolpathMotionTests {
   static function acceptsBinding(binding:ToolpathMotionBinding):Void {}
@@ -294,9 +294,31 @@ class ToolpathMotionTests {
       [0.0001, 0.0005],
       Math.PI * 5.0 / 6.0);
     if (corners.path.primitives.length != 5) throw "both per-corner tolerances must blend";
-    var first:ArcSegment = cast corners.path.primitives[1];
-    var second:ArcSegment = cast corners.path.primitives[3];
-    if (first.radius >= second.radius) throw "smaller corner tolerance must create a tighter fillet";
+    var first = corners.path.primitives[1];
+    var second = corners.path.primitives[3];
+    if (Math.abs(first.curvatureAt(first.length() * 0.5)) <= Math.abs(second.curvatureAt(second.length()
+      * 0.5))) throw "smaller corner tolerance must create a tighter G2 blend";
+    for (tolerance in [0.0, 0.0001]) {
+      var tangentResult = ToolpathMotion.lower(pathProgram([
+        ToolpathOp.Move(Cut, PathGeometry.Line(new Point3(0, 0, 0), new Point3(0.05, 0, 0)), 0.01, tolerance, origin),
+        ToolpathOp.Move(Cut,
+          PathGeometry.Arc(new Point3(0.05, 0.02, 0), 0.02, -Math.PI * 0.5, Math.PI * 0.5),
+          0.01,
+          tolerance,
+          origin)
+      ]),
+        new MachineBinding("work", "x", "y", "z", 0.2, new toolpathkit.motion.ToolpathChannels("")));
+      var tangentProgram = tangentResult.program;
+      if (tangentProgram == null || tangentProgram.ops.length != 1) throw "Tangent contour must remain one authored op";
+      switch tangentProgram.ops[0] {
+        case FollowPath(path, _, _, _):
+          var expectedSections = tolerance == 0.0 ? 2 : 1;
+          if (motionkit.robot.ProgramCompiler.timingSections(cast path).length
+            != expectedSections) throw "A tangent curvature step must stop unless a G2 transition fits";
+        case _:
+          throw "Tangent contour did not lower to a path";
+      }
+    }
     var eventResult = ToolpathMotion.lower(pathProgram([
       ToolpathOp.Move(Cut, PathGeometry.Line(new Point3(0, 0, 0), new Point3(0.01, 0, 0)), 0.01, 0.0002, origin),
       ToolpathOp.Coolant(true, false, origin),
@@ -336,7 +358,7 @@ class ToolpathMotionTests {
     }
     printerLowering(origin);
     extruderLowering(origin);
-    Sys.println("ToolpathKit Motion tests passed (18 assertions)");
+    Sys.println("ToolpathKit Motion tests passed (22 assertions)");
     Sys.println('Toolpath accuracy tests passed (${ToolpathAccuracyTests.run()} assertions)');
     MachiningRunTests.run();
     ToolpathScenarioTests.main();

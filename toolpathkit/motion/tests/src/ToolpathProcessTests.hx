@@ -4,11 +4,16 @@ import toolpathkit.tool.Tool;
 import cadkit.modeling.AssemblyModel;
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
+import motionkit.event.ChannelKind;
 import motionkit.event.EventValue;
 import motionkit.robot.AxisKinematics;
 import motionkit.robot.ManipulatorMotion;
 import machinekit.motionbridge.MachineKitRobotCompiler;
 import robotkit.simulation.SimulationHarness;
+import machinekit.motionbridge.MachineKitRobotCompiler;
+import robotkit.model.JointType;
+import robotkit.simulation.SimulationHarness;
+import RobotKitRuntime;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
@@ -96,10 +101,17 @@ class ToolpathProcessTests extends ToolpathTestSupport {
         if (blueprint.model.joints[joint].id == coupling.leader) leader = joint;
         if (blueprint.model.joints[joint].id == coupling.follower) follower = joint;
       }
-      for (degree in 0...segment.coefficients[leader].length) maximumCouplingResidual =
-        Math.max(maximumCouplingResidual,
-        Math.abs(segment.coefficients[follower][degree]
-        - coupling.ratio * segment.coefficients[leader][degree] - (degree == 0 ? coupling.offset : 0.0)));
+      // Bound the continuous position residual on normalized time [0, 1].
+      // Raw coefficients have different units and become large on short spans.
+      var seconds = Int64.toFloat(segment.durationNs) * 1e-9;
+      var timePower = 1.0;
+      var residualBound = 0.0;
+      for (degree in 0...segment.coefficients[leader].length) {
+        residualBound += Math.abs(segment.coefficients[follower][degree]
+          - coupling.ratio * segment.coefficients[leader][degree] - (degree == 0 ? coupling.offset : 0.0)) * timePower;
+        timePower *= seconds;
+      }
+      maximumCouplingResidual = Math.max(maximumCouplingResidual, residualBound);
     }
     check(maximumCouplingResidual <= 1e-6,
       'physical gantry path preserves coupling polynomial (residual=$maximumCouplingResidual)');
@@ -133,7 +145,7 @@ class ToolpathProcessTests extends ToolpathTestSupport {
     homeGantryFixture(blueprint, runtime, simulationHarness, robot);
     var state = runtime.snapshot();
     var binding = new toolpathkit.motion.ToolpathMotionBinding(cnc.binding,
-      blueprint,
+      ToolpathTestSupport.statedDrives(blueprint),
       state.modelRevision,
       state.calibrationRevision);
     var motion = new ManipulatorMotion(robot,

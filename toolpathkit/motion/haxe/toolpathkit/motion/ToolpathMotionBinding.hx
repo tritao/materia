@@ -18,6 +18,25 @@ class ToolpathMotionBinding {
   public final solver:AxisKinematics;
   public final compiler:ProgramCompiler;
 
+  static function statedJerk(bound:robotkit.model.JointLimits, id:String):Float {
+    if (bound.maxJerk == null) throw 'CNC joint "$id" needs a stated drive jerk ceiling and source';
+    return bound.requireJerk();
+  }
+
+  static function reachesDrive(model:robotkit.model.RobotModel, id:String):Bool {
+    var reached = [id], next = 0;
+    while (next < reached.length) {
+      var current = reached[next++];
+      for (actuator in model.actuators) switch actuator.transmission {
+        case SimpleTransmission(target, _, _):
+          if (target == current) return true;
+      }
+      for (coupling in model.couplings) if (coupling.leader == current
+        && reached.indexOf(coupling.follower) < 0) reached.push(coupling.follower);
+    }
+    return false;
+  }
+
   /**
     `heldJoints` are joints the XYZ axes do not move and this binding does not plan (a printer's extruder
     and the motor that turns it): they hold their position.
@@ -26,7 +45,8 @@ class ToolpathMotionBinding {
       blueprint:MotionSystemBlueprint,
       ?modelRevision:Int64,
       ?calibrationRevision:Int64,
-      ?heldJoints:Array<String>) {
+      ?heldJoints:Array<String>,
+      ?timing:motionkit.planner.PathTimingBackend) {
     if (machine == null || blueprint == null) throw "CNC binding needs a machine and motion-system blueprint";
     this.machine = machine;
     this.blueprint = blueprint;
@@ -67,9 +87,15 @@ class ToolpathMotionBinding {
     var limits = new ValidationLimits(count,
       modelRevision == null ? Int64.ofInt(blueprint.runtime.revision) : modelRevision,
       calibrationRevision == null ? Int64.ofInt(blueprint.runtime.calibrationRevision) : calibrationRevision);
+    if (blueprint.runtime.clockAdmission != null) {
+      var admission = blueprint.runtime.clockAdmission;
+      admission.validateCoordinates([for (joint in blueprint.model.joints) joint.id]);
+      limits.admitClockSteps(admission);
+    }
     var velocity = [for (_ in 0...count) 0.0];
     var acceleration = [for (_ in 0...count) 0.0];
     var jerk = [for (_ in 0...count) 0.0];
+    var sources = [for (_ in 0...count) ""];
     var jump = [for (_ in 0...count) 0.1];
     for (axis in [solver.x, solver.y, solver.z]) {
       if (axis.maxVelocity <= 0.0
@@ -79,7 +105,11 @@ class ToolpathMotionBinding {
         var scale = Math.abs(axis.jointScale(entry));
         velocity[joint] = axis.maxVelocity * scale;
         acceleration[joint] = axis.maxAcceleration * scale;
-        jerk[joint] = acceleration[joint] * 25.0;
+        // Every coupled motor is retained as its own certified row below.
+        // Avoid allocating its jerk a second time through an independent-axis box.
+        var drive = blueprint.model.coupledLimits(blueprint.model.joints[joint].id, null, true);
+        jerk[joint] = statedJerk(drive, blueprint.model.joints[joint].id);
+        sources[joint] = drive.jerkSource;
         jump[joint] = Math.max(0.1, 0.1 * scale);
       }
     }
@@ -87,7 +117,7 @@ class ToolpathMotionBinding {
     // drive's (its motor through the gears); the melt-rate limit is applied to the speed of the moves that feed it.
     var printer = machine.printer;
     var advanceJoint = -1;
-    var driveVelocity = 0.0, driveAcceleration = 0.0;
+    var driveVelocity = 0.0, driveAcceleration = 0.0, driveJerk = 0.0;
     if (printer != null) {
       var extruder = -1;
       for (joint in 0...count) if (blueprint.model.joints[joint].id == printer.extruderJoint) extruder = joint;
@@ -95,22 +125,27 @@ class ToolpathMotionBinding {
       // A planning model of the axes alone holds the drive's limits on the joint; the full machine derives them.
       var own = blueprint.model.joints[extruder].limits;
       var drive = own.velocity != null
-        && own.maxAcceleration != null ? own : blueprint.model.coupledLimits(printer.extruderJoint,
+        && own.maxAcceleration != null
+        && own.maxJerk != null ? own : blueprint.model.coupledLimits(printer.extruderJoint,
         new robotkit.model.SteadyLoads());
       velocity[extruder] = drive.requireVelocity();
       acceleration[extruder] = drive.requireAcceleration();
       var advance = motionkit.robot.PressureAdvanceLimits.planning(velocity[extruder],
         acceleration[extruder],
+        statedJerk(drive, printer.extruderJoint),
         printer.pressureAdvance,
         printer.pressureAdvanceWindow);
       if (printer.pressureAdvance > 0.0) {
         advanceJoint = extruder;
         driveVelocity = velocity[extruder];
         driveAcceleration = acceleration[extruder];
+        driveJerk = statedJerk(drive, printer.extruderJoint);
       }
       velocity[extruder] = advance.velocity;
       acceleration[extruder] = advance.acceleration;
       jerk[extruder] = advance.jerk;
+      sources[extruder] = drive.jerkSource + (printer.pressureAdvance > 0.0 ? "; pressure-advance V/A/J reserve, lead "
+        + printer.pressureAdvance + ", window " + printer.pressureAdvanceWindow : "");
       jump[extruder] = 0.1;
       printer.bind(extruder);
     }
@@ -124,7 +159,8 @@ class ToolpathMotionBinding {
       if (own.velocity == null || own.maxAcceleration == null) continue;
       velocity[joint] = own.requireVelocity();
       acceleration[joint] = own.requireAcceleration();
-      jerk[joint] = acceleration[joint] * 25;
+      jerk[joint] = statedJerk(own, id);
+      sources[joint] = own.jerkSource;
       jump[joint] = 0.1;
     }
     // A joint that follows several axes (a CoreXY motor's pulley) belongs to none, and the plan times it as a column of
@@ -139,6 +175,7 @@ class ToolpathMotionBinding {
       follower: ids.indexOf(coupling.follower), ratio: coupling.ratio, offset: coupling.offset
     }], count);
     var derivedLimits = [for (_ in 0...count) false];
+    var geometricJerk = [for (_ in 0...count) false];
     for (joint in projection.followers) if (velocity[joint] <= 0.0) {
       var terms = projection.termsOf(joint);
       var ready = true;
@@ -153,18 +190,31 @@ class ToolpathMotionBinding {
         var scale = Math.abs(term.ratio);
         velocity[joint] += scale * velocity[term.leader];
         acceleration[joint] += scale * acceleration[term.leader];
-        jerk[joint] += scale * jerk[term.leader];
         jump[joint] += scale * jump[term.leader];
       }
-      var own = blueprint.model.coupledLimits(ids[joint], null, true).velocity;
+      var physical = blueprint.model.coupledLimits(ids[joint], null, true);
+      // A sum of axis requests is not a drive jerk rating, especially for CoreXY.
+      if (physical.maxJerk != null || reachesDrive(blueprint.model, ids[joint])) {
+        jerk[joint] = statedJerk(physical, ids[joint]);
+        sources[joint] = physical.jerkSource;
+      } else {
+        // Passive idlers have no independent drive ceiling. This finite
+        // certificate bound follows the exact authored coupling identity.
+        geometricJerk[joint] = true;
+        for (term in terms) jerk[joint] += Math.abs(term.ratio) * jerk[term.leader];
+        sources[joint] =
+          'Passive joint "${ids[joint]}": derivative of the exact coupling identity, bounded by stated leader jerks';
+      }
+      var own = physical.velocity;
       if (own != null && own > 0.0) velocity[joint] = Math.min(velocity[joint], own);
     }
     // Timing reserves belong to the unadvanced path. Certify the executed trajectory against the drive's actual
     // capacity, including followers after the advance has been projected onto them.
-    var certifiedVelocity = velocity.copy(), certifiedAcceleration = acceleration.copy();
+    var certifiedVelocity = velocity.copy(), certifiedAcceleration = acceleration.copy(), certifiedJerk = jerk.copy();
     if (advanceJoint >= 0) {
       certifiedVelocity[advanceJoint] = driveVelocity;
       certifiedAcceleration[advanceJoint] = driveAcceleration;
+      certifiedJerk[advanceJoint] = driveJerk;
       var affected = [for (joint in 0...count) joint == advanceJoint];
       for (joint in projection.followers) {
         var terms = projection.termsOf(joint);
@@ -182,6 +232,10 @@ class ToolpathMotionBinding {
         var own = blueprint.model.coupledLimits(ids[joint], null, true).velocity;
         certifiedVelocity[joint] = own != null && own > 0.0 ? Math.min(v, own) : v;
         certifiedAcceleration[joint] = a;
+        if (geometricJerk[joint]) {
+          certifiedJerk[joint] = 0.0;
+          for (term in terms) certifiedJerk[joint] += Math.abs(term.ratio) * certifiedJerk[term.leader];
+        }
       }
     }
     for (joint in 0...count) {
@@ -193,7 +247,9 @@ class ToolpathMotionBinding {
         // trajectory validation still needs finite positive limit arrays.
         velocity[joint] = 1.0;
         acceleration[joint] = 1.0;
-        jerk[joint] = 25.0;
+        jerk[joint] = 1.0;
+        certifiedJerk[joint] = 1.0;
+        sources[joint] = "Structurally held joint: all derivatives identically zero; finite certificate bound 1";
         certifiedVelocity[joint] = velocity[joint];
         certifiedAcceleration[joint] = acceleration[joint];
       }
@@ -201,7 +257,7 @@ class ToolpathMotionBinding {
       if (bounds.lower < bounds.upper) limits.position(joint, bounds.lower, bounds.upper);
       limits.velocity(joint, certifiedVelocity[joint]);
       limits.acceleration(joint, certifiedAcceleration[joint]);
-      limits.jerk(joint, jerk[joint]);
+      limits.jerk(joint, certifiedJerk[joint]);
     }
     var startTolerances = new StartTolerances([for (_ in 0...count) machine.positionTolerance],
       [for (joint in 0...count) acceleration[joint] * blueprint.fixedTimestepSeconds],
@@ -212,8 +268,9 @@ class ToolpathMotionBinding {
       velocity,
       acceleration,
       jerk,
+      sources,
       startTolerances,
-      null,
+      timing,
       0.002,
       0.1,
       machine.positionTolerance,
@@ -224,6 +281,7 @@ class ToolpathMotionBinding {
       [for (joint in blueprint.model.joints) joint.id],
       blueprint.model.couplings,
       blueprint.fixedTimestepSeconds);
+    machine.setBlendContinuity(compiler.timing.boundsJerk() ? Curvature : Tangent);
     if (printer != null) {
       compiler.pressureAdvance = printer.pressureAdvance;
       compiler.pressureAdvanceWindow = printer.pressureAdvanceWindow;

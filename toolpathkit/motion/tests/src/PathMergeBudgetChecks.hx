@@ -2,6 +2,7 @@ import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.path.GeometricPath;
 import motionkit.path.LineSegment;
 import motionkit.path.PathPoint;
+import motionkit.path.PoseGeometry;
 import motionkit.path.PosePath;
 import motionkit.planner.JointPathSamples;
 import motionkit.planner.PathTimingLimits;
@@ -12,7 +13,6 @@ import motionkit.robot.ProgramCompiler.PendingMotion;
 import toolpathkit.motion.MachineBinding;
 import toolpathkit.motion.ToolpathChannels;
 import toolpathkit.motion.ToolpathMotionBinding;
-import toolpathkit.motion.ToolpathPosePrimitive;
 
 class PathMergeBudgetChecks {
   static function check(value:Bool, message:String):Void {
@@ -24,7 +24,7 @@ class PathMergeBudgetChecks {
       0.1,
       0.4);
     return new ToolpathMotionBinding(new MachineBinding("work", "x", "y", "z", 0.08, new ToolpathChannels("")),
-      blueprint);
+      ToolpathTestSupport.statedDrives(blueprint));
   }
   public static function run(binding:ToolpathMotionBinding):Void {
     var solver = binding.solver, map = solver.affineMap(), length = 0.01;
@@ -33,7 +33,7 @@ class PathMergeBudgetChecks {
     var zero = [for (_ in q0) 0.0];
     var curve = new JointPathSamples([0, length], [q0, q1], [map.columns[0], map.columns[0]], [zero, zero]);
     var line = new LineSegment(new PathPoint(0, 0, 0), new PathPoint(length, 0, 0));
-    var path = new PosePath("work", [new ToolpathPosePrimitive(line, 0.01, 1e-4, 0.02)]);
+    var path = new PosePath("work", [new PoseGeometry(line, 0.01, 1e-4, 0.02)]);
     var timing = new ToppraPathTiming();
     var timed = timing.time(curve,
       new PathTimingLimits(binding.compiler.maxVelocity, binding.compiler.maxAcceleration, [0.01]));

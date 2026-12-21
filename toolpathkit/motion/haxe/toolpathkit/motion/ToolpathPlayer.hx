@@ -283,10 +283,13 @@ class ToolpathPlayer implements SessionMember implements SessionPlanAhead {
 
   public function resume():Void motion.resume();
 
-  /** Sets the speed of every move, from 5% to 200% of the program's; it takes effect from motion not yet planned, about a second ahead. */
+  /** A visible explanation when this timing policy cannot accept feed changes. */
+  public function speedOverrideUnavailableReason():Null<String> return null;
+
+  /** Request positive feed through the executor's jerk-limited clock filter. Higher requests cap at 100%. */
   public function setSpeedOverride(scale:Float):Void {
     motion.setSpeedOverride(scale);
-    speedOverride = scale;
+    speedOverride = motion.speedOverride;
   }
 
   /** Nothing to retire here; a player that holds stock releases it. */

@@ -1,5 +1,8 @@
 import std.Int64;
+import std.Int64;
+import haxe.io.Bytes;
 import cnckit.CncCompiler;
+import motionkit.event.ChannelKind;
 import motionkit.event.EventValue;
 import toolpathkit.motion.ToolpathMotion;
 import toolpathkit.motion.ToolpathMotionBinding;
@@ -7,20 +10,51 @@ import motionkit.robot.ManipulatorMotion;
 import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.MotionSystem;
 import motionkit.robot.MotionSystemBlueprint;
+import motionkit.path.OrientationPolicy;
 import motionkit.program.MotionProgram;
+import robotkit.model.JointType;
 import robotkit.model.Actuator;
+import robotkit.simulation.SimulationHarness;
+import robotkit.model.Transmission;
 import robotkit.simulation.SimulationHarness;
 import robotkit.runtime.VirtualDeviceOptions;
 import robotkit.device.DeviceBinding;
 import robotkit.device.DeviceLayout;
+import robotkit.runtime.RobotRuntimeCompiler;
+import RobotKitRuntime;
 import robotkit.simulation.SimulatedRobot;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
 
 
 class ToolpathTestSupport extends MotionKitTestSupport {
+  /** Explicit synthetic drive data for these execution fixtures, never machine ratings. */
+  public static function statedDrives(blueprint:MotionSystemBlueprint):MotionSystemBlueprint {
+    for (joint in blueprint.model.joints) {
+      if (joint.type == robotkit.model.JointType.Fixed) continue;
+      var cap = joint.type == robotkit.model.JointType.Prismatic ? 20.0 : 20000.0;
+      var source = joint.type
+        == robotkit.model.JointType.Prismatic ? "Toolpath execution fixture: stated synthetic linear jerk 20 m/s^3"
+        : "Toolpath execution fixture: stated synthetic rotary jerk 20000 rad/s^3";
+      joint.limits.setJerk(cap, source);
+      if (joint.mechanicalLimits != null) joint.mechanicalLimits.setJerk(cap, source);
+    }
+    return blueprint;
+  }
+
+  /** Compile runtime limits after declaring this fixture's synthetic drives. */
+  public static function deployedDrives(blueprint:MotionSystemBlueprint):MotionSystemBlueprint {
+    statedDrives(blueprint);
+    var deployed = RobotRuntimeCompiler.compile(blueprint.model,
+      new robotkit.profile.RobotProfile(),
+      blueprint.runtime.revision,
+      blueprint.runtime.calibrationRevision);
+    deployed.ownerPeriodNs = blueprint.runtime.ownerPeriodNs;
+    return new MotionSystemBlueprint(blueprint.model, deployed, blueprint.axes, blueprint.fixedTimestepSeconds);
+  }
+
   public static function cncBinding(cnc:MotionCncRig, blueprint:MotionSystemBlueprint):ToolpathMotionBinding {
-    return new ToolpathMotionBinding(cnc.binding, blueprint);
+    return new ToolpathMotionBinding(cnc.binding, ToolpathTestSupport.statedDrives(blueprint));
   }
 
   public static function cncProgram(cnc:MotionCncRig, source:String):MotionProgram {
@@ -47,6 +81,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
       0.01,
       0.04);
+    blueprint = deployedDrives(blueprint);
     for (channel in ["spindle.speed",
       "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
       ProcessEventValue.Analog(0.0)));
@@ -107,15 +142,20 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     var motion = new ManipulatorMotion(robot,
       binding.compiler,
       channel -> channel == "spindle.at_speed" ? EventValue.Digital(true) : null,
-      () -> runtime.pollEvents());
+      () -> runtime.pollEvents(),
+      null,
+      null,
+      null,
+      new motionkit.robot.PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001));
     motion.run(program);
     var afterHome = robot.snapshot();
     check(motion.running,
       'CNC program starts: ${motion.failure}; observed=${afterHome.positions.toArray()}, '
       + 'setpoints=${afterHome.setpointPositions.toArray()}');
     var trace:Array<Float> = [];
-    var holdIssued = false, holdTicks = 0, linkCut = false;
+    var holdIssued = false, holdTicks = 0, linkCut = false, elapsedTicks = 0;
     for (tick in 0...3000) {
+      elapsedTicks = tick + 1;
       if (!linkCut) motion.update(0.01);
       simulationHarness.step();
       var q = robot.snapshot().positions.toArray();
@@ -166,7 +206,26 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       simulationHarness.dispose();
       return trace;
     }
-    check(motion.completed, 'CNC program completes: ${motion.failure}');
+    var finalSnapshot = robot.snapshot(), finalProgress = motion.progress();
+    Sys.println("CNC_PUBLISHED_FIXTURE " + haxe.Json.stringify({
+      virtualDevice: virtualDevice,
+      elapsedSeconds: elapsedTicks * 0.01,
+      completed: motion.completed,
+      running: motion.running,
+      failure: motion.failure,
+      held: holdIssued,
+      holdTicks: holdTicks,
+      state: Std.string(motion.sessionState()),
+      op: finalProgress.op,
+      pathDistance: finalProgress.pathDistance,
+      positions: finalSnapshot.positions.toArray(),
+      active: finalSnapshot.trajectoryActive,
+      queue: finalSnapshot.trajectoryQueueDepth,
+      safety: finalSnapshot.safety
+    }));
+    check(motion.completed,
+      'CNC program completes: ${motion.failure}; state=${motion.sessionState()}, '
+      + 'op=${finalProgress.op}, distance=${finalProgress.pathDistance}, held=$holdIssued, holdTicks=$holdTicks');
     check(holdIssued, "CNC feed hold was issued during the arc");
     near(robot.snapshot().positions.get(0), 0.02, "CNC finishes X", 2e-4);
     near(robot.snapshot().positions.get(1), 0.02, "CNC finishes Y", 2e-4);

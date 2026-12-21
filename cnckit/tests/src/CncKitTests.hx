@@ -262,8 +262,8 @@ class CncKitTests {
       case _:
         throw "CCW arc missing";
     };
-    var cwPrimitive:toolpathkit.motion.ToolpathPosePrimitive = cast cwPath.primitives[0];
-    var ccwPrimitive:toolpathkit.motion.ToolpathPosePrimitive = cast ccwPath.primitives[0];
+    var cwPrimitive:motionkit.path.PoseGeometry = cast cwPath.primitives[0];
+    var ccwPrimitive:motionkit.path.PoseGeometry = cast ccwPath.primitives[0];
     var cwArc:ArcSegment = cast cwPrimitive.geometry;
     var ccwArc:ArcSegment = cast ccwPrimitive.geometry;
     check(cwArc.sweepAngle < 0.0 && ccwArc.sweepAngle > 0.0, "CW and CCW sweeps have opposite signs");
@@ -400,7 +400,7 @@ class CncKitTests {
       case _:
         throw "G17 helix path missing";
     };
-    var xyPrimitive:toolpathkit.motion.ToolpathPosePrimitive = cast xyPath.primitives[0];
+    var xyPrimitive:motionkit.path.PoseGeometry = cast xyPath.primitives[0];
     var xyCircular:CircularSegment = cast xyPrimitive.geometry;
     near(xyCircular.length(), GeometryTools.length(xyGeometry), "G17 helix lowering keeps 3D length");
     var helixSpan = xyHelix.sourceMap.provenanceAt(0, xyCircular.length() * 0.5);

@@ -28,6 +28,9 @@ class MachineBinding {
     corner (`CornerBlender.minimumRadius`). Zero until the motion binding sets it from the axes' limits.
   **/
   public var cornerAcceleration(default, null):Float = 0.0;
+  /** Set by the timing binding; unbound geometry requests retain G2 continuity. */
+  public var blendContinuity(default, null):motionkit.path.BlendContinuity = Curvature;
+  public function setBlendContinuity(value:motionkit.path.BlendContinuity):Void blendContinuity = value;
   /**
     Whether `Rapid`, `Link` and `Retract` moves run at their own feed (bounded by `rapidSpeed`) and round
     their corners within their tolerance, as a printer's travels do, instead of at `rapidSpeed` with

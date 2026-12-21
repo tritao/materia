@@ -4,16 +4,16 @@ import motionkit.path.CircularPlane;
 import motionkit.path.CircularSegment;
 import motionkit.path.LineSegment;
 import motionkit.path.PathPoint;
+import motionkit.path.PoseGeometry;
 import motionkit.path.QuinticBlend;
 import motionkit.robot.MergeErrorBudget;
-import toolpathkit.motion.ToolpathPosePrimitive;
 
 class MergeBudgetTests {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
   }
   static function close(a:Float, b:Float):Bool return Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(b));
-  static function geometry(primitive:ToolpathPosePrimitive, from:Float, to:Float):Void {
+  static function geometry(primitive:PoseGeometry, from:Float, to:Float):Void {
     var a = primitive.waypointAt(from).pose, b = primitive.waypointAt(to).pose;
     var da = primitive.derivativesAt(from), db = primitive.derivativesAt(to);
     var control = QuinticPolynomial.bernstein(QuinticPolynomial.hermite(a.positionArray(),
@@ -70,15 +70,15 @@ class MergeBudgetTests {
       check(close(split[0][0][5], Math.pow(0.2 + 0.6 * u, 5)), "Quintic restriction changed its polynomial");
     }
     var line = new LineSegment(new PathPoint(0, 0, 0), new PathPoint(0.02, 0.01, 0.005));
-    geometry(new ToolpathPosePrimitive(line, 0.1, 1e-4, 0.02), 0, line.length());
+    geometry(new PoseGeometry(line, 0.1, 1e-4, 0.02), 0, line.length());
     var arc = new ArcSegment(new PathPoint(0, 0, 0), 0.01, 0, 1.0);
-    geometry(new ToolpathPosePrimitive(arc, 0.1, 1e-4, 0.02), 0, arc.length());
+    geometry(new PoseGeometry(arc, 0.1, 1e-4, 0.02), 0, arc.length());
     var helix = new CircularSegment(new PathPoint(0, 0, 0), 0.003, 0, 1.0, CircularPlane.XY, 0.001);
-    geometry(new ToolpathPosePrimitive(helix, 0.1, 1e-4, 0.02), 0, helix.length());
+    geometry(new PoseGeometry(helix, 0.1, 1e-4, 0.02), 0, helix.length());
     var before = new LineSegment(new PathPoint(-0.005, 0, 0), new PathPoint(0, 0, 0));
     var after = new LineSegment(new PathPoint(0, 0, 0), new PathPoint(0.005, 0.005, 0));
     var blend = new QuinticBlend(before, before.length() - 0.0004, after, 0.0004, 0.0008);
-    var primitive = new ToolpathPosePrimitive(blend, 0.1, 1e-4, 0.02);
+    var primitive = new PoseGeometry(blend, 0.1, 1e-4, 0.02);
     geometry(primitive, 0, blend.length());
     geometry(primitive, 0.23 * blend.length(), 0.79 * blend.length());
     Sys.println("Merge budgets and continuous geometric bounds passed");

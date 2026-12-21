@@ -198,6 +198,7 @@ class HobbingCamTests {
       [for (_ in 0...6) 1.0],
       [for (_ in 0...6) 2.0],
       [for (_ in 0...6) 10.0],
+      [for (_ in 0...6) "HobbingCamTests explicit scenario jerk input"],
       motionkit.robot.StartTolerances.uniform(6, 0.00001, 0.01, 0.01));
     var compiled = compiler.compile(program, [0.06, 0.0, 0.0, 0.2, 0.0, 0.7], std.Int64.ofInt(1));
     var cuttingPlans = 0;

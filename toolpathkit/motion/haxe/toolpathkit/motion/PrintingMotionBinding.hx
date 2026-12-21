@@ -7,7 +7,8 @@ import motionkit.trajectory.InputShaper;
 
 /** One scene-job adapter for application execution and planning benchmarks.
  * Logical XYZ positions are machine metres; explicit joint offsets account for
- * the assembly's initial placement. Optional overrides describe benchmark variants.
+ * the assembly's initial placement. Shaping is explicit opt-in; measured printer
+ * overhead and the original AM5b performance targets remain an open follow-up.
  */
 class PrintingMotionBinding {
   public final blueprint:MotionSystemBlueprint;
@@ -24,7 +25,8 @@ class PrintingMotionBinding {
   public function new(job:SceneArtifactPrinting,
       context:PrintingMotionContext,
       ?pressureAdvanceOverride:Float,
-      applyShaping:Bool = true) {
+      applyShaping:Bool = false,
+      ?timing:motionkit.planner.PathTimingBackend) {
     if (job.axes.length != 3 || context.initialPositions.length != 3 || !Math.isFinite(context.metresPerUnit)
       || context.metresPerUnit <= 0) throw "Printing motion needs three placed axes and a positive assembly unit scale";
     initialPositions = [];
@@ -79,6 +81,6 @@ class PrintingMotionBinding {
       }
     }
     machine.setPrinter(printer);
-    binding = new ToolpathMotionBinding(machine, blueprint);
+    binding = new ToolpathMotionBinding(machine, blueprint, null, null, null, timing);
   }
 }

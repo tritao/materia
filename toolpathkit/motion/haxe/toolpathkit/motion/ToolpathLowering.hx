@@ -1,7 +1,7 @@
 package toolpathkit.motion;
 
 import toolpathkit.motion.MachineBinding;
-import toolpathkit.motion.ToolpathPosePrimitive;
+import motionkit.path.PoseGeometry;
 import toolpathkit.motion.ToolpathSourceMap;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.path.ToolpathOp;
@@ -288,7 +288,11 @@ class ToolpathLowering {
       var minRadii =
         [for (i in 0...corners.length) CornerBlender.minimumRadius(Math.min(pendingSpeeds[i], pendingSpeeds[i + 1]),
         machine.cornerAcceleration)];
-      var blended = CornerBlender.blendPerCorner(authored, corners, machine.maxBlendTurnAngleRadians, minRadii);
+      var blended = CornerBlender.blendPerCorner(authored,
+        corners,
+        machine.maxBlendTurnAngleRadians,
+        minRadii,
+        machine.blendContinuity);
       var spans = [for (index in blended.sourcePrimitiveIndices) pendingSpans[index]];
       for (warning in 0...blended.diagnostics.length) {
         var index = blended.diagnosticCorners[warning];
@@ -305,17 +309,10 @@ class ToolpathLowering {
         pendingSpeeds[indices[k]]) : pendingSpeeds[indices[k]]];
       // Rounding a corner shortens the path, and a bead is laid per metre of the path the nozzle takes: the filament
       // the trimmed ends would have fed is fed by the arc that replaces them, so the corner feeds what was authored.
-      var own = new Map<Int, Int>();
-      for (k in 0...indices.length) if (!(k + 1 < indices.length && indices[k + 1] == indices[k])) own.set(indices[k],
-        k);
-      function trimmed(source:Int, atEnd:Bool):Float {
-        var at = own.get(source);
-        if (at == null) throw "blended corner lost a move";
-        var kept = blended.path.primitives[at], original = pending[source];
-        var from = original.pointAt(atEnd ? original.length() : 0.0);
-        var to = kept.pointAt(atEnd ? kept.length() : 0.0);
-        return from.distanceTo(to);
-      }
+      // Preserve authored feed by actual trimmed path distance; the chord
+      // between arc endpoints undercounts the material removed from an arc.
+      function trimmed(source:Int,
+          atEnd:Bool):Float return atEnd ? blended.endTrims[source] : blended.startTrims[source];
       var rates = [for (k in 0...indices.length) k + 1 < indices.length
         && indices[k + 1] == indices[k] ? (pendingRates[indices[k] - 1] * trimmed(indices[k] - 1,
         true) + pendingRates[indices[k]] * trimmed(indices[k],
@@ -355,7 +352,7 @@ class ToolpathLowering {
       ?blend:Float = 0.0,
       ?sourceIndices:Array<Int>,
       ?rates:Array<Float>):Void {
-    var primitives:Array<PosePrimitive> = [for (index in 0...geometry.length) new ToolpathPosePrimitive(geometry[index],
+    var primitives:Array<PosePrimitive> = [for (index in 0...geometry.length) new PoseGeometry(geometry[index],
       speeds[index],
       machine.positionTolerance,
       machine.orientationTolerance)];
@@ -369,6 +366,12 @@ class ToolpathLowering {
       events.push(new PathEvent(eventDistance, event.channel, event.value));
     }
     var path = new PosePath(machine.frameId, primitives);
+    // Curvature steps need an actual rest boundary when no G2 transition
+    // fits (including exact G-code tangent line/arc joins).
+    if (machine.blendContinuity
+      == Curvature)
+      path.withRestBoundaries([for (index in 1...geometry.length) if (!GeometricPath.joinsC2(geometry[index - 1],
+        geometry[index])) index]);
     if (authored != null) path.withAuthoredGeometry(authored, blend, blend * CornerBlender.GEOMETRY_SHARE);
     var printer = machine.printer;
     if (printer != null && rates != null) {

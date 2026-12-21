@@ -497,7 +497,11 @@ class CncProgramPlayer extends ToolpathPlayer {
             if (stock != null) stock.load(toolsByNumber.get(number));
           }
           return EventValue.Digital(true);
-        }, () -> robot.runtime.pollEvents(), planning.indices, [for (_ in planning.indices) 1e-5]);
+        }, () -> robot.runtime.pollEvents(),
+          planning.indices, [for (_ in planning.indices) 1e-5], null,
+          new motionkit.robot.PublishedPathClockSettings(binding.blueprint.ownerPeriodSeconds(),
+          60,
+          0.001));
       made.slip = slip;
       return made;
     };

@@ -32,6 +32,14 @@ import toolpathkit.path.ToolpathProgram;
  * it, referenced.
  */
 class PrintProgramPlayer extends ToolpathPlayer {
+  override public function speedOverrideUnavailableReason():Null<String> return "Printer feed override needs J7 timing";
+
+  /** TOPP-RA prints retain ordinary hold/resume; certified feed changes require jerk-limited path timing. */
+  override public function setSpeedOverride(scale:Float):Void {
+    if (scale != 1.0) throw "Printer feed override needs J7 timing";
+    super.setSpeedOverride(scale);
+  }
+
   /** Two time-sync replies establish the board's host clock before the device is used, simulated seconds. */
   static inline final SYNC_DELAY = 0.15;
   /** The printed material goes to the scene at most this often, in simulated seconds. */
@@ -189,7 +197,10 @@ class PrintProgramPlayer extends ToolpathPlayer {
         fixedTimestepSeconds: session.fixedTimestep(),
         channels: channels,
         steady: steady
-      });
+      },
+      null,
+      true,
+      new motionkit.planner.ToppraPathTiming());
     var blueprint = configured.blueprint, machine = configured.machine, printer = configured.printer;
     var binding = configured.binding;
     var start = configured.initialPositions;
@@ -295,7 +306,9 @@ class PrintProgramPlayer extends ToolpathPlayer {
       var currentBinding = new ToolpathMotionBinding(machine,
         binding.blueprint,
         state.modelRevision,
-        state.calibrationRevision);
+        state.calibrationRevision,
+        null,
+        binding.compiler.timing);
       currentBinding.compiler.planCheck = binding.compiler.planCheck;
       var made = new ManipulatorMotion(robot.robot,
         currentBinding.compiler,

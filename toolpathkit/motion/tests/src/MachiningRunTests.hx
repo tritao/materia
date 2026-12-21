@@ -6,6 +6,7 @@ import motionkit.program.MotionOp;
 import motionkit.program.MotionProgram;
 import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.robot.ManipulatorMotion;
+import motionkit.robot.PublishedPathClockSettings;
 import motionkit.robot.SessionState;
 import robotkit.simulation.SimulationHarness;
 import robotkit.execution.ProcessChannelDeclaration;
@@ -32,6 +33,7 @@ class MachiningRunTests {
       .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
       0.02,
       0.08);
+    blueprint = ToolpathTestSupport.deployedDrives(blueprint);
     for (channel in ["spindle.speed",
       "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
       ProcessEventValue.Analog(0.0)));
@@ -99,7 +101,11 @@ class MachiningRunTests {
       robotBinding.compiler,
       channel -> channel == "spindle.at_speed" || StringTools.startsWith(channel,
       "cnc.tool_change.") ? EventValue.Digital(true) : null,
-      () -> runtime.pollEvents());
+      () -> runtime.pollEvents(),
+      null,
+      null,
+      null,
+      new PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001));
     var run = new MachiningRun(new MachiningRecipe(0.01, 0.0, 0.014), program, motion, binding.channels);
     run.start();
     var tick = 0, heldAt = -1.0;
@@ -221,6 +227,11 @@ class MachiningRunTests {
     if (shutdown.ops.length != 4) throw "spindle fault shutdown needs spindle and coolant off";
     simulationHarness.dispose();
     var full = pocketTicks(1.0), slowed = pocketTicks(0.5);
+    Sys.println("MACHINING_OVERRIDE " + haxe.Json.stringify({
+      fullSeconds: full * 0.01,
+      halfOverrideSeconds: slowed * 0.01,
+      simulationPeriodSeconds: 0.01
+    }));
     if (!(slowed > full * 1.3)) throw 'a 50% speed override set mid-run slows the pocket: $slowed ticks against $full';
     Sys.println("Machining run tests passed (12 assertions)");
   }
@@ -243,13 +254,14 @@ class MachiningRunTests {
 
   /**
     Ticks a small CAM pocket takes on a fresh gantry when the speed override
-    is set to `override` a little way in, so the rest is planned again.
+    is set to `override` a little way in through the published executor clock.
   **/
   static function pocketTicks(override:Float):Int {
     var blueprint = MachineKitRobotCompiler.compileGantry(new machinekit.gantry
       .Gantry(new machinekit.gantry.GantrySpec(200, 200, 200)),
       0.02,
       0.08);
+    blueprint = ToolpathTestSupport.deployedDrives(blueprint);
     for (channel in ["spindle.speed",
       "spindle.direction"]) blueprint.runtime.channels.push(new ProcessChannelDeclaration(channel,
       ProcessEventValue.Analog(0.0)));
@@ -279,7 +291,11 @@ class MachiningRunTests {
       runtime.snapshot().calibrationRevision).compiler,
       channel -> channel == "spindle.at_speed" || StringTools.startsWith(channel,
       "cnc.tool_change.") ? EventValue.Digital(true) : null,
-      () -> runtime.pollEvents());
+      () -> runtime.pollEvents(),
+      null,
+      null,
+      null,
+      new PublishedPathClockSettings(blueprint.ownerPeriodSeconds(), 60, 0.001));
     motion.run(program);
     var tick = 0, lastOp = -1;
     while (tick < 20000 && (motion.running || tick == 0)) {
