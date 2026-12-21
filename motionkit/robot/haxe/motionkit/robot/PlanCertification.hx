@@ -264,16 +264,17 @@ class PlanCertification {
     var proof = planner.proveMotion(motion, velocityBounds(motion), events, context.clearanceDepthLimit);
     if (proof == null) return;
     if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_TRAJECTORY_CLEARANCE "
-      + haxe.Json.stringify({
-        op: pending.opIndex,
-        seconds: Sys.time() - began,
-        duration: duration,
-        queries: proof.queries,
-        closed: proof.closed,
-        openStart: proof.openStart,
-        openEnd: proof.openEnd,
-        closest: proof.closest == null ? null : proof.closest.distance
-      }));
+      + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("op", std.json.JsonValue.Integer(std.Int64.ofInt(pending.opIndex))),
+        new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
+        new std.json.JsonField("duration", std.json.JsonValue.Number(duration)),
+        new std.json.JsonField("queries", std.json.JsonValue.Integer(std.Int64.ofInt(proof.queries))),
+        new std.json.JsonField("closed", std.json.JsonValue.Bool(proof.closed)),
+        new std.json.JsonField("openStart", std.json.JsonValue.Number(proof.openStart)),
+        new std.json.JsonField("openEnd", std.json.JsonValue.Number(proof.openEnd)),
+        new std.json.JsonField("closest",
+          proof.closest == null ? std.json.JsonValue.Null : std.json.JsonValue.Number(proof.closest.distance))
+      ]))));
     var failure = proof.failure;
     if (failure != null) {
       setClearance(plan,

@@ -505,14 +505,14 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
     var unreachable = false;
     for (sample in candidates.samples) if (sample.candidates.length == 0) unreachable = true;
     if (unreachable) {
-      if (Sys.getEnv("PROCESS_PATH_PROFILE")
-        == "1") Sys.println("PROCESS_PATH_COARSE_DIRECTION " + haxe.Json.stringify({
-          samples: candidates.samples.length,
-          resolution: resolution,
-          cost: Math.POSITIVE_INFINITY,
-          unreachable: true,
-          seconds: Sys.time() - began
-        }));
+      if (Sys.getEnv("PROCESS_PATH_PROFILE") == "1") Sys.println("PROCESS_PATH_COARSE_DIRECTION "
+        + std.json.Json.print(std.json.JsonValue.Object(std.json.JsonObject.of([
+          new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(candidates.samples.length))),
+          new std.json.JsonField("resolution", std.json.JsonValue.Number(resolution)),
+          new std.json.JsonField("cost", std.json.JsonValue.Null),
+          new std.json.JsonField("unreachable", std.json.JsonValue.Bool(true)),
+          new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began))
+        ]))));
       return {cost: Math.POSITIVE_INFINITY, unreachable: true};
     }
     candidates.pruneUnreachableBounds();
@@ -551,7 +551,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
         new std.json.JsonField("samples", std.json.JsonValue.Integer(std.Int64.ofInt(candidates.samples.length))),
         new std.json.JsonField("resolution", std.json.JsonValue.Number(resolution)),
         new std.json.JsonField("cost", std.json.JsonValue.Number(selected.cost)),
-        new std.json.JsonField("unreachable", std.json.JsonValue.Boolean(unreachable)),
+        new std.json.JsonField("unreachable", std.json.JsonValue.Bool(unreachable)),
         new std.json.JsonField("seconds", std.json.JsonValue.Number(Sys.time() - began)),
         new std.json.JsonField("diagnostic",
           selected.diagnostic == null ? std.json.JsonValue.Null : std.json.JsonValue.Text(selected.diagnostic))
