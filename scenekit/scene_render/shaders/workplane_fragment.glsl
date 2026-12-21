@@ -17,6 +17,9 @@ const float GRID_CAMERA_FADE_MULTIPLIER = 1.5;
 const float GRID_FADE_END_MULTIPLIER = 3.0;
 const float GRID_OPACITY = 0.12;
 const vec3 GRID_COLOR = vec3(0.15, 0.22, 0.28);
+// grid_up.w selects light lines (1) for a dark backdrop; they need more opacity to read as well as the dark ones do.
+const float GRID_LIGHT_OPACITY = 0.28;
+const vec3 GRID_LIGHT_COLOR = vec3(0.85, 0.90, 0.95);
 
 float grid_coverage(vec2 world, float step_size) {
     vec2 coordinate = world / step_size;
@@ -50,6 +53,7 @@ void main() {
         fade_start * GRID_FADE_END_MULTIPLIER, travel * length(ray));
     float density_fade = 1.0 - smoothstep(GRID_FADE_START_LEVEL,
                                           GRID_FADE_END_LEVEL, level);
-    float alpha = GRID_OPACITY * coverage * distance_fade * density_fade;
-    fragment_color = vec4(GRID_COLOR * alpha, alpha);
+    float light = grid_up.w;
+    float alpha = mix(GRID_OPACITY, GRID_LIGHT_OPACITY, light) * coverage * distance_fade * density_fade;
+    fragment_color = vec4(mix(GRID_COLOR, GRID_LIGHT_COLOR, light) * alpha, alpha);
 }

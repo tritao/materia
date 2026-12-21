@@ -76,14 +76,16 @@ class SceneView {
   }
 
   /** Renders an infinite z=0 grid behind scene geometry for editor views.
-	 *  Forward, right, and up are world-space ray basis vectors; right/up include
-	 *  the camera's field-of-view scale for clip-space coordinates in [-1, 1]. */
+   *  Forward, right, and up are world-space ray basis vectors; right/up include
+   *  the camera's field-of-view scale for clip-space coordinates in [-1, 1].
+   *  Lines are dark for a light backdrop; `lightLines` draws light ones for a dark backdrop. */
   public function setWorkplaneGrid(eye:Array<Float>,
       forward:Array<Float>,
       right:Array<Float>,
       up:Array<Float>,
       spacing:Float,
-      cameraDistance:Float):SceneView {
+      cameraDistance:Float,
+      lightLines:Bool = false):SceneView {
     if (eye.length != 3 || forward.length != 3
       || right.length != 3 || up.length != 3 || spacing <= 0.0) throw "invalid workplane grid data";
     value.set_workplane_grid_enabled(1);
@@ -95,6 +97,7 @@ class SceneView {
     }
     value.set_workplane_grid_eye_spacing(3, spacing);
     value.set_workplane_grid_forward(3, cameraDistance);
+    value.set_workplane_grid_up(3, lightLines ? 1.0 : 0.0);
     return this;
   }
 
