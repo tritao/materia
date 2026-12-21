@@ -273,6 +273,22 @@ class RobotSessionIntegration {
         [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0]])])) catch (_:Dynamic) observerPlanRejected = true;
       if (!observerPlanRejected) throw "observer plan was not rejected by the client lease boundary";
 
+      var observerNormalStopRejected = false;
+      try observer.stop("observer normal stop", false) catch (_:Dynamic) observerNormalStopRejected = true;
+      if (!observerNormalStopRejected) throw "observer non-emergency stop was not rejected by the client lease boundary";
+      // Emergency stop must remain transmissible even without a control lease.
+      stage = "observer emergency stop";
+      observer.stop("observer emergency stop", true);
+      waitFor(controller,
+        () -> controller.latestState != null
+        && controller.latestState.safety == RobotKitRuntimeConstants.RK_SAFETY_EMERGENCY_STOP,
+        "observer emergency stop did not latch emergency stop on robotd");
+      controller.resetSafety("clear observer emergency stop");
+      waitFor(controller,
+        () -> controller.latestState != null
+        && controller.latestState.safety == RobotKitRuntimeConstants.RK_SAFETY_READY,
+        "controller could not reset safety after observer emergency stop");
+
       stage = "controller command";
       controller.sendJointTarget(0, 1, 0.5);
       waitFor(controller,

@@ -261,7 +261,13 @@ class RobotClient {
   }
 
   public function stop(?reason:String = "client stop", ?emergency:Bool = false):Int64 {
-    ensureReady();
+    if (emergency) {
+      // Emergency stop must always be transmissible on any authenticated session, even without
+      // a control lease or after a fatal fault frame has been received.
+      if (!isReady() || welcome == null) throw "RobotKit client is not ready; wait for Welcome first";
+    } else {
+      ensureReady();
+    }
     var sequence = nextCommandSequence();
     var value = new Stop(robotId(), reason, emergency);
     send(RobotProtocol.stop(value, sessionId, sequence, NativeKit.nk_time_now_ns()));
