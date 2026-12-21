@@ -9,7 +9,13 @@
 set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
-cache="${MATERIA_CACHE_DIR:-$repo_root/../materia-cache}"
+common_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+if [[ -n "$common_dir" ]]; then
+	default_cache="$(cd -- "$(dirname -- "$common_dir")/.." && pwd)/materia-cache"
+else
+	default_cache="$repo_root/../materia-cache"
+fi
+cache="${MATERIA_CACHE_DIR:-$default_cache}"
 jobs="$(nproc)"
 print_only=0
 while [[ $# -gt 0 ]]; do
@@ -20,7 +26,7 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-revision="$(git -C "$repo_root" log -1 --abbrev=8 --format=%h -- cadkit/third_party/occt)"
+revision="$(git -C "$repo_root" log -1 --abbrev=8 --format=%h -- cadkit/third_party/occt/src cadkit/third_party/occt/CMakeLists.txt cadkit/third_party/occt/adm/cmake cadkit/third_party/occt/adm/MODULES)"
 if [[ -z "$revision" ]]; then
 	echo "cannot determine the pinned OCCT revision from git history" >&2
 	exit 1

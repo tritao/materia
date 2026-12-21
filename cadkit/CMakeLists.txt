@@ -24,18 +24,34 @@ set(CADKIT_OCCT_DIR "$ENV{CADKIT_OCCT_DIR}" CACHE PATH
 
 if(NOT CADKIT_OCCT_DIR AND CADKIT_BUILD_OCCT AND NOT CADKIT_BUILD_OCCT_FROM_SOURCE AND NOT "$ENV{CADKIT_BUILD_OCCT_FROM_SOURCE}")
     set(_cadkit_occt_cache "$ENV{MATERIA_CACHE_DIR}")
-    if(NOT _cadkit_occt_cache)
-        get_filename_component(_cadkit_occt_cache "${CMAKE_CURRENT_LIST_DIR}/../../materia-cache" ABSOLUTE)
-    endif()
     set(_cadkit_occt_revision "")
     find_package(Git QUIET)
     if(GIT_FOUND)
+        if(NOT _cadkit_occt_cache)
+            execute_process(
+                COMMAND "${GIT_EXECUTABLE}" rev-parse --path-format=absolute --git-common-dir
+                WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}"
+                OUTPUT_VARIABLE _cadkit_git_common
+                OUTPUT_STRIP_TRAILING_WHITESPACE
+                ERROR_QUIET)
+            if(_cadkit_git_common)
+                get_filename_component(_cadkit_repo_root "${_cadkit_git_common}" DIRECTORY)
+                get_filename_component(_cadkit_occt_cache "${_cadkit_repo_root}/../materia-cache" ABSOLUTE)
+            endif()
+        endif()
         execute_process(
-            COMMAND "${GIT_EXECUTABLE}" log -1 --abbrev=8 --format=%h -- third_party/occt
+            COMMAND "${GIT_EXECUTABLE}" log -1 --abbrev=8 --format=%h --
+                third_party/occt/src
+                third_party/occt/CMakeLists.txt
+                third_party/occt/adm/cmake
+                third_party/occt/adm/MODULES
             WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}"
             OUTPUT_VARIABLE _cadkit_occt_revision
             OUTPUT_STRIP_TRAILING_WHITESPACE
             ERROR_QUIET)
+    endif()
+    if(NOT _cadkit_occt_cache)
+        get_filename_component(_cadkit_occt_cache "${CMAKE_CURRENT_LIST_DIR}/../../materia-cache" ABSOLUTE)
     endif()
     set(_cadkit_occt_candidate "${_cadkit_occt_cache}/occt-${_cadkit_occt_revision}-release")
     if(_cadkit_occt_revision AND EXISTS "${_cadkit_occt_candidate}/lib/cmake/opencascade")
